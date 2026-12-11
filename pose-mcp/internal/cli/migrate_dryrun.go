@@ -135,6 +135,21 @@ func cmdMigrateLayout(root string, args []string, stdout, stderr io.Writer, usag
 	for _, conflict := range plan.Conflicts {
 		out.ContractLine("conflict " + conflict)
 	}
-	out.ContractLine(fmt.Sprintf("plan %s: %d move(s), %d unknown, %d conflict(s); apply with pose migrate layout --apply --plan-digest %s", plan.Digest, len(plan.Moves), len(plan.Unknown), len(plan.Conflicts), plan.Digest))
+	next := layoutPreviewNext(plan)
+	out.ContractLine(fmt.Sprintf("plan %s: %d move(s), %d unknown, %d conflict(s); %s", plan.Digest, len(plan.Moves), len(plan.Unknown), len(plan.Conflicts), next))
 	return 0
+}
+
+// layoutPreviewNext is what a preview's footer says to do: a pending
+// checkpoint resumes with its own digest, and a plan with conflicts or
+// unknown entries is not applied at all (batch round 27,
+// N10-PreviewResumeAdvice).
+func layoutPreviewNext(plan posemodel.LayoutPlan) string {
+	switch {
+	case plan.PendingCheckpoint != "":
+		return "an interrupted migration is pending: resume it with pose migrate layout --apply --plan-digest " + plan.PendingCheckpoint
+	case len(plan.Conflicts) > 0 || len(plan.Unknown) > 0:
+		return "resolve them, then preview again"
+	}
+	return "apply with pose migrate layout --apply --plan-digest " + plan.Digest
 }

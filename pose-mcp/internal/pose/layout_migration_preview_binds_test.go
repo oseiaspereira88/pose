@@ -111,3 +111,22 @@ func TestTheIgnoreRewriteKeepsThePublicationDigest(t *testing.T) {
 		t.Fatalf("N10-PublicationResume: the digest after the rewrite is %s, approved %s", again, plan.Publication)
 	}
 }
+
+// Batch round 27, N10-PublicationBinding: two ignore files that need no
+// rewrite are still two inputs, with two digests.
+func TestAnIgnoreFileWithoutRewriteIsStillBound(t *testing.T) {
+	root := layoutFixture(t)
+	digest := func(body string) string {
+		if err := os.WriteFile(filepath.Join(root, ".gitignore"), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		c, err := layoutPublicationCandidate(root, nil)
+		if err != nil || c.IgnoreRewrite {
+			t.Fatalf("fixture: %+v %v", c, err)
+		}
+		return c.Digest
+	}
+	if digest("/build/\n") == digest("/dist/\n") {
+		t.Fatal("N10-PublicationBinding: two ignore files share a publication digest")
+	}
+}

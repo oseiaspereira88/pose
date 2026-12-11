@@ -55,6 +55,10 @@ type LayoutMove struct {
 
 // LayoutPlan is the preview of a migration.
 type LayoutPlan struct {
+	// PendingCheckpoint is the digest of an interrupted migration's plan,
+	// which an apply resumes; the preview's own digest is not the one to
+	// apply then (batch round 27, N10-PreviewResumeAdvice).
+	PendingCheckpoint string `json:"pending_checkpoint,omitempty"`
 	SchemaVersion int          `json:"schema_version"`
 	FromVersion   int          `json:"from_version"`
 	ToVersion     int          `json:"to_version"`
@@ -382,6 +386,7 @@ func (s Store) PlanLayoutMigration() (LayoutPlan, error) {
 			plan.Conflicts = append(plan.Conflicts, "checkpoint: it cannot be resumed: "+verr.Error())
 		} else {
 			plan.Conflicts = append(plan.Conflicts, "checkpoint: an interrupted migration of plan "+progress.PlanDigest+" is in progress; apply resumes it with that digest")
+			plan.PendingCheckpoint = progress.PlanDigest
 		}
 	} else if !errors.Is(err, fs.ErrNotExist) {
 		plan.Conflicts = append(plan.Conflicts, "checkpoint: it cannot be read: "+err.Error())
@@ -393,37 +398,56 @@ func (s Store) PlanLayoutMigration() (LayoutPlan, error) {
 	return plan, nil
 }
 
-// layoutPublicationDigest is the digest of what the apply publishes besides
-// the moves: the rewritten ignore rules and the layout-2 declaration.
-func layoutPublicationDigest(root string, moves []LayoutMove) (string, error) {
-	content, _, err := planIgnoreRewrite(root, moves)
+// layoutPublication is what the apply publishes besides the moves: the
+// ignore file's final bytes, whether they need a write, and the layout-2
+// declaration, with their digest.
+type layoutPublication struct {
+	Ignore        []byte
+	IgnoreRewrite bool
+	Declaration   []byte
+	Digest        string
+}
+
+// layoutPublicationCandidate reads the inputs once and derives what would
+// be published from them; the apply compares its digest with the plan's
+// and publishes these same bytes (batch round 27, N10-PublicationBinding).
+// The digest binds the ignore file's final bytes, whether or not they still
+// need a write, so a resumed apply whose rewrite already ran finds the same
+// digest (N10-PublicationResume).
+func layoutPublicationCandidate(root string, moves []LayoutMove) (layoutPublication, error) {
+	content, changed, err := planIgnoreRewrite(root, moves)
 	if err != nil {
-		return "", errors.New("ignore rules: " + err.Error())
+		return layoutPublication{}, errors.New("ignore rules: " + err.Error())
 	}
-	// The digest binds the ignore file's final bytes, whether or not they
-	// still need a write: a resumed apply whose rewrite already ran finds
-	// the same digest (batch round 27, N10-PublicationResume).
-	if content == nil {
+	out := layoutPublication{Ignore: content, IgnoreRewrite: len(changed) > 0}
+	if !out.IgnoreRewrite {
+		out.Ignore = nil
 		path := filepath.Join(root, ".gitignore")
 		if info, lerr := os.Lstat(path); lerr == nil && info.Mode().IsRegular() {
-			if content, err = ReadRegularFileBounded(path, info, 1<<20); err != nil {
-				return "", errors.New("ignore rules: " + err.Error())
+			if out.Ignore, err = ReadRegularFileBounded(path, info, 1<<20); err != nil {
+				return layoutPublication{}, errors.New("ignore rules: " + err.Error())
 			}
 		}
 	}
 	project, err := readProjectDocument(root)
 	if err != nil {
-		return "", errors.New("declaration: " + err.Error())
+		return layoutPublication{}, errors.New("declaration: " + err.Error())
 	}
-	declaration, err := layoutDeclarationCandidate(project)
-	if err != nil {
-		return "", errors.New("declaration: " + err.Error())
+	if out.Declaration, err = layoutDeclarationCandidate(project); err != nil {
+		return layoutPublication{}, errors.New("declaration: " + err.Error())
 	}
 	h := sha256.New()
-	_, _ = fmt.Fprintf(h, "%d\x00", len(content))
-	h.Write(content)
-	h.Write(declaration)
-	return "sha256:" + hex.EncodeToString(h.Sum(nil)), nil
+	_, _ = fmt.Fprintf(h, "%d\x00", len(out.Ignore))
+	h.Write(out.Ignore)
+	h.Write(out.Declaration)
+	out.Digest = "sha256:" + hex.EncodeToString(h.Sum(nil))
+	return out, nil
+}
+
+// layoutPublicationDigest is the digest of layoutPublicationCandidate.
+func layoutPublicationDigest(root string, moves []LayoutMove) (string, error) {
+	c, err := layoutPublicationCandidate(root, moves)
+	return c.Digest, err
 }
 
 func layoutPlanDigest(plan LayoutPlan) string {
@@ -867,20 +891,23 @@ func (s Store) applyLayoutMigration(planDigest string) (LayoutPlan, error) {
 	// What is published is what the plan approved: ignore rules and a
 	// declaration changed since the preview stop the publication, and the
 	// checkpoint keeps the moves (batch round 26, N9PublicationInputs).
-	if publication, err := layoutPublicationDigest(s.Root, plan.Moves); err != nil {
-		return plan, err
-	} else if publication != plan.Publication {
-		return plan, fmt.Errorf("pose: .gitignore or .pose/project.json changed since the preview (publication %s, now %s); restore them and apply again", plan.Publication, publication)
-	}
-	// The project's ignore rules follow the moves before the layout is
-	// published (F4).
-	if _, err := rewriteIgnoredLayoutPaths(s.Root, plan.Moves); err != nil {
-		return plan, err
-	}
-	declaration, err := layoutDeclarationCandidate(project)
+	// The bytes compared are the bytes published: one candidate, read
+	// once (batch round 27, N10-PublicationBinding).
+	publication, err := layoutPublicationCandidate(s.Root, plan.Moves)
 	if err != nil {
 		return plan, err
 	}
+	if publication.Digest != plan.Publication {
+		return plan, fmt.Errorf("pose: .gitignore or .pose/project.json changed since the preview (publication %s, now %s); restore them and apply again", plan.Publication, publication.Digest)
+	}
+	// The project's ignore rules follow the moves before the layout is
+	// published (F4).
+	if publication.IgnoreRewrite {
+		if err := publishLayoutFile(filepath.Join(s.Root, ".gitignore"), publication.Ignore); err != nil {
+			return plan, err
+		}
+	}
+	declaration := publication.Declaration
 	// Once layout 2 is declared, a writer finds the guard's lock at its
 	// layout-2 path: the migration holds that lock too, from before the
 	// publication until its cleanup is done, so there is one writer
