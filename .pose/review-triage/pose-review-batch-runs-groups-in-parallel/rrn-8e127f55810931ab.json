@@ -5,9 +5,9 @@
       "id": "N4",
       "severity": "low",
       "text": "pose-mcp/internal/cli/review_batch_parallel.go:56 — An unreadable or invalid setting silently falls back to one: the resolver returns a diagnostic which is discarded. The default and malformed configuration are operationally indistinguishable.",
-      "disposition": "fix",
-      "reason": "fixed on dev/lint-gaps: 2026-12-11 (rodada 27, N6): uma falha ao gravar o registro do lote enquanto outro despacho rodava era ignorada, e uma gravação posterior bem-sucedida a escondia. Agora a primeira falha para a admissão, os despachos em curso terminam e o passe devolve o erro. N4 (diagnóstico da configuração) e N5 (ledger ilegível distinto de limite) já estavam resolvidos na rodada 26. TestAFailedIntermediateSaveIsR",
-      "decided_at": "2026-12-11T17:36:36Z"
+      "disposition": "wait",
+      "reason": "already fixed in round 26 (F07): batchParallelismOf returns the settings problem, and the run prints it while enforcing the ceiling of one",
+      "decided_at": "2026-12-11T17:37:34Z"
     },
     {
       "id": "N5",
