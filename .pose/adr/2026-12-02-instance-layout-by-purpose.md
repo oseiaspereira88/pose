@@ -65,7 +65,7 @@ Ficam na raiz de `.pose/`, como ponto fixo de descoberta:
 | `indexes/validation-matrix.json`, `indexes/module-metadata.json`, `indexes/extensions.lock.json` | `governance/` |
 | `docs.json`, `audit-redaction.yaml` (raiz, Harne8) | `governance/` |
 | `starts/`, `actions/`, `investigations/`, `transfers/`, `closeout-plans/`, `review-attempts/`, `review-continuations/`, `delegate-runs/` | `execution/<mesmo nome>/` |
-| `review-bundles/`, `review-attestations/`, `review-conclusions/`, `review-runs/`, `review-run-ledger/`, `review-run-proofs/`, `review-attribution-supplements/`, `review-ledgers/`, `reviews/`, `review-closeouts/`, `adjudications/`, `events/`, `docs-review.jsonl`, `parity/` | `evidence/` (ver item 3) |
+| `review-bundles/`, `review-attestations/`, `review-conclusions/`, `review-runs/`, `review-run-ledger/`, `review-run-proofs/`, `review-attribution-supplements/`, `review-triage/`, `review-ledgers/`, `reviews/`, `review-closeouts/`, `adjudications/`, `events/`, `docs-review.jsonl`, `parity/` | `evidence/` (ver item 3) |
 | `review-private/` | fica onde está até `pose-review-private-placement` decidir; o migrador o lista como entrada que fica e não o move (no Harne8 são 47 mil arquivos e 6,8 GB, ignorados pelo Git) |
 | `private-evidence/` (no pose-dist, só `private-evidence/legacy-cleanup/` é ignorado pelo Git; o diretório inteiro não tem regra própria) | fica onde está, como `review-private/`, até a mesma spec decidir; nada do motor o lê, e a proteção do diretório inteiro, se for a intenção, é decisão dessa spec |
 | `releases/`, `public/`, resultados de validação citados por selos | `delivery/` |
