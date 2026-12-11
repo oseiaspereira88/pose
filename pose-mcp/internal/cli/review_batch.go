@@ -1728,13 +1728,19 @@ func settleScopeRun(wt string, b *reviewBatch, s *reviewBatchScope, group, note,
 				return nil
 			}
 			s.Nudge = false
+			// Only a resumable session was nudged; one that cannot be
+			// resumed was not (batch round 26, N32).
+			afterNudge := "after the nudge"
+			if !run.Interruption.Resumable {
+				afterNudge = "in a session that cannot be resumed"
+			}
 			if len(s.Unengaged) < batchUnengagedRetries {
 				s.Unengaged = append(s.Unengaged, run.RunID)
 				s.State, s.Run = batchNotStarted, ""
-				s.Reason = fmt.Sprintf("run %s %s after the nudge; dispatched again in a new session (%d of %d)", run.RunID, what, len(s.Unengaged), batchUnengagedRetries)
+				s.Reason = fmt.Sprintf("run %s %s %s; dispatched again in a new session (%d of %d)", run.RunID, what, afterNudge, len(s.Unengaged), batchUnengagedRetries)
 				return nil
 			}
-			s.State, s.Reason = batchFailed, "the reviewer did not complete: run "+run.RunID+" "+what+" after a nudge and "+strconv.Itoa(batchUnengagedRetries)+" new sessions"
+			s.State, s.Reason = batchFailed, "the reviewer did not complete: run "+run.RunID+" "+what+" "+afterNudge+" and "+strconv.Itoa(batchUnengagedRetries)+" new sessions"
 			return nil
 		}
 		if run.Interruption != nil && run.Interruption.Resumable {
