@@ -1,0 +1,51 @@
+{
+  "batch": "20261211T080425-1184400e",
+  "follow_ups": [
+    {
+      "id": "N10H",
+      "severity": "low",
+      "text": ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md:83 — Generation history is sent to cache in prose, contrary to the table and ADR 76.",
+      "disposition": "wait",
+      "reason": "judged 2026-12-11: - [done] The handoffs disagree with the ADR on generation retention, the barrier decision, the journal description, historical verification and the sequence (rounds 10 handoff-generation-retention-conflict, roadmap-handoff-order-mismatch, handoff-downgrade-decision-stale, 14 N3 to N7 and N12, 27 N10B, N10H, N10J, N10Q, N10T): the layout handoff keeps generation history in index/, cites the ADR's m",
+      "decided_at": "2026-12-11T17:36:34Z"
+    },
+    {
+      "id": "N10Q",
+      "severity": "low",
+      "text": ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md:149 — The roadmap sequence omits review-private-placement (roadmap 18); tooling order is now aligned."
+    },
+    {
+      "id": "N10B",
+      "severity": "low",
+      "text": ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md:144 — The handoff calls the barrier decision open although ADR 171–179 selects markers and defers implementation."
+    },
+    {
+      "id": "N10A",
+      "severity": "low",
+      "text": ".pose/knowledge/2026-12-02-handoff-pose-dist-architecture-and-capability-map.md:72 — The layout scope still includes a separate package migration and import-policy proposal."
+    },
+    {
+      "id": "N10K",
+      "severity": "low",
+      "text": ".pose/specs/2026-12-02-pose-instance-layout-decision.md:111 — Mandatory strict knowledge check exits 1: 18 overdue, maximum 0; zero schema and reference failures. Both handoffs expire 2027-01-01."
+    },
+    {
+      "id": "N10J",
+      "severity": "low",
+      "text": ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md:105 — The journal description omits directory markers and seal-based verification (ADR 98–107)."
+    },
+    {
+      "id": "N10T",
+      "severity": "low",
+      "text": ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md:128 — Handoff still promises historical verification at publication, contradicting ADR 147–155, which separates movement checks from historical rehearsal."
+    },
+    {
+      "id": "N10Size",
+      "severity": "low",
+      "text": ".pose/reports/2026-12-04-instance-layout-inventory.md:75 — The newly added review-triage row in 259c8a729 reports 876 KiB for 190 files; summing blobs at the sealed head gives 410 KiB for those 190 files, and rerunning the inventory script against the batch checkout likewise reports 410 KiB. The destination and directory coverage are fixed, but the size is not reproducible."
+    }
+  ],
+  "run": "rrn-e9e668c67866c9cb",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-layout-decision"
+}
