@@ -36,7 +36,10 @@
     {
       "id": "Cache11Trace",
       "severity": "low",
-      "text": ".pose/specs/2026-12-02-pose-instance-cache-family.md:82 — The R2 requirement trace cites TestInstancePathsFollowTheDeclaredLayout, which checks the matrix and index generation but omits module metadata and extension lock. The extension-lock journey at instance_cache_journey_test.go:76 compares two resolver paths on a fresh layout-1 instance, not actual layout-2 loading."
+      "text": ".pose/specs/2026-12-02-pose-instance-cache-family.md:82 — The R2 requirement trace cites TestInstancePathsFollowTheDeclaredLayout, which checks the matrix and index generation but omits module metadata and extension lock. The extension-lock journey at instance_cache_journey_test.go:76 compares two resolver paths on a fresh layout-1 instance, not actual layout-2 loading.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T04:43:55Z"
     }
   ],
   "run": "rrn-ddb9980dbb850194",
