@@ -267,3 +267,38 @@ func TestABatchedReadIsAdmittedOnlyForTheRemainingAllowance(t *testing.T) {
 		t.Fatalf("waste %d plus held %d passed the allowance %d", wasted, held, int64(batchedReadWasteAllowance))
 	}
 }
+
+// Batch round 27, StalePatchAdmissionR8: a batched patch the individual read
+// would accept is used, not read again.
+func TestABatchedPatchWithinTheIndividualBoundIsUsed(t *testing.T) {
+	if !batchedPatchUsable(17<<20) || !batchedPatchUsable(trailerPatchStreamLimit) {
+		t.Fatal("StalePatchAdmissionR8: a patch within the individual bound is read again")
+	}
+	if batchedPatchUsable(trailerPatchStreamLimit + 1) {
+		t.Fatal("a patch past the individual bound is used")
+	}
+}
+
+// Batch round 27, CaptureMarginUnboundedR8: the name-status chunks of one
+// operation share one batch ceiling; past it the rest is left to the
+// per-commit reads.
+func TestBatchedNameStatusSharesOneCeiling(t *testing.T) {
+	shas := []string{}
+	for i := 0; i < 4*batchedReadChunk+1; i++ {
+		shas = append(shas, fmt.Sprintf("%040x", i+1))
+	}
+	total, calls := 0, 0
+	output := func(limit int, args ...string) ([]byte, error) {
+		calls++
+		n := batchedReadMaxBytes / 2
+		if n > limit {
+			return nil, posemodel.ErrStreamReadLimit
+		}
+		total += n
+		return make([]byte, n), nil
+	}
+	_ = batchedCommitNameStatus(output, shas)
+	if total > batchedReadMaxBytes || calls > 3 {
+		t.Fatalf("CaptureMarginUnboundedR8: %d chunk read(s) captured %d bytes past one ceiling of %d", calls, total, batchedReadMaxBytes)
+	}
+}

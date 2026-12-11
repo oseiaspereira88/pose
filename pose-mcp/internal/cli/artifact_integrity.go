@@ -289,6 +289,13 @@ func resolveGitChangeSetWithTrailersAndFiles(files posemodel.Files, root, spec, 
 // stay readable, or the spec's change set is lost (batch round 26).
 const trailerPatchStreamLimit = 128 << 20
 
+// batchedPatchUsable reports whether a patch a batched read gave back whole
+// is hashed as it is: up to the individual read's own bound, so a patch the
+// individual read would accept is never read a second time (batch round 27,
+// StalePatchAdmissionR8; the bound was 16 MiB after the individual one rose
+// to 128 MiB).
+func batchedPatchUsable(n int) bool { return n <= trailerPatchStreamLimit }
+
 func resolveGitChangeSetWithPatchDigest(files posemodel.Files, root, spec, base, head string, captured []string, patchDigest []byte) (posemodel.ChangeSet, error) {
 	return resolveGitChangeSetPrefetched(files, root, spec, base, head, captured, patchDigest, nil)
 }
@@ -613,7 +620,7 @@ func trailerPatchDigests(files posemodel.Files, root string, order []posemodel.S
 		}
 		if patch, ok := patches[entry.SHA]; ok {
 			delete(patches, entry.SHA)
-			if len(patch) <= 16*1024*1024 {
+			if batchedPatchUsable(len(patch)) {
 				_, _ = io.MultiWriter(writers...).Write(patch)
 				continue
 			}

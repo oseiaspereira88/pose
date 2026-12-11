@@ -185,15 +185,29 @@ func splitBatchedPatches(raw []byte, chunk []string) (map[string][]byte, error) 
 // --` prints.
 func batchedCommitNameStatus(output batchedGitOutput, shas []string) map[string][]byte {
 	lists := map[string][]byte{}
+	// Every chunk's capture counts against one ceiling for the whole
+	// operation: lists the resolver ends up not using can then cost at most
+	// one batch ceiling over the sequential reads, and past it the rest is
+	// read commit by commit, as before (batch round 27,
+	// CaptureMarginUnboundedR8).
+	remaining := int64(batchedReadMaxBytes)
 	for _, chunk := range batchedChunks(uniqueStrings(shas)) {
+		if remaining <= 0 {
+			break
+		}
 		// log.showRoot is pinned: a root commit lists its paths, as the
 		// per-commit diff-tree --root does (batch review F1).
 		// So is every setting porcelain log honors and plumbing diff-tree
 		// does not: relative paths, ignored submodules and merge diffs
 		// (batch review round 3, IBR-2).
 		args := append([]string{"-c", "log.showRoot=true", "-c", "diff.relative=false", "-c", "diff.ignoreSubmodules=none", "-c", "log.diffMerges=off", "-c", "diff.orderFile=" + os.DevNull, "log", "--no-walk=unsorted", "--format=POSE-COMMIT %H", "--name-status", "-z", "-M", "--no-relative", "--ignore-submodules=none", "--diff-merges=off"}, chunk...)
-		raw, err := output(batchedReadMaxBytes, append(args, "--")...)
+		raw, err := output(int(remaining), append(args, "--")...)
+		remaining -= int64(len(raw))
 		if err != nil {
+			// A refused read streamed up to its limit.
+			if errors.Is(err, posemodel.ErrStreamReadLimit) {
+				remaining = 0
+			}
 			continue
 		}
 		split, err := splitBatchedNameStatus(raw, chunk)
