@@ -54,21 +54,38 @@ Verbos finos sobre os comandos existentes. O R3 lê o registro do lote uma vez e
 - created: pose-mcp/internal/cli/review_batch_triage_file_test.go
 - created: pose-mcp/internal/cli/review_batch_close_waits_test.go
 - modified: docs-site/docs/cli.md
-
+- created: pose-mcp/internal/cli/commit.go
+- created: pose-mcp/internal/cli/commit_test.go
+- created: pose-mcp/internal/cli/publish.go
+- created: pose-mcp/internal/cli/publish_test.go
+- created: pose-mcp/internal/cli/fixes.go
+- created: pose-mcp/internal/cli/fixes_test.go
+- modified: pose-mcp/internal/cli/cli.go
+- modified: pose-mcp/internal/pose/engine_reads_raw_history_test.go
+- modified: POSE.md
+- modified: locales/pt-BR/POSE.md
+- modified: pose-mcp/internal/scaffold/dist/POSE.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md
+- modified: pose-mcp/internal/cli/help_catalog.go
 
 ### Delivery targets
 - capability:review-batch-triage-file module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
 
 ## 4. Tasks
 
-- [ ] `pose publish` (R1)
-- [ ] `pose commit --spec` (R2)
+- [x] `pose publish` (R1)
+- [x] `pose commit --spec` (R2)
 - [x] Triagem por arquivo (R3)
 - [x] Close espera as dependências sem rodar (R4)
-- [ ] Um índice por série de closes (R5)
+- [x] Um índice por série de closes (R5)
+- [x] Faixa de correção: `pose fixes start`, `commit`, `publish` (R6–R8)
 
 ## 5. Decisions
 - D1: Um verbo de publicação, e não um hook, porque o operador decide quando publicar.
+- D2: O `pose commit` também declara no `### Artifacts` os caminhos que a spec ainda não nomeia (created, modified ou removed, lidos do HEAD e do working tree), como o script que ele substitui fazia: sem a claim, o `pose artifact-check` não atribui o commit. Os trailers extras (`--trailer`) entram no mesmo bloco, depois de `POSE-Spec`, e o próprio `POSE-Spec` não é aceito como extra.
+- D3: O `pose publish` roda cada passo como processo do binário que construiu (ou do próprio motor, fora do repositório do motor), para medir o que o CI mede; um índice alterado sem `--spec` para a publicação em vez de virar commit sem trailer.
+- D4: R5 medido: um close depende do índice regenerado pelo anterior. A transição muda uma spec que o índice lê, e o close seguinte no mesmo worktree para numa geração obsoleta (rodada 20, "governance read view is unknown"; reproduzido em 2026-12-11 como `index input specs changed since generation`). Por isso o lote continua reindexando depois de cada close (`reindexAfterClose`), e uma regeneração única depois da série não se aplica.
+- D5: A faixa fica ao lado do checkout de publicação (`.<repo>.pose-fixes-<faixa>`), como o worktree de um lote, e o branch é `pose-fixes/<faixa>`. "Lote rodando" é um comando de lote segurando a trava, um lote preparando, ou grupos em andamento; nesses casos o `publish` para antes de tocar no checkout. A faixa nunca usa `pull --rebase`: junta o main do remoto por merge, para não reescrever commits já publicados.
 
 ## 6. Validation
 
@@ -76,13 +93,21 @@ Verbos finos sobre os comandos existentes. O R3 lê o registro do lote uma vez e
 Fixtures de repositório para cada verbo, incluindo a falha de cada passo do `publish`, o trailer de spec fechada no `commit` e um arquivo de triagem com uma linha inválida, que não grava nada.
 
 ### Requirement trace
+- R1 [satisfied] test:TestPublishRunsTheStepsInOrder
+- R2 [satisfied] test:TestPoseCommitUnderASpec
 - R3 [satisfied] test:TestATriageFileRecordsEveryDecisionOrNone
 - R4 [satisfied] test:TestAnApprovalWhoseDependenciesAreOpenIsNotClosed
+- R5 [satisfied] test:TestTheReindexAfterACloseCommitsOnlyTheIndex
+- R6 [satisfied] test:TestAFixLaneCommitsAndPublishesBesideABatch
+- R7 [satisfied] test:TestAFixLaneCommitsAndPublishesBesideABatch
+- R8 [satisfied] test:TestAFixLaneCommitsAndPublishesBesideABatch
 
 ## 7. Final Report
 
 ### Delivered scope
+Os verbos `pose publish`, `pose commit` e `pose fixes start|commit|publish`, a triagem por arquivo e o close que espera as dependências. O R5 foi medido e mantido como está (D4): cada close continua seguido da regeneração do índice.
 
 ### Execution log
 - 2026-12-11: R3 e R4 adiantados a pedido do usuário, antes do fechamento da rodada 26. Medição da triagem da rodada: as decisões de uma spec são gravadas no mesmo segundo; o custo vinha do close disparado pela última decisão de cada spec aprovada (cerca de 6 minutos por close bem-sucedido, mais 2 da regeneração do índice) e de closes tentados sobre dependências abertas (2 minutos cada, para parar no passo de contexto).
 - 2026-12-11: spec aberta a pedido do usuário, para que os scripts da sessão (verify_push, fixcommit, triagem por arquivo) deixem de ser conhecimento local.
+- 2026-12-11: pose commit, pose publish and pose fixes start|commit|publish committed with pose commit itself; R5 measured and kept (D4).

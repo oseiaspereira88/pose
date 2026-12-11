@@ -161,6 +161,9 @@ as current, but named so a reviewer can tell carried-forward evidence apart.
 | Command | Purpose |
 |---|---|
 | `pose suggest [<type>] [--domain d] [--path p] [--json]` | Canonical trail: workflow + skill + rules |
+| `pose fixes start [--name <lane>]` · `pose fixes commit --spec <slug> ...` · `pose fixes publish [--spec <slug>]` | A fix lane beside the publishing checkout: open it up to date, commit under a spec (a closed spec takes no trailer), and publish through the checkout when no batch runs there |
+| `pose publish [--spec <slug>] [--remote <name>]` | Build, validate, lint the spec, commit the regenerated index, check and push; stops at the first failing step and names it |
+| `pose commit --spec <slug> -m <message> [--log <text>] [--trailer <Key: value>]... <path>...` | Commit only the paths and the spec under one contiguous trailer block; refuses a closed spec; declares new paths in `### Artifacts` and adds the log entry in the same commit |
 | `pose suggest --changes [<range>] [--json]` | Whether the touched paths need a spec: the specs that declare them, contract surfaces, and a level (spec, reuse, closed, none, choose) |
 | `pose stats [workflows\|tasks\|contexts] [--since-days N]` | Outcome aggregation from history |
 | `pose stats governance [--since-days N] [--maturity-days N] [--min-sample N] [--waits] [--rework]` | Separate governance preparation, judgment, intervention, freshness and coverage dimensions, plus request waits (age, attributed wait, known blocking) and rework causes; no quality score |

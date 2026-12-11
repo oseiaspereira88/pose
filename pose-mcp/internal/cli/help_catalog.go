@@ -720,6 +720,56 @@ var commandHelpCatalog = map[string]CommandHelp{
 			"pose hooks status",
 		},
 	},
+	"fixes": {
+		Name:            "fixes",
+		SummaryEN:       "Make corrections in a lane of their own while a batch runs",
+		SummaryPtBR:     "Faz correções numa faixa própria enquanto um lote roda",
+		Usage:           "pose fixes start [--name <lane>] [--remote <name>] | pose fixes commit --spec <slug> -m <message> [--log <text>] [--trailer <Key: value>]... <path>... | pose fixes publish [--spec <slug>] [--remote <name>]",
+		DescriptionEN:   "start opens (or resumes) a worktree on the branch pose-fixes/<lane>, beside the publishing checkout, and brings it up to date with the remote's main. commit is pose commit inside the lane: paths may be relative to the working directory or to the repository, and a closed spec takes the commit with none of its trailer, claim or log. publish merges the remote's main into the lane, fast-forwards the publishing checkout to it when no batch is preparing or running there, and runs pose publish in that checkout; while a batch runs, it stops without touching the checkout.",
+		DescriptionPtBR: "start abre (ou retoma) um worktree no branch pose-fixes/<faixa>, ao lado do checkout de publicação, e o atualiza com o main do remoto. commit é o pose commit dentro da faixa: os caminhos podem ser relativos ao diretório atual ou ao repositório, e uma spec fechada recebe o commit sem trailer, claim nem log dela. publish mescla o main do remoto na faixa, avança o checkout de publicação até ela quando nenhum lote está preparando ou rodando ali, e roda o pose publish nesse checkout; com um lote rodando, para sem tocar no checkout.",
+		Flags: []FlagHelp{
+			{"--name <lane>", "The lane's name (default fixes)", "O nome da faixa (padrão fixes)"},
+			{"--spec <slug>", "commit: the spec the fix belongs to; publish: the spec whose trailer the index commit carries", "commit: a spec da correção; publish: a spec cujo trailer o commit do índice leva"},
+			{"--remote <name>", "The remote (default origin)", "O remoto (padrão origin)"},
+		},
+		Examples: []string{
+			"pose fixes start",
+			"pose fixes commit --spec my-feature -m \"fix: the reader\" internal/pose/reader.go",
+			"pose fixes publish --spec my-feature",
+		},
+	},
+	"publish": {
+		Name:            "publish",
+		SummaryEN:       "Validate, index, check and push, stopping at the first failing step",
+		SummaryPtBR:     "Valida, indexa, verifica e envia, parando no primeiro passo que falha",
+		Usage:           "pose publish [--spec <slug>] [--remote <name>]",
+		DescriptionEN:   "Runs, in order: the build (in a repository that holds the engine source, the binary is built from it and runs every later step), pose validate --strict, pose lint-spec of the spec, pose index and the commit of the changed index under the spec's trailer, pose check --strict, and the push of the current branch to the remote (origin by default). It stops at the first step that fails, names it and prints its last lines; nothing after it runs. An index that changed with no --spec stops the publication, so its commit carries a trailer.",
+		DescriptionPtBR: "Roda, em ordem: o build (num repositório que contém o código do motor, o binário é construído dele e roda todos os passos seguintes), pose validate --strict, pose lint-spec da spec, pose index e o commit do índice alterado sob o trailer da spec, pose check --strict e o push do branch atual para o remoto (origin por padrão). Para no primeiro passo que falha, diz qual e mostra as últimas linhas; nada depois dele roda. Um índice alterado sem --spec para a publicação, para que o commit dele leve trailer.",
+		Flags: []FlagHelp{
+			{"--spec <slug>", "The spec whose lint runs and whose trailer the index commit carries", "A spec cujo lint roda e cujo trailer o commit do índice leva"},
+			{"--remote <name>", "The remote to push to (default origin)", "O remoto para o push (padrão origin)"},
+		},
+		Examples: []string{
+			"pose publish --spec my-feature",
+		},
+	},
+	"commit": {
+		Name:            "commit",
+		SummaryEN:       "Commit paths under a spec, its trailer block contiguous",
+		SummaryPtBR:     "Comita caminhos sob uma spec, com o bloco de trailers contíguo",
+		Usage:           "pose commit --spec <slug> -m <message> [--log <text>] [--trailer <Key: value>]... <path>...",
+		DescriptionEN:   "Commits only the given paths and the spec file. The message ends with one contiguous trailer block: POSE-Spec: <slug>, then each --trailer. A closed spec is refused: it takes no later commit and none of its trailer. Paths the spec's ### Artifacts does not name yet are declared there (created, modified or removed, read from HEAD and the working tree), and --log appends an entry to its execution log (dated today unless it starts with a date), in the same commit.",
+		DescriptionPtBR: "Comita só os caminhos informados e o arquivo da spec. A mensagem termina com um bloco de trailers contíguo: POSE-Spec: <slug>, depois cada --trailer. Uma spec fechada é recusada: não recebe commit posterior nem o trailer dela. Caminhos que o ### Artifacts da spec ainda não nomeia são declarados ali (created, modified ou removed, lidos do HEAD e do working tree), e --log acrescenta uma entrada ao execution log (datada de hoje, salvo se já começar com uma data), no mesmo commit.",
+		Flags: []FlagHelp{
+			{"--spec <slug>", "The in-progress spec the commit implements", "A spec em andamento que o commit implementa"},
+			{"-m, --message <text>", "The commit message, before the trailer block", "A mensagem do commit, antes do bloco de trailers"},
+			{"--log <text>", "An execution-log entry added to the spec in the same commit", "Uma entrada de execution log acrescentada à spec no mesmo commit"},
+			{"--trailer <Key: value>", "Another trailer line, after POSE-Spec, in the same block (repeatable)", "Outra linha de trailer, depois de POSE-Spec, no mesmo bloco (repetível)"},
+		},
+		Examples: []string{
+			"pose commit --spec my-feature -m \"feat: add the reader\" --log \"the reader streams\" pose-mcp/internal/pose/reader.go",
+		},
+	},
 	"suggest": {
 		Name:            "suggest",
 		SummaryEN:       "Suggest relevant skills, workflows, and rules for a task",

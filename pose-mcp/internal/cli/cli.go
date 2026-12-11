@@ -336,7 +336,7 @@ func mainCommand(args []string, stdout, stderr io.Writer) int {
 			return 1
 		}
 		return cmdUpdate(root, args, stdout, stderr)
-	case "index", "knowledge-check", "knowledge-housekeeping", "knowledge-usage", "knowledge-suggest", "reports-housekeeping", "recurrence-check", "recurrence-effect", "hooks", "suggest", "stats", "insights", "usage", "stacks", "skills-check", "record-deployment", "record-incident", "dora-metrics", "adoption-metrics", "events-housekeeping", "semantic-suggest", "suggest-feedback", "portfolio-projection", "reconcile-evidence":
+	case "index", "knowledge-check", "knowledge-housekeeping", "knowledge-usage", "knowledge-suggest", "reports-housekeeping", "recurrence-check", "recurrence-effect", "hooks", "suggest", "commit", "publish", "fixes", "stats", "insights", "usage", "stacks", "skills-check", "record-deployment", "record-incident", "dora-metrics", "adoption-metrics", "events-housekeeping", "semantic-suggest", "suggest-feedback", "portfolio-projection", "reconcile-evidence":
 		root, err := projectRoot()
 		if err != nil {
 			fmt.Fprintf(stderr, "pose %s: %v\n", cmd, err)
@@ -367,6 +367,12 @@ func mainCommand(args []string, stdout, stderr io.Writer) int {
 			return cmdHooks(root, args, stdout, stderr)
 		case "suggest":
 			return cmdSuggest(root, args, stdout, stderr)
+		case "commit":
+			return cmdCommit(root, args, stdout, stderr)
+		case "publish":
+			return cmdPublish(root, args, stdout, stderr)
+		case "fixes":
+			return cmdFixes(root, args, stdout, stderr)
 		case "usage":
 			return cmdUsage(root, args, stdout, stderr)
 		case "record-deployment":
@@ -586,6 +592,11 @@ Extensions:
 Contributions:
   contribute <enable|disable|status|stage|list> [--target <dir>] [--json]
 
+Commits and publication:
+  commit --spec <slug> -m <message> <path>...  Commit paths under a spec, trailer block contiguous
+  publish [--spec <slug>]             Validate, index, check and push; stops at the first failing step
+  fixes start|commit|publish          Correct in a lane of its own while a batch runs
+
 Artifacts and maintenance:
   index | report | update [--dry-run] | knowledge-housekeeping |
   knowledge-usage | knowledge-suggest | reports-housekeeping | events-housekeeping | hooks
@@ -671,6 +682,11 @@ Contribuições:
 
 Geração de artefatos:
   index | report
+
+Commits e publicação:
+  commit --spec <slug> -m <mensagem> <caminho>...  Comita caminhos sob uma spec, bloco de trailers contíguo
+  publish [--spec <slug>]             Valida, indexa, verifica e envia; para no primeiro passo que falha
+  fixes start|commit|publish          Corrige numa faixa própria enquanto um lote roda
 
 Manutenção:
   update [--dry-run] | knowledge-housekeeping | knowledge-usage |

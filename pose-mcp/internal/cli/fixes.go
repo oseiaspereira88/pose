@@ -1,0 +1,289 @@
+package cli
+
+import (
+	"errors"
+	"io"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+
+	posemodel "github.com/harne8/pose-mcp/internal/pose"
+)
+
+// A fix lane is a worktree on a branch of its own, beside the publishing
+// checkout, where corrections are made while a batch reviews or closes in
+// another checkout (spec pose-operator-scripts-become-verbs R6 to R8).
+const fixesBranchPrefix = "pose-fixes/"
+
+var fixesLaneName = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,63}$`)
+
+func cmdFixes(root string, args []string, stdout, stderr io.Writer) int {
+	const usage = "Usage: pose fixes start [--name <lane>] | pose fixes commit --spec <slug> -m <message> [--log <text>] [--trailer <Key: value>]... <path>... | pose fixes publish [--spec <slug>] [--remote <name>]"
+	if len(args) == 0 {
+		return usageError(stderr, usage)
+	}
+	r := render(stdout, stderr)
+	switch args[0] {
+	case "start":
+		name, remote := "fixes", "origin"
+		for i := 1; i < len(args); i++ {
+			switch args[i] {
+			case "--name", "--remote":
+				if i+1 >= len(args) {
+					return usageError(stderr, usage)
+				}
+				i++
+				if args[i-1] == "--name" {
+					name = args[i]
+				} else {
+					remote = args[i]
+				}
+			default:
+				return usageError(stderr, usage)
+			}
+		}
+		if !fixesLaneName.MatchString(name) || strings.HasPrefix(remote, "-") {
+			return usageError(stderr, "pose fixes start: the lane name is a lowercase slug")
+		}
+		return fixesStart(root, name, remote, r)
+	case "commit":
+		return fixesCommit(root, args[1:], r, stderr)
+	case "publish":
+		slug, remote := "", "origin"
+		for i := 1; i < len(args); i++ {
+			switch args[i] {
+			case "--spec", "--remote":
+				if i+1 >= len(args) {
+					return usageError(stderr, usage)
+				}
+				i++
+				if args[i-1] == "--spec" {
+					slug = args[i]
+				} else {
+					remote = args[i]
+				}
+			default:
+				return usageError(stderr, usage)
+			}
+		}
+		if (slug != "" && posemodel.ValidateSlug(slug) != nil) || strings.HasPrefix(remote, "-") {
+			return usageError(stderr, usage)
+		}
+		return fixesPublish(root, slug, remote, r)
+	}
+	return usageError(stderr, usage)
+}
+
+func fixesGit(dir string, args ...string) (string, error) {
+	out, err := posemodel.RawGit(append([]string{"-C", dir}, args...)...).CombinedOutput()
+	if err != nil {
+		return strings.TrimSpace(string(out)), errors.New("git " + strings.Join(args, " ") + ": " + strings.TrimSpace(string(out)))
+	}
+	return strings.TrimSpace(string(out)), nil
+}
+
+// publishingCheckout is the repository's main worktree: the checkout a fix
+// lane is published through.
+func publishingCheckout(root string) (string, error) {
+	out, err := fixesGit(root, "worktree", "list", "--porcelain")
+	if err != nil {
+		return "", err
+	}
+	for _, line := range strings.Split(out, "\n") {
+		if p, ok := strings.CutPrefix(line, "worktree "); ok {
+			return p, nil
+		}
+	}
+	return "", errors.New("git lists no worktree")
+}
+
+// fixesLanePath is where a lane lives: beside the publishing checkout, as a
+// batch's worktree does, never inside it.
+func fixesLanePath(main, name string) string {
+	return filepath.Join(filepath.Dir(main), "."+filepath.Base(main)+".pose-fixes-"+name)
+}
+
+// fixesStart opens the lane, or resumes it, and brings it up to date with
+// the remote's main before any edit (R6).
+func fixesStart(root, name, remote string, r interface {
+	ContractLine(string)
+	Failure(string)
+}) int {
+	fail := func(text string) int { r.Failure("pose fixes start: " + text); return 1 }
+	main, err := publishingCheckout(root)
+	if err != nil {
+		return fail(err.Error())
+	}
+	if _, err := fixesGit(main, "fetch", "-q", remote); err != nil {
+		return fail(err.Error())
+	}
+	lane, branch := fixesLanePath(main, name), fixesBranchPrefix+name
+	if _, err := os.Stat(lane); err != nil {
+		if _, berr := fixesGit(main, "rev-parse", "--verify", "-q", "refs/heads/"+branch); berr == nil {
+			if _, err := fixesGit(main, "worktree", "add", "-q", lane, branch); err != nil {
+				return fail(err.Error())
+			}
+		} else if _, err := fixesGit(main, "worktree", "add", "-q", "-b", branch, lane, remote+"/main"); err != nil {
+			return fail(err.Error())
+		}
+	}
+	if dirty, err := fixesGit(lane, "status", "--porcelain"); err != nil {
+		return fail(err.Error())
+	} else if dirty == "" {
+		if _, err := fixesGit(lane, "merge", "-q", "--no-edit", remote+"/main"); err != nil {
+			_, _ = fixesGit(lane, "merge", "--abort")
+			return fail("the lane does not take " + remote + "/main cleanly: " + err.Error())
+		}
+	} else {
+		r.ContractLine("fixes.update=skipped (the lane has uncommitted changes)")
+	}
+	r.ContractLine("fixes.worktree=" + lane)
+	r.ContractLine("fixes.branch=" + branch)
+	return 0
+}
+
+// laneOf says which lane root is, "" when it is not one.
+func laneOf(root string) string {
+	branch, err := fixesGit(root, "symbolic-ref", "--short", "-q", "HEAD")
+	if err != nil {
+		return ""
+	}
+	name, ok := strings.CutPrefix(branch, fixesBranchPrefix)
+	if !ok {
+		return ""
+	}
+	return name
+}
+
+// fixesCommit is pose commit inside the lane: paths relative to the working
+// directory (the module) or to the repository, and a closed spec takes the
+// commit with none of its trailer (R7).
+func fixesCommit(root string, args []string, r interface {
+	ContractLine(string)
+	Failure(string)
+	Hint(string)
+}, stderr io.Writer) int {
+	const usage = "Usage: pose fixes commit --spec <slug> -m <message> [--log <text>] [--trailer <Key: value>]... <path>..."
+	if laneOf(root) == "" {
+		r.Failure("pose fixes commit: this checkout is not a fix lane; open one with `pose fixes start`")
+		return 1
+	}
+	slug, message, logText := "", "", ""
+	var trailers, paths []string
+	for i := 0; i < len(args); i++ {
+		switch a := args[i]; a {
+		case "--spec", "-m", "--message", "--log", "--trailer":
+			if i+1 >= len(args) {
+				return usageError(stderr, usage)
+			}
+			i++
+			switch a {
+			case "--spec":
+				slug = args[i]
+			case "-m", "--message":
+				message = args[i]
+			case "--log":
+				logText = args[i]
+			case "--trailer":
+				trailers = append(trailers, args[i])
+			}
+		default:
+			if strings.HasPrefix(a, "-") {
+				return usageError(stderr, usage)
+			}
+			paths = append(paths, a)
+		}
+	}
+	if slug == "" || strings.TrimSpace(message) == "" || len(paths) == 0 {
+		return usageError(stderr, usage)
+	}
+	rels := []string{}
+	for _, p := range paths {
+		rel, err := lanePath(root, p)
+		if err != nil {
+			r.Failure("pose fixes commit: " + err.Error())
+			return 1
+		}
+		rels = append(rels, rel)
+	}
+	return commitUnderSpec(root, slug, message, logText, trailers, rels, true, r, "pose fixes commit")
+}
+
+// lanePath resolves p relative to the working directory when it names
+// something there (or in HEAD), else relative to the repository.
+func lanePath(root, p string) (string, error) {
+	if rel, err := repoRelative(root, p); err == nil {
+		if _, serr := os.Lstat(filepath.Join(root, filepath.FromSlash(rel))); serr == nil {
+			return rel, nil
+		}
+		if posemodel.RawGit("-C", root, "cat-file", "-e", "HEAD:"+rel).Run() == nil {
+			return rel, nil
+		}
+	}
+	if filepath.IsAbs(p) {
+		return "", errors.New(p + " is not in the lane")
+	}
+	rel := filepath.ToSlash(filepath.Clean(p))
+	if rel == "." || strings.HasPrefix(rel, "../") || rel == ".." {
+		return "", errors.New(p + " is outside the lane")
+	}
+	return rel, nil
+}
+
+// batchRunningIn names a batch whose command is under way in the checkout:
+// one holding the batch lock, preparing, or with groups running. "" when
+// none.
+func batchRunningIn(checkout string) string {
+	if release, err := lockBatches(checkout); err != nil {
+		return "a `pose review batch` command holds the batch lock"
+	} else {
+		release()
+	}
+	b, err := loadOpenBatch(checkout)
+	if err != nil {
+		return "the batch records cannot be read: " + err.Error()
+	}
+	if b != nil && (b.State == batchPreparing || len(b.Running) > 0) {
+		return "batch " + b.ID + " is " + map[bool]string{true: "preparing", false: "running groups " + strings.Join(b.Running, ", ")}[b.State == batchPreparing]
+	}
+	return ""
+}
+
+// fixesPublish merges the remote's main into the lane, fast-forwards the
+// publishing checkout to it when no batch is running there, and runs pose
+// publish from the rebuilt binary there (R8).
+func fixesPublish(root, slug, remote string, r interface {
+	ContractLine(string)
+	Failure(string)
+}) int {
+	fail := func(text string) int { r.Failure("pose fixes publish: " + text); return 1 }
+	lane := laneOf(root)
+	if lane == "" {
+		return fail("this checkout is not a fix lane; open one with `pose fixes start`")
+	}
+	if dirty, err := fixesGit(root, "status", "--porcelain"); err != nil {
+		return fail(err.Error())
+	} else if dirty != "" {
+		return fail("the lane has uncommitted changes: commit them with `pose fixes commit` first")
+	}
+	if _, err := fixesGit(root, "fetch", "-q", remote); err != nil {
+		return fail(err.Error())
+	}
+	if _, err := fixesGit(root, "merge", "-q", "--no-edit", remote+"/main"); err != nil {
+		_, _ = fixesGit(root, "merge", "--abort")
+		return fail("the lane does not take " + remote + "/main cleanly: " + err.Error())
+	}
+	main, err := publishingCheckout(root)
+	if err != nil {
+		return fail(err.Error())
+	}
+	if running := batchRunningIn(main); running != "" {
+		return fail("the publishing checkout " + main + " was not advanced: " + running + "; publish when it ends")
+	}
+	if _, err := fixesGit(main, "merge", "-q", "--ff-only", fixesBranchPrefix+lane); err != nil {
+		return fail("the publishing checkout does not fast-forward to the lane: " + err.Error())
+	}
+	r.ContractLine("fixes.advanced=" + main)
+	return publishSteps(main, slug, remote, r)
+}
