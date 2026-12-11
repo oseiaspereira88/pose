@@ -51,6 +51,7 @@ Limitar o paralelismo pela cota do revisor. O motor já para de despachar ao pri
 - modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md
 - modified: docs-site/docs/cli.md
 - created: pose-mcp/internal/pose/settings_enum_or_int_test.go
+- modified: pose-mcp/internal/cli/validate_machine_jobs_test.go
 
 ### Delivery targets
 - capability:review-batch-parallelism-follows-groups module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
@@ -80,3 +81,4 @@ O teste da setting cobre `groups` com 7 grupos, com nenhum grupo, reduzido por `
 - 2026-12-11: caso de teto maior que os grupos (8 vagas, 3 grupos) coberto, a pedido do usuário.
 - 2026-12-11: spec aberta a pedido do usuário, junto com a subida do teto de 4 para 8 na rodada 26.
 - 2026-12-11 (rodada 27, F1): review.batch_parallel_groups era um inteiro JSON, e quem o lia recusava número entre aspas; ao virar enum-ou-inteiro, uma string "3" passava. A leitura de um enum-ou-inteiro aceita string só para as palavras permitidas e número só como número JSON (o escritor já grava assim). TestAnEnumOrIntSettingRefusesAQuotedNumber; a mutação que aceita qualquer string reprova.
+- 2026-12-11: a suíte completa reprovou TestValidateAppliesMachineJobsFromTheProject, que ainda esperava " 2 " aceito como 2; desde F1 (rodada 27) um número dentro de string é recusado e o valor é posto de lado. A expectativa segue a decisão.

@@ -19,7 +19,8 @@ func TestValidateAppliesMachineJobsFromTheProject(t *testing.T) {
 	}{
 		{`3`, "", 3, "setting machine.jobs"},
 		{`3`, "2", 2, "flag"},
-		{`" 2 "`, "", 2, "setting machine.jobs"},
+		// Batch round 27, F1: a number held in a string is not a number.
+		{`" 2 "`, "", 0, "machine.jobs was set aside"},
 		{`"lots"`, "", 0, "machine.jobs was set aside"},
 		// Batch round 14, N105: an unreadable file is not blamed on
 		// machine.jobs.
