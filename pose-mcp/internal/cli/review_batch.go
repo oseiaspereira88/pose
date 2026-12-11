@@ -784,6 +784,19 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 				}
 				break
 			}
+			// A spec whose requirement trace is incomplete is not reviewed:
+			// its approval could not close, and completing the trace after
+			// it would cost another round (spec
+			// pose-review-batch-seals-only-closable-specs R1).
+			full, gerr := store.GetSpec(spec.Slug)
+			if gerr != nil {
+				scope.State, scope.Reason = batchFailed, "not sealed: the spec cannot be read: "+gerr.Error()
+				break
+			}
+			if blockers := posemodel.RequirementTraceCloseoutBlockers(full.Body); len(blockers) > 0 {
+				scope.State, scope.Reason = batchFailed, "not sealed: requirement trace incomplete: "+strings.Join(blockers, "; ")+" — declare each under `### Requirement trace` and commit, then prepare again; an approval without it cannot close"
+				break
+			}
 			code, out, errOut := batchStep(wt, "review", "bundle", ref, "--seal", "--lead", lead)
 			text := out + "\n" + errOut
 			// A seal without the implementing execution can never be
