@@ -56,10 +56,16 @@ var stated = map[string]string{
 
 // exempt names fragments no reviewer's draft can break, and why.
 var exempt = map[string]string{
-	"attestation does not retain the sealed review limitations": "engine-written for a run-backed attestation",
-	"attestation does not reference the exact sealed bundle":    "engine-written",
-	"attested_at must be RFC3339":                               "engine-written",
-	"reviewer execution identity is malformed":                  "the identity of the run, not of the draft",
+	// The tail of the absent-evidence refusal, whose rule the brief states
+	// ("exactly one of the refs listed under Sealed evidence"): it says why
+	// no other citation can pass, it is not another rule (batch round 26,
+	// N7-BR18-ClassfulAbsence).
+	"; the bundle seals no evidence of class":                                          "tail of the absent-evidence refusal, whose rule the brief states",
+	"for it, so no citation can pass until the subject is resealed with that evidence": "tail of the absent-evidence refusal, whose rule the brief states",
+	"attestation does not retain the sealed review limitations":                        "engine-written for a run-backed attestation",
+	"attestation does not reference the exact sealed bundle":                           "engine-written",
+	"attested_at must be RFC3339":                                                      "engine-written",
+	"reviewer execution identity is malformed":                                         "the identity of the run, not of the draft",
 	"different-actor": "a policy value, not a message",
 	"delegated-review requires a signed run reference; reviewer prefix does not prove independence": "the run's proof, written by the engine",
 	"agent:independent-": "a prefix constant, not a message",
