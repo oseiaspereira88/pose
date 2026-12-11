@@ -10,7 +10,6 @@ import (
 	"os/exec"
 	"path"
 	"path/filepath"
-	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -104,7 +103,8 @@ func TestPosePathLiteralsOnlyShrink(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if n := len(pythonPosePathLiteral.FindAll(raw, -1)); n > 0 {
+		_ = raw
+		if n := pythonPosePathLiteralCount(t, p); n > 0 {
 			counts["../examples/demo/"+filepath.Base(p)] = n
 		}
 	}
@@ -465,10 +465,6 @@ func TestTheLayoutDeclarationFailsClosed(t *testing.T) {
 	}
 }
 
-// pythonPosePathLiteral is a Python string literal whose value is .pose or
-// a path under it.
-var pythonPosePathLiteral = regexp.MustCompile(`'(?:\.pose|\.pose/[^'\n]*)'|"(?:\.pose|\.pose/[^"\n]*)"`)
-
 // posePathLiteralCount counts the string literals of a Go source whose value
 // is .pose or a path under it.
 func posePathLiteralCount(t *testing.T, name string, src []byte) int {
@@ -625,4 +621,34 @@ func TestAnInstanceAtADriveRootUsesTheVolumeRoot(t *testing.T) {
 			t.Fatalf("P2-N11: %q -> %q, want %q", in, got, want)
 		}
 	}
+}
+
+// pythonPosePathLiteralCount counts the string values of a Python file that
+// name .pose/ or a path under it, parsed by Python itself: every spelling of
+// a literal counts by its value, and comments never do (batch round 27 of
+// pose-instance-path-resolver, N1).
+func pythonPosePathLiteralCount(t *testing.T, path string) int {
+	t.Helper()
+	python, err := exec.LookPath("python3")
+	if err != nil {
+		t.Fatalf("the Python reader's literals are counted with python3, which is not on PATH: %v", err)
+	}
+	const script = `import ast, posixpath, sys
+tree = ast.parse(open(sys.argv[1], encoding="utf-8").read())
+n = 0
+for node in ast.walk(tree):
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        v = posixpath.normpath(node.value.replace("\\", "/")) if node.value else ""
+        if v == ".pose" or v.startswith(".pose/"):
+            n += 1
+print(n)`
+	out, err := exec.Command(python, "-I", "-c", script, path).CombinedOutput()
+	if err != nil {
+		t.Fatalf("python3 could not count %s: %v %s", path, err, out)
+	}
+	n, err := strconv.Atoi(strings.TrimSpace(string(out)))
+	if err != nil {
+		t.Fatalf("python3 counted %q", out)
+	}
+	return n
 }
