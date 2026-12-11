@@ -1,0 +1,372 @@
+{
+  "run": {
+    "run_id": "rrn-17ed490209181b04",
+    "proof_id": "rrp-e52571802de90a53d1bbd5c634385cf62541d99bba3ecccd801beb3663fcada5"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-ac058bfd345ab776",
+  "bundle_id": "rvb-6d061d85876391b0",
+  "bundle_digest": "sha256:6d061d85876391b0f395d7354154bd6ef0885e9972913379837830c22b0d56de",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-f39a36b5c6a7c5b8",
+      "rationale": "ADR and review_dispatch_gitlinks.go:40-57,108-215 establish local pins/private stores; repeated-run fixture checks stability. Bounds and legacy index scope remain unresolved, and trusted-process is not isolation."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "GL15-SetupClock"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-and-dispatch-snapshot-integrity-integration",
+      "rationale": "CLI fixture verifies scoped and repeated dispatch; no schema change; explicit Git prerequisite documented."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "GL15-Remedy"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-and-dispatch-snapshot-integrity-integration",
+      "rationale": "Native CLI fixture exercises parent, child and nested repository."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "GL15-Remedy"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "GL15-OldGitRemedy"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "GL15-TreeBytes"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-and-dispatch-snapshot-integrity-integration",
+      "rationale": "CLI dispatch and Git setup exercise nested materialization; assess integrate completed."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-f39a36b5c6a7c5b8",
+      "rationale": "The ADR's local shallow transfer and private administration address empty gitlinks without remote resolution or origin registration.",
+      "mappings": [
+        {
+          "delta": "SD-6fae28db",
+          "basis": "R2",
+          "disposition": "mapped",
+          "rationale": "The ADR selects independent private administration and relative markers for repeatable checkout and origin preservation; R1 and R3 constrain local transfer and verification."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "GL15-OldGitRemedy"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "GL15-OldGitRemedy"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "GL15-SetupClock"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-f39a36b5c6a7c5b8",
+      "rationale": "Compared attributed entries and ADR with R1-R3: dispatch, verifier, cleanup, supporting local reads and docs; unrelated batch commits excluded."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "GL15-StoreControls"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-f39a36b5c6a7c5b8",
+      "rationale": "Local shallow transfer meets the pinned-content need without recursive remote update or source registration; bypassing verification is insufficient. Full review of child history or untrusted adapters would invalidate the choice. No unrelated submodules or new provider abstractions."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-dispatch-materializes-sealed-gitlinks --strict",
+      "rationale": "Exited 0; cs-8cc6079f5931, 23 claims and 23 observed; emitted repository-wide orphan warnings."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-f39a36b5c6a7c5b8",
+      "rationale": "Observed SD-6fae28db and matching sealed design digest."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Read-only discovery completed."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Read-only discovery completed."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-and-dispatch-snapshot-integrity-integration",
+      "rationale": "Exited 0: 70 contracts evaluated, 67 active; three unrelated unobserved HTTP consumers."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Command exited zero; scan reported two unrelated invalid specs and an uncovered debt item."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review conclusion."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review conclusion."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Selected security and documentation rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected Go, security and documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-and-dispatch-snapshot-integrity-integration",
+      "rationale": "Strict check exited 0: one target, 244 results, zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed passing build and unit/integration evidence; no matrix rerun."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "Plan declares no producer for this component."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed pose-mcp build and test evidence; no matrix rerun."
+    }
+  ],
+  "evidence_refs": [
+    "GL15-OldGitRemedy",
+    "GL15-Remedy",
+    "GL15-SetupClock",
+    "GL15-StoreControls",
+    "GL15-TreeBytes",
+    "delegated-run:rrn-17ed490209181b04",
+    "integration:pose-mcp/go/git-and-dispatch-snapshot-integrity-integration",
+    "structure:design-f39a36b5c6a7c5b8"
+  ],
+  "findings": [
+    {
+      "id": "GL15-SetupClock",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:1258",
+      "action": "Propagate the shared context through verification and disk reads.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Verification and baseline lack the setup context; final expiry check prevents launch but does not stop excess work.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "GL15-GuardClock",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:859",
+      "action": "Unify probe and setup budgets.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Initial version probe is bounded on the caller clock, but not on the shared setup clock; legacy configuration probes also use a separate runner.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "GL15-IndexScope",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:795",
+      "action": "Scope the index guard to the repositories it actually reads.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "On older Git, root index collection still checks unrelated nested repositories.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "GL15-StoreControls",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch_gitlinks.go:270",
+      "action": "Use authenticated private administration and confined verification.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Private administration integrity remains selective; the trusted-process model is not isolation, and the verifier does not authenticate every input.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "GL15-ControlClock",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch_gitlinks.go:345",
+      "action": "Carry cancellation through inventory and bound reads.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Control inventory deadline is cooperative only between entries; initial directory read and final file read lack cancellation.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "GL15-TreeBytes",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch_gitlinks.go:170",
+      "action": "Account for unique serialized objects or enforce an independent hard store budget.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Leaf listing cannot bound all serialized tree objects.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "GL15-StoreEntries",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch_gitlinks.go:151",
+      "action": "Charge private store entries before transfer.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Private metadata entries are not charged against the separate cleanup ceiling at admission.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "GL15-Duplicate",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-11-20-pose-review-dispatch-materializes-sealed-gitlinks.md:115",
+      "action": "Consolidate duplicate entries and retain round references.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Repeated budget follow-ups obscure the backlog.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "GL15-IndexFixture",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/index_partial_clone_test.go:45",
+      "action": "Extend fixture through the index entrypoint.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Fixture reads raw objects but never asserts index command failure, remedy or generation preservation.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "GL15-Remedy",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch_gitlinks.go:265",
+      "action": "Add safe remediation for tree and transfer failures.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Sanitized Git failure lacks operation-specific local object remediation.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "GL15-LaunchFixture",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch_setup_clock_test.go:23",
+      "action": "Assert a direct adapter execution signal and cancellation behavior.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "OnStart observes reservation rather than adapter launch.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "GL15-InventoryFixture",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/gitlink_control_inventory_test.go:16",
+      "action": "Cover a size-changing read with deterministic instrumentation.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Static regular-file fixture cannot distinguish stat-size and actual read accounting.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "GL15-DispatchDocs",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/cli.md:625",
+      "action": "Add or link the corrected manual prerequisites at dispatch reference.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Dispatch reference omits clean, pinned nested source prerequisites and Git floor.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "GL15-OldGitRemedy",
+      "severity": "medium",
+      "evidence": "file:docs-site/docs/cli.md:171",
+      "action": "Separate index remedies from the unconditional dispatch version requirement.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The CLI reference still recommends a full clone as an alternative to updating Git for delegated review; dispatch now requires a no-lazy-fetch Git even for full clones. This predates 4d05541fa.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:6d061d85876391b0f395d7354154bd6ef0885e9972913379837830c22b0d56de",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-17ed490209181b04",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-11T09:25:20Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-6d061d85876391b0",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "w8NAtBvZ7F75Br4ERxzKyihCf3d8P5gyqOBSzNS3fPl0FxqdubuLnxUyLvD7NR/8vEtU+MekjRaOm/1m224QAQ=="
+  },
+  "attested_at": "2026-12-11T09:25:20Z",
+  "path": ".pose/review-attestations/rva-ac058bfd345ab776.json"
+}
