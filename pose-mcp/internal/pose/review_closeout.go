@@ -2051,7 +2051,14 @@ func reviewToolEvidenceBlocker(tool ReviewPlanTool, disposition ReviewToolDispos
 	}
 	evidence, present := sealed[disposition.Evidence]
 	if !present {
-		return "review tool " + label + " cites evidence absent from the sealed bundle: " + disposition.Evidence
+		blocker := "review tool " + label + " cites evidence absent from the sealed bundle: " + disposition.Evidence
+		// When nothing sealed could answer the tool, another citation
+		// will not either: the blocker says so (batch round 26,
+		// N7-BR18-ClassfulAbsence).
+		if !sealedAnswersTool(tool, sealed) {
+			blocker += "; the bundle seals no evidence of class " + strings.Join(tool.EvidenceClasses, " or ") + " for it, so no citation can pass until the subject is resealed with that evidence"
+		}
+		return blocker
 	}
 	// A tool scoped to a component answers for that component. Evidence from a
 	// sibling is real, of a demanded class, and says nothing about the thing the
@@ -2060,6 +2067,21 @@ func reviewToolEvidenceBlocker(tool ReviewPlanTool, disposition ReviewToolDispos
 		return "review tool " + label + " cites evidence from " + evidenceModuleLabel(evidence) + ": " + disposition.Evidence
 	}
 	return ""
+}
+
+// sealedAnswersTool reports sealed evidence of a class the tool declares,
+// from its component when it has one.
+func sealedAnswersTool(tool ReviewPlanTool, sealed map[string]ReviewBundleEvidence) bool {
+	for id, ev := range sealed {
+		class := ev.EvidenceClass
+		if class == "" {
+			class = strings.SplitN(id, ":", 2)[0]
+		}
+		if containsFold(tool.EvidenceClasses, class) && (tool.Component == "" || moduleMatchesTarget(ev.Module, tool.Component)) {
+			return true
+		}
+	}
+	return false
 }
 
 func reviewToolKey(id, component string) string {
