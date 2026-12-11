@@ -1,0 +1,336 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-e1fbddd117",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-review-brief-18-names-the-refusal-cause",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:b98eec6aaef6bfe7aeb3a3b2c7b9e4dafc07f347d8831169437b25ba8b4885b0",
+    "wire_bytes": 41607,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:bfde34c62264f620bd66fe252c1f2d9dd78ec64acf8de8a79db8a94e0c621a8a",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.2-sol"
+    },
+    "config_digest": "sha256:90adc3e4bfb18eed7ead2303c6c03017474557e3ac45e5de9df7f0a75af91021",
+    "command_template_digest": "sha256:ce057c35456cc9725c22011cb9961ee4e9451fb036484ff223cc7e2daacdc922",
+    "argv_digest": "sha256:82d41ae9a7444a1aa9c59fc0af85a16fe4ce146000d250cf8176602a0f92edde",
+    "executable_digest": "sha256:2df5872e22d0da48d1a4bcc4791ce30ae7e00f9b9214b2dd261ba6d9baae590b",
+    "template_version": "review-brief/21",
+    "wire_digest": "sha256:b98eec6aaef6bfe7aeb3a3b2c7b9e4dafc07f347d8831169437b25ba8b4885b0",
+    "notes_digest": "sha256:77f6013208967fcd7f7578d2e8638a7dcd8a7c7ae93856856a1e58b188a8c7b8",
+    "raw_transcript_digest": "sha256:34058514c35f6aae0c04b0dd2edbf53cb9a33b640c6ed6bca32ebf0e163e46ae",
+    "raw_output_digest": "sha256:61f9cd08341f105598f909aafca90d42b2d7bb1876ec867efe6a264d5a226457",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:afe8f7eda8a3725d299a1dede21217508749cf5a7d371a5c59974d3d352652ae",
+  "tree_digest": "sha256:ad35073e587ce5d00a98eac2b3031a9fab1c0a6750716a2261835151f60e600d",
+  "brief_notes": "Convergence rule (from the project's review policy, not from the implementer):\n- A finding is disposed `blocker` only when it is high, or medium and breaks a stated requirement (cite its R-id) or a public contract (name it); every other finding, low ones always, is a `follow-up` with `action`, `owner` and `review_by`.\n- From round 10 on, a review only confirms (this is round 7).\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-e1fbddd117b8a40b765a4b29fab9f0795cc778982aa577ad4671912db3de151e",
+  "reason": "batch review 20261211T022630-f3655640",
+  "schema_version": 1,
+  "run_id": "rrn-d61b8063a7083c45",
+  "scope": "spec:pose-review-brief-18-names-the-refusal-cause",
+  "bundle_id": "rvb-d76eed0a0a32e9c7",
+  "bundle_digest": "sha256:d76eed0a0a32e9c7691907eabd447176600edb01c1d500e45fb6558a2a81e835",
+  "sealed_commit": "f4d0ee044ca965947148d6cd9ee390e5bdfdd41c",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "b6e48410e4cb551ce10cf3d7221df84782578cf2",
+      "subject": "chore(pose): review four batch groups at once"
+    },
+    {
+      "commit": "28710da6a1895c6cd9f415b590fc121aa4757457",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "test(pose): the parallel batch dispatch is declared as a launch of this binary"
+    },
+    {
+      "commit": "d5930840c8c2c27a9251163abe91e640d18f91a7",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "chore(pose): index pose-review-batch-runs-groups-in-parallel"
+    },
+    {
+      "commit": "be21dd81710479c206e5a7adc6dbc71bbb492f9b",
+      "specs": [
+        "pose-review-batch-seals-only-closable-specs"
+      ],
+      "subject": "feat(pose): a review batch seals only specs whose trace would let them close"
+    },
+    {
+      "commit": "ca2e253d5dcd3fd01aa6ee7f62bab37ae2bbdbb0",
+      "specs": [
+        "pose-review-batch-prepares-in-a-worktree"
+      ],
+      "subject": "fix(pose): abandoning a stopped preparation removes its worktree whatever it holds"
+    },
+    {
+      "commit": "d3c5ecbeca5152df2369d4a00e7dd707f000cabd",
+      "specs": [
+        "pose-review-approval-carries-over-other-scopes-changes"
+      ],
+      "subject": "feat(pose): an approval of a spec in progress carries over other specs' changes"
+    },
+    {
+      "commit": "12a5e6a52388790f5c3e9bb82366c1b06cf5431c",
+      "subject": "Merge remote-tracking branch 'origin/main' into dev/lint-gaps"
+    },
+    {
+      "commit": "1f7ad0d4d185bf303db2dd0a1e529e52cf3cd4c7",
+      "specs": [
+        "pose-inventory-reads-share-one-allowance"
+      ],
+      "subject": "docs(pose): trace the requirements of pose-inventory-reads-share-one-allowance"
+    },
+    {
+      "commit": "b0e5464a8aba4ddc80555560c343b287263a40dd",
+      "specs": [
+        "pose-instance-io-is-bound-to-the-checked-object"
+      ],
+      "subject": "docs(pose): trace the requirements of pose-instance-io-is-bound-to-the-checked-object"
+    },
+    {
+      "commit": "4a65d4d978bcf2ba0e1a014673ff1b284960ad3f",
+      "specs": [
+        "pose-index-batched-reads-keep-the-individual-allowance"
+      ],
+      "subject": "docs(pose): trace the requirements of pose-index-batched-reads-keep-the-individual-allowance"
+    },
+    {
+      "commit": "3f4bdaa7f4da24cc7ccaa986510e2f6bae3a30ea",
+      "specs": [
+        "pose-review-approval-carries-over-other-scopes-changes"
+      ],
+      "subject": "chore(pose): index pose-review-approval-carries-over-other-scopes-changes"
+    },
+    {
+      "commit": "ceac66198e8e9276209fd123de39cd68f61f7667",
+      "subject": "Merge remote-tracking branch 'origin/main' into dev/lint-gaps"
+    },
+    {
+      "commit": "5989a2a614d92d9cb672d0682126373d94fbfdf4",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "test(pose): the panicked-run slot check waits for the package's other runs"
+    },
+    {
+      "commit": "c58809e7b60f90ad65757634f16aeb714ea62dde",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): index pose-batch-review-checks-out-the-batch-head"
+    },
+    {
+      "commit": "b093d66f14bbb98845ac74d24f61d87bacd2b4b6",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "308972fbbee436d715c5a22446cb7c8c50fb4856",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "9e225a084012bda034b494ce88b01f03c5c4e8c6",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate the indexes of review batch 20261211T015838-8be107f8"
+    },
+    {
+      "commit": "0c922dc3f2f312ecd66900d86f882d391d2472d6",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "215f4b4f5b756c6a31315673010baf20d8fd53c9",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "f4d0ee044ca965947148d6cd9ee390e5bdfdd41c",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:9c6e9f142d6252271cf486cf358150151cc30bbf461a14bc4cf5e05152988405",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.2-sol",
+  "started_at": "2026-12-11T02:57:52.911444133Z",
+  "ended_at": "2026-12-11T03:05:51.888856088Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:d0372f0f62a05cb3aa1e01af825af8332558e02f53fc8aa0c86454936513c5c6",
+  "transcript_path": ".pose/review-runs/rrn-d61b8063a7083c45.transcript",
+  "output": "decision: approved\n\n**Round 7 — approved with two low-severity follow-ups.** No blocker was found. All four prior report findings are fixed by commit `cda28a438` (spec lines 86–96).\n\n### Findings\n- **Low — N7-BR18-TraceR4:** spec line 82 references a /17 producer-coverage test rather than the tests that verify R4. The actual requirement is covered.\n- **Low — N7-BR18-ClassfulAbsence:** `pose-mcp/internal/pose/review_brief.go:245` gives an explicit missing-result diagnostic that the current preflight emits only for classless validate tools. This is an operability improvement for a subsequent version; unsupported approvals remain refused.\n\n### Verification\n- Strict artifact check: passed (13 claims, 14 observations; repository-wide warnings).\n- Strict surface check: passed (one target, 244 results, zero findings).\n- Design assessment: 13/13 subject files observed, zero structural deltas; digest matches the sealed structure evidence.\n- Discover, integrate, tech-debt and suggest-review: exited 0. The integration assessment's three unobserved HTTP consumers and the debt scan's two unreadable historical specs are outside this scope. No claim is made that the entire debt scan is complete.\n- Both validate tools are answered using passing sealed component evidence; no matrix was rerun. Review-check and closeout-check are deferred until the attestation exists.\n- Rule selection: mixed Go feature/test/documentation review; review workflow, backend-go, security, documentation-style and delivery-evidence. The /18 clauses in both manuals match their scaffold copies, and all previously published /1–/17 golden digests remain unchanged.\n\nNo repository changes or attestation were made. Criterion-level evidence and follow-up ownership are recorded below.\n\n```pose-draft\n{\n  \"schema\": \"pose.review.draft/v1\",\n  \"decision\": \"approved\",\n  \"findings\": [\n    {\n      \"id\": \"N7-BR18-TraceR4\",\n      \"severity\": \"low\",\n      \"disposition\": \"follow-up\",\n      \"file\": \".pose/specs/2026-12-08-pose-review-brief-18-names-the-refusal-cause.md\",\n      \"line\": 82,\n      \"summary\": \"R4's trace points to TestTheCurrentBriefNamesMissingProducerCoverage, which renders /17 and tests the missing-producer annotation, not the classless check:validate rule. R4 is actually covered by TestTheBriefAnswersValidateWithTheSealedEvidence and TestEveryMessageThePreflightCanRefuseWithIsStatedByTheBriefOrExempt; the defect is trace precision, not runtime behavior.\",\n      \"action\": \"Correct the R4 trace to reference the tests that assert the passing sealed component result and the preflight tie.\",\n      \"owner\": \"pose-mcp maintainers\",\n      \"review_by\": \"2026-12-18\"\n    },\n    {\n      \"id\": \"N7-BR18-ClassfulAbsence\",\n      \"severity\": \"low\",\n      \"disposition\": \"follow-up\",\n      \"file\": \"pose-mcp/internal/pose/review_brief.go\",\n      \"line\": 245,\n      \"summary\": \"Rule (n) accurately describes the classless check:validate absence diagnostic, but a class-declaring tool with no eligible sealed pass receives citation/class diagnostics from reviewToolEvidenceBlocker (review_closeout.go:2037–2062), not the explicit no-passing-result diagnostic (review_bundle.go:4983–5002 applies only to classless tools). The guidance can leave a reviewer repeatedly trying citations when none exists. The gate still refuses unsupported approval; the requested text distinction is implemented.\",\n      \"action\": \"In a new brief version, coordinate an explicit missing-eligible-result reason for class-declaring validate tools with preflight and cover the absence path; never change /18 bytes.\",\n      \"owner\": \"pose-mcp maintainers\",\n      \"review_by\": \"2026-12-18\"\n    }\n  ],\n  \"prior_findings\": [\n    {\n      \"id\": \"R1-BR18-SpecReport\",\n      \"status\": \"fixed\",\n      \"evidence\": \"git show cda28a438 -- .pose/specs/2026-12-08-pose-review-brief-18-names-the-refusal-cause.md replaces Ainda não implementada; current spec lines 86–96 record implementation and validation trace.\"\n    },\n    {\n      \"id\": \"R4-N4-BR18-Report\",\n      \"status\": \"fixed\",\n      \"evidence\": \"git show cda28a438 -- .pose/specs/2026-12-08-pose-review-brief-18-names-the-refusal-cause.md replaces Ainda não implementada; current spec lines 86–96 record implementation and validation trace.\"\n    },\n    {\n      \"id\": \"R5-N5-BR18-Report\",\n      \"status\": \"fixed\",\n      \"evidence\": \"git show cda28a438 -- .pose/specs/2026-12-08-pose-review-brief-18-names-the-refusal-cause.md replaces Ainda não implementada; current spec lines 86–96 record implementation and validation trace.\"\n    },\n    {\n      \"id\": \"R6-N6-BR18-Report\",\n      \"status\": \"fixed\",\n      \"evidence\": \"git show cda28a438 -- .pose/specs/2026-12-08-pose-review-brief-18-names-the-refusal-cause.md replaces Ainda não implementada; current spec lines 86–96 record implementation and validation trace.\"\n    }\n  ],\n  \"sweep\": \"Inspected the spec and all eight attributed commits, start record, R1–R4 and D1, renderer version dispatch and historical resume matching, rule (n) and draft-check preflight, golden fixtures including adjudication/smoke nonempty and whole-empty branches, unchanged prior digests, test trace, English and Portuguese manual/scaffold clauses, lifecycle and evidence/authority boundaries; reviewed only this scope, not the batch's other specs. Verified the /18 manual clauses match their scaffold copies verbatim; checked native assessments and found no in-scope integration/debt regression.\",\n  \"criteria\": [\n    {\n      \"id\": \"assumption-integrity\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/review-brief-templates-are-immutable-integration\",\n      \"rationale\": \"Verified unchanged /1–/17 digests by comparing the pre-change JSON, and examined the deterministic /18 fixtures, classless preflight rule and sealed validation. Reviewer interpretation across real sessions is not guaranteed by golden tests; no declared accepted limit. Two low follow-ups distinguish trace accuracy and classful missing-result guidance from verified behavior.\"\n    },\n    {\n      \"id\": \"backend-concurrency\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/review-brief-templates-are-immutable-integration\",\n      \"rationale\": \"The version predicates and string assembly are pure/read-only; no goroutine, cancellation, lock or shared mutation added. The immutable-template integration runs under -race.\"\n    },\n    {\n      \"id\": \"backend-contracts\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/review-brief-templates-are-immutable-integration\",\n      \"rationale\": \"Versioned rendering preserves previous digests and prior-template matching at review_brief.go:327–340; the new template is selected only for subsequent dispatch. Draft schema and external APIs unchanged.\"\n    },\n    {\n      \"id\": \"backend-input-errors\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/review-brief-conclusion-rules-integration\",\n      \"rationale\": \"Rule (n) names disposition, class, ref and component citation errors separately; classless check matches classlessValidateBlockers. Preflight still rejects unsupported answers.\"\n    },\n    {\n      \"id\": \"backend-integration-impact\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/review-brief-conclusion-rules-integration\",\n      \"rationale\": \"Reviewed renderer-to-preflight and brief version matching integration; no provider, MCP payload or consumer schema changed. The native integration assessment's three unobserved HTTP consumers are outside this renderer-only change.\"\n    },\n    {\n      \"id\": \"backend-observability\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/review-brief-conclusion-rules-integration\",\n      \"rationale\": \"The new draft-check step ties its reason families to their rules and gives corrective action without new logging or sensitive context.\"\n    },\n    {\n      \"id\": \"compatibility\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/review-brief-templates-are-immutable-integration\",\n      \"rationale\": \"Compared the base and current digest JSON: no old entry changed. /18 is retained by earlier-template matching; adjudication/smoke text is unchanged, with corrected fixture coverage. CLI, file, MCP schemas are unchanged.\"\n    },\n    {\n      \"id\": \"correctness\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/review-brief-conclusion-rules-integration\",\n      \"rationale\": \"Reviewed version conditional, R1/R2/R4 wording, existing preflight contract, source-derived assertion and golden fixtures; sealed build, race integration and unit evidence pass.\"\n    },\n    {\n      \"id\": \"design-causality\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-4ccfb64d787b5307\",\n      \"rationale\": \"R1/R4 specify distinguishing fixable citation/disposition from absence; review_brief.go:245 separates the two and states classless pass rule, and :775 maps reason families to rules for R2. D1 requires new text version: :279 and :837 retain historical branches. R3 pins fixed renders rather than introducing a new gate; no structural facts were listed in the sealed brief. The executed assess-design observed 13/13 files and no structural deltas, matching its sealed digest.\"\n    },\n    {\n      \"id\": \"documentation\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N7-BR18-TraceR4\"\n    },\n    {\n      \"id\": \"operability\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N7-BR18-ClassfulAbsence\"\n    },\n    {\n      \"id\": \"requirements\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/review-brief-conclusion-rules-integration\",\n      \"rationale\": \"R1/R2/R4 assertions and preflight tie in review_validate_sealed_test.go:20–44 and review_brief_preflight_tie_test.go:21–29,120–142; R3 separately covered by sealed immutable-template integration and whole-empty-branch unit tests.\"\n    },\n    {\n      \"id\": \"scope\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-4ccfb64d787b5307\",\n      \"rationale\": \"Reviewed the eight attributed commits and subject entries against R1–R4/D1; changes limited to versioned text, rendering tests, golden data, manuals and governing records. Later /19–/21 changes belong to other scopes. Strict artifact and surface checks returned exit 0, with zero surface findings.\"\n    },\n    {\n      \"id\": \"security\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/review-brief-conclusion-rules-integration\",\n      \"rationale\": \"Inspected the changed rendering and existing sealed evidence/preflight boundary; no new paths, external execution, credentials, privilege or authority changes. Preflight rejects unsupported citations; the change does not loosen acceptance and notes remain separate.\"\n    },\n    {\n      \"id\": \"solution-proportionality\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-4ccfb64d787b5307\",\n      \"rationale\": \"A text edit in /17 would violate the immutable brief contract; a new /18 branch is the smallest sufficient change (D1). No new schema, policy, validator or generic template system is needed; if diagnostics cannot distinguish absent eligible evidence, a separate preflight contract change and new template are needed, not rewriting /18.\"\n    }\n  ],\n  \"tools\": [\n    {\n      \"id\": \"artifact-check\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:\\\"$POSE_REVIEW_CLI\\\" artifact-check --spec pose-review-brief-18-names-the-refusal-cause --strict\",\n      \"rationale\": \"Exit 0; attributed change set cs-7637da5cfff8, 13 claims / 14 observations. Repository-wide orphan warnings do not fail this scope.\"\n    },\n    {\n      \"id\": \"assess-design\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-4ccfb64d787b5307\",\n      \"rationale\": \"Exit 0; matching sealed input digest, 13/13 files observed, zero structural deltas.\"\n    },\n    {\n      \"id\": \"assess-discover\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:\\\"$POSE_REVIEW_CLI\\\" assess discover --no-persist --component pose-mcp\",\n      \"rationale\": \"Exit 0, one Go component discovered, no persistence.\"\n    },\n    {\n      \"id\": \"assess-integrate\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/review-brief-conclusion-rules-integration\",\n      \"rationale\": \"Exit 0; 70 contracts, 67 active; three unobserved HTTP consumers are outside this renderer-only scope.\"\n    },\n    {\n      \"id\": \"assess-tech-debt\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:\\\"$POSE_REVIEW_CLI\\\" assess tech-debt --no-persist\",\n      \"rationale\": \"Exit 0; report explicitly incomplete for two unrelated historical specs, one uncovered marker repository-wide; changed code introduces no debt marker.\"\n    },\n    {\n      \"id\": \"closeout-check\",\n      \"disposition\": \"deferred\",\n      \"rationale\": \"Review-complete precondition; POSE must record and independently verify the conclusion before checking closeout.\"\n    },\n    {\n      \"id\": \"review-check\",\n      \"disposition\": \"deferred\",\n      \"rationale\": \"Review-complete precondition; no attestation exists for this run yet.\"\n    },\n    {\n      \"id\": \"suggest-review\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:\\\"$POSE_REVIEW_CLI\\\" suggest review --path pose-mcp\",\n      \"rationale\": \"Exit 0; selected backend-go, security and documentation-style.\"\n    },\n    {\n      \"id\": \"surface-check\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/review-brief-templates-are-immutable-integration\",\n      \"rationale\": \"Exit 0: one target, 244 results, zero findings.\"\n    },\n    {\n      \"id\": \"validate\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/review-brief-templates-are-immutable-integration\"\n    },\n    {\n      \"id\": \"validate\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/review-brief-templates-are-immutable-integration\"\n    }\n  ]\n}\n```",
+  "policy_digest": "sha256:f305795331455b27495511fbd72f04fedaf76119f42e7bc2da9524697b68883e",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:1faa9b98d3c74545a84751bd22785d1306690cf2b452e6f7cb363cbab0ed618a",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 7,
+  "brief_round": {
+    "number": 7,
+    "prior_run_id": "rrn-51c5e8f0182dbad9",
+    "prior_bundle_id": "rvb-ab65e593d422d293",
+    "prior_head": "81c6a5e09d711a3d66f83493b4ce9e2147c6a3cc",
+    "prior_draft_digest": "sha256:5504e588cbee7678dd5b5982ddd5c55ac1f4cdf5723f4f512ab1ab61b6ac83fa",
+    "open": [
+      {
+        "id": "R1-BR18-SpecReport",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/specs/2026-12-08-pose-review-brief-18-names-the-refusal-cause.md",
+        "line": 80,
+        "summary": "The final report still says the spec is not implemented even though tasks and execution log describe shipped implementation. Update the report when the corrected implementation is recorded.",
+        "carried": "not-fixed",
+        "source": "rrn-8bff9bef26061a6b",
+        "origin": "BR18-SpecReport"
+      },
+      {
+        "id": "R4-N4-BR18-Report",
+        "round": 4,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/specs/2026-12-08-pose-review-brief-18-names-the-refusal-cause.md",
+        "line": 81,
+        "summary": "Delivered scope still says not implemented despite the execution log.",
+        "carried": "not-fixed",
+        "source": "rrn-80c4dd04e9265f25",
+        "origin": "N4-BR18-Report"
+      },
+      {
+        "id": "R5-N5-BR18-Report",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/specs/2026-12-08-pose-review-brief-18-names-the-refusal-cause.md",
+        "line": 81,
+        "summary": "Delivered scope still says not implemented despite the completed tasks and execution log; this is stale reporting, not a runtime failure.",
+        "carried": "not-fixed",
+        "source": "rrn-06993d9ad194f106",
+        "origin": "N5-BR18-Report"
+      },
+      {
+        "id": "R6-N6-BR18-Report",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/specs/2026-12-08-pose-review-brief-18-names-the-refusal-cause.md",
+        "line": 81,
+        "summary": "Delivered scope still says not implemented despite the checked tasks and execution log; this is stale reporting, not a runtime defect.",
+        "source": "rrn-51c5e8f0182dbad9",
+        "origin": "N6-BR18-Report"
+      }
+    ]
+  },
+  "thread": {
+    "round": 7,
+    "mode": "new",
+    "from": "rrn-d64a04dc3721a59b",
+    "reason": "review group review-20261211-b6de96fab11164a5: routing.rounds is cold-session"
+  },
+  "group": "review-20261211-b6de96fab11164a5"
+}
