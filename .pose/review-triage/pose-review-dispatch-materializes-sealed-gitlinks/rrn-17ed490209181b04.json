@@ -1,0 +1,81 @@
+{
+  "batch": "20261211T080425-1184400e",
+  "follow_ups": [
+    {
+      "id": "GL15-SetupClock",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:1258 — Verification and baseline lack the setup context; final expiry check prevents launch but does not stop excess work.",
+      "disposition": "fix",
+      "reason": "fixed on dev/lint-gaps: - 2026-12-11 (rodada 27, GL15-SetupClock/TreeBytes/StoreEntries): a configuração confere o relógio depois da verificação e depois do baseline, então uma configuração expirada não tira o baseline nem lê os stores privados (TestASetupEndedDuringVerificationTakesNoBaseline). A listagem do pin inclui as árvores (ls-tree -t), então uma subárvore sem folhas conta em bytes, entradas e profundidade (TestA",
+      "decided_at": "2026-12-11T17:36:36Z"
+    },
+    {
+      "id": "GL15-GuardClock",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:859 — Initial version probe is bounded on the caller clock, but not on the shared setup clock; legacy configuration probes also use a separate runner."
+    },
+    {
+      "id": "GL15-IndexScope",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:795 — On older Git, root index collection still checks unrelated nested repositories."
+    },
+    {
+      "id": "GL15-StoreControls",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:270 — Private administration integrity remains selective; the trusted-process model is not isolation, and the verifier does not authenticate every input."
+    },
+    {
+      "id": "GL15-ControlClock",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:345 — Control inventory deadline is cooperative only between entries; initial directory read and final file read lack cancellation."
+    },
+    {
+      "id": "GL15-TreeBytes",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:170 — Leaf listing cannot bound all serialized tree objects."
+    },
+    {
+      "id": "GL15-StoreEntries",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:151 — Private metadata entries are not charged against the separate cleanup ceiling at admission."
+    },
+    {
+      "id": "GL15-Duplicate",
+      "severity": "low",
+      "text": ".pose/specs/2026-11-20-pose-review-dispatch-materializes-sealed-gitlinks.md:115 — Repeated budget follow-ups obscure the backlog."
+    },
+    {
+      "id": "GL15-IndexFixture",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index_partial_clone_test.go:45 — Fixture reads raw objects but never asserts index command failure, remedy or generation preservation."
+    },
+    {
+      "id": "GL15-Remedy",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:265 — Sanitized Git failure lacks operation-specific local object remediation."
+    },
+    {
+      "id": "GL15-LaunchFixture",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch_setup_clock_test.go:23 — OnStart observes reservation rather than adapter launch."
+    },
+    {
+      "id": "GL15-InventoryFixture",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/gitlink_control_inventory_test.go:16 — Static regular-file fixture cannot distinguish stat-size and actual read accounting."
+    },
+    {
+      "id": "GL15-DispatchDocs",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:625 — Dispatch reference omits clean, pinned nested source prerequisites and Git floor."
+    },
+    {
+      "id": "GL15-OldGitRemedy",
+      "severity": "medium",
+      "text": "docs-site/docs/cli.md:171 — The CLI reference still recommends a full clone as an alternative to updating Git for delegated review; dispatch now requires a no-lazy-fetch Git even for full clones. This predates 4d05541fa."
+    }
+  ],
+  "run": "rrn-17ed490209181b04",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-dispatch-materializes-sealed-gitlinks"
+}
