@@ -1263,11 +1263,11 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	} else if differing := sealedInputsThatDiffer(plan.Bundle, prepared, worktree); len(differing) > 0 {
 		return finish(ReviewRunFailed, fmt.Sprintf("sealed checkout inputs differ: %v", differing))
 	}
-	if err := verifyDispatchWorktreeFor(worktree, plan.SealedCommit, submodules); err != nil {
-		return finish(ReviewRunFailed, err.Error())
+	if err := verifyDispatchWorktreeForContext(setupCtx, worktree, plan.SealedCommit, submodules); err != nil {
+		return finish(ReviewRunFailed, setupFailure(setupCtx, safety, err))
 	}
-	if err := verifyBundleMaterialization(worktree, material); err != nil {
-		return finish(ReviewRunFailed, err.Error())
+	if err := verifyBundleMaterializationContext(setupCtx, worktree, material); err != nil {
+		return finish(ReviewRunFailed, setupFailure(setupCtx, safety, err))
 	}
 	// A setup whose clock ended during the verification takes no baseline:
 	// the work past the deadline stops at the next stage, not only before
@@ -1280,9 +1280,9 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	// covers it, so the adapter never starts past the setup budget (batch
 	// round 15, gitlinks N3).
 	duringBaselineSnapshot(stopSetup)
-	diskBefore, err := dispatchDiskSnapshot(worktree, gitlinks.committedBytes)
+	diskBefore, err := dispatchDiskSnapshotContext(setupCtx, worktree, gitlinks.committedBytes)
 	if err != nil {
-		return finish(ReviewRunFailed, err.Error())
+		return finish(ReviewRunFailed, setupFailure(setupCtx, safety, err))
 	}
 	if setupCtx.Err() != nil {
 		safety.ExecutionCause = executionCause(setupCtx)
@@ -1762,14 +1762,18 @@ func verifyDispatchWorktree(root, commit string) error {
 	return verifyDispatchWorktreeFor(root, commit, nil)
 }
 func verifyDispatchWorktreeFor(root, commit string, submodules map[string]bool) error {
-	head, err := snapshotGit(root, "rev-parse", "--verify", "HEAD")
+	return verifyDispatchWorktreeForContext(context.Background(), root, commit, submodules)
+}
+
+func verifyDispatchWorktreeForContext(ctx context.Context, root, commit string, submodules map[string]bool) error {
+	head, err := snapshotGitContext(ctx, root, "rev-parse", "--verify", "HEAD")
 	if err != nil {
 		return err
 	}
 	if strings.TrimSpace(string(head)) != commit {
 		return fmt.Errorf("the run moved the worktree off the sealed commit")
 	}
-	paths, err := WorktreeDivergenceFor(root, commit, nil, func(p string) bool { return submodules == nil || submodules[p] })
+	paths, err := WorktreeDivergenceForContext(ctx, root, commit, nil, func(p string) bool { return submodules == nil || submodules[p] })
 	if err != nil {
 		return err
 	}
@@ -1867,7 +1871,11 @@ func (s Store) checkDispatchOrigin(plan DispatchPlan) error {
 }
 
 func dispatchWorktreeIdentity(root string) (string, error) {
-	top, err := snapshotGit(root, "rev-parse", "--show-toplevel")
+	return dispatchWorktreeIdentityContext(context.Background(), root)
+}
+
+func dispatchWorktreeIdentityContext(ctx context.Context, root string) (string, error) {
+	top, err := snapshotGitContext(ctx, root, "rev-parse", "--show-toplevel")
 	if err != nil {
 		return "", err
 	}
@@ -1883,7 +1891,7 @@ func dispatchWorktreeIdentity(root string) (string, error) {
 	if err != nil || abs != topPath {
 		return "", fmt.Errorf("dispatch origin conflict: Git selected a different worktree")
 	}
-	dir, err := snapshotGit(root, "rev-parse", "--absolute-git-dir")
+	dir, err := snapshotGitContext(ctx, root, "rev-parse", "--absolute-git-dir")
 	if err != nil {
 		return "", err
 	}
@@ -1891,6 +1899,10 @@ func dispatchWorktreeIdentity(root string) (string, error) {
 }
 
 func verifyBundleMaterialization(root string, bundle ReviewBundle) error {
+	return verifyBundleMaterializationContext(context.Background(), root, bundle)
+}
+
+func verifyBundleMaterializationContext(ctx context.Context, root string, bundle ReviewBundle) error {
 	for _, entry := range bundle.Payload.Subject.Entries {
 		path := entry.Path
 		if entry.NewPath != "" {
@@ -1901,10 +1913,10 @@ func verifyBundleMaterialization(root string, bundle ReviewBundle) error {
 			if err != nil {
 				return err
 			}
-			if _, err := dispatchWorktreeIdentity(full); err != nil {
+			if _, err := dispatchWorktreeIdentityContext(ctx, full); err != nil {
 				return err
 			}
-			head, err := snapshotGit(full, "rev-parse", "--verify", "HEAD")
+			head, err := snapshotGitContext(ctx, full, "rev-parse", "--verify", "HEAD")
 			if err != nil {
 				return err
 			}
@@ -3141,4 +3153,18 @@ func (s Store) RenderDispatchBrief(target, kind, notes string) (ReviewBrief, str
 	}
 	brief, err = s.RenderReviewBrief(target, kind, rule)
 	return brief, rule, err
+}
+
+// setupFailure is the failure of a setup stage: one that failed because the
+// setup's clock ended says so, with the cause recorded, rather than passing
+// the cancelled Git read off as the stage's own failure (batch round 27,
+// GL15-SetupClock).
+func setupFailure(setupCtx context.Context, safety *ReviewExecutionSafety, err error) string {
+	if setupCtx.Err() != nil {
+		if safety != nil {
+			safety.ExecutionCause = executionCause(setupCtx)
+		}
+		return "sealed checkout setup ended (its time bound or a cancellation) during the checkout's verification"
+	}
+	return err.Error()
 }

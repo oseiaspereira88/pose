@@ -52,7 +52,11 @@ var (
 
 // listCommittedTree returns `ls-tree -r -l -z commit` of root, bounded.
 func listCommittedTree(root, commit string) ([]byte, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), gitTreeListingTimeout)
+	return listCommittedTreeContext(context.Background(), root, commit)
+}
+
+func listCommittedTreeContext(ctx context.Context, root, commit string) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(ctx, gitTreeListingTimeout)
 	defer cancel()
 	return runGovernanceGitCommandContext(ctx, NativeFiles(), root, []string{"ls-tree", "-r", "-l", "-z", commit}, gitTreeListingMaxBytes)
 }
@@ -78,10 +82,14 @@ func gitCommittedTreeBytes(listing []byte) int64 {
 // Snapshot disk, including ignored files. Git status alone cannot witness
 // creation of an ignored output. WalkDir never follows a directory symlink.
 func dispatchDiskSnapshot(root string, committedGitlinks ...int64) (map[string]string, error) {
+	return dispatchDiskSnapshotContext(context.Background(), root, committedGitlinks...)
+}
+
+func dispatchDiskSnapshotContext(ctx context.Context, root string, committedGitlinks ...int64) (map[string]string, error) {
 	entries := map[string]string{}
 	var total int64
 	committed := int64(0)
-	if listing, err := listCommittedTree(root, "HEAD"); err == nil {
+	if listing, err := listCommittedTreeContext(ctx, root, "HEAD"); err == nil {
 		committed = gitCommittedTreeBytes(listing)
 	}
 	for _, size := range committedGitlinks {
@@ -169,7 +177,14 @@ func (e *GitSnapshotError) Error() string {
 func (e *GitSnapshotError) Unwrap() error { return e.Cause }
 
 func snapshotGit(root string, args ...string) ([]byte, error) {
-	cmd := gitCommand(append([]string{"-C", root}, args...)...)
+	return snapshotGitContext(context.Background(), root, args...)
+}
+
+// snapshotGitContext is snapshotGit on the caller's clock: the dispatch
+// setup passes its own, so a Git read still running when it ends is
+// stopped (batch round 27, GL15-SetupClock).
+func snapshotGitContext(ctx context.Context, root string, args ...string) ([]byte, error) {
+	cmd := gitCommandContext(ctx, append([]string{"-C", root}, args...)...)
 	// Asking about the worktree writes nothing under .git: without this `git status` refreshes
 	// and rewrites the index, which a governed read view that watches .git reads as an input that
 	// changed during the operation (spec pose-git-status-leaves-the-git-directory-alone).
@@ -183,7 +198,11 @@ func snapshotGit(root string, args ...string) ([]byte, error) {
 
 // gitChangedPaths uses the NUL protocol; porcelain's quoted display is not a path.
 func gitChangedPaths(root string) ([]string, error) {
-	out, err := snapshotGit(root, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--ignore-submodules=none")
+	return gitChangedPathsContext(context.Background(), root)
+}
+
+func gitChangedPathsContext(ctx context.Context, root string) ([]string, error) {
+	out, err := snapshotGitContext(ctx, root, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--ignore-submodules=none")
 	if err != nil {
 		return nil, err
 	}
@@ -237,23 +256,27 @@ func gitMaterializedChangesFor(root, commit string, matters func(string) bool) (
 }
 
 func gitMaterializedChangesForIn(files Files, root, commit string, matters func(string) bool, producer string) ([]string, error) {
+	return gitMaterializedChangesForInContext(context.Background(), files, root, commit, matters, producer)
+}
+
+func gitMaterializedChangesForInContext(ctx context.Context, files Files, root, commit string, matters func(string) bool, producer string) ([]string, error) {
 	files = FilesOrNative(files)
 	if producer != "" {
 		producer = governanceProducerFromFiles(files, producer)
 	}
 	runGit := func(root string, args ...string) ([]byte, error) {
 		if len(args) == 5 && args[0] == "ls-tree" {
-			return listCommittedTree(root, args[4])
+			return listCommittedTreeContext(ctx, root, args[4])
 		}
-		return snapshotGit(root, args...)
+		return snapshotGitContext(ctx, root, args...)
 	}
-	worktreeIdentity := dispatchWorktreeIdentity
+	worktreeIdentity := func(root string) (string, error) { return dispatchWorktreeIdentityContext(ctx, root) }
 	if producer != "" {
 		runGit = func(root string, args ...string) ([]byte, error) {
 			if len(args) == 5 && args[0] == "ls-tree" {
 				// The governed listing keeps its read-view provenance under the
 				// listing's own bound and deadline (review N4).
-				ctx, cancel := context.WithTimeout(context.Background(), gitTreeListingTimeout)
+				ctx, cancel := context.WithTimeout(ctx, gitTreeListingTimeout)
 				defer cancel()
 				return CaptureGovernanceGitContextIn(files, ctx, root, producer, gitTreeListingMaxBytes, args...)
 			}
@@ -353,7 +376,7 @@ func gitMaterializedChangesForIn(files Files, root, commit string, matters func(
 			if producer != "" {
 				dirty, e = gitChangedPathsGovernedIn(files, full, producer)
 			} else {
-				dirty, e = gitChangedPaths(full)
+				dirty, e = gitChangedPathsContext(ctx, full)
 			}
 			if e != nil {
 				return nil, e
@@ -363,9 +386,9 @@ func gitMaterializedChangesForIn(files Files, root, commit string, matters func(
 			} else {
 				var nested []string
 				if producer != "" {
-					nested, err = gitMaterializedChangesForIn(files, full, fields[2], matters, producer)
+					nested, err = gitMaterializedChangesForInContext(ctx, files, full, fields[2], matters, producer)
 				} else {
-					nested, err = gitMaterializedChanges(full, fields[2])
+					nested, err = gitMaterializedChangesForInContext(ctx, NativeFiles(), full, fields[2], nil, "")
 				}
 				if err != nil {
 					return nil, err
@@ -416,7 +439,7 @@ func gitMaterializedChangesForIn(files Files, root, commit string, matters func(
 			return nil, &GitSnapshotError{"read " + path, e}
 		}
 		if fields[0] == "120000" {
-			cmd := gitCommand("-C", root, "hash-object", "--stdin", "--no-filters")
+			cmd := gitCommandContext(ctx, "-C", root, "hash-object", "--stdin", "--no-filters")
 			cmd.Stdin = bytes.NewReader(raw)
 			hash, e := cmd.Output()
 			if e != nil {
@@ -433,7 +456,7 @@ func gitMaterializedChangesForIn(files Files, root, commit string, matters func(
 		// attribute files take no part (spec
 		// pose-worktree-check-ignores-personal-autocrlf R1, D1; batch round
 		// 23, N81, N82, N84).
-		same, e := materializedBytesMatch(root, path, fields[2], raw)
+		same, e := materializedBytesMatch(ctx, root, path, fields[2], raw)
 		if e != nil {
 			return nil, &GitSnapshotError{"materialize " + path, e}
 		}
@@ -459,9 +482,9 @@ var materializedConversions = []string{"false", "true"}
 // 24, N91), and the checkout's output is compared as it streams: it is read
 // no further than raw's length plus one byte, so a blob far larger than the
 // file on disk is never held (N92).
-func materializedBytesMatch(root, path, blob string, raw []byte) (bool, error) {
+func materializedBytesMatch(ctx context.Context, root, path, blob string, raw []byte) (bool, error) {
 	for _, conversion := range materializedConversions {
-		cmd := gitCommand("-c", "core.autocrlf="+conversion, "-c", "core.eol=native", "-c", "core.safecrlf=false",
+		cmd := gitCommandContext(ctx, "-c", "core.autocrlf="+conversion, "-c", "core.eol=native", "-c", "core.safecrlf=false",
 			"-c", "core.attributesFile="+os.DevNull, "-C", root, "cat-file", "--filters", "--path="+path, blob)
 		cmd.Env = append(cmd.Env, "GIT_ATTR_NOSYSTEM=1")
 		same, err := streamEquals(cmd, raw)
@@ -753,7 +776,11 @@ func WorktreeDivergence(root, commit string, allowed func(string, bool) bool) ([
 	return WorktreeDivergenceFor(root, commit, allowed, nil)
 }
 func WorktreeDivergenceFor(root, commit string, allowed func(string, bool) bool, matters func(string) bool) ([]string, error) {
-	top, err := snapshotGit(root, "rev-parse", "--show-toplevel")
+	return WorktreeDivergenceForContext(context.Background(), root, commit, allowed, matters)
+}
+
+func WorktreeDivergenceForContext(ctx context.Context, root, commit string, allowed func(string, bool) bool, matters func(string) bool) ([]string, error) {
+	top, err := snapshotGitContext(ctx, root, "rev-parse", "--show-toplevel")
 	if err != nil {
 		return nil, err
 	}
@@ -761,11 +788,11 @@ func WorktreeDivergenceFor(root, commit string, allowed func(string, bool) bool,
 		return nil, fmt.Errorf("Git selected another worktree")
 	}
 	root = strings.TrimSpace(string(top))
-	changed, err := gitMaterializedChangesFor(root, commit, matters)
+	changed, err := gitMaterializedChangesForInContext(ctx, NativeFiles(), root, commit, matters, "")
 	if err != nil {
 		return nil, err
 	}
-	status, err := ReadGitStatus(root)
+	status, err := readGitStatusContext(ctx, root)
 	if err != nil {
 		return nil, err
 	}
@@ -778,7 +805,7 @@ func WorktreeDivergenceFor(root, commit string, allowed func(string, bool) bool,
 		materialized[path] = true
 	}
 	blobs := map[string]bool{}
-	if out, err := snapshotGit(root, "ls-tree", "-r", "-z", commit); err == nil {
+	if out, err := snapshotGitContext(ctx, root, "ls-tree", "-r", "-z", commit); err == nil {
 		for _, record := range bytes.Split(out, []byte{0}) {
 			if i := bytes.IndexByte(record, '\t'); i > 0 {
 				if fields := strings.Fields(string(record[:i])); len(fields) == 3 && (fields[0] == "100644" || fields[0] == "100755") {
@@ -1305,4 +1332,17 @@ func withoutGitConfigOverrides(env []string) []string {
 		out = append(out, kv)
 	}
 	return out
+}
+
+// readGitStatusContext is ReadGitStatus of the native filesystem on the
+// caller's clock.
+func readGitStatusContext(ctx context.Context, root string) ([]GitStatusEntry, error) {
+	out, err := snapshotGitContext(ctx, root, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--ignore-submodules=none")
+	if err != nil {
+		if !hasGitMetadata(root) {
+			return nil, fmt.Errorf("%w: %v", ErrGitUnavailable, err)
+		}
+		return nil, err
+	}
+	return parseGitStatusEntries(out)
 }

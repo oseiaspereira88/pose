@@ -2,6 +2,8 @@ package pose
 
 import (
 	"context"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -67,5 +69,22 @@ func TestASetupEndedDuringVerificationTakesNoBaseline(t *testing.T) {
 	}
 	if r.Status != ReviewRunFailed || !strings.Contains(r.Failure, "setup ended") {
 		t.Fatalf("an ended setup was not refused: %s %q", r.Status, r.Failure)
+	}
+}
+
+// Batch round 27, GL15-SetupClock: a Git read of the checkout verification
+// that is still running when the setup's clock ends is stopped, not awaited.
+func TestTheVerificationStopsAGitReadAtTheSetupClock(t *testing.T) {
+	bin := t.TempDir()
+	if err := os.WriteFile(filepath.Join(bin, "git"), []byte("#!/bin/sh\nexec sleep 30\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
+	defer cancel()
+	start := time.Now()
+	err := verifyDispatchWorktreeForContext(ctx, t.TempDir(), strings.Repeat("a", 40), nil)
+	if err == nil || time.Since(start) > 10*time.Second {
+		t.Fatalf("GL15-SetupClock: the verification outlived its clock: %v after %s", err, time.Since(start))
 	}
 }
