@@ -1,0 +1,16 @@
+{
+  "batch": "20261211T022630-f3655640",
+  "follow_ups": [
+    {
+      "id": "Round8CLIBoundaryCoverage",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/usage.go:90 — The automatic post-command CLI hook has no dedicated end-to-end regression asserting that a real emitting command attempts delivery and preserves its result when the sink fails. Domain delivery tests and the explicit flush test cover separate pieces but do not guard removal of this hook.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T04:35:56Z"
+    }
+  ],
+  "run": "rrn-d64a04dc3721a59b",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-activity-sink-delivery"
+}
