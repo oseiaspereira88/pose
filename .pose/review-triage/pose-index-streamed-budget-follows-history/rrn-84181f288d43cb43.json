@@ -1,0 +1,66 @@
+{
+  "batch": "20261211T080425-1184400e",
+  "follow_ups": [
+    {
+      "id": "ISB11Split",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/index_batched_reads.go:111 — R4 remains conditional on waste admission: smaller recoverable batches can be skipped below the operation budget. Independent arithmetic model recovered 12 of 64 15-MiB patches by batch; 52 fell back to individual reads. Unchanged from round 10.",
+      "disposition": "wait",
+      "reason": "judged 2026-12-11: - [covered: pose-index-legacy-patch-reads-are-bounded] Round 27 re-raised ISB11Split, ISB11Comparison, ISB11Budget, ISB11Memory, ISB11Drift and ISB11Flags unchanged from round 10; they are that spec's requirements, and ISB11Inputs is its R9. (owner:@pose-maintainers crit:low review:2027-01-31)",
+      "decided_at": "2026-12-11T17:36:33Z"
+    },
+    {
+      "id": "ISB11Comparison",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2311 — disputes L2: the exception for trusting publication is defensible, but not the complete re-verification claim. R3 legacy comparison stops at the first failed read and preserves the recorded digest. Structured unverified warning is now available but the remaining commits are not read. Unchanged from round 10."
+    },
+    {
+      "id": "ISB11Budget",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:616 — R2/R4 recovery has a residual cost: successful but discarded prefetch still draws from the shared 8 GiB allowance. The 512 MiB bound does not reserve the individual baseline near that ceiling. Unchanged from round 10."
+    },
+    {
+      "id": "ISB11Inputs",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2219 — R3 external attribute state is checked at endpoints rather than captured in the governed view. The fingerprint detects persistent changes but does not establish stable rendering inputs throughout collection. Unchanged from round 10."
+    },
+    {
+      "id": "ISB11Memory",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index_batched_reads.go:140 — Successful recursive children accumulate in the same map; retained patch bodies can exceed the 64 MiB D2 per-read cap."
+    },
+    {
+      "id": "ISB11Overlap",
+      "severity": "low",
+      "text": ".pose/specs/2026-12-03-pose-index-streamed-budget-follows-history.md:66 — disputes L1: the whole-overlap wording is too strong. an ordinary collection can retain a digest chosen before a bypass holder starts. Holder lifetime itself is correctly reference counted."
+    },
+    {
+      "id": "ISB11Drift",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index.go:62 — The drift buffer is process-wide, mutex-protected but not operation-owned; overlapping index and check may consume or clear another operation's warnings."
+    },
+    {
+      "id": "ISB11Trace",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index_recorded_digests_test.go:93 — The R3 trace calls a helper that no production path calls. It cannot detect a regression in the collector or flag wiring."
+    },
+    {
+      "id": "ISB11Flags",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/help_catalog.go:678 — Combined --verify --no-reuse verifies the generation only, without rereading patches; help does not clarify precedence."
+    },
+    {
+      "id": "ISB11Objects",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2187 — Full-clone reuse assumes historical objects remain readable; the shallow/promisor guard does not establish object availability."
+    },
+    {
+      "id": "ISB11Legacy",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2046 — Legacy auto-abbreviation remains variable; preserving the recorded identity is intentional under the ADR, not proof that bytes are the same."
+    }
+  ],
+  "run": "rrn-84181f288d43cb43",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-index-streamed-budget-follows-history"
+}
