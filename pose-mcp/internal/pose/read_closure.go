@@ -483,7 +483,9 @@ func (r *ReadClosureReplayer) replay(item ReadClosureItem) string {
 		// The bytes are admitted before they are read, and no more than
 		// were admitted are read: a file that changed size since its stat
 		// is not the one admitted (batch round 26, inventory N701).
-		if !r.charge(opened.Size()) {
+		// The byte past the admitted size that tells a grown file is read
+		// too, so it is charged with them (batch round 27, N801).
+		if !r.charge(opened.Size() + 1) {
 			return readClosureUnreplayable
 		}
 		raw, err := io.ReadAll(io.LimitReader(f, opened.Size()+1))

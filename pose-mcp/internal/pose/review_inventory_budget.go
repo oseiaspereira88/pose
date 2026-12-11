@@ -2,7 +2,6 @@ package pose
 
 import (
 	"io/fs"
-	"path/filepath"
 	"sync"
 	"sync/atomic"
 )
@@ -17,6 +16,9 @@ type reviewInventoryBudget struct {
 	mu        sync.Mutex
 	remaining int64
 	memo      map[string]reviewInventoryMemo
+	// transcripts is the transcript ledger of whoever shares this
+	// allowance, standalone stores too (batch round 27, N802).
+	transcripts *transcriptBudget
 }
 
 type reviewInventoryMemo struct {
@@ -55,7 +57,10 @@ func (s Store) adoptOperationInventory(seed *reviewInventoryBudget) *reviewInven
 	if view == nil || view.operation == nil {
 		return nil
 	}
-	b, err := operationScopedValue(s.fsys(), "review-inventory-allowance\x00"+filepath.Clean(s.Root), func() *reviewInventoryBudget {
+	// One allowance per operation, whichever authorized project a store of
+	// it reads: a federated root does not open an allowance of its own
+	// (batch round 27, N807).
+	b, err := operationScopedValue(s.fsys(), "review-inventory-allowance", func() *reviewInventoryBudget {
 		if seed != nil {
 			return seed
 		}

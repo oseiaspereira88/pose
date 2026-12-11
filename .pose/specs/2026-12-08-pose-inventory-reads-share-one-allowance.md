@@ -27,7 +27,7 @@ A rodada 14 mostrou orçamentos paralelos: o histórico começa um novo de 256 M
 
 ### Constraints
 
-O limite total não aumenta. O resultado de uma operação dentro do limite é o mesmo de hoje.
+O limite total não aumenta por esta spec. O resultado de uma operação dentro do limite é o mesmo de hoje. Emenda de 2026-12-11 (rodada 27, N804): a parcela de transcripts passou de 512 MiB para 2 GiB (total de 768 MiB para 2304 MiB) porque os transcripts da instância passaram de 512 MiB e um check deixava 14 runs sem verificar; o aumento é operacional, vale até a spec pose-evidence-ledgers-keyed-by-scope ler o ledger por escopo, e é a única exceção a esta restrição.
 
 ### Non-goals
 
@@ -63,6 +63,7 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/pose/review_ledger_memo.go
 - created: pose-mcp/internal/pose/review_scope_memo_shared_test.go
 - created: pose-mcp/internal/pose/review_inventory_identity_test.go
+- created: pose-mcp/internal/pose/review_inventory_federated_test.go
 
 ### Delivery targets
 - capability:inventory-reads-shared-allowance module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
@@ -108,6 +109,7 @@ Ainda não implementada.
 - 2026-12-11 (rodada 26, N702 e N705): cada operação de escopo tinha um memo próprio, então um transcript lido pelo escopo e pela varredura era admitido e verificado duas vezes contra o mesmo allowance. Os valores de operação (operationScopedValue) agora ficam no memo do coordenador, ligado antes da adoção do allowance. TestScopesOfOneCoordinatorShareTheOperationMemo, mutação morta. Com o N701 (admissão antes da leitura) e este, a soma lida passa a ser limitada pelo contador; o N705 fica atendido pelos dois testes.
 - 2026-12-11 (rodada 26, rejulgamento por mérito): N704 onde o stat não traz identidade de arquivo (fallback não-Unix, ou visão de leitura sem ela), tamanho, tempo e modo iguais já não reaproveitam a leitura memorizada: o arquivo é relido e cobrado da franquia em vez de respondido com bytes velhos. Coberto em Linux por TestAStatWithoutIdentityIsNotTheSameRecord, com FileInfo sem Sys; a mutação para o comportamento antigo reprova.
 - 2026-12-11 (rodada 27, N803 high): o veredito de transcript guardado no memo do coordenador era servido a outro escopo, cuja captura não tinha as leituras em que ele se apoia. Os vereditos (review-run-transcript-verdict, transcript) passam a viewScopedValue, um por visão; a franquia e o ledger de transcripts continuam do coordenador, então a segunda verificação relê sem cobrar de novo. TestEachScopeVerifiesTheTranscriptItsConclusionRestsOn: dois escopos verificam cada um (2 computações) e o transcript é cobrado uma vez; voltar ao memo do coordenador reprova.
+- 2026-12-11 (rodada 27, N801/N802/N804/N805/N807): a releitura admite também o byte lido além do tamanho (TestAReplayAtTheExactAllowanceReadsNoUnchargedByte); o ledger de transcripts vive na própria franquia, então uma store avulsa com WithReviewInventory não o recria entre leituras (N802); a franquia da operação não é mais chaveada pela raiz, e um projeto federado não abre a sua (N807, TestOneOperationHasOneAllowanceAcrossRoots); a restrição de não aumentar o limite ganhou a emenda que registra o aumento operacional dos transcripts para 2 GiB e seu motivo (N804). Com N803, os pontos que N805 listava contra a R4 estão fechados. Cada correção tem uma mutação que reprova.
 
 ### Follow-ups
 

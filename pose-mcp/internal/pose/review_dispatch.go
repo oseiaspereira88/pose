@@ -2926,10 +2926,17 @@ const transcriptBudgetSpent = "run transcript verification exceeds the operation
 // bytes come from the operation's inventory allowance, the counter the JSON
 // records draw from (batch round 23, Allowance4Aggregate).
 func (s Store) operationTranscriptBudget() (*transcriptBudget, error) {
+	// The ledger lives with the allowance it charges: whoever shares the
+	// allowance, an operation or a standalone store that took one with
+	// WithReviewInventory, shares the ledger, so a transcript is charged and
+	// verified once across their reads (batch round 27, N802).
 	inventory := s.reviewInventory()
-	return operationScopedValue(s.fsys(), "review-run-transcript-budget\x00"+filepath.Clean(s.Root), func() *transcriptBudget {
-		return &transcriptBudget{allowance: inventory, charged: map[string]string{}}
-	})
+	inventory.mu.Lock()
+	defer inventory.mu.Unlock()
+	if inventory.transcripts == nil {
+		inventory.transcripts = &transcriptBudget{allowance: inventory, charged: map[string]string{}}
+	}
+	return inventory.transcripts, nil
 }
 
 // transcriptBudget is a read operation's transcript ledger: which run was
