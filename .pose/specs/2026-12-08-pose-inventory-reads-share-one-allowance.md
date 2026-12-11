@@ -78,6 +78,12 @@ O que não está nos requisitos abaixo.
 ### Strategy
 Teste com orçamento reduzido sobre um ledger sintético: soma das leituras ≤ limite e mesmos achados que a leitura sem limite.
 
+### Requirement trace
+- R1 [satisfied] test:TestTheSweepSharesTheOperationTranscriptBudget test:TestJSONAndTranscriptReadsShareOneAllowance test:TestAReplayDrawsFromTheOperationAllowance test:TestAStandaloneLedgerReadMakesOneAllowance
+- R2 [satisfied] test:TestASecondInventoryReaderOfTheOperationIsNotChargedAgain test:TestTheReadViewServesASecondReadFromTheMemo test:TestAReplayedDirectoryListingIsCharged
+- R3 [satisfied] test:TestASecondInventoryReaderOfTheOperationIsNotChargedAgain test:TestTheExhaustionMessageStatesTheSharedAllowance
+- R4 [satisfied] test:TestASecondInventoryReaderOfTheOperationIsNotChargedAgain test:TestJSONAndTranscriptReadsShareOneAllowance
+
 ## 7. Final Report
 
 ### Delivered scope
