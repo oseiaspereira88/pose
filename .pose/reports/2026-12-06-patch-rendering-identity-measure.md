@@ -9,11 +9,16 @@ Um clone novo do pose-dist no commit `2ab209fe3518126785b0cf94060b6e51c34e038a`,
 ```sh
 out=$(mktemp -d)   # fora do clone
 git clone <pose-dist> "$out/repo" && cd "$out/repo"
+git checkout --detach 2ab209fe3518126785b0cf94060b6e51c34e038a
+cp .pose/indexes/delivery-integrity.json "$out/publicado.json"
 pose index             # reuso normal
+cp .pose/indexes/delivery-integrity.json "$out/reuso.json"
+git restore --source=HEAD -- .pose/indexes   # volta ao publicado
 pose index --no-reuse  # tudo renderizado de novo
+cp .pose/indexes/delivery-integrity.json "$out/sem-reuso.json"
 ```
 
-A cada passo, os pares `id` e `diff_rendering` de `change_sets` em `.pose/indexes/delivery-integrity.json` são comparados com os do índice publicado.
+Cada execução parte do índice publicado no commit medido (a segunda não consome a saída da primeira). Os pares `id` e `diff_rendering` de `change_sets` em `reuso.json` e em `sem-reuso.json` são comparados com os de `publicado.json` (rodada 26, Patch10MeasureRecipe).
 
 ## Resultado
 
