@@ -33,12 +33,14 @@ Mudar os prazos de vencimento ou de expurgo.
 
 - R1: Arquivar um artefato vencido de `knowledge/` ou um relatório antigo de `reports/` registra o movimento no journal; o caminho antigo resolve para o arquivado; um registro que falha desfaz o movimento e a execução falha.
 - R2: O expurgo de arquivados mantém, e reporta como `KEPT`, um arquivo que o journal nomeia como destino de um movimento; um journal ilegível mantém o arquivo.
+- R3: Uma citação `knowledge:<slug>` de um artefato arquivado continua resolvendo no `knowledge-check`.
 
 ## 3. Technical Plan
 
 ### Artifacts
 - created: .pose/specs/2026-12-11-pose-knowledge-archive-records-its-moves.md
 - modified: pose-mcp/internal/cli/maintenance.go
+- modified: pose-mcp/internal/cli/knowledge_usage.go
 - created: pose-mcp/internal/cli/knowledge_archive_journal_test.go
 
 ### Delivery targets
@@ -51,11 +53,14 @@ Um repositório de fixture arquiva uma nota vencida, resolve o caminho antigo pe
 ### Requirement trace
 - R1 [satisfied] test:TestKnowledgeArchiveRecordsItsMoves
 - R2 [satisfied] test:TestKnowledgeArchiveRecordsItsMoves
+- R3 [satisfied] test:TestKnowledgeArchiveRecordsItsMoves
 
 ## 7. Final Report
 
 ### Execution log
 
 - 2026-12-11: o arquivamento de knowledge e de reports registra cada movimento no journal (desfaz o movimento se o registro falha), e o expurgo mantém arquivos que o journal resolve. Achado ao preparar o arquivamento das 18 entradas vencidas do pose-dist.
+
+- 2026-12-11: arquivar as 18 entradas vencidas fez o `knowledge-check --strict` reprovar a citação `knowledge:escalation-validate-native` de uma spec; o check passa a reconhecer os slugs arquivados (R3).
 
 ### Follow-ups

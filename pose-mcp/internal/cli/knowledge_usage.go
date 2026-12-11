@@ -10,6 +10,7 @@ package cli
 import (
 	"fmt"
 	"github.com/harne8/pose-mcp/internal/cli/cliout"
+	posemodel "github.com/harne8/pose-mcp/internal/pose"
 	"io"
 	"os"
 	"path/filepath"
@@ -101,6 +102,15 @@ func validateKnowledgeRefsWith(root string, r *cliout.Renderer) int {
 	known := map[string]bool{}
 	for _, a := range artifacts {
 		known[a.Slug] = true
+	}
+	// An archived artifact is still the one a citation names: archiving
+	// moves it, with the move recorded, and history keeps resolving it
+	// (spec pose-knowledge-archive-records-its-moves R3).
+	archived, _ := filepath.Glob(filepath.Join(posemodel.InstancePath(root, "knowledge"), "archive", "*.md"))
+	for _, path := range archived {
+		if slug := simpleFrontmatter(path)["slug"]; slug != "" {
+			known[slug] = true
+		}
 	}
 	failures := 0
 	for slug, specs := range collectKnowledgeRefs(root) {
