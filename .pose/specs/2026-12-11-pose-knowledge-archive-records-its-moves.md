@@ -1,0 +1,61 @@
+---
+slug: pose-knowledge-archive-records-its-moves
+status: in-progress        # draft | in-progress | done | superseded | abandoned; blocked = operational wait, not terminal
+created_at: 2026-12-11
+completed_at:        # stamped on the transition to status: done
+supersedes:          # slug of the superseded spec (when applicable)
+depends_on:          # prerequisites, inline list: other-spec, milestone:<roadmap>/<id>, roadmap:<slug>
+remediates:          # optional explicit links: spec:slug@defect-fix, finding:rva-<16hex>/F1@revert (never inferred from depends_on)
+priority:            # integer >= 0 (lower = higher priority); ordering preference, not a blocker
+components: pose-mcp # optional, inline comma-separated list: modules/components touched (e.g. mcp-server, cli) — used by pose_list_specs' `components` filter
+task_type: bugfix # optional: feature | bugfix | refactor — a key of taskTypes in .pose/policy/dor.json; selects the sections the Definition of Ready requires (default: defaultTaskType)
+surface: minimal # optional: minimal | standard | full (default) — minimal drops Tasks and derivable report sections; `pose specs facts <slug>` derives them
+delivers:            # optional typed refs: surface:id, contract:id, capability:id, infrastructure:id, governance:id
+---
+
+# Spec: Arquivar conhecimento e relatórios registra o movimento
+
+## 1. Intent
+
+### Goal
+`pose knowledge-housekeeping archive-expired` e `pose reports-housekeeping archive-stale` registram cada movimento no journal de realocação, e o expurgo mantém um arquivo arquivado para o qual o journal resolve um caminho registrado.
+
+### Business value
+Em 2026-12-11, o `knowledge-check --strict` do pose-dist reprovou com 18 entradas vencidas. A prévia do arquivamento moveria arquivos que bundles de revisão selados citam pelo caminho (por exemplo `rvb-74e332810598f825` cita uma decision log de 2026-08-13), sem entrada no journal: a verificação histórica desses bundles perderia os bytes. O expurgo apagaria de vez o que o arquivamento só tinha movido.
+
+### Constraints
+O journal e a resolução histórica são os de `pose-instance-relocation-journal`; um movimento que não pode ser registrado é desfeito, como no `spec-format`.
+
+### Non-goals
+Mudar os prazos de vencimento ou de expurgo.
+
+## 2. Requirements
+
+- R1: Arquivar um artefato vencido de `knowledge/` ou um relatório antigo de `reports/` registra o movimento no journal; o caminho antigo resolve para o arquivado; um registro que falha desfaz o movimento e a execução falha.
+- R2: O expurgo de arquivados mantém, e reporta como `KEPT`, um arquivo que o journal nomeia como destino de um movimento; um journal ilegível mantém o arquivo.
+
+## 3. Technical Plan
+
+### Artifacts
+- created: .pose/specs/2026-12-11-pose-knowledge-archive-records-its-moves.md
+- modified: pose-mcp/internal/cli/maintenance.go
+- created: pose-mcp/internal/cli/knowledge_archive_journal_test.go
+
+### Delivery targets
+
+## 6. Validation
+
+### Strategy
+Um repositório de fixture arquiva uma nota vencida, resolve o caminho antigo pelo journal e expurga mantendo o arquivo; duas mutações (sem registro, sem a guarda do expurgo) reprovam o teste.
+
+### Requirement trace
+- R1 [satisfied] test:TestKnowledgeArchiveRecordsItsMoves
+- R2 [satisfied] test:TestKnowledgeArchiveRecordsItsMoves
+
+## 7. Final Report
+
+### Execution log
+
+- 2026-12-11: o arquivamento de knowledge e de reports registra cada movimento no journal (desfaz o movimento se o registro falha), e o expurgo mantém arquivos que o journal resolve. Achado ao preparar o arquivamento das 18 entradas vencidas do pose-dist.
+
+### Follow-ups

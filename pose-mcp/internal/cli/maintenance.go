@@ -742,11 +742,18 @@ func knowledgeHousekeepingAt(root string, args []string, stdout, stderr io.Write
 		if mode == "archive-expired" {
 			target := filepath.Join(base, "archive", e.Name())
 			if apply {
-				err = os.Rename(path, target)
-				fmt.Fprintf(stdout, "ARCHIVED|%s|%s|%s\n", path, target, fm["expires_at"])
+				err = archiveRecorded(root, path, target, "knowledge-archive")
+				if err == nil {
+					fmt.Fprintf(stdout, "ARCHIVED|%s|%s|%s\n", path, target, fm["expires_at"])
+				}
 			} else {
 				fmt.Fprintf(stdout, "DRY-RUN ARCHIVE|%s|%s|%s\n", path, target, fm["expires_at"])
 			}
+		} else if journaled(root, path) {
+			// An archived file the relocation journal resolves a recorded
+			// path to is kept: purging it would leave sealed evidence citing
+			// bytes that no longer exist.
+			fmt.Fprintf(stdout, "KEPT|%s|%s|the relocation journal resolves a recorded path to it\n", path, fm["expires_at"])
 		} else if apply {
 			err = os.Remove(path)
 			fmt.Fprintf(stdout, "PURGED|%s|%s\n", path, fm["expires_at"])
@@ -759,6 +766,58 @@ func knowledgeHousekeepingAt(root string, args []string, stdout, stderr io.Write
 		}
 	}
 	return 0
+}
+
+// archiveRecorded moves an expired artifact into its archive and records
+// the move in the relocation journal, so sealed evidence that cites the old
+// path still resolves it; a move that cannot be recorded is undone (spec
+// pose-knowledge-archive-records-its-moves).
+func archiveRecorded(root, from, to, operation string) error {
+	recordable, err := posemodel.RelocationRecordable(root)
+	if err != nil {
+		return fmt.Errorf("%s: the move cannot be recorded (%w); nothing was moved", from, err)
+	}
+	relFrom, err := filepath.Rel(root, from)
+	if err != nil {
+		return err
+	}
+	relTo, err := filepath.Rel(root, to)
+	if err != nil {
+		return err
+	}
+	if err := os.Rename(from, to); err != nil {
+		return err
+	}
+	if !recordable {
+		return nil
+	}
+	if _, _, err := (posemodel.Store{Root: root}).RecordRelocationUndoable(filepath.ToSlash(relFrom), filepath.ToSlash(relTo), operation, false); err != nil {
+		if back := os.Rename(to, from); back != nil {
+			return fmt.Errorf("%s: %v; the move could not be undone: %v", from, err, back)
+		}
+		return fmt.Errorf("%s: %v; the move was undone", from, err)
+	}
+	return nil
+}
+
+// journaled reports an archived file the relocation journal names as a
+// destination.
+func journaled(root, path string) bool {
+	rel, err := filepath.Rel(root, path)
+	if err != nil {
+		return false
+	}
+	entries, err := (posemodel.Store{Root: root}).ReadRelocations()
+	if err != nil {
+		// An unreadable journal cannot rule a citation out.
+		return true
+	}
+	for _, e := range entries {
+		if e.To == filepath.ToSlash(rel) {
+			return true
+		}
+	}
+	return false
 }
 
 func cmdReportsHousekeeping(root string, args []string, stdout, stderr io.Writer) int {
@@ -824,11 +883,15 @@ func cmdReportsHousekeeping(root string, args []string, stdout, stderr io.Writer
 		if mode == "archive-stale" {
 			target := filepath.Join(archive, e.Name())
 			if apply {
-				err = os.Rename(path, target)
-				fmt.Fprintf(stdout, "ARCHIVED|%s|%s|%s\n", path, target, e.Name()[:10])
+				err = archiveRecorded(root, path, target, "reports-archive")
+				if err == nil {
+					fmt.Fprintf(stdout, "ARCHIVED|%s|%s|%s\n", path, target, e.Name()[:10])
+				}
 			} else {
 				fmt.Fprintf(stdout, "DRY-RUN ARCHIVE|%s|%s|%s\n", path, target, e.Name()[:10])
 			}
+		} else if journaled(root, path) {
+			fmt.Fprintf(stdout, "KEPT|%s|%s|the relocation journal resolves a recorded path to it\n", path, e.Name()[:10])
 		} else if apply {
 			err = os.Remove(path)
 			fmt.Fprintf(stdout, "PURGED|%s|%s\n", path, e.Name()[:10])
