@@ -90,13 +90,29 @@ func TestRecordedTrailerPatchDigestsReuseOnlyTheSameList(t *testing.T) {
 		{Spec: "eps", Selector: "trailers:eps", Commits: []string{"e1"}, DiffDigest: digest, DiffRendering: "show/1"},
 	}
 	trailers := map[string][]string{"alpha": {"a1", "a2"}, "beta": {"b1", "b2"}, "gamma": {"g1"}, "delta": {"d1"}, "eps": {"e1"}}
-	got := recordedTrailerPatchDigests(recorded, trailers)
-	if len(got) != 1 || got["alpha"] == nil {
+	// The production readers: the list match, then the reuse decision the
+	// collector takes with the bypass it read (batch round 27, ISB11Trace).
+	got := recordedTrailerPatches(recorded, trailers)
+	if len(got) != 1 || got["alpha"].digest == nil {
 		t.Fatalf("reused: %v", got)
 	}
-	defer patchDigestReuseDisabled.Hold()()
-	if got := recordedTrailerPatchDigests(recorded, trailers); len(got) != 0 {
-		t.Fatalf("--no-reuse reused: %v", got)
+	if digests, _ := recordedPatchDecisions(nil, t.TempDir(), nil, got, map[string]bool{}, true, false); digests["alpha"] == nil {
+		t.Fatalf("a safe, unbypassed decision did not reuse: %v", digests)
+	}
+	if digests, _ := recordedPatchDecisions(nil, t.TempDir(), nil, got, map[string]bool{}, true, true); len(digests) != 0 {
+		t.Fatalf("--no-reuse reused: %v", digests)
+	}
+	// The flags reach the bypass the collector reads.
+	saved := indexAfterFlags
+	t.Cleanup(func() { indexAfterFlags = saved })
+	for _, flags := range [][]string{{"--no-reuse"}, {"--verify"}, nil} {
+		held := false
+		indexAfterFlags = func() { held = patchDigestReuseDisabled.Load() }
+		var out, errOut bytes.Buffer
+		cmdIndex(t.TempDir(), flags, &out, &errOut)
+		if held != (flags != nil) {
+			t.Fatalf("pose index %v: bypass=%v", flags, held)
+		}
 	}
 }
 

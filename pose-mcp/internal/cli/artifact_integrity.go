@@ -1888,20 +1888,6 @@ func repositoryIsShallow(gitOutput func(int, ...string) ([]byte, error), root st
 	return value, nil
 }
 
-// recordedTrailerPatchDigests returns, per spec, the patch digest of its
-// trailer change set in the published index when that set names exactly the
-// spec's current ordered trailer commits. Nothing is reused under --no-reuse.
-func recordedTrailerPatchDigests(recorded []posemodel.ChangeSet, specTrailers map[string][]string) map[string][]byte {
-	out := map[string][]byte{}
-	if patchDigestReuseDisabled.Load() {
-		return out
-	}
-	for spec, r := range recordedTrailerPatches(recorded, specTrailers) {
-		out[spec] = r.digest
-	}
-	return out
-}
-
 // recordedPatch is a published trailer set's digest and its rendering.
 type recordedPatch struct {
 	digest    []byte

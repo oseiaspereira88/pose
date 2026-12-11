@@ -52,6 +52,7 @@ func cmdIndexInGuarded(files posepkg.Files, root string, args []string, stdout, 
 	if noReuse || verify {
 		defer patchDigestReuseDisabled.Hold()()
 	}
+	indexAfterFlags()
 	gate := newGateOutput("index", flags, stdout, stderr)
 	gate.root = root
 	defer gate.Close()
@@ -307,3 +308,7 @@ func reportPatchRenderingDrift(entries []string, hint func(string), warn func(co
 		warn(code, en)
 	}
 }
+
+// indexAfterFlags runs once pose index has read its flags; tests observe the
+// reuse bypass the flags set (batch round 27, ISB11Trace).
+var indexAfterFlags = func() {}
