@@ -75,6 +75,12 @@ O que não está nos requisitos abaixo.
 ### Strategy
 Testes de corrida determinísticos (troca injetada entre verificação e uso) para cada consumidor; cada um reprova sem o helper.
 
+### Requirement trace
+- R1 [satisfied] test:TestInstanceIOActsOnTheCheckedObject test:TestTheInstanceCacheHandleIsTheCheckedDirectory
+- R2 [satisfied] test:TestInstanceIOActsOnTheCheckedObject test:TestTheReadViewOpensWithoutWaitingOnAFIFO
+- R3 [satisfied] test:TestATranscriptBehindALinkIsNotVerified test:TestSettingsThroughTheReadViewUseTheConfinedRead test:TestTheCacheIgnoreRuleLandsInTheCheckedDirectory test:TestASpecWorktreeWhoseParentWasSwappedIsReported
+- R4 [satisfied] test:TestInstanceIOActsOnTheCheckedObject test:TestASpecWorktreeWhoseParentWasSwappedIsReported test:TestAParentMadeForTheFirstWorktreeIsStillChecked
+
 ## 7. Final Report
 
 ### Delivered scope
