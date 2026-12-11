@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -100,6 +101,44 @@ func settleApproval(wt string, s *reviewBatchScope) {
 	// again.
 	s.State = batchApproved
 	closeApproved(wt, s)
+}
+
+// waitClassificationOnly matches a reason that only says why a follow-up
+// does not block: the convergence rule decides what blocks, never what is
+// implemented, so it is no reason to wait.
+var waitClassificationOnly = regexp.MustCompile(`(?i)convergence rule|not a blocker|(does not|doesn't|neither) breaks? (a |any |the )?(stated )?requirement|requirement nor (a )?contract|only a low|it is (a )?low`)
+
+func normalizedReason(reason string) string {
+	return strings.ToLower(strings.Join(strings.Fields(reason), " "))
+}
+
+// checkWaitReasons refuses a wait whose reason is shared with another wait
+// of the batch, recorded or in the same call, or that only restates the
+// follow-up's classification.
+func checkWaitReasons(b *reviewBatch, decisions []triageDecision) error {
+	seen := map[string]string{}
+	for i := range b.Scopes {
+		for _, f := range b.Scopes[i].Triage {
+			if f.Disposition == triageWait && strings.TrimSpace(f.Reason) != "" {
+				seen[normalizedReason(f.Reason)] = b.Scopes[i].Slug + " " + f.ID
+			}
+		}
+	}
+	for _, d := range decisions {
+		if d.Disposition != triageWait {
+			continue
+		}
+		key := d.Slug + " " + d.ID
+		if waitClassificationOnly.MatchString(d.Reason) {
+			return fmt.Errorf("%s: the reason restates why it does not block; a wait says why this follow-up is better done later (its cost, a dependency, a rollout), or it is fixed now", key)
+		}
+		n := normalizedReason(d.Reason)
+		if other, ok := seen[n]; ok && other != key {
+			return fmt.Errorf("%s: the reason is the one given to %s; judge each follow-up on its own and say why this one waits", key, other)
+		}
+		seen[n] = key
+	}
+	return nil
 }
 
 func triageCommand(slug string) string {
@@ -283,6 +322,13 @@ func triageReviewBatchAll(root string, decisions []triageDecision) (*reviewBatch
 			return b, fmt.Errorf("%s %s: a decision says why the follow-up is fixed now or why it waits", d.Slug, d.ID)
 		}
 		targets[n] = target{s, f}
+	}
+	// A wait is a judgement of the follow-up itself: one reason given to
+	// several follow-ups, or one that only restates why it does not block,
+	// is refused (batch round 26: a bulk triage deferred every follow-up
+	// with one sentence about the convergence rule).
+	if err := checkWaitReasons(b, decisions); err != nil {
+		return b, err
 	}
 	// The record is written on the batch's own branch, still holding the
 	// prepared head (triage F09).

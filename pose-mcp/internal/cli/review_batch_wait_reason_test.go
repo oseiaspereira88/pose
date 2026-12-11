@@ -1,0 +1,30 @@
+package cli
+
+import (
+	"strings"
+	"testing"
+)
+
+// Batch round 26: a wait reason is a judgement of the follow-up itself. One
+// reason shared by two follow-ups, or one that only restates why it does not
+// block, is refused; a reason of its own is recorded.
+func TestAWaitReasonJudgesItsFollowUp(t *testing.T) {
+	f1 := `{"id":"F1","severity":"low","disposition":"follow-up","summary":"name the package after its role","action":"rename it","owner":"@pose-maintainers","review_by":"2027-01-31"}`
+	f2 := `{"id":"F2","severity":"low","disposition":"follow-up","summary":"bound the read","action":"bound it","owner":"@pose-maintainers","review_by":"2027-01-31"}`
+	root := batchInstance(t, "", f1, f2)
+	if code, _, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model"); code != 0 {
+		t.Fatalf("prepare: %s", out)
+	}
+	if code, _, out := runBatch(t, root, "run", "--agent", "approver"); code != 0 {
+		t.Fatalf("run: %s", out)
+	}
+	if code, doc, _ := runBatch(t, root, "triage", "beta", "F1", "wait", "--reason", "low: it neither breaks a requirement nor a contract (convergence rule)"); code == 0 || !strings.Contains(doc.Error, "restates why it does not block") {
+		t.Fatalf("a classification-only reason was recorded: %d %s", code, doc.Error)
+	}
+	if code, _, out := runBatch(t, root, "triage", "beta", "F1", "wait", "--reason", "a rename across packages is its own change"); code != 0 {
+		t.Fatalf("a reason of its own was refused: %s", out)
+	}
+	if code, doc, _ := runBatch(t, root, "triage", "beta", "F2", "wait", "--reason", "A rename across  packages is its own change"); code == 0 || !strings.Contains(doc.Error, "the one given to beta F1") {
+		t.Fatalf("a reason shared with another follow-up was recorded: %d %s", code, doc.Error)
+	}
+}

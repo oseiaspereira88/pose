@@ -66,6 +66,10 @@ Classificar o mérito automaticamente. Mudar o formato da conclusão registrada.
 - created: pose-mcp/internal/cli/review_batch_triage_round20_test.go
 - created: pose-mcp/internal/cli/review_batch_finish_round22_test.go
 - created: pose-mcp/internal/cli/review_batch_waits_test.go
+- created: pose-mcp/internal/cli/review_batch_wait_reason_test.go
+- created: pose-mcp/../.pose/workflows/review.md
+- created: pose-mcp/../locales/pt-BR/.pose/workflows/review.md
+- created: pose-mcp/../docs-site/docs/cli.md
 
 ### Delivery targets
 - capability:review-batch-follow-up-disposition module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
@@ -98,6 +102,8 @@ Lote de fixture com um scope aprovado com dois follow-ups baixos (o fixture acei
 ## 7. Final Report
 
 ### Delivered scope
+
+2026-12-11 (rodada 26): a triagem da rodada 26 adiou todos os follow-ups das specs aprovadas com uma frase só, sobre a regra de convergência, e o motor aceitou; o usuário notou. Agora o triage recusa um wait cujo motivo é o mesmo de outro follow-up do lote (gravado ou na mesma chamada, comparando sem caixa nem espaços) ou que só repete por que ele não bloqueia (convergence rule, does not break a requirement, nor a contract, it is low). Workflow de review (en, pt-BR e dist) e docs/cli dizem isso. TestAWaitReasonJudgesItsFollowUp, duas mutações mortas.
 
 2026-12-11 (rodada 26, N801): só as esperas do registro de triagem eram lidas; um fix virava 'sem decisão' no lote seguinte, que mandava registrar o follow-up e fechar. Agora o prepare lê os fixes do registro do run que aprovou: não fecha a aprovação e diz para commitar a correção, que o próximo lote revisa. TestAFixDecisionOutlivesItsBatch (finish seguido de prepare), mutação morta.
 
