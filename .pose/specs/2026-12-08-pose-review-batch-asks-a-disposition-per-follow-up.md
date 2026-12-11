@@ -101,6 +101,8 @@ Lote de fixture com um scope aprovado com dois follow-ups baixos (o fixture acei
 
 ### Delivered scope
 
+2026-12-11 (rodada 27, N901): uma aprovação vigente com follow-ups que nenhum batch decidiu (por exemplo depois de finish --abandon) virava skipped com só uma contagem; status e run não listavam os achados nem aceitavam triagem, e a sugestão de editar a spec e fechar direto arriscava invalidar a aprovação. O prepare passa a trazê-la para o batch como aprovada, com o run aprovador e os follow-ups não decididos como triagem; status os lista, triage os decide, e run fecha a aprovação quando cada um tem decisão. TestAPrepareDoesNotCloseAnApprovalWithUndecidedFollowUps cobre o caminho abandon -> prepare -> status -> triage -> run; desligar o transporte reprova.
+
 2026-12-11 (rodada 26): a triagem da rodada 26 adiou todos os follow-ups das specs aprovadas com uma frase só, sobre a regra de convergência, e o motor aceitou; o usuário notou. Agora o triage recusa um wait cujo motivo é o mesmo de outro follow-up do lote (gravado ou na mesma chamada, comparando sem caixa nem espaços) ou que só repete por que ele não bloqueia (convergence rule, does not break a requirement, nor a contract, it is low). Workflow de review (en, pt-BR e dist) e docs/cli dizem isso. TestAWaitReasonJudgesItsFollowUp, duas mutações mortas.
 
 2026-12-11 (rodada 26, N801): só as esperas do registro de triagem eram lidas; um fix virava 'sem decisão' no lote seguinte, que mandava registrar o follow-up e fechar. Agora o prepare lê os fixes do registro do run que aprovou: não fecha a aprovação e diz para commitar a correção, que o próximo lote revisa. TestAFixDecisionOutlivesItsBatch (finish seguido de prepare), mutação morta.

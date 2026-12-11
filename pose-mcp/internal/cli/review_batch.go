@@ -920,11 +920,15 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 			scope = *approvedBefore[spec.Slug]
 		case batchApprovalHolds(store, ref):
 			scope.State, scope.Reason = batchSkipped, "already approved: close it (`pose close "+ref+" --apply --commit`) instead of reviewing it again"
-			if n := approvalFollowUps(store, wt, ref); n > 0 {
-				scope.Reason = fmt.Sprintf("already approved with %d follow-up(s) no batch decided: record each under ### Follow-ups with its disposition, then close it (`pose close %s --apply --commit`)", n, ref)
-			}
 			if fixes := approvalFixes(store, wt, ref); len(fixes) > 0 {
 				scope.Reason = "a batch decided to fix " + strings.Join(fixes, ", ") + ": commit the correction under its trailer, and the next batch reviews it; it is not closed before"
+			} else if carried, ok := carryUndecidedApproval(store, wt, ref); ok {
+				// The current approval's undecided follow-ups come into this
+				// batch with its run, for triage as usual: status lists them,
+				// triage decides them, and run closes the approval once each
+				// has a decision (batch round 27, N901).
+				carried.Slug = spec.Slug
+				scope = carried
 			}
 		default:
 			if run := resumableRun(runs, ref); run != nil && canResume(store, run.RunID) {
@@ -1099,6 +1103,40 @@ func approvalFollowUps(store posemodel.Store, wt, ref string) int {
 		}
 	}
 	return n
+}
+
+// carryUndecidedApproval is the batch member of a current approval whose
+// follow-ups no batch decided: approved, with the approving run and the
+// undecided findings as its triage. False when every one is decided.
+func carryUndecidedApproval(store posemodel.Store, wt, ref string) (reviewBatchScope, bool) {
+	v, err := store.VerifyReviewBundle(ref)
+	if err != nil || v.Attestation == nil || v.Attestation.Run == nil || v.Attestation.Run.RunID == "" {
+		return reviewBatchScope{}, false
+	}
+	run := v.Attestation.Run.RunID
+	decided := map[string]bool{}
+	if raw, err := os.ReadFile(filepath.Join(wt, filepath.FromSlash(triageRecordRel(wt, strings.TrimPrefix(ref, "spec:"), run)))); err == nil {
+		decided = recordedWaits(raw, ref, run)
+	}
+	follow := []reviewFollowUp{}
+	scope := reviewBatchScope{State: batchApproved, Run: run, Approved: true, Bundle: v.Attestation.BundleID}
+	for _, f := range v.Attestation.Findings {
+		if decided[f.ID] {
+			continue
+		}
+		summary := f.Action
+		if summary == "" {
+			summary = f.Evidence
+		}
+		follow = append(follow, reviewFollowUp{ID: f.ID, Severity: f.Severity, Summary: summary})
+		scope.FollowUps = append(scope.FollowUps, strings.TrimSpace(f.ID+" "+f.Severity+" — "+summary))
+	}
+	if len(follow) == 0 {
+		return reviewBatchScope{}, false
+	}
+	scope.Triage = triageFollowUps(follow)
+	scope.Reason = fmt.Sprintf("approved by %s; %d follow-up(s) no batch decided: decide each with `pose review batch triage`, and run closes it", run, len(follow))
+	return scope, true
 }
 
 // batchApproval says whether the scope's review bundle carries a current

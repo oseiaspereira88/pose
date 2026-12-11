@@ -537,8 +537,20 @@ func TestAPrepareDoesNotCloseAnApprovalWithUndecidedFollowUps(t *testing.T) {
 	}
 	code, doc, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model")
 	_ = out
-	if beta := doc.Batch.scope("beta"); code != 0 || beta == nil || beta.State != batchSkipped || !strings.Contains(beta.Reason, "follow-up(s) no batch decided") {
-		t.Fatalf("N501: an approval with undecided follow-ups was closed: %d %+v", code, beta)
+	// Batch round 27, N901: the approval comes into the batch with its run
+	// and its undecided follow-ups, for triage; it is not closed before.
+	beta := doc.Batch.scope("beta")
+	if code != 0 || beta == nil || beta.State != batchApproved || beta.Run == "" || len(beta.Triage) != 1 || beta.Triage[0].ID != "F1" || !strings.Contains(beta.Reason, "follow-up(s) no batch decided") {
+		t.Fatalf("N901: an approval with undecided follow-ups was not carried for triage: %d %+v", code, beta)
+	}
+	if _, sout, _ := runPoseSplit(t, root, "review", "batch", "status"); !strings.Contains(sout, "F1") {
+		t.Fatalf("N901: status does not list the carried follow-up: %s", sout)
+	}
+	if code, _, out := runPoseSplit(t, root, "review", "batch", "triage", "beta", "F1", "wait", "--reason", "waits because the rename is cosmetic and the name is documented"); code != 0 {
+		t.Fatalf("N901: the carried follow-up cannot be triaged: %s", out)
+	}
+	if _, doc, out := runBatch(t, root, "run", "--agent", "approver"); doc.Batch.scope("beta").State != batchClosed {
+		t.Fatalf("N901: the triaged approval was not closed: %s", out)
 	}
 }
 
