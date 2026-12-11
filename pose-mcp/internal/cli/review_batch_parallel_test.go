@@ -75,8 +75,8 @@ func TestBatchGroupsAreDispatchedUpToTheParallelism(t *testing.T) {
 	for _, tc := range []struct {
 		parallel int
 		most     int
-	// {8, 3}: a ceiling above the batch's groups dispatches every group
-	// and ends, as one equal to them does.
+		// {8, 3}: a ceiling above the batch's groups dispatches every group
+		// and ends, as one equal to them does.
 	}{{2, 2}, {1, 1}, {3, 3}, {8, 3}} {
 		probe := &scheduleProbe{}
 		batchDispatchChild = probe.dispatch("")
