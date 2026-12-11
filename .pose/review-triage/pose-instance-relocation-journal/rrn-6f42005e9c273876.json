@@ -12,7 +12,10 @@
     {
       "id": "Round9AncestorFixture",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/relocation_journal_test.go:334 — The linked-ancestor fixture supplies commit abc, rejected by schema validation before the confinement branch. The separate valid-commit test at 202-235 exercises the journal directory itself, not the missing directory under a linked ancestor."
+      "text": "pose-mcp/internal/pose/relocation_journal_test.go:334 — The linked-ancestor fixture supplies commit abc, rejected by schema validation before the confinement branch. The separate valid-commit test at 202-235 exercises the journal directory itself, not the missing directory under a linked ancestor.",
+      "disposition": "wait",
+      "reason": "already fixed in round 26 (R8ConfinementFixture): TestTheJournalIsConfinedBeforeItIsCreated uses a valid entry, so the refusal is the confinement",
+      "decided_at": "2026-12-11T17:36:35Z"
     },
     {
       "id": "Round9BacklogReconcile",
