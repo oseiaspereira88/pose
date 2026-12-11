@@ -205,9 +205,14 @@ const siblingAgent = `"sibling": {"vendor": "test", "model": "s-2",
 // Batch round 24 of pose-reviewer-independence-levels, F10: the run records
 // the dispatch's --independence opt-in, and a routed handoff stays under it.
 func TestAHandoffKeepsTheDispatchOptIn(t *testing.T) {
+	t.Setenv("CODEX_THREAD_ID", "implementing-thread")
 	for _, optIn := range []string{"", posemodel.ReviewerLevelVendor} {
 		root := dispatchInstance(t)
-		writeDelegation(t, root, delegationPolicy(limitingAgent, siblingAgent))
+		// The implementation is detected as openai: the stopped agent is of
+		// another vendor and reaches the opt-in, which binds the first
+		// dispatch too (batch round 26, N37); the sibling shares the
+		// implementation's vendor.
+		writeDelegation(t, root, delegationPolicy(limitingAgent, strings.Replace(siblingAgent, `"vendor": "test"`, `"vendor": "openai"`, 1)))
 		args := []string{"delegate", "review", "spec:alpha", "--agent", "stopper", "--label", "stopped", "--lead", "test/s-9"}
 		if optIn != "" {
 			args = append(args, "--independence", optIn)

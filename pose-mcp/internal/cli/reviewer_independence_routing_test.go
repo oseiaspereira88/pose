@@ -185,3 +185,14 @@ func TestTheLevelsReportTheEffectiveFloorAndEachAgent(t *testing.T) {
 		t.Fatalf("bundle --explain omits the level each agent reaches: %d\n%s", code, out)
 	}
 }
+
+// Batch round 26, N37: an explicit --independence binds a dispatch where
+// delegated proof is not required too.
+func TestAnExplicitIndependenceIsEnforcedWithoutDelegatedProof(t *testing.T) {
+	root := dispatchInstance(t)
+	writeDelegation(t, root, delegationPolicy(siblingAgent))
+	code, out, errOut := runPoseSplit(t, root, "delegate", "review", "spec:alpha", "--agent", "sibling", "--lead", "test/s-9", "--independence", "vendor")
+	if code == 0 || !strings.Contains(out+errOut, "cannot reach the independence level vendor") {
+		t.Fatalf("N37: an explicit vendor opt-in was not enforced: %d %s %s", code, out, errOut)
+	}
+}

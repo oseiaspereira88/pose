@@ -403,11 +403,15 @@ func routeDelegateAgent(store posemodel.Store, kind, ref, notes string, f delega
 	if err != nil {
 		return "", nil, "", 2, err
 	}
+	// An explicit --independence binds the dispatch even where delegated
+	// proof is not required: a request recorded and not enforced would
+	// disclose a level the run never had to reach (batch round 26, N37).
+	enforced := executionRequired || f.independence != ""
 	if f.agent != "" && f.agent != "auto" {
 		// A named agent is recorded by the plan itself (R9), but it is held
 		// to the same floor and opt-in as a routed one (batch round 24,
 		// F3).
-		if executionRequired {
+		if enforced {
 			if err := namedAgentReachesFloor(store.Root, bundle.Payload.Plan, f.independence, impl, policy, f.agent); err != nil {
 				return "", nil, bundle.BundleID, 2, err
 			}
@@ -424,7 +428,7 @@ func routeDelegateAgent(store posemodel.Store, kind, ref, notes string, f delega
 	// dispatched (spec pose-reviewer-independence-levels R2, R3).
 	var agent string
 	var record posemodel.DelegationRoutingRecord
-	if executionRequired {
+	if enforced {
 		start, floor, lerr := reviewRoutingBounds(store.Root, bundle.Payload.Plan, f.independence)
 		if lerr != nil {
 			return "", nil, bundle.BundleID, 2, lerr
