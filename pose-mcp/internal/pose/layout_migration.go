@@ -58,14 +58,14 @@ type LayoutPlan struct {
 	// PendingCheckpoint is the digest of an interrupted migration's plan,
 	// which an apply resumes; the preview's own digest is not the one to
 	// apply then (batch round 27, N10-PreviewResumeAdvice).
-	PendingCheckpoint string `json:"pending_checkpoint,omitempty"`
-	SchemaVersion int          `json:"schema_version"`
-	FromVersion   int          `json:"from_version"`
-	ToVersion     int          `json:"to_version"`
-	Moves         []LayoutMove `json:"moves"`
-	Stays         []string     `json:"stays"`
-	Unknown       []string     `json:"unknown"`
-	Conflicts     []string     `json:"conflicts"`
+	PendingCheckpoint string       `json:"pending_checkpoint,omitempty"`
+	SchemaVersion     int          `json:"schema_version"`
+	FromVersion       int          `json:"from_version"`
+	ToVersion         int          `json:"to_version"`
+	Moves             []LayoutMove `json:"moves"`
+	Stays             []string     `json:"stays"`
+	Unknown           []string     `json:"unknown"`
+	Conflicts         []string     `json:"conflicts"`
 	// Publication is the digest of the ignore rewrite and the layout-2
 	// declaration the apply publishes: the approval binds them as it binds
 	// the moves (batch round 26, N9PublicationInputs).
