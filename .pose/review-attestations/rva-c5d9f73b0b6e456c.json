@@ -1,0 +1,270 @@
+{
+  "run": {
+    "run_id": "rrn-3555ba16ab0ad8ed",
+    "proof_id": "rrp-09fb2ac9f1ec001c301e3de14566b044fa88e0d3fca662a399fc0f4ccbb6007b"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-c5d9f73b0b6e456c",
+  "bundle_id": "rvb-0185621f439e8544",
+  "bundle_digest": "sha256:0185621f439e85443d3529e4fab4ddc05a2facdca712bb131ea48fcf217c5db9",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Cache13ResultsView",
+      "rationale": "Verified ordinary publication gating, opt-in publication, and layout admission separately. The focused deletion fixture does not establish warm end-to-end reuse, which remains J4."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Cache13LockSplit",
+      "rationale": "The focused race run passed. It does not exercise divergent cross-process Git discovery."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "Cache13ResultsMigration",
+      "rationale": "The layout-2 policy reader rejects a repository-root proof that layout 1 accepts."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Cache13TrackingBound",
+      "rationale": "Tracked and unreadable index fixtures passed. The probe still lacks a bound."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/index-input-binding-integration",
+      "rationale": "Reviewed the matrix and module metadata readers, index input digests, and extension lock resolution at the Store and CLI boundaries."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration",
+      "rationale": "Tracked entries and unreadable indexes return separate diagnostics. The spec already tracks the bounded cache-initialization diagnostic."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "Cache13ResultsMigration",
+      "rationale": "Legacy CLI and MCP shapes remain usable. The file-policy transition has an uncovered path."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Cache13LockSplit",
+      "rationale": "The sealed build and focused tests pass, with a remaining writer-exclusion defect on Git lookup failure."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-beb6d537ec832d3f",
+      "rationale": "R1 and D1 give the engine's disposable cache its own wildcard before write. R2 and D2 route inputs and index outputs by family, so regenerating the index cannot erase editable inputs. R4 and the ADR retain the canonical reports in delivery. The design assessment emitted zero structural deltas."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/help-lists-every-command-integration",
+      "rationale": "Bilingual validate help, the retention decisions in the spec and ADR, and the lock location comments match the reviewed paths."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Cache13LockInventory",
+      "rationale": "The plan currently diagnoses a lock directory the engine created as an unknown entry."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Cache13ResultsView",
+      "rationale": "R1 local ignore and R2 mapped readers have focused evidence. R3 has deletion and isolated reuse coverage, with J4 tracking the warm journey. R4 has direct cache rejection coverage and incomplete resolved-family enforcement."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "The 17 sealed subject entries implement the cache, governance-input and delivery-results boundaries plus their tests and help. I excluded later unrelated changes in shared files."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Cache13ResultsView",
+      "rationale": "The cache write checks its directory and keeps evidence out of the direct cache namespace. The resolved delivery family still needs enforcement."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-beb6d537ec832d3f",
+      "rationale": "A per-cache ignore and the existing path resolver are sufficient. A root ignore edit alone couples this cache to scaffold and migration policy, and a new generic storage layer adds no requirement coverage. Revisit the design if any authority depends on an artifact currently treated as disposable."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-instance-cache-family --strict",
+      "rationale": "Resolved the expected 16-commit change set, with 17 declared artifacts and 18 observed paths including the spec itself. The check emitted repository-wide provenance warnings."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-beb6d537ec832d3f",
+      "rationale": "The assessment matched the sealed structure digest and returned no deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Found the Go component without persisting metadata."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "The assessment completed. Its three HTTP consumer gaps concern endpoints outside this change."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "The command exited zero. It reported incomplete coverage for two unrelated specs. The changed sources were checked separately."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires a recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires a recorded review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected the Go backend, security and documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability",
+      "rationale": "Strict surface check passed with one composed target and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Used the sealed batch result under rule (n)."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Used the sealed component result under rule (n)."
+    }
+  ],
+  "evidence_refs": [
+    "Cache13LockInventory",
+    "Cache13LockSplit",
+    "Cache13ResultsMigration",
+    "Cache13ResultsView",
+    "Cache13TrackingBound",
+    "delegated-run:rrn-3555ba16ab0ad8ed",
+    "integration:pose-mcp/go/help-lists-every-command-integration",
+    "integration:pose-mcp/go/index-input-binding-integration",
+    "integration:pose-mcp/go/spec-surface-integration",
+    "integration:pose-mcp/go/typed-diagnostics-integration",
+    "structure:design-beb6d537ec832d3f"
+  ],
+  "findings": [
+    {
+      "id": "Cache13LockSplit",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal.go:397",
+      "action": "Use the fallback only after confirming there is no Git metadata. Refuse an uncertain common directory and test that lookup failure cannot enter the writer section.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Any failed Git common-directory probe selects .pose/.locks. In a Git project, a process whose Git lookup fails can enter the writer section while a process with working Git holds the common-directory lock. The journal's process-local mutex cannot coordinate these writers, so their journal conflict scans and publications can overlap.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Cache13TrackingBound",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/instance_layout.go:370",
+      "action": "Bound the probe's time and output, preserving its distinction between a positive match, an empty successful listing and a failed probe.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The tracking probe buffers the entire matching Git index listing and uses a background context even though it needs only a yes-or-no result. Large pre-existing tracked caches increase memory use, and a stalled Git query blocks the caller.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Cache13LockInventory",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:283",
+      "action": "Classify the engine-owned fallback directory as a fixed runtime path and test preview after a non-Git write.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The new .pose/.locks directory from non-Git settings or journal writes is absent from the migration inventory. Layout preview reports an engine-created directory as unknown, including after the project is put under Git, where update treats unknown entries as blockers.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Cache13IgnoreGlob",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:1011",
+      "action": "Exclude moves into the self-ignored cache when evaluating whether a root glob requires a rewrite. Keep the existing check for moves outside the cache.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The glob preflight runs before cache destinations are exempted. A rule such as .pose/bi[n]/ matching only the bin-to-cache move still requires a project ignore edit even though the cache publishes its own wildcard.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Cache13ResultsMigration",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:265",
+      "action": "Before enabling general layout-2 publication, make preview refuse or plan the out-of-family proof, and test the ready-build path with a tracked repository-root report.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "disputes J6: the gate keeps ordinary builds from publishing layout 2, but the readiness build applies and publishes it, as exercised by TestUpdateMigratesTheInstanceLayoutWhenThePlanIsUnambiguous. The plan inventories only .pose and can therefore publish the new layout without moving a valid layout-1 repository-root results report that the next policy load rejects.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Cache13ResultsView",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/delivery_surface.go:189",
+      "action": "Before general layout-2 rollout, enforce the delivery family against the resolved destination in the operation's Files view and cover the alias case.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "disputes J7: the publication gate does not gate policy reads. The standard layout admission accepts a declared layout 2 and LoadDeliveryPolicy already takes this branch. The family test checks the lexical prefix, allowing a path under delivery whose resolved target is outside that family and outside cache.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:0185621f439e85443d3529e4fab4ddc05a2facdca712bb131ea48fcf217c5db9",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-3555ba16ab0ad8ed",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-11T23:51:15Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-0185621f439e8544",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "BzgCNulIQXk1wi7jK7ow1RSa/rZaLWffKfme5xn0Sy+jZ+wFW3AK42N5FljcM5H3mDckRzr4iJloUc0C0CLEAw=="
+  },
+  "attested_at": "2026-12-11T23:51:15Z",
+  "path": ".pose/review-attestations/rva-c5d9f73b0b6e456c.json"
+}
