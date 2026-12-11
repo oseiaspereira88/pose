@@ -36,7 +36,10 @@
     {
       "id": "Scaffold10Name",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/install.go:180 — Only project ID is reconciled after locking; the project name used at 350 can remain stale."
+      "text": "pose-mcp/internal/cli/install.go:180 — Only project ID is reconciled after locking; the project name used at 350 can remain stale.",
+      "disposition": "wait",
+      "reason": "judged 2026-12-11: - [done] The staging test is named for a removal the policy no longer makes (round 27 Scaffold10TestName), and the project name stays stale after the lock (Scaffold10Name, fixed in round 26 N9WinningName), and the roadmap exit names the deferred R1/R2/R4 (Scaffold10Roadmap, fixed in round 26). (owner:@pose-maintainers crit:low review:2027-01-31)",
+      "decided_at": "2026-12-11T17:36:35Z"
     },
     {
       "id": "Scaffold10Roadmap",
