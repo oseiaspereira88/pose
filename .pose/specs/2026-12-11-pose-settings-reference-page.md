@@ -59,6 +59,7 @@ Campo `Reference` em `SettingDefinition`, preenchido para as chaves atuais. Gera
 - modified: pose-mcp/internal/cli/help_catalog.go
 - created: pose-mcp/internal/cli/settings_reference_pointers_test.go
 - created: .pose/starts/pose-settings-reference-page.json
+- modified: .pose/public/claims.json
 
 ### Delivery targets
 - capability:settings-reference module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/settings_cmd.go
@@ -94,3 +95,4 @@ A página `docs-site/docs/settings.md`, gerada do registro, com uma seção por 
 ### Execution log
 - 2026-12-11: spec aberta a pedido do usuário, depois da pergunta sobre o paralelismo acima do número de grupos mostrar que o comportamento das settings só se lia no código.
 - 2026-12-11: Reference text per key, the generated page, its drift test and the pointers committed with pose commit.
+- 2026-12-11: The settings page declared current-only in public/claims.json; its release-line banner failed the claims test.
