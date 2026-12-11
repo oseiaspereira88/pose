@@ -91,6 +91,15 @@ func (s *reviewBatchScope) unengaged(runID string) bool {
 	return false
 }
 
+// resumeRefusalReseals reports a resume refusal the batch settles by
+// sealing the member again for a fresh session in a group of its own: a
+// continuation across scopes, a nudged session spent, or an attempt whose
+// continuation budget is spent (batch round 27, N45), which would otherwise
+// stop the batch and every unrelated member with it.
+func resumeRefusalReseals(err error) bool {
+	return errors.Is(err, posemodel.ErrCrossScopeContinuation) || errors.Is(err, posemodel.ErrNudgedSessionExhausted) || posemodel.DelegationReasonCode(err) == posemodel.DelegationReasonBudgetExhausted
+}
+
 // runMadeNoToolCall reports whether the run's normalized events hold no tool
 // call: its reviewer answered from the brief alone. Events that cannot be
 // read never count as no call.
@@ -1225,7 +1234,7 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 			// A member that continued an earlier member's session is sealed
 			// again and reviewed in a group of its own, as the pose-delegate
 			// skill says (batch round 23, R6BatchRecovery).
-			if supersededRun(wt, runs, s.Slug, s.Run) || errors.Is(perr, posemodel.ErrCrossScopeContinuation) || errors.Is(perr, posemodel.ErrNudgedSessionExhausted) {
+			if supersededRun(wt, runs, s.Slug, s.Run) || resumeRefusalReseals(perr) {
 				if err := resealScope(wt, b, s, why); err != nil {
 					return b, err
 				}
