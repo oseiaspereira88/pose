@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 // Spec pose-worktree-check-ignores-personal-autocrlf: a file committed with
@@ -82,12 +83,27 @@ func TestWorktreeDivergenceIgnoresAutocrlfTrueCheckout(t *testing.T) {
 	}
 	tree := filepath.Join(t.TempDir(), "checkout")
 	git(root, "worktree", "add", "-q", "--detach", tree, head)
-	raw, _ := os.ReadFile(filepath.Join(tree, "notes.txt"))
+	// The fixture's premise is checked, never skipped: a checkout that
+	// did not convert would pass the assertions below vacuously (batch
+	// round 26, Autocrlf11FixtureRead).
+	raw, err := os.ReadFile(filepath.Join(tree, "notes.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
 	if !strings.Contains(string(raw), "\r\n") {
-		t.Skip("this git did not convert on checkout")
+		t.Fatal("the checkout under autocrlf=true did not convert notes.txt")
 	}
 	if paths, err := WorktreeDivergenceFor(tree, head, nil, nil); err != nil || len(paths) != 0 {
 		t.Fatalf("a fresh checkout under autocrlf=true diverged: %v %v", paths, err)
+	}
+	// A stat miss forces the content comparison: the converted bytes still
+	// match the commit (batch round 26, Autocrlf11FixtureCoverage).
+	later := time.Now().Add(2 * time.Second)
+	if err := os.Chtimes(filepath.Join(tree, "notes.txt"), later, later); err != nil {
+		t.Fatal(err)
+	}
+	if paths, err := WorktreeDivergenceFor(tree, head, nil, nil); err != nil || len(paths) != 0 {
+		t.Fatalf("a converted checkout diverged after a stat miss: %v %v", paths, err)
 	}
 	if err := os.WriteFile(filepath.Join(tree, "notes.txt"), []byte("one\r\nchanged\r\n"), 0o644); err != nil {
 		t.Fatal(err)

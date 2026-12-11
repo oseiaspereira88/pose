@@ -497,7 +497,9 @@ func streamEquals(cmd *exec.Cmd, want []byte) (bool, error) {
 	buf := make([]byte, 32<<10)
 	off, same := 0, true
 	for {
-		n, rerr := out.Read(buf)
+		// Never more than one byte past what is wanted (batch round 26,
+		// Autocrlf11ReadLimit).
+		n, rerr := out.Read(buf[:min(len(buf), len(want)-off+1)])
 		if n > 0 {
 			if off+n > len(want) || !bytes.Equal(buf[:n], want[off:off+n]) {
 				same = false
