@@ -1,0 +1,316 @@
+{
+  "run": {
+    "run_id": "rrn-8ae84631c5601f09",
+    "proof_id": "rrp-463606ff6caba24c6529bd65020aa5e5708a92979e209906a141db028b3ef1be"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-fa1bf7397c6c66cb",
+  "bundle_id": "rvb-dc14cb467faf4548",
+  "bundle_digest": "sha256:dc14cb467faf45485f14e2bebbc21ea88ef38a8527e13842c99860e6a1cae9ec",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "GraphJournalAuthority",
+      "rationale": "Git tracking covers the destination only. The worktree journal record is not shown to belong to the same snapshot."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "JournalObjectBinding",
+      "rationale": "Journal writer locks and targeted rollback tests support cooperative writers. Checked paths are reopened without safe object binding."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "ReleaseLedgerBypass",
+      "rationale": "The release archive rejection test still passes for review subjects. The delivery graph now accepts an archive the same ledger refused."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "MigrationCapacityPreflight",
+      "rationale": "The per-entry size and list limits are enforced, but the migration does not detect insufficient space for its records before moving files."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "GraphLayoutAndRename",
+      "rationale": "CLI and index graph builders receive entries. Their graph resolver cannot follow several move forms emitted by the writers."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "JournalGraphDiagnostics",
+      "rationale": "The graph discards malformed and inaccessible journal diagnostics."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "ReleaseLedgerBypass",
+      "rationale": "The new delivery graph fallback weakens the existing manifest and owner contract even as bundle verification preserves it."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "GraphMoveIntegrity",
+      "rationale": "The graph does not validate identity across a chain or at its destination."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-1b2e5de4346531bb",
+      "rationale": "The layout ADR section 4 and spec D1-D5 explain the design: an entry per move allows independent branch changes, and the resolver connects historical paths to moved content without rewriting sealed records. The design assessment observed all 20 files and returned zero structural facts."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "BacklogRemainder",
+      "rationale": "The remaining round-trip and shared-HEAD backlog rows contradict the implementation and passing tests."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "ReleaseRollbackDataLoss",
+      "rationale": "Rollback can discard restoration failures and then remove the only remaining fragment."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "GraphMoveIntegrity",
+      "rationale": "R4 has index-input evidence and R3 has direct conflict tests. R1 and R2 are incomplete across failure recovery and graph resolution."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-1b2e5de4346531bb",
+      "rationale": "The 20 attributed subject entries implement or test the single relocation-journal capability and its consumers. The assessment observed no structural scope changes."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "ReleaseLedgerBypass",
+      "rationale": "The graph lets journal metadata take the place of the owner-bound and digest-bound release witness."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "GraphRepeatedScan",
+      "rationale": "One shared lookup over the journal plus a destination check is sufficient for ordinary artifact claims. The ledger remains the authority for pending fragments. A separate existence-only projection would need an explicit, narrower authority contract."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" artifact-check --spec pose-instance-relocation-journal --strict",
+      "rationale": "Strict check exited zero for cs-2f5f23608a23 with 20 claims, 29 observations and 1,269 findings."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-1b2e5de4346531bb",
+      "rationale": "Ran the design assessment. All 20 entries were observed and it reported zero structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component pose-mcp",
+      "rationale": "Confirmed the module in scope."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Ran the integration assessment. The three unobserved HTTP consumers are outside the relocation change."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess tech-debt --no-persist",
+      "rationale": "The command exited zero and reported incomplete scanning of two unrelated specs."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires a recorded review conclusion."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires a recorded review conclusion."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path pose-mcp",
+      "rationale": "Confirmed the Go, security and documentation review rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Strict check exited zero with one declared target and no findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Answered by passing sealed component validation evidence under rule (n)."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Answered by the sealed passing pose-mcp build under rule (n)."
+    }
+  ],
+  "evidence_refs": [
+    "BacklogRemainder",
+    "GraphJournalAuthority",
+    "GraphLayoutAndRename",
+    "GraphMoveIntegrity",
+    "GraphRepeatedScan",
+    "JournalGraphDiagnostics",
+    "JournalObjectBinding",
+    "MigrationCapacityPreflight",
+    "ReleaseLedgerBypass",
+    "ReleaseRollbackDataLoss",
+    "delegated-run:rrn-8ae84631c5601f09",
+    "structure:design-1b2e5de4346531bb"
+  ],
+  "findings": [
+    {
+      "id": "ReleaseLedgerBypass",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/delivery_integrity.go:501",
+      "action": "eacb3e5d0 lets a relocation to any tracked path clear the existence error after the release ledger rejects a missing manifest, wrong owner, duplicate archive or digest mismatch. Pending changelog fragments must be resolved by the release ledger. Add a delivery-graph negative test with a journal record and a tracked archive but no valid manifest.",
+      "disposition": "open"
+    },
+    {
+      "id": "GraphMoveIntegrity",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/delivery_integrity.go:379",
+      "action": "Regression introduced by eacb3e5d0. The graph reduces records to From and To. It accepts a tracked replacement with a mismatched digest and accepts merged entries with the same destination but divergent digest or kind. Reuse the journal's content-bound and conflict rules before accepting the existence witness.",
+      "disposition": "open"
+    },
+    {
+      "id": "GraphJournalAuthority",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/delivery_integrity.go:366",
+      "action": "Regression introduced by eacb3e5d0. The graph loads every well-formed journal file from the worktree and checks Git tracking only for the destination. An untracked entry can now satisfy strict artifact existence. Bind the journal record and its destination to the same authoritative snapshot.",
+      "disposition": "open"
+    },
+    {
+      "id": "MigrationCapacityPreflight",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:1181",
+      "action": "Regression introduced by 180b7cf0b. Migration preflight does not reserve space under the new publication ceiling. A journal near the ceiling passes preflight, then migration can rename a file or directory before publication refuses it. Check capacity for the whole pending move set before the first rename.",
+      "disposition": "open"
+    },
+    {
+      "id": "ReleaseRollbackDataLoss",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/release_lifecycle.go:328",
+      "action": "The new post-move failure paths invoke rollback, which discards errors restoring fragments and then deletes the archive tree. A failed restore can destroy the remaining copy of a pending fragment. Retain unrestored fragments and their records, and report their recovery locations.",
+      "disposition": "open"
+    },
+    {
+      "id": "GraphLayoutAndRename",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/delivery_integrity.go:501",
+      "action": "Resolve the effective new path with consistent layout spelling and directory inheritance.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "eacb3e5d0 skips relocation for renamed claims, does not inherit a journaled directory move, and compares raw endpoints against layout-1-normalized claims and tracked paths. Valid tracked successors can still be reported missing, including layout-2 paths outside the unchanged knowledge family.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "GraphDanglingEdge",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/delivery_integrity.go:502",
+      "action": "Create and index the destination artifact node with the relocation edge and test the graph projection.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "A relocation edge can name a destination absent from Nodes and Reverse, unlike the release-archival projection. Graph clients can receive a destination they cannot traverse or reverse-look up.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "GraphRepeatedScan",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/delivery_integrity.go:377",
+      "action": "Build the relocation lookup once per graph and stop cyclic chains on the first repeat.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Each missing claim rebuilds maps for the entire journal, and cycles repeat until the entry-count limit. Delivery checks can do work proportional to missing claims times journal size.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "JournalGraphDiagnostics",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/delivery_integrity.go:367",
+      "action": "Carry a bounded journal diagnostic into the graph and direct the operator to the entry or directory that needs attention.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Journal read errors disappear into an empty entry list, so a malformed or inaccessible journal is reported as an ordinary missing artifact in delivery checks.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "JournalObjectBinding",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal.go:232",
+      "action": "Use the existing confined nonblocking regular-file open and bind the read to the checked object.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Journal entry reads check type before opening, then check only the opened type. Concurrent replacement can switch which regular file is consumed, and an open can block if the file becomes a FIFO before its type is checked. The destination digest helper also uses a blocking open at line 270.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "SpecFormatInterruptedMove",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/spec_format.go:300",
+      "action": "Persist enough move intent for a rerun to finish journaling an interrupted rename or restore its source.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The rename is visible before recording begins. If the process is interrupted in that gap, the next format run can see the new format and skip the item, leaving historical references with no journal entry. The error rollback covers returned errors only.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "BacklogRemainder",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-02-pose-instance-relocation-journal.md:132",
+      "action": "Mark the shipped cases done and document genuinely distinct residuals separately.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "J1, J2 and capacity have been reconciled, but the remaining round-trip and timestamp rows still describe the shipped N3 and N4 behavior as unactioned. TestAMoveBackResolvesToTheLivePath and TestEqualMovesFromOneHeadWriteTheSameBytes passed.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:dc14cb467faf45485f14e2bebbc21ea88ef38a8527e13842c99860e6a1cae9ec",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-8ae84631c5601f09",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-11T23:56:24Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-dc14cb467faf4548",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "dhi0cSAmGOwwIMo2n5yvfM7w+OzVSc06iA+nQJZN8QYNHn4OF9uZceZ8GL+snwwwvAfhXpSMrsge/NDH7wWAAA=="
+  },
+  "attested_at": "2026-12-11T23:56:24Z",
+  "path": ".pose/review-attestations/rva-fa1bf7397c6c66cb.json"
+}
