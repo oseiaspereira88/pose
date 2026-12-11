@@ -15,7 +15,8 @@ import (
 // continued round; otherwise it opens a new session and records why.
 func TestReviewGroupThreadContinuesOnlyAContinuableSession(t *testing.T) {
 	s := Store{Root: t.TempDir()}
-	prior := ReviewRun{RunID: "rrn-prior", BundleID: "rvb-a", Scope: "spec:a", Status: ReviewRunCompleted, Vendor: "openai", Adapter: "sol", SealedCommit: "c1", SessionDigest: ""}
+	prior := ReviewRun{RunID: "rrn-prior", BundleID: "rvb-a", Scope: "spec:a", Status: ReviewRunCompleted, Vendor: "openai", Adapter: "sol", SealedCommit: "c1", SessionDigest: "",
+		Safety: &ReviewExecutionSafety{SchemaVersion: 1, CaptureComplete: true, Operation: OperationResult{Outcome: OutcomeCompleted}}}
 	base := func() DispatchPlan {
 		p := DispatchPlan{Adapter: "sol", Config: ReviewerAdapter{Vendor: "openai"}, SealedCommit: "c1", Bundle: ReviewBundle{BundleID: "rvb-b"}, Brief: ReviewBrief{Scope: "spec:b"}, round: 1}
 		pr := prior
@@ -30,10 +31,13 @@ func TestReviewGroupThreadContinuesOnlyAContinuableSession(t *testing.T) {
 		"cleanup unconfirmed": {func(p *DispatchPlan) {
 			p.group.Prior.Safety = &ReviewExecutionSafety{SchemaVersion: 1, CaptureComplete: true, Operation: OperationResult{Outcome: OutcomeFailed}}
 		}, "cleanup of run rrn-prior was not confirmed"},
-		"same bundle":  {func(p *DispatchPlan) { p.Bundle.BundleID = "rvb-a" }, "is this bundle"},
-		"other vendor": {func(p *DispatchPlan) { p.Config.Vendor = "anthropic" }, "vendor changed"},
-		"other agent":  {func(p *DispatchPlan) { p.Adapter = "other" }, "agent changed"},
-		"no session":   {func(p *DispatchPlan) {}, "cannot be resumed"},
+		// Batch round 27, G44Cleanup: a run that records no outcome is not
+		// taken as cleaned up.
+		"cleanup not recorded": {func(p *DispatchPlan) { p.group.Prior.Safety = nil }, "cleanup of run rrn-prior was not confirmed"},
+		"same bundle":          {func(p *DispatchPlan) { p.Bundle.BundleID = "rvb-a" }, "is this bundle"},
+		"other vendor":         {func(p *DispatchPlan) { p.Config.Vendor = "anthropic" }, "vendor changed"},
+		"other agent":          {func(p *DispatchPlan) { p.Adapter = "other" }, "agent changed"},
+		"no session":           {func(p *DispatchPlan) {}, "cannot be resumed"},
 	} {
 		plan := base()
 		tc.edit(&plan)

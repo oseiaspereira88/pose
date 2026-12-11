@@ -645,7 +645,7 @@ func delegateReviewGroup(root, purpose string, args []string, f delegateFlags, s
 		// (N29-B).
 		var first []byte
 		retried := ""
-		if c != 0 && ctx.Err() == nil && continuationRefused(last) {
+		if c != 0 && ctx.Err() == nil && continuationRefused(cliGovernedStore(root), last) {
 			refused := last
 			first = append([]byte(nil), captured.Bytes()...)
 			retried = refused.RunID
@@ -1711,7 +1711,7 @@ func containsString(values []string, wanted string) bool {
 // refused: it launched, exited non-zero, drafted nothing, and records no
 // interruption, capture limit or containment cause. Setup, capture and
 // verification failures have one of those, or never launched.
-func continuationRefused(run posemodel.ReviewRun) bool {
+func continuationRefused(store posemodel.Store, run posemodel.ReviewRun) bool {
 	if run.RunID == "" || run.Status != posemodel.ReviewRunFailed || run.Thread == nil || run.Thread.Mode != posemodel.ReviewThreadContinued {
 		return false
 	}
@@ -1735,7 +1735,28 @@ func continuationRefused(run posemodel.ReviewRun) bool {
 	if draft, err := posemodel.ParseReviewDraft(run.Output); err != nil || draft != nil {
 		return false
 	}
-	return true
+	// A refusal is shown, not inferred from what is absent: the agent
+	// answered with a message, and its events hold no error or usage limit
+	// that a provider or engine failure would leave (batch round 27,
+	// G44Refusal).
+	events, err := store.ReadDelegationEvents(run)
+	if err != nil {
+		return false
+	}
+	// A plain stream records no typed events: its answer is its output.
+	if len(events) == 0 {
+		return strings.TrimSpace(run.Output) != ""
+	}
+	answered := false
+	for _, e := range events {
+		switch e.Kind {
+		case posemodel.DelegationEventError, posemodel.DelegationEventUsageLimit:
+			return false
+		case posemodel.DelegationEventMessage, posemodel.DelegationEventFinal:
+			answered = answered || strings.TrimSpace(e.Text) != ""
+		}
+	}
+	return answered
 }
 
 // noteEarlyResume says, on stderr, that a resume starts before the reset the

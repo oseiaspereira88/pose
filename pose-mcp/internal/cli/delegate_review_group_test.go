@@ -2,6 +2,8 @@ package cli
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -397,9 +399,41 @@ func TestReviewGroupLaterRoundsStayInTheirInvocation(t *testing.T) {
 // retried in a new session; setup, capture, interruption, containment and a
 // run that drafted are not.
 func TestOnlyARefusedContinuationIsRetried(t *testing.T) {
-	refused := posemodel.ReviewRun{RunID: "r", Status: posemodel.ReviewRunFailed, ExitCode: 1, Thread: &posemodel.ReviewThread{Mode: posemodel.ReviewThreadContinued}}
-	if !continuationRefused(refused) {
+	root := t.TempDir()
+	store := posemodel.Store{Root: root}
+	// withEvents records the run's normalized events, as the dispatch does.
+	withEvents := func(run posemodel.ReviewRun, events ...posemodel.DelegationEvent) posemodel.ReviewRun {
+		for i := range events {
+			events[i].Version, events[i].Seq = posemodel.DelegationEventSchemaVersion, i+1
+		}
+		raw := posemodel.EncodeDelegationEvents(events)
+		path := filepath.Join(root, ".pose", "review-runs", run.RunID+".events.ndjson")
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, raw, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		sum := sha256.Sum256(raw)
+		run.EventsDigest = "sha256:" + hex.EncodeToString(sum[:])
+		return run
+	}
+	refused := withEvents(posemodel.ReviewRun{RunID: "r", Status: posemodel.ReviewRunFailed, ExitCode: 1, Thread: &posemodel.ReviewThread{Mode: posemodel.ReviewThreadContinued}},
+		posemodel.DelegationEvent{Kind: posemodel.DelegationEventMessage, Text: "I will not continue this session."})
+	if !continuationRefused(store, refused) {
 		t.Fatal("a refused continuation was not retried")
+	}
+	// Batch round 27, G44Refusal: a refusal is shown by an answer, never
+	// inferred from a failure with none or with a provider error.
+	silent := withEvents(posemodel.ReviewRun{RunID: "s", Status: posemodel.ReviewRunFailed, ExitCode: 1, Thread: &posemodel.ReviewThread{Mode: posemodel.ReviewThreadContinued}})
+	providerError := withEvents(posemodel.ReviewRun{RunID: "p", Status: posemodel.ReviewRunFailed, ExitCode: 1, Thread: &posemodel.ReviewThread{Mode: posemodel.ReviewThreadContinued}},
+		posemodel.DelegationEvent{Kind: posemodel.DelegationEventMessage, Text: "partial"}, posemodel.DelegationEvent{Kind: posemodel.DelegationEventError, Text: "upstream 500"})
+	noEvents := refused
+	noEvents.EventsDigest = ""
+	for name, run := range map[string]posemodel.ReviewRun{"no answer": silent, "provider error": providerError, "no events": noEvents} {
+		if continuationRefused(store, run) {
+			t.Errorf("G44Refusal: %s was retried as a refused continuation", name)
+		}
 	}
 	notStarted := refused
 	notStarted.Provenance = &posemodel.ReviewRunProvenance{ExecutionState: "not-started"}
@@ -420,7 +454,7 @@ func TestOnlyARefusedContinuationIsRetried(t *testing.T) {
 	uncertain.Safety.Operation.Outcome = posemodel.OutcomeCompleted
 	uncertain.Safety.Operation.Unconfirmed = []posemodel.OperationUncertain{{Step: "cleanup", Reason: "the process group could not be confirmed gone"}}
 	for name, run := range map[string]posemodel.ReviewRun{"not started": notStarted, "interrupted": interrupted, "capture limit": captureLimit, "setup": setup, "new session": newSession, "drafted": drafted, "unconfirmed cleanup": uncertain} {
-		if continuationRefused(run) {
+		if continuationRefused(store, run) {
 			t.Errorf("%s was retried as a refused continuation", name)
 		}
 	}

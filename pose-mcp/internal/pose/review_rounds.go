@@ -1096,7 +1096,10 @@ func (s Store) planGroupThread(plan *DispatchPlan) error {
 	// A completed run whose cleanup was not confirmed may leave its
 	// process beside the session: it is not continued (batch round 26,
 	// G43Cleanup).
-	case prior.Safety != nil && prior.Safety.Operation.Outcome != OutcomeCompleted:
+	// Confirmation is affirmative: a run that records no safety outcome, or
+	// one with unconfirmed steps, is not taken as cleaned up (batch round
+	// 27, G44Cleanup).
+	case prior.Safety == nil || prior.Safety.Operation.Outcome != OutcomeCompleted || len(prior.Safety.Operation.Unconfirmed) > 0:
 		thread.Reason += ": the cleanup of run " + prior.RunID + " was not confirmed"
 	case continuedBy != "":
 		thread.Reason += ": the session of run " + prior.RunID + " was continued since by run " + continuedBy
