@@ -1962,7 +1962,10 @@ func finishReviewBatch(root string, abandon bool) (*reviewBatch, error) {
 				// An approval whose close stopped is outstanding work: the
 				// worktree holding it is not removed on a plain finish
 				// (batch round 16, PendingCloseFinish).
-				if len(s.undecided()) == 0 {
+				// One whose close waits for open dependencies cannot close in
+				// this batch: it stays approved, and the next preparation
+				// keeps it (spec pose-operator-scripts-become-verbs R4).
+				if len(s.undecided()) == 0 && len(closeWaitsOn(b.Worktree, s.Slug)) == 0 {
 					waiting = append(waiting, s.Slug+" (approved, its close pending)")
 				}
 			}

@@ -29,4 +29,8 @@ func TestAnApprovalWhoseDependenciesAreOpenIsNotClosed(t *testing.T) {
 			t.Fatal("R4: the close ran over an open dependency")
 		}
 	}
+	// It cannot close in this batch, so it does not hold the finish.
+	if code, doc, out := runBatch(t, root, "finish"); code != 0 || doc.Batch.State != "finished" {
+		t.Fatalf("R4: an approval waiting for its dependencies held the finish: %d %s", code, out)
+	}
 }
