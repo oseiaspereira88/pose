@@ -1,0 +1,239 @@
+{
+  "run": {
+    "run_id": "rrn-47cf663e504cf177",
+    "proof_id": "rrp-ccb5ca02cf6bb6481f6189300ec7c1ca14f2aa1cdc5f78decd78145fb72083a5"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-3f001d1e7df981bd",
+  "bundle_id": "rvb-de6b3c53d80bfa66",
+  "bundle_digest": "sha256:de6b3c53d80bfa66a3eaebddea813231f71763e569fa093bf723c6c453f2bb4a",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-2ca6e06bae036a42",
+      "rationale": "The group count comes from the prepared record at run entry. The resolver tests verify the empty-batch floor and explicit override. Reviewer quota sizing is outside R1 and the scheduler tests exercise usage-limit admission. No risk was accepted."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Reviewed single-writer dispatch state, child completion on cancellation, usage-limit admission and the scheduler test for eight slots and three jobs."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "GroupsMachineJobsCompatibility"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "GroupsNullDiagnostic"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "GroupsMachineJobsCompatibility"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "GroupsNullDiagnostic"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "GroupsMachineJobsCompatibility"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "GroupsMachineJobsCompatibility"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Compared the CLI reference, translated manuals and scaffold with the batch setting and run path. The integration assessment reported three HTTP consumer gaps outside the subject."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-2ca6e06bae036a42",
+      "rationale": "D1 supplies the prepared batch's actual group count at run time to address the variable group count behind R1. The existing scheduler consumes the resulting ceiling. The structural assessment reported zero deltas."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Compared the changed CLI reference, both manuals and both embedded copies. They describe the groups mode and lower-only override consistently with the batch runtime."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "GroupsNullDiagnostic"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "GroupsRunCoverage"
+    },
+    {
+      "id": "scope",
+      "disposition": "finding",
+      "evidence": "GroupsMachineJobsCompatibility"
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "structure:design-2ca6e06bae036a42",
+      "rationale": "Inspected the changed setting allowlist, numeric bounds, group-count source and child dispatch call. The value supplies a scheduling ceiling and introduces no path, command argument, or authority input."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "GroupsMachineJobsCompatibility",
+      "rationale": "Run-time resolution and scheduler reuse suffice for R1. Narrow the stored-value rule to the batch setting. Sharing the stricter rule becomes appropriate if the settings have explicitly aligned stored-value contracts."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-batch-parallelism-follows-its-groups --strict",
+      "rationale": "The command attributed six commits to cs-fe51eb014172 and matched 13 claims to 13 observed paths."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-2ca6e06bae036a42"
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/configuration-review-integration",
+      "rationale": "Assessment completed with three unobserved HTTP consumers outside this subject."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "The command completed and disclosed two unreadable specs outside this subject."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "Strict surface check found one target and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed matrix evidence."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "The plan declares no validation producer for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed matrix evidence."
+    }
+  ],
+  "evidence_refs": [
+    "GroupsMachineJobsCompatibility",
+    "GroupsNullDiagnostic",
+    "GroupsRunCoverage",
+    "delegated-run:rrn-47cf663e504cf177",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "structure:design-2ca6e06bae036a42",
+    "unit:pose-mcp/go/test"
+  ],
+  "findings": [
+    {
+      "id": "GroupsMachineJobsCompatibility",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/settings.go:422",
+      "action": "The shared enum-or-int read change breaks the .pose/policy/settings.json machine.jobs contract. A previously accepted value such as the JSON string \" 2 \" no longer sets two workers. Without an override, validate falls back to auto and check sizes workers from the CPU count. The updated validate fixture changes the previous success assertion into expected fallback. Preserve machine.jobs read compatibility while restricting quoted numbers for review.batch_parallel_groups.",
+      "disposition": "open"
+    },
+    {
+      "id": "GroupsNullDiagnostic",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/settings.go:432",
+      "action": "JSON null unmarshals into a Go string without error and reaches the enum error with empty text. The settings reader therefore reports that the operator stored an empty JSON string when the value was null. Report the actual invalid JSON type.",
+      "disposition": "open"
+    },
+    {
+      "id": "GroupsRunCoverage",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel_test.go:148",
+      "action": "The R1 trace checks the resolver with a hand-supplied group count and the scheduler with hand-supplied numeric limits. The command-level batch run uses a fixed integer setting. A wrong count at the production run call site would leave all these tests green. Add a batch run fixture using groups and verify dispatch overlap with and without --parallel.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:de6b3c53d80bfa66a3eaebddea813231f71763e569fa093bf723c6c453f2bb4a",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-47cf663e504cf177",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-11T23:49:30Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-de6b3c53d80bfa66",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "T+ErO1C+ojQEta1NAsg3vZBB8kaiVcufaxVAdbFjVSgftE0HNUPZJvW1GbV9UNDBqTCbOjkbMrDGMDxeEus4Ag=="
+  },
+  "attested_at": "2026-12-11T23:49:30Z",
+  "path": ".pose/review-attestations/rva-3f001d1e7df981bd.json"
+}
