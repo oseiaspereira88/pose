@@ -12,7 +12,10 @@
     {
       "id": "N7-LintAllCost",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/test_catalog.go:98 — The worktree fingerprint enumerates and stats the entire tracked and untracked inventory for every spec, even when the parsed catalog is cached. A read-only five-pass inventory/stat timing on the batch checkout (15,889 tracked entries, 652 specs) took 0.709 seconds, projecting about 92 seconds of inventory work alone for --all. This is a projection, not an end-to-end measurement."
+      "text": "pose-mcp/internal/pose/test_catalog.go:98 — The worktree fingerprint enumerates and stats the entire tracked and untracked inventory for every spec, even when the parsed catalog is cached. A read-only five-pass inventory/stat timing on the batch checkout (15,889 tracked entries, 652 specs) took 0.709 seconds, projecting about 92 seconds of inventory work alone for --all. This is a projection, not an end-to-end measurement.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T04:49:48Z"
     },
     {
       "id": "N7-Docs",
