@@ -37,7 +37,9 @@ reviewer.
    the seal recorded none. Only the sealing session counts: a model that implemented part of a spec
    in an earlier session may review what another model sealed in a later one (pair review). A
    resumed sealing session is the same session.
-6. **The achieved level is disclosed** in the attestation, the closeout and the brief.
+6. **The achieved level is disclosed** in the attestation and the closeout. The brief is rendered
+   before the reviewer runs, when no level is achieved yet: it states the required floor, apart from
+   the independence (spec R5, amended).
 
 ## Consequences
 
