@@ -71,6 +71,7 @@ Uma revisão única que aprove vários escopos; agrupamento automático sem um c
 - modified: locales/pt-BR/POSE.md
 - modified: pose-mcp/internal/scaffold/dist/POSE.md
 - modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md
+- created: pose-mcp/internal/cli/delegate_cancel_display_test.go
 
 ### Delivery targets
 - capability:review-groups-share-a-session module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/delegate.go
@@ -208,6 +209,7 @@ Teste de ponta a ponta com o agente falso de rodadas (sessão e resume), teste d
 - 2026-12-11 (rodada 26, rejulgamento por mérito): G43Cleanup um run concluído cuja limpeza não foi confirmada não tem a sessão continuada pelo membro seguinte; ele abre sessão nova e diz por quê (caso em TestReviewGroupThreadContinuesOnlyAContinuableSession, mutação morta). Ficam: G43Ceiling (o teto de tentativas é o limite de gasto do operador, e a N29-B decidiu que a nova sessão conta nele; a recusa é reportada), G43Refusal (sem proveniência do adaptador não há como separar recusa de outra falha positiva sem rascunho, a L3 da spec).
 - 2026-12-11 (rodada 27, G44Refusal, G44Cleanup): um run continuado que falhou sem draft era tomado como recusa pelo que faltava, então um erro de provedor ou do motor podia virar recusa e disparar a nova sessão. A recusa agora precisa de uma resposta: uma mensagem nos eventos estruturados, sem evento de erro ou de limite de uso; num stream simples, a saída não vazia. A limpeza do run anterior só conta como confirmada quando ele registra um resultado de segurança completo e nada não confirmado; um run sem esse registro abre sessão nova. TestOnlyARefusedContinuationIsRetried e TestReviewGroupThreadContinuesOnlyAContinuableSession; as mutações reprovam. G44CancelDisplay, Routing e Planning repetem G43 já tratados na rodada 26.
 - 2026-12-11 (rodada 27, G44Ceiling): uma continuação recusada é revisada de novo em sessão nova, mas se a continuação gastasse a última tentativa do bundle o fallback era negado pelo teto. O planejamento do thread agora abre a sessão nova de imediato quando só resta uma tentativa. TestReviewGroupThreadContinuesOnlyAContinuableSession (caso last attempt); a mutação reprova.
+- 2026-12-11 (rodada 27, G44CancelDisplay): um sinal que chegava depois das verificações anteriores ao dispatch e antes de o run existir saía como falha genérica com exit 1. Agora o texto diz que foi interrompido antes de o run começar e o exit é 130; num grupo, o grupo mostra a própria mensagem. TestACancelledDispatchShowsTheInterruption, com o sinal disparado logo antes do dispatch; a mutação reprova.
 
 ## 7. Final Report
 

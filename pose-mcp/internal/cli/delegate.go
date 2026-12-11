@@ -719,6 +719,10 @@ func delegateReviewGroup(root, purpose string, args []string, f delegateFlags, s
 // delegatePurposeOne dispatches one scope or bundle. A review group's member
 // after the first is given the run of the member before it, whose session its
 // first round continues when it can; last receives the run.
+// delegateBeforeDispatch, when set by a test, runs after the last
+// interruption check and before the dispatch.
+var delegateBeforeDispatch func()
+
 func delegatePurposeOne(parent context.Context, root, purpose string, args []string, f delegateFlags, target string, groupPrior *posemodel.ReviewRun, groupNote string, last *posemodel.ReviewRun, stdout, stderr io.Writer) int {
 	// R3: the review-path purposes read only.
 	if f.access != "" && f.access != posemodel.DelegationAccessRead {
@@ -915,6 +919,9 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 		raw, _ := json.Marshal(safety)
 		render(stdout, stderr).Field("delegate.safety", string(raw))
 	}
+	if delegateBeforeDispatch != nil {
+		delegateBeforeDispatch()
+	}
 	run, err := store.RunReviewDispatchContext(ctx, plan, time.Now)
 	handBackExisting(run, err)
 	concluded := delegateAutoConclude(store, run, err, stdout, stderr)
@@ -924,6 +931,15 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 	delegateTerminalHook(store, run, err, stdout, stderr, purpose)
 	if last != nil {
 		*last = run
+	}
+	// A signal that stopped the dispatch before it produced a run is shown
+	// as that interruption, with the exit of one; a group shows its own
+	// (batch round 27, G44CancelDisplay).
+	if run.RunID == "" && err != nil && ctx.Err() != nil && !f.jsonOut {
+		if last == nil {
+			render(stdout, stderr).Failure(tr("pose delegate "+purpose+": interrupted before the run started; it produced no run ("+err.Error()+")", "pose delegate "+purpose+": interrompido antes de o run começar; nenhum run foi produzido ("+err.Error()+")"))
+		}
+		return 130
 	}
 	code = delegatePrintRun(stdout, stderr, f.jsonOut, purpose, run, err, concluded, delegateRunNextActions(store, run, err)...)
 	if err == nil && !f.jsonOut && !delegateSupervised() && last == nil {
