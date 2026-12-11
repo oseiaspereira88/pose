@@ -12,7 +12,10 @@
     {
       "id": "N2",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/spec_facts.go:173 — R4: resultsFileDisagrees compares report paths through LayoutV1Path irrespective of the instance layout. In layout 1 the two namespaces can name different results; a result previously excluded from the selected report is now included in held, which changes the subsequent count/content freshness judgment (197-212). This is a separate residual consumer of unconditional normalization introduced by 1d6762196, not a regression of the latest report-ref fix."
+      "text": "pose-mcp/internal/pose/spec_facts.go:173 — R4: resultsFileDisagrees compares report paths through LayoutV1Path irrespective of the instance layout. In layout 1 the two namespaces can name different results; a result previously excluded from the selected report is now included in held, which changes the subsequent count/content freshness judgment (197-212). This is a separate residual consumer of unconditional normalization introduced by 1d6762196, not a regression of the latest report-ref fix.",
+      "disposition": "fix",
+      "reason": "fixed on dev/lint-gaps: - 2026-12-11 (rodada 27, N2): resultsFileDisagrees normalizava os nomes de relatório pelo layout 1 em qualquer layout; no layout 1 as duas grafias são dois arquivos, e um resultado de outro relatório era contado contra o arquivo da política. Agora só o layout 2 normaliza. TestLayoutOneComparesReportNamesExactly; a mutação reprova.",
+      "decided_at": "2026-12-11T17:36:35Z"
     }
   ],
   "run": "rrn-af644fbc9c104174",
