@@ -19,3 +19,22 @@ func TestADifferentActorPlanFloorIsAtLeastModel(t *testing.T) {
 		}
 	}
 }
+
+// Batch round 26, N33 and N34: a governed kind's planned floor counts a
+// mapped legacy independence and adopted delegation's implicit model floor.
+func TestThePlannedFloorOfEveryGovernedKind(t *testing.T) {
+	p := ReviewPolicy{DelegatedReview: true, Profiles: map[string]string{"spec": "spec-closeout@1", "milestone": "m@1"},
+		ReviewerIndependence: map[string]string{"roadmap": "same-actor-separate-execution"}}
+	if got := p.PlannedReviewerFloor("spec"); got != ReviewerLevelModel {
+		t.Fatalf("N34: an adopted kind without a floor plans %q, want model", got)
+	}
+	if got := p.PlannedReviewerFloor("roadmap"); got != ReviewerLevelSession {
+		t.Fatalf("a mapped legacy independence plans %q, want session", got)
+	}
+	if kinds := p.GovernedReviewKinds(); len(kinds) != 3 {
+		t.Fatalf("N33: governed kinds %v", kinds)
+	}
+	if floor := p.StrongestPlannedReviewerFloor(); floor != ReviewerLevelModel {
+		t.Fatalf("N33: the settings floor scan ignored the implicit model floor: %q", floor)
+	}
+}

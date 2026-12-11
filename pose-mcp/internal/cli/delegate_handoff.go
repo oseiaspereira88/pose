@@ -372,14 +372,9 @@ func reviewerLevelsDoc(store posemodel.Store) (map[string]any, error) {
 	// The effective floor of every governed kind: a declared reviewer_floor
 	// or the legacy independence it maps to (batch round 24, F7).
 	floors := map[string]string{}
-	for kind := range policy.ReviewerFloor {
-		floors[kind] = policy.EffectiveReviewerFloor(kind)
-	}
-	if policy.DelegatedReview {
-		for kind := range policy.ReviewerIndependence {
-			if level := policy.EffectiveReviewerFloor(kind); level != "" {
-				floors[kind] = level
-			}
+	for _, kind := range policy.GovernedReviewKinds() {
+		if level := policy.PlannedReviewerFloor(kind); level != "" {
+			floors[kind] = level
 		}
 	}
 	return map[string]any{

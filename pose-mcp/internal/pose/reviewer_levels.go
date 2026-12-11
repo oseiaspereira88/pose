@@ -1,6 +1,9 @@
 package pose
 
-import "strings"
+import (
+	"sort"
+	"strings"
+)
 
 // Reviewer independence levels (spec pose-reviewer-independence-levels;
 // ADR 2026-12-10-reviewer-independence-levels), strongest first.
@@ -90,13 +93,57 @@ func (p ReviewPolicy) EffectiveReviewerFloor(kind string) string {
 	if floor := p.ReviewerFloor[kind]; floor != "" {
 		return floor
 	}
-	switch normalizeReviewIndependence(p.ReviewerIndependence[kind]) {
+	// Only a declared independence maps: an absent key is no declaration,
+	// so adopted delegation's model floor applies (batch round 26, N34).
+	switch p.ReviewerIndependence[kind] {
 	case "same-actor-separate-execution":
 		return ReviewerLevelSession
 	case "different-actor":
 		return ReviewerLevelModel
 	}
 	return ""
+}
+
+// PlannedReviewerFloor is the floor a plan of kind gets, as planning
+// resolves it: without delegated review the effective floor; with it, that
+// floor or, when none is declared, the model level adopted delegation
+// requires (batch round 26, N33 and N34).
+func (p ReviewPolicy) PlannedReviewerFloor(kind string) string {
+	floor := p.EffectiveReviewerFloor(kind)
+	if p.DelegatedReview && floor == "" {
+		return ReviewerLevelModel
+	}
+	return floor
+}
+
+// GovernedReviewKinds are the scope kinds the policy governs: those with a
+// profile, a declared floor or a declared independence.
+func (p ReviewPolicy) GovernedReviewKinds() []string {
+	seen := map[string]bool{}
+	kinds := []string{}
+	for _, m := range []map[string]string{p.Profiles, p.ReviewerFloor, p.ReviewerIndependence} {
+		for kind := range m {
+			if !seen[kind] {
+				seen[kind] = true
+				kinds = append(kinds, kind)
+			}
+		}
+	}
+	sort.Strings(kinds)
+	return kinds
+}
+
+// StrongestPlannedReviewerFloor is the strongest floor any governed kind
+// plans: a mapped legacy independence and adopted delegation's implicit
+// model floor count too (batch round 26, N33).
+func (p ReviewPolicy) StrongestPlannedReviewerFloor() string {
+	strongest := ""
+	for _, kind := range p.GovernedReviewKinds() {
+		if level := p.PlannedReviewerFloor(kind); ValidReviewerLevel(level) {
+			strongest = StrongerReviewerLevel(strongest, level)
+		}
+	}
+	return strongest
 }
 
 // ReachableReviewerLevel is the level an agent of vendor/model reaches
@@ -230,11 +277,5 @@ func (s Store) StrongestDeclaredReviewerFloor() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	strongest := ""
-	for _, level := range policy.ReviewerFloor {
-		if ValidReviewerLevel(level) {
-			strongest = StrongerReviewerLevel(strongest, level)
-		}
-	}
-	return strongest, nil
+	return policy.StrongestPlannedReviewerFloor(), nil
 }
