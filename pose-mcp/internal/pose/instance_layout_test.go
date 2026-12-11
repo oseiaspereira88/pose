@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -89,6 +90,22 @@ func TestPosePathLiteralsOnlyShrink(t *testing.T) {
 		}); err != nil {
 			// An incomplete scan proves nothing (batch review P7).
 			t.Fatal(err)
+		}
+	}
+	// The demo's Python layout reader is a declared artifact of the
+	// resolver spec: its literals are counted too (batch round 26,
+	// Round9LiteralCoverage).
+	pyReaders, err := filepath.Glob(filepath.Join(moduleRoot, "..", "examples", "demo", "*.py"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range pyReaders {
+		raw, err := os.ReadFile(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if n := len(pythonPosePathLiteral.FindAll(raw, -1)); n > 0 {
+			counts["../examples/demo/"+filepath.Base(p)] = n
 		}
 	}
 	baselinePath := filepath.Join("testdata", "pose_path_literals.json")
@@ -447,6 +464,10 @@ func TestTheLayoutDeclarationFailsClosed(t *testing.T) {
 		t.Fatalf("an instance without a project file was refused: %v", err)
 	}
 }
+
+// pythonPosePathLiteral is a Python string literal whose value is .pose or
+// a path under it.
+var pythonPosePathLiteral = regexp.MustCompile(`'(?:\.pose|\.pose/[^'\n]*)'|"(?:\.pose|\.pose/[^"\n]*)"`)
 
 // posePathLiteralCount counts the string literals of a Go source whose value
 // is .pose or a path under it.
