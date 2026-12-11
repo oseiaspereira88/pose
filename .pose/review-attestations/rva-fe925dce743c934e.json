@@ -1,0 +1,286 @@
+{
+  "run": {
+    "run_id": "rrn-8bd20345eff6047f",
+    "proof_id": "rrp-27eef94c554d3d92932128a2b3fd978053ceaed5d8ad8414ea70361564ca1494"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-fe925dce743c934e",
+  "bundle_id": "rvb-3f72c7b28c5aa269",
+  "bundle_digest": "sha256:3f72c7b28c5aa269ce5c20faaa9e689184bd3485e74c55b92e27628743eeaf37",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-55994b430b8aa3f7",
+      "rationale": "I verified the default and single-writer call path against the spec and traced the process and ledger boundaries. Lock release does not prove adapter exit and output receipt does not prove when quota was reached. The spec has no accepted limit for either gap."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Round3Ownership"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "Round3Close"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Round3CeilingDiagnostic"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Round3Close"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Round3StaleStatus"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "Round3Close"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Round3Admission"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "finding",
+      "evidence": "Round3Close"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-55994b430b8aa3f7",
+      "rationale": "D1 supports reusing the existing batch lifecycle. Separate CLI processes isolate the changing working directory, while the parent serializes commits. D2 bounds concurrency with project policy and allows only reductions by flag. The design assessment reported no structural delta IDs."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Round3Admission",
+      "rationale": "POSE.md:916 and the localized, scaffold and CLI references promise that a usage-limited group prevents new starts. Admission still has the documented race."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Round3StaleStatus"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Round3RetryRecords"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-55994b430b8aa3f7",
+      "rationale": "I inspected the 17 sealed entries, the spec artifacts and change-set trailers. The subject is the parallel batch run, its settings and status, with the neighboring groups setting attributed separately. It delegates through the existing review flow and adds no within-group parallelism."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Round3BoundedRead"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-55994b430b8aa3f7",
+      "rationale": "A bounded worker loop over the existing dispatch command and one settlement owner fits D1 and D2. The smallest sufficient version needs supervised admission, shutdown and record binding. Reusing the in-process serial call concurrently would share the process working directory. A persistent job service would add an unneeded authority and lifecycle unless reliable ownership could not be kept by the CLI supervisor."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" artifact-check --spec pose-review-batch-runs-groups-in-parallel --strict",
+      "rationale": "Reconciled the attributed change set with declared artifacts."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-55994b430b8aa3f7",
+      "rationale": "Observed the sealed subject with no emitted structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component docs-site",
+      "rationale": "Inspected component and debt inventory."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component pose-mcp",
+      "rationale": "Inspected component and debt inventory."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "The command assessed 70 contracts and reported three unrelated HTTP consumer observations. The cited sealed integration result covers CLI and MCP operation results."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess tech-debt --no-persist",
+      "rationale": "The tool ran and reported two unreadable older, out-of-scope specs. Checked the changed paths separately."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires a completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires a completed review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path docs-site",
+      "rationale": "Resolved the component's review workflow and rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path pose-mcp",
+      "rationale": "Resolved the component's review workflow and rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability",
+      "rationale": "Checked the declared composed capability with the strict surface tool."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed module build evidence."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "The plan declares no validation producer for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Sealed CLI validation evidence for this component."
+    }
+  ],
+  "evidence_refs": [
+    "Round3Admission",
+    "Round3BoundedRead",
+    "Round3CeilingDiagnostic",
+    "Round3Close",
+    "Round3Ownership",
+    "Round3RetryRecords",
+    "Round3StaleStatus",
+    "delegated-run:rrn-8bd20345eff6047f",
+    "structure:design-55994b430b8aa3f7"
+  ],
+  "findings": [
+    {
+      "id": "Round3Ownership",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel.go:284",
+      "action": "R3: graceful TERM usually lets the dispatcher clean up, but the batch has no lifetime binding to its dispatchers. Forced parent exit releases the batch lock with live children. Grace expiry kills only the dispatcher's group and joins only the dispatcher, leaving separate adapter cleanup unverified. The next run clears Running and can settle or close over live work. Keep ownership through verified shutdown or recovery and test real delegated processes.",
+      "disposition": "open"
+    },
+    {
+      "id": "Round3Admission",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel.go:158",
+      "action": "R4: a quota result can arrive after the final drain while saveBatch or the progress write precedes child launch. The unbuffered send cannot veto that launch. The publication test completes g2 before this drain and misses the admission window. Synchronize admission with quota publication and cover a result arriving during admission itself.",
+      "disposition": "open"
+    },
+    {
+      "id": "Round3RetryRecords",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1549",
+      "action": "R3: only the reported final run reaches the record filter. A group member that retries a refused continuation reports the earlier run separately as retried_after, so that run's own files are left to the pass-wide commit after later groups. Bind every dispatched run to its member and group and assert history with two real groups.",
+      "disposition": "open"
+    },
+    {
+      "id": "Round3Close",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1976",
+      "action": "R3 and the existing batch-run close contract: the filtered commit leaves subsequent members' untracked records in the worktree, but closeApproved requires a clean worktree at line 2020. With two successful groups, the early approval stays pending while later groups settle. The same problem affects multiple successful members in one serial group. Isolate later records from closeout while retaining ordered attribution and test that one invocation closes both.",
+      "disposition": "open"
+    },
+    {
+      "id": "Round3UnreadableResult",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel.go:352",
+      "action": "R4: a child may persist a usage-limit interruption before the final group JSON is emitted. If the report is missing or truncated, parseGroupDispatch yields no members and the limiter never checks the ledger, so the scheduler can admit more work and lose the reset in the current result. Stop admission on an unknown outcome until the matching durable result is checked.",
+      "disposition": "open"
+    },
+    {
+      "id": "Round3ResetAdvice",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:722",
+      "action": "R4: when two parallel groups record different future resets, status overwrites the advised time with the last scope's reset. If that reset is earlier than an earlier interrupted member's reset, following the advice reaches the earlier member and returns immediately at line 1323. Derive the recommended retry time from the same reset gates used by run.",
+      "disposition": "open"
+    },
+    {
+      "id": "Round3StaleStatus",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:584",
+      "action": "R5: status renders the last persisted running list without checking that the dispatch pass still owns it. After an interrupted parent exits and its children finish, status can indefinitely report those groups as running until another run rewrites the record. Tie the display to live ownership and test status after an abandoned pass.",
+      "disposition": "open"
+    },
+    {
+      "id": "Round3BoundedRead",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:434",
+      "action": "The record matcher reads each candidate with os.ReadFile before applying its 4 MiB cutoff and discards I/O errors. The cutoff does not bound memory or I/O, and path recognition alone does not establish regular-file provenance. Use a confined bounded regular-file read and surface unresolved ownership.",
+      "disposition": "open"
+    },
+    {
+      "id": "Round3CeilingDiagnostic",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1273",
+      "action": "An explicit override above one masks an invalid or unreadable ceiling setting. The command returns before the setting diagnostic and describes the fallback as a configured ceiling of one. Include the setting problem in that refusal.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:3f72c7b28c5aa269ce5c20faaa9e689184bd3485e74c55b92e27628743eeaf37",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-8bd20345eff6047f",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-11T23:50:23Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-3f72c7b28c5aa269",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "oehzk9pFqs51swfUT/jcjLe1PXOYLvmAGasqdQFfjd264MznupVDZCspWDQZ4HWAT49So1iR7b2QVqyzTVs7Bw=="
+  },
+  "attested_at": "2026-12-11T23:50:23Z",
+  "path": ".pose/review-attestations/rva-fe925dce743c934e.json"
+}
