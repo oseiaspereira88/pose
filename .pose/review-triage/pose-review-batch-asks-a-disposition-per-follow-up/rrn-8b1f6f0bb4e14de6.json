@@ -1,0 +1,21 @@
+{
+  "batch": "20261211T080425-1184400e",
+  "follow_ups": [
+    {
+      "id": "N902",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_triage.go:173 — The recovery record reader has no size or regular-file bound, and silently ignores read and parse errors (also the cross-batch reads in review_batch.go:926,956). The trusted batch worktree assumption limits ordinary exposure but unreadable/corrupt records are indistinguishable from absent records.",
+      "disposition": "fix",
+      "reason": "fixed on dev/lint-gaps: 2026-12-11 (rodada 27, N902): os quatro leitores do registro de triagem usavam os.ReadFile sem limite e seguindo links. Agora readTriageRecord lê um arquivo regular, sem seguir o link final, até 4 MiB; um registro ilegível ou grande demais conta como nenhuma decisão, a leitura conservadora em que todo follow-up continua indeciso. TestATriageRecordIsReadAsABoundedRegularFile; a mutação reprova.",
+      "decided_at": "2026-12-11T17:36:36Z"
+    },
+    {
+      "id": "N903",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_test.go:675 — The legacy regression only checks undecided() on a constructed scope. TestFinishHoldsTheTriageGate uses modern Triage or FollowUpsUnknown, not the legacy FollowUps-only shape. There is no public CLI regression establishing the supported legacy hold for status/run/finish."
+    }
+  ],
+  "run": "rrn-8b1f6f0bb4e14de6",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-asks-a-disposition-per-follow-up"
+}
