@@ -160,20 +160,42 @@ func cmdClosePlan(root string, args []string, stdout, stderr io.Writer) int {
 	// close's (batch round 24, N501); a transition whose commit failed is
 	// committed by the next --commit call (N504).
 	var marker closeCommitMarker
+	var baseline map[string]string
+	var baselineErr error
 	commitNote, commitFailed := "", false
 	if commitClose {
 		hook.before = func(r string) {
-			if m, ok := loadCloseCommitMarker(r, ref); ok {
-				marker = m
+			now, err := dirtyContentsErr(r)
+			if err != nil {
+				// A state before that cannot be read cannot tell the
+				// close's changes from anyone's: nothing is committed
+				// (batch round 27, N807).
+				baselineErr = err
 				return
 			}
-			marker = closeCommitMarker{Ref: ref, DirtyBefore: dirtyContents(r)}
-			_ = saveCloseCommitMarker(r, marker)
+			head, _ := batchGit(r, "rev-parse", "HEAD")
+			if m, ok := loadCloseCommitMarker(r, ref); ok && (m.Head == "" || m.Head == head) {
+				marker = m
+				baseline = marker.invocationBaseline(now)
+				return
+			}
+			marker = closeCommitMarker{Ref: ref, DirtyBefore: now, Head: head}
+			baseline = now
+			if err := saveCloseCommitMarker(r, marker); err != nil {
+				// Without its marker a stopped close cannot be resumed
+				// safely: the operation is told (N802).
+				baselineErr = fmt.Errorf("the close commit marker could not be saved: %w", err)
+			}
 		}
 		hook.after = func(r string, result *posemodel.OperationResult) {
 			result.NextAction = resumeKeepsCommit(result.NextAction, ref)
-			commitNote = commitCloseout(r, ref, marker.DirtyBefore, marker.Transitioned, result)
-			settleCloseCommitMarker(r, &marker, commitNote, result)
+			if baselineErr != nil {
+				result.Unconfirmed = append(result.Unconfirmed, posemodel.OperationUncertain{Step: "commit", Reason: baselineErr.Error()})
+				commitNote = "not committed: " + baselineErr.Error()
+				return
+			}
+			commitNote = commitCloseout(r, ref, baseline, marker.Transitioned, result)
+			settleCloseCommitMarker(r, &marker, baseline, commitNote, result)
 		}
 	}
 	result := applyClosePlanWith(root, store, ref, mode, digest, reviewer, skipEvidence, hook)
@@ -1041,6 +1063,34 @@ type closeCommitMarker struct {
 	Ref          string            `json:"ref"`
 	DirtyBefore  map[string]string `json:"dirty_before"`
 	Transitioned bool              `json:"transitioned,omitempty"`
+	// Head is the commit the first invocation started from: a marker from
+	// another HEAD binds nothing in this worktree (batch round 27, N810).
+	Head string `json:"head,omitempty"`
+	// Outputs are the paths earlier invocations left for this close to
+	// commit, with their content then: a later invocation commits one only
+	// while it still holds those bytes, so an edit made between the
+	// invocations is never taken for the close's (N601, N803, N810).
+	Outputs map[string]string `json:"outputs,omitempty"`
+}
+
+// invocationBaseline is the state a resumed close commits against: the
+// state before its first invocation, plus every path that changed since
+// then other than the close's own recorded outputs.
+func (m closeCommitMarker) invocationBaseline(now map[string]string) map[string]string {
+	base := make(map[string]string, len(m.DirtyBefore)+len(now))
+	for p, d := range m.DirtyBefore {
+		base[p] = d
+	}
+	for p, d := range now {
+		if out, ok := m.Outputs[p]; ok && out == d {
+			continue
+		}
+		if before, ok := m.DirtyBefore[p]; ok && before == d {
+			continue
+		}
+		base[p] = d
+	}
+	return base
 }
 
 func closeCommitMarkerPath(root, ref string) (string, error) {
@@ -1086,7 +1136,7 @@ func saveCloseCommitMarker(root string, m closeCommitMarker) error {
 // settleCloseCommitMarker keeps the marker while the close can still go on
 // (a resumable stop, or a transition whose commit failed) and removes it
 // otherwise.
-func settleCloseCommitMarker(root string, m *closeCommitMarker, note string, result *posemodel.OperationResult) {
+func settleCloseCommitMarker(root string, m *closeCommitMarker, baseline map[string]string, note string, result *posemodel.OperationResult) {
 	transitioned := m.Transitioned
 	for _, effect := range result.Effects {
 		if effect.Effect == "spec-closed" {
@@ -1099,6 +1149,17 @@ func settleCloseCommitMarker(root string, m *closeCommitMarker, note string, res
 	// close-orders N702). A marker that cannot be saved is reported.
 	unpublished := strings.HasPrefix(note, "not committed") || strings.HasPrefix(note, "nothing committed")
 	keep := func() {
+		// What this invocation leaves for the close to commit is recorded
+		// with its content, so the next one recognizes it.
+		if changed, err := worktreeChanges(root); err == nil {
+			paths, _ := closeoutCommitSelection(root, changed, baseline)
+			if m.Outputs == nil {
+				m.Outputs = map[string]string{}
+			}
+			for _, p := range paths {
+				m.Outputs[p] = closeoutFileDigest(root, p)
+			}
+		}
 		if err := saveCloseCommitMarker(root, *m); err != nil {
 			result.Unconfirmed = append(result.Unconfirmed, posemodel.OperationUncertain{Step: "commit-marker", Reason: "the close commit marker could not be saved: " + err.Error()})
 		}
@@ -1118,15 +1179,21 @@ func settleCloseCommitMarker(root string, m *closeCommitMarker, note string, res
 
 // dirtyContents maps each dirty path of root to the digest of its content.
 func dirtyContents(root string) map[string]string {
+	out, _ := dirtyContentsErr(root)
+	return out
+}
+
+// dirtyContentsErr is dirtyContents with the listing error.
+func dirtyContentsErr(root string) (map[string]string, error) {
 	paths, err := worktreeChanges(root)
 	if err != nil {
-		return nil
+		return nil, err
 	}
 	out := make(map[string]string, len(paths))
 	for _, p := range paths {
 		out[p] = closeoutFileDigest(root, p)
 	}
-	return out
+	return out, nil
 }
 
 // closeoutFileDigest names a worktree file's state: "absent", the kind of a

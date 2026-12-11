@@ -1894,12 +1894,7 @@ func closeApproved(wt string, s *reviewBatchScope) {
 		}
 	}
 	code, out, errOut := batchStep(wt, "close", "spec:"+s.Slug, "--apply", "--commit")
-	committed := false
-	for _, line := range strings.Split(out, "\n") {
-		if v, ok := strings.CutPrefix(line, "closeout_plan.commit="); ok && strings.Contains(v, " under POSE-Spec: ") && !strings.HasPrefix(v, "not committed") {
-			committed = true
-		}
-	}
+	committed := closeCommitted(out)
 	// The close itself commits a transition an earlier call left
 	// uncommitted (batch round 24, N504): already satisfied and committed
 	// is closed too.
@@ -1917,10 +1912,11 @@ func closeApproved(wt string, s *reviewBatchScope) {
 			s.Reason = "approved; the spec is closed but HEAD moved since its close began: nothing was committed; inspect " + wt
 			return
 		}
-		// Only what a close writes is committed, and only from a complete
-		// inventory: an unreadable worktree or a path outside the close's
-		// outputs commits nothing (batch round 26, CloseRecoveryInventory5,
-		// close-orders N706).
+		// What the stopped close left is not committed on the strength of
+		// its directory: nothing binds it to this close (batch round 27,
+		// N601, close-orders N803). It is set aside in a stash, recoverable,
+		// and the close runs again from the clean HEAD the marker recorded,
+		// committing what it writes itself.
 		changed, err := stepChanges(wt)
 		if err != nil {
 			s.Reason = "approved; the spec is closed but the worktree could not be listed: " + err.Error() + "; nothing was committed"
@@ -1938,22 +1934,46 @@ func closeApproved(wt string, s *reviewBatchScope) {
 			return
 		}
 		if len(changed) == 0 {
-			// Nothing left to commit is closed only when the history already
-			// holds the transition.
+			// Nothing left: closed only when the history already holds the
+			// transition.
 			if done, derr := cliGovernedStore(wt).GetSpec(s.Slug); derr != nil || done.Status != "done" {
 				s.Reason = "approved; the close reported already satisfied but the spec is not done in the history and nothing is left to commit; `pose review batch run` tries it again"
 				return
 			}
-		}
-		if _, err := commitPaths(wt, changed, "chore(pose): close spec:"+s.Slug, s.Slug); err != nil {
-			s.Reason = "approved; the spec is closed but its closeout was not committed: " + err.Error() + "; `pose review batch run` tries it again"
+			_ = os.Remove(marker)
+			s.State, s.Reason = batchClosed, reindexAfterClose(wt, s.Slug)
 			return
 		}
-		_ = os.Remove(marker)
-		s.State, s.Reason = batchClosed, reindexAfterClose(wt, s.Slug)
+		stash := append([]string{"stash", "push", "--include-untracked", "-m", "pose: what a stopped close of spec:" + s.Slug + " left", "--"}, changed...)
+		if _, err := batchGit(wt, stash...); err != nil {
+			s.Reason = "approved; the close stopped before its commit and what it left could not be set aside: " + err.Error() + "; nothing was committed; inspect " + wt
+			return
+		}
+		if err := requireCleanStep(wt, "the close of spec:"+s.Slug+" again"); err != nil {
+			s.Reason = "approved; " + err.Error()
+			return
+		}
+		code, out, errOut = batchStep(wt, "close", "spec:"+s.Slug, "--apply", "--commit")
+		if code == 0 && strings.Contains(out, "closeout_plan.result=closed") && closeCommitted(out) {
+			_ = os.Remove(marker)
+			s.State, s.Reason = batchClosed, reindexAfterClose(wt, s.Slug)
+			return
+		}
+		s.Reason = "approved; the close stopped again after what the first attempt left was stashed: " + lastLine(strings.TrimSpace(out+"\n"+errOut)) + "; `pose review batch run` tries it again"
 		return
 	}
 	s.Reason = "approved; the close stopped: " + lastLine(strings.TrimSpace(out+"\n"+errOut)) + "; `pose review batch run` tries it again"
+}
+
+// closeCommitted reports a close output that says it committed under the
+// spec's trailer.
+func closeCommitted(out string) bool {
+	for _, line := range strings.Split(out, "\n") {
+		if v, ok := strings.CutPrefix(line, "closeout_plan.commit="); ok && strings.Contains(v, " under POSE-Spec: ") && !strings.HasPrefix(v, "not committed") {
+			return true
+		}
+	}
+	return false
 }
 
 // reindexAfterClose regenerates and commits the index once a close is
@@ -1962,6 +1982,12 @@ func closeApproved(wt string, s *reviewBatchScope) {
 // (batch round 20, "governance read view is unknown"). It returns "" or what
 // was left undone; the scope stays closed either way.
 func reindexAfterClose(wt, slug string) string {
+	// The index starts from a clean boundary: whatever the close left
+	// uncommitted would otherwise be indistinguishable from what the index
+	// writes (batch round 27, N801).
+	if err := requireCleanStep(wt, "the index after closing spec:"+slug); err != nil {
+		return "closed; the index was not regenerated: " + err.Error()
+	}
 	if code, out, errOut := batchStep(wt, "index"); code != 0 {
 		return "closed; the index was not regenerated: " + lastLine(strings.TrimSpace(out+"\n"+errOut)) + "; run `pose index` in " + wt
 	}

@@ -55,6 +55,8 @@ Corrigir achados; julgar follow-ups.
 - modified: pose-mcp/internal/pose/closeout_own_attestation_test.go
 - modified: pose-mcp/internal/pose/closeout_plan.go
 - created: pose-mcp/internal/cli/review_batch_run_followups_test.go
+- created: pose-mcp/internal/cli/review_batch_close_rerun_test.go
+- modified: pose-mcp/internal/cli/close_commit_marker_test.go
 
 ### Delivery targets
 - capability:review-batch-run module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
@@ -110,6 +112,7 @@ Agente falso que aprova citando a evidência selada do brief, e que atinge o lim
 - 2026-12-11 (rodada 26, CloseRecoveryInventory5, high; mesmo defeito do N706 de pose-close-orders-the-batch-records): a recuperação de um close parado commitava todo o inventário do worktree, inclusive mudanças que nenhum close escreve, e ignorava um inventário ilegível. Agora um inventário ilegível ou um caminho fora das saídas do close não commita nada e mantém a spec aprovada com o motivo; sem nada a commitar, só fecha se o histórico já tem a spec done. Coberto em TestAStoppedCloseRecoveryCommitsOnlyTheClosesOutputs, com mutação.
 - 2026-12-11 (rodada 26, FinishCheckpointAdmission5): o finish descartava os checkpoints de close do worktree antes de verificar branch, head preparado e origem; um finish recusado já tinha mudado o worktree. O descarte passa para depois dessas verificações e do preflight da origem. TestARefusedFinishKeepsTheCloseCheckpoint falha com o código anterior e passa com o novo.
 - 2026-12-11 (rodada 26, rejulgamento por mérito): ResetAdvice5 um membro não iniciado por limite, com reset_at futuro, faz o próximo passo dizer que o revisor está limitado até o reset (ou --now), não rodar os grupos restantes (TestANotStartedMemberHoldsTheReset, mutação morta).
+- 2026-12-11 (rodada 27, N601 high): a recuperação de um close parado não commita mais o que está nos diretórios de saída por pertencer a eles. O close retomado commita só as saídas que registrou (spec pose-close-orders-the-batch-records); quando o close diz já satisfeito sem commitar, o que ficou vai para um stash nomeado (recuperável) e o close roda de novo a partir do HEAD limpo do marcador. TestAStoppedCloseIsRunAgainNotSweptIn.
 
 ### Follow-ups
 - [done] R1/R6: The batch discards the resume exit code (batch review round 14, F04). Feito em 2026-12-08: o código de saída e a mensagem de uma retomada que para antes de continuar o run ficam no motivo do escopo (TestABatchKeepsWhatAFailedResumeSaid cobre a falha do próprio run retomado). (owner:@pose-maintainers crit:low review:2027-01-31)
