@@ -20,7 +20,10 @@
     {
       "id": "Cache12Goal",
       "severity": "low",
-      "text": ".pose/specs/2026-12-02-pose-instance-cache-family.md:22 — The Goal and D2 at line 67 still promise generation history and noncanonical results in cache; the ADR instead retains generations in index and all results in delivery."
+      "text": ".pose/specs/2026-12-02-pose-instance-cache-family.md:22 — The Goal and D2 at line 67 still promise generation history and noncanonical results in cache; the ADR instead retains generations in index and all results in delivery.",
+      "disposition": "fix",
+      "reason": "fixed on dev/lint-gaps: - 2026-12-11 (rodada 27, Cache12Help): a descrição de validate nas duas línguas dizia .pose/index/validation-matrix.json no layout 2; o resolver manda a matriz para .pose/governance/. Cache12Goal, Cache12Lock, Cache12Trace e Cache12Ignore já estavam resolvidos na rodada 26 (Cache11Goal, Cache11Lock, trace de R2 com TestLayoutTwoLoadsGovernanceInputsFromGovernance, e o rewrite que não grava destino",
+      "decided_at": "2026-12-11T17:36:34Z"
     },
     {
       "id": "Cache12Lock",
