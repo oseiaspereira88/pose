@@ -1,0 +1,16 @@
+{
+  "batch": "20261211T080425-1184400e",
+  "follow_ups": [
+    {
+      "id": "N42",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:1685 — The retry and terminal reasons at 1685 and 1688 still assert a nudge occurred when the run has no captured session (Resumable false at 1676). The batch correctly falls back, but the status misstates the action taken.",
+      "disposition": "wait",
+      "reason": "judged 2026-12-11: - 2026-12-11 (rodada 27, N42): já resolvido na rodada 26 (N32): sem sessão retomável o motivo diz 'in a session that cannot be resumed', não 'after the nudge'.",
+      "decided_at": "2026-12-11T17:36:38Z"
+    }
+  ],
+  "run": "rrn-cf989ea508468365",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-resumes-an-unengaged-session"
+}
