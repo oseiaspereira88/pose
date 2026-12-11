@@ -28,6 +28,12 @@ navegável para pessoas e agentes. Este briefing é a proposta consolidada,
 escrita depois de integrado o lote de 2026-12-02. Ele substitui o rascunho
 inicial, que levantava a direção sem medição.
 
+A spec `pose-instance-layout-decision` registra este briefing porque o
+inventário do layout cita o mapa de capacidades. A migração de pacotes Go e a
+política de imports descritas aqui não fazem parte daquela spec nem do roadmap
+`pose-instance-layout`; são proposta para a spec
+`pose-common-domain-and-cli-mcp-handoff`, citada no frontmatter.
+
 Coordene com o briefing de layout da instância
 (`knowledge:pose-instance-layout-and-migration`): as famílias de artefatos
 persistidos e os pacotes por capacidade compartilham o mesmo inventário.

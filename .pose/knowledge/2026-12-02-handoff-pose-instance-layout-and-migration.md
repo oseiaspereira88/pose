@@ -79,8 +79,8 @@ leitores e escritores.
 
 `indexes/` se divide: as entradas editáveis vão para `governance/`; o
 conjunto publicado continua versionado em `index/`, porque a ADR
-`index-sets-are-published-as-verified-generations` exige isso; só o
-histórico de gerações e os memos vão para `cache/`. A ADR
+`index-sets-are-published-as-verified-generations` exige isso; o histórico
+de gerações fica em `index/`, e só os memos vão para `cache/`. A ADR
 `instance-layout-by-purpose` (2026-12-02) fixa essa forma e o mapa completo.
 
 ### 2. Evidência agrupada por escopo e bundle
@@ -103,7 +103,10 @@ sigilo antes de entrar aqui.
 Arquivamento de specs e migração de layout são a mesma operação: mover um
 artefato de caminho preservando identidade e bytes. Proponho um único
 journal versionado (`project/relocations/` ou equivalente), com entradas
-caminho antigo → novo, digest do conteúdo, operação e commit. A
+caminho antigo → novo, digest do conteúdo de um arquivo (um diretório
+inteiro, que é o que o migrador move, grava `directory` e o conteúdo de um
+caminho selado dentro dele é conferido pelo selo que o cita), operação e
+commit. A
 verificação histórica resolve qualquer caminho gravado num registro selado
 por esse journal. Nada selado é reescrito. As R14 e R18 da spec de
 arquivamento passam a valer para todo artefato movido.
@@ -126,7 +129,10 @@ Das três opções do rascunho, recomendo a terceira:
 O plano é versionado, tem o digest das entradas e é aplicado por etapas
 retomáveis, com os contratos de publicação e coordenação de escritores que
 o motor já tem. A nova `layout_version` só é publicada depois de verificar
-o estado migrado, inclusive a verificação histórica das evidências antigas.
+cada movimento (destino, tipo, fingerprint aprovado e registro no journal).
+A verificação histórica das evidências antigas não roda na publicação: é um
+ensaio anterior e separado em cópias reais, que a adoção numa instância exige
+verde (ADR, seção 5).
 O arquivamento por padrão é um passo do mesmo migrador: as specs `done`
 vão para `project/specs/archive/` na mesma migração, e nenhuma spec migra
 duas vezes.
@@ -140,8 +146,10 @@ duas vezes.
 - **Downgrade:** um motor antigo ignora `layout_version`. A barreira da
   ADR (seção 5) depende de `schema_version: 2`, e é parcial: medido em
   2026-12-04, `new-spec`, `index` e `check` param, mas `state init`,
-  `new-adr` e `new-roadmap` ainda gravam caminhos do layout 1. Fechar a
-  barreira é decisão da spec `pose-instance-layout-switch`. O `pose update`
+  `new-adr` e `new-roadmap` ainda gravam caminhos do layout 1. A ADR já
+  decidiu fechá-la com arquivos-marcadores no caminho antigo de cada
+  diretório movido; a implementação fica com a spec
+  `pose-instance-layout-switch` (R7). O `pose update`
   mantém acessível o binário anterior enquanto a migração não termina.
 
 ## Sequência (specs no pose-dist)
@@ -151,7 +159,8 @@ A sequência é a do roadmap `pose-instance-layout`; esta lista a acompanha:
 1. `pose-closeout-verdict-reused-by-input-digest`, fora do roadmap: não
    depende do layout, e o registro fica em `cache/`.
 2. `pose-instance-layout-decision`: ADR, inventário e mapa caminho antigo →
-   novo.
+   novo; no mesmo marco, `pose-review-private-placement` decide o destino de
+   `review-private/`.
 3. `pose-instance-relocation-journal`: o journal de realocação.
 4. `pose-instance-path-resolver`: o resolvedor de caminhos por layout.
 5. `pose-instance-cache-family`: a família `cache/`.
