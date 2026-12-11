@@ -36,7 +36,10 @@
     {
       "id": "GL15-ControlClock",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:345 — Control inventory deadline is cooperative only between entries; initial directory read and final file read lack cancellation."
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:345 — Control inventory deadline is cooperative only between entries; initial directory read and final file read lack cancellation.",
+      "disposition": "wait",
+      "reason": "kept open with a defined scope, implemented before the spec closes: - [open] The setup clock reaches inside each stage: snapshotGit and the control-store reads take the setup context, so the verification, the baseline and the control inventory stop when the clock ends, not at the next stage (rounds 8 N4, 9 checkout-verification-outside-deadline, 12 checkout-verification-budget, 27 GL15-SetupClock and GL15-ControlClock). Round 27 made each stage check the clock bef",
+      "decided_at": "2026-12-11T17:36:36Z"
     },
     {
       "id": "GL15-TreeBytes",
