@@ -421,6 +421,23 @@ func reviewRoutingBounds(root string, plan posemodel.ReviewBundlePlan, optIn str
 	return floor, floor, nil
 }
 
+// withoutWaitStep is policy with the wait step removed from its fallback.
+func withoutWaitStep(policy posemodel.DelegationPolicy) posemodel.DelegationPolicy {
+	routing := posemodel.DelegationRouting{}
+	if policy.Routing != nil {
+		routing = *policy.Routing
+	}
+	steps := []string{}
+	for _, step := range policy.Routing.RoutingSteps() {
+		if step != posemodel.DelegationStepWait {
+			steps = append(steps, step)
+		}
+	}
+	routing.OnUnavailable = steps
+	policy.Routing = &routing
+	return policy
+}
+
 // routeByIndependence routes among the agents reaching start, then one level
 // lower at a time down to floor: an agent that cannot reach the floor is
 // never dispatched (spec pose-reviewer-independence-levels R3).
@@ -447,6 +464,13 @@ func routeByIndependence(plan posemodel.ReviewBundlePlan, impl posemodel.ReviewB
 		agent, record, err = posemodel.RouteDelegation(policy, eligible, impl, from, tier, now)
 		if err == nil && record.Step != posemodel.DelegationStepWait {
 			return agent, record, nil
+		}
+		// A wait the steps reach before a later one hides an agent of this
+		// level available now: it is routed first (batch round 26, N31).
+		if err == nil {
+			if ready, readyRecord, rerr := posemodel.RouteDelegation(withoutWaitStep(policy), eligible, impl, from, tier, now); rerr == nil {
+				return ready, readyRecord, nil
+			}
 		}
 		if err == nil && waitAgent == "" {
 			waitAgent, waitRecord = agent, record

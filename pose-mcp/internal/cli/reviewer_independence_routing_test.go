@@ -196,3 +196,23 @@ func TestAnExplicitIndependenceIsEnforcedWithoutDelegatedProof(t *testing.T) {
 		t.Fatalf("N37: an explicit vendor opt-in was not enforced: %d %s %s", code, out, errOut)
 	}
 }
+
+// Batch round 26, N31: at the session level an agent of the same model
+// available now is routed before a wait for another agent's reset.
+func TestTheSessionTierRoutesAnAvailableAgentBeforeWaiting(t *testing.T) {
+	plan := posemodel.ReviewBundlePlan{ReviewerFloor: posemodel.ReviewerLevelSession}
+	policy := posemodel.DelegationPolicy{SchemaVersion: 2, Agents: map[string]posemodel.DelegationAgent{
+		"codex": {Vendor: "openai", Model: "gpt"},
+		"twin":  {Vendor: "anthropic", Model: "opus"},
+	}}
+	impl := posemodel.ReviewBundleImplementation{Vendor: "anthropic", Model: "opus", Source: posemodel.ImplementationDetected}
+	now := time.Now()
+	avail := map[string]posemodel.DelegationAvailability{
+		"codex": {State: posemodel.DelegationAgentLimited, LimitedUntil: now.Add(10 * time.Minute).Format(time.RFC3339Nano)},
+		"twin":  {State: posemodel.DelegationAgentAvailable},
+	}
+	agent, record, err := routeByIndependence(plan, impl, policy, []string{"codex", "twin"}, posemodel.ImplementationFromBundle, avail, now, posemodel.ReviewerLevelVendor, posemodel.ReviewerLevelSession)
+	if err != nil || agent != "twin" || record.Step == posemodel.DelegationStepWait {
+		t.Fatalf("N31: an available same-model agent was hidden behind a wait: %s %+v %v", agent, record, err)
+	}
+}
