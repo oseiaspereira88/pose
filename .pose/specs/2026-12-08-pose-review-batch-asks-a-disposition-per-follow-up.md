@@ -67,9 +67,7 @@ Classificar o mérito automaticamente. Mudar o formato da conclusão registrada.
 - created: pose-mcp/internal/cli/review_batch_finish_round22_test.go
 - created: pose-mcp/internal/cli/review_batch_waits_test.go
 - created: pose-mcp/internal/cli/review_batch_wait_reason_test.go
-- created: pose-mcp/../.pose/workflows/review.md
-- created: pose-mcp/../locales/pt-BR/.pose/workflows/review.md
-- created: pose-mcp/../docs-site/docs/cli.md
+- modified: docs-site/docs/cli.md
 
 ### Delivery targets
 - capability:review-batch-follow-up-disposition module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
