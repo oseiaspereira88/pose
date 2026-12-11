@@ -812,7 +812,7 @@ func lintOneSpecWith(r *cliout.Renderer, fields bool, specPath string, requiredO
 	if root, err := projectRootAt(filepath.Dir(specPath)); err == nil {
 		// Lint reads the worktree: a test file not yet added to Git names
 		// its tests here; pose close still reads only tracked files.
-		catalog, catalogErr := posepkg.LoadWorktreeTestCatalogChecked(root)
+		catalog, catalogErr := lintCatalogFor(root).worktreeTests()
 		if catalogErr != nil {
 			lint.finding(cliout.StateError, "requirement-trace", fmt.Sprintf(cliText(locale, "requirement trace: test references could not be verified (%v)", "requirement trace: as referências a testes não puderam ser verificadas (%v)"), catalogErr))
 			traceFailures++
@@ -1345,7 +1345,24 @@ type lintCatalog struct {
 	once     sync.Once
 	lookup   func(string) (*posepkg.Spec, error)
 	statusOf map[string]string
+	// The worktree's test catalogue, read once per lint-spec --all: its
+	// fingerprint enumerates the whole inventory, which one pass over every
+	// spec does not need to repeat (batch round 26, N7-LintAllCost).
+	testsOnce sync.Once
+	tests     *posepkg.TestCatalog
+	testsErr  error
 }
+
+func (c *lintCatalog) worktreeTests() (*posepkg.TestCatalog, error) {
+	c.testsOnce.Do(func() {
+		c.tests, c.testsErr = loadLintWorktreeTests(c.root)
+	})
+	return c.tests, c.testsErr
+}
+
+// loadLintWorktreeTests is the worktree catalogue loader; tests count its
+// calls.
+var loadLintWorktreeTests = posepkg.LoadWorktreeTestCatalogChecked
 
 var (
 	lintCatalogMu   sync.Mutex

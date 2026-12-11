@@ -162,6 +162,9 @@ priority:                # inteiro >= 0 (menor = mais prioritário)
   Rust, arquivo de teste rastreado, ou padrão de `go test -run` que seleciona um
   teste. Uma ref não resolvida falha `lint-spec` e `pose close` enquanto a spec
   está aberta e só é reportada numa spec fechada.
+  O `lint-spec` lê o worktree, então um arquivo de teste ainda fora do Git já
+  resolve ali; o `pose close` resolve só o que está commitado, então o arquivo
+  precisa estar commitado antes do fechamento.
 
 O fechamento é um passo explícito (skill [`pose-spec-closeout`](.agents/skills/pose-spec-closeout/SKILL.md)):
 definir `status: done`, preencher `completed_at`, triar cada follow-up e passar o

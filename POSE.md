@@ -158,6 +158,9 @@ priority:                # integer >= 0 (lower = higher priority)
   `test_` or Rust `#[test]` function, a tracked test file, or a `go test -run`
   pattern that selects a test. An unresolved ref fails `lint-spec` and
   `pose close` while the spec is open, and is only reported on a closed spec.
+  `lint-spec` reads the worktree, so a test file not yet added to Git already
+  resolves there; `pose close` resolves only what is committed, so the file
+  must be committed before the close.
 
 Closeout is an explicit step (skill [`pose-spec-closeout`](.agents/skills/pose-spec-closeout/SKILL.md)):
 set `status: done`, fill `completed_at`, triage every follow-up and pass the
