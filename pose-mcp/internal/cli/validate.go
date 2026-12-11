@@ -1758,6 +1758,12 @@ func cmdValidateWithStore(store posemodel.Store, args []string, stdout, stderr i
 		}
 		fmt.Fprintf(stdout, "%s: %s\n", name, target)
 	}
+	// A whole, clean run is kept beside the repository, so a later run at a
+	// descendant head can carry what the change did not touch (spec
+	// pose-review-batch-prepare-reuses-and-parallelizes R1).
+	if moduleFilter == "" && stackFilter == "" && workspaceFilter == "" && changedFrom == "" && run.MaterialClean && !run.Cancelled {
+		keepValidationForCarry(root, run)
+	}
 	if planOut != "" {
 		digest := sha256.Sum256(raw)
 		head := ""
@@ -2099,4 +2105,99 @@ func validationEvidenceHint(resultsPath, jsonOut string, report bool, locale cli
 	return fmt.Sprintf(cliText(locale,
 		"these results are not the closeout evidence: pose close and the review seal read %s; record it with `pose validate --json-out %s`",
 		"estes resultados não são a evidência do fechamento: o pose close e o selo da revisão leem %s; grave-a com `pose validate --json-out %s`"), resultsPath, resultsPath)
+}
+
+// validationCarryCacheKeep is how many whole runs the carry cache keeps.
+const validationCarryCacheKeep = 8
+
+// validationCarryCacheDir is where whole, clean runs are kept: in the
+// repository's common Git directory, shared by its worktrees and never
+// committed.
+func validationCarryCacheDir(root string) (string, error) {
+	out, err := posemodel.RawHistoryGit(root, "rev-parse", "--path-format=absolute", "--git-common-dir").Output()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(strings.TrimSpace(string(out)), "pose-validations"), nil
+}
+
+// keepValidationForCarry stores run under its head and mode, keeping the
+// newest few; a failure to keep it changes nothing about the run.
+func keepValidationForCarry(root string, run validationRunResult) {
+	if !safeGitRevRE.MatchString(run.GitHead) || run.Mode == "" || strings.ContainsAny(run.Mode, `/\.`) {
+		return
+	}
+	dir, err := validationCarryCacheDir(root)
+	if err != nil || os.MkdirAll(dir, 0o755) != nil {
+		return
+	}
+	if writeValidationJSON(filepath.Join(dir, run.GitHead+"-"+run.Mode+".json"), run) != nil {
+		return
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil || len(entries) <= validationCarryCacheKeep {
+		return
+	}
+	type aged struct {
+		name string
+		mod  time.Time
+	}
+	files := []aged{}
+	for _, e := range entries {
+		if info, err := e.Info(); err == nil && strings.HasSuffix(e.Name(), ".json") {
+			files = append(files, aged{e.Name(), info.ModTime()})
+		}
+	}
+	sort.Slice(files, func(i, j int) bool { return files[i].mod.After(files[j].mod) })
+	for _, f := range files[min(len(files), validationCarryCacheKeep):] {
+		_ = os.Remove(filepath.Join(dir, f.name))
+	}
+}
+
+// seedValidationCarry copies into root's results path the kept run, in
+// mode, whose head is the nearest ancestor of root's HEAD (or HEAD itself),
+// so `pose validate --carry` carries what changed nothing since. It answers
+// the head it seeded, "" when no kept run applies.
+func seedValidationCarry(root, resultsPath, mode string) string {
+	dir, err := validationCarryCacheDir(root)
+	if err != nil {
+		return ""
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return ""
+	}
+	best, bestDistance := "", -1
+	for _, e := range entries {
+		head, ok := strings.CutSuffix(e.Name(), "-"+mode+".json")
+		if !ok || !safeGitRevRE.MatchString(head) {
+			continue
+		}
+		if posemodel.RawHistoryGit(root, "merge-base", "--is-ancestor", head, "HEAD").Run() != nil {
+			continue
+		}
+		out, err := posemodel.RawHistoryGit(root, "rev-list", "--count", head+"..HEAD").Output()
+		if err != nil {
+			continue
+		}
+		distance, err := strconv.Atoi(strings.TrimSpace(string(out)))
+		if err != nil {
+			continue
+		}
+		if bestDistance < 0 || distance < bestDistance {
+			best, bestDistance = head, distance
+		}
+	}
+	if best == "" {
+		return ""
+	}
+	raw, err := os.ReadFile(filepath.Join(dir, best+"-"+mode+".json"))
+	if err != nil {
+		return ""
+	}
+	target := filepath.Join(root, filepath.FromSlash(resultsPath))
+	if os.MkdirAll(filepath.Dir(target), 0o755) != nil || os.WriteFile(target, raw, 0o644) != nil {
+		return ""
+	}
+	return best
 }
