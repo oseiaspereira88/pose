@@ -3142,7 +3142,9 @@ func (v *governanceReadView) pathKeyForFile(item *governanceReadFileObservation)
 // R2/R3; batch round 20, IO-N3, IO-N4).
 func openGovernanceInput(base Files, name string) (fs.File, error) {
 	if IsNativeFiles(base) {
-		f, err := os.OpenFile(name, os.O_RDONLY|openNonBlockFlag, 0)
+		// The logical name maps to its layout-2 location as every other
+		// native read does (batch round 27, io N1).
+		f, err := os.OpenFile(layoutPath(name), os.O_RDONLY|openNonBlockFlag, 0)
 		if err != nil {
 			return nil, err
 		}

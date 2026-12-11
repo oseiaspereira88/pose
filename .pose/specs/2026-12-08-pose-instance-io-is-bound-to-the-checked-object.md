@@ -59,6 +59,7 @@ O que não está nos requisitos abaixo.
 - created: pose-mcp/internal/pose/settings_capture_identity_test.go
 - created: pose-mcp/internal/pose/instance_io_consumers_unix_test.go
 - created: pose-mcp/internal/cli/closeout_verdict_cache_swap_unix_test.go
+- created: pose-mcp/internal/pose/governance_input_layout_test.go
 
 ### Delivery targets
 - capability:instance-io-bound-to-checked-object module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
@@ -106,3 +107,4 @@ As mutações reprovam.
 - 2026-12-11 (rodada 26, Round7-settings-error): no ramo de view governada, uma observação do arquivo de settings que falhava por outro motivo que ausência era tratada como arquivo ausente, e o contrato público de LoadProjectSettingsIn devolvia os padrões. Agora o erro é propagado. TestASettingsObservationErrorIsNotAbsence, mutação morta.
 - 2026-12-11 (rodada 26, Round7-settings-capture): uma captura existente era aceita só por bytes iguais. Agora o stat do descritor confinado precisa ser do mesmo objeto da captura (dispositivo/inode, tamanho, mtime, modo); então a captura ganha a proveniência confinada. TestAConfinedCaptureOfAnotherObjectIsRefused, mutação morta.
 - 2026-12-11 (rodada 26, rejulgamento por mérito): Round7-consumer-coverage settings governadas, verificação de transcript e cache de veredito (leitura e publicação) ganharam testes de corrida no próprio consumidor, com a troca injetada entre a verificação e a abertura por InterleaveInstanceDirCheck; a troca aponta para uma cópia (um link para o próprio diretório verificado é esse diretório). Desligar a conferência de identidade reprova os dois testes.
+- 2026-12-11 (rodada 27, N1): o abridor nativo não bloqueante da visão de leitura (Open e ReadFile) não aplicava layoutPath, ao contrário de nativeFiles.Open, Stat e EvalSymlinks; um nome lógico de layout 1 numa instância de layout 2 não abria. TestTheNonBlockingOpenerFollowsTheLayout; tirar o layoutPath reprova.
