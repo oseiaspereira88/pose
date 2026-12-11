@@ -49,7 +49,8 @@ Comparing against every implementing session (ADR alternative, rejected).
   floor, never below it.
 - R4: A review run records the digest of its reviewer session; at the session level the approval is
   refused when that digest equals the seal's execution digest or the seal has none.
-- R5: The attestation, closeout and brief state the achieved level.
+- R5: The attestation and closeout state the achieved level; the brief states the required floor
+  apart from the independence, since it is rendered before the reviewer runs and no level is achieved yet.
 - R6: The engine states the levels where an agent decides: `pose delegate agents --json` and
   `pose review bundle --explain` show the floor, the default and the level each agent reaches; an
   unavailable preferred reviewer yields a `next_action` naming the next level the floor allows, not
@@ -116,7 +117,7 @@ Comparing against every implementing session (ADR alternative, rejected).
 - [x] Default in pose settings and --independence (R2)
 - [x] Routing bounded by the floor (R3)
 - [x] Session digest on the run and the seal comparison (R4)
-- [ ] Disclosure (R5): assurance done; the brief remains
+- [x] Disclosure (R5): achieved level in attestation and closeout; required floor in brief /21
 - [x] Levels in agents, explain and next_actions (R6)
 - [x] Docs, skill, POSE.md, AGENTS.md template and the docs test (R7)
 
@@ -184,5 +185,6 @@ TestReviewBriefIsRenderedFromTheBundleDeterministically requires the floor line 
 - 2026-12-11 (rodada 26, N35): PlanReviewerFloor devolvia session quando um piso declarado dizia session, mesmo com um perfil exigindo different-actor; o roteamento aceitava um agente que a verificação recusaria. O piso efetivo passa a ser o mais forte entre o declarado e o que a independência exige. TestADifferentActorPlanFloorIsAtLeastModel.
 - 2026-12-11 (rodada 26, N31): no nível session, a ordem padrão de passos (other-model, wait, same-model) escolhia esperar o reset de um agente limitado e escondia um agente do mesmo modelo disponível agora. Em cada nível, um wait só fica quando nenhum agente do nível está disponível sem ele (withoutWaitStep). TestTheSessionTierRoutesAnAvailableAgentBeforeWaiting, mutação morta.
 - 2026-12-11 (rodada 26): N34 — EffectiveReviewerFloor normalizava uma chave ausente como same-actor e devolvia session, então a delegação adotada sem declaração planejava session e o ramo de piso model (R1) nunca era alcançado; agora só uma independência declarada é mapeada. N33/N34 — PlannedReviewerFloor e GovernedReviewKinds (perfis, pisos e independências) resolvem o piso de cada tipo governado; a varredura de settings (StrongestPlannedReviewerFloor) e o JSON de agentes usam a mesma resolução. As instâncias pose-dist e Harne8 declaram same-actor explicitamente e não mudam. TestThePlannedFloorOfEveryGovernedKind, duas mutações mortas.
+- 2026-12-11 (rodada 26, N39): o R5 pedia o nível alcançado no brief, mas o brief é renderizado antes do revisor rodar, quando nenhum nível foi alcançado; um nível de rodada anterior é de outro run e não aprova este. O R5 passa a exigir o nível alcançado na atestação e no closeout (TestAchievedLevelIsDisclosed) e, no brief, o piso exigido separado da independência (/21). Sem novo template.
 
 ### Follow-ups
