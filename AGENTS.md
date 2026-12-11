@@ -25,12 +25,24 @@ On conflict: (1) direct instruction of the current task; (2) the most specific
 
 ## Mandatory artifacts (spec / ADR / checks)
 
-- **Spec**: required for non-trivial feature/scope changes.
+- **Spec**: required for a change that adds or changes a requirement — a new
+  feature or scope, or a change of observable behaviour. A small fix or
+  adjustment does not by itself justify a new spec:
+  - related to a spec in progress: commit it under that spec's `POSE-Spec:`
+    trailer and record it in that spec's execution log;
+  - related to a closed spec: no new spec, and no trailer of the closed spec
+    (its change set is sealed); name the spec in the commit body;
+  - related to no spec: a plain commit, with the checks below.
+
+  Whatever its size, a change needs a spec when it changes a public contract
+  (a command, flag, schema, record format or API), carries an architectural
+  decision or a security impact, or contradicts a requirement of a closed spec.
 - **ADR**: required for architectural decisions or structural contract changes.
 - **Checks**: required whenever an applicable command exists in the changed
   module (`test`, `lint`, `typecheck`, `build`, security/contract checks).
 - **Commit trailer (`POSE-Spec:`)**: required on every commit that implements,
-  modifies, or tests artifacts declared by a spec (`POSE-Spec: <slug>`).
+  modifies, or tests artifacts declared by a spec not yet closed
+  (`POSE-Spec: <slug>`); a closed spec's trailer is never added to a later commit.
   Without this trailer, `pose artifact-check` and `pose close` cannot attribute
   Git change sets to the spec's `### Artifacts` section.
 

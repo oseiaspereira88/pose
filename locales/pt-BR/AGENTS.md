@@ -25,12 +25,24 @@ profundo no diretório afetado); (3) `AGENTS.md` mais abrangente (raiz). Leia ap
 
 ## Obrigatoriedade (spec / ADR / checks)
 
-- **Spec**: obrigatória para mudanças não-triviais de feature/escopo.
+- **Spec**: obrigatória para mudança que acrescenta ou altera um requisito — uma
+  feature ou escopo novo, ou uma mudança de comportamento observável. Um ajuste ou
+  correção pequena não justifica, por si só, uma spec nova:
+  - relacionado a uma spec em andamento: commit com o trailer `POSE-Spec:` dela e
+    registro no execution log dela;
+  - relacionado a uma spec fechada: sem spec nova e sem o trailer da spec fechada
+    (o change set dela está selado); cite a spec no corpo do commit;
+  - sem relação com spec: commit simples, com os checks abaixo.
+
+  Qualquer que seja o tamanho, a mudança exige spec quando altera um contrato
+  público (comando, flag, schema, formato de registro ou API), carrega uma decisão
+  arquitetural ou impacto de segurança, ou contradiz um requisito de uma spec fechada.
 - **ADR**: obrigatória em decisão arquitetural ou alteração de contrato estrutural.
 - **Checks**: obrigatórios quando existir comando aplicável no módulo alterado (`test`,
   `lint`, `typecheck`, `build`, checks de segurança/contrato).
 - **Trailer de commit (`POSE-Spec:`)**: obrigatório em cada commit que implemente,
-  altere ou teste artefatos declarados em uma spec (`POSE-Spec: <slug>`).
+  altere ou teste artefatos declarados em uma spec ainda não fechada
+  (`POSE-Spec: <slug>`); o trailer de uma spec fechada nunca entra num commit posterior.
   Sem esse trailer, o `pose artifact-check` e o `pose close` não conseguem atribuir
   os change sets do Git à seção `### Artifacts` da spec.
 

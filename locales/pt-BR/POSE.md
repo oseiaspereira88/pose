@@ -22,7 +22,7 @@ o manual operacional (estrutura, CLI, fluxos por tipo, CI, governança).
 ## 2) Princípios
 
 1. **Escopo primeiro**: ler apenas instruções e artefatos necessários para os diretórios afetados.
-2. **Planejamento antes de implementação**: mudanças não-triviais devem passar por spec/plano.
+2. **Planejamento antes de implementação**: mudança que acrescenta ou altera um requisito passa por spec/plano; uma correção pequena reaproveita a spec em andamento a que pertence, ou dispensa spec (critérios no `AGENTS.md`).
 3. **Incrementalismo**: entregas pequenas, coesas e auditáveis.
 4. **Validação determinística**: priorizar comandos reproduzíveis (`test`, `lint`, `typecheck`, `build`, checks de contrato/segurança).
 5. **Transparência de risco**: sempre explicitar gaps e pontos de revisão humana.

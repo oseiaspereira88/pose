@@ -22,7 +22,7 @@ the operating manual (structure, CLI, per-type flows, CI, governance).
 ## 2) Principles
 
 1. **Scope first**: read only the instructions and artifacts needed for the affected directories.
-2. **Plan before implementing**: non-trivial changes go through a spec/plan.
+2. **Plan before implementing**: a change that adds or changes a requirement goes through a spec/plan; a small fix reuses the spec in progress it belongs to, or needs none (criteria in `AGENTS.md`).
 3. **Incrementalism**: small, cohesive, auditable deliveries.
 4. **Deterministic validation**: prefer reproducible commands (`test`, `lint`, `typecheck`, `build`, contract/security checks).
 5. **Risk transparency**: always surface gaps and human-review points.
