@@ -76,7 +76,10 @@
     {
       "id": "GL15-Remedy",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:265 — Sanitized Git failure lacks operation-specific local object remediation."
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:265 — Sanitized Git failure lacks operation-specific local object remediation.",
+      "disposition": "wait",
+      "reason": "ls-tree, cat-file and fetch failures already carry gitlinkLocalObjectRemedy; the checkout step's remediation is part of the open fixtures entry, implemented before the spec closes",
+      "decided_at": "2026-12-11T17:36:58Z"
     },
     {
       "id": "GL15-LaunchFixture",
