@@ -28,7 +28,10 @@
     {
       "id": "N11Fanout",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/artifact_integrity.go:2312 — Carry R10-Patch10LegacyFanout: per-spec traversal and shared commit restreaming spend the bounded read allowance repeatedly."
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2312 — Carry R10-Patch10LegacyFanout: per-spec traversal and shared commit restreaming spend the bounded read allowance repeatedly.",
+      "disposition": "wait",
+      "reason": "judged 2026-12-11: - [covered: pose-index-legacy-patch-reads-are-bounded] Legacy comparisons read a shared commit once (rounds 10 N7, 14, 26 Patch10LegacyFanout, 27 N11Fanout): R1 there. (owner:@pose-maintainers crit:low review:2027-01-31)",
+      "decided_at": "2026-12-11T17:36:35Z"
     },
     {
       "id": "N11Coverage",
