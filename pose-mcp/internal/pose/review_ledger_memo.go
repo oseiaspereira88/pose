@@ -102,7 +102,15 @@ func operationScopedValue[V any](files Files, key string, compute func() V) (V, 
 		return zero, err
 	}
 	defer view.end()
-	kept, _ := view.operation.ledgerMemo.LoadOrStore("operation\x00"+key, &ledgerMemoCell[V]{})
+	// A scope operation keeps its operation values in the coordinator's
+	// memo: scope and sweep draw from one allowance, so a transcript they
+	// both read is admitted and verified once (batch round 26, inventory
+	// N702).
+	owner := view.operation
+	for owner.indexInputsFrom != nil {
+		owner = owner.indexInputsFrom
+	}
+	kept, _ := owner.ledgerMemo.LoadOrStore("operation\x00"+key, &ledgerMemoCell[V]{})
 	cell := kept.(*ledgerMemoCell[V])
 	cell.once.Do(func() {
 		ledgerMemoComputed(key)

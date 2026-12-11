@@ -686,6 +686,15 @@ func (s Store) WithReviewScopeOperationView(run func(Store) error) error {
 	}
 	base, readView := base.beginGovernanceReadView()
 	shared := base.withGovernanceReadView(readView, "review-operation")
+	// The consumed index's inputs, the federated material among them, are the
+	// same for every scope of the coordinator: they are checked once, under
+	// the coordinator's view, whose audit runs after every scope joins (ADR
+	// governance-reads-use-bounded-operation-scoped-views D12). Linked before the allowance is adopted: operation values
+	// live in the coordinator's memo (batch round 26, inventory N702).
+	if coordinatorView, _ := governanceReadViewFromFiles(parent.coordinatorStore.fsys()); coordinatorView != nil && coordinatorView.operation != nil {
+		readView.operation.indexInputsFrom = coordinatorView.operation
+		readView.operation.indexInputsFiles = parent.coordinatorStore.fsys()
+	}
 	// The operation's one inventory allowance: the one the store brought,
 	// registered as the operation's, so every coordinator inside shares it
 	// (batch round 23, Allowance4Aggregate).
@@ -699,14 +708,6 @@ func (s Store) WithReviewScopeOperationView(run func(Store) error) error {
 	if !sameStringMap(parent.scopeRoots, readView.operation.initialRoots) || !sameBoolMap(parent.scopeConflicts, readView.operation.initialConflicts) {
 		readView.markUnknown("review-operation", "scope authorized root vector differs from coordinator")
 		return errors.Join(errGovernanceReadViewOutsideRoot, reviewOperationGovernanceAuditError(readView.audit(), readView, nil))
-	}
-	// The consumed index's inputs, the federated material among them, are the
-	// same for every scope of the coordinator: they are checked once, under
-	// the coordinator's view, whose audit runs after every scope joins (ADR
-	// governance-reads-use-bounded-operation-scoped-views D12).
-	if coordinatorView, _ := governanceReadViewFromFiles(parent.coordinatorStore.fsys()); coordinatorView != nil && coordinatorView.operation != nil {
-		readView.operation.indexInputsFrom = coordinatorView.operation
-		readView.operation.indexInputsFiles = parent.coordinatorStore.fsys()
 	}
 	view := &reviewOperationView{root: filepath.Clean(shared.Root), files: shared.fsys(), project: shared.FederatedProjectID, resolver: shared.FederatedResolver,
 		coordinator: parent, specUsed: parent.specUsed, specErr: parent.specErr, specFallback: parent.specFallback, specEntries: parent.specEntries, specBySlug: parent.specBySlug,
