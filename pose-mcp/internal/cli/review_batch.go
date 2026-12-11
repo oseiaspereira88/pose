@@ -2071,18 +2071,6 @@ func finishReviewBatch(root string, abandon bool) (*reviewBatch, error) {
 			return b, fmt.Errorf("%d scope(s) still wait in the batch: %s; `pose review batch run` reviews them (an interrupted run resumes only from the batch worktree), or `pose review batch finish --abandon` gives them up", len(waiting), strings.Join(waiting, ", "))
 		}
 	}
-	// A closeout checkpoint a stopped close left is its operational state,
-	// not progress: the batch's worktree goes away with it, and the close
-	// runs again from the origin (batch round 25, finish over stopped
-	// closes).
-	if err := discardCloseCheckpoints(b.Worktree); err != nil {
-		return b, err
-	}
-	if paths, err := worktreeChanges(b.Worktree); err != nil {
-		return b, err
-	} else if len(paths) > 0 {
-		return b, errors.New("the batch worktree has uncommitted changes (" + strings.Join(paths, ", ") + "); commit or discard them in " + b.Worktree + " first")
-	}
 	// The branch merged is the batch's: checked out in the batch worktree and
 	// still holding the prepared head (prepares F14).
 	if wtBranch, err := batchGit(b.Worktree, "symbolic-ref", "--short", "HEAD"); err != nil || wtBranch != b.Branch {
@@ -2103,6 +2091,20 @@ func finishReviewBatch(root string, abandon bool) (*reviewBatch, error) {
 	// the regenerated index (batch round 15, finish F01/F02).
 	if err := finishOriginPreflight(root, b); err != nil {
 		return b, err
+	}
+	// A closeout checkpoint a stopped close left is its operational state,
+	// not progress: the batch's worktree goes away with it, and the close
+	// runs again from the origin (batch round 25, finish over stopped
+	// closes). It is discarded only once the branch, the prepared head and
+	// the origin were checked: a refused finish changes nothing (batch round
+	// 26, FinishCheckpointAdmission5).
+	if err := discardCloseCheckpoints(b.Worktree); err != nil {
+		return b, err
+	}
+	if paths, err := worktreeChanges(b.Worktree); err != nil {
+		return b, err
+	} else if len(paths) > 0 {
+		return b, errors.New("the batch worktree has uncommitted changes (" + strings.Join(paths, ", ") + "); commit or discard them in " + b.Worktree + " first")
 	}
 	// The regeneration is owed before the merge commit exists: a finish
 	// that stops between the merge and its record regenerates on its retry

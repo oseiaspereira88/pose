@@ -1093,3 +1093,31 @@ func TestAFixDecisionOutlivesItsBatch(t *testing.T) {
 		t.Fatalf("N801: the fix decision was lost across batches: %+v", beta)
 	}
 }
+
+// Batch round 26, FinishCheckpointAdmission5: a finish refused by its
+// preflight leaves the batch worktree as it found it.
+func TestARefusedFinishKeepsTheCloseCheckpoint(t *testing.T) {
+	root := batchInstance(t, "")
+	code, doc, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model")
+	if code != 0 {
+		t.Fatalf("prepare: %s", out)
+	}
+	wt := doc.Batch.Worktree
+	if _, doc, out := runBatch(t, root, "run", "--agent", "approver"); doc.Batch.scope("beta").State != batchClosed {
+		t.Fatalf("the fixture did not close beta: %s", out)
+	}
+	checkpoint := filepath.Join(wt, filepath.FromSlash(posemodel.InstanceRel(wt, "closeout-plans")), "beta.json")
+	if err := os.MkdirAll(filepath.Dir(checkpoint), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(checkpoint, []byte("{}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	groupGit(t, root, "checkout", "-q", "-b", "elsewhere")
+	if code, _, out := runBatch(t, root, "finish"); code == 0 || !strings.Contains(out, "finish runs on") {
+		t.Fatalf("the finish off its origin was not refused: %d %s", code, out)
+	}
+	if _, err := os.Stat(checkpoint); err != nil {
+		t.Fatalf("FinishCheckpointAdmission5: a refused finish removed the checkpoint: %v", err)
+	}
+}
