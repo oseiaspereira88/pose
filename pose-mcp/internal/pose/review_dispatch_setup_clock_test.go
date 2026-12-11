@@ -19,14 +19,12 @@ func TestAnExpiredSetupNeverLaunchesTheReviewer(t *testing.T) {
 	saved := duringSealedCheckoutVerification
 	defer func() { duringSealedCheckoutVerification = saved }()
 	duringSealedCheckoutVerification = func(stopSetup func()) { stopSetup() }
-	launched := false
-	plan.OnStart = func(string) error {
-		launched = true
-		return nil
-	}
+	// The adapter's own output is the execution signal, not the
+	// reservation OnStart observes (batch round 27, GL15-LaunchFixture): the
+	// fixture's adapter prints its draft as soon as it runs.
 	r, err := f.store.RunReviewDispatchContext(context.Background(), plan, time.Now)
-	if launched && r.Status == ReviewRunCompleted {
-		t.Fatalf("the reviewer ran after the setup ended: %+v %v", r, err)
+	if r.Output != "" {
+		t.Fatalf("GL15-LaunchFixture: the adapter executed after the setup ended: %q %v", r.Output, err)
 	}
 	if r.Status != ReviewRunFailed || !strings.Contains(r.Failure, "setup ended") {
 		t.Fatalf("an ended setup was not refused: status=%s failure=%q err=%v", r.Status, r.Failure, err)

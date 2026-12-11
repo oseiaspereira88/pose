@@ -210,7 +210,7 @@ func (s *reviewGitlinkSetup) checkout(origin, worktree, path, pin, within string
 		objectFormat = "sha256"
 	}
 	if _, err := s.git(64<<10, "-C", target, "init", "-q", "--object-format="+objectFormat, "--template="+s.hooks, "--separate-git-dir="+gitDir); err != nil {
-		return fmt.Errorf("initialize private Git directory for %q: %w", path, err)
+		return fmt.Errorf("initialize private Git directory for %q: %w; %s", path, err, gitlinkRuntimeRemedy())
 	}
 	// Git writes an absolute marker on init. Preserve a reproducible checkout
 	// snapshot by expressing the path within the owned runtime directory.
@@ -225,7 +225,7 @@ func (s *reviewGitlinkSetup) checkout(origin, worktree, path, pin, within string
 		return fmt.Errorf("fetch local objects for sealed gitlink %q: %w; %s", path, err, gitlinkLocalObjectRemedy(path))
 	}
 	if _, err := s.git(64<<10, "-C", target, "checkout", "-q", "--detach", pin, "--"); err != nil {
-		return fmt.Errorf("check out sealed gitlink %q: %w", path, err)
+		return fmt.Errorf("check out sealed gitlink %q: %w; %s", path, err, gitlinkRuntimeRemedy())
 	}
 	for _, child := range nested {
 		if err := s.checkout(source, target, child.path, child.pin, within+"/"+child.path); err != nil {
@@ -378,7 +378,7 @@ func digestControlTree(path, rel string, out map[string]string, budget *gitlinkC
 			out[rel] = fmt.Sprintf("large:%d:%d", info.Size(), info.ModTime().UnixNano())
 			return nil
 		}
-		raw, err := readBoundedRegular(path, 1<<20)
+		raw, err := readControlFile(path, 1<<20)
 		if err != nil {
 			return err
 		}
@@ -411,6 +411,13 @@ func digestControlTree(path, rel string, out map[string]string, budget *gitlinkC
 // dispatch never fetches, so the pinned commit, its tree and its nested pins
 // must already be in the origin's own nested repository (batch round 26,
 // GL14-Remedy).
+// gitlinkRuntimeRemedy is the remedy of a failure after the pin's objects
+// were found: the private store or the checkout could not be written in the
+// dispatch's runtime directory (batch round 27, GL15-Remedy).
+func gitlinkRuntimeRemedy() string {
+	return "the pin's objects are present locally; the dispatch's runtime directory (under TMPDIR) could not take the private store or the checkout: free space or fix its permissions, then dispatch again"
+}
+
 func gitlinkLocalObjectRemedy(path string) string {
 	return fmt.Sprintf("make the sealed pin present locally: in the origin, `git -C %q fetch` (or check the pin out once) so the commit, its tree and its nested pins are in that repository, then dispatch again", path)
 }
@@ -419,3 +426,7 @@ func gitlinkLocalObjectRemedy(path string) string {
 // Git's own files and directories around a single pack, which the fetch
 // keeps (unpackLimit 1) instead of one file per object.
 const reviewGitlinkStoreEntries = 96
+
+// readControlFile reads one control file; tests replace it to make a file
+// grow between its stat and its read (batch round 27, GL15-InventoryFixture).
+var readControlFile = readBoundedRegular

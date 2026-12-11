@@ -86,3 +86,32 @@ func TestALeaflessSubtreeIsCounted(t *testing.T) {
 		t.Fatalf("GL15-TreeBytes: a tree record was refused: %v", err)
 	}
 }
+
+// Batch round 27, GL15-Remedy: a private store that cannot be written says
+// the objects are present and the runtime directory is what to fix.
+func TestAnUnwritableRuntimeSaysWhatToFix(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root writes through the permissions")
+	}
+	origin, worktree, runtime, pin := gitlinkStoreFixture(t)
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	setup := reviewGitlinkSetup{
+		ctx: ctx, cancel: cancel, hooks: t.TempDir(),
+		metadata:          filepath.Join(runtime, reviewGitlinkMetadataDir),
+		maxCommittedBytes: 1 << 30, maxEntries: 1 << 20,
+	}
+	if err := os.Mkdir(setup.metadata, 0o500); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.Chmod(setup.metadata, 0o700) })
+	info, err := os.Lstat(setup.metadata)
+	if err != nil {
+		t.Fatal(err)
+	}
+	setup.metadataOwned = info
+	err = setup.checkout(origin, worktree, "child", pin, "child")
+	if err == nil || !strings.Contains(err.Error(), "runtime directory") {
+		t.Fatalf("GL15-Remedy: %v", err)
+	}
+}

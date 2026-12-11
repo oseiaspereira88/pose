@@ -75,3 +75,40 @@ func TestPromisorSettingsAreReadAsBooleans(t *testing.T) {
 		t.Fatal("promisor = yes was not taken for a partial clone")
 	}
 }
+
+// Batch round 27 of pose-review-dispatch-materializes-sealed-gitlinks,
+// GL15-IndexFixture: pose index in a partial clone whose history it cannot
+// read stops with the remedy and leaves the published generation as it was.
+func TestIndexInAPartialCloneStopsWithItsRemedy(t *testing.T) {
+	origin, _, _ := artifactGitFixture(t)
+	// A second change whose old blob no current file shares: a blob:none
+	// clone leaves it out.
+	writeArtifactTestFile(t, origin, "internal/core.go", "package internal\n// changed twice\n")
+	artifactGit(t, origin, "add", "--", "internal/core.go")
+	artifactGit(t, origin, "commit", "-q", "-m", "alpha again", "-m", "POSE-Spec: alpha")
+	if code, _, errOut := runIndex(t, origin); code != 0 {
+		t.Fatalf("index in the full repository: %d %s", code, errOut)
+	}
+	artifactGit(t, origin, "add", "-A")
+	artifactGit(t, origin, "commit", "-q", "-m", "index", "-m", "POSE-Spec: alpha")
+	artifactGit(t, origin, "config", "uploadpack.allowFilter", "true")
+	clone := filepath.Join(t.TempDir(), "clone")
+	if out, err := exec.Command("git", "clone", "-q", "--no-local", "--filter=blob:none", "file://"+origin, clone).CombinedOutput(); err != nil {
+		t.Skipf("this Git cannot make a partial clone: %v %s", err, out)
+	}
+	before, err := os.ReadFile(filepath.Join(clone, ".pose", "indexes", "generation.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	code, out, errOut := runIndex(t, clone, "--no-reuse")
+	if code == 0 {
+		t.Fatalf("GL15-IndexFixture: pose index passed in a partial clone it cannot read:\n%s\n%s", out, errOut)
+	}
+	if !strings.Contains(out+errOut, "partialclonefilter= fetch --refetch") {
+		t.Fatalf("GL15-IndexFixture: the refusal does not name the remedy:\n%s\n%s", out, errOut)
+	}
+	after, err := os.ReadFile(filepath.Join(clone, ".pose", "indexes", "generation.json"))
+	if err != nil || string(after) != string(before) {
+		t.Fatalf("GL15-IndexFixture: a refused index changed the published generation: %v", err)
+	}
+}
