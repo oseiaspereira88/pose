@@ -1136,3 +1136,47 @@ func TestARefusedFinishKeepsTheCloseCheckpoint(t *testing.T) {
 		t.Fatalf("FinishCheckpointAdmission5: a refused finish removed the checkpoint: %v", err)
 	}
 }
+
+// Batch round 27, N602: with another change in the worktree, or a staged
+// checkpoint, a finish removes nothing.
+func TestAFinishOverOtherChangesKeepsTheCheckpoints(t *testing.T) {
+	root := batchInstance(t, "")
+	code, doc, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model")
+	if code != 0 {
+		t.Fatalf("prepare: %s", out)
+	}
+	wt := doc.Batch.Worktree
+	if _, doc, out := runBatch(t, root, "run", "--agent", "approver"); doc.Batch.scope("beta").State != batchClosed {
+		t.Fatalf("the fixture did not close beta: %s", out)
+	}
+	dir := filepath.Join(wt, filepath.FromSlash(posemodel.InstanceRel(wt, "closeout-plans")))
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	untracked, staged := filepath.Join(dir, "spec-beta.json"), filepath.Join(dir, "spec-gamma.json")
+	for _, p := range []string{untracked, staged} {
+		if err := os.WriteFile(p, []byte("{}\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	groupGit(t, wt, "add", staged)
+	if err := os.WriteFile(filepath.Join(wt, "operator-notes.txt"), []byte("x\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if code, _, out := runBatch(t, root, "finish"); code == 0 || !strings.Contains(out, "operator-notes.txt") {
+		t.Fatalf("a finish over another change was not refused: %d %s", code, out)
+	}
+	if _, err := os.Stat(untracked); err != nil {
+		t.Fatalf("N602: a refused finish removed a checkpoint: %v", err)
+	}
+	os.Remove(filepath.Join(wt, "operator-notes.txt"))
+	if err := discardCloseCheckpoints(wt); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(staged); err != nil {
+		t.Fatalf("N602: a staged checkpoint was removed: %v", err)
+	}
+	if _, err := os.Stat(untracked); err == nil {
+		t.Fatal("the untracked checkpoint was kept")
+	}
+}

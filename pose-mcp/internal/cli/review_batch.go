@@ -2572,22 +2572,26 @@ func stepChanges(dir string) ([]string, error) {
 }
 
 // discardCloseCheckpoints removes the untracked closeout checkpoints of the
-// worktree; a checkpoint the history tracks is left for the finish to
-// report.
+// worktree; a checkpoint the history tracks or the index stages is left for
+// the caller to report. The whole inventory is classified first: with any
+// other change in the worktree, or a Git read that fails, nothing is
+// removed (batch round 27, N602).
 func discardCloseCheckpoints(dir string) error {
-	all, err := worktreeChanges(dir)
+	others, err := stepChanges(dir)
 	if err != nil {
 		return err
 	}
-	kept, err := stepChanges(dir)
-	if err != nil {
-		return err
+	if len(others) > 0 {
+		return errors.New("the batch worktree has uncommitted changes (" + strings.Join(others, ", ") + "); commit or discard them in " + dir + " first")
 	}
-	for _, p := range all {
-		if slices.Contains(kept, p) {
-			continue
-		}
-		if _, err := batchGit(dir, "cat-file", "-e", "HEAD:"+p); err == nil {
+	checkpoints := strings.TrimSuffix(posemodel.InstanceRel(dir, "closeout-plans"), "/") + "/"
+	untracked, err := posemodel.RawHistoryGit(dir, "ls-files", "--others", "-z", "--", checkpoints).Output()
+	if err != nil {
+		return fmt.Errorf("git ls-files: %w", err)
+	}
+	for _, p := range strings.Split(string(untracked), "\x00") {
+		name, ok := strings.CutPrefix(p, checkpoints)
+		if !ok || strings.Contains(name, "/") || !strings.HasPrefix(name, "spec-") || !strings.HasSuffix(name, ".json") {
 			continue
 		}
 		if err := os.Remove(filepath.Join(dir, filepath.FromSlash(p))); err != nil && !errors.Is(err, os.ErrNotExist) {
