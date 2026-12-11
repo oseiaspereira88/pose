@@ -76,7 +76,10 @@
     {
       "id": "ISB11Objects",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/artifact_integrity.go:2187 — Full-clone reuse assumes historical objects remain readable; the shallow/promisor guard does not establish object availability."
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2187 — Full-clone reuse assumes historical objects remain readable; the shallow/promisor guard does not establish object availability.",
+      "disposition": "fix",
+      "reason": "limit L4 states the invariant that a full clone keeps the historical objects; an absent object makes the read fail visibly, never reuse",
+      "decided_at": "2026-12-11T17:36:57Z"
     },
     {
       "id": "ISB11Legacy",
