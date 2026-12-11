@@ -99,6 +99,8 @@ Lote de fixture com um scope aprovado com dois follow-ups baixos (o fixture acei
 
 ### Delivered scope
 
+2026-12-11 (rodada 26, N801): só as esperas do registro de triagem eram lidas; um fix virava 'sem decisão' no lote seguinte, que mandava registrar o follow-up e fechar. Agora o prepare lê os fixes do registro do run que aprovou: não fecha a aprovação e diz para commitar a correção, que o próximo lote revisa. TestAFixDecisionOutlivesItsBatch (finish seguido de prepare), mutação morta.
+
 2026-12-10 (follow-up N604 da rodada 24): `review batch status` passa a escapar o texto, a disposição e a razão de cada decisão de triagem com `escapeFindingText`, de modo que uma razão com controles ou quebra de linha não forja linhas nem mexe no terminal. Coberto em review_batch_test.go.
 
 2026-12-10 (rodada 24): N601 e N602. A leitura das decisões de uma aprovação anterior aplica a mesma regra da adoção: um wait com motivo em branco não é decisão (`recordedWaits`). O next_action de um batch com close a refazer e triagem pendente em outro escopo diz as duas coisas. Os dois mutantes reprovam os testes.

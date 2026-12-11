@@ -716,7 +716,7 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 			// An approval whose follow-ups no batch decided is not closed
 			// over them: R3 closes an approval once each has a disposition
 			// (batch round 23, N501).
-			if approvalFollowUps(approving, wt, "spec:"+spec.Slug) > 0 {
+			if approvalFollowUps(approving, wt, "spec:"+spec.Slug) > 0 || len(approvalFixes(approving, wt, "spec:"+spec.Slug)) > 0 {
 				continue
 			}
 			scope := &reviewBatchScope{Slug: spec.Slug, State: batchApproved}
@@ -779,6 +779,9 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 			scope.State, scope.Reason = batchSkipped, "already approved: close it (`pose close "+ref+" --apply --commit`) instead of reviewing it again"
 			if n := approvalFollowUps(store, wt, ref); n > 0 {
 				scope.Reason = fmt.Sprintf("already approved with %d follow-up(s) no batch decided: record each under ### Follow-ups with its disposition, then close it (`pose close %s --apply --commit`)", n, ref)
+			}
+			if fixes := approvalFixes(store, wt, ref); len(fixes) > 0 {
+				scope.Reason = "a batch decided to fix " + strings.Join(fixes, ", ") + ": commit the correction under its trailer, and the next batch reviews it; it is not closed before"
 			}
 		default:
 			if run := resumableRun(runs, ref); run != nil && canResume(store, run.RunID) {
@@ -903,6 +906,37 @@ func recordedWaits(raw []byte, ref, run string) map[string]bool {
 		}
 	}
 	return decided
+}
+
+// approvalFixes lists the follow-ups of the scope's current approval a
+// committed triage record decided to fix: the correction is owed, and it
+// outlives the batch that decided it (batch round 26, N801).
+func approvalFixes(store posemodel.Store, wt, ref string) []string {
+	v, err := store.VerifyReviewBundle(ref)
+	if err != nil || v.Attestation == nil || v.Attestation.Run == nil || v.Attestation.Run.RunID == "" {
+		return nil
+	}
+	run := v.Attestation.Run.RunID
+	raw, err := os.ReadFile(filepath.Join(wt, filepath.FromSlash(triageRecordRel(wt, strings.TrimPrefix(ref, "spec:"), run))))
+	if err != nil {
+		return nil
+	}
+	var doc struct {
+		Schema    string          `json:"schema"`
+		Scope     string          `json:"scope"`
+		Run       string          `json:"run"`
+		FollowUps []batchFollowUp `json:"follow_ups"`
+	}
+	if json.Unmarshal(raw, &doc) != nil || doc.Schema != reviewTriageSchema || doc.Scope != ref || doc.Run != run {
+		return nil
+	}
+	var fixes []string
+	for _, f := range doc.FollowUps {
+		if f.Disposition == triageFix {
+			fixes = append(fixes, f.ID)
+		}
+	}
+	return fixes
 }
 
 func approvalFollowUps(store posemodel.Store, wt, ref string) int {

@@ -1065,3 +1065,31 @@ func TestAParallelismAboveTheCeilingIsRefusedBeforeAnyStep(t *testing.T) {
 		t.Fatalf("F06: the refused run closed beta first: %+v", doc.Batch.scope("beta"))
 	}
 }
+
+// Batch round 26, asks-disposition N801: a follow-up decided fix outlives
+// the batch; the next prepare neither closes the approval nor tells to
+// record it as a follow-up.
+func TestAFixDecisionOutlivesItsBatch(t *testing.T) {
+	f1 := `{"id":"F1","severity":"low","disposition":"follow-up","summary":"bound the read","action":"bound it","owner":"@pose-maintainers","review_by":"2027-01-31"}`
+	root := batchInstance(t, "", f1)
+	if code, _, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model"); code != 0 {
+		t.Fatalf("prepare: %s", out)
+	}
+	if _, doc, out := runBatch(t, root, "run", "--agent", "approver"); doc.Batch.scope("beta").State != batchApproved {
+		t.Fatalf("the fixture did not approve with a follow-up: %s", out)
+	}
+	if code, doc, out := runBatch(t, root, "triage", "beta", "F1", "fix", "--reason", "small and in scope"); code != 0 || doc.Batch.scope("beta").State != batchChangesRequested {
+		t.Fatalf("the fix did not send beta back: %d %s", code, out)
+	}
+	if code, doc, out := runBatch(t, root, "finish"); code != 0 || doc.Batch.State != "finished" {
+		t.Fatalf("finish: %d %s", code, out)
+	}
+	code, doc, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model")
+	beta := doc.Batch.scope("beta")
+	if beta == nil {
+		t.Fatalf("the second prepare does not list beta: %d %s", code, out)
+	}
+	if beta.State == batchClosed || beta.State == batchApproved || !strings.Contains(beta.Reason, "decided to fix F1") {
+		t.Fatalf("N801: the fix decision was lost across batches: %+v", beta)
+	}
+}
