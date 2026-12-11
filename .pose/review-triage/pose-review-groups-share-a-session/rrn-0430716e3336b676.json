@@ -12,7 +12,10 @@
     {
       "id": "G44Ceiling",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/delegate.go:642 — R3: an expired continuation can consume the final permitted attempt; review_attempt_ledger.go:380 denies the cold fallback."
+      "text": "pose-mcp/internal/cli/delegate.go:642 — R3: an expired continuation can consume the final permitted attempt; review_attempt_ledger.go:380 denies the cold fallback.",
+      "disposition": "fix",
+      "reason": "fixed on dev/lint-gaps: - 2026-12-11 (rodada 27, G44Ceiling): uma continuação recusada é revisada de novo em sessão nova, mas se a continuação gastasse a última tentativa do bundle o fallback era negado pelo teto. O planejamento do thread agora abre a sessão nova de imediato quando só resta uma tentativa. TestReviewGroupThreadContinuesOnlyAContinuableSession (caso last attempt); a mutação reprova.",
+      "decided_at": "2026-12-11T17:36:37Z"
     },
     {
       "id": "G44Cleanup",
