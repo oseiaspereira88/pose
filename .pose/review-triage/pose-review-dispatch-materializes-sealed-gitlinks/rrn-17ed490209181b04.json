@@ -12,7 +12,10 @@
     {
       "id": "GL15-GuardClock",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_dispatch.go:859 — Initial version probe is bounded on the caller clock, but not on the shared setup clock; legacy configuration probes also use a separate runner."
+      "text": "pose-mcp/internal/pose/review_dispatch.go:859 — Initial version probe is bounded on the caller clock, but not on the shared setup clock; legacy configuration probes also use a separate runner.",
+      "disposition": "wait",
+      "reason": "judged 2026-12-11: - [wont-do] GL15-GuardClock (round 27): the version probe in planning runs on its own ten-second bound and is remembered; the setup's own call runs on the setup clock (RequireGitNeverFetchesContext(setupCtx)), so a slow probe delays planning by at most ten seconds once per process. (owner:@pose-maintainers crit:low review:2027-01-31)",
+      "decided_at": "2026-12-11T17:36:36Z"
     },
     {
       "id": "GL15-IndexScope",
