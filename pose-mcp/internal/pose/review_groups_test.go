@@ -34,10 +34,17 @@ func TestReviewGroupThreadContinuesOnlyAContinuableSession(t *testing.T) {
 		// Batch round 27, G44Cleanup: a run that records no outcome is not
 		// taken as cleaned up.
 		"cleanup not recorded": {func(p *DispatchPlan) { p.group.Prior.Safety = nil }, "cleanup of run rrn-prior was not confirmed"},
-		"same bundle":          {func(p *DispatchPlan) { p.Bundle.BundleID = "rvb-a" }, "is this bundle"},
-		"other vendor":         {func(p *DispatchPlan) { p.Config.Vendor = "anthropic" }, "vendor changed"},
-		"other agent":          {func(p *DispatchPlan) { p.Adapter = "other" }, "agent changed"},
-		"no session":           {func(p *DispatchPlan) {}, "cannot be resumed"},
+		// Batch round 27, G44Ceiling: the last attempt is not spent on a
+		// continuation a refusal would leave without a fallback.
+		"last attempt": {func(p *DispatchPlan) {
+			p.group.Prior.SessionDigest = "sha256:s"
+			p.Config.Resume = &ReviewerResume{Command: []string{"resume"}}
+			p.Config.MaxRunsPerBundle = 1
+		}, "only one attempt is left"},
+		"same bundle":  {func(p *DispatchPlan) { p.Bundle.BundleID = "rvb-a" }, "is this bundle"},
+		"other vendor": {func(p *DispatchPlan) { p.Config.Vendor = "anthropic" }, "vendor changed"},
+		"other agent":  {func(p *DispatchPlan) { p.Adapter = "other" }, "agent changed"},
+		"no session":   {func(p *DispatchPlan) {}, "cannot be resumed"},
 	} {
 		plan := base()
 		tc.edit(&plan)

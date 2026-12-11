@@ -1045,6 +1045,17 @@ type ReviewGroupMember struct {
 
 var reviewGroupNameRE = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,63}$`)
 
+// groupAttemptIsTheLast reports that the next attempt of the plan's bundle
+// is its last under the configured ceiling. An admission that cannot be read
+// is left to the dispatch, which refuses it.
+func (s Store) groupAttemptIsTheLast(plan DispatchPlan) bool {
+	if plan.Bundle.BundleID == "" {
+		return false
+	}
+	_, count, err := s.reviewAttemptAdmission(plan)
+	return err == nil && count+1 >= effectiveReviewMaxRuns(plan.Config)
+}
+
 // planGroupThread decides the session of a group member's first round: it
 // continues the session the previous member's run ended with, under the
 // conditions a continued round meets. As in a continued round, the checkout
@@ -1113,6 +1124,12 @@ func (s Store) planGroupThread(plan *DispatchPlan) error {
 		thread.Reason += ": the previous member's session cannot be resumed: it recorded no session or the agent declares no resume"
 	case heldPath != "":
 		thread.Reason += ": the previous member's checkout path " + heldPath + " is still in use or cannot be checked"
+	// A refused continuation is reviewed again in a new session; when the
+	// continuation would take the bundle's last attempt, none would be left
+	// for it, so the member opens the new session at once (batch round 27,
+	// G44Ceiling).
+	case func() bool { return s.groupAttemptIsTheLast(*plan) }():
+		thread.Reason += ": only one attempt is left on this bundle; it is kept for a new session"
 	case func() bool { transcriptWhy = s.reviewRunTranscriptIntact(prior); return transcriptWhy != "" }():
 		// The predecessor's transcript is verified once per planning decision
 		// before its session is reused (review rounds 15, 23 and 24).
