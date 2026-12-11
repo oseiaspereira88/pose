@@ -59,6 +59,7 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/pose/spec.go
 - created: pose-mcp/internal/pose/review_inventory_round23_test.go
 - modified: pose-mcp/internal/cli/check.go
+- created: pose-mcp/internal/pose/read_closure_admission_test.go
 
 ### Delivery targets
 - capability:inventory-reads-shared-allowance module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
@@ -99,6 +100,7 @@ Ainda não implementada.
 - 2026-12-10 (rodada 24): N501, N503 e N506; N502 parcial. N501: o replay do check desconta do contador de inventário da operação (`NewInventoryReadClosureReplayer`) e não do próprio de 2 GiB. N503: `ReadReviewRuns`, `ReadReviewRunsOfScope` e `reviewRunRecords` ligam uma allowance antes do memo, e uma leitura avulsa faz uma só (`reviewInventoryBudgetsMade`). N506: `WithReviewInventory` descarta a allowance de uma operação aposentada, seja a review view ou a read view governada. Cada caso tem teste, e cada mutante reprova. Do N502, o replay e a leitura avulsa ficam cobertos. A comparação agregada com controle ficou no follow-up N502-Equality.
 - 2026-12-10 (follow-up N504 da rodada 24): a mensagem de esgotamento passa a ser derivada de `reviewInventoryAllowance` (768 MiB) e diz que o contador é compartilhado entre registros do ledger, transcripts e replays. Antes ela dizia 256 MiB. Um teste fixa o valor efetivo.
 - 2026-12-11 (bloqueio do push da rodada 26): .pose/review-runs chegou a 540 MB e o check deixou 14 transcripts sem verificar. A franquia de transcripts por operação passa de 512 MiB a 2 GiB (franquia total 2304 MiB) até a spec 17 ler o ledger por escopo. TestTheExhaustionMessageStatesTheSharedAllowance atualizado.
+- 2026-12-11 (rodada 26, N701): o replay lia o arquivo inteiro e só depois consultava o allowance, então o contador não limitava a leitura real. Agora o tamanho do stat é admitido antes da leitura, que lê no máximo esse tamanho; um arquivo que mudou de tamanho não é replayable. TestAReplayedFileIsAdmittedBeforeItIsRead falha sem a correção.
 
 ### Follow-ups
 

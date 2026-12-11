@@ -480,11 +480,17 @@ func (r *ReadClosureReplayer) replay(item ReadClosureItem) string {
 		if err != nil || !opened.Mode().IsRegular() || opened.Size() > limit {
 			return readClosureUnreplayable
 		}
-		raw, err := io.ReadAll(io.LimitReader(f, limit+1))
+		// The bytes are admitted before they are read, and no more than
+		// were admitted are read: a file that changed size since its stat
+		// is not the one admitted (batch round 26, inventory N701).
+		if !r.charge(opened.Size()) {
+			return readClosureUnreplayable
+		}
+		raw, err := io.ReadAll(io.LimitReader(f, opened.Size()+1))
 		if err != nil {
 			return readClosureFileDigest(nil, err)
 		}
-		if int64(len(raw)) > limit || !r.charge(int64(len(raw))) {
+		if int64(len(raw)) != opened.Size() {
 			return readClosureUnreplayable
 		}
 		return readClosureFileDigest(raw, nil)
