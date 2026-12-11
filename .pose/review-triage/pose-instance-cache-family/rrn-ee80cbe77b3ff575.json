@@ -28,7 +28,10 @@
     {
       "id": "Cache12Lock",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/relocation_journal.go:393 — The lock comment still describes cache as the non-Git fallback, but the implementation at 409 uses .pose/.locks."
+      "text": "pose-mcp/internal/pose/relocation_journal.go:393 — The lock comment still describes cache as the non-Git fallback, but the implementation at 409 uses .pose/.locks.",
+      "disposition": "fix",
+      "reason": "fixed on dev/lint-gaps: - 2026-12-11 (rodada 27, Cache12Help): a descrição de validate nas duas línguas dizia .pose/index/validation-matrix.json no layout 2; o resolver manda a matriz para .pose/governance/. Cache12Goal, Cache12Lock, Cache12Trace e Cache12Ignore já estavam resolvidos na rodada 26 (Cache11Goal, Cache11Lock, trace de R2 com TestLayoutTwoLoadsGovernanceInputsFromGovernance, e o rewrite que não grava destino",
+      "decided_at": "2026-12-11T17:36:34Z"
     },
     {
       "id": "Cache12Trace",
