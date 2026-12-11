@@ -30,8 +30,8 @@
       "severity": "low",
       "text": "pose-mcp/internal/pose/relocation_journal.go:393 — The lock comment still describes cache as the non-Git fallback, but the implementation at 409 uses .pose/.locks.",
       "disposition": "wait",
-      "reason": "already fixed in round 26: the cache writer takes its lock before it publishes, as the follow-up asked; re-raised against older lines (1b1c82307)",
-      "decided_at": "2026-12-11T17:37:34Z"
+      "reason": "already fixed in round 26 (Cache11Lock): the lock comment names .pose/.locks, the directory the implementation uses",
+      "decided_at": "2026-12-11T17:37:44Z"
     },
     {
       "id": "Cache12Trace",
