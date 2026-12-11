@@ -28,7 +28,10 @@
     {
       "id": "GL15-StoreControls",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:270 — Private administration integrity remains selective; the trusted-process model is not isolation, and the verifier does not authenticate every input."
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:270 — Private administration integrity remains selective; the trusted-process model is not isolation, and the verifier does not authenticate every input.",
+      "disposition": "wait",
+      "reason": "judged 2026-12-11: - [wont-do] GL15-StoreControls (round 27): the private stores live in the operation's 0700 runtime directory and are compared before and after the adapter; authenticating every input against a process the operator runs as the same user is outside the trusted-process model the ADR declares. (owner:@pose-maintainers crit:low review:2027-01-31)",
+      "decided_at": "2026-12-11T17:36:36Z"
     },
     {
       "id": "GL15-ControlClock",
