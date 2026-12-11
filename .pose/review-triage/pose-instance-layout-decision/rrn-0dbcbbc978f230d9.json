@@ -1,0 +1,64 @@
+{
+  "batch": "20261211T022630-f3655640",
+  "follow_ups": [
+    {
+      "id": "Layout9Knowledge",
+      "severity": "low",
+      "text": ".pose/specs/2026-12-02-pose-instance-layout-decision.md:110 — Strict knowledge gate fails: 18 overdue entries, maximum 0, zero schema and reference errors. Both reviewed handoffs are current.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "Layout9History",
+      "severity": "low",
+      "text": ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md:83 — Handoff contradicts its own table and the ADR on retaining generation history in index pending a switch decision.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "Layout9Sequence",
+      "severity": "low",
+      "text": ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md:149 — Handoff sequence now matches tooling before switch but omits review-private-placement, a layout-decided prerequisite in roadmap line 18.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "Layout9Barrier",
+      "severity": "low",
+      "text": ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md:144 — Handoff calls the barrier decision open although ADR lines 171-179 select markers and defer implementation.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "Layout9Architecture",
+      "severity": "low",
+      "text": ".pose/knowledge/2026-12-02-handoff-pose-dist-architecture-and-capability-map.md:72 — The claimed architecture handoff includes a separate Go package migration and import-policy design beyond the layout inventory scope.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "Layout9Journal",
+      "severity": "low",
+      "text": ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md:105 — Handoff describes a digest per relocation, whereas ADR lines 98-107 distinguish a directory marker from sealed-file content verification.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "Layout9HandoffTiming",
+      "severity": "low",
+      "text": ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md:128 — Handoff still promises historical verification before publishing layout_version, contradicting the newly corrected ADR lines 147-155, which separate rehearsal from publication.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    }
+  ],
+  "run": "rrn-0dbcbbc978f230d9",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-layout-decision"
+}

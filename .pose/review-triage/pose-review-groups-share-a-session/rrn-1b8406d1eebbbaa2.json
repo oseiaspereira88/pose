@@ -1,0 +1,168 @@
+{
+  "batch": "20261211T022630-f3655640",
+  "follow_ups": [
+    {
+      "id": "G43Refusal",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/delegate.go:1699 — R3: positive undrafted exit remains an ambiguous failure shape, not a classified refusal; unrelated provider and integrity failures can be retried and the final member exit can become zero.",
+      "disposition": "wait",
+      "reason": "medium follow-up: a residual re-raised from earlier rounds, within a limit the spec declares, or hardening beyond the requirement; it breaks no requirement or contract as limited (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "G43Ceiling",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/delegate.go:638 — R3: a refused continuation can consume the final permitted attempt, and admission at review_attempt_ledger.go:380 denies the promised fresh review.",
+      "disposition": "wait",
+      "reason": "medium follow-up: a residual re-raised from earlier rounds, within a limit the spec declares, or hardening beyond the requirement; it breaks no requirement or contract as limited (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "G43Cleanup",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_rounds.go:1094 — A completed predecessor with unconfirmed cleanup is still eligible when its runtime pathname is absent. Dispatch can retain completed status while recording cleanup failure at review_dispatch.go:920–956.",
+      "disposition": "wait",
+      "reason": "medium follow-up: a residual re-raised from earlier rounds, within a limit the spec declares, or hardening beyond the requirement; it breaks no requirement or contract as limited (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "G43Manual",
+      "severity": "low",
+      "text": "POSE.md:252 — Root and shipped locale manuals still omit review groups and process ownership/fallback behavior; help is updated.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "G43Release",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_groups_test.go:229 — Existing fixtures do not combine checkout contention, fresh fallback, forced stop and release.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "G43EscalationFixture",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_groups_test.go:244 — Cancellation test starts already cancelled, not during guarded preparation or journal lookup.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "G43CancelDisplay",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate.go:913 — Empty cancelled dispatch still renders generic error while the group changes only member exit to 130.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "G43LaterRound",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate_review_group_test.go:353 — Later-round fixture omits signed historical same-scope replay and standalone resume rejection for interrupted later-round cross-scope continuation.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "G43ProofFixture",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_run_provenance_test.go:522 — Record standing and foreign-transcript-loss display are tested separately, not signed issuance and replay together.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "G43Routing",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate.go:756 — Routing runs without the group cancellation context.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "G43PreflightText",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate.go:558 — Text preflight failure does not list each unstarted member as JSON does.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "G43NameHint",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_groups.go:109 — Hint implies changing the group label is necessary to start a separate session despite D16 invocation ownership.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "G43Unrelated",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/module_discovery.go:315 — Formatting-only hunk from abc5b1327 is unrelated to R1/R3/R4.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "G43Affinity",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_groups.go:232 — Affinity comparisons repeat across all singleton/group pairs after every merge, with potentially cubic scaling.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "G43Planning",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate.go:840 — Dispatch planning does not receive the group cancellation context.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "G43L1",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_rounds.go:464 — (cites limit L1) Within L1: unattributable global run witness/reservation loss prevents round planning; fail-closed protects ledger completeness.",
+      "disposition": "wait",
+      "reason": "medium follow-up: a residual re-raised from earlier rounds, within a limit the spec declares, or hardening beyond the requirement; it breaks no requirement or contract as limited (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "G43L2",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:2672 — (cites limit L2) Within L2: checkout exclusion uses process TMPDIR, so different roots do not coordinate.",
+      "disposition": "wait",
+      "reason": "medium follow-up: a residual re-raised from earlier rounds, within a limit the spec declares, or hardening beyond the requirement; it breaks no requirement or contract as limited (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "G43L3",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_rounds.go:1145 — (cites limit L3) Within L3: without provenance an ambiguous failure is counted as launched to avoid reusing a potentially refused session.",
+      "disposition": "wait",
+      "reason": "medium follow-up: a residual re-raised from earlier rounds, within a limit the spec declares, or hardening beyond the requirement; it breaks no requirement or contract as limited (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "G43L4",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_run_provenance.go:560 — (cites limit L4) Within L4: older engines cannot reconstruct grouped brief bytes or all legacy grouped identities; rollback requires a compatible reader or relocation.",
+      "disposition": "wait",
+      "reason": "medium follow-up: a residual re-raised from earlier rounds, within a limit the spec declares, or hardening beyond the requirement; it breaks no requirement or contract as limited (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "G43L8",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_rounds.go:1069 — (cites limit L8) Within L8: concurrent ordinary continuation after group history observation is outside the single-owner contract; published serial successor is checked.",
+      "disposition": "wait",
+      "reason": "medium follow-up: a residual re-raised from earlier rounds, within a limit the spec declares, or hardening beyond the requirement; it breaks no requirement or contract as limited (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    }
+  ],
+  "run": "rrn-1b8406d1eebbbaa2",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-groups-share-a-session"
+}

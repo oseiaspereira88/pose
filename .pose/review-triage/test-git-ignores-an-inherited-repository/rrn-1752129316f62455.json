@@ -1,0 +1,16 @@
+{
+  "batch": "20261211T022630-f3655640",
+  "follow_ups": [
+    {
+      "id": "IsolationCoverage",
+      "severity": "low",
+      "text": "pose-mcp/internal/testgit/testgit_test.go:70 — The regression checks only GIT_DIR and directly calls Isolate; passing it does not demonstrate that the package startup hooks cover every fixture-creating package or all repository-local selectors. This is why sealed integration success does not prove the full R1 claim.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    }
+  ],
+  "run": "rrn-1752129316f62455",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:test-git-ignores-an-inherited-repository"
+}

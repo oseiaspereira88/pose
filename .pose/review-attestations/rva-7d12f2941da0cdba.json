@@ -1,0 +1,239 @@
+{
+  "run": {
+    "run_id": "rrn-799849a2c1480320",
+    "proof_id": "rrp-f5ec8f6b523c9011b0b4571698cafd8577ea1ddb9587a3406ed9f54467f130b4"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-7d12f2941da0cdba",
+  "bundle_id": "rvb-14404f5d07fc0c2f",
+  "bundle_digest": "sha256:14404f5d07fc0c2f9ebbd568460d65903dd7c167806fc2f5e34733011da6d13f",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-29ad904fe6c3c00d",
+      "rationale": "Checked ADR section 4, D1-D5 and actual readers/writers. Sealed bytes are immutable, directory descendants carry their own seals, writable results are separately resolved, and journal moves assume a readable born HEAD; no independent test run due to read-only build temp. Exceptional capacity and rollback limits are residual risks."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+      "rationale": "relocation_journal.go:297-305,449-508 serializes publication, checks existing entries and links atomically; migration checkpoints only after recording (layout_migration.go:692-703)."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/release-review-archive-integration",
+      "rationale": "Schema 1 and 2 accepted; typed conflict and missing-destination errors preserved; release-ledger proof remains mandatory."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "R8Capacity",
+      "rationale": "Per-entry and hop bounds work but the upper journal count is not enforced by the writer."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-subject-later-removal-integration",
+      "rationale": "Examined bundle subject, transcript, policy results, spec-format, release and layout call sites; the release witness remains distinct."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Conflict, digest mismatch, missing destination and invalid records return contextual diagnostics; transcript diagnostic is bounded."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/install-and-upgrade-journeys-integration",
+      "rationale": "Legacy entry names and layout-v1 paths remain readable; new records include commit; no MCP or CLI argument removal, item errors now fail spec-format as intended."
+    },
+    {
+      "id": "correctness",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Read tests cover direct and chained relocation, tamper refusal, divergent entries, branch merge, round-trip and mutable-path rewrite; sealed tests pass."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-29ad904fe6c3c00d",
+      "rationale": "ADR section 4 and D1-D5 avoid rewriting sealed references by recording separate immutable moves and checking content at read time. Design assessment observed 14/14 files and no deltas requiring mappings."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "R8Backlog",
+      "rationale": "Follow-up records contradict the execution log, although ADR and spec describe runtime design."
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/migrate-dryrun-integration",
+      "rationale": "Migration previews, checkpoints and resumes; ordinary errors identify source/destination and explain refusal. J5-J7 remain judged follow-ups."
+    },
+    {
+      "id": "requirements",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "R1 writers and migration tests; R2 direct/chained/bundle/results and release tests; R3 independent and divergent moves/merge tests; R4 index binding test. Confinement subcase fixture limitation noted separately."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-29ad904fe6c3c00d",
+      "rationale": "All 14 sealed subject files match spec artifacts; no unrelated batch subjects assessed."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/release-review-archive-integration",
+      "rationale": "Reviewed confinement, digest and filename validation, regular-file limits and release-ledger separation. Valid-commit journal symlink fixture exists; linked-ancestor fixture needs correction."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-29ad904fe6c3c00d",
+      "rationale": "One shared file-per-move journal plus existing path and seal verification is smaller than rewriting immutable records or maintaining per-writer alias stores. Directory records avoid duplicating per-descendant digests. No speculative service/schema framework; approach would need reevaluation if volume reaches capacity or identity-changing moves must be tracked."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" artifact-check --spec pose-instance-relocation-journal --strict",
+      "rationale": "Sealed engine exit 0; 14 claims, 23 observed paths, 1205 repository-wide diagnostic findings (including unrelated orphan warnings); the scope's sealed design assessment observes all 14 subject files."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-29ad904fe6c3c00d",
+      "rationale": "14/14 files observed, no structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component pose-mcp",
+      "rationale": "One Go component discovered."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/release-review-archive-integration",
+      "rationale": "Ran assessment: 70 contracts, 67 active, three existing HTTP consumer gaps outside this scope."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess tech-debt --no-persist",
+      "rationale": "Assessment returned two markers, one uncovered; scan reports two unrelated spec parse failures, not treated as a clean whole-repo debt assessment."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review and attestation; the dispatch records these after conclusion."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review and attestation; the dispatch records these after conclusion."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path pose-mcp",
+      "rationale": "Selected backend-go, security and documentation-style."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability",
+      "rationale": "Strict surface-check exit 0; one target, 244 results, zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed component validation; not rerun per rule (n)."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed component validation; not rerun per rule (n)."
+    }
+  ],
+  "evidence_refs": [
+    "R8Backlog",
+    "R8Capacity",
+    "delegated-run:rrn-799849a2c1480320",
+    "integration:pose-mcp/go/install-and-upgrade-journeys-integration",
+    "integration:pose-mcp/go/migrate-dryrun-integration",
+    "integration:pose-mcp/go/release-review-archive-integration",
+    "integration:pose-mcp/go/review-subject-later-removal-integration",
+    "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+    "structure:design-29ad904fe6c3c00d",
+    "unit:pose-mcp/go/test-pose-0"
+  ],
+  "findings": [
+    {
+      "id": "R8Capacity",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal.go:505",
+      "action": "Reserve capacity under the publication lock and enforce a bounded enumeration; extend the existing capacity follow-up with boundary tests.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Existing capacity residual: append succeeds at the 100000-entry reader ceiling; ReadDir allocates the directory listing before enforcing the ceiling at 608-617. The spec already tracks this exceptional-scale issue at line 124.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "R8ConfinementFixture",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal_test.go:334",
+      "action": "Use a real HEAD in the linked-ancestor fixture and assert the confinement diagnostic and absence of side effects.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The linked-ancestor test passes an invalid commit abc, so it refuses before exercising confinement; the separate valid-commit symlink test covers the journal directory itself.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "R8Backlog",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-02-pose-instance-relocation-journal.md:120",
+      "action": "Reconcile J1-J4 with the round-20 execution log; retain separately scoped residuals J5-J7 and capacity.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "disputes J1: the backlog says the record-failure undo and nonzero exit still wait, but lines 95-98 and spec_format.go:307-313,356-368 show they have shipped. J2-J4 likewise describe implemented changes as open rather than naming their remaining limitations.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:14404f5d07fc0c2f9ebbd568460d65903dd7c167806fc2f5e34733011da6d13f",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-799849a2c1480320",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-11T03:49:36Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-14404f5d07fc0c2f",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "KTw7SJmfswLKu706H3/l8oIBpdnm+SlMqUuY7X1n5eoudszDaSfkLKSjsiFiyBOizT7n3jOCjfKQim59aEbjBw=="
+  },
+  "attested_at": "2026-12-11T03:49:36Z",
+  "path": ".pose/review-attestations/rva-7d12f2941da0cdba.json"
+}

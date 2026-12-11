@@ -1,0 +1,32 @@
+{
+  "batch": "20261211T022630-f3655640",
+  "follow_ups": [
+    {
+      "id": "N7-CatalogCoverage",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/test_catalog_test.go:89 — R2: the mode-separation and ignored-file assertions still bypass the real checked cache loaders; this consolidates the remaining coverage gap from R1-F6, R3-LR3-CacheTest, R4-N43 and R5-N502. The runtime mode bit is present, but this regression would not detect its accidental removal.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T04:49:48Z"
+    },
+    {
+      "id": "N7-LintAllCost",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/test_catalog.go:98 — The worktree fingerprint enumerates and stats the entire tracked and untracked inventory for every spec, even when the parsed catalog is cached. A read-only five-pass inventory/stat timing on the batch checkout (15,889 tracked entries, 652 specs) took 0.709 seconds, projecting about 92 seconds of inventory work alone for --all. This is a projection, not an end-to-end measurement.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T04:49:48Z"
+    },
+    {
+      "id": "N7-Docs",
+      "severity": "low",
+      "text": "POSE.md:158 — The operational manual still describes file citations as tracked test files for both lint and close; it does not explain the now-intentional worktree/close distinction.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T04:49:48Z"
+    }
+  ],
+  "run": "rrn-5b90d055a2fc1835",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-lint-spec-reads-what-its-gates-read"
+}

@@ -1,0 +1,228 @@
+{
+  "run": {
+    "run_id": "rrn-15dcad483e2c8edc",
+    "proof_id": "rrp-729f8f23bd8e9f1e6e3796e73a52cbddd4ab92bda46341d09822296fde3adc32"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-39b971e8a14f82bd",
+  "bundle_id": "rvb-7ef8c4cc8f80fd7e",
+  "bundle_digest": "sha256:7ef8c4cc8f80fd7e8c5752dec007bd073ca391252d71e459cc9845e22e9a5e3d",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-ebd5eb74cadd5752",
+      "rationale": "Verified the sealed head, R1-R6/D1-D2, decision record structure and tests. J1-J6 are prior judged residuals, not verified invariants: legacy-batch absence and exclusive writer/instance-directory assumptions remain operational premises. Prior wait records exist; a prior fix is not equivalent to a missing decision (N801)."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+      "rationale": "Triage uses the common Git-directory lock, and batch record publication uses rename (review_batch_triage.go:319-324; review_batch.go:213-229,349-358); J2 remains judged."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "The new CLI verb and optional JSON fields coexist with existing conclusion and batch schema; triage data is a separate evidence record. The state-transition defect is N801."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Triage validates disposition, required nonblank reason and scope/finding identity; tests cover missing and option-valued reason and finish refusal. Prior read diagnostics remain a recorded low residual. All four sealed CLI unit shards passed."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-subject-capabilities-integration",
+      "rationale": "Record class and instance layout route triage as evidence; batch commit uses its own trailer. Integration assessment warnings concern unrelated HTTP declarations."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Status renders decision and reason with escaped display text; failures include scope and follow-up identifiers. Prior recovery-read diagnostic limitation remains recorded. All four sealed CLI unit shards passed."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "Reviewed review_batch.go:371-381, review_batch_triage.go:23-38, review_conclude.go:202-205 and help catalog. Additive CLI/JSON and separate v1 triage record; legacy absence is held rather than being treated settled (J1). No MCP signature change."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N801"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-ebd5eb74cadd5752",
+      "rationale": "D1's engine-owned ordering and D2's no-spec-edit immediate closure explain the separate committed decision record and explicit triage gate; the lifecycle carry-over is incomplete as N801 shows.",
+      "mappings": [
+        {
+          "delta": "SD-c1955519",
+          "basis": "R6",
+          "disposition": "mapped",
+          "rationale": "Delegate skill defines the per-follow-up command, reason and fix/wait transitions."
+        },
+        {
+          "delta": "SD-dceb6ef3",
+          "basis": "R6",
+          "disposition": "mapped",
+          "rationale": "Review workflow names explicit merit-based disposition and the batch triage command."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Inspected both locales of the skill and workflow, help catalog, and byte-compared all four distributed scaffold copies; R6 is implemented."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N801"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N801"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-ebd5eb74cadd5752",
+      "rationale": "Inspected the scope's 21 attributed commits and sealed subject entries. Changes are within R1-R6: decision storage, gating, rendering, classification and guidance; no new conclusion format or automatic merit classifier."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-subject-capabilities-integration",
+      "rationale": "Reviewed branch/head checks, root-confined publication and escaped decision display; no new dependency or credential handling. J3/J5/J6 retain the previously judged instance and validation limits; no new security finding established."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-ebd5eb74cadd5752",
+      "rationale": "A guidance-only change cannot hold close/finish, and editing specs during triage would invalidate approval. A per-run record plus additive in-memory state is the smallest durable engine-owned scheme consistent with D1/D2, without generic merit automation or new conclusion schema. Multiple independent writers or untrusted instance directories would invalidate its assumptions; carry-over must preserve fix as N801."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:$POSE_REVIEW_CLI artifact-check --spec pose-review-batch-asks-a-disposition-per-follow-up --strict",
+      "rationale": "Exit 0; 21 claims, 29 observed paths, 1205 repository-wide findings, no strict failure; cs-72cb5d2f4311."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-ebd5eb74cadd5752"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:$POSE_REVIEW_CLI assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Ran assess integrate --no-persist; three unrelated HTTP consumer gaps."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:$POSE_REVIEW_CLI assess tech-debt --no-persist",
+      "rationale": "One uncovered marker and two unread unrelated specs; report explicitly incomplete."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the review-complete attestation, which this review must not write."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires review-complete; engine performs after recording."
+    },
+    {
+      "id": "skills-check",
+      "disposition": "passed",
+      "evidence": "command:$POSE_REVIEW_CLI skills-check --strict",
+      "rationale": "Exit 0; 24 checked, zero errors and warnings."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:$POSE_REVIEW_CLI suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-subject-capabilities-integration",
+      "rationale": "Exit 0; one target, 244 results, zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed result per rule (n); matrix not rerun."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed component result per rule (n); matrix not rerun."
+    }
+  ],
+  "evidence_refs": [
+    "N801",
+    "delegated-run:rrn-15dcad483e2c8edc",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+    "integration:pose-mcp/go/review-subject-capabilities-integration",
+    "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+    "structure:design-ebd5eb74cadd5752",
+    "unit:pose-mcp/go/test-cli-0"
+  ],
+  "findings": [
+    {
+      "id": "N801",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:777",
+      "action": "R3 and D2: the correction obligation recorded as fix is not preserved across batches. recordedWaits (885-901) intentionally counts only wait; approvalFollowUps (904-924) collapses a valid fix into an undecided count. A later prepare of an unchanged, still-approved scope then marks it skipped and recommends recording follow-ups and closing, rather than fixing and having the correction reviewed. finish permits a decided changes-requested scope to leave the batch, so this is a normal lifecycle boundary. Preserve the fix state independently of absent decisions, and cover finish followed by prepare before the correction.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:7ef8c4cc8f80fd7e8c5752dec007bd073ca391252d71e459cc9845e22e9a5e3d",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-15dcad483e2c8edc",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-11T03:40:25Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-7ef8c4cc8f80fd7e",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "X4P1VUApd05iqZjB3uZ5rnoNsm2UkGsfayGP49cqQ2PUgbfBhXW+nEbtsAwVBYzpfyTV3RuPObQEf9f9XsOXAw=="
+  },
+  "attested_at": "2026-12-11T03:40:25Z",
+  "path": ".pose/review-attestations/rva-39b971e8a14f82bd.json"
+}

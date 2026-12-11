@@ -1,0 +1,56 @@
+{
+  "batch": "20261211T022630-f3655640",
+  "follow_ups": [
+    {
+      "id": "N801",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:1008 — Run and close orchestration remains in the attributed preparation change set even though the spec's non-goals assign dispatch and close to another scope.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T04:57:43Z"
+    },
+    {
+      "id": "N802",
+      "severity": "low",
+      "text": ".pose/adr/2026-12-07-engine-runs-the-review-batch.md:33 — The ADR still locates batch records in .pose/review-batches/\u003cid\u003e.json, whereas R3 and review_batch.go:174-179 put them in the common Git directory under pose-batches.",
+      "disposition": "wait",
+      "reason": "ADR wording; corrected after the close in a commit that names the spec, without its trailer",
+      "decided_at": "2026-12-11T04:57:43Z"
+    },
+    {
+      "id": "N803",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:839 — A nonzero groups command or JSON decoding error is discarded; the resulting solo-group fallback provides no explanation.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T04:57:43Z"
+    },
+    {
+      "id": "N804",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_test.go:105 — R5's requirement trace cites TestTheEngineRunsAReviewBatch, whose labelled R5 assertion checks status, not refusal without an implementing execution.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T04:57:43Z"
+    },
+    {
+      "id": "N805",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:385 — The common option parser accepts options belonging to other verbs and silently ignores them (for example prepare --abandon or finish --supersede-interrupted).",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T04:57:43Z"
+    },
+    {
+      "id": "N806",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:54 — The CLI documentation describes finish as integrating the branch and --abandon as giving up waiting scopes, but the new preparing-state abandonment deliberately discards its uncommitted contents and deletes the branch without merging (review_batch.go:1850-1867).",
+      "disposition": "wait",
+      "reason": "CLI documentation; corrected after the close in a commit that names the spec, without its trailer",
+      "decided_at": "2026-12-11T04:57:43Z"
+    }
+  ],
+  "run": "rrn-34862c72e616d7ed",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-prepares-in-a-worktree"
+}

@@ -1,0 +1,644 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-5d728c9bb5",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-activity-sink-delivery",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:dddfab151f9e7b06a7a6f55ddc7f52e448fe4ba6807079334e8cc7856180185e",
+    "wire_bytes": 53754,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:bfde34c62264f620bd66fe252c1f2d9dd78ec64acf8de8a79db8a94e0c621a8a",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.2-sol"
+    },
+    "config_digest": "sha256:90adc3e4bfb18eed7ead2303c6c03017474557e3ac45e5de9df7f0a75af91021",
+    "command_template_digest": "sha256:ce057c35456cc9725c22011cb9961ee4e9451fb036484ff223cc7e2daacdc922",
+    "argv_digest": "sha256:a4fcfc2033e667091be4c06d200d5ff2eedc1e6b9d17da63d9a81fa0f874b952",
+    "executable_digest": "sha256:2df5872e22d0da48d1a4bcc4791ce30ae7e00f9b9214b2dd261ba6d9baae590b",
+    "template_version": "review-brief/21",
+    "wire_digest": "sha256:dddfab151f9e7b06a7a6f55ddc7f52e448fe4ba6807079334e8cc7856180185e",
+    "notes_digest": "sha256:2d42dc58685b36de460d937aa3c6e60df0317d746d3a0fa770df90da4e4eda0d",
+    "raw_transcript_digest": "sha256:af137348cd3037b61ba8afaa8f4e83d9b5a256cf12ea0b548daaf5322e2eb088",
+    "raw_output_digest": "sha256:4acb7e9d7840af4a4b0fe5cbf3d70fdd0739f47c04a10a1b03653de71b0dd364",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:c4a684f213e86f847de9c1b38b0442d2f685a7e5b721339b281e51e03e17ac65",
+  "tree_digest": "sha256:ad35073e587ce5d00a98eac2b3031a9fab1c0a6750716a2261835151f60e600d",
+  "brief_notes": "Convergence rule (from the project's review policy, not from the implementer):\n- A finding is disposed `blocker` only when it is high, or medium and breaks a stated requirement (cite its R-id) or a public contract (name it); every other finding, low ones always, is a `follow-up` with `action`, `owner` and `review_by`.\n- From round 10 on, a review only confirms (this is round 8).\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-5d728c9bb51538fde2fcf9e50b0b37208684625ed9c842241de7d5dc65691738",
+  "reason": "batch review 20261211T022630-f3655640",
+  "schema_version": 1,
+  "run_id": "rrn-d64a04dc3721a59b",
+  "scope": "spec:pose-activity-sink-delivery",
+  "bundle_id": "rvb-c60fd0bdaa89d0c0",
+  "bundle_digest": "sha256:c60fd0bdaa89d0c049499d969433b8a48f6b0f2a25b3bc6e9834bce0e4ae96ad",
+  "sealed_commit": "f4d0ee044ca965947148d6cd9ee390e5bdfdd41c",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "cda28a438c569d90cb967852d0f174b747555663",
+      "specs": [
+        "pose-review-brief-18-names-the-refusal-cause"
+      ],
+      "subject": "docs(pose): pose-review-brief-18-names-the-refusal-cause declares its requirement trace"
+    },
+    {
+      "commit": "b6e48410e4cb551ce10cf3d7221df84782578cf2",
+      "subject": "chore(pose): review four batch groups at once"
+    },
+    {
+      "commit": "28710da6a1895c6cd9f415b590fc121aa4757457",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "test(pose): the parallel batch dispatch is declared as a launch of this binary"
+    },
+    {
+      "commit": "d5930840c8c2c27a9251163abe91e640d18f91a7",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "chore(pose): index pose-review-batch-runs-groups-in-parallel"
+    },
+    {
+      "commit": "be21dd81710479c206e5a7adc6dbc71bbb492f9b",
+      "specs": [
+        "pose-review-batch-seals-only-closable-specs"
+      ],
+      "subject": "feat(pose): a review batch seals only specs whose trace would let them close"
+    },
+    {
+      "commit": "ca2e253d5dcd3fd01aa6ee7f62bab37ae2bbdbb0",
+      "specs": [
+        "pose-review-batch-prepares-in-a-worktree"
+      ],
+      "subject": "fix(pose): abandoning a stopped preparation removes its worktree whatever it holds"
+    },
+    {
+      "commit": "d3c5ecbeca5152df2369d4a00e7dd707f000cabd",
+      "specs": [
+        "pose-review-approval-carries-over-other-scopes-changes"
+      ],
+      "subject": "feat(pose): an approval of a spec in progress carries over other specs' changes"
+    },
+    {
+      "commit": "12a5e6a52388790f5c3e9bb82366c1b06cf5431c",
+      "subject": "Merge remote-tracking branch 'origin/main' into dev/lint-gaps"
+    },
+    {
+      "commit": "1f7ad0d4d185bf303db2dd0a1e529e52cf3cd4c7",
+      "specs": [
+        "pose-inventory-reads-share-one-allowance"
+      ],
+      "subject": "docs(pose): trace the requirements of pose-inventory-reads-share-one-allowance"
+    },
+    {
+      "commit": "b0e5464a8aba4ddc80555560c343b287263a40dd",
+      "specs": [
+        "pose-instance-io-is-bound-to-the-checked-object"
+      ],
+      "subject": "docs(pose): trace the requirements of pose-instance-io-is-bound-to-the-checked-object"
+    },
+    {
+      "commit": "4a65d4d978bcf2ba0e1a014673ff1b284960ad3f",
+      "specs": [
+        "pose-index-batched-reads-keep-the-individual-allowance"
+      ],
+      "subject": "docs(pose): trace the requirements of pose-index-batched-reads-keep-the-individual-allowance"
+    },
+    {
+      "commit": "3f4bdaa7f4da24cc7ccaa986510e2f6bae3a30ea",
+      "specs": [
+        "pose-review-approval-carries-over-other-scopes-changes"
+      ],
+      "subject": "chore(pose): index pose-review-approval-carries-over-other-scopes-changes"
+    },
+    {
+      "commit": "ceac66198e8e9276209fd123de39cd68f61f7667",
+      "subject": "Merge remote-tracking branch 'origin/main' into dev/lint-gaps"
+    },
+    {
+      "commit": "5989a2a614d92d9cb672d0682126373d94fbfdf4",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "test(pose): the panicked-run slot check waits for the package's other runs"
+    },
+    {
+      "commit": "c58809e7b60f90ad65757634f16aeb714ea62dde",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): index pose-batch-review-checks-out-the-batch-head"
+    },
+    {
+      "commit": "b093d66f14bbb98845ac74d24f61d87bacd2b4b6",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "308972fbbee436d715c5a22446cb7c8c50fb4856",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "9e225a084012bda034b494ce88b01f03c5c4e8c6",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate the indexes of review batch 20261211T015838-8be107f8"
+    },
+    {
+      "commit": "0c922dc3f2f312ecd66900d86f882d391d2472d6",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "215f4b4f5b756c6a31315673010baf20d8fd53c9",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "f4d0ee044ca965947148d6cd9ee390e5bdfdd41c",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:44a859f78464a3a3c06d1c3ad19953d24b07296b996b0da9fda51321d02b7e12",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.2-sol",
+  "started_at": "2026-12-11T02:50:12.821053536Z",
+  "ended_at": "2026-12-11T02:57:36.516100844Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:99810d9536b8d545cd692887f064dc7968447ff94521e236a7f4dcc22155f2b0",
+  "transcript_path": ".pose/review-runs/rrn-d64a04dc3721a59b.transcript",
+  "output": "decision: approved\n\n**Review result — round 8, bundle rvb-c60fd0bdaa89d0c0**\n\nNo new blocker was established. One low-severity follow-up remains: at `pose-mcp/internal/cli/usage.go:90`, the automatic CLI delivery hook lacks a dedicated regression exercising a real emitting command against successful and failing sinks. Domain and explicit-flush tests do not guard that integration point.\n\nThe previously judged J1–J10 issues and the prior low findings remain as documented; this approval does not claim they were fixed. The review relies on the recorded deferrals, and the medium issues should be addressed before the first sink is configured, as the spec states.\n\n**Verification:** Strict artifact and surface checks exited 0; surface check reported one target and zero findings. The design assessment matches the sealed digest, observed all 18 subject entries and found no structural deltas. Discovery, integration, technical debt and rule suggestion completed. The integration gaps and incomplete debt scan concern unrelated existing routes/specs. A targeted Go test rerun could not start because its build workspace is read-only; all sealed component validation results were available and are cited below. The matrix was not rerun.\n\n**Rules applied:** mixed Go feature and documentation change; `.pose/workflows/review.md`, security, backend-go and documentation-style, with security taking precedence. No frontend or infrastructure changes in scope. Repository changes and attestation were not made.\n\nAll 15 criterion dispositions, 29 prior finding accounts, and 11 tool dispositions are recorded in the checked draft below.\n\n```pose-draft\n{\n  \"schema\": \"pose.review.draft/v1\",\n  \"decision\": \"approved\",\n  \"findings\": [\n    {\n      \"id\": \"Round8CLIBoundaryCoverage\",\n      \"severity\": \"low\",\n      \"disposition\": \"follow-up\",\n      \"file\": \"pose-mcp/internal/cli/usage.go\",\n      \"line\": 90,\n      \"summary\": \"The automatic post-command CLI hook has no dedicated end-to-end regression asserting that a real emitting command attempts delivery and preserves its result when the sink fails. Domain delivery tests and the explicit flush test cover separate pieces but do not guard removal of this hook.\",\n      \"action\": \"Add an installed or mainWithUsage-level regression for an emitting command with configured successful and failing sinks, asserting delivery attempt and unchanged command result.\",\n      \"owner\": \"@pose-maintainers\",\n      \"review_by\": \"2027-01-31\"\n    }\n  ],\n  \"prior_findings\": [\n    {\n      \"id\": \"R1-S04\",\n      \"status\": \"partial\",\n      \"evidence\": \"activity.go:329-339,388-415 and activity_delivery.go:254,317-360: Git and lock are context-bound; scans and persistence remain J2/J6.\"\n    },\n    {\n      \"id\": \"R1-S05\",\n      \"status\": \"partial\",\n      \"evidence\": \"usage.go:88-92 and activity_delivery.go:171-184 deliver all recorded roots, but operation ownership remains J3.\"\n    },\n    {\n      \"id\": \"R1-S10\",\n      \"status\": \"partial\",\n      \"evidence\": \"activity_delivery.go:504-541 bounds and checks state; failures range is checked; strict field completeness/diagnostics remain J5.\"\n    },\n    {\n      \"id\": \"R1-S11\",\n      \"status\": \"partial\",\n      \"evidence\": \"activity.go:400-440 bounds and admits regular generations; activity_delivery.go:304-307,400-414 validates outbound events; scan cancellation remains J2.\"\n    },\n    {\n      \"id\": \"R1-S12\",\n      \"status\": \"partial\",\n      \"evidence\": \"activity_delivery.go:81-88 rejects null and exact duplicates; case aliases remain J8.\"\n    },\n    {\n      \"id\": \"R1-S15\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"POSE.md:290 and both localized and scaffold entries remain summaries; J1.\"\n    },\n    {\n      \"id\": \"R2-S2-N02\",\n      \"status\": \"partial\",\n      \"evidence\": \"activity.go:401-415 and activity_open_unix.go:15: nonblocking admission present, scan cancellation still J2.\"\n    },\n    {\n      \"id\": \"R2-S2-N03\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"activity_delivery.go:171-184 retains process-wide Store/Range/Delete; J3.\"\n    },\n    {\n      \"id\": \"R2-S2-N04\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"activity_delivery.go:222-224,317-320 and cli/activity.go:196-219 still omit failure for deadline skip; J4.\"\n    },\n    {\n      \"id\": \"R2-S2-N05\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"activity_delivery.go:525-541 and 364 still permit ambiguous/incomplete state and project stored LastError; J5.\"\n    },\n    {\n      \"id\": \"R2-S2-N06\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"activity_delivery.go:283,350-364 still perform local state work outside cancellation checks; J6.\"\n    },\n    {\n      \"id\": \"R2-S2-N07\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"activity_delivery.go:124-145 still checks Host not complete hostname/port; J7.\"\n    },\n    {\n      \"id\": \"R2-S2-N08\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"POSE.md:290 and localized/scaffold entries remain summaries; J1.\"\n    },\n    {\n      \"id\": \"R2-S2-N09\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"activity_delivery.go:84-88 retains distinct duplicate checker and case-insensitive decoder; J8.\"\n    },\n    {\n      \"id\": \"R2-S2-N10\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"activity_delivery.go:244-245 uses background ctx for status; activity.go:218-230 retries lock; J9.\"\n    },\n    {\n      \"id\": \"R2-S2-N11\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"cli/activity.go:122-124 suppresses all Busy, including unusable locks at activity_delivery.go:265-269; triage rrn-37375ddb0dec8dc8.\"\n    },\n    {\n      \"id\": \"R3-AS301\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"activity.go:415-447 and activity_delivery.go:278 lack scan/sort cancellation; J2.\"\n    },\n    {\n      \"id\": \"R3-AS302\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"activity_delivery.go:171-184 remains shared and Range/Delete are separate; J3.\"\n    },\n    {\n      \"id\": \"R3-AS303\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"activity_delivery.go:222-224,317-320 and cli/activity.go:196-219 retain deadline-skip gap; J4.\"\n    },\n    {\n      \"id\": \"R3-AS304\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"activity_delivery.go:525-541,364: no complete canonical field validation or re-redaction; J5.\"\n    },\n    {\n      \"id\": \"R3-AS305\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"activity_delivery.go:283,350-364: local reads/writes still not canceled; J6.\"\n    },\n    {\n      \"id\": \"R3-AS306\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"activity_delivery.go:124-145: hostname and port admission unchanged; J7.\"\n    },\n    {\n      \"id\": \"R3-AS307\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"activity_delivery.go:84-88: duplicate checker and field decoding mismatch remains; J8.\"\n    },\n    {\n      \"id\": \"R3-AS308\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"activity_delivery.go:244-245 calls pass with background ctx; J9.\"\n    },\n    {\n      \"id\": \"R3-AS311\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"activity_delivery.go:258-265,497-507,549-560 still joins paths rather than binding directory handle; J10.\"\n    },\n    {\n      \"id\": \"R5-BusyDiagnostic5\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"cli/activity.go:122-124 and activity_delivery.go:265-269; triage rrn-eb72df564aeba9da waits.\"\n    },\n    {\n      \"id\": \"R6-Round6MCPDiagnostics\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"mcpserver/server.go:3853 discards statuses and errors; triage rrn-9bee777a051c10da waits.\"\n    },\n    {\n      \"id\": \"R6-Round6MCPBoundaryTest\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"mcpserver/activity_delivery_round23_test.go:44 calls helper, not callToolCtx:554; triage rrn-9bee777a051c10da waits.\"\n    },\n    {\n      \"id\": \"R7-Round7BusySnapshot\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"cli/activity.go:123 claims other deliverer takes events, activity_delivery.go:273 takes snapshot only once; triage rrn-e95ccc0d20505ed9 waits.\"\n    }\n  ],\n  \"sweep\": \"Swept the spec, ADR, attributed artifacts, settings validation and loading, journal admission and event filtering, state/cursor persistence and lock, HTTP origin/deadline/acknowledgement and retry, CLI dispatch/flush/status, MCP call hook, tests, root and both localized scaffold manuals, and all carried findings against the recorded triage. No new runtime blocker established; the CLI automatic-hook regression gap is a low follow-up.\",\n  \"criteria\": [\n    {\n      \"id\": \"assumption-integrity\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-a618cf3d464a3f91\",\n      \"rationale\": \"Examined R1-R5, D1-D4, the ADR, local cursor and origin binding. Verified optional opt-in, retained-window semantics and per-sink acknowledgements in code; no live consumer or first-sink rollout verified. J1-J10 are explicitly judged deferred work, not fixed; D4 explains retention loss, not an attestation limit.\"\n    },\n    {\n      \"id\": \"backend-concurrency\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"unit:pose-mcp/go/test-pose-0\",\n      \"rationale\": \"Reviewed exclusive delivery locking, shared journal snapshot, deadline and sink-share tests; J2/J3/J6/J9/J10 remain judged residuals; sealed four pose shards all passed.\"\n    },\n    {\n      \"id\": \"backend-contracts\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/cli-mcp-operation-results-integration\",\n      \"rationale\": \"Reviewed settings array, event envelope, status JSON and CLI/MCP outcome preservation. Additive capability; no schema migration.\"\n    },\n    {\n      \"id\": \"backend-input-errors\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"unit:pose-mcp/go/test-pose-0\",\n      \"rationale\": \"Declaration validation, missing origin/token, bounded journal/state admission and invalid event rejection tests reviewed; J5/J7/J8 remain explicitly judged.\"\n    },\n    {\n      \"id\": \"backend-integration-impact\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/cli-mcp-operation-results-integration\",\n      \"rationale\": \"CLI mainWithUsage and MCP callToolCtx integrate common delivery pass; existing CLI/MCP result integration and sealed rest suite passed.\"\n    },\n    {\n      \"id\": \"backend-observability\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"unit:pose-mcp/go/test-pose-0\",\n      \"rationale\": \"Delivery state reports last error/success, backoff, rejection and state/save errors; prior judged diagnostics gaps remain.\"\n    },\n    {\n      \"id\": \"compatibility\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/cli-mcp-operation-results-integration\",\n      \"rationale\": \"Reviewed settings.go, activity.go, CLI usage/help and server call boundary: empty sinks preserve prior default, ls unchanged apart from invalid filter correction, new commands are additive.\"\n    },\n    {\n      \"id\": \"correctness\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"unit:pose-mcp/go/test-pose-0\",\n      \"rationale\": \"Reviewed tests spanning declaration, failure/retry, cursor, deadline, off, origin, batch and corrupt state; all pose shards and build sealed pass. Prior judged residuals remain.\"\n    },\n    {\n      \"id\": \"design-causality\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-a618cf3d464a3f91\",\n      \"rationale\": \"D1 ADR separates HEAD attribution from optional operational feed; R2/D2 local per-sink cursor over journal allows retries with event_id deduplication; R1/D3 env token and machine-bound origin separate credentials from repo; R4 shared timeout; R5 typed event envelope. No structural fact IDs listed in brief.\"\n    },\n    {\n      \"id\": \"documentation\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-a618cf3d464a3f91\",\n      \"rationale\": \"Compared root and pt-BR manuals and both scaffold counterparts, settings description and help catalog. New commands and machine-side binding are described; J1 remains explicitly judged summary-detail follow-up.\"\n    },\n    {\n      \"id\": \"operability\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"unit:pose-mcp/go/test-cli-0\",\n      \"rationale\": \"Reviewed explicit flush exit parity, status, off switch and backoff; J4/J9 and prior diagnostic triage remain deferred, not newly resolved.\"\n    },\n    {\n      \"id\": \"requirements\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"unit:pose-mcp/go/test-pose-0\",\n      \"rationale\": \"R1 declarations/check problems; R2/R3 retry and cursor; R4 context/off; R5 typed event and origin tests reviewed against spec trace. All four pose shards, CLI shards and MCP rest test sealed; direct test rerun could not create temp work dir in read-only sandbox.\"\n    },\n    {\n      \"id\": \"scope\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-a618cf3d464a3f91\",\n      \"rationale\": \"Checked spec artifacts, trailer history, change-set and entrypoint; no consumer implementation, helper execution or delivery identity changes introduced in this scope.\"\n    },\n    {\n      \"id\": \"security\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"unit:pose-mcp/go/test-pose-0\",\n      \"rationale\": \"Reviewed credential prefix and origin binding, HTTPS exceptions, redirect refusal, bounded file and diagnostics handling and typed event payload. J5/J7/J8/J10 remain judged prior work; no new secret disclosure established.\"\n    },\n    {\n      \"id\": \"solution-proportionality\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-a618cf3d464a3f91\",\n      \"rationale\": \"Compared journal + per-sink acknowledgement cursor with synchronous unbounded sender and separate queue/worker. Existing journal, fixed batch and shared pass meet bounded optional signal without new service or helper. D2/D4 deliberately avoid exactly-once/global ordering and durable per-sink retention. Stronger retention or independently guaranteed latency would invalidate the minimal choice.\"\n    }\n  ],\n  \"tools\": [\n    {\n      \"id\": \"artifact-check\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:\\\"$POSE_REVIEW_CLI\\\" artifact-check --spec pose-activity-sink-delivery --strict\",\n      \"rationale\": \"Exit 0; matched cs-46f7e8fd4e15 and 19 claims; reported repository-wide orphan warnings, not a strict failure for this scope.\"\n    },\n    {\n      \"id\": \"assess-design\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-a618cf3d464a3f91\",\n      \"rationale\": \"Exit 0; input digest matches sealed design result, 18/18 subject entries observed and no structural deltas.\"\n    },\n    {\n      \"id\": \"assess-discover\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:\\\"$POSE_REVIEW_CLI\\\" assess discover --no-persist --component pose-mcp\",\n      \"rationale\": \"Exit 0, discovered pose-mcp without persistence.\"\n    },\n    {\n      \"id\": \"assess-integrate\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/cli-mcp-operation-results-integration\",\n      \"rationale\": \"Exit 0; evaluated 70 contracts; three pre-existing unobserved consumers for /admin/refresh, /healthz and /mcp, not changed provider routes in this scope.\"\n    },\n    {\n      \"id\": \"assess-tech-debt\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:\\\"$POSE_REVIEW_CLI\\\" assess tech-debt --no-persist\",\n      \"rationale\": \"Exit 0; scan reports incomplete due to two unrelated older specs; no TODO/FIXME/stub/panic marker introduced in scoped implementation.\"\n    },\n    {\n      \"id\": \"closeout-check\",\n      \"disposition\": \"deferred\",\n      \"rationale\": \"Review-complete precondition is not satisfied until POSE records the attestation.\"\n    },\n    {\n      \"id\": \"review-check\",\n      \"disposition\": \"deferred\",\n      \"rationale\": \"Review-complete precondition is not satisfied until POSE records the attestation.\"\n    },\n    {\n      \"id\": \"suggest-review\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:\\\"$POSE_REVIEW_CLI\\\" suggest review --path pose-mcp\",\n      \"rationale\": \"Exit 0; selected backend-go, security and documentation-style rules.\"\n    },\n    {\n      \"id\": \"surface-check\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"reachability:pose-mcp/go/delivery-reachability\",\n      \"rationale\": \"Exit 0; one delivery target, 244 results, zero findings.\"\n    },\n    {\n      \"id\": \"validate\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"build:pose-mcp/go/build\",\n      \"rationale\": \"Answered by sealed passing matrix under rule (n), not rerun.\"\n    },\n    {\n      \"id\": \"validate\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"build:pose-mcp/go/build\",\n      \"rationale\": \"Answered by sealed passing component matrix under rule (n), not rerun.\"\n    }\n  ]\n}\n```",
+  "policy_digest": "sha256:f305795331455b27495511fbd72f04fedaf76119f42e7bc2da9524697b68883e",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:77882573ed534447f7876df70355b5975d7da7bb55768aba70a755e14eed12f7",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 8,
+  "brief_round": {
+    "number": 8,
+    "prior_run_id": "rrn-e95ccc0d20505ed9",
+    "prior_bundle_id": "rvb-5367a3b2d0c311f9",
+    "prior_head": "94ca358e69c665d380f51a0806577a3d1c7e00ea",
+    "prior_draft_digest": "sha256:26bb9891022665b20a687d07348a36f97cf3167dd1ab14434cfe0945bf6b8738",
+    "broken": "the draft of round 4 (rrn-748161c79f83dd15) cannot be read: it carries no pose-draft block",
+    "open": [
+      {
+        "id": "R1-S04",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/activity_delivery.go",
+        "line": 214,
+        "summary": "R4: The two-second context gates HTTP, but both Git-directory queries use separate background timeouts, and journal reads, checkpoint reads and persistence ignore cancellation. The foreground CLI waits for this work. Apply the operation deadline to the complete delivery pass.",
+        "carried": "partial",
+        "source": "rrn-98bdb6b944f3b4b4",
+        "origin": "S04"
+      },
+      {
+        "id": "R1-S05",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/usage.go",
+        "line": 88,
+        "summary": "R2: A process-wide boolean reports that some root emitted activity, while the post-command hook delivers only the invocation directory's journal. A federated close can append to the authority repository and then trigger delivery for the caller's repository. Track emitting roots per operation.",
+        "carried": "partial",
+        "source": "rrn-98bdb6b944f3b4b4",
+        "origin": "S05"
+      },
+      {
+        "id": "R1-S10",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/activity_delivery.go",
+        "line": 360,
+        "summary": "R3/R4: Checkpoint reads are unbounded, follow paths without regular-file admission, and silently accept read or decode failures as zero or partial state. A corrupt negative failure count can reach the signed backoff shift and panic after a failed POST. Confine and bound reads and validate the complete checkpoint before using it.",
+        "carried": "partial",
+        "source": "rrn-98bdb6b944f3b4b4",
+        "origin": "S10"
+      },
+      {
+        "id": "R1-S11",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/activity_delivery.go",
+        "line": 218,
+        "summary": "R4/R5: The sender consumes the listing reader, which opens journal paths without verifying file type or bounding total bytes and only checks schema and event ID before accepting payload data. Delivery can block during a local read or transmit an invalid event. Use a bounded, confined reader that validates the outbound event contract.",
+        "carried": "partial",
+        "source": "rrn-98bdb6b944f3b4b4",
+        "origin": "S11"
+      },
+      {
+        "id": "R1-S12",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/activity_delivery.go",
+        "line": 75,
+        "summary": "R1: JSON null is admitted and canonicalized to an empty list by pose settings, although the stored value must be an array. The CLI parser also accepts duplicate object fields before canonicalization, which can leave an ambiguous URL or token reference with only its last value. Reject null and duplicate fields at declaration.",
+        "carried": "partial",
+        "source": "rrn-98bdb6b944f3b4b4",
+        "origin": "S12"
+      },
+      {
+        "id": "R1-S15",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "POSE.md",
+        "line": 290,
+        "summary": "The manuals and scaffold describe flush and status together as delivery operations. They omit a settings example and the single-batch limit of a flush.",
+        "carried": "not-fixed",
+        "source": "rrn-98bdb6b944f3b4b4",
+        "origin": "S15"
+      },
+      {
+        "id": "R2-S2-N02",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/activity.go",
+        "line": 363,
+        "summary": "R4: delivery's journal reader opens before regular-file admission and does not observe cancellation while scanning. The foreground pass is not bounded by its deadline.",
+        "carried": "partial",
+        "source": "rrn-37375ddb0dec8dc8",
+        "origin": "S2-N02"
+      },
+      {
+        "id": "R2-S2-N03",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/activity_delivery.go",
+        "line": 178,
+        "summary": "R2: the recorded root set remains process-wide, not operation-scoped; concurrent record and drain can lose a notification, and a different operation can drain another's roots. Coordinate recording and consumption per operation.",
+        "carried": "not-fixed",
+        "source": "rrn-37375ddb0dec8dc8",
+        "origin": "S2-N03"
+      },
+      {
+        "id": "R2-S2-N04",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/activity_delivery.go",
+        "line": 309,
+        "summary": "R3: an expired deadline skips a pending sink without recording an error; Failed at line 219 ignores that skip, so explicit flush can report success despite not attempting the pending batch. Text output also omits the skipped reason.",
+        "carried": "not-fixed",
+        "source": "rrn-37375ddb0dec8dc8",
+        "origin": "S2-N04"
+      },
+      {
+        "id": "R2-S2-N05",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/activity_delivery.go",
+        "line": 517,
+        "summary": "R3: checkpoint decode accepts null and duplicate fields and does not validate or redact stored LastError before projecting it at line 356. Refuse malformed state and bound and sanitize displayed diagnostics.",
+        "carried": "not-fixed",
+        "source": "rrn-37375ddb0dec8dc8",
+        "origin": "S2-N05"
+      },
+      {
+        "id": "R2-S2-N06",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/activity_delivery.go",
+        "line": 344,
+        "summary": "R4: cursor serialization and persistence run even after the context expires, as do subsequent sink state reads. Check and enforce remaining time across local work, not only HTTP.",
+        "carried": "not-fixed",
+        "source": "rrn-37375ddb0dec8dc8",
+        "origin": "S2-N06"
+      },
+      {
+        "id": "R2-S2-N07",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/activity_delivery.go",
+        "line": 124,
+        "summary": "R1: URL validation checks Host rather than Hostname and does not validate port range; structurally unusable HTTPS destinations can pass settings validation. Validate the complete endpoint before persisting.",
+        "carried": "not-fixed",
+        "source": "rrn-37375ddb0dec8dc8",
+        "origin": "S2-N07"
+      },
+      {
+        "id": "R2-S2-N08",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "POSE.md",
+        "line": 290,
+        "summary": "Manuals and scaffold still conflate status and delivery and omit a configuration example and the one-batch flush limit.",
+        "carried": "not-fixed",
+        "source": "rrn-37375ddb0dec8dc8",
+        "origin": "S2-N08"
+      },
+      {
+        "id": "R2-S2-N09",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/activity_delivery.go",
+        "line": 84,
+        "summary": "R1: Duplicate-key checking is case-sensitive, while DecodeStrictJSON maps struct field names case-insensitively. Ambiguous declarations with differently cased aliases can still overwrite a field; require exact canonical keys or case-folded duplicate rejection.",
+        "carried": "not-fixed",
+        "source": "rrn-37375ddb0dec8dc8",
+        "origin": "S2-N09"
+      },
+      {
+        "id": "R2-S2-N10",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/activity_delivery.go",
+        "line": 241,
+        "summary": "R3: status uses a background context for the shared journal lock; it can wait indefinitely instead of returning actionable busy/error status. Bound the inspection wait.",
+        "carried": "not-fixed",
+        "source": "rrn-37375ddb0dec8dc8",
+        "origin": "S2-N10"
+      },
+      {
+        "id": "R2-S2-N11",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/activity.go",
+        "line": 122,
+        "summary": "Automatic delivery silently suppresses every ActivityDeliveryBusy, including an unusable lock rather than actual contention.",
+        "carried": "not-fixed",
+        "source": "rrn-37375ddb0dec8dc8",
+        "origin": "S2-N11"
+      },
+      {
+        "id": "R3-AS301",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/activity_delivery.go",
+        "line": 269,
+        "summary": "R4: delivery reads the journal without cancellation during scanning, sorting and result construction (activity.go:388-420). Bound local work as well as HTTP.",
+        "carried": "not-fixed",
+        "source": "rrn-6511ba02436b837f",
+        "origin": "AS301"
+      },
+      {
+        "id": "R3-AS302",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/activity_delivery.go",
+        "line": 178,
+        "summary": "R2: the process-wide root set still has no operation ownership or atomic drain. Concurrent commands may consume each other's notifications; bind recording and draining to the originating operation.",
+        "carried": "not-fixed",
+        "source": "rrn-6511ba02436b837f",
+        "origin": "AS302"
+      },
+      {
+        "id": "R3-AS303",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/activity_delivery.go",
+        "line": 309,
+        "summary": "R3: an expired deadline leaves a pending sink skipped but not failed (Failed at 219); text flush omits the skip at cli/activity.go:196-216. Report incomplete flush consistently.",
+        "carried": "not-fixed",
+        "source": "rrn-6511ba02436b837f",
+        "origin": "AS303"
+      },
+      {
+        "id": "R3-AS304",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/activity_delivery.go",
+        "line": 517,
+        "summary": "R3: checkpoint validation still accepts incomplete or ambiguous state and projects stored diagnostics without revalidation at 356. Require canonical complete checkpoint fields and sanitize all diagnostics before display.",
+        "carried": "not-fixed",
+        "source": "rrn-6511ba02436b837f",
+        "origin": "AS304"
+      },
+      {
+        "id": "R3-AS305",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/activity_delivery.go",
+        "line": 342,
+        "summary": "R4: per-sink checkpoint reads, cursor serialization and persistence continue without checking remaining time even after cancellation. Enforce the operation deadline across local work.",
+        "carried": "not-fixed",
+        "source": "rrn-6511ba02436b837f",
+        "origin": "AS305"
+      },
+      {
+        "id": "R3-AS306",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/activity_delivery.go",
+        "line": 126,
+        "summary": "R1: endpoint admission still checks Host rather than Hostname and omits port validation. Reject structurally unusable destinations at settings validation.",
+        "carried": "not-fixed",
+        "source": "rrn-6511ba02436b837f",
+        "origin": "AS306"
+      },
+      {
+        "id": "R3-AS307",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/activity_delivery.go",
+        "line": 84,
+        "summary": "R1: duplicate-key validation and case-insensitive struct decoding disagree. Require canonical fields or compatible duplicate detection.",
+        "carried": "not-fixed",
+        "source": "rrn-6511ba02436b837f",
+        "origin": "AS307"
+      },
+      {
+        "id": "R3-AS308",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/activity_delivery.go",
+        "line": 241,
+        "summary": "R3: status uses an unbounded background context for journal lock acquisition. Give inspection a bounded wait and actionable error.",
+        "carried": "not-fixed",
+        "source": "rrn-6511ba02436b837f",
+        "origin": "AS308"
+      },
+      {
+        "id": "R3-AS311",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/activity_delivery.go",
+        "line": 254,
+        "summary": "R3/R4: checkpoint directory creation and subsequent reads, lock acquisition and publication are path-based without verification of the directory object. Bind state operations to a verified common-directory child.",
+        "carried": "not-fixed",
+        "source": "rrn-6511ba02436b837f",
+        "origin": "AS311"
+      },
+      {
+        "id": "R5-BusyDiagnostic5",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/activity.go",
+        "line": 122,
+        "summary": "Automatic delivery suppresses lock errors as though they were contention; ActivityDeliveryBusy also represents unusable locks (activity_delivery.go:265-269). Distinguish contention from persistent failure.",
+        "carried": "not-fixed",
+        "source": "rrn-eb72df564aeba9da",
+        "origin": "BusyDiagnostic5"
+      },
+      {
+        "id": "R6-Round6MCPDiagnostics",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/mcpserver/server.go",
+        "line": 3853,
+        "summary": "The new MCP post-call hook discards all delivery pass errors, including journal/settings failures before any checkpoint exists; status cannot show a persisted failure for such a pass. Unlike ordinary CLI delivery, no diagnostic is emitted.",
+        "carried": "not-fixed",
+        "source": "rrn-9bee777a051c10da",
+        "origin": "Round6MCPDiagnostics"
+      },
+      {
+        "id": "R6-Round6MCPBoundaryTest",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/mcpserver/activity_delivery_round23_test.go",
+        "line": 44,
+        "summary": "The purported tool-call test invokes the delivery helper directly, so removing the new callToolCtx defer would leave it green. The actual integration is visible in server.go:554 but is not independently guarded by this test.",
+        "carried": "not-fixed",
+        "source": "rrn-9bee777a051c10da",
+        "origin": "Round6MCPBoundaryTest"
+      },
+      {
+        "id": "R7-Round7BusySnapshot",
+        "round": 7,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/activity.go",
+        "line": 123,
+        "summary": "The contention comment promises the other process takes these events too, but activity_delivery.go:273 takes a single snapshot before posting. Events appended after that snapshot remain pending until the next emitting operation or flush. Clarify this retry behavior.",
+        "source": "rrn-e95ccc0d20505ed9",
+        "origin": "Round7BusySnapshot"
+      }
+    ]
+  },
+  "thread": {
+    "round": 8,
+    "mode": "new",
+    "from": "rrn-e95ccc0d20505ed9",
+    "reason": "review group review-20261211-b6de96fab11164a5: a member run on its own opens its own session"
+  },
+  "group": "review-20261211-b6de96fab11164a5"
+}

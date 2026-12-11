@@ -1,0 +1,64 @@
+{
+  "batch": "20261211T022630-f3655640",
+  "follow_ups": [
+    {
+      "id": "N9ReadyInventory",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/install_layout_ready_test.go:93 — R3 negative inventory covers only seven old paths and the legacy fixture/install/read errors are unchecked; sealed successful tests are weaker than the full requirement.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T04:45:53Z"
+    },
+    {
+      "id": "N9UpgradeJourney",
+      "severity": "low",
+      "text": "tests/journeys/install-and-upgrade.sh:194 — Second update relies on layout-1 paths and configuration-review message (also line 172); sealed journey uses standard binary.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T04:45:53Z"
+    },
+    {
+      "id": "N9Summary",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/install.go:311 — Layout-2 declaration occurs at 272, so its identity summary is skipped; onboarding summary at 323 reports producer's layout-1 reference.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T04:45:53Z"
+    },
+    {
+      "id": "N9DerivedCandidate",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:654 — IsDerivedRegeneration normalizes twice and recognizes both transfer-lock spellings as candidates; active Git filters still compare active layout at line 209.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T04:45:53Z"
+    },
+    {
+      "id": "N9WinningName",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/install.go:180 — Under the install lock only ID is reconciled with the winning declaration; name used for docs at 350 remains pre-lock.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T04:45:54Z"
+    },
+    {
+      "id": "N9RoadmapWording",
+      "severity": "low",
+      "text": ".pose/roadmaps/pose-instance-layout.md:36 — The new milestone order is correct but the tooling exit wording says manuals are ready behind the readiness lock; R1/R2/R4 actually remain switch work per L1. D-batch at spec line 80 still names the removed layout-documented milestone.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T04:45:54Z"
+    },
+    {
+      "id": "N9Rollout",
+      "severity": "medium",
+      "text": ".pose/specs/2026-12-02-pose-instance-layout-docs-and-scaffold.md:72 — (cites limit L1) Standard binary still uses layout 1; R1/R2/R4 are deferred and the fresh layout-2/documentation rollout is not complete. This is precisely L1, which keeps layout-switched open until those requirements are met.",
+      "disposition": "wait",
+      "reason": "limit L1 keeps layout-switched open until R1, R2 and R4 ship with the switch; nothing breaks the requirement as limited",
+      "decided_at": "2026-12-11T04:45:54Z"
+    }
+  ],
+  "run": "rrn-d6735e7b8ed22d95",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-layout-docs-and-scaffold"
+}

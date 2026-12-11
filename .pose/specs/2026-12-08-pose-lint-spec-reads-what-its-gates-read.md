@@ -1,8 +1,8 @@
 ---
 slug: pose-lint-spec-reads-what-its-gates-read
-status: in-progress
+status: done
 created_at: 2026-12-08
-completed_at:
+completed_at: 2026-12-11
 supersedes:
 depends_on:
 remediates:

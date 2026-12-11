@@ -1,0 +1,293 @@
+{
+  "run": {
+    "run_id": "rrn-34862c72e616d7ed",
+    "proof_id": "rrp-4de51d96229bd787eb761823eb3f9e94e5153bc46d4703bfd79f688e0f56feb0"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-2039e485635f1095",
+  "bundle_id": "rvb-fc0f80d82f5457b0",
+  "bundle_digest": "sha256:fc0f80d82f5457b06b15ae7b760901045dd66c58ae24030dacf63149d0f4ed02",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-9a91efde22458c7a",
+      "rationale": "Read R1-R5, D1-D2, the ADR and the batch implementation. Verified common-directory registration, non-runnable preparing state and ordinary Git integration; tests establish the declared-project fixture, not undeclared project identity or every failure mode. J1-J7 are explicitly judged residuals, not claims of verification."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "review_batch.go:349-359,424-432 serializes batch writers in common Git directory; exclusive_lock.go uses the native OS-held file lock; TestABatchWriterHoldsTheBatchLock and TestAStoppedPrepareIsNotRun cover contention and stopped state."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/help-lists-every-command-integration",
+      "rationale": "Reviewed new CLI routing, help and JSON schema; no existing MCP API is replaced. The core batch state and normal finish are covered by the sealed CLI shards."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N805"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Integration assessment completed; its three unobserved HTTP consumers are outside the subject. CLI reuses existing validation, index, seal and group commands."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N803"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Compared CLI dispatch, help, result schema, native Git and group name contracts; additive commands and bounded group naming retain the ordinary review commands. No MCP schema migration is declared or observed."
+    },
+    {
+      "id": "correctness",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Inspected validation, index, sealing and normal/abandoned finish; sealed CLI shards cover the positive and negative fixtures including the new dirty stopped-prepare recovery; the judged residuals are excluded from new findings."
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Checked CLI entrypoint, delivery target, store and Git integrations; surface-check found one target and no findings. The HTTP gaps in assess integrate are outside this change."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-9a91efde22458c7a",
+      "rationale": "ADR documents repeated losses from agent scripts and clone reintegration; the shared Git worktree preserves ancestry and the existing in-process commands enforce native gate order, matching D1 and D2.",
+      "mappings": [
+        {
+          "delta": "SD-39be498e",
+          "basis": "R1",
+          "disposition": "mapped",
+          "rationale": "ADR decision 2 directly establishes the worktree instead of clone design and non-rewriting integration for R1/R4; decision 1 and D2 establish engine-owned sequencing."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N802"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N803"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N804"
+    },
+    {
+      "id": "scope",
+      "disposition": "finding",
+      "evidence": "N801"
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+      "rationale": "Reviewed common Git operational state, slug validation, literal path commits, step ownership, no merge for abandoned incomplete preparation, native seal authority and bounded capture; the pre-existing identity and worktree-binding risks J5-J7 remain explicitly judged. No added remote access contract."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-9a91efde22458c7a",
+      "rationale": "Compared agent instructions or scripts alone and isolated clone against worktree orchestration. Reusing native commands and one common-directory record/lock suffices without another storage service, new provider or duplicate gate; the worktree choice would need reconsideration if common Git history were unavailable or the native commands could not execute against that root. Run-only code attribution is N801."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" artifact-check --spec pose-review-batch-prepares-in-a-worktree --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-9a91efde22458c7a"
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component docs-site"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "70 contracts evaluated, 67 active; three HTTP endpoints lack observed consumers, outside subject."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess tech-debt --no-persist",
+      "rationale": "Completed with 2 markers, 1 uncovered, and incomplete coverage for two unrelated spec documents."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Precondition review-complete; run only after verified conclusion."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Precondition review-complete; run only after verified conclusion."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path docs-site"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability",
+      "rationale": "Strict surface check found one delivery target, 244 results, zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed passing component results; not rerun per rule (n)."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "The plan declares no validation matrix producer for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed passing component results; not rerun per rule (n)."
+    }
+  ],
+  "evidence_refs": [
+    "N801",
+    "N802",
+    "N803",
+    "N804",
+    "N805",
+    "delegated-run:rrn-34862c72e616d7ed",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/delivery-integration",
+    "integration:pose-mcp/go/help-lists-every-command-integration",
+    "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+    "structure:design-9a91efde22458c7a",
+    "unit:pose-mcp/go/test-cli-0"
+  ],
+  "findings": [
+    {
+      "id": "N801",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1008",
+      "action": "Separate future run-only changes and their tests into the owning run scope; reconcile the attribution.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Run and close orchestration remains in the attributed preparation change set even though the spec's non-goals assign dispatch and close to another scope.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N802",
+      "severity": "low",
+      "evidence": "file:.pose/adr/2026-12-07-engine-runs-the-review-batch.md:33",
+      "action": "Correct the ADR and spec intent's record location to match R3.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The ADR still locates batch records in .pose/review-batches/\u003cid\u003e.json, whereas R3 and review_batch.go:174-179 put them in the common Git directory under pose-batches.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N803",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:839",
+      "action": "Report the proposal failure and distinguish a deliberate solo fallback from a failed proposal.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "A nonzero groups command or JSON decoding error is discarded; the resulting solo-group fallback provides no explanation.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N804",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_test.go:105",
+      "action": "Add a focused negative preparation test for missing implementing execution and trace R5 to it.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R5's requirement trace cites TestTheEngineRunsAReviewBatch, whose labelled R5 assertion checks status, not refusal without an implementing execution.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N805",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:385",
+      "action": "Validate allowed options by verb before acquiring the batch lock.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The common option parser accepts options belonging to other verbs and silently ignores them (for example prepare --abandon or finish --supersede-interrupted).",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N806",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/cli.md:54",
+      "action": "Document the distinct destructive recovery semantics of finish --abandon for a preparing batch.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The CLI documentation describes finish as integrating the branch and --abandon as giving up waiting scopes, but the new preparing-state abandonment deliberately discards its uncommitted contents and deletes the branch without merging (review_batch.go:1850-1867).",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:fc0f80d82f5457b06b15ae7b760901045dd66c58ae24030dacf63149d0f4ed02",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-34862c72e616d7ed",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-11T03:41:12Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-fc0f80d82f5457b0",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "P71nwgej+Y/raKrBGXM6bNRnUvw8xPUpVxhy/n9tQvOIwfmnyeAzGAFjvMcpEZsRb10xIOPtD0efjF5hFJr7CQ=="
+  },
+  "attested_at": "2026-12-11T03:41:12Z",
+  "path": ".pose/review-attestations/rva-2039e485635f1095.json"
+}

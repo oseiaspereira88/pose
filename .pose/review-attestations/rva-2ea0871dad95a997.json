@@ -1,0 +1,224 @@
+{
+  "run": {
+    "run_id": "rrn-7cd679ad31f1612c",
+    "proof_id": "rrp-80444dfa6dc602e6531f9a14b4db02920cb32123d22b95b846a2d22bb6458085"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-2ea0871dad95a997",
+  "bundle_id": "rvb-0c589c7bb78d3e37",
+  "bundle_digest": "sha256:0c589c7bb78d3e37abfe92c359665e2b00f14b20e3cd8f1d3a6088d419ebddce",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-248f0ace59d2763a",
+      "rationale": "The spec execution log describes three observed refusals; fixtures establish bounded retries and whole-stream decoding for representative shell events, not actual vendor success rates. Result-only and refusal-marker assumptions are falsified by N31/N33."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N34"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N34"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Malformed JSON-looking lines reject negative evidence; existing capture bounds and typed resume refusal retained."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N34"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N32"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N34"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N31"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-248f0ace59d2763a",
+      "rationale": "D1 strips the engine prefix before digest verification; D2 records whether a continuation was nudged and uses the same lineage for batch/manual prevention. The design assessment observes all eight files and no structural deltas. N31/N33 are classifier implementation defects. The recursive pass must also preserve the existing limit stop contract (N34)."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "structure:design-248f0ace59d2763a",
+      "rationale": "Reviewed spec R1/R2, D1/D2, execution log, and inline operational guidance; no new user command or scaffold contract; spec documents both interruption causes and fallback."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N32"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N31"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-248f0ace59d2763a",
+      "rationale": "Six attributed commits and eight subject paths cover classification, continuation, batch settlement, tests and one gofmt-only touch; unrelated batch-head commits excluded."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-output-redaction-diagnostics-integration",
+      "rationale": "Reviewed capture completeness, credential redaction, session digest binding, brief digest stripping and containment checks. Interruption creates no approval; conclusion still requires an authorized validated draft."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-248f0ace59d2763a",
+      "rationale": "A direct retry loses the existing context; a new session registry is unnecessary for linear resume lineage. The small additive flag, prefix and existing batch state suffice if event normalization and draft detection are sound; invalidates if genuine engagement is misclassified (N31/N33). Reusing the existing stop flag would preserve the prior lifecycle rather than adding new coordination."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-resumes-an-unengaged-session --strict",
+      "rationale": "cs-df28e0dcee0f: six attributed commits, 9 claims and 9 observed paths; repository-wide orphan warnings are outside the subject."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-248f0ace59d2763a"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration",
+      "rationale": "67 active of 70 evaluated contracts; three unobserved HTTP consumers unrelated to this scope."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Completed with one uncovered marker and two unreadable historical specs, outside attributed paths; no claim of complete repository debt coverage."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completion of the attestation; this review does not record it."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completion of the attestation; this review does not record it."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Strict surface-check exited 0: 1 target, 244 results, 0 findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "N31",
+    "N32",
+    "N34",
+    "delegated-run:rrn-7cd679ad31f1612c",
+    "integration:pose-mcp/go/delegated-output-redaction-diagnostics-integration",
+    "structure:design-248f0ace59d2763a",
+    "unit:pose-mcp/go/test"
+  ],
+  "findings": [
+    {
+      "id": "N31",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_continuity.go:948",
+      "action": "R1 still excludes a refusal merely mentioning pose-draft: strings.Contains returns true even with no draft fence. ParseReviewDraft at review_rounds.go:168-197 distinguishes absent blocks from attempts. Use the same recognition and cover an answer mentioning the marker without emitting a draft.",
+      "disposition": "open"
+    },
+    {
+      "id": "N32",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1609",
+      "action": "Distinguish a missing session from an exhausted nudge in both retry and final-failure messages; add a no-session fixture.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Both fallback diagnostics say after a nudge even when Interruption.Resumable is false and no session was captured, so this reason misstates what happened.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N33",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_continuity.go:957",
+      "action": "R1 uses a different normalized event set from the one the run records: classification passes an empty final to NormalizeDelegationEvents, but dispatch publishes the captured output as final (review_dispatch.go:1632). For a Claude success result containing a tool-free answer with no assistant text event, DelegationStreamFinal captures the answer, and decodeDelegationEvents appends a final event only when supplied final text (delegation_events.go:116); the classifier sees no answer and completes rather than interrupts. Read the structured final answer for classification and test the result-only response.",
+      "disposition": "open"
+    },
+    {
+      "id": "N34",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1438",
+      "action": "The new recursive nudge pass ignores stopped at line 1414. If an earlier group leaves a pending nudge and a later group reaches its usage limit, runReviewBatch recurses and processes interrupted scopes in order (1090-1125); the pending nudge may launch before it reaches the limited member. This breaks the public pose review batch run stop-at-limit contract (pose-review-batch-runs-and-closes R2). Suppress recursion on a stop and test mixed pending-nudge/usage-limit groups.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:0c589c7bb78d3e37abfe92c359665e2b00f14b20e3cd8f1d3a6088d419ebddce",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-7cd679ad31f1612c",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-11T03:55:44Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-0c589c7bb78d3e37",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "mu/o7nUB3JgJ5ZoSpVDNpw9AGHMdxz32lvSF4uHQDIhQc21dTpmHKjG2s3pvVhjWmgiSasvkF/RkhGH078NoBg=="
+  },
+  "attested_at": "2026-12-11T03:55:44Z",
+  "path": ".pose/review-attestations/rva-2ea0871dad95a997.json"
+}

@@ -1,0 +1,112 @@
+{
+  "batch": "20261211T022630-f3655640",
+  "follow_ups": [
+    {
+      "id": "GL14-SetupClock",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:1258 — Verification and baseline use no setup context; final deadline check prevents launch but not excess work.",
+      "disposition": "wait",
+      "reason": "medium follow-up: a residual re-raised from earlier rounds, within a limit the spec declares, or hardening beyond the requirement; it breaks no requirement or contract as limited (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "GL14-GuardClock",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:859 — The early version guard uses a separate ten-second deadline, not the shared setup clock.",
+      "disposition": "wait",
+      "reason": "medium follow-up: a residual re-raised from earlier rounds, within a limit the spec declares, or hardening beyond the requirement; it breaks no requirement or contract as limited (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "GL14-IndexScope",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:789 — Old-Git index guard still inspects unrelated retained and indexed nested repositories.",
+      "disposition": "wait",
+      "reason": "medium follow-up: a residual re-raised from earlier rounds, within a limit the spec declares, or hardening beyond the requirement; it breaks no requirement or contract as limited (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "GL14-StoreControls",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:270 — Private administration integrity is only selectively checked before recursive verification; full integrity is not established.",
+      "disposition": "wait",
+      "reason": "medium follow-up: a residual re-raised from earlier rounds, within a limit the spec declares, or hardening beyond the requirement; it breaks no requirement or contract as limited (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "GL14-ControlClock",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:345 — Control inventory deadline is cooperative at entry boundaries; final read and initial directory read lack caller cancellation.",
+      "disposition": "wait",
+      "reason": "medium follow-up: a residual re-raised from earlier rounds, within a limit the spec declares, or hardening beyond the requirement; it breaks no requirement or contract as limited (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "GL14-TreeBytes",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:170 — Leaf listing does not bound serialized leafless tree bytes.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "GL14-StoreEntries",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:151 — Private metadata entry ceiling is not charged at admission.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "GL14-Duplicate",
+      "severity": "low",
+      "text": ".pose/specs/2026-11-20-pose-review-dispatch-materializes-sealed-gitlinks.md:120 — Repeated byte and entry follow-ups remain.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "GL14-IndexFixture",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index_partial_clone_test.go:45 — Fixture reads raw objects but does not assert index entrypoint remedy or generation preservation.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "GL14-Remedy",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:265 — Sanitized error lacks stage-specific local object remediation.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "GL14-LaunchFixture",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch_setup_clock_test.go:23 — OnStart observes reservation rather than adapter launch.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "GL14-InventoryFixture",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/gitlink_control_inventory_test.go:16 — Static fixture does not distinguish stat-size and actual read charging.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "GL14-DispatchDocs",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:624 — Dispatch reference omits clean local nested checkout prerequisites.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    }
+  ],
+  "run": "rrn-7797c5d3e4148f09",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-dispatch-materializes-sealed-gitlinks"
+}

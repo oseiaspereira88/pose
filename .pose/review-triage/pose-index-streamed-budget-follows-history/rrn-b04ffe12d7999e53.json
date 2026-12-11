@@ -1,0 +1,96 @@
+{
+  "batch": "20261211T022630-f3655640",
+  "follow_ups": [
+    {
+      "id": "ISB10Split",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/index_batched_reads.go:111 — R4 remains conditional on waste admission: fitting smaller descendants can be skipped even well below the shared budget. A read-only model of the recursion with 64 15-MiB patches admitted 12 in batches and sent 52 to singles. This is unchanged from round 9, not a latest-fix regression.",
+      "disposition": "wait",
+      "reason": "medium follow-up: a residual re-raised from earlier rounds, within a limit the spec declares, or hardening beyond the requirement; it breaks no requirement or contract as limited (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "ISB10Comparison",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2311 — R3 and L2: a legacy comparison still stops at the first failed patch with subsequent commits unread, yet retains the recorded digest; the structured warning is an improvement, not completed verification. This disputes L2's all-digests verification claim, not its trust in committed publication.",
+      "disposition": "wait",
+      "reason": "medium follow-up: a residual re-raised from earlier rounds, within a limit the spec declares, or hardening beyond the requirement; it breaks no requirement or contract as limited (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "ISB10Budget",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:616 — R2/R4: successful unused prefetch consumes the shared allowance even though cut reads refund it. Admission bounds waste to 512 MiB but does not reserve the individual baseline, which may leave only 92 MiB of slack. Same residual as round 9.",
+      "disposition": "wait",
+      "reason": "medium follow-up: a residual re-raised from earlier rounds, within a limit the spec declares, or hardening beyond the requirement; it breaks no requirement or contract as limited (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "ISB10Inputs",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2219 — R3: external rendering-source state remains endpoint metadata, not a governed input observation; the end guard detects persistent changes but does not prove stable external input throughout the operation. Same limitation as round 9.",
+      "disposition": "wait",
+      "reason": "medium follow-up: a residual re-raised from earlier rounds, within a limit the spec declares, or hardening beyond the requirement; it breaks no requirement or contract as limited (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "ISB10Memory",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index_batched_reads.go:140 — Recursive children remain in one map before hashing; retained bodies can exceed 64 MiB.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "ISB10Overlap",
+      "severity": "low",
+      "text": ".pose/specs/2026-12-03-pose-index-streamed-budget-follows-history.md:66 — Disputes L1 wording: an ordinary collector can keep the digest selected before a bypass holder starts. Reference-counted holder lifetime itself is correct.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "ISB10Drift",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index.go:62 — Shared drift list has mutex but not operation ownership: overlapping index/check can reset or drain another invocation's warnings.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "ISB10Trace",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index_recorded_digests_test.go:93 — R3 trace exercises recordedTrailerPatchDigests, not the production selection or CLI flags.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "ISB10Flags",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/help_catalog.go:678 — Combined --verify --no-reuse dispatches generation-only verification; help does not clarify precedence.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "ISB10Objects",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2187 — Full clone reuse presumes historical object availability; shallow/promisor guard does not establish that invariant.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "ISB10Legacy",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2046 — Legacy auto-abbreviation is intentionally variable; published identity is protected but same bytes are not implied, per ADR.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    }
+  ],
+  "run": "rrn-b04ffe12d7999e53",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-index-streamed-budget-follows-history"
+}

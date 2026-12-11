@@ -1,0 +1,24 @@
+{
+  "batch": "20261211T022630-f3655640",
+  "follow_ups": [
+    {
+      "id": "N9Args",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/migrate_dryrun.go:87 — An empty digest is indistinguishable from an absent flag, so repeated or preview-only empty digest flags remain accepted.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "N9ResumeAdvice",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/update_layout.go:75 — Every apply failure is described as same-digest resumption even if the error explicitly says to preview again; the latter advice is contradictory.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    }
+  ],
+  "run": "rrn-dd30376ca5ffc1a7",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-layout-migrator"
+}

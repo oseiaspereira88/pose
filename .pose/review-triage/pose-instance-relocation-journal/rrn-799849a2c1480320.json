@@ -1,0 +1,32 @@
+{
+  "batch": "20261211T022630-f3655640",
+  "follow_ups": [
+    {
+      "id": "R8Capacity",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:505 — Existing capacity residual: append succeeds at the 100000-entry reader ceiling; ReadDir allocates the directory listing before enforcing the ceiling at 608-617. The spec already tracks this exceptional-scale issue at line 124.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T04:47:51Z"
+    },
+    {
+      "id": "R8ConfinementFixture",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/relocation_journal_test.go:334 — The linked-ancestor test passes an invalid commit abc, so it refuses before exercising confinement; the separate valid-commit symlink test covers the journal directory itself.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T04:47:51Z"
+    },
+    {
+      "id": "R8Backlog",
+      "severity": "low",
+      "text": ".pose/specs/2026-12-02-pose-instance-relocation-journal.md:120 — disputes J1: the backlog says the record-failure undo and nonzero exit still wait, but lines 95-98 and spec_format.go:307-313,356-368 show they have shipped. J2-J4 likewise describe implemented changes as open rather than naming their remaining limitations.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T04:47:51Z"
+    }
+  ],
+  "run": "rrn-799849a2c1480320",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-relocation-journal"
+}

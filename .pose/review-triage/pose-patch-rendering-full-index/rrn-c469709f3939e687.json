@@ -1,0 +1,56 @@
+{
+  "batch": "20261211T022630-f3655640",
+  "follow_ups": [
+    {
+      "id": "Patch10PublicationRecovery",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:1950 — Carry R2-N1: the reader now fails closed on unreadable generations, but the scope's R2/R4 baseline has not been recovered. Git show of the descriptor and delivery-integrity.json at 4435434dc and dafd21a0 confirms both aliases match their descriptor SHA-256, yet 527 unchanged ordered show/2 trailer lists have new show/3 IDs; 487 of those specs are currently done. The earlier 1ab86aa6d mismatch and 2fca8f699 regeneration reproduce the previously documented 538 losses. Reading only the latest valid generation preserves the replacement IDs, not the historical ones.",
+      "disposition": "wait",
+      "reason": "medium follow-up: a residual re-raised from earlier rounds, within a limit the spec declares, or hardening beyond the requirement; it breaks no requirement or contract as limited (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "Patch10ExternalBinding",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2223 — Carry R8-N1/R3-N5/R7-R7ExternalBinding: fingerprinting a candidate and its immediate parent helps where the parent exists, but both may be absent at the beginning and end and external inputs are still outside captured reads. Equality of these metadata samples does not establish unchanged state across collection and publication. The native fixture exercises an existing parent, not the operation's full lifecycle.",
+      "disposition": "wait",
+      "reason": "medium follow-up: a residual re-raised from earlier rounds, within a limit the spec declares, or hardening beyond the requirement; it breaks no requirement or contract as limited (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "Patch10DriftScope",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2323 — Carry the diagnostic-scope findings: a shared queue is reset and drained by index/check; overlapping operations and discarded capture attempts can misattribute or drop warnings.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "Patch10LegacyFanout",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2305 — Carry the legacy fanout findings: each legacy spec traverses the whole trailer log and streams shared commits repeatedly, consuming the bounded shared read allowance.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "Patch10LegacyCoverage",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index_recorded_digests_test.go:136 — Carry the R3 coverage findings: helper tests cover rendering and warning construction; no seeded show/2 publication is exercised through index and check --no-reuse for actual drift and a failed patch stream.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    },
+    {
+      "id": "Patch10MeasureRecipe",
+      "severity": "low",
+      "text": ".pose/reports/2026-12-06-patch-rendering-identity-measure.md:11 — Carry the R4 reproduction findings: the recipe omits checkout of the stated commit and the second run consumes the output of the first; it does not independently prove either command preserves the original publication.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T05:14:27Z"
+    }
+  ],
+  "run": "rrn-c469709f3939e687",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-patch-rendering-full-index"
+}
