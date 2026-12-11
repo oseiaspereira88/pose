@@ -119,6 +119,7 @@ func dispatchGroupsInParallel(root, wt string, b *reviewBatch, jobs []batchGroup
 	signalled := func() bool { return ctx.Err() != nil }
 	results := make(chan batchDispatchResult)
 	next, running, limitReached := 0, 0, false
+	var saveErr error
 	// absorb records a dispatch's end; a usage limit it reached keeps every
 	// group not yet started from starting.
 	absorb := func(r batchDispatchResult) {
@@ -192,12 +193,27 @@ func dispatchGroupsInParallel(root, wt string, b *reviewBatch, jobs []batchGroup
 		absorb(<-results)
 		batchAfterReceive()
 		drain()
-		if err := saveBatch(root, b); err != nil && running == 0 {
-			return limitReached, err
+		// A record that cannot be saved stops admission: the dispatches
+		// under way end, and the first failure is the pass's error (batch
+		// round 27, N6).
+		if err := saveBatch(root, b); err != nil {
+			if saveErr == nil {
+				saveErr = err
+			}
+			limitReached = true
+			if running == 0 {
+				return limitReached, saveErr
+			}
 		}
 		batchAfterHandle()
 	}
 	b.Running = nil
+	if saveErr != nil {
+		if err := saveBatch(root, b); err != nil {
+			return true, err
+		}
+		return true, saveErr
+	}
 	if signalled() {
 		if err := saveBatch(root, b); err != nil {
 			return true, err

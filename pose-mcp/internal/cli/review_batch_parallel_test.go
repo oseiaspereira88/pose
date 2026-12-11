@@ -291,3 +291,42 @@ func TestALimitReachedDuringPublicationKeepsTheSlotEmpty(t *testing.T) {
 		t.Fatalf("N2: a group started after a limit reached during publication: %v", started)
 	}
 }
+
+// Batch round 27, parallel N6: a batch record that cannot be saved while
+// another dispatch runs stops admission and is the pass's error, even when
+// a later save succeeds.
+func TestAFailedIntermediateSaveIsReported(t *testing.T) {
+	oldDispatch, oldReceive, oldHandle := batchDispatchChild, batchAfterReceive, batchAfterHandle
+	t.Cleanup(func() { batchDispatchChild, batchAfterReceive, batchAfterHandle = oldDispatch, oldReceive, oldHandle })
+	batchDispatchChild = func(_, _ string, args ...string) (int, string, string) {
+		if args[3] == "g2" {
+			time.Sleep(200 * time.Millisecond)
+		}
+		return 0, `{"members":[]}`, ""
+	}
+	root, b, jobs := scheduleBatch(t, "g1", "g2", "g3")
+	dir, err := batchGitDir(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	first := true
+	batchAfterReceive = func() {
+		if first {
+			os.Chmod(dir, 0o500)
+		}
+	}
+	batchAfterHandle = func() {
+		if first {
+			first = false
+			os.Chmod(dir, 0o755)
+		}
+	}
+	t.Cleanup(func() { os.Chmod(dir, 0o755) })
+	_, err = dispatchGroupsInParallel(root, root, b, jobs, 2, &hints{})
+	if err == nil {
+		t.Fatal("N6: a failed save of the batch record was not reported")
+	}
+	if jobs[2].started {
+		t.Fatal("N6: a group started after the batch record could not be saved")
+	}
+}

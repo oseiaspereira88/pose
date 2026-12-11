@@ -93,6 +93,8 @@ O agendador é provado com um despacho substituto que registra início e fim de 
 
 ### Delivered scope
 
+2026-12-11 (rodada 27, N6): uma falha ao gravar o registro do lote enquanto outro despacho rodava era ignorada, e uma gravação posterior bem-sucedida a escondia. Agora a primeira falha para a admissão, os despachos em curso terminam e o passe devolve o erro. N4 (diagnóstico da configuração) e N5 (ledger ilegível distinto de limite) já estavam resolvidos na rodada 26. TestAFailedIntermediateSaveIsReported, com -race; a mutação reprova.
+
 2026-12-11 (rodada 27, N3): depois de um passe paralelo, o primeiro membro assentado varria para o seu commit os registros de todos os grupos, e R3 pede commits de registros um grupo por vez, na ordem dos grupos. O commit de registros de um membro passa a levar só os registros dos seus runs: nomeados pelo run, pelo bundle, pelo run que ele continua, ou que citam o run no conteúdo (atestado, resultado de tentativa, com o diretório da tentativa inteiro). O que nenhum run nomeia vai num commit único depois dos grupos, ou depois de cada grupo no modo serial. TestAMembersRecordsAreItsRunsOnly e TestAMembersRecordCommitLeavesTheOtherGroups; tirar o filtro ou a leitura do conteúdo reprova.
 
 2026-12-11 (rodada 27, N2): o dreno não bloqueante rodava só logo após receber um fim; um despacho que terminava no limite enquanto o coordenador tratava e gravava o resultado anterior não era visto, e o próximo grupo começava. A admissão de cada grupo agora absorve antes todo despacho já terminado e reavalia o limite. TestALimitReachedDuringPublicationKeepsTheSlotEmpty (atraso depois do tratamento e da gravação, não antes do dreno); tirar a absorção na admissão reprova; os testes paralelos passam com -race.
