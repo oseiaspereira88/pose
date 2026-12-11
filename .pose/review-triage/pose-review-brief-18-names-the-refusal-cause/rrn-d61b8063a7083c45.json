@@ -1,0 +1,21 @@
+{
+  "batch": "20261211T022630-f3655640",
+  "follow_ups": [
+    {
+      "id": "N7-BR18-TraceR4",
+      "severity": "low",
+      "text": ".pose/specs/2026-12-08-pose-review-brief-18-names-the-refusal-cause.md:82 — R4's trace points to TestTheCurrentBriefNamesMissingProducerCoverage, which renders /17 and tests the missing-producer annotation, not the classless check:validate rule. R4 is actually covered by TestTheBriefAnswersValidateWithTheSealedEvidence and TestEveryMessageThePreflightCanRefuseWithIsStatedByTheBriefOrExempt; the defect is trace precision, not runtime behavior.",
+      "disposition": "wait",
+      "reason": "low: kept as a follow-up on merit; it neither breaks a requirement nor a contract (convergence rule)",
+      "decided_at": "2026-12-11T05:05:58Z"
+    },
+    {
+      "id": "N7-BR18-ClassfulAbsence",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_brief.go:245 — Rule (n) accurately describes the classless check:validate absence diagnostic, but a class-declaring tool with no eligible sealed pass receives citation/class diagnostics from reviewToolEvidenceBlocker (review_closeout.go:2037–2062), not the explicit no-passing-result diagnostic (review_bundle.go:4983–5002 applies only to classless tools). The guidance can leave a reviewer repeatedly trying citations when none exists. The gate still refuses unsupported approval; the requested text distinction is implemented."
+    }
+  ],
+  "run": "rrn-d61b8063a7083c45",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-brief-18-names-the-refusal-cause"
+}
