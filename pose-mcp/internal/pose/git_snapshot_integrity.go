@@ -19,6 +19,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 )
 
@@ -475,14 +476,23 @@ func materializedBytesMatch(root, path, blob string, raw []byte) (bool, error) {
 }
 
 // streamEquals runs cmd and reports whether its standard output is exactly
-// want, reading at most len(want)+1 bytes; a mismatch stops the command.
+// want, reading at most len(want)+1 bytes; a mismatch stops the command by
+// closing its output. A command that fails on its own — a conversion error,
+// even after output that already differed — is a typed snapshot failure
+// with its bounded stderr, not an inequality (batch round 26,
+// Autocrlf11StreamError).
 func streamEquals(cmd *exec.Cmd, want []byte) (bool, error) {
+	stderr := &headBuffer{limit: 4 << 10}
+	cmd.Stderr = stderr
 	out, err := cmd.StdoutPipe()
 	if err != nil {
 		return false, err
 	}
 	if err := cmd.Start(); err != nil {
 		return false, err
+	}
+	failed := func(err error) error {
+		return &GitSnapshotError{Operation: "materialized-bytes", Cause: fmt.Errorf("%w: %s", err, strings.TrimSpace(stderr.String()))}
 	}
 	buf := make([]byte, 32<<10)
 	off, same := 0, true
@@ -501,19 +511,53 @@ func streamEquals(cmd *exec.Cmd, want []byte) (bool, error) {
 		if rerr != nil {
 			_ = cmd.Process.Kill()
 			_ = cmd.Wait()
-			return false, rerr
+			return false, failed(rerr)
 		}
 	}
 	if !same {
-		_ = cmd.Process.Kill()
-		_ = cmd.Wait()
+		// Closing the output ends a command still writing with a broken
+		// pipe, which is this stop and no failure; any other exit is the
+		// command's own.
+		_ = out.Close()
+		if err := cmd.Wait(); err != nil && !stoppedByClosedOutput(err) {
+			return false, failed(err)
+		}
 		return false, nil
 	}
 	if err := cmd.Wait(); err != nil {
-		return false, err
+		return false, failed(err)
 	}
 	return off == len(want), nil
 }
+
+// stoppedByClosedOutput reports whether a command ended because its output
+// was closed: killed by SIGPIPE, or exiting with the shell's 141 for it.
+func stoppedByClosedOutput(err error) bool {
+	var exit *exec.ExitError
+	if !errors.As(err, &exit) {
+		return false
+	}
+	if exit.ExitCode() == 141 {
+		return true
+	}
+	ws, ok := exit.Sys().(interface{ Signal() syscall.Signal })
+	return ok && exit.ExitCode() == -1 && ws.Signal() == syscall.SIGPIPE
+}
+
+// headBuffer keeps the first limit bytes written to it and accepts the rest.
+type headBuffer struct {
+	buf   bytes.Buffer
+	limit int
+}
+
+func (h *headBuffer) Write(p []byte) (int, error) {
+	if room := h.limit - h.buf.Len(); room > 0 {
+		h.buf.Write(p[:min(room, len(p))])
+	}
+	return len(p), nil
+}
+
+func (h *headBuffer) String() string { return h.buf.String() }
 
 // These readers are shared by the bundle, obligation and execution snapshots.
 var ErrGitUnknown = errors.New("pose: git state is unknown")

@@ -1,7 +1,9 @@
 package pose
 
 import (
+	"errors"
 	"os/exec"
+	"strings"
 	"testing"
 	"time"
 )
@@ -31,5 +33,18 @@ func TestStreamEqualsStopsAtTheFirstDifference(t *testing.T) {
 	}
 	if time.Since(start) > 10*time.Second {
 		t.Fatalf("the comparison read the whole output: %s", time.Since(start))
+	}
+}
+
+// Batch round 26, Autocrlf11StreamError: a command that fails on its own
+// after output that already differed is a snapshot failure with its stderr,
+// not an inequality; a command stopped by the closed output is not one.
+func TestStreamEqualsReportsTheCommandsOwnFailure(t *testing.T) {
+	same, err := streamEquals(exec.Command("sh", "-c", "printf 'abx'; sleep 0.2; echo conversion failed >&2; exit 128"), []byte("abc"))
+	if same || !errors.Is(err, ErrGitUnknown) || !strings.Contains(err.Error(), "conversion failed") {
+		t.Fatalf("Autocrlf11StreamError: a failed conversion after differing output: %v %v", same, err)
+	}
+	if same, err := streamEquals(exec.Command("sh", "-c", "printf 'ab'; exit 3"), []byte("ab")); same || err == nil {
+		t.Fatalf("Autocrlf11StreamError: a failed command with matching output: %v %v", same, err)
 	}
 }
