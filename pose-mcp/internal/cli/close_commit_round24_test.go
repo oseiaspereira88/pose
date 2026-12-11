@@ -14,7 +14,7 @@ import (
 func TestAStaleDigestCommitsNoRecordsAndAFailedCloseCommitIsCompleted(t *testing.T) {
 	root := reviewBundleCLIFixture(t)
 	withCommitIdentity(t, root)
-	record := filepath.Join(root, ".pose/review-run-proofs/rrn-0123456789abcdef/witness.txt")
+	record := filepath.Join(root, ".pose/review-run-proofs/rrn-0123456789abcdef/rrp-00ff.json")
 	if err := os.MkdirAll(filepath.Dir(record), 0o755); err != nil {
 		t.Fatal(err)
 	}

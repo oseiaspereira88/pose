@@ -70,6 +70,7 @@ O que não está nos requisitos abaixo.
 - created: pose-mcp/internal/cli/close_commit_marker_test.go
 - created: pose-mcp/internal/cli/close_commit_guard_test.go
 - created: pose-mcp/internal/cli/review_batch_close_rerun_test.go
+- created: pose-mcp/internal/cli/close_commit_record_names_test.go
 
 ### Delivery targets
 - capability:close-orders-batch-records module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/closeout_plan.go
@@ -119,6 +120,7 @@ A recusa que nomeia os registros de revisão, `--commit-records` e `--commit`.
 - 2026-12-11 (rodada 27, N801/N803/N807/N810, parte de N802): o marcador do close --commit guarda o HEAD da primeira invocação e as saídas que cada invocação deixou para o close commitar, com o conteúdo de então; uma invocação retomada commita uma dessas saídas só enquanto ela mantém esses bytes, e um caminho que mudou entre as invocações entra na linha de base (fica, não é commitado). Um marcador de outro HEAD não vale. Uma listagem do estado anterior que falha, ou um marcador que não pode ser salvo, faz o close não commitar e dizer por quê. O reindex depois do close parte de um limite limpo. TestAStoppedCloseIsRunAgainNotSweptIn: uma edição alheia num diretório de saída do close, feita entre as invocações, não entra no commit e continua no worktree; a mutação que aceita qualquer caminho alterado reprova.
 - 2026-12-11 (rodada 27, N809): o CLI passava sempre um hook não nulo, e a verificação terminal de pose close --apply sem --commit e sem --commit-records tomava a lease de escrita, recusando ao lado de um writer ativo. O hook só é passado quando há publicação pedida. TestATerminalCloseWithoutPublicationStaysReadOnly; passar o hook sempre reprova.
 - 2026-12-11 (rodada 27, N806): o git add -A sobre os caminhos inventariados sobrescrevia um conteúdo staged diferente do da árvore de trabalho, e a limpeza em caso de falha só preservava os nomes. O commit de caminhos agora recusa, antes de tocar o índice, um caminho staged com conteúdo diferente do da árvore. TestACommitRefusesToOverwriteStagedContent; tirar a recusa reprova.
+- 2026-12-11 (rodada 27, N805): qualquer caminho novo sob um ledger de revisão era aceito como registro, inclusive um arquivo que nenhuma revisão produz (o teste positivo usava witness.txt). A admissão passa a exigir o nome que o produtor de cada ledger escreve (rrn-, rrp-, rva-, rvb-, ras-, tentativas numeradas, triagem por spec), derivado dos 10 mil registros versionados. TestOnlyProducerNamedPathsAreReviewRecords; aceitar qualquer nome reprova. Os fixtures usam um nome de prova real.
 
 ### Follow-ups
 - [open] R1: The clean-worktree gate exempts fresh bundle and attestation files before consulting the worktree-backed verifier (batch review round 14, F01). It waits because the exemption and the worktree-backed verifier are one design question (which fresh outputs the close owns), not a local fix. (owner:@pose-maintainers crit:low review:2027-01-31)

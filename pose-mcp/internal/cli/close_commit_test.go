@@ -35,7 +35,7 @@ func gitLogLine(t *testing.T, root, rev, format string) string {
 func TestCloseCommitsTheReviewRecordsThenTheCloseout(t *testing.T) {
 	root := reviewBundleCLIFixture(t)
 	withCommitIdentity(t, root)
-	record := filepath.Join(root, ".pose/review-run-proofs/rrn-0123456789abcdef/witness.txt")
+	record := filepath.Join(root, ".pose/review-run-proofs/rrn-0123456789abcdef/rrp-00ff.json")
 	if err := os.MkdirAll(filepath.Dir(record), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -72,7 +72,7 @@ func TestCloseCommitsTheReviewRecordsThenTheCloseout(t *testing.T) {
 	}
 	if files := gitLogLine(t, root, "HEAD~1", "%H"); files != "" {
 		changed, _ := exec.Command("git", "-C", root, "show", "--name-only", "--format=", files).Output()
-		if strings.TrimSpace(string(changed)) != ".pose/review-run-proofs/rrn-0123456789abcdef/witness.txt" {
+		if strings.TrimSpace(string(changed)) != ".pose/review-run-proofs/rrn-0123456789abcdef/rrp-00ff.json" {
 			t.Fatalf("R2: the records commit holds more than the records: %s", changed)
 		}
 	}
@@ -164,7 +164,7 @@ func TestAFailedCloseoutCommitFailsTheCall(t *testing.T) {
 func TestARecordInHistoryIsNotCommittedAsANewOne(t *testing.T) {
 	root := reviewBundleCLIFixture(t)
 	withCommitIdentity(t, root)
-	record := filepath.Join(root, ".pose/review-run-proofs/rrn-0123456789abcdef/witness.txt")
+	record := filepath.Join(root, ".pose/review-run-proofs/rrn-0123456789abcdef/rrp-00ff.json")
 	if err := os.MkdirAll(filepath.Dir(record), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -186,7 +186,7 @@ func TestARecordInHistoryIsNotCommittedAsANewOne(t *testing.T) {
 			t.Fatal(err)
 		}
 		code, out := runPose(t, root, "close", "spec:bundle", "--apply", "--reviewer", "agent:closeout-reviewer", "--commit-records", "batch")
-		if code == 0 || gitLogLine(t, root, "HEAD", "%H") != before || !strings.Contains(out, "witness.txt") {
+		if code == 0 || gitLogLine(t, root, "HEAD", "%H") != before || !strings.Contains(out, "rrp-00ff.json") {
 			t.Fatalf("a change to a record in history was committed as a record: %d %s", code, out)
 		}
 		if err := os.WriteFile(record, []byte("proof\n"), 0o644); err != nil {

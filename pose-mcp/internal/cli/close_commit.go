@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"os/exec"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -19,13 +20,30 @@ var reviewRecordDirs = []string{
 	"review-bundles/", "review-attribution-supplements/", "review-triage/",
 }
 
+// reviewRecordNames are the names each review ledger's producer writes,
+// relative to its directory: a path under a ledger that no producer names
+// is not a record (batch round 27, N805).
+var reviewRecordNames = map[string]*regexp.Regexp{
+	"review-runs/":                    regexp.MustCompile(`^rrn-[0-9a-f]+\.(json|events\.ndjson|transcript)$`),
+	"review-run-ledger/":              regexp.MustCompile(`^rrn-[0-9a-f]+\.json$`),
+	"review-run-proofs/":              regexp.MustCompile(`^rrn-[0-9a-f]+/rrp-[0-9a-f]+\.json$`),
+	"review-attempts/":                regexp.MustCompile(`^[0-9a-f]+/[0-9]{6}(\.result)?\.json$`),
+	"review-conclusions/":             regexp.MustCompile(`^rrn-[0-9a-f]+\.json$`),
+	"review-continuations/":           regexp.MustCompile(`^rrn-[0-9a-f]+(\.result)?\.json$`),
+	"review-attestations/":            regexp.MustCompile(`^rva-[0-9a-f]+\.json$`),
+	"review-bundles/":                 regexp.MustCompile(`^rvb-[0-9a-f]+\.json$`),
+	"review-attribution-supplements/": regexp.MustCompile(`^ras-[0-9a-f]+\.json$`),
+	"review-triage/":                  regexp.MustCompile(`^[a-z0-9][a-z0-9-]*/rrn-[0-9a-f]+\.json$`),
+}
+
 // isReviewRecordPath reports whether a project-relative path is a review
-// ledger record in root's layout.
+// ledger record in root's layout: under a ledger, with a name its producer
+// writes.
 func isReviewRecordPath(root, path string) bool {
 	for _, dir := range reviewRecordDirs {
 		prefix := posemodel.InstanceRel(root, dir)
 		if strings.HasPrefix(path, prefix) && len(path) > len(prefix) {
-			return true
+			return reviewRecordNames[dir].MatchString(strings.TrimPrefix(path, prefix))
 		}
 	}
 	return false
