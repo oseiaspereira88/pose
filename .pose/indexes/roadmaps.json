@@ -6608,8 +6608,8 @@
               },
               "resolution_state": "resolved",
               "status": "draft",
-              "source_revision": "077e7b88c1d6ffd441fc87f52fd28ba1271a6237",
-              "source_digest": "b9991d60cadaad8f847e6804b25ad570e73122a1fabe0e4732489c4390bf6c23"
+              "source_revision": "33e80ef9d1265d1a59aa5ee54e5d99770de531d4",
+              "source_digest": "df0f407d1558cf0e81a6109ae9efc184c4e78aa11e1f17dd5f3e672559ee921c"
             },
             {
               "ref": "xref:proj.pose-dist/spec:pose-public-install-contract",
@@ -7341,7 +7341,7 @@
             "xref:proj.pose-dist/spec:pose-residual-nature-commitment-and-effect:not-done",
             "xref:proj.pose-dist/spec:pose-residual-triage-and-risk-acceptance:not-done"
           ],
-          "digest": "sha256:792d7be49a3f3d7324b5c000f0a91d7183cf0ebf7e2fce29d50947466b5bf24e"
+          "digest": "sha256:a9746c4faa5610bca8b080412d8fbddbea86146d3c9ab7841a74fc53bbbe04da"
         },
         "ready": false,
         "blockers": [
@@ -11028,8 +11028,8 @@
               },
               "resolution_state": "resolved",
               "status": "draft",
-              "source_revision": "077e7b88c1d6ffd441fc87f52fd28ba1271a6237",
-              "source_digest": "b9991d60cadaad8f847e6804b25ad570e73122a1fabe0e4732489c4390bf6c23"
+              "source_revision": "33e80ef9d1265d1a59aa5ee54e5d99770de531d4",
+              "source_digest": "df0f407d1558cf0e81a6109ae9efc184c4e78aa11e1f17dd5f3e672559ee921c"
             },
             {
               "ref": "xref:proj.pose-dist/spec:pose-public-install-contract",
@@ -11844,7 +11844,7 @@
             "xref:proj.pose-dist/spec:pose-residual-nature-commitment-and-effect:not-done",
             "xref:proj.pose-dist/spec:pose-residual-triage-and-risk-acceptance:not-done"
           ],
-          "digest": "sha256:2f79981091546ceaeb01caf85274f43875b90ca72c4b7831d15a69315f12a858"
+          "digest": "sha256:786fb3f5de2943f6298663071be671859d0e76a4f3f776c31742873ba8262f06"
         },
         "ready": false,
         "blockers": [
@@ -14135,6 +14135,139 @@
       ],
       "path": ".pose/roadmaps/pose-multirepo-foundation.md",
       "status": "done"
+    },
+    "pose-operating-knowledge": {
+      "consumes": null,
+      "created_at": "2026-12-11",
+      "depends_on": null,
+      "federated_acceptance": {
+        "manifest": {
+          "schema_version": 1,
+          "coordinator": {
+            "project_id": "proj.pose-dist",
+            "kind": "roadmap",
+            "slug": "pose-operating-knowledge"
+          },
+          "coordinator_revision": "06d7b0fbb3f2714baf392f01055800ef143b0a89",
+          "dependencies": [
+            {
+              "ref": "xref:proj.pose-dist/milestone:pose-operating-knowledge/engine-knows-it",
+              "relationship": "prerequisite",
+              "relationships": [
+                "prerequisite"
+              ],
+              "identity": {
+                "project_id": "proj.pose-dist",
+                "kind": "milestone",
+                "slug": "pose-operating-knowledge",
+                "milestone": "engine-knows-it"
+              },
+              "resolution_state": "resolved",
+              "status": "pending",
+              "source_revision": "06d7b0fbb3f2714baf392f01055800ef143b0a89",
+              "source_digest": "6d6c50322691c425c21f7ca170b83dfd694f92ad44e85db4c38c27b068430dee"
+            },
+            {
+              "ref": "xref:proj.pose-dist/spec:pose-engine-diagnoses-operating-pitfalls",
+              "relationship": "ownership",
+              "relationships": [
+                "ownership",
+                "prerequisite"
+              ],
+              "identity": {
+                "project_id": "proj.pose-dist",
+                "kind": "spec",
+                "slug": "pose-engine-diagnoses-operating-pitfalls"
+              },
+              "resolution_state": "resolved",
+              "status": "draft",
+              "source_revision": "06d7b0fbb3f2714baf392f01055800ef143b0a89",
+              "source_digest": "1799a88423044fb377d92ada75630a4e3e87eddf08a05cc4fd7c61c7e546ed5c"
+            },
+            {
+              "ref": "xref:proj.pose-dist/spec:pose-operating-practices-catalog",
+              "relationship": "ownership",
+              "relationships": [
+                "ownership"
+              ],
+              "identity": {
+                "project_id": "proj.pose-dist",
+                "kind": "spec",
+                "slug": "pose-operating-practices-catalog"
+              },
+              "resolution_state": "resolved",
+              "status": "draft",
+              "source_revision": "60eb8dede482c8452ec60ef05e569e679a36559d",
+              "source_digest": "9f99b92cffd0eb3a2e7a2c882d22371acd23e1a72041e5dce62484cec0879836"
+            },
+            {
+              "ref": "xref:proj.pose-dist/spec:pose-operator-scripts-become-verbs",
+              "relationship": "ownership",
+              "relationships": [
+                "ownership"
+              ],
+              "identity": {
+                "project_id": "proj.pose-dist",
+                "kind": "spec",
+                "slug": "pose-operator-scripts-become-verbs"
+              },
+              "resolution_state": "resolved",
+              "status": "in-progress",
+              "source_revision": "0c967688911974f8a0205512dd48cdc10b085f02",
+              "source_digest": "c63d138f881f444edf2134ebc605685e82e60905eb90bb0b5c48f7ba89c28fb4"
+            }
+          ],
+          "ready": false,
+          "blockers": [
+            "xref:proj.pose-dist/milestone:pose-operating-knowledge/engine-knows-it:not-done",
+            "xref:proj.pose-dist/spec:pose-engine-diagnoses-operating-pitfalls:not-done",
+            "xref:proj.pose-dist/spec:pose-operating-practices-catalog:not-done",
+            "xref:proj.pose-dist/spec:pose-operator-scripts-become-verbs:not-done"
+          ],
+          "digest": "sha256:a3c9988fdb271356656065488ebd16c5008c32ff7dcb2f9094ead0b73ee9072e"
+        },
+        "ready": false,
+        "blockers": [
+          "xref:proj.pose-dist/milestone:pose-operating-knowledge/engine-knows-it:not-done",
+          "xref:proj.pose-dist/spec:pose-engine-diagnoses-operating-pitfalls:not-done",
+          "xref:proj.pose-dist/spec:pose-operating-practices-catalog:not-done",
+          "xref:proj.pose-dist/spec:pose-operator-scripts-become-verbs:not-done"
+        ]
+      },
+      "milestones": [
+        {
+          "id": "engine-knows-it",
+          "target_start": "2026-12-11",
+          "target_due": "2027-01-15",
+          "specs": [
+            "pose-engine-diagnoses-operating-pitfalls"
+          ]
+        },
+        {
+          "id": "practices-distributed",
+          "after": [
+            "engine-knows-it"
+          ],
+          "target_start": "2027-01-04",
+          "target_due": "2027-02-05",
+          "specs": [
+            "pose-operating-practices-catalog"
+          ]
+        },
+        {
+          "id": "scripts-become-verbs",
+          "after": [
+            "engine-knows-it"
+          ],
+          "target_start": "2027-01-04",
+          "target_due": "2027-02-26",
+          "specs": [
+            "pose-operator-scripts-become-verbs"
+          ]
+        }
+      ],
+      "path": ".pose/roadmaps/pose-operating-knowledge.md",
+      "status": "draft"
     },
     "pose-release-sufficiency-and-recovery": {
       "consumes": null,
