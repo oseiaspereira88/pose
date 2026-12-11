@@ -52,7 +52,10 @@
     {
       "id": "ISB11Drift",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/index.go:62 — The drift buffer is process-wide, mutex-protected but not operation-owned; overlapping index and check may consume or clear another operation's warnings."
+      "text": "pose-mcp/internal/cli/index.go:62 — The drift buffer is process-wide, mutex-protected but not operation-owned; overlapping index and check may consume or clear another operation's warnings.",
+      "disposition": "wait",
+      "reason": "operation-scoped drift diagnostics are R10 of pose-index-legacy-patch-reads-are-bounded (typed drift warning carried by the operation, not a process-wide buffer)",
+      "decided_at": "2026-12-11T17:36:57Z"
     },
     {
       "id": "ISB11Trace",
