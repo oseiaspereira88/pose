@@ -71,6 +71,7 @@ Verbos finos sobre os comandos existentes. O R3 lê o registro do lote uma vez e
 - created: pose-mcp/internal/cli/publish_round28_test.go
 - created: pose-mcp/internal/cli/fixes_round28_test.go
 - modified: pose-mcp/internal/cli/review_batch_triage_carry_test.go
+- created: pose-mcp/internal/cli/publish_remote_round30_test.go
 
 ### Delivery targets
 - capability:review-batch-triage-file module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
@@ -125,3 +126,4 @@ Os verbos `pose publish`, `pose commit` e `pose fixes start|commit|publish`, a t
 - 2026-12-12: gofmt only.
 - 2026-12-12: Round 28 F17: fixes start checks refs/heads/fixes/<name> with git check-ref-format before fetching.
 - 2026-12-12: Round 29 N12.
+- 2026-12-12: Round 30 N2: the index commit is pinned, must be a child of the start that changes only the index paths, and is the only tip pushed; an amended child or a reset back is a move. N10: publish and fixes publish name only a remote the repository configures, so a credentialed URL never reaches a plan. N6/N25: Git and hook output is shown bounded, without terminal controls and with URL credentials redacted, in publish and in the fix-lane Git helper. N8: the lane's tip is pinned and the publishing checkout must equal it after the fast-forward, so commits it already had are never pushed. N17: the publishing checkout on a lane-named branch is not a lane. N18: the remote's main is fetched by its full ref and merged by the fetched object id. N9: the branch comes from the full symbolic ref, so a same-name tag does not change the ref pushed. N24: the push sends no tag (--no-follow-tags). Tests TestPublishNamesOnlyConfiguredRemotesAndSanitizesGit, TestPublishPushesOnlyThePinnedIndexCommit, TestPublishPushesTheBranchRefAndNoTags, and N8/N17/N18 cases in TestAFixLaneCommitsAndPublishesBesideABatch; a mutation fails each.

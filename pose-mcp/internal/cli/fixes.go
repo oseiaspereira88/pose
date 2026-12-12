@@ -71,6 +71,9 @@ func cmdFixes(root string, args []string, stdout, stderr io.Writer) int {
 		if (slug != "" && posemodel.ValidateSlug(slug) != nil) || strings.HasPrefix(remote, "-") {
 			return usageError(stderr, usage)
 		}
+		if err := requireConfiguredRemote(root, remote); err != nil {
+			return usageError(stderr, "pose fixes publish: "+err.Error())
+		}
 		return fixesPublish(root, slug, remote, r)
 	}
 	return usageError(stderr, usage)
@@ -79,7 +82,10 @@ func cmdFixes(root string, args []string, stdout, stderr io.Writer) int {
 func fixesGit(dir string, args ...string) (string, error) {
 	out, err := posemodel.RawGit(append([]string{"-C", dir}, args...)...).CombinedOutput()
 	if err != nil {
-		return strings.TrimSpace(string(out)), errors.New("git " + strings.Join(args, " ") + ": " + strings.TrimSpace(string(out)))
+		// The command and its output are shown bounded and sanitized, URL
+		// credentials redacted (batch round 30, N10 and N25).
+		shown := sanitizeGitDiagnostic(strings.TrimSpace(string(out)))
+		return shown, errors.New(sanitizeGitDiagnostic("git "+strings.Join(args, " ")) + ": " + shown)
 	}
 	return strings.TrimSpace(string(out)), nil
 }
@@ -324,14 +330,34 @@ func fixesPublish(root, slug, remote string, r interface {
 	} else if dirty != "" {
 		return fail("the lane has uncommitted changes: commit them with `pose fixes commit` first")
 	}
-	if _, err := fixesGit(root, "fetch", "-q", remote); err != nil {
+	// The remote's main is fetched by its full ref and merged by the
+	// object id fetched, so no local branch named like the remote-tracking
+	// shorthand can stand in for it (batch round 30, N18).
+	if _, err := fixesGit(root, "fetch", "-q", "--no-tags", remote, "refs/heads/main"); err != nil {
 		return fail(err.Error())
 	}
-	if _, err := fixesGit(root, "merge", "-q", "--no-edit", remote+"/main"); err != nil {
+	remoteMain, err := fixesGit(root, "rev-parse", "--verify", "FETCH_HEAD^{commit}")
+	if err != nil {
+		return fail(err.Error())
+	}
+	if _, err := fixesGit(root, "merge", "-q", "--no-edit", remoteMain); err != nil {
 		_, _ = fixesGit(root, "merge", "--abort")
-		return fail("the lane does not take " + remote + "/main cleanly: " + err.Error())
+		return fail("the lane does not take " + remote + "'s main cleanly: " + err.Error())
 	}
 	main, err := publishingCheckout(root)
+	if err != nil {
+		return fail(err.Error())
+	}
+	// A lane is a registered worktree of its own: the publishing checkout
+	// on a lane-named branch is not one (batch round 30, N17).
+	if sameCLIProjectRoot(main, root) {
+		return fail("this is the publishing checkout, not a fix lane worktree; open one with `pose fixes start`")
+	}
+	// The lane's tip is pinned before the publishing checkout moves: it is
+	// what the checkout must equal after the fast-forward, so commits the
+	// checkout already had beyond it are never pushed with it (batch round
+	// 30, N8).
+	laneTip, err := fixesGit(root, "rev-parse", "--verify", "HEAD^{commit}")
 	if err != nil {
 		return fail(err.Error())
 	}
@@ -346,8 +372,11 @@ func fixesPublish(root, slug, remote string, r interface {
 	if running := batchStateRunning(main); running != "" {
 		return fail("the publishing checkout " + main + " was not advanced: " + running + "; publish when it ends")
 	}
-	if _, err := fixesGit(main, "merge", "-q", "--ff-only", fixesBranchPrefix+lane); err != nil {
+	if _, err := fixesGit(main, "merge", "-q", "--ff-only", laneTip); err != nil {
 		return fail("the publishing checkout does not fast-forward to the lane: " + err.Error())
+	}
+	if now, err := fixesGit(main, "rev-parse", "--verify", "HEAD^{commit}"); err != nil || now != laneTip {
+		return fail("the publishing checkout is not at the lane's tip " + laneTip[:min(12, len(laneTip))] + " after the fast-forward (it holds commits the lane does not); nothing was published")
 	}
 	r.ContractLine("fixes.advanced=" + main)
 	return publishSteps(main, slug, remote, r)

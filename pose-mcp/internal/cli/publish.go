@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
@@ -99,6 +100,12 @@ func cmdPublish(root string, args []string, stdout, stderr io.Writer) int {
 	if strings.HasPrefix(remote, "-") || remote == "" {
 		return usageError(stderr, "pose publish: invalid remote")
 	}
+	// Only a remote the repository configures is named: a URL, which may
+	// carry credentials, never reaches a plan or a diagnostic (batch round
+	// 30, N10).
+	if err := requireConfiguredRemote(root, remote); err != nil {
+		return usageError(stderr, "pose publish: "+err.Error())
+	}
 	r := render(stdout, stderr)
 	if dryRun {
 		return publishPlan(root, slug, remote, r)
@@ -113,8 +120,11 @@ func publishTarget(root, remote string) (head, branch string, err error) {
 		out, err := posemodel.RawGit(append([]string{"-C", root}, args...)...).Output()
 		return strings.TrimSpace(string(out)), err
 	}
-	branch, err = git("symbolic-ref", "--short", "-q", "HEAD")
-	if err != nil || branch == "" {
+	// The full ref, not its short form: a tag of the same name makes Git
+	// shorten the branch to heads/<name> (batch round 30, N9).
+	full, err := git("symbolic-ref", "-q", "HEAD")
+	branch, isBranch := strings.CutPrefix(full, "refs/heads/")
+	if err != nil || !isBranch || branch == "" {
 		return "", "", fmt.Errorf("HEAD is detached: check out the branch to publish")
 	}
 	head, err = git("rev-parse", "--verify", "HEAD^{commit}")
@@ -232,16 +242,19 @@ func publishSteps(root, slug, remote string, r publishReporter) int {
 	}
 	git := func(args ...string) (int, string) {
 		out, err := posemodel.RawGit(append([]string{"-C", root}, args...)...).CombinedOutput()
+		// What Git and its hooks print is bounded, stripped of terminal
+		// controls and of URL credentials before anything shows it (batch
+		// round 30, N6 and N25).
 		if err != nil {
 			if exit, ok := err.(*exec.ExitError); ok {
-				return exit.ExitCode(), string(out)
+				return exit.ExitCode(), sanitizeGitDiagnostic(string(out))
 			}
-			return -1, string(out) + err.Error()
+			return -1, sanitizeGitDiagnostic(string(out) + err.Error())
 		}
 		return 0, string(out)
 	}
 	indexDir := filepath.ToSlash(posemodel.InstanceRel(root, "indexes"))
-	indexCommitted := false
+	indexCommitted, pinned := false, ""
 	if code, out := git("status", "--porcelain", "--", indexDir); code != 0 {
 		return fail("index-commit", code, out)
 	} else if strings.TrimSpace(out) != "" {
@@ -271,6 +284,27 @@ func publishSteps(root, slug, remote string, r publishReporter) int {
 			return fail("index-commit", code, out)
 		}
 		indexCommitted = true
+		// The index commit is pinned: its exact id, a child of the start
+		// holding only the index paths, is what check runs on and what is
+		// pushed (batch round 30, N2).
+		_, pinnedOut := git("rev-parse", "--verify", "HEAD^{commit}")
+		pinned = strings.TrimSpace(pinnedOut)
+		if _, parent := git("rev-parse", "--verify", pinned+"^1"); strings.TrimSpace(parent) != start {
+			return fail("index-commit", 1, "the index commit is not a child of "+start[:12]+"; nothing was pushed")
+		}
+		allowed := map[string]bool{}
+		for _, p := range paths {
+			allowed[p] = true
+		}
+		code, diff := git("diff", "--name-only", "--no-renames", start, pinned)
+		if code != 0 {
+			return fail("index-commit", code, diff)
+		}
+		for _, p := range strings.Split(strings.TrimSpace(diff), "\n") {
+			if p != "" && !allowed[p] {
+				return fail("index-commit", 1, "the index commit also changes "+sanitizeGitDiagnostic(p)+", which the index did not produce; nothing was pushed")
+			}
+		}
 		ok("index-commit")
 	} else {
 		r.ContractLine("publish.step.index-commit=skipped (the index did not change)")
@@ -288,16 +322,59 @@ func publishSteps(root, slug, remote string, r publishReporter) int {
 	if nowBranch != branch {
 		return fail("push", 1, "the branch changed from "+branch+" to "+nowBranch+" while the publication ran")
 	}
-	if head != start {
-		_, parent := git("rev-parse", "--verify", head+"^1")
-		_, parents := git("rev-list", "--parents", "-n", "1", head)
-		if strings.TrimSpace(parent) != start || len(strings.Fields(parents)) != 2 || !indexCommitted {
-			return fail("push", 1, "HEAD moved from "+start[:12]+" to "+head[:12]+" while the publication ran; nothing was pushed")
-		}
+	// The tip pushed is the one checked: the start, or the pinned index
+	// commit; an amended child or a reset back to the start is a move
+	// (batch round 30, N2).
+	want := start
+	if indexCommitted {
+		want = pinned
 	}
-	if code, out := git("push", "-q", remote, head+":refs/heads/"+branch); code != 0 {
+	if head != want {
+		return fail("push", 1, "HEAD moved from "+want[:12]+" to "+head[:12]+" while the publication ran; nothing was pushed")
+	}
+	// Only the planned branch is sent: push.followTags would also send
+	// reachable annotated tags the plan never named (batch round 30, N24).
+	if code, out := git("push", "-q", "--no-follow-tags", remote, head+":refs/heads/"+branch); code != 0 {
 		return fail("push", code, out)
 	}
 	ok("push")
 	return 0
+}
+
+// requireConfiguredRemote refuses a remote the repository does not
+// configure by that name.
+func requireConfiguredRemote(root, remote string) error {
+	out, err := posemodel.RawGit("-C", root, "remote").Output()
+	if err != nil {
+		return fmt.Errorf("the configured remotes cannot be listed: %v", err)
+	}
+	for _, name := range strings.Split(string(out), "\n") {
+		if strings.TrimSpace(name) == remote {
+			return nil
+		}
+	}
+	return fmt.Errorf("%q is not a remote this repository configures; name one `git remote` lists", sanitizeGitDiagnostic(remote))
+}
+
+// gitDiagnosticMaxBytes bounds what a Git failure contributes to a
+// diagnostic.
+const gitDiagnosticMaxBytes = 4 << 10
+
+var gitURLCredentials = regexp.MustCompile(`([A-Za-z][A-Za-z0-9+.-]*://)[^/@\s]+@`)
+
+// sanitizeGitDiagnostic is Git or hook output made safe to show: URL
+// credentials redacted, terminal controls other than newline and tab
+// removed, and the text cut to its bound with the cut said.
+func sanitizeGitDiagnostic(s string) string {
+	s = gitURLCredentials.ReplaceAllString(s, "${1}***@")
+	s = strings.Map(func(r rune) rune {
+		if r == '\n' || r == '\t' || (r >= 0x20 && r != 0x7f && !(r >= 0x80 && r < 0xa0)) {
+			return r
+		}
+		return -1
+	}, strings.ToValidUTF8(s, "?"))
+	if len(s) > gitDiagnosticMaxBytes {
+		s = strings.ToValidUTF8(s[:gitDiagnosticMaxBytes], "") + fmt.Sprintf(" … (%d more bytes not shown)", len(s)-gitDiagnosticMaxBytes)
+	}
+	return s
 }

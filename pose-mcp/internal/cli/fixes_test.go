@@ -142,6 +142,40 @@ func TestAFixLaneCommitsAndPublishesBesideABatch(t *testing.T) {
 	if string(mainHead) != string(laneHead) || string(pushed) != string(laneHead) || strings.Join(ran, ",") != "validate,lint-spec,index,check" {
 		t.Fatalf("publish: %s %s %s %v", mainHead, laneHead, pushed, ran)
 	}
+	// Batch round 30, N18: a local branch named like the remote-tracking
+	// shorthand does not stand in for the remote's main.
+	exec.Command("git", "-C", lane, "branch", "-f", "origin/main", "HEAD~1").Run()
+	if out, err := exec.Command("git", "-C", other, "pull", "-q", "--no-rebase", "origin", "main").CombinedOutput(); err != nil {
+		t.Fatal(err, string(out))
+	}
+	upstream("up4.go")
+	ran, lines = nil, publishLines{}
+	if code := fixesPublish(lane, "alpha", "origin", &lines); code != 0 {
+		t.Fatalf("N18 publish: %v", lines.lines)
+	}
+	if _, err := os.Stat(filepath.Join(root, "lib/up4.go")); err != nil {
+		t.Fatal("N18: a local origin/main branch shadowed the remote's main")
+	}
+	pushed, _ = exec.Command("git", "-C", remote, "rev-parse", "main").Output()
+	// Batch round 30, N8: a publishing checkout already ahead of the lane
+	// is not published with its extra commits.
+	os.WriteFile(filepath.Join(root, "lib/ahead.go"), []byte("package lib\n"), 0o644)
+	git("add", "lib/ahead.go")
+	git("commit", "-q", "-m", "ahead of the lane")
+	ran, lines = nil, publishLines{}
+	if code := fixesPublish(lane, "alpha", "origin", &lines); code == 0 || !strings.Contains(strings.Join(lines.lines, "\n"), "not at the lane's tip") || len(ran) != 0 {
+		t.Fatalf("N8: an ahead checkout was published: %v %v", lines.lines, ran)
+	}
+	if again, _ := exec.Command("git", "-C", remote, "rev-parse", "main").Output(); string(again) != string(pushed) {
+		t.Fatal("N8: the remote took the checkout's extra commit")
+	}
+	// Batch round 30, N17: the publishing checkout on a lane-named branch is
+	// not a lane.
+	git("checkout", "-q", "-b", fixesBranchPrefix+"primary")
+	ran, lines = nil, publishLines{}
+	if code := fixesPublish(root, "alpha", "origin", &lines); code == 0 || !strings.Contains(strings.Join(lines.lines, "\n"), "not a fix lane worktree") {
+		t.Fatalf("N17: the publishing checkout passed as a lane: %v", lines.lines)
+	}
 }
 
 type captureLines struct{ lines []string }
