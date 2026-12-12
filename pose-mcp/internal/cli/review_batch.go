@@ -1266,7 +1266,7 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 		text := job.out + "\n" + job.errOut
 		// A seal without the implementing execution can never be
 		// approved: the whole preparation stops (R5).
-		if strings.Contains(text, "names no implementation execution") || strings.Contains(text, "unknown implementation vendor") {
+		if batchSealFatal(job) {
 			return b, fmt.Errorf("%s was sealed without the implementing execution; prepare the batch from the implementing session", job.ref)
 		}
 		if job.code != 0 {
@@ -3753,7 +3753,23 @@ func sealInBatch(store posemodel.Store, ref, lead string) (int, string, string) 
 func runBatchSeals(store posemodel.Store, lead string, jobs []batchSealJob) []batchSealJob {
 	out := append([]batchSealJob(nil), jobs...)
 	for i := range out {
-		out[i].code, out[i].out, out[i].errOut = sealInBatch(store, out[i].ref, lead)
+		out[i].code, out[i].out, out[i].errOut = batchSeal(store, out[i].ref, lead)
+		// A fatal result stops the preparation before another scope is
+		// sealed (batch round 31, Stop3).
+		if batchSealFatal(out[i]) {
+			return out[:i+1]
+		}
 	}
 	return out
+}
+
+// batchSeal seals one scope; tests replace it.
+var batchSeal = sealInBatch
+
+// batchSealFatal reports whether a seal was made without the implementing
+// execution, which no approval can follow: the whole preparation stops
+// (R5).
+func batchSealFatal(job batchSealJob) bool {
+	text := job.out + "\n" + job.errOut
+	return strings.Contains(text, "names no implementation execution") || strings.Contains(text, "unknown implementation vendor")
 }
