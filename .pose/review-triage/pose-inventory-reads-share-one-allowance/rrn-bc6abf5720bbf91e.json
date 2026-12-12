@@ -28,7 +28,10 @@
     {
       "id": "N1006",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/read_closure.go:709 — ErrReadClosureAllowanceSpent is independent of errReviewLedgerBudget (review_attempt_ledger.go:149). Verify distinguishes a miss but errors.Is cannot recognize the common R3 cause."
+      "text": "pose-mcp/internal/pose/read_closure.go:709 — ErrReadClosureAllowanceSpent is independent of errReviewLedgerBudget (review_attempt_ledger.go:149). Verify distinguishes a miss but errors.Is cannot recognize the common R3 cause.",
+      "disposition": "wait",
+      "reason": "joining the two errors needs a shared sentinel across pose packages; small but it depends on the ledger budget error owned by another spec",
+      "decided_at": "2026-12-12T11:09:09Z"
     },
     {
       "id": "N1007",
