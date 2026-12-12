@@ -1,0 +1,16 @@
+{
+  "batch": "20261211T223600-4f85e18a",
+  "follow_ups": [
+    {
+      "id": "N909",
+      "severity": "low",
+      "text": ".pose/specs/2026-12-08-pose-inventory-reads-share-one-allowance.md:75 — The spec marks R3 satisfied and says every reader routes through reviewInventoryBudget.read. Replay uses the separate admission callback at read_closure.go:434–436 and discards the exhaustion cause at line 489. Update the execution claim and trace to reflect the actual diagnostics.",
+      "disposition": "fix",
+      "reason": "replay is routed through the shared allowance or the trace is corrected, small",
+      "decided_at": "2026-12-12T00:19:26Z"
+    }
+  ],
+  "run": "rrn-528869d0dac556ae",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-inventory-reads-share-one-allowance"
+}
