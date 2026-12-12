@@ -28,7 +28,10 @@
     {
       "id": "C11Subset",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/closeout_plan.go:1179 — disputes J9: Unavailable outputs and changed retry outputs are skipped. Lines 1128–1141 can confirm a subset and retire recovery after checking only the spec."
+      "text": "pose-mcp/internal/cli/closeout_plan.go:1179 — disputes J9: Unavailable outputs and changed retry outputs are skipped. Lines 1128–1141 can confirm a subset and retire recovery after checking only the spec.",
+      "disposition": "wait",
+      "reason": "the subset confirmation follows the D2 recovery design: a retry whose outputs changed is redone by the closing-marker recovery, and confirming each output needs the evidence step to record its produced digests first",
+      "decided_at": "2026-12-12T20:11:13Z"
     },
     {
       "id": "C11Report",
