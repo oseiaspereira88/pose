@@ -1,6 +1,12 @@
 package cli
 
-import "testing"
+import (
+	"errors"
+	"io"
+	"testing"
+
+	posemodel "github.com/harne8/pose-mcp/internal/pose"
+)
 
 // Batch round 31, Fit41: with the ceiling following the groups, repeating
 // --parallel 2 on a batch of three groups with two done is accepted, and
@@ -23,5 +29,29 @@ func TestARepeatedParallelIsCheckedAgainstTheBatchsGroups(t *testing.T) {
 	reviewBatchParallel = 4
 	if _, _, err := batchRunParallelism(root, b); err == nil {
 		t.Fatal("Fit41: --parallel 4 above three groups was accepted")
+	}
+}
+
+// Batch round 31, Fit43: a ledger the run cannot read before the refit stops
+// the run there, even when a later read would succeed.
+func TestAnUnreadLedgerStopsTheRunBeforeTheRefit(t *testing.T) {
+	old := batchLedgerRead
+	t.Cleanup(func() { batchLedgerRead = old })
+	transient := errors.New("transient ledger failure")
+	reads := 0
+	batchLedgerRead = func(string) ([]posemodel.ReviewRun, error) {
+		reads++
+		if reads == 1 {
+			return nil, transient
+		}
+		return nil, nil
+	}
+	root := newGitRepo(t)
+	b := &reviewBatch{Schema: reviewBatchSchema, ID: "b1", State: "open", Worktree: root, Groups: []reviewBatchGroup{{Name: "g", Members: []string{"a"}}}, Scopes: []reviewBatchScope{{Slug: "a", State: batchSealed, Group: "g"}}}
+	if err := saveBatch(root, b); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := runReviewBatch(root, "agent", "", false, io.Discard); !errors.Is(err, transient) || reads != 1 {
+		t.Fatalf("Fit43: the run went on after an unread ledger: %v (%d reads)", err, reads)
 	}
 }

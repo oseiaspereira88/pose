@@ -1601,6 +1601,9 @@ const batchUsageLimitCause = "usage-limit"
 
 // batchLedger reads the worktree's review runs, refusing a read that lost
 // records (batch round 16, BatchLedgerRecovery).
+// batchLedgerRead reads a batch worktree's ledger; tests replace it.
+var batchLedgerRead = batchLedger
+
 func batchLedger(wt string) ([]posemodel.ReviewRun, error) {
 	runs, lost, err := cliGovernedStore(wt).ReadReviewRuns("")
 	if err != nil {
@@ -1659,8 +1662,14 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 	// the ledger since the batch opened, keeps its identity: a crash between
 	// dispatch and settlement leaves its members sealed with no run, and
 	// renaming it would hide that run from recovery (batch round 30, G31).
-	// A ledger that cannot be read refits nothing.
-	if runs, lerr := batchLedger(wt); lerr == nil {
+	// A ledger that cannot be read stops the run here, as the dispatch
+	// below would: a read that succeeded only later would dispatch the
+	// prepare's split unfitted (batch round 31, Fit43).
+	runs, lerr := batchLedgerRead(wt)
+	if lerr != nil {
+		return b, lerr
+	}
+	{
 		started := map[string]bool{}
 		for _, name := range b.Running {
 			started[name] = true
@@ -1715,7 +1724,7 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 	// batch did not save (a stopped run, an abandoned one) is recovered
 	// first, and an unreadable ledger dispatches nothing, since a previous
 	// effect could not be ruled out (batch round 16, BatchLedgerRecovery).
-	runs, err := batchLedger(wt)
+	runs, err = batchLedgerRead(wt)
 	if err != nil {
 		return b, err
 	}
