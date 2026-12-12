@@ -1,8 +1,8 @@
 ---
 slug: pose-review-batch-seals-only-closable-specs
-status: in-progress
+status: done
 created_at: 2026-12-11
-completed_at:
+completed_at: 2026-12-12
 supersedes:
 depends_on: pose-review-batch-prepares-in-a-worktree
 remediates:
