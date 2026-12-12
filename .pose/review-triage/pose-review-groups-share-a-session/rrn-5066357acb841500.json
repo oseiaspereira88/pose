@@ -12,7 +12,10 @@
     {
       "id": "A46",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/delegate.go:1798 — Any plain diagnostic or message-only stream at 1814 can still trigger retry, including authentication failure."
+      "text": "pose-mcp/internal/cli/delegate.go:1798 — Any plain diagnostic or message-only stream at 1814 can still trigger retry, including authentication failure.",
+      "disposition": "wait",
+      "reason": "excluding authentication failures from retry needs typed adapter errors; depends on the adapter error contract",
+      "decided_at": "2026-12-12T11:09:11Z"
     },
     {
       "id": "B46",
