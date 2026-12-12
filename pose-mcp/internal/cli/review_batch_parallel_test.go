@@ -112,7 +112,10 @@ func TestBatchGroupsAreDispatchedUpToTheParallelism(t *testing.T) {
 	if err != nil || !limited {
 		t.Fatalf("R4: the limit was not reported: %v %v", err, limited)
 	}
-	if !jobs[0].started || !jobs[1].started || jobs[2].started {
+	// g2 was admitted before g1's limit or withdrawn when the limit arrived
+	// during its admission (batch round 28, Round3Admission); g3 never
+	// starts.
+	if !jobs[0].started || jobs[2].started {
 		t.Fatalf("R4: after a limit a group not yet started started: %v", probe.order)
 	}
 }
