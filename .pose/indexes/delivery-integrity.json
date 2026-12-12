@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "input_digest": "sha256:ba4ae60a9388964d3433d2e29bfb823e3c6e25d06bac81fa51172b35688a15c1",
-  "provenance_digest": "sha256:5fdead5eb43c4c6384a4ed2917c05389b3e553c1fe6dac11d977c086d2ead3c5",
+  "input_digest": "sha256:9549d8f3863079cf23048c3eb432515f69806f5f31caa5a3dac879ce9f6a58f6",
+  "provenance_digest": "sha256:65566bf82c258dedd51d651396f86fe9772aec389e471ef0b2f86a8d69c185d3",
   "implied_edges": [
     "changes"
   ],
@@ -99934,14 +99934,6 @@
       }
     },
     {
-      "id": "change-set:cs-ab889eae5e7f",
-      "type": "change-set",
-      "attributes": {
-        "diff_digest": "sha256:1e558f311eb8d66479dac02b89b5779cf1c1c9a0d99c733e842ac21650e3479d",
-        "selector": "trailers:pose-reclaims-its-own-leftovers"
-      }
-    },
-    {
       "id": "change-set:cs-ac046afb8e7c",
       "type": "change-set",
       "attributes": {
@@ -100539,6 +100531,14 @@
       "attributes": {
         "diff_digest": "sha256:5bb82b1ae72045cb60adb0e3e9ed74bad6accd46d43ae4f43bbe431ebbd4887e",
         "selector": "trailers:pose-reviewer-independence-levels"
+      }
+    },
+    {
+      "id": "change-set:cs-c1d54cc2f982",
+      "type": "change-set",
+      "attributes": {
+        "diff_digest": "sha256:52a9af6eabed099c9cd9ed3bdbf4787943ce800e89863b1a4bcf1dfbe076a112",
+        "selector": "trailers:pose-reclaims-its-own-leftovers"
       }
     },
     {
@@ -194680,7 +194680,7 @@
     },
     {
       "from": "spec:pose-reclaims-its-own-leftovers",
-      "to": "change-set:cs-ab889eae5e7f",
+      "to": "change-set:cs-c1d54cc2f982",
       "type": "observed-by"
     },
     {
@@ -390730,150 +390730,6 @@
       }
     },
     {
-      "id": "cs-ab889eae5e7f",
-      "spec": "pose-reclaims-its-own-leftovers",
-      "selector": "trailers:pose-reclaims-its-own-leftovers",
-      "base": "7ab735e12200565d33d96550b8f947bffd4296e7^",
-      "head": "7cf8882df018404feb213f4d181ef5aca557a1b9",
-      "resolved_base": "501f0785e0cbc5906afff2ba6be20052df9bb61b",
-      "resolved_head": "7cf8882df018404feb213f4d181ef5aca557a1b9",
-      "commits": [
-        "7ab735e12200565d33d96550b8f947bffd4296e7",
-        "018aa570893c65a77eca15c0cdff50d5a6086d5f",
-        "7cf8882df018404feb213f4d181ef5aca557a1b9"
-      ],
-      "paths": [
-        {
-          "action": "created",
-          "path": ".pose/adr/2026-12-12-engine-reclaims-leftovers-within-the-flow.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-12-12-pose-reclaims-its-own-leftovers.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/starts/pose-reclaims-its-own-leftovers.json"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/cleanup.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/cleanup_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/housekeeping.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/housekeeping_other.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/housekeeping_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/housekeeping_unix.go"
-        },
-        {
-          "action": "modified",
-          "path": "POSE.md"
-        },
-        {
-          "action": "modified",
-          "path": "docs-site/docs/cli.md"
-        },
-        {
-          "action": "modified",
-          "path": "docs-site/docs/settings.md"
-        },
-        {
-          "action": "modified",
-          "path": "locales/pt-BR/POSE.md"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/cli.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/doctor.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/help_catalog.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/usage.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/delegation_task.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/review_dispatch.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/settings.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/scaffold/dist/POSE.md"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/testgit/testgit.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/testgit/testgit_test.go"
-        }
-      ],
-      "diff_digest": "sha256:1e558f311eb8d66479dac02b89b5779cf1c1c9a0d99c733e842ac21650e3479d",
-      "diff_rendering": "show/3",
-      "material_digest": "sha256:5a7f158879311f58c59eb8a8db3b754d6893708ae13c589547d014313b8ee00c",
-      "material_inputs": {
-        "names": [
-          ".pose/adr/2026-12-12-engine-reclaims-leftovers-within-the-flow.md",
-          ".pose/indexes/validation-matrix.json",
-          ".pose/specs/2026-12-12-pose-reclaims-its-own-leftovers.md",
-          ".pose/starts/pose-reclaims-its-own-leftovers.json",
-          "POSE.md",
-          "docs-site/docs/cli.md",
-          "docs-site/docs/settings.md",
-          "locales/pt-BR/POSE.md",
-          "pose-mcp/internal/cli/cleanup.go",
-          "pose-mcp/internal/cli/cleanup_test.go",
-          "pose-mcp/internal/cli/cli.go",
-          "pose-mcp/internal/cli/doctor.go",
-          "pose-mcp/internal/cli/help_catalog.go",
-          "pose-mcp/internal/cli/usage.go",
-          "pose-mcp/internal/pose/delegation_task.go",
-          "pose-mcp/internal/pose/housekeeping.go",
-          "pose-mcp/internal/pose/housekeeping_other.go",
-          "pose-mcp/internal/pose/housekeeping_test.go",
-          "pose-mcp/internal/pose/housekeeping_unix.go",
-          "pose-mcp/internal/pose/review_dispatch.go",
-          "pose-mcp/internal/pose/settings.go",
-          "pose-mcp/internal/scaffold/dist/POSE.md",
-          "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md",
-          "pose-mcp/internal/testgit/testgit.go",
-          "pose-mcp/internal/testgit/testgit_test.go"
-        ]
-      }
-    },
-    {
       "id": "cs-ac046afb8e7c",
       "spec": "pose-update-dry-run-reports-the-whole-update",
       "selector": "trailers:pose-update-dry-run-reports-the-whole-update",
@@ -407416,6 +407272,171 @@
           "pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-delegate/SKILL.md",
           "pose-mcp/internal/scaffold/dist/locales/pt-BR/AGENTS.md",
           "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md"
+        ]
+      }
+    },
+    {
+      "id": "cs-c1d54cc2f982",
+      "spec": "pose-reclaims-its-own-leftovers",
+      "selector": "trailers:pose-reclaims-its-own-leftovers",
+      "base": "7ab735e12200565d33d96550b8f947bffd4296e7^",
+      "head": "52f90b2d08564a7ced273d44421e1509236875c8",
+      "resolved_base": "501f0785e0cbc5906afff2ba6be20052df9bb61b",
+      "resolved_head": "52f90b2d08564a7ced273d44421e1509236875c8",
+      "commits": [
+        "7ab735e12200565d33d96550b8f947bffd4296e7",
+        "018aa570893c65a77eca15c0cdff50d5a6086d5f",
+        "7cf8882df018404feb213f4d181ef5aca557a1b9",
+        "52f90b2d08564a7ced273d44421e1509236875c8"
+      ],
+      "paths": [
+        {
+          "action": "created",
+          "path": ".pose/adr/2026-12-12-engine-reclaims-leftovers-within-the-flow.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-12-12-pose-reclaims-its-own-leftovers.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/starts/pose-reclaims-its-own-leftovers.json"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/cleanup.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/cleanup_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/housekeeping.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/housekeeping_other.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/housekeeping_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/housekeeping_unix.go"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/delivery-integrity.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/generation.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/roadmaps.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/spec-graph.json"
+        },
+        {
+          "action": "modified",
+          "path": "POSE.md"
+        },
+        {
+          "action": "modified",
+          "path": "docs-site/docs/cli.md"
+        },
+        {
+          "action": "modified",
+          "path": "docs-site/docs/settings.md"
+        },
+        {
+          "action": "modified",
+          "path": "locales/pt-BR/POSE.md"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/cli.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/doctor.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/help_catalog.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/usage.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/delegation_task.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/review_dispatch.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/settings.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/scaffold/dist/POSE.md"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/testgit/testgit.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/testgit/testgit_test.go"
+        }
+      ],
+      "diff_digest": "sha256:52a9af6eabed099c9cd9ed3bdbf4787943ce800e89863b1a4bcf1dfbe076a112",
+      "diff_rendering": "show/3",
+      "material_digest": "sha256:5a7f158879311f58c59eb8a8db3b754d6893708ae13c589547d014313b8ee00c",
+      "material_inputs": {
+        "names": [
+          ".pose/adr/2026-12-12-engine-reclaims-leftovers-within-the-flow.md",
+          ".pose/indexes/delivery-integrity.json",
+          ".pose/indexes/generation.json",
+          ".pose/indexes/roadmaps.json",
+          ".pose/indexes/spec-graph.json",
+          ".pose/indexes/validation-matrix.json",
+          ".pose/specs/2026-12-12-pose-reclaims-its-own-leftovers.md",
+          ".pose/starts/pose-reclaims-its-own-leftovers.json",
+          "POSE.md",
+          "docs-site/docs/cli.md",
+          "docs-site/docs/settings.md",
+          "locales/pt-BR/POSE.md",
+          "pose-mcp/internal/cli/cleanup.go",
+          "pose-mcp/internal/cli/cleanup_test.go",
+          "pose-mcp/internal/cli/cli.go",
+          "pose-mcp/internal/cli/doctor.go",
+          "pose-mcp/internal/cli/help_catalog.go",
+          "pose-mcp/internal/cli/usage.go",
+          "pose-mcp/internal/pose/delegation_task.go",
+          "pose-mcp/internal/pose/housekeeping.go",
+          "pose-mcp/internal/pose/housekeeping_other.go",
+          "pose-mcp/internal/pose/housekeeping_test.go",
+          "pose-mcp/internal/pose/housekeeping_unix.go",
+          "pose-mcp/internal/pose/review_dispatch.go",
+          "pose-mcp/internal/pose/settings.go",
+          "pose-mcp/internal/scaffold/dist/POSE.md",
+          "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md",
+          "pose-mcp/internal/testgit/testgit.go",
+          "pose-mcp/internal/testgit/testgit_test.go"
         ]
       }
     },
@@ -460404,6 +460425,16 @@
       "remediation": "add a machine-parseable ### Artifacts section"
     },
     {
+      "id": "dif-0660ce95ac45",
+      "code": "undeclared-delivery",
+      "severity": "error",
+      "spec": "pose-reclaims-its-own-leftovers",
+      "path": "pose-mcp/internal/pose/delegation_task.go",
+      "change_set": "cs-c1d54cc2f982",
+      "message": "changed delivery root pose-mcp/internal/pose has no delivery declaration",
+      "remediation": "declare a typed delivery target or narrow the attributed change set"
+    },
+    {
       "id": "dif-06c6f5f8cfc3",
       "code": "legacy-narrative",
       "severity": "info",
@@ -460549,16 +460580,6 @@
       "path": "pose-mcp/internal/pose/residual_identity_test.go",
       "message": "declared artifact action is absent from the attributed Git change sets",
       "remediation": "no Git change sets are attributed to spec pose-residual-material-coverage-and-identity (ensure commits carry 'POSE-Spec: pose-residual-material-coverage-and-identity' trailer or generate report with pose report)"
-    },
-    {
-      "id": "dif-0e66e2606fef",
-      "code": "undeclared-delivery",
-      "severity": "error",
-      "spec": "pose-reclaims-its-own-leftovers",
-      "path": "pose-mcp/internal/pose/delegation_task.go",
-      "change_set": "cs-ab889eae5e7f",
-      "message": "changed delivery root pose-mcp/internal/pose has no delivery declaration",
-      "remediation": "declare a typed delivery target or narrow the attributed change set"
     },
     {
       "id": "dif-0ee40d9ef69d",
@@ -461106,16 +461127,6 @@
       "remediation": "correct the exact path or commit the artifact before closeout"
     },
     {
-      "id": "dif-278e8dc823c5",
-      "code": "undeclared-delivery",
-      "severity": "error",
-      "spec": "pose-reclaims-its-own-leftovers",
-      "path": "pose-mcp/internal/cli/cli.go",
-      "change_set": "cs-ab889eae5e7f",
-      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
-      "remediation": "declare a typed delivery target or narrow the attributed change set"
-    },
-    {
       "id": "dif-27b2da531c6c",
       "code": "undeclared-delivery",
       "severity": "warning",
@@ -461342,16 +461353,6 @@
       "remediation": "add a machine-parseable ### Artifacts section"
     },
     {
-      "id": "dif-3059dcc69125",
-      "code": "undeclared-delivery",
-      "severity": "error",
-      "spec": "pose-reclaims-its-own-leftovers",
-      "path": "pose-mcp/internal/pose/review_dispatch.go",
-      "change_set": "cs-ab889eae5e7f",
-      "message": "changed delivery root pose-mcp/internal/pose has no delivery declaration",
-      "remediation": "declare a typed delivery target or narrow the attributed change set"
-    },
-    {
       "id": "dif-30a271e368b4",
       "code": "existence",
       "severity": "error",
@@ -461496,6 +461497,16 @@
       "remediation": "rerun the registered validation check for this delivery scope"
     },
     {
+      "id": "dif-3b151d7270e1",
+      "code": "undeclared-delivery",
+      "severity": "error",
+      "spec": "pose-reclaims-its-own-leftovers",
+      "path": "pose-mcp/internal/cli/cli.go",
+      "change_set": "cs-c1d54cc2f982",
+      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
+      "remediation": "declare a typed delivery target or narrow the attributed change set"
+    },
+    {
       "id": "dif-3bcddee25d8e",
       "code": "unconnected-artifact",
       "severity": "error",
@@ -461530,6 +461541,16 @@
       "path": "pose-mcp/internal/pose/artifact_ref.go",
       "message": "declared artifact action is absent from the attributed Git change sets",
       "remediation": "correct the action or record the exact attributed revisions"
+    },
+    {
+      "id": "dif-3ce79b2e73cb",
+      "code": "undeclared-delivery",
+      "severity": "error",
+      "spec": "pose-reclaims-its-own-leftovers",
+      "path": "pose-mcp/internal/cli/doctor.go",
+      "change_set": "cs-c1d54cc2f982",
+      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
+      "remediation": "declare a typed delivery target or narrow the attributed change set"
     },
     {
       "id": "dif-3d0de58825f8",
@@ -461575,6 +461596,16 @@
       "path": ".pose/starts/pose-condition-response-and-work-metrics.json",
       "message": "declared current artifact is not tracked at the selected head",
       "remediation": "correct the exact path or commit the artifact before closeout"
+    },
+    {
+      "id": "dif-401e809007ae",
+      "code": "undeclared-delivery",
+      "severity": "error",
+      "spec": "pose-reclaims-its-own-leftovers",
+      "path": "pose-mcp/internal/pose/housekeeping_unix.go",
+      "change_set": "cs-c1d54cc2f982",
+      "message": "changed delivery root pose-mcp/internal/pose has no delivery declaration",
+      "remediation": "declare a typed delivery target or narrow the attributed change set"
     },
     {
       "id": "dif-408c7ba1a4a1",
@@ -461981,16 +462012,6 @@
       "remediation": "no Git change sets are attributed to spec pose-release-prepare-record-recovery (ensure commits carry 'POSE-Spec: pose-release-prepare-record-recovery' trailer or generate report with pose report)"
     },
     {
-      "id": "dif-5570eabef35a",
-      "code": "undeclared-delivery",
-      "severity": "error",
-      "spec": "pose-reclaims-its-own-leftovers",
-      "path": "pose-mcp/internal/cli/help_catalog.go",
-      "change_set": "cs-ab889eae5e7f",
-      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
-      "remediation": "declare a typed delivery target or narrow the attributed change set"
-    },
-    {
       "id": "dif-559fa35af770",
       "code": "existence",
       "severity": "error",
@@ -462268,6 +462289,16 @@
       "remediation": "correct the exact path or commit the artifact before closeout"
     },
     {
+      "id": "dif-609ce3447377",
+      "code": "undeclared-delivery",
+      "severity": "error",
+      "spec": "pose-reclaims-its-own-leftovers",
+      "path": "pose-mcp/internal/pose/housekeeping.go",
+      "change_set": "cs-c1d54cc2f982",
+      "message": "changed delivery root pose-mcp/internal/pose has no delivery declaration",
+      "remediation": "declare a typed delivery target or narrow the attributed change set"
+    },
+    {
       "id": "dif-60f3a600f140",
       "code": "action-mismatch",
       "severity": "error",
@@ -462352,6 +462383,16 @@
       "spec": "pose-cli-tests-run-in-parallel",
       "message": "spec has no structured Artifacts section",
       "remediation": "add a machine-parseable ### Artifacts section"
+    },
+    {
+      "id": "dif-65861df5d88c",
+      "code": "undeclared-delivery",
+      "severity": "error",
+      "spec": "pose-reclaims-its-own-leftovers",
+      "path": "pose-mcp/internal/pose/housekeeping_other.go",
+      "change_set": "cs-c1d54cc2f982",
+      "message": "changed delivery root pose-mcp/internal/pose has no delivery declaration",
+      "remediation": "declare a typed delivery target or narrow the attributed change set"
     },
     {
       "id": "dif-65a35c605756",
@@ -462558,16 +462599,6 @@
       "remediation": "no Git change sets are attributed to spec pose-release-publication-evidence-replay (ensure commits carry 'POSE-Spec: pose-release-publication-evidence-replay' trailer or generate report with pose report)"
     },
     {
-      "id": "dif-6c72dd60a1d3",
-      "code": "undeclared-delivery",
-      "severity": "error",
-      "spec": "pose-reclaims-its-own-leftovers",
-      "path": "pose-mcp/internal/cli/cleanup_test.go",
-      "change_set": "cs-ab889eae5e7f",
-      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
-      "remediation": "declare a typed delivery target or narrow the attributed change set"
-    },
-    {
       "id": "dif-6ca92d3d723a",
       "code": "undeclared-delivery",
       "severity": "error",
@@ -462692,6 +462723,16 @@
       "path": "pose-mcp/internal/pose/release_evidence_replay_test.go",
       "message": "declared artifact action is absent from the attributed Git change sets",
       "remediation": "no Git change sets are attributed to spec pose-release-publication-evidence-replay (ensure commits carry 'POSE-Spec: pose-release-publication-evidence-replay' trailer or generate report with pose report)"
+    },
+    {
+      "id": "dif-6f01b551ac6d",
+      "code": "undeclared-delivery",
+      "severity": "error",
+      "spec": "pose-reclaims-its-own-leftovers",
+      "path": "pose-mcp/internal/cli/cleanup_test.go",
+      "change_set": "cs-c1d54cc2f982",
+      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
+      "remediation": "declare a typed delivery target or narrow the attributed change set"
     },
     {
       "id": "dif-6fe97984eb14",
@@ -463306,6 +463347,16 @@
       "remediation": "run registered checks with the required evidenceClass against the current provenance digest"
     },
     {
+      "id": "dif-8f5d54527305",
+      "code": "undeclared-delivery",
+      "severity": "error",
+      "spec": "pose-reclaims-its-own-leftovers",
+      "path": "pose-mcp/internal/cli/help_catalog.go",
+      "change_set": "cs-c1d54cc2f982",
+      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
+      "remediation": "declare a typed delivery target or narrow the attributed change set"
+    },
+    {
       "id": "dif-8fc456d4df46",
       "code": "orphan",
       "severity": "warning",
@@ -463389,6 +463440,16 @@
       "spec": "pose-validate-leaves-the-cli",
       "message": "spec has no structured Artifacts section",
       "remediation": "add a machine-parseable ### Artifacts section"
+    },
+    {
+      "id": "dif-94ba4075e098",
+      "code": "undeclared-delivery",
+      "severity": "error",
+      "spec": "pose-reclaims-its-own-leftovers",
+      "path": "pose-mcp/internal/pose/housekeeping_test.go",
+      "change_set": "cs-c1d54cc2f982",
+      "message": "changed delivery root pose-mcp/internal/pose has no delivery declaration",
+      "remediation": "declare a typed delivery target or narrow the attributed change set"
     },
     {
       "id": "dif-9515b70fbb99",
@@ -463516,16 +463577,6 @@
       "path": "pose-mcp/internal/cli/semantic_suggest.go",
       "message": "declared artifact action is absent from the attributed Git change sets",
       "remediation": "correct the action or record the exact attributed revisions"
-    },
-    {
-      "id": "dif-98a10d17eddc",
-      "code": "undeclared-delivery",
-      "severity": "error",
-      "spec": "pose-reclaims-its-own-leftovers",
-      "path": "pose-mcp/internal/pose/housekeeping_unix.go",
-      "change_set": "cs-ab889eae5e7f",
-      "message": "changed delivery root pose-mcp/internal/pose has no delivery declaration",
-      "remediation": "declare a typed delivery target or narrow the attributed change set"
     },
     {
       "id": "dif-992d798fd245",
@@ -463764,6 +463815,16 @@
       "remediation": "correct the action or record the exact attributed revisions"
     },
     {
+      "id": "dif-a19d8f1bac6e",
+      "code": "undeclared-delivery",
+      "severity": "error",
+      "spec": "pose-reclaims-its-own-leftovers",
+      "path": "pose-mcp/internal/cli/usage.go",
+      "change_set": "cs-c1d54cc2f982",
+      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
+      "remediation": "declare a typed delivery target or narrow the attributed change set"
+    },
+    {
       "id": "dif-a208b80ca6cc",
       "code": "inferred-coverage",
       "severity": "warning",
@@ -463989,16 +464050,6 @@
       "path": "governance:project-assessment",
       "message": "delivery target has no structured artifact provenance",
       "remediation": "declare and reconcile exact artifacts before asserting delivery"
-    },
-    {
-      "id": "dif-ab3dfd6c27f4",
-      "code": "undeclared-delivery",
-      "severity": "error",
-      "spec": "pose-reclaims-its-own-leftovers",
-      "path": "pose-mcp/internal/cli/usage.go",
-      "change_set": "cs-ab889eae5e7f",
-      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
-      "remediation": "declare a typed delivery target or narrow the attributed change set"
     },
     {
       "id": "dif-ab4b574d204a",
@@ -464280,16 +464331,6 @@
       "spec": "pose-flow-policy-settings",
       "message": "spec has no structured Artifacts section",
       "remediation": "add a machine-parseable ### Artifacts section"
-    },
-    {
-      "id": "dif-b4dcbe3f7ce2",
-      "code": "undeclared-delivery",
-      "severity": "error",
-      "spec": "pose-reclaims-its-own-leftovers",
-      "path": "pose-mcp/internal/pose/housekeeping_test.go",
-      "change_set": "cs-ab889eae5e7f",
-      "message": "changed delivery root pose-mcp/internal/pose has no delivery declaration",
-      "remediation": "declare a typed delivery target or narrow the attributed change set"
     },
     {
       "id": "dif-b5257301703f",
@@ -464635,6 +464676,16 @@
       "remediation": "correct the action or record the exact attributed revisions"
     },
     {
+      "id": "dif-c7582790a460",
+      "code": "undeclared-delivery",
+      "severity": "error",
+      "spec": "pose-reclaims-its-own-leftovers",
+      "path": "pose-mcp/internal/pose/settings.go",
+      "change_set": "cs-c1d54cc2f982",
+      "message": "changed delivery root pose-mcp/internal/pose has no delivery declaration",
+      "remediation": "declare a typed delivery target or narrow the attributed change set"
+    },
+    {
       "id": "dif-c77c0617ae49",
       "code": "unconsumed-capability",
       "severity": "error",
@@ -464823,16 +464874,6 @@
       "remediation": "declare a typed delivery target or narrow the attributed change set"
     },
     {
-      "id": "dif-cbea4ebb5240",
-      "code": "undeclared-delivery",
-      "severity": "error",
-      "spec": "pose-reclaims-its-own-leftovers",
-      "path": "pose-mcp/internal/pose/settings.go",
-      "change_set": "cs-ab889eae5e7f",
-      "message": "changed delivery root pose-mcp/internal/pose has no delivery declaration",
-      "remediation": "declare a typed delivery target or narrow the attributed change set"
-    },
-    {
       "id": "dif-cc1333a67611",
       "code": "action-mismatch",
       "severity": "error",
@@ -464877,6 +464918,16 @@
       "path": ".pose/specs/2026-10-13-pose-followup-metadata-and-routing-integrity.md",
       "message": "declared artifact action is absent from the attributed Git change sets",
       "remediation": "no Git change sets are attributed to spec pose-followup-metadata-and-routing-integrity (ensure commits carry 'POSE-Spec: pose-followup-metadata-and-routing-integrity' trailer or generate report with pose report)"
+    },
+    {
+      "id": "dif-ce09d4a617a4",
+      "code": "undeclared-delivery",
+      "severity": "error",
+      "spec": "pose-reclaims-its-own-leftovers",
+      "path": "pose-mcp/internal/pose/review_dispatch.go",
+      "change_set": "cs-c1d54cc2f982",
+      "message": "changed delivery root pose-mcp/internal/pose has no delivery declaration",
+      "remediation": "declare a typed delivery target or narrow the attributed change set"
     },
     {
       "id": "dif-cf72ba3fafcd",
@@ -464933,32 +464984,12 @@
       "remediation": "correct the exact path or commit the artifact before closeout"
     },
     {
-      "id": "dif-d1df0c17eec8",
-      "code": "undeclared-delivery",
-      "severity": "error",
-      "spec": "pose-reclaims-its-own-leftovers",
-      "path": "pose-mcp/internal/pose/housekeeping.go",
-      "change_set": "cs-ab889eae5e7f",
-      "message": "changed delivery root pose-mcp/internal/pose has no delivery declaration",
-      "remediation": "declare a typed delivery target or narrow the attributed change set"
-    },
-    {
       "id": "dif-d21a8351fff1",
       "code": "orphan",
       "severity": "warning",
       "path": "pose-mcp/internal/mcpserver/observability_test.go",
       "message": "governed tracked path has no spec provenance claim",
       "remediation": "backfill an explicit claim or add an exact reviewed exclusion"
-    },
-    {
-      "id": "dif-d28541382c57",
-      "code": "undeclared-delivery",
-      "severity": "error",
-      "spec": "pose-reclaims-its-own-leftovers",
-      "path": "pose-mcp/internal/cli/cleanup.go",
-      "change_set": "cs-ab889eae5e7f",
-      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
-      "remediation": "declare a typed delivery target or narrow the attributed change set"
     },
     {
       "id": "dif-d29b4fd40390",
@@ -465170,16 +465201,6 @@
       "path": "pose-mcp/internal/cli/release_lifecycle_test.go",
       "message": "declared artifact action is absent from the attributed Git change sets",
       "remediation": "no Git change sets are attributed to spec pose-release-prepare-record-recovery (ensure commits carry 'POSE-Spec: pose-release-prepare-record-recovery' trailer or generate report with pose report)"
-    },
-    {
-      "id": "dif-dc29c87fc3c6",
-      "code": "undeclared-delivery",
-      "severity": "error",
-      "spec": "pose-reclaims-its-own-leftovers",
-      "path": "pose-mcp/internal/pose/housekeeping_other.go",
-      "change_set": "cs-ab889eae5e7f",
-      "message": "changed delivery root pose-mcp/internal/pose has no delivery declaration",
-      "remediation": "declare a typed delivery target or narrow the attributed change set"
     },
     {
       "id": "dif-dd28f02348f0",
@@ -465460,16 +465481,6 @@
       "remediation": "declare a typed delivery target or narrow the attributed change set"
     },
     {
-      "id": "dif-e7ffebcab332",
-      "code": "undeclared-delivery",
-      "severity": "error",
-      "spec": "pose-reclaims-its-own-leftovers",
-      "path": "pose-mcp/internal/cli/doctor.go",
-      "change_set": "cs-ab889eae5e7f",
-      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
-      "remediation": "declare a typed delivery target or narrow the attributed change set"
-    },
-    {
       "id": "dif-e80792538d75",
       "code": "unconsumed-capability",
       "severity": "error",
@@ -465731,6 +465742,16 @@
       "spec": "pose-spec-amendment-history",
       "message": "spec has no structured Artifacts section",
       "remediation": "add a machine-parseable ### Artifacts section"
+    },
+    {
+      "id": "dif-f31d25dddec8",
+      "code": "undeclared-delivery",
+      "severity": "error",
+      "spec": "pose-reclaims-its-own-leftovers",
+      "path": "pose-mcp/internal/cli/cleanup.go",
+      "change_set": "cs-c1d54cc2f982",
+      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
+      "remediation": "declare a typed delivery target or narrow the attributed change set"
     },
     {
       "id": "dif-f32003b25285",
