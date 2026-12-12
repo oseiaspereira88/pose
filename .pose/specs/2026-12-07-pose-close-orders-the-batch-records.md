@@ -138,6 +138,7 @@ A recusa que nomeia os registros de revisão, `--commit-records` e `--commit`.
 - 2026-12-11: Round 28 Close9OtherDirty: the test edits a flat generated index the blocking list omits; it fails without the inventory.
 - 2026-12-11: Round 28 Close9BundleGate: the seal step records its bundle with its bytes in the checkpoint; any other fresh bundle, another scope's included, keeps the close and is named as a review record to commit first.
 - 2026-12-11: Round 28 Close9ReindexLease: every committed path must belong to the generation the descriptor names, verified against its digests; a replaced generation before or after the commit is reported, and a path of another publication is never swept in.
+- 2026-12-12: The Close9OtherDirty refusal broke the quickstart's close --resume --commit-records: the stopped close had written delivery-validation.json before any commit marker. The evidence and index steps now record their outputs' digests in the checkpoint, and the records commit admits them.
 
 ### Follow-ups
 - [open] R1: The clean-worktree gate exempts fresh bundle and attestation files before consulting the worktree-backed verifier (batch review round 14, F01). It waits because the exemption and the worktree-backed verifier are one design question (which fresh outputs the close owns), not a local fix. (owner:@pose-maintainers crit:low review:2027-01-31)

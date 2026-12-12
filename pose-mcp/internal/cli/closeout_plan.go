@@ -736,6 +736,8 @@ func applyClosePlanGuarded(root string, store posemodel.Store, ref, mode, digest
 			buffer.Reset()
 			if code := cmdIndexIn(store.FS, root, nil, &buffer, &buffer); code != 0 {
 				stepErr = fmt.Errorf("index exited %d: %s", code, lastLine(buffer.String()))
+			} else {
+				recordCloseOutputs(store, root, &checkpoint, &result)
 			}
 			next.ID, stepRef = posemodel.CloseoutStepIndex, posemodel.InstanceRel(root, "indexes")
 		case posemodel.CloseoutStepSeal:
@@ -1383,6 +1385,29 @@ func closeoutDigestUnavailable(d string) bool {
 // non-regular entry (never followed), the size and time of one past the read
 // bound, an unreadable one by its error, or the SHA-256 of its bytes (batch
 // round 15, close-orders N11).
+// recordCloseOutputs records, after the evidence and index steps wrote them,
+// the evidence outputs now in the worktree with their bytes, so a later
+// invocation of this close owns them even before its commit marker exists
+// (batch round 28, Close9OtherDirty).
+func recordCloseOutputs(store posemodel.Store, root string, checkpoint *posemodel.CloseoutCheckpoint, result *posemodel.OperationResult) {
+	changes, err := worktreeChanges(root)
+	if err != nil {
+		return
+	}
+	for _, p := range changes {
+		if !closeEvidenceOutput(root, p) {
+			continue
+		}
+		if checkpoint.OutputDigests == nil {
+			checkpoint.OutputDigests = map[string]string{}
+		}
+		checkpoint.OutputDigests[p] = closeoutFileDigest(root, p)
+	}
+	if err := store.WriteCloseoutCheckpoint(*checkpoint); err != nil {
+		result.Unconfirmed = append(result.Unconfirmed, posemodel.OperationUncertain{Step: "checkpoint", Reason: "the evidence outputs were not recorded as this close's: " + err.Error()})
+	}
+}
+
 func closeoutFileDigest(root, rel string) string {
 	const bound = 64 << 20
 	path := filepath.Join(root, filepath.FromSlash(rel))

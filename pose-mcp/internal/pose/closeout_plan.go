@@ -494,6 +494,11 @@ type CloseoutCheckpoint struct {
 	// admits; any other fresh bundle is a review input committed first
 	// (batch round 28, Close9BundleGate).
 	BundleDigests map[string]string `json:"bundle_digests,omitempty"`
+	// OutputDigests are the evidence outputs this close's evidence and
+	// index steps wrote, by path and bytes: a later invocation that stops
+	// before its commit marker still owns them (batch round 28,
+	// Close9OtherDirty, the resume after a reviewer stop).
+	OutputDigests map[string]string `json:"output_digests,omitempty"`
 }
 
 // isMechanicalAttestationOf tells whether the attestation record at rel is
