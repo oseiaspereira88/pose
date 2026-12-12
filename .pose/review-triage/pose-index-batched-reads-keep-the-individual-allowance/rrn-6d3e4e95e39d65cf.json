@@ -1,0 +1,21 @@
+{
+  "batch": "20261212T090416-e5ab53ab",
+  "follow_ups": [
+    {
+      "id": "LegacyOrder10",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:910 — disputes J1: a recorded show/2 set under reuse bypass still streams all legacy patches at lines 2367-2368 and 2391 before path viability. A first-list failure can therefore spend more than 512 MiB across commits outside the waste counter and exhaust another spec's stream budget. The new hook at 938 cannot see these reads.",
+      "disposition": "wait",
+      "reason": "moving path viability before the legacy stream requires reordering the show/2 reuse branch, which pose-patch-rendering-full-index is changing now; done after it settles",
+      "decided_at": "2026-12-12T10:59:50Z"
+    },
+    {
+      "id": "Publication10",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/index_path_failure_publication_test.go:26 — disputes J3: the new R4 trace compares two batched runs without a shared read view, changing only the local limit at line 43. It cannot detect global exhaustion or compare sequential publication after the same failure. That comparison needs no refund API."
+    }
+  ],
+  "run": "rrn-6d3e4e95e39d65cf",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-index-batched-reads-keep-the-individual-allowance"
+}
