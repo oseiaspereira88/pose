@@ -28,7 +28,10 @@
     {
       "id": "ISB12EndpointInputs",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/artifact_integrity.go:2223 — (cites limit L3) L3 explicitly accepts endpoint observation for out-of-root rendering inputs. Host stat plus the final guard detects persistent changes; an input changed and restored between probes remains outside that guarantee."
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2223 — (cites limit L3) L3 explicitly accepts endpoint observation for out-of-root rendering inputs. Host stat plus the final guard detects persistent changes; an input changed and restored between probes remains outside that guarantee.",
+      "disposition": "wait",
+      "reason": "limit L3 accepts endpoint observation; continuous observation needs a snapshot of the rendering sources per read, a cost the limit records, and --no-reuse recomputes under the current state",
+      "decided_at": "2026-12-12T00:18:57Z"
     },
     {
       "id": "ISB12RetainedBodies",
