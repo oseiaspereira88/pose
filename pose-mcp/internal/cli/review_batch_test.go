@@ -119,9 +119,9 @@ func TestTheEngineRunsAReviewBatch(t *testing.T) {
 	if err := os.MkdirAll(filepath.Dir(checkpoint), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(checkpoint, []byte("{}\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	// A checkpoint the engine reads as its own (batch round 28, N702).
+	_ = checkpoint
+	writeOwnCheckpoint(t, b.Worktree, "other")
 	code, doc, out = runBatch(t, root, "finish")
 	if code != 0 || doc.Batch.State != "finished" {
 		t.Fatalf("finish: %d %s", code, out)
@@ -996,7 +996,7 @@ func TestAStoppedPrepareIsNotRun(t *testing.T) {
 // starts over it and never commits it.
 func TestACloseCheckpointIsNoStepsChange(t *testing.T) {
 	root := batchInstance(t, "")
-	writeCloseoutCLIFile(t, root, ".pose/closeout-plans/spec-beta.json", "{}\n")
+	writeOwnCheckpoint(t, root, "beta")
 	if err := requireCleanStep(root, "a step"); err != nil {
 		t.Fatalf("a stopped close's checkpoint held the next step: %v", err)
 	}
@@ -1202,14 +1202,33 @@ func TestAFinishOverOtherChangesKeepsTheCheckpoints(t *testing.T) {
 		t.Fatalf("N602: a refused finish removed a checkpoint: %v", err)
 	}
 	os.Remove(filepath.Join(wt, "operator-notes.txt"))
+	// Batch round 28, N702: a staged checkpoint beside an untracked one
+	// refuses too, and nothing is removed; a file named like a checkpoint
+	// that the engine does not read as one is not proof of ownership.
+	if err := discardCloseCheckpoints(wt); err == nil {
+		t.Fatal("N702: a staged checkpoint did not refuse the cleanup")
+	}
+	if _, err := os.Stat(untracked); err != nil {
+		t.Fatalf("N702: a refused cleanup removed a checkpoint: %v", err)
+	}
+	groupGit(t, wt, "rm", "-q", "--cached", staged)
+	os.Remove(staged)
+	if err := discardCloseCheckpoints(wt); err == nil {
+		t.Fatal("N702: a forged checkpoint name was taken as the engine's")
+	}
+	if _, err := os.Stat(untracked); err != nil {
+		t.Fatalf("N702: a forged checkpoint was removed: %v", err)
+	}
+	os.Remove(untracked)
+	store := posemodel.Store{Root: wt}
+	if err := store.WriteCloseoutCheckpoint(posemodel.CloseoutCheckpoint{SchemaVersion: posemodel.CloseoutCheckpointSchemaVersion, Scope: "spec:beta", StartedAt: "2026-12-12T00:00:00Z", PlanDigest: "sha256:" + strings.Repeat("0", 64)}); err != nil {
+		t.Fatal(err)
+	}
 	if err := discardCloseCheckpoints(wt); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := os.Stat(staged); err != nil {
-		t.Fatalf("N602: a staged checkpoint was removed: %v", err)
-	}
 	if _, err := os.Stat(untracked); err == nil {
-		t.Fatal("the untracked checkpoint was kept")
+		t.Fatal("the engine's own untracked checkpoint was kept")
 	}
 }
 
@@ -1243,5 +1262,16 @@ func TestAFixDecisionCarriesItsUndecidedSiblings(t *testing.T) {
 	}
 	if code, doc, out := runBatch(t, root, "triage", "beta", "F2", "wait", "--reason", "scheduled for the next release"); code != 0 || doc.Batch.scope("beta").State == batchClosed {
 		t.Fatalf("Triage10MixedFix: deciding the sibling closed an approval with a fix owed: %d %s", code, out)
+	}
+}
+
+// writeOwnCheckpoint writes the closeout checkpoint the engine writes for
+// spec:slug, which a cleanup verifies before removing it (batch round 28,
+// N702).
+func writeOwnCheckpoint(t *testing.T, root, slug string) {
+	t.Helper()
+	store := posemodel.Store{Root: root}
+	if err := store.WriteCloseoutCheckpoint(posemodel.CloseoutCheckpoint{SchemaVersion: posemodel.CloseoutCheckpointSchemaVersion, Scope: "spec:" + slug, StartedAt: "2026-12-12T00:00:00Z", PlanDigest: "sha256:" + strings.Repeat("0", 64)}); err != nil {
+		t.Fatal(err)
 	}
 }

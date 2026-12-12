@@ -2833,28 +2833,58 @@ func stepChanges(dir string) ([]string, error) {
 // other change in the worktree, or a Git read that fails, nothing is
 // removed (batch round 27, N602).
 func discardCloseCheckpoints(dir string) error {
-	others, err := stepChanges(dir)
+	// The whole inventory is classified before anything is removed, the
+	// checkpoint directory included: every change there must be an
+	// untracked checkpoint the engine verifies as its own; a staged or
+	// tracked one, any other file there, or any change elsewhere refuses,
+	// and nothing is removed (batch round 28, N702).
+	paths, err := worktreeChanges(dir)
 	if err != nil {
 		return err
+	}
+	checkpoints := strings.TrimSuffix(posemodel.InstanceRel(dir, "closeout-plans"), "/") + "/"
+	out, err := posemodel.RawHistoryGit(dir, "ls-files", "--others", "-z", "--", checkpoints).Output()
+	if err != nil {
+		return fmt.Errorf("git ls-files: %w", err)
+	}
+	untracked := map[string]bool{}
+	for _, p := range strings.Split(string(out), "\x00") {
+		if p != "" {
+			untracked[p] = true
+		}
+	}
+	store := cliGovernedStore(dir)
+	removable, others := []string{}, []string{}
+	for _, p := range paths {
+		name, inCheckpoints := strings.CutPrefix(p, checkpoints)
+		if inCheckpoints && untracked[p] && ownCloseCheckpoint(store, name) {
+			removable = append(removable, p)
+			continue
+		}
+		others = append(others, p)
 	}
 	if len(others) > 0 {
 		return errors.New("the batch worktree has uncommitted changes (" + strings.Join(others, ", ") + "); commit or discard them in " + dir + " first")
 	}
-	checkpoints := strings.TrimSuffix(posemodel.InstanceRel(dir, "closeout-plans"), "/") + "/"
-	untracked, err := posemodel.RawHistoryGit(dir, "ls-files", "--others", "-z", "--", checkpoints).Output()
-	if err != nil {
-		return fmt.Errorf("git ls-files: %w", err)
-	}
-	for _, p := range strings.Split(string(untracked), "\x00") {
-		name, ok := strings.CutPrefix(p, checkpoints)
-		if !ok || strings.Contains(name, "/") || !strings.HasPrefix(name, "spec-") || !strings.HasSuffix(name, ".json") {
-			continue
-		}
+	for _, p := range removable {
 		if err := os.Remove(filepath.Join(dir, filepath.FromSlash(p))); err != nil && !errors.Is(err, os.ErrNotExist) {
 			return err
 		}
 	}
 	return nil
+}
+
+// ownCloseCheckpoint tells whether name, in the checkpoint directory, is a
+// closeout checkpoint the engine reads as valid for the spec its name
+// gives: a file name alone is no proof of the engine's ownership.
+func ownCloseCheckpoint(store posemodel.Store, name string) bool {
+	slug, ok := strings.CutPrefix(name, "spec-")
+	if !ok || strings.Contains(name, "/") || !strings.HasSuffix(slug, ".json") {
+		return false
+	}
+	ref := "spec:" + strings.TrimSuffix(slug, ".json")
+	read := store.InspectCloseoutCheckpoint(ref)
+	return read.State == posemodel.CheckpointValid && read.Checkpoint != nil && read.Checkpoint.Scope == ref
 }
 
 // generatedIndexCopies are the generated index directories a distributed
