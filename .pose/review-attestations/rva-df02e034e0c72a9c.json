@@ -1,0 +1,268 @@
+{
+  "run": {
+    "run_id": "rrn-2751b74e53405578",
+    "proof_id": "rrp-aad8925f9a8fc570a2f4db58ac955bd04f22d3a982cc76a6feb99c62a9c14d8e"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-df02e034e0c72a9c",
+  "bundle_id": "rvb-b0ed5611b72d6f5c",
+  "bundle_digest": "sha256:b0ed5611b72d6f5c19ad00f2173aaaf2b8e18ebe5f74e6516f024536b519114d",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Ref35"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Local builder and local duration clamp introduce no shared writers or goroutines."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "Ref34"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "settingsdoc checks argument count and write errors. The clamp prevents duration overflow."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Both scaffold copies carry the public URL."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Generator errors reach stderr and cleanup reasons report the effective duration."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "Ref34"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Ref32"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/public-claims-provenance-integration",
+      "rationale": "Confirmed the claims entry, MkDocs navigation and relative CLI link against the pointer test and site URL."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-50858bebba195368",
+      "rationale": "D1 places Reference beside the registry and compares rendered bytes, catching missing keys and stale output. D2 gives installed copies an absolute URL."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Ref31"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Ref35"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Ref32"
+    },
+    {
+      "id": "scope",
+      "disposition": "finding",
+      "evidence": "Ref34"
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Ref33"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "Ref34",
+      "rationale": "D1 and the small writer suffice until a new setting kind needs rendering. A hand-maintained page loses drift protection. Runtime remediation needs separate authority."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-settings-reference-page --strict",
+      "rationale": "Check attribution."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-50858bebba195368",
+      "rationale": "Check D1."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Inspect component."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Inspect component."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Three unrelated HTTP consumer gaps."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Two unrelated specs unreadable. Direct diff scan found no added markers."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Select rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Select rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "Check capability."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "No matrix producer."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed module build."
+    }
+  ],
+  "evidence_refs": [
+    "Ref31",
+    "Ref32",
+    "Ref33",
+    "Ref34",
+    "Ref35",
+    "delegated-run:rrn-2751b74e53405578",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/public-claims-provenance-integration",
+    "structure:design-50858bebba195368",
+    "unit:pose-mcp/go/test-pose-0"
+  ],
+  "findings": [
+    {
+      "id": "Ref31",
+      "severity": "medium",
+      "evidence": "file:docs-site/docs/settings.md:17",
+      "action": "R1 still promises all invalid values warn and default, contradicting line 47. settings_cmd.go:58–62,157–161 fails get/list and activity.go:257–275 silently falls back. Correct the generated introduction for all readers.",
+      "disposition": "open"
+    },
+    {
+      "id": "Ref32",
+      "severity": "medium",
+      "evidence": "file:docs-site/docs/settings.md:155",
+      "action": "R1 still describes touched paths as an independent grouping signal and line 184 implies batch uses the proposal. review_groups.go:76–94,137–157 uses declared paths only, drops paths shared by over a third and requires at least 25% overlap of the remaining union, besides dependencies. With two independent specs even an identical path cannot link them. Explain these filters and that prepare filters review groups to sealed scopes independently of accumulation (review_batch.go:1276–1279 at fe62873e).",
+      "disposition": "open"
+    },
+    {
+      "id": "Ref33",
+      "severity": "medium",
+      "evidence": "file:docs-site/docs/settings.md:49",
+      "action": "R1 privacy guidance misses historical delivery. activity.go:112 stamps the actor at creation. activity_delivery.go:274–309,495–500 reads prior events for a new sink without rewriting actors. Setting a pseudonym before enabling a sink can still send earlier Git names. Warn users to inspect the journal first and state that omitted or empty kinds allows every eligible kind.",
+      "disposition": "open"
+    },
+    {
+      "id": "Ref34",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/housekeeping.go:235",
+      "action": "The cleanup contract for housekeeping.unowned_retention_hours changes despite the spec non-goal at line 33. At 2562048 hours leftoverDecision now keeps a fresh directory that previously qualified for collection. Preserve the safety fix under a separately authorized behavior change or explicitly amend scope and requirements.",
+      "disposition": "open"
+    },
+    {
+      "id": "Ref35",
+      "severity": "medium",
+      "evidence": "file:docs-site/docs/settings.md:100",
+      "action": "R1 promises a live directory is never collected. housekeeping.go:205–242 checks liveness only with an owner file. In retention mode an active ownerless runtime with no recent direct modifications qualifies for deletion. Qualify the guarantee and warn about long quiet runs before recommending retention.",
+      "disposition": "open"
+    },
+    {
+      "id": "Ref36",
+      "severity": "medium",
+      "evidence": "file:docs-site/docs/settings.md:130",
+      "action": "R1 conflates worker overrides. POSE_CHECK_WORKERS only overrides check (check_parallel.go:105–120). With machine.jobs=8 and POSE_CHECK_WORKERS=1, validate still selects 8 absent --jobs or --verbose (validate.go:1496–1537). Separate the commands and document the quoted integer exception for machine.jobs (settings.go:136,558–572).",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:b0ed5611b72d6f5c19ad00f2173aaaf2b8e18ebe5f74e6516f024536b519114d",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-2751b74e53405578",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-12T22:51:25Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-b0ed5611b72d6f5c",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "yOecEBeLhpmx1BMzOCBDhq29OKSouOgOXvYG3GObU1d0AlIX6m0fuy/ZAld6R4YXmRIekRAtzXWHC5d3+z37AQ=="
+  },
+  "attested_at": "2026-12-12T22:51:25Z",
+  "path": ".pose/review-attestations/rva-df02e034e0c72a9c.json"
+}
