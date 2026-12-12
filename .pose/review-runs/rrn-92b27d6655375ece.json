@@ -1,0 +1,549 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-cd60504778",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-operator-scripts-become-verbs",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:a4f40555935005eeb709779712d0fd82aa8c5934faec04bc3cb3700f454abe9f",
+    "wire_bytes": 50153,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:dee5bf75b7bcbf441787023ed4c8e05883e26e8a7f5cf6365c4f5f0b49a7b85d",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.3-astra"
+    },
+    "config_digest": "sha256:8923a1a8ba64cb93b85aaa581ba7d0dd8d94af724deda0b6b1b00667b51228ba",
+    "command_template_digest": "sha256:22b702a726909ca70b6124496ae2255773f3db3008e51c35f0687131367af8d7",
+    "argv_digest": "sha256:393216fd8f7a5c618494f837f1eac0d3173aa22df11196a18bd3ed8ef3ce8ff4",
+    "executable_digest": "sha256:f9b71b1aa583ce0044f5b064997068db96696706e1922eff0dd071e25d9e6004",
+    "template_version": "review-brief/23",
+    "wire_digest": "sha256:a4f40555935005eeb709779712d0fd82aa8c5934faec04bc3cb3700f454abe9f",
+    "notes_digest": "sha256:cbee67922da264f1fae50c2d90db2252586f5b0e5cdf5fdeaf40e4a1ed455c7a",
+    "raw_transcript_digest": "sha256:783ff4fc402d439f5ec26556e28ca50f9985746922a9547cc5445549a735bfe2",
+    "raw_output_digest": "sha256:b73086d54f5c07e844ccfed570666355b323431748f60cdd1441e3fe6d49a3e1",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:2f045337c06f9b8960a31090146be8c0b9cd534763535b61d06ef07b86840823",
+  "tree_digest": "sha256:4b1190eea8ac6114eb7c913f24ebabb383ab9fa8a24361b65f7014b6e0191a85",
+  "brief_notes": "Convergence rule (from the project's review policy, not from the implementer):\n- A finding is disposed `blocker` only when it is high, or medium and breaks a stated requirement (cite its R-id) or a public contract (name it); every other finding, low ones always, is a `follow-up` with `action`, `owner` and `review_by`.\n- From round 10 on, a review only confirms (this is round 2).\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-cd60504778da3e9a706dece583df394477fc17f9304aae1ff89cd2a6a79ade9f",
+  "reason": "batch review 20261212T090416-e5ab53ab",
+  "schema_version": 1,
+  "run_id": "rrn-92b27d6655375ece",
+  "scope": "spec:pose-operator-scripts-become-verbs",
+  "bundle_id": "rvb-9cb2660b93b4dc65",
+  "bundle_digest": "sha256:9cb2660b93b4dc65706c0984d79f0981c4ce127cb6c24e8514245fa4a2a7d18c",
+  "sealed_commit": "66a5453e6b5e740eb63cda2493e5f6bfa6cb6d55",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "199faea38df0690719449129d0b3f67357c9d219",
+      "specs": [
+        "pose-review-batch-seals-only-closable-specs"
+      ],
+      "subject": "fix(pose): the trace refusal cuts on a rune, reads the catalogue once and names a repair that works"
+    },
+    {
+      "commit": "1f3a13a59fa4e8209e94c7040061cbbaf94c81a4",
+      "specs": [
+        "pose-review-batch-asks-a-disposition-per-follow-up"
+      ],
+      "subject": "fix(pose): a wait naming its cause is recorded, carried follow-ups keep their summary and location, and the reference ma"
+    },
+    {
+      "commit": "2b72645c4a6752f35931957376a2af22082dd069",
+      "specs": [
+        "pose-review-batch-groups-fit-the-workers"
+      ],
+      "subject": "fix(pose): an unusable member cap is reported, and the manuals document the cap and the split"
+    },
+    {
+      "commit": "f41a95062ac2f7129e8c3adbf6d16636eca89ebe",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "fix(pose): record ownership reads bounded regular files, and a fallback ceiling names its setting problem"
+    },
+    {
+      "commit": "e4749250e302b002856d4f94e9969144b740cf53",
+      "specs": [
+        "pose-review-batch-parallelism-follows-its-groups"
+      ],
+      "subject": "fix(pose): a stored null setting is reported as null"
+    },
+    {
+      "commit": "c108f08da914bc801bd17bf5de839a0381eac342",
+      "specs": [
+        "pose-review-brief-20-looks-before-it-stops"
+      ],
+      "subject": "docs(pose): the brief template comments name /19 and /20 without calling them current"
+    },
+    {
+      "commit": "9df11008be4617f371b4f72ca2cd9a6e532fa3e4",
+      "specs": [
+        "pose-review-approval-carries-over-other-scopes-changes"
+      ],
+      "subject": "style(pose): gofmt the carry diagnosis imports"
+    },
+    {
+      "commit": "412d5467472bb512bbb95f2456b459e836593d7e",
+      "specs": [
+        "pose-instance-layout-docs-and-scaffold"
+      ],
+      "subject": "chore(pose): lower the path-literal baseline after the doctor hint uses the resolver"
+    },
+    {
+      "commit": "3fea9f2daa6d5ae4008150ebdd986f3e4900577c",
+      "specs": [
+        "pose-spec-need-is-measured"
+      ],
+      "subject": "fix(pose): spec need keeps Git's explanation and matches globstars in bounded work"
+    },
+    {
+      "commit": "ccdfb76309bd9cc0121b4d22ef5404956833dea5",
+      "specs": [
+        "pose-spec-need-is-measured"
+      ],
+      "subject": "chore(pose): index pose-spec-need-is-measured"
+    },
+    {
+      "commit": "ac13324d310d0961a7279aafb24b0475be865e9f",
+      "subject": "chore(pose): the secondary reviewer runs gpt-6.3-astra"
+    },
+    {
+      "commit": "8fbae3001f8f56bed2864ffef049d4dddcac01e3",
+      "specs": [
+        "pose-worktree-check-ignores-personal-autocrlf"
+      ],
+      "subject": "fix(pose): the conversion count is every stderr byte, an explained 141 is a failure, and the fixtures isolate every ambi"
+    },
+    {
+      "commit": "a127c304de7f4a46d78df1b8191bbcbfcd8da524",
+      "specs": [
+        "test-git-ignores-an-inherited-repository"
+      ],
+      "subject": "fix(pose): the isolation guard reads syntax, and the Isolate cleanup restores the global config"
+    },
+    {
+      "commit": "12082b5c0ea9d2e10c2dfb26fc45ad8d74b52383",
+      "specs": [
+        "pose-review-dispatch-materializes-sealed-gitlinks"
+      ],
+      "subject": "fix(pose): an unavailable blob size carries the local-object remedy, and the remedy command is one shell word"
+    },
+    {
+      "commit": "a73d1f0c580bb38cab1d59ff89f4abb2c27fabae",
+      "specs": [
+        "pose-spec-need-is-measured"
+      ],
+      "subject": "test(pose): the trailer audit fixtures fix their commit dates"
+    },
+    {
+      "commit": "3fc2f40d9536b51a020011eb0c73aab8b3e1f874",
+      "specs": [
+        "pose-review-batch-retries-an-unengaged-run"
+      ],
+      "subject": "test(pose): the unengaged fixtures pin the recovered run's slot and the consumer's error-event rule"
+    },
+    {
+      "commit": "a9807517fce600857d0c5090ef5ed8acd379c1a3",
+      "specs": [
+        "pose-review-batch-runs-and-closes"
+      ],
+      "subject": "fix(pose): a stashed close leftover is named by its commit with how to read and restore it"
+    },
+    {
+      "commit": "0d9c7e913091f3369661820d59604c95ff8bc086",
+      "specs": [
+        "pose-review-groups-share-a-session"
+      ],
+      "subject": "fix(pose): a cancelled dispatch says so under --json, operands are escaped, preparation honours the interruption, and th"
+    },
+    {
+      "commit": "0fde7cec65ebde4c9c0c1eaf27a9fe2a0e596186",
+      "specs": [
+        "pose-review-batch-parallelism-follows-its-groups"
+      ],
+      "subject": "test(pose): a batch run with groups dispatches every group at the production call site"
+    },
+    {
+      "commit": "3b3002fb6cb87c5a0f1f955962a6406f5f440691",
+      "specs": [
+        "pose-review-dispatch-materializes-sealed-gitlinks"
+      ],
+      "subject": "docs(pose): drop the duplicate gitlinks artifact claim"
+    },
+    {
+      "commit": "e48e85e57d60563b43c94e888dff2ccf693c35ca",
+      "specs": [
+        "test-git-ignores-an-inherited-repository"
+      ],
+      "subject": "docs(pose): drop the duplicate coverage_test artifact claim"
+    },
+    {
+      "commit": "131e49904c891b6abada4ea33b1e4883657fbdd1",
+      "specs": [
+        "pose-review-groups-share-a-session"
+      ],
+      "subject": "fix(pose): an escalation cancelled during its lookup and preparation opens nothing"
+    },
+    {
+      "commit": "c6a8b471b315ad81fecdf79ce01fe6ace285ed70",
+      "specs": [
+        "pose-review-groups-share-a-session"
+      ],
+      "subject": "chore(pose): index pose-review-groups-share-a-session"
+    },
+    {
+      "commit": "501f0785e0cbc5906afff2ba6be20052df9bb61b",
+      "specs": [
+        "pose-review-groups-share-a-session"
+      ],
+      "subject": "chore(pose): index pose-review-groups-share-a-session"
+    },
+    {
+      "commit": "7ab735e12200565d33d96550b8f947bffd4296e7",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "docs(pose): draft the spec for reclaiming the engine's own leftovers"
+    },
+    {
+      "commit": "3cfb81b9eddf834771d544d9781f1140c2a95cd6",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "063ae2495b01e629bc0a7b4d2253b1c0276cdeb3",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "66a5453e6b5e740eb63cda2493e5f6bfa6cb6d55",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:227e9806402795df96da412d4dea9de263786b1936c6e3adc154d1c41a53e89f",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.3-astra",
+  "started_at": "2026-12-12T09:47:29.33144733Z",
+  "ended_at": "2026-12-12T10:03:39.13512535Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:a3b357f5e37d8d24e407f347b74d541262d525287f19f42a7d2c05bf9d64e669",
+  "transcript_path": ".pose/review-runs/rrn-92b27d6655375ece.transcript",
+  "output": "decision: changes-requested\n\nPublication can push a replacement commit or extra local commits. Eight prior findings remain partially fixed. I treated invocation as consent under D6. No risk was accepted.\n\nI applied the review workflow and Go, security, documentation and delivery-evidence rules. The read-only sandbox prevented Go from creating its test work directory. I used the sealed results and inspected the fixtures. The strict surface check found no issues. The integration scan reported three gaps outside these CLI changes, and the debt scan was incomplete. The checkout remains clean.\n\n```pose-draft\n{\"schema\":\"pose.review.draft/v1\",\"decision\":\"changes-requested\",\"findings\":[{\"id\":\"N1\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/commit.go\",\"line\":181,\"summary\":\"R2/R7 still lack a plan before the spec write or add. fixes.go:124,327 fetches and merges and review_batch_triage.go:408 writes records before any plan. Show affected paths, lanes and decisions before mutation, preserving JSON output.\"},\n{\"id\":\"N2\",\"severity\":\"high\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/publish.go\",\"line\":294,\"summary\":\"R1/D6 checks only parent count and indexCommitted. If the index commit is amended during check to include another file, the new clean single child passes and is pushed without validation. Pin the exact generated commit and verify its tree.\"},\n{\"id\":\"N3\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/commit.go\",\"line\":203,\"summary\":\"R2 failure rollback remembers only staged names. After a partial stage, add replaces the staged blob and a rejected commit leaves the full edit staged. The R7 plain path at 130 bypasses rollback entirely. Preserve exact index entries.\"},\n{\"id\":\"N4\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/commit.go\",\"line\":114,\"summary\":\"R2/R7 read status separately from bytes at 136 without LockSpecLifecycle. A close between reads makes the done bytes the expected input at 181 and permits a closed trailer. Hold the lifecycle lock through commit and conditional rollback.\"},\n{\"id\":\"N5\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/review_batch_triage.go\",\"line\":370,\"summary\":\"R3 recovers only targeted scopes and fills only blank decisions at 290. After A commits before saveBatch, a retry for B can reuse A's wait reason. Reconcile the whole batch against committed records before checking uniqueness.\"},\n{\"id\":\"N6\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/publish.go\",\"line\":234,\"summary\":\"R1 Git steps including push still use CombinedOutput. A noisy hook or remote can exhaust memory or emit a huge line with terminal controls through fail. Apply the bounded sanitized tail to Git too.\"},\n{\"id\":\"N7\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/publish.go\",\"line\":262,\"summary\":\"R1 accepts any deletion under indexes and any generated-looking path even when absent from the verified inventory. A concurrent deletion of a tracked unrelated index file is committed under the spec. Restrict removals and writes to verified generation changes.\"},\n{\"id\":\"N8\",\"severity\":\"high\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/fixes.go\",\"line\":349,\"summary\":\"R8 merge --ff-only succeeds as already up to date when the publishing checkout is ahead of the lane. The next call pushes those extra local commits. Verify the checkout can advance to the pinned lane tip and equals it before publication.\"},\n{\"id\":\"N9\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/publish.go\",\"line\":116,\"summary\":\"The current-branch push contract breaks when a tag shares the branch name. symbolic-ref --short can return heads/main and line 298 pushes refs/heads/heads/main. Read the full ref and strip only refs/heads/.\"},\n{\"id\":\"N10\",\"severity\":\"high\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/publish.go\",\"line\":151,\"summary\":\"The --remote name is echoed verbatim. A Git URL containing credentials is accepted at 99 and exposed even by dry-run. Require a configured remote name or redact credentials in plans and failures.\"},\n{\"id\":\"N11\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/commit.go\",\"line\":300,\"summary\":\"R2/D2 emits paths the artifact reader cannot represent. commit_round28_test.go accepts lib/[ab].go but delivery_integrity.go:244 rejects brackets. Newlines can inject headings. Reject non-round-tripping names before staging.\"},\n{\"id\":\"N12\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/help_catalog.go\",\"line\":392,\"summary\":\"The batch help omits triage --from and its TSV fields. Include the file form and field order alongside single-decision usage.\",\"action\":\"Document --from in bilingual batch help\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n{\"id\":\"N13\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/commit.go\",\"line\":150,\"summary\":\"R2/D2 requires an exact LF heading although ParseArtifactClaims at delivery_integrity.go:272 accepts CRLF. Windows checkouts reject valid specs. Preserve line endings when editing both sections.\"},\n{\"id\":\"N14\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/commit.go\",\"line\":285,\"summary\":\"R2/D2 scans only level two and three headings. With a level four heading after Artifacts it appends claims outside the section read by delivery_integrity.go:263. Use the canonical section boundary.\"},\n{\"id\":\"N15\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/commit.go\",\"line\":153,\"summary\":\"R2/D2 appends file claims beside a valid none declaration, producing a spec rejected at delivery_integrity.go:301. Refuse the conflict or explicitly migrate it before committing.\"},\n{\"id\":\"N16\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/commit.go\",\"line\":136,\"summary\":\"R2/R7 read spec.Path as a file. For split specs spec.go:546 returns a directory, so every open split-spec commit fails. Resolve and stage the relevant section files.\"}],\"prior_findings\":[{\"id\":\"R1-F01\",\"status\":\"partial\",\"evidence\":\"publish.go:179 shows the D6 plan. commit.go:181, fixes.go:124/327 and review_batch_triage.go:408 still mutate first.\"},\n{\"id\":\"R1-F02\",\"status\":\"fixed\",\"evidence\":\"fixes.go:341-353 defers unlock across state read, fast-forward and publishSteps.\"},\n{\"id\":\"R1-F03\",\"status\":\"partial\",\"evidence\":\"publish.go:175,284-298 checks cleanliness and pushes a SHA but accepts a replacement child.\"},\n{\"id\":\"R1-F04\",\"status\":\"fixed\",\"evidence\":\"commit.go:88-92 rejects trimmed attribution lines before either branch, matching spec_trailers.go:62.\"},\n{\"id\":\"R1-F05\",\"status\":\"partial\",\"evidence\":\"commit.go:100-107,216-219 enforces literal files but commit_round28_test.go's bracketed name fails delivery_integrity.go:244.\"},\n{\"id\":\"R1-F06\",\"status\":\"partial\",\"evidence\":\"commit.go:164-209 preflights but preserves names only, losing partially staged content.\"},\n{\"id\":\"R1-F07\",\"status\":\"fixed\",\"evidence\":\"fixes.go:140-159 verifies registration and branch and refuses dirty lanes behind upstream.\"},\n{\"id\":\"R1-F08\",\"status\":\"fixed\",\"evidence\":\"review_batch.go:3153-3173 resolves typed locals through CloseoutMemberTarget. fixes_round28_test.go:65 covers this.\"},\n{\"id\":\"R1-F09\",\"status\":\"partial\",\"evidence\":\"review_batch_triage.go:328,370-376 rejects duplicate keys but recovers targeted scopes only.\"},\n{\"id\":\"R1-F10\",\"status\":\"fixed\",\"evidence\":\"review_batch_triage.go:203,402-408,443-449 bounds input and every encoded record before writes.\"},\n{\"id\":\"R1-F11\",\"status\":\"partial\",\"evidence\":\"publish.go:25 bounds engine output but Git still buffers everything at 234.\"},\n{\"id\":\"R1-F12\",\"status\":\"fixed\",\"evidence\":\"commit.go:150-152 rejects missing Artifacts before writing.\"},\n{\"id\":\"R1-F13\",\"status\":\"fixed\",\"evidence\":\"publish.go:190-192 fails inspection errors other than absence.\"},\n{\"id\":\"R1-F14\",\"status\":\"fixed\",\"evidence\":\"publish.go:217-223 checks done status before index generation.\"},\n{\"id\":\"R1-F15\",\"status\":\"fixed\",\"evidence\":\"commit.go:95 rejects CR and LF in log text.\"},\n{\"id\":\"R1-F16\",\"status\":\"partial\",\"evidence\":\"publish.go:124 rejects initial dirt but 261-262 admits unrelated removals during generation.\"},\n{\"id\":\"R1-F17\",\"status\":\"fixed\",\"evidence\":\"fixes.go:121 checks the ref before fetch at 124.\"},\n{\"id\":\"R1-F18\",\"status\":\"partial\",\"evidence\":\"commit.go:181 checks bytes but 114-136 and 197-198 remain outside the lifecycle lock.\"}],\"sweep\":\"Reviewed R1-R8 and D1-D6 across dispatch, Git publication and rollback, lane identity and locking, batch recovery, dependency waits, reindexing, tests, help, manuals and scaffold.\",\"criteria\":[{\"id\":\"assumption-integrity\",\"disposition\":\"finding\",\"evidence\":\"N2\"},\n{\"id\":\"backend-concurrency\",\"disposition\":\"finding\",\"evidence\":\"N4\"},\n{\"id\":\"backend-contracts\",\"disposition\":\"finding\",\"evidence\":\"N5\"},\n{\"id\":\"backend-input-errors\",\"disposition\":\"finding\",\"evidence\":\"N11\"},\n{\"id\":\"backend-integration-impact\",\"disposition\":\"finding\",\"evidence\":\"N11\"},\n{\"id\":\"backend-observability\",\"disposition\":\"finding\",\"evidence\":\"N6\"},\n{\"id\":\"compatibility\",\"disposition\":\"finding\",\"evidence\":\"N16\"},\n{\"id\":\"correctness\",\"disposition\":\"finding\",\"evidence\":\"N2\"},\n{\"id\":\"cross-component-integration\",\"disposition\":\"finding\",\"evidence\":\"N11\"},\n{\"id\":\"design-causality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-bf110f36b69fc64d\",\"rationale\":\"D1-D5 move repeated sequencing into explicit CLI handlers, group triage by scope and retain per-close indexing because each close invalidates spec inputs.\"},\n{\"id\":\"documentation\",\"disposition\":\"finding\",\"evidence\":\"N12\"},\n{\"id\":\"milestone-exit-gate-pose-operating-knowledge-scripts-become-verbs\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test-cli-0\",\"rationale\":\"cli.go:370-375 and review_batch_triage.go:494 expose publication, attributed commits and file triage without session scripts. The exit gate concerns availability.\"},\n{\"id\":\"operability\",\"disposition\":\"finding\",\"evidence\":\"N1\"},\n{\"id\":\"requirements\",\"disposition\":\"finding\",\"evidence\":\"N5\"},\n{\"id\":\"scope\",\"disposition\":\"passed\",\"evidence\":\"structure:design-bf110f36b69fc64d\",\"rationale\":\"Compared R1-R8 with the CLI, tests and manuals. Fix lanes and the D6 preview are authorized. No remote CI or new gate was added.\"},\n{\"id\":\"security\",\"disposition\":\"finding\",\"evidence\":\"N10\"},\n{\"id\":\"solution-proportionality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-bf110f36b69fc64d\",\"rationale\":\"Thin handlers reuse Git and existing gates. A script would retain the portability problem. A new orchestration service is unnecessary unless publication must survive process restarts.\"}],\"tools\":[{\"id\":\"artifact-check\",\"disposition\":\"passed\",\"evidence\":\"command:pose artifact-check --spec pose-operator-scripts-become-verbs --strict\"},\n{\"id\":\"assess-integrate\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/cli-mcp-operation-results-integration\"},\n{\"id\":\"surface-check\",\"disposition\":\"passed\",\"evidence\":\"reachability:pose-mcp/go/spec-surface-reachability\"},\n{\"id\":\"assess-design\",\"disposition\":\"passed\",\"evidence\":\"structure:design-bf110f36b69fc64d\"},\n{\"id\":\"assess-discover\",\"component\":\"docs-site\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess discover --no-persist --component docs-site\"},\n{\"id\":\"assess-discover\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess discover --no-persist --component pose-mcp\"},\n{\"id\":\"assess-tech-debt\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess tech-debt --no-persist\",\"rationale\":\"Exited zero but two unrelated specs could not be read. No debt markers in the changed handlers.\"},\n{\"id\":\"suggest-review\",\"component\":\"docs-site\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path docs-site\"},\n{\"id\":\"suggest-review\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path pose-mcp\"},\n{\"id\":\"closeout-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires a recorded review.\"},\n{\"id\":\"review-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires a recorded review.\"},\n{\"id\":\"validate\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\"},\n{\"id\":\"validate\",\"component\":\"docs-site\",\"disposition\":\"not-used\",\"rationale\":\"No matrix producer for docs-site.\"},\n{\"id\":\"validate\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\"}]}\n```",
+  "policy_digest": "sha256:627b823109df78c5529dce4b60522d6777ee0bcdf631420b657bad8eb49e4cce",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:0fd641e74f9440f613a23f1f3710e114407ed5ee044c1d4545acdf074a46855e",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 2,
+  "brief_round": {
+    "number": 2,
+    "prior_run_id": "rrn-2c5d2ed03873639e",
+    "prior_bundle_id": "rvb-05807da0a4cabd20",
+    "prior_head": "8794dd6d1983e78ce36883b217724d8e18c10d5c",
+    "prior_draft_digest": "sha256:83368a58f779f620544ccf65a31cf9149a14bfe327845dbfda88b78ace36cc16",
+    "open": [
+      {
+        "id": "R1-F01",
+        "round": 1,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/publish.go",
+        "line": 157,
+        "summary": "R1 and R8: publish pushes automatically and reports steps after they run. Commit, fix-lane operations and file triage also begin mutating before showing a plan. Show each plan before mutation and require the consent mandated by the spec for the resolved push target.",
+        "source": "rrn-2c5d2ed03873639e",
+        "origin": "F01"
+      },
+      {
+        "id": "R1-F02",
+        "round": 1,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/fixes.go",
+        "line": 241,
+        "summary": "R8 and D5: the batch lock is released before both the batch-state read and the fast-forward. A batch can start in that interval or while publication validates and pushes. Hold the shared lock from the state check through the protected publication operation.",
+        "source": "rrn-2c5d2ed03873639e",
+        "origin": "F02"
+      },
+      {
+        "id": "R1-F03",
+        "round": 1,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/publish.go",
+        "line": 157,
+        "summary": "R1: build and validation consume the current working tree, but push resolves the moving HEAD afterward. Uncommitted input or a concurrent ref change can make the checked inputs differ from the commit sent. Bind build, validation, check and push to the same clean publication snapshot, allowing for the known generated index commit.",
+        "source": "rrn-2c5d2ed03873639e",
+        "origin": "F03"
+      },
+      {
+        "id": "R1-F04",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/commit.go",
+        "line": 99,
+        "summary": "R2, R7 and D2: the free-form message is copied into the commit verbatim. POSE scans the whole body for POSE-Spec lines, so the message can produce an extra attribution or attach a closed spec in the plain-commit branch. Validate the final message using the same attribution grammar.",
+        "source": "rrn-2c5d2ed03873639e",
+        "origin": "F04"
+      },
+      {
+        "id": "R1-F05",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/commit.go",
+        "line": 146,
+        "summary": "R2 and D2: Git interprets the supplied paths as pathspecs, while artifact claims are based on the argument strings. A wildcard can select multiple files and a directory selects its descendants, yielding a commit whose actual files are missing from the declared artifacts. Enforce literal file paths or enumerate the exact affected files before claiming and committing them.",
+        "source": "rrn-2c5d2ed03873639e",
+        "origin": "F05"
+      },
+      {
+        "id": "R1-F06",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/commit.go",
+        "line": 133,
+        "summary": "R2: the spec is edited before Git validates the paths and completes the commit. A failed add or commit leaves the claims and log in the worktree, and a retry can duplicate the log entry. Prepare the edit and preserve the original worktree and staging state on failure.",
+        "source": "rrn-2c5d2ed03873639e",
+        "origin": "F06"
+      },
+      {
+        "id": "R1-F07",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/fixes.go",
+        "line": 131,
+        "summary": "R6: start trusts an existing sibling path without verifying its registered worktree or branch, and returns success for a dirty lane even when the fetch brought in upstream commits the lane lacks. Verify the lane identity before Git mutations and fail with actionable guidance when an update is blocked.",
+        "source": "rrn-2c5d2ed03873639e",
+        "origin": "F07"
+      },
+      {
+        "id": "R1-F08",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/review_batch.go",
+        "line": 2816,
+        "summary": "R4: the colon filter skips supported local spec:\u003cslug\u003e dependencies that the canonical close gate recognizes. An approval then attempts close and can block normal batch finish. Share canonical local dependency resolution between the batch preflight and close.",
+        "source": "rrn-2c5d2ed03873639e",
+        "origin": "F08"
+      },
+      {
+        "id": "R1-F09",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/review_batch_triage.go",
+        "line": 330,
+        "summary": "R3 and the existing per-follow-up triage reason contract: wait reasons are checked before committed triage is adopted, then repeated scope/follow-up rows overwrite one another. Validate a unique decision per key against the recovered authoritative batch state before writing, including after interrupted saves.",
+        "source": "rrn-2c5d2ed03873639e",
+        "origin": "F09"
+      },
+      {
+        "id": "R1-F10",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/review_batch_triage.go",
+        "line": 385,
+        "summary": "R3 and the persisted triage record contract: file input is read without a byte limit and generated records can exceed the existing 4 MiB reader limit. Bound file admission and validate every prospective record against the reader limit before any commit.",
+        "source": "rrn-2c5d2ed03873639e",
+        "origin": "F10"
+      },
+      {
+        "id": "R1-F11",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/publish.go",
+        "line": 21,
+        "summary": "R1: publish captures the full child output in memory and only limits the number of printed lines. A large output can exhaust memory before the failed step is identified or emit an oversized diagnostic. Retain a byte-bounded, sanitized tail.",
+        "source": "rrn-2c5d2ed03873639e",
+        "origin": "F11"
+      },
+      {
+        "id": "R1-F12",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/commit.go",
+        "line": 210,
+        "summary": "The public pose commit --spec artifact declaration contract in D2 silently does nothing when the spec lacks an Artifacts section. Create the section using the spec grammar or reject the input before mutation.",
+        "source": "rrn-2c5d2ed03873639e",
+        "origin": "F12"
+      },
+      {
+        "id": "R1-F13",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/publish.go",
+        "line": 90,
+        "summary": "R1 and D3: every engine-source stat error is treated as source absence. If the source exists but cannot be inspected, publication skips the build and uses the installed binary. Skip only on confirmed absence and report other errors as a build failure.",
+        "source": "rrn-2c5d2ed03873639e",
+        "origin": "F13"
+      },
+      {
+        "id": "R1-F14",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/publish.go",
+        "line": 142,
+        "summary": "The closed-spec POSE-Spec trailer contract also applies to index commits. Publish can create a closed-spec trailer before the strict check runs because lint accepts valid done specs. Check whether index-commit attribution is permitted before regenerating and committing the index.",
+        "source": "rrn-2c5d2ed03873639e",
+        "origin": "F14"
+      },
+      {
+        "id": "R1-F15",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/commit.go",
+        "line": 259,
+        "summary": "R2: a multiline --log is interpolated directly into the Markdown. Continuation lines can become separate headings or entries and change the section structure. Encode the text as one execution-log entry or reject unsupported multiline input before mutation.",
+        "source": "rrn-2c5d2ed03873639e",
+        "origin": "F15"
+      },
+      {
+        "id": "R1-F16",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/publish.go",
+        "line": 139,
+        "summary": "R1: the index commit stages and commits the entire index directory. Pre-existing tracked edits or untracked files there are attributed to the selected spec alongside regenerated outputs. Establish a clean boundary and commit only the outputs of this index run.",
+        "source": "rrn-2c5d2ed03873639e",
+        "origin": "F16"
+      },
+      {
+        "id": "R1-F17",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/fixes.go",
+        "line": 46,
+        "summary": "The lane-name check admits names that Git rejects as branch refs. Start fetches before Git discovers the invalid name and gives a generic branch error.",
+        "source": "rrn-2c5d2ed03873639e",
+        "origin": "F17"
+      },
+      {
+        "id": "R1-F18",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/commit.go",
+        "line": 133,
+        "summary": "R2 and R7: the open-spec check, read and rewrite are uncoordinated. A concurrent commit or lifecycle transition can change the spec after it is read, causing the rewrite to lose a log entry or restore stale lifecycle content. Coordinate the write with the existing spec lifecycle lock and detect concurrent edits.",
+        "source": "rrn-2c5d2ed03873639e",
+        "origin": "F18"
+      }
+    ]
+  },
+  "thread": {
+    "round": 2,
+    "mode": "new",
+    "from": "rrn-59a97774e4db2250",
+    "reason": "review group review-20261212-9dde6398eb0bc6e7: routing.rounds is cold-session"
+  },
+  "group": "review-20261212-9dde6398eb0bc6e7"
+}
