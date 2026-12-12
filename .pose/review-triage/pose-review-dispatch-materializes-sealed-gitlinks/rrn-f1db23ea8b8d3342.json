@@ -20,7 +20,10 @@
     {
       "id": "G18F3",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:192 — Status requests all untracked paths with unbounded Output and no process group. Conversion stdout held by descendants can wait for the separate timer at 525."
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:192 — Status requests all untracked paths with unbounded Output and no process group. Conversion stdout held by descendants can wait for the separate timer at 525.",
+      "disposition": "wait",
+      "reason": "status lists untracked paths unbounded and without a process group; bounding it needs the process-group runner snapshot integrity does not use yet",
+      "decided_at": "2026-12-12T20:11:20Z"
     },
     {
       "id": "G18F4",
