@@ -76,7 +76,10 @@
     {
       "id": "Unsafe14",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/artifact_integrity.go:2377 — (cites limit L2) L2 explicitly allows fresh show/3 bytes on guard refusal and preserves the legacy digest even on mismatch."
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2377 — (cites limit L2) L2 explicitly allows fresh show/3 bytes on guard refusal and preserves the legacy digest even on mismatch.",
+      "disposition": "wait",
+      "reason": "L2 keeps fresh show/3 bytes on a guard refusal and the legacy digest on mismatch; tightening it is the decision Legacy14 waits on",
+      "decided_at": "2026-12-12T20:11:20Z"
     }
   ],
   "run": "rrn-426aaa7d007a0657",
