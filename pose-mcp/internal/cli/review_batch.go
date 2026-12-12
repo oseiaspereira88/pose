@@ -1116,7 +1116,7 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 				scope.State, scope.Reason = batchFailed, "not sealed: requirement trace incomplete: "+boundTraceBlockers(blockers)+" — declare each under `### Requirement trace` and commit; the next batch seals it, once this one is finished (`pose review batch finish`); an approval without it cannot close"
 				break
 			}
-			// Sealed below, with the others, in parallel.
+			// Sealed below, with the others, one after another (D2).
 			toSeal = append(toSeal, batchSealJob{scope: len(b.Scopes), ref: ref})
 		}
 		b.Scopes = append(b.Scopes, scope)
