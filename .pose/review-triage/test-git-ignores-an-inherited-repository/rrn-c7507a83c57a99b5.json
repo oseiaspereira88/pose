@@ -1,0 +1,21 @@
+{
+  "batch": "20261211T223600-4f85e18a",
+  "follow_ups": [
+    {
+      "id": "N5-StartupGuard",
+      "severity": "low",
+      "text": "pose-mcp/internal/testgit/coverage_test.go:44 — The source guard accepts comments and string literals as evidence of a startup call. It accepts its own string literals after deletion of testgit's TestMain and accepts an empty usage hook with Isolate() in a comment. Its Git-command regex also misses CommandContext(context.Background(), \"git\", ...). The current six fixture packages have startup isolation by inspection.",
+      "disposition": "fix",
+      "reason": "small and within the spec: corrected now",
+      "decided_at": "2026-12-12T00:19:45Z"
+    },
+    {
+      "id": "N5-ConfigCleanup",
+      "severity": "low",
+      "text": "pose-mcp/internal/testgit/testgit_test.go:77 — The regression sets GIT_CONFIG_GLOBAL through Isolate and removes its temporary file at test exit, leaving the test process pointing at the deleted file. Later tests can inherit the stale setting when test order changes."
+    }
+  ],
+  "run": "rrn-c7507a83c57a99b5",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:test-git-ignores-an-inherited-repository"
+}
