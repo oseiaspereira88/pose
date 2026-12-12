@@ -53,6 +53,7 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/pose/governance_read_view_probe_test.go
 - modified: pose-mcp/internal/pose/governance_read_view_stream_test.go
 - modified: pose-mcp/internal/cli/index_batched_reads_test.go
+- created: pose-mcp/internal/cli/index_path_failure_publication_test.go
 
 ### Delivery targets
 - capability:index-batched-reads-allowance module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
@@ -77,8 +78,8 @@ Os dois testes de R4 rodam o leitor do coletor dentro de uma read view com teto 
 ### Requirement trace
 - R1 [satisfied] test:TestABatchCutByTheCeilingLeavesThePerCommitReadsTheirBudget
 - R2 [satisfied] test:TestAPrefetchCutByTheCeilingLeavesThePerCommitListsTheirBudget
-- R3 [satisfied] test:TestABatchCutByTheCeilingLeavesThePerCommitReadsTheirBudget test:TestAPrefetchCutByTheCeilingLeavesThePerCommitListsTheirBudget
-- R4 [satisfied] test:TestABatchCutByTheCeilingLeavesThePerCommitReadsTheirBudget test:TestAPrefetchCutByTheCeilingLeavesThePerCommitListsTheirBudget
+- R3 [satisfied] test:TestABatchCutByTheCeilingLeavesThePerCommitReadsTheirBudget test:TestAPrefetchCutByTheCeilingLeavesThePerCommitListsTheirBudget test:TestAFailedSpeculativeCaptureGivesBackItsCharge test:TestAPathListFailureIsLocalToItsSpec
+- R4 [satisfied] test:TestABatchCutByTheCeilingLeavesThePerCommitReadsTheirBudget test:TestAPrefetchCutByTheCeilingLeavesThePerCommitListsTheirBudget test:TestAPathListFailureIsLocalToItsSpec
 
 ## 7. Final Report
 
@@ -95,6 +96,7 @@ Ainda não implementada.
 - 2026-12-11 (rodada 26): AllowanceRemainingPatchR7 e AllowanceRemainingCaptureR7 mostram que um lote completo com conteúdo descartado continua cobrado, então perto do teto as leituras individuais podem não caber onde a sequencial caberia. Tentei devolver a cobrança dos patches descartados (RefundDiscardedStream), mas a auditoria final transmite de novo cada observação sob o mesmo teto e falhou no lugar da operação; revertido. D3 registra que a reserva do R1 vale com uma margem limitada (permissão de desperdício e teto do lote), não byte a byte.
 - 2026-12-11 (rodada 27, StalePatchAdmissionR8, CaptureMarginUnboundedR8): o consumidor do lote descartava patches acima de 16 MiB, embora a leitura individual aceite 128 MiB, e cada patch de 17 a 64 MiB era lido de novo; agora um patch que o lote devolve inteiro é usado até o limite individual. Os chunks de name-status eram admitidos a 64 MiB cada um, sem teto somado, e listas não usadas podiam custar várias vezes o teto; agora todos os chunks de uma operação dividem um único teto de 64 MiB, e passado ele o resto é lido commit a commit. D3 e a razão de N22 foram atualizadas. TestABatchedPatchWithinTheIndividualBoundIsUsed e TestBatchedNameStatusSharesOneCeiling; as duas mutações reprovam.
 - 2026-12-11: Round 28 Round9CaptureRefundOrder: the refund completes before the state lock admits the next capture. Round9CaptureStderr: a speculative capture that fails otherwise than by a limit leaves no observation and gives back all it was charged, stderr included.
+- 2026-12-11: Round 28 Round9PathFailurePatchCharge: the collector establishes each spec's path-list viability first, as the sequential resolver does, and streams no patch of a spec that fails there. Round9PublicationEvidence: the production collector is compared with and without a spec-local failure; R3/R4 traces cite it.
 
 ### Follow-ups
 

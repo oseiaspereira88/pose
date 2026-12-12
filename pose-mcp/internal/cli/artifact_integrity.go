@@ -303,6 +303,33 @@ func resolveGitChangeSetWithPatchDigest(files posemodel.Files, root, spec, base,
 // resolveGitChangeSetPrefetched also takes the name-status lists the index
 // already read in chunks for the trailer commits; a commit missing from them
 // is read on its own (spec pose-index-batches-trailer-commit-reads).
+// trailerPathListLimit bounds one commit's path list; tests lower it.
+var trailerPathListLimit = 4 * 1024 * 1024
+
+// trailerPatchesRequested sees which specs the collector streams patches
+// for; tests observe it.
+var trailerPatchesRequested = func(map[string]bool) {}
+
+// trailerPathListViable reads a commit's path list as the resolver will,
+// when the batched read did not give it, so the resolver's own read finds
+// the same observation.
+func trailerPathListViable(files posemodel.Files, root, sha string, nameStatusOf map[string][]byte) error {
+	nameStatus, prefetched := nameStatusOf[sha]
+	if !prefetched || len(nameStatus) > trailerPathListLimit {
+		var err error
+		if files == nil {
+			nameStatus, err = gitOutputBounded(root, trailerPathListLimit, "diff-tree", "--root", "--no-commit-id", "--name-status", "-z", "-M", "-r", sha, "--")
+		} else {
+			nameStatus, err = gitOutputBoundedIn(files, root, trailerPathListLimit, "diff-tree", "--root", "--no-commit-id", "--name-status", "-z", "-M", "-r", sha, "--")
+		}
+		if err != nil {
+			return err
+		}
+	}
+	_, err := parseGitNameStatusNUL(nameStatus)
+	return err
+}
+
 func resolveGitChangeSetPrefetched(files posemodel.Files, root, spec, base, head string, captured []string, patchDigest []byte, nameStatusOf map[string][]byte) (posemodel.ChangeSet, error) {
 	gitOutput := func(limit int, args ...string) ([]byte, error) {
 		if files == nil {
@@ -381,9 +408,9 @@ func resolveGitChangeSetPrefetched(files posemodel.Files, root, spec, base, head
 		commitPathLists := make([][]posemodel.ObservedPath, 0, len(commits))
 		for _, sha := range commits {
 			nameStatus, prefetched := nameStatusOf[sha]
-			if !prefetched || len(nameStatus) > 4*1024*1024 {
+			if !prefetched || len(nameStatus) > trailerPathListLimit {
 				var err error
-				nameStatus, err = gitOutput(4*1024*1024, "diff-tree", "--root", "--no-commit-id", "--name-status", "-z", "-M", "-r", sha, "--")
+				nameStatus, err = gitOutput(trailerPathListLimit, "diff-tree", "--root", "--no-commit-id", "--name-status", "-z", "-M", "-r", sha, "--")
 				if err != nil {
 					return posemodel.ChangeSet{}, err
 				}
@@ -423,7 +450,7 @@ func resolveGitChangeSetPrefetched(files posemodel.Files, root, spec, base, head
 		// The net diff folds a create and a later rename into one creation; the
 		// material inputs need each commit's own records.
 		for _, sha := range commits {
-			perCommit, err := gitOutput(4*1024*1024, "diff-tree", "--root", "--no-commit-id", "--name-status", "-z", "-M", "-r", sha, "--")
+			perCommit, err := gitOutput(trailerPathListLimit, "diff-tree", "--root", "--no-commit-id", "--name-status", "-z", "-M", "-r", sha, "--")
 			if err != nil {
 				return posemodel.ChangeSet{}, err
 			}
@@ -881,25 +908,43 @@ func collectArtifactGraphInputsWithGapsIn(files posemodel.Files, root string) ([
 	// patch-rendering-full-index). Where a fresh read could differ — a
 	// promisor, attributes outside the commit — nothing is reused.
 	recordedDigests, renderingOf := recordedPatchDecisions(files, root, trailerOrder, recorded, wanted, safe, bypass)
+	// The path lists come first, as the sequential resolver reads them: a
+	// spec whose list cannot be read fails before any of its patches is
+	// streamed, so its patches never spend the allowance a later spec needs
+	// (batch round 28, Round9PathFailurePatchCharge).
+	trailerCommits := []string{}
+	for _, spec := range specs {
+		if wanted[spec.Slug] {
+			trailerCommits = append(trailerCommits, specTrailers[spec.Slug]...)
+		}
+	}
+	nameStatusOf := batchedCommitNameStatus(batchedGitOutputFor(files, root), trailerCommits)
+	pathFailures := map[string]error{}
+	for _, spec := range specs {
+		if !wanted[spec.Slug] {
+			continue
+		}
+		for _, sha := range specTrailers[spec.Slug] {
+			if err := trailerPathListViable(files, root, sha, nameStatusOf); err != nil {
+				pathFailures[spec.Slug] = err
+				break
+			}
+		}
+	}
 	toRead := map[string]bool{}
 	for spec, want := range wanted {
-		toRead[spec] = want && recordedDigests[spec] == nil
+		toRead[spec] = want && recordedDigests[spec] == nil && pathFailures[spec] == nil
 	}
+	trailerPatchesRequested(toRead)
 	patchDigests, patchFailures := trailerPatchDigests(files, root, trailerOrder, toRead)
+	for spec, err := range pathFailures {
+		patchFailures[spec] = err
+	}
 	for spec, digest := range recordedDigests {
 		if wanted[spec] {
 			patchDigests[spec] = digest
 		}
 	}
-	trailerCommits := []string{}
-	for _, spec := range specs {
-		// A spec whose patches failed is skipped below; its path lists are
-		// not prefetched either (batch review round 9, N2).
-		if wanted[spec.Slug] && patchFailures[spec.Slug] == nil {
-			trailerCommits = append(trailerCommits, specTrailers[spec.Slug]...)
-		}
-	}
-	nameStatusOf := batchedCommitNameStatus(batchedGitOutputFor(files, root), trailerCommits)
 	for _, spec := range specs {
 		if len(specTrailers[spec.Slug]) > 0 {
 			if err := patchFailures[spec.Slug]; err != nil {
