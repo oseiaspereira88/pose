@@ -25,7 +25,10 @@
     {
       "id": "Wait12",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch_triage.go:138 — The gate accepts 'not a blocker under pose-policy' and rejects 'not a blocker, the vendor ships the patch Friday'. The adversarial corpus lacks this case."
+      "text": "pose-mcp/internal/cli/review_batch_triage.go:138 — The gate accepts 'not a blocker under pose-policy' and rejects 'not a blocker, the vendor ships the patch Friday'. The adversarial corpus lacks this case.",
+      "disposition": "fix",
+      "reason": "fixed in round 30: a policy name is no longer taken for a spec slug and a scheduled external event counts as a cause, test TestAWaitReasonNamesARealCause",
+      "decided_at": "2026-12-12T20:11:11Z"
     },
     {
       "id": "Docs12",
