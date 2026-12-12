@@ -68,7 +68,10 @@
     {
       "id": "G46",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/review_groups.go:249 — Repeated all-pairs scoring can take cubic work for dense slug affinity."
+      "text": "pose-mcp/internal/pose/review_groups.go:249 — Repeated all-pairs scoring can take cubic work for dense slug affinity.",
+      "disposition": "wait",
+      "reason": "a cubic bound needs an incremental affinity matrix; the cost pays off only past the 40 specs per batch seen so far",
+      "decided_at": "2026-12-12T11:09:11Z"
     },
     {
       "id": "U46",
