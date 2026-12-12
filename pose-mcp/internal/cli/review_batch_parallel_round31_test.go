@@ -93,6 +93,12 @@ func TestAFreshSplitFamilyRejoinsWhenTheCeilingFollowsTheGroups(t *testing.T) {
 	if err != nil || n != 1 {
 		t.Fatalf("Fit42: %d workers (%v) for one rejoined group", n, err)
 	}
+	// The ceiling is the one group the family is, not its four parts.
+	reviewBatchParallel = 2
+	if _, _, err := batchRunParallelism(root, b, nil); err == nil {
+		t.Fatal("Fit42: --parallel 2 was accepted against the parts of one group")
+	}
+	reviewBatchParallel = 0
 	refitFreshGroups(b, n, nil)
 	if len(b.Groups) != 1 || len(b.Groups[0].Members) != 4 {
 		t.Fatalf("Fit42: the family was split back: %+v", b.Groups)
