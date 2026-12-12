@@ -44,7 +44,10 @@
     {
       "id": "Autocrlf13AmbientPolicy",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:465 — The personal and system attribute files are pinned, but local info/attributes and configured filters can still affect projected bytes."
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:465 — The personal and system attribute files are pinned, but local info/attributes and configured filters can still affect projected bytes.",
+      "disposition": "wait",
+      "reason": "local info/attributes and configured filters are repository-owned policy, not personal ambient config; pinning them changes what a project can declare and needs its own decision",
+      "decided_at": "2026-12-12T00:19:45Z"
     },
     {
       "id": "Autocrlf13NestedStatus",
