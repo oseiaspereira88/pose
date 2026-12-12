@@ -293,3 +293,38 @@ func TestAnUnreadableMarkerStopsTheCloseBeforeTheTransition(t *testing.T) {
 		t.Fatal("Close9MarkerFailure: the spec transitioned without a recoverable marker")
 	}
 }
+
+// Batch round 28, Close9PartialPublication: a --commit that could not
+// commit the spec's transition, here because the spec was dirty with that
+// content before the close, does not report the close as committed.
+func TestACommitWithoutTheTransitionIsNotAPublication(t *testing.T) {
+	root := reviewBundleCLIFixture(t)
+	withCommitIdentity(t, root)
+	rel := ".pose/specs/bundle/spec.md"
+	raw, err := os.ReadFile(filepath.Join(root, rel))
+	if err != nil {
+		t.Fatal(err)
+	}
+	done := strings.Replace(string(raw), "status: in-progress", "status: done", 1)
+	if done == string(raw) {
+		t.Fatal("the fixture's spec has no in-progress status")
+	}
+	if err := os.WriteFile(filepath.Join(root, rel), []byte(done), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if !closeTransitionUnpublished(root, "spec:bundle") {
+		t.Fatal("the fixture's transition is not pending")
+	}
+	before := map[string]string{rel: closeoutFileDigest(root, rel)}
+	result := posemodel.NewOperationResult("close.apply", "spec:bundle")
+	result.Outcome = posemodel.OutcomeAlreadySatisfied
+	note := commitCloseout(root, "spec:bundle", before, true, &result)
+	if !strings.HasPrefix(note, "not committed") {
+		t.Fatalf("Close9PartialPublication: an unpublished transition was reported as %q", note)
+	}
+	for _, e := range result.Effects {
+		if e.Effect == "closeout-committed" {
+			t.Fatal("Close9PartialPublication: closeout-committed without the transition")
+		}
+	}
+}

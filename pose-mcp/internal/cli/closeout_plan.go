@@ -1062,6 +1062,17 @@ func commitCloseout(root, ref string, dirtyBefore map[string]string, pending boo
 		result.Unconfirmed = append(result.Unconfirmed, posemodel.OperationUncertain{Step: "commit", Reason: "the close took effect, and its commit failed: " + err.Error()})
 		return "not committed: " + err.Error()
 	}
+	// Publication is confirmed from the repository: the spec's transition
+	// is in history, whatever subset of paths qualified (batch round 28,
+	// Close9PartialPublication).
+	if closeTransitionUnpublished(root, ref) {
+		why := "the spec's transition was not among the paths this close could commit"
+		if commit != "" {
+			why = "commit " + commit + " does not hold the spec's transition"
+		}
+		result.Unconfirmed = append(result.Unconfirmed, posemodel.OperationUncertain{Step: "commit", Reason: why})
+		return "not committed: " + why + "; commit the spec under POSE-Spec: " + slug + " once it holds only the close's change"
+	}
 	if commit == "" {
 		return "nothing to commit"
 	}
