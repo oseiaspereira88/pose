@@ -1,0 +1,253 @@
+{
+  "run": {
+    "run_id": "rrn-f3ec51d207b5c075",
+    "proof_id": "rrp-02f210f0747fa444274c444c6df53b37d008664e270aab300a67faaf254b3d52"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-71e1b3fd39415aae",
+  "bundle_id": "rvb-ad5cc5040b62741c",
+  "bundle_digest": "sha256:ad5cc5040b62741c1b6f452854b40a61149d5dfb21e7f460d9a8a3b2f356584b",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N6"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Existing arguments, results schema and store API remain intact."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N6"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "The hint identifies an offer and the carry record reports fallback reasons."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/validation-check-materiality-integration",
+      "rationale": "The internal cache adds no required flag, public field or MCP migration."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N5"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-8e8fbc670254aadf",
+      "rationale": "D1 shares work across worktrees. R2 removes a redundant index pass. D2 reuses one process while preserving the store guard."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "structure:design-8e8fbc670254aadf",
+      "rationale": "The queue comment and offer hint match D2 and conditional carry. Existing CLI usage remains valid."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N6"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-8e8fbc670254aadf",
+      "rationale": "Attributed edits cover the R1 cache, R2 ordering and R3 seals plus tests and start metadata."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "N5",
+      "rationale": "A direct loop would preserve D2 with immediate refusal. Collecting all outputs would only be justified if later seals could proceed after fatal warnings."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-batch-prepare-reuses-and-parallelizes --strict",
+      "rationale": "Check attribution"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "Check delivery reachability"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Select module rules"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-8e8fbc670254aadf",
+      "rationale": "Check design"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Inspect component"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Check integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited zero with incomplete scan. Two sources unreadable."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Sealed CLI tests"
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review"
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review"
+    }
+  ],
+  "evidence_refs": [
+    "N1",
+    "N2",
+    "N3",
+    "N5",
+    "N6",
+    "delegated-run:rrn-f3ec51d207b5c075",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/validation-check-materiality-integration",
+    "structure:design-8e8fbc670254aadf",
+    "unit:pose-mcp/go/test-cli-0"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:2199",
+      "action": "The seed truncates canonical evidence through links outside the lease. An in-tree alias overwrites its target before validation. Recheck policy under the guard and publish atomically as in validate_results.go:245.",
+      "disposition": "open"
+    },
+    {
+      "id": "N2",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:2134",
+      "action": "R1 shares a truncating writer across worktrees. Concurrent writes can mix JSON and stale pruning can unlink a refreshed entry. Publish atomically and serialize retention.",
+      "disposition": "open"
+    },
+    {
+      "id": "N3",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:2173",
+      "action": "R1 accepts HEAD-strict.json. Both Git probes succeed and review_batch.go:1035 slices four bytes to twelve, panicking. Require full commit IDs and verify payload head and mode.",
+      "disposition": "open"
+    },
+    {
+      "id": "N4",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:2194",
+      "action": "ReadFile follows links and can block on a FIFO or exhaust memory. Writes follow aliases and pruning deletes unrelated JSON at 2134–2153. Bind bounded reads and atomic writes to regular cache entries and prune only owned files.",
+      "disposition": "open"
+    },
+    {
+      "id": "N5",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1130",
+      "action": "R3 requires stopping on missing execution. Line 3501 seals every job before line 1135 checks warnings. Inspect each result immediately and test that a fatal first warning prevents the second call.",
+      "disposition": "open"
+    },
+    {
+      "id": "N6",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1031",
+      "action": "R1 seeding a different or absent layout-1 results_path such as reports/checks.json dirties material before validate.go:1227. Line 1984 rejects this nonadministrative change, so even full fallback loses material_clean. Pass the base separately or skip unsafe seeds.",
+      "disposition": "open"
+    },
+    {
+      "id": "N7",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_test.go:284",
+      "action": "Assert CarriedFrom on an unchanged check in HEAD's results.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Carry.Used is true even when all modules rerun (validate_carry.go:242). The prepare test checks no carried result or committed provenance.",
+      "review_by": "2027-01-12"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:ad5cc5040b62741c1b6f452854b40a61149d5dfb21e7f460d9a8a3b2f356584b",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-f3ec51d207b5c075",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-12T17:00:36Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-ad5cc5040b62741c",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "LoS5TywIJ4GeMkE0z1ElqRNuMdsVCwjmtJQSpraQgOcrHG0UUxlxaOZRC4RUBGfYOCficJWmV/3gX7IUICTNAA=="
+  },
+  "attested_at": "2026-12-12T17:00:36Z",
+  "path": ".pose/review-attestations/rva-71e1b3fd39415aae.json"
+}
