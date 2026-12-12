@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -137,7 +138,13 @@ func commitUnderSpec(root, slug, message, logText string, trailers, rels []strin
 	if err != nil {
 		return fail(err.Error())
 	}
+	// A spec written with CRLF endings is edited in LF and written back
+	// with its own endings (batch round 30, N12).
 	text := string(raw)
+	crlf := strings.Contains(text, "\r\n")
+	if crlf {
+		text = strings.ReplaceAll(text, "\r\n", "\n")
+	}
 	claims := []string{}
 	for _, rel := range rels {
 		if rel == specRel {
@@ -151,6 +158,26 @@ func commitUnderSpec(root, slug, message, logText string, trailers, rels []strin
 		return fail("spec " + slug + " has no ### Artifacts section to declare " + strings.Join(rels, ", ") + " in; add the section, then commit again")
 	}
 	text = declareArtifacts(text, claims)
+	// The edited spec is read back as the artifact reader reads it: every
+	// claim this commit declares must come back as itself, and the
+	// section must still parse (a none declaration, a name the reader
+	// does not take, a claim landing outside the section), or nothing
+	// changes (batch round 30, N11, N13 and N14).
+	if len(claims) > 0 {
+		parsed, _, perr := posemodel.ParseArtifactClaims(posemodel.Spec{Slug: slug, Body: text}, posemodel.ArtifactPolicy{})
+		if perr != nil {
+			return fail("the claims for " + strings.Join(rels, ", ") + " would not read back from spec " + slug + ": " + perr.Error() + "; nothing was changed")
+		}
+		got := map[string]bool{}
+		for _, c := range parsed {
+			got[c.Action+": "+c.Path] = true
+		}
+		for _, c := range claims {
+			if !got[c] {
+				return fail("the claim " + strconv.Quote(c) + " would not read back from spec " + slug + "'s ### Artifacts; declare it by hand; nothing was changed")
+			}
+		}
+	}
 	if strings.TrimSpace(logText) != "" {
 		entry := strings.TrimSpace(logText)
 		if !commitLogDated.MatchString(entry) {
@@ -170,6 +197,9 @@ func commitUnderSpec(root, slug, message, logText string, trailers, rels []strin
 		stagedBefore[p] = true
 	}
 	specPath := filepath.Join(root, filepath.FromSlash(specRel))
+	if crlf {
+		text = strings.ReplaceAll(text, "\n", "\r\n")
+	}
 	if text != string(raw) {
 		// Published only over the bytes read: a commit or a lifecycle
 		// transition that changed the spec meanwhile is not overwritten
@@ -282,8 +312,10 @@ func declareArtifacts(text string, claims []string) string {
 	}
 	bodyStart := start + len("\n### Artifacts\n")
 	end := len(text)
-	if next := regexp.MustCompile(`\n#{2,3} `).FindStringIndex(text[bodyStart:]); next != nil {
-		end = bodyStart + next[0]
+	// The section ends where the artifact reader ends it: at a heading of
+	// any level (batch round 30, N13).
+	if next := regexp.MustCompile(`\n#+( |\n|$)`).FindStringIndex("\n" + text[bodyStart:]); next != nil {
+		end = bodyStart + max(next[0]-1, 0)
 	}
 	section := text[bodyStart:end]
 	named := map[string]bool{}

@@ -46,18 +46,21 @@ func TestPoseCommitRefusesBeforeItChangesAnything(t *testing.T) {
 			t.Fatalf("%s moved HEAD", name)
 		}
 	}
-	// F05: a name that is a pattern is one literal file.
+	// F05: a name that is a pattern is one literal file, never lib/a.go;
+	// since the artifact reader takes no pattern-like name as a claim, the
+	// commit is refused before anything changes, not written with a claim
+	// no reader parses (batch round 30, N11).
 	var code int
 	var said string
+	headBefore := out("rev-parse", "HEAD")
 	inDir(t, root, func() {
 		code, said = runPose(t, root, "commit", "--spec", "alpha", "-m", "feat: literal", "lib/[ab].go")
 	})
-	if code != 0 {
-		t.Fatalf("a literal file named like a pattern: %d %s", code, said)
+	if code == 0 || !strings.Contains(said, "would not read back") || out("rev-parse", "HEAD") != headBefore {
+		t.Fatalf("N11: a pattern-like name was committed with an unreadable claim: %d %s", code, said)
 	}
-	files, _ := exec.Command("git", "-C", root, "show", "--name-only", "--format=", "HEAD").Output()
-	if strings.Contains(string(files), "lib/a.go") {
-		t.Fatalf("F05: the pattern matched lib/a.go: %s", files)
+	if staged := out("diff", "--cached", "--name-only"); staged != "" {
+		t.Fatalf("N11: the refusal left %q staged", staged)
 	}
 	// F12: a spec with no ### Artifacts section is refused before it changes.
 	text, _ := os.ReadFile(specPath)

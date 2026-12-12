@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
@@ -479,6 +480,12 @@ func readTriageFile(path string) ([]triageDecision, error) {
 		if strings.TrimSpace(line) == "" || strings.HasPrefix(strings.TrimSpace(line), "#") {
 			continue
 		}
+		// A reason is recorded as written: bytes that are not UTF-8 would
+		// be replaced when the record is encoded, changing the
+		// justification (batch round 30, N20).
+		if !utf8.ValidString(line) {
+			return nil, fmt.Errorf("%s:%d: the line is not valid UTF-8", path, n+1)
+		}
 		fields := strings.SplitN(line, "\t", 4)
 		if len(fields) != 4 {
 			return nil, fmt.Errorf("%s:%d: expected spec slug, follow-up, fix|wait and reason separated by tabs", path, n+1)
@@ -524,6 +531,11 @@ func cmdReviewBatchTriage(root string, args []string, stdout, stderr io.Writer) 
 		}
 		decisions, err := readTriageFile(from)
 		if err != nil {
+			// The --json contract holds for a file that cannot be read
+			// too (batch round 30, N21).
+			if asJSON {
+				return reportBatch(stdout, stderr, "triage", nil, err, true)
+			}
 			render(io.Discard, stderr).Failure("pose review batch triage: " + err.Error())
 			return 2
 		}
@@ -541,6 +553,10 @@ func cmdReviewBatchTriage(root string, args []string, stdout, stderr io.Writer) 
 	slug := strings.TrimPrefix(positional[0], "spec:")
 	if strings.TrimSpace(reason) == "" {
 		render(io.Discard, stderr).Failure("pose review batch triage: --reason is required: a decision says why the follow-up is fixed now or why it waits")
+		return 2
+	}
+	if !utf8.ValidString(reason) {
+		render(io.Discard, stderr).Failure("pose review batch triage: --reason is not valid UTF-8")
 		return 2
 	}
 	var b *reviewBatch
