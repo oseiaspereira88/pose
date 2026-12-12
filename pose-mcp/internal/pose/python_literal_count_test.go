@@ -15,11 +15,12 @@ func TestPythonLiteralsCountByParsedValue(t *testing.T) {
 		"b = \"./.pose/b\"\n" +
 		"c = '.pose//c'\n" +
 		"d = r\"\"\".pose\"\"\"\n" +
-		"e = 'elsewhere/.pose'\n"
+		"e = 'elsewhere/.pose'\n" +
+		"f = b'.pose/f'\n"
 	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if n := pythonPosePathLiteralCount(t, path); n != 4 {
-		t.Fatalf("N1: counted %d, want 4", n)
+	if n := pythonPosePathLiteralCount(t, path); n != 5 {
+		t.Fatalf("N1, Resolver11PythonBytes: counted %d, want 5", n)
 	}
 }

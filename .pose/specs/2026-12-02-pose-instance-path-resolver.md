@@ -266,6 +266,7 @@ Os testes são `TestALayoutOneGraphKeepsRecordedPaths`, `TestALayoutOneTreeAnswe
 - 2026-12-11 (rodada 26): Round9AdmissionLifetime — a admissão apagava e fixava o memo da raiz mesmo ao recusar, e uma operação já admitida passava a ler o layout recusado; agora a declaração é lida sem tocar o memo (freshLayoutVersion) e só uma admissão aceita fixa o memo. Round9ReferencedAdmission — uma referência reaproveitava a admissão fixada por outra operação; agora lê a declaração na hora, sem mexer no memo fixado. TestAdmissionIsHeldPerOperation falha sem a correção.
 - 2026-12-11 (rodada 27, N2): resultsFileDisagrees normalizava os nomes de relatório pelo layout 1 em qualquer layout; no layout 1 as duas grafias são dois arquivos, e um resultado de outro relatório era contado contra o arquivo da política. Agora só o layout 2 normaliza. TestLayoutOneComparesReportNamesExactly; a mutação reprova.
 - 2026-12-11 (rodada 27, N1): a catraca contava literais do leitor Python por regex sobre o texto, perdendo grafias equivalentes (./.pose/b, .pose//c, strings triplas) e contando texto em comentário. Agora o python3 analisa o arquivo e conta os valores de string normalizados que nomeiam .pose ou um caminho sob ele. A linha de base desce em internal/cli/onboarding.go, que passou a nomear o destino pelo resolvedor. TestPythonLiteralsCountByParsedValue; a mutação que tira a normalização reprova.
+- 2026-12-11: Round 28 Resolver11PythonBytes: Python's filesystem APIs take bytes paths too; the AST counter counts bytes constants by their decoded value.
 
 ## 7. Final Report
 

@@ -626,7 +626,8 @@ func TestAnInstanceAtADriveRootUsesTheVolumeRoot(t *testing.T) {
 // pythonPosePathLiteralCount counts the string values of a Python file that
 // name .pose/ or a path under it, parsed by Python itself: every spelling of
 // a literal counts by its value, and comments never do (batch round 27 of
-// pose-instance-path-resolver, N1).
+// pose-instance-path-resolver, N1). Bytes literals are paths to Python's
+// filesystem APIs too, and count alike (round 28, Resolver11PythonBytes).
 func pythonPosePathLiteralCount(t *testing.T, path string) int {
 	t.Helper()
 	python, err := exec.LookPath("python3")
@@ -637,8 +638,9 @@ func pythonPosePathLiteralCount(t *testing.T, path string) int {
 tree = ast.parse(open(sys.argv[1], encoding="utf-8").read())
 n = 0
 for node in ast.walk(tree):
-    if isinstance(node, ast.Constant) and isinstance(node.value, str):
-        v = posixpath.normpath(node.value.replace("\\", "/")) if node.value else ""
+    if isinstance(node, ast.Constant) and isinstance(node.value, (str, bytes)):
+        value = node.value.decode("utf-8", "surrogateescape") if isinstance(node.value, bytes) else node.value
+        v = posixpath.normpath(value.replace("\\", "/")) if value else ""
         if v == ".pose" or v.startswith(".pose/"):
             n += 1
 print(n)`
