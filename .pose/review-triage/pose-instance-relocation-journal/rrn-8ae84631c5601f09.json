@@ -28,7 +28,10 @@
     {
       "id": "JournalGraphDiagnostics",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/delivery_integrity.go:367 — Journal read errors disappear into an empty entry list, so a malformed or inaccessible journal is reported as an ordinary missing artifact in delivery checks."
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:367 — Journal read errors disappear into an empty entry list, so a malformed or inaccessible journal is reported as an ordinary missing artifact in delivery checks.",
+      "disposition": "fix",
+      "reason": "done with GraphLayoutAndRename: a journal read error is reported, not taken as no entries",
+      "decided_at": "2026-12-12T00:19:26Z"
     },
     {
       "id": "JournalObjectBinding",
