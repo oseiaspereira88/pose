@@ -44,7 +44,10 @@
     {
       "id": "Cache13ResultsView",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/delivery_surface.go:189 — disputes J7: the publication gate does not gate policy reads. The standard layout admission accepts a declared layout 2 and LoadDeliveryPolicy already takes this branch. The family test checks the lexical prefix, allowing a path under delivery whose resolved target is outside that family and outside cache."
+      "text": "pose-mcp/internal/pose/delivery_surface.go:189 — disputes J7: the publication gate does not gate policy reads. The standard layout admission accepts a declared layout 2 and LoadDeliveryPolicy already takes this branch. The family test checks the lexical prefix, allowing a path under delivery whose resolved target is outside that family and outside cache.",
+      "disposition": "wait",
+      "reason": "depends on the layout-2 switch like Cache13ResultsMigration; the resolved-target check is done with the results family when layout 2 ships",
+      "decided_at": "2026-12-12T00:18:57Z"
     }
   ],
   "run": "rrn-3555ba16ab0ad8ed",
