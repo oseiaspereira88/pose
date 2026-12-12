@@ -12,7 +12,10 @@
     {
       "id": "Glob15",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/layout_migration.go:1044 — The glob preflight rejects .pose/bi[n]/ even when only bin moves into self-ignored cache, forcing a project ignore edit."
+      "text": "pose-mcp/internal/pose/layout_migration.go:1044 — The glob preflight rejects .pose/bi[n]/ even when only bin moves into self-ignored cache, forcing a project ignore edit.",
+      "disposition": "wait",
+      "reason": "the glob preflight rejects bracketed bin patterns even when only bin moves to the self-ignored cache; matching the moved scope precisely needs Git's own pattern evaluation, beside M13Glob",
+      "decided_at": "2026-12-12T20:11:18Z"
     },
     {
       "id": "Migration15",
