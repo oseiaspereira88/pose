@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
@@ -30,5 +31,23 @@ func TestAHandoffRefusesAnUnprovableSessionLevel(t *testing.T) {
 	unsealed.ExecutionDigest = ""
 	if err := handoffAgentCheck(root, plan, unsealed, policy, posemodel.ReviewerLevelSession, "twin"); err == nil {
 		t.Fatal("N804: a handoff for a seal with no execution digest passed")
+	}
+}
+
+// Batch round 31, N803: a legacy same-actor-separate-execution plan with
+// prefer any still takes an available other vendor before a listed twin.
+func TestALegacyPlanTakesAnotherVendorFirst(t *testing.T) {
+	root := t.TempDir()
+	os.MkdirAll(filepath.Join(root, ".pose", "policy"), 0o755)
+	plan := posemodel.ReviewBundlePlan{Independence: "same-actor-separate-execution"}
+	policy := posemodel.DelegationPolicy{SchemaVersion: 2, Routing: &posemodel.DelegationRouting{Prefer: posemodel.DelegationPreferAny}, Agents: map[string]posemodel.DelegationAgent{
+		"a-twin":  {Vendor: "anthropic", Model: "opus", Session: &posemodel.ReviewerSession{}},
+		"z-codex": {Vendor: "openai", Model: "gpt"},
+	}}
+	impl := posemodel.ReviewBundleImplementation{Vendor: "anthropic", Model: "opus", ExecutionDigest: "sha256:" + strings.Repeat("a", 64), Source: posemodel.ImplementationDetected}
+	avail := map[string]posemodel.DelegationAvailability{"a-twin": {State: posemodel.DelegationAgentAvailable}, "z-codex": {State: posemodel.DelegationAgentAvailable}}
+	agent, _, err, berr := routeReviewByLevel(root, plan, "", impl, policy, []string{"a-twin", "z-codex"}, posemodel.ImplementationFromBundle, avail, time.Now())
+	if berr != nil || err != nil || agent != "z-codex" {
+		t.Fatalf("N803: the legacy plan routed %q (%v %v)", agent, err, berr)
 	}
 }

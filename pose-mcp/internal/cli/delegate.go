@@ -444,19 +444,29 @@ func routeDelegateAgent(store posemodel.Store, kind, ref, notes string, f delega
 	// dispatched (spec pose-reviewer-independence-levels R2, R3).
 	var agent string
 	var record posemodel.DelegationRoutingRecord
-	if enforced {
-		start, floor, lerr := reviewRoutingBounds(store.Root, bundle.Payload.Plan, f.independence)
-		if lerr != nil {
-			return "", nil, bundle.BundleID, 2, lerr
-		}
-		agent, record, err = routeByIndependence(bundle.Payload.Plan, impl, policy, eligible, from, avail, now, start, floor)
-	} else {
-		agent, record, err = posemodel.RouteDelegation(policy, eligible, impl, from, avail, now)
+	// A legacy same-actor-separate-execution plan, without delegated proof
+	// or an opt-in, is routed in the same default order too: its floor is
+	// the session level, but another vendor still comes first when one is
+	// available (batch round 31, N803).
+	agent, record, err, lerr := routeReviewByLevel(store.Root, bundle.Payload.Plan, f.independence, impl, policy, eligible, from, avail, now)
+	if lerr != nil {
+		return "", nil, bundle.BundleID, 2, lerr
 	}
 	if err != nil {
 		return "", &record, bundle.BundleID, 1, err
 	}
 	return agent, &record, bundle.BundleID, 0, nil
+}
+
+// routeReviewByLevel routes a review from the default level down to the
+// plan's floor; boundsErr is a refused opt-in or default.
+func routeReviewByLevel(root string, plan posemodel.ReviewBundlePlan, optIn string, impl posemodel.ReviewBundleImplementation, policy posemodel.DelegationPolicy, eligible []string, from string, avail map[string]posemodel.DelegationAvailability, now time.Time) (agent string, record posemodel.DelegationRoutingRecord, err, boundsErr error) {
+	start, floor, boundsErr := reviewRoutingBounds(root, plan, optIn)
+	if boundsErr != nil {
+		return "", record, nil, boundsErr
+	}
+	agent, record, err = routeByIndependence(plan, impl, policy, eligible, from, avail, now, start, floor)
+	return agent, record, err, nil
 }
 
 // routingEnforced reports whether a dispatch is routed by level: delegated
