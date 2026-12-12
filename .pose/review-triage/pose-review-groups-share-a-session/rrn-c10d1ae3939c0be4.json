@@ -20,7 +20,10 @@
     {
       "id": "B47",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_dispatch.go:965 — After planning with two slots, another attempt can take one. Admission discards the count at review_attempt_ledger.go:392 and continuation can consume the last slot. L8 concerns a different session."
+      "text": "pose-mcp/internal/pose/review_dispatch.go:965 — After planning with two slots, another attempt can take one. Admission discards the count at review_attempt_ledger.go:392 and continuation can consume the last slot. L8 concerns a different session.",
+      "disposition": "wait",
+      "reason": "the attempt ceiling is enforced again under the ledger lock at admission, so it is never exceeded; the plan only overestimates the free slots and the continuation is then refused with its reason, which costs a launch, not a wrong record",
+      "decided_at": "2026-12-12T20:11:11Z"
     },
     {
       "id": "C47",
