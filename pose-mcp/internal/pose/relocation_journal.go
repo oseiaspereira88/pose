@@ -354,17 +354,27 @@ func LockInstall(root string) (func(), error) {
 
 func lockFileAt(path, name string) (func(), error) {
 	deadline := time.Now().Add(30 * time.Second)
-	// The lock is checked before it is opened and opened without following
-	// a link, so a dangling link cannot make the open create its target
-	// outside the instance (batch review round 10, N8).
-	if info, err := os.Lstat(path); err == nil && !info.Mode().IsRegular() {
-		return nil, fmt.Errorf("pose: the lock %s is not a regular file", name)
-	}
-	file, err := os.OpenFile(path, os.O_RDWR|os.O_CREATE|openNoFollowFlag, 0o600)
+	// The lock is created and opened through a handle on its directory, so
+	// a replaced parent cannot take the creation elsewhere and every writer
+	// locks the same object; the entry is checked without following it and
+	// the opened descriptor must be that entry (batch review round 10, N8;
+	// batch round 28, IO9SettingsLock).
+	dir, err := os.OpenRoot(filepath.Dir(path))
 	if err != nil {
 		return nil, err
 	}
-	if info, err := os.Lstat(path); err != nil || !info.Mode().IsRegular() {
+	defer dir.Close()
+	base := filepath.Base(path)
+	if info, err := dir.Lstat(base); err == nil && !info.Mode().IsRegular() {
+		return nil, fmt.Errorf("pose: the lock %s is not a regular file", name)
+	}
+	file, err := dir.OpenFile(base, os.O_RDWR|os.O_CREATE|openNoFollowFlag, 0o600)
+	if err != nil {
+		return nil, err
+	}
+	checked, lerr := dir.Lstat(base)
+	opened, ferr := file.Stat()
+	if lerr != nil || ferr != nil || !checked.Mode().IsRegular() || !os.SameFile(checked, opened) {
 		file.Close()
 		return nil, fmt.Errorf("pose: the lock %s is not a regular file", name)
 	}

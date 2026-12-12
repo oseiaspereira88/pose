@@ -51,6 +51,10 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/pose/review_dispatch_windows.go
 - created: pose-mcp/internal/pose/instance_io_round20_unix_test.go
 - created: pose-mcp/internal/pose/instance_io.go
+- created: pose-mcp/internal/pose/instance_io_linux.go
+- created: pose-mcp/internal/pose/instance_io_other.go
+- created: pose-mcp/internal/pose/instance_io_descriptor_linux_test.go
+- modified: pose-mcp/internal/pose/relocation_journal.go
 - created: pose-mcp/internal/pose/instance_io_unix_test.go
 - modified: pose-mcp/internal/pose/review_dispatch.go
 - modified: pose-mcp/internal/cli/specs_parallel.go
@@ -110,3 +114,4 @@ As mutações reprovam.
 - 2026-12-11 (rodada 27, N1): o abridor nativo não bloqueante da visão de leitura (Open e ReadFile) não aplicava layoutPath, ao contrário de nativeFiles.Open, Stat e EvalSymlinks; um nome lógico de layout 1 numa instância de layout 2 não abria. TestTheNonBlockingOpenerFollowsTheLayout; tirar o layoutPath reprova.
 - 2026-12-11 (rodada 27, N3): sem identidade nativa (não-Unix) a testemunha é tamanho, tempo e modo (D1); o teste agora faz o outro objeto diferir no tempo nessas plataformas em vez de depender de mtimes distintos por acaso. GOOS=windows go vet passa. N2 (cobertura pelos consumidores) fica registrado: os helpers cobertos são os mesmos que os consumidores chamam.
 - 2026-12-11 (rodada 27, N2): a cobertura pelos consumidores já existe: TestTheVerdictCacheRefusesASwappedDirectory chama cache.save (o consumidor de publicação), e TestConsumersRefuseADirectorySwappedAfterItsCheck exercita settings e transcripts pelos leitores reais; nada a acrescentar.
+- 2026-12-11: Round 28 IO9LinkTraversal, IO9DirectoryOpenBlocks, IO9DisappearingDirectory: on Linux each component opens from its parent's descriptor with O_NOFOLLOW|O_DIRECTORY|O_NONBLOCK; a vanished checked component is a change, not an absence; a regular file is checked by lstat and matched to the opened descriptor. IO9SettingsPublication: settings re-read and publish through the policy directory handle. IO9SettingsLock: the lock is created and opened through a handle on its directory and matched to its entry.

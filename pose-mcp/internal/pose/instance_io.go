@@ -36,17 +36,27 @@ func InterleaveInstanceDirCheck(f func(comp string)) (restore func()) {
 // a missing component is made (spec pose-instance-io-is-bound-to-the-checked-
 // object R1).
 func OpenInstanceDir(projectRoot, rel string, create bool) (*os.Root, error) {
+	clean := path.Clean(filepath.ToSlash(rel))
+	if clean != "." && (path.IsAbs(clean) || clean == ".." || strings.HasPrefix(clean, "../")) {
+		return nil, fmt.Errorf("pose: %s is not inside the project", rel)
+	}
+	// Where the platform opens a directory by descriptor, every component
+	// is opened from its parent's descriptor without following a link and
+	// without blocking (batch round 28, IO9LinkTraversal and
+	// IO9DirectoryOpenBlocks).
+	if root, handled, err := openInstanceDirByDescriptor(projectRoot, clean, create); handled {
+		return root, err
+	}
+	return openInstanceDirByName(projectRoot, clean, rel, create)
+}
+
+func openInstanceDirByName(projectRoot, clean, rel string, create bool) (*os.Root, error) {
 	cur, err := os.OpenRoot(projectRoot)
 	if err != nil {
 		return nil, err
 	}
-	clean := path.Clean(filepath.ToSlash(rel))
 	if clean == "." {
 		return cur, nil
-	}
-	if path.IsAbs(clean) || clean == ".." || strings.HasPrefix(clean, "../") {
-		cur.Close()
-		return nil, fmt.Errorf("pose: %s is not inside the project", rel)
 	}
 	for _, comp := range strings.Split(clean, "/") {
 		info, err := cur.Lstat(comp)
@@ -71,7 +81,10 @@ func OpenInstanceDir(projectRoot, rel string, create bool) (*os.Root, error) {
 		next, err := cur.OpenRoot(comp)
 		cur.Close()
 		if err != nil {
-			return nil, err
+			// A component that passed its check and is gone at its opening
+			// changed; it is never taken for an absent one (batch round 28,
+			// IO9DisappearingDirectory).
+			return nil, fmt.Errorf("pose: %s: %s changed while it was opened: %v", rel, comp, err)
 		}
 		opened, err := next.Stat(".")
 		if err != nil || !os.SameFile(info, opened) {
@@ -88,17 +101,32 @@ func OpenInstanceDir(projectRoot, rel string, create bool) (*os.Root, error) {
 // file of at most limit bytes (R2). exists is false only when there is no
 // entry. The caller reads it bounded and closes it.
 func OpenRegularIn(dir *os.Root, name string, limit int64) (f *os.File, info os.FileInfo, exists bool, err error) {
-	f, err = openReviewRootFile(dir, name)
+	// The entry is checked without following it before it is opened, and
+	// the opened descriptor must be that entry: the confined open retries a
+	// final link with its target, so a link is refused here (batch round
+	// 28, IO9LinkTraversal).
+	checked, err := dir.Lstat(name)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil, false, nil
 	}
 	if err != nil {
 		return nil, nil, true, err
 	}
+	if !checked.Mode().IsRegular() {
+		return nil, checked, true, fmt.Errorf("pose: %s is not a regular file of at most %d bytes", name, limit)
+	}
+	f, err = openReviewRootFile(dir, name)
+	if err != nil {
+		return nil, nil, true, fmt.Errorf("pose: %s changed while it was opened: %v", name, err)
+	}
 	info, err = f.Stat()
 	if err != nil {
 		f.Close()
 		return nil, nil, true, err
+	}
+	if !os.SameFile(checked, info) {
+		f.Close()
+		return nil, info, true, fmt.Errorf("pose: %s changed while it was opened", name)
 	}
 	if !info.Mode().IsRegular() || info.Size() > limit {
 		f.Close()
@@ -143,10 +171,14 @@ func PublishIn(dir *os.Root, name string, data []byte, perm os.FileMode) error {
 		return err
 	}
 	_, werr := f.Write(data)
+	// The mode asked for, whatever the umask, and the bytes on disk before
+	// the rename publishes them.
+	merr := f.Chmod(perm)
+	serr := f.Sync()
 	cerr := f.Close()
-	if werr != nil || cerr != nil {
+	if werr != nil || merr != nil || serr != nil || cerr != nil {
 		dir.Remove(staging)
-		return errors.Join(werr, cerr)
+		return errors.Join(werr, merr, serr, cerr)
 	}
 	if err := dir.Rename(staging, name); err != nil {
 		dir.Remove(staging)

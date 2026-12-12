@@ -660,24 +660,34 @@ func UpdateProjectSettings(root string, change func(ProjectSettings) ProjectSett
 		if len(data)+1 > settingsMaxBytes {
 			return fmt.Errorf("pose: %s would exceed %d bytes", SettingsPolicyFile, settingsMaxBytes)
 		}
-		if err := os.MkdirAll(InstancePath(root, "policy"), 0o755); err != nil {
-			return err
-		}
-		if err := ValidateArtifactPathIn(NativeFiles(), root, InstanceRel(root, "policy"), true); err != nil {
+		// The publication goes through the directory handle that was
+		// checked: the bytes it replaces are read again through it, and the
+		// staging file and the rename stay in that directory whatever its
+		// path names by then (batch round 28, IO9SettingsPublication).
+		dir, err := OpenInstanceDir(root, InstanceRel(root, "policy"), true)
+		if err != nil {
 			return fmt.Errorf("pose: the settings directory is not inside the project: %w", err)
+		}
+		name := filepath.Base(SettingsPath(root))
+		current, _, present, rerr := ReadRegularIn(dir, name, settingsMaxBytes)
+		if rerr != nil {
+			dir.Close()
+			return rerr
+		}
+		if present != exists || !bytes.Equal(current, raw) {
+			dir.Close()
+			continue
 		}
 		// A replacement keeps the file's own permissions: a restrictive
 		// settings file is not widened (batch round 14, N511).
 		mode := os.FileMode(0o644)
 		if exists {
-			if info, err := os.Lstat(SettingsPath(root)); err == nil && info.Mode().IsRegular() {
+			if info, err := dir.Lstat(name); err == nil && info.Mode().IsRegular() {
 				mode = info.Mode().Perm()
 			}
 		}
-		err = PublishFile(SettingsPath(root), append(data, '\n'), mode, PublishAuthoritative, ExpectBytes(raw, exists))
-		if errors.Is(err, ErrPublishConflict) {
-			continue
-		}
+		err = PublishIn(dir, name, append(data, '\n'), mode)
+		dir.Close()
 		return err
 	}
 	return fmt.Errorf("pose: %s kept changing while it was updated; try again", SettingsPolicyFile)
