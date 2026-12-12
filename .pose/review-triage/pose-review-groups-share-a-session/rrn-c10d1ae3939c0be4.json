@@ -116,7 +116,10 @@
     {
       "id": "L47e",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_rounds.go:1081 — (cites limit L8) An external ordinary continuation after history observation escapes the serial check outside single-owner use."
+      "text": "pose-mcp/internal/pose/review_rounds.go:1081 — (cites limit L8) An external ordinary continuation after history observation escapes the serial check outside single-owner use.",
+      "disposition": "wait",
+      "reason": "inside accepted limit L8: an ordinary continuation started outside the engine after history was read escapes the serial check, which only holds for single-owner use",
+      "decided_at": "2026-12-12T20:11:12Z"
     }
   ],
   "run": "rrn-c10d1ae3939c0be4",
