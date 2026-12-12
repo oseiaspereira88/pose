@@ -60,16 +60,32 @@ func ReviewSessionNudged(runs []ReviewRun, run ReviewRun) bool {
 		byID[r.RunID] = r
 	}
 	seen := map[string]bool{}
-	for current, ok := run, true; ok && !seen[current.RunID]; current, ok = byID[current.Resumes] {
+	for current, ok := run, true; ok && !seen[current.RunID]; current, ok = byID[reviewSessionPredecessor(byID, current)] {
 		if current.Nudged {
 			return true
 		}
 		seen[current.RunID] = true
-		if current.Resumes == "" {
+		if reviewSessionPredecessor(byID, current) == "" {
 			break
 		}
 	}
 	return false
+}
+
+// reviewSessionPredecessor is the run whose session run continued: the run
+// it resumes, or the previous round's run when its thread continued that
+// round's session, verified by the session both record (batch round 31,
+// N82). A cold round has none.
+func reviewSessionPredecessor(byID map[string]ReviewRun, run ReviewRun) string {
+	if run.Resumes != "" {
+		return run.Resumes
+	}
+	if run.Thread.continued() && run.Thread.From != "" && run.SessionDigest != "" {
+		if from, ok := byID[run.Thread.From]; ok && from.SessionDigest == run.SessionDigest {
+			return run.Thread.From
+		}
+	}
+	return ""
 }
 
 func reviewResumeNudge(cause string) string {
