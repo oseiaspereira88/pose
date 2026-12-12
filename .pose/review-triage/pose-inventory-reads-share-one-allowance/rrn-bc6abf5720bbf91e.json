@@ -60,7 +60,10 @@
     {
       "id": "N1010",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/read_closure.go:284 — Replay tracks paid files only in the first replayer for confirmation. A ledger JSON file captured in the closure at 141 is charged here and paid again by the sweep through review_inventory_budget.go:170 because neither consults the other's memo."
+      "text": "pose-mcp/internal/pose/read_closure.go:284 — Replay tracks paid files only in the first replayer for confirmation. A ledger JSON file captured in the closure at 141 is charged here and paid again by the sweep through review_inventory_budget.go:170 because neither consults the other's memo.",
+      "disposition": "wait",
+      "reason": "sharing the paid memo between replay and sweep requires one memo object across both; cost of threading it through the inventory budget",
+      "decided_at": "2026-12-12T11:09:09Z"
     }
   ],
   "run": "rrn-bc6abf5720bbf91e",
