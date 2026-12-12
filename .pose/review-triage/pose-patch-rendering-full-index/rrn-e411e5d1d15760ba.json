@@ -20,7 +20,10 @@
     {
       "id": "Queue13",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/artifact_integrity.go:2402 — Index and check drain one global queue. Concurrent roots or retries can exchange or lose warnings."
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2402 — Index and check drain one global queue. Concurrent roots or retries can exchange or lose warnings.",
+      "disposition": "wait",
+      "reason": "per-root warning queues need a context threaded through index and check; the same refactor History135 needs, done once",
+      "decided_at": "2026-12-12T11:09:09Z"
     },
     {
       "id": "Reads13",
