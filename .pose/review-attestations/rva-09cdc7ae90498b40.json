@@ -1,0 +1,263 @@
+{
+  "run": {
+    "run_id": "rrn-62c3fc12de0bd4a3",
+    "proof_id": "rrp-16640532a1d99e89d573b5ba41f6ff33a8962ba2839331ab56a31496f7391c50"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-09cdc7ae90498b40",
+  "bundle_id": "rvb-f8bfc8d3038acf1c",
+  "bundle_digest": "sha256:f8bfc8d3038acf1ce22b50aff53a152a28fa93f4f7cc94d801fe6f4619910a0a",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N903",
+      "rationale": "D2 estimates independent refusals, which remains unverified. The tests disprove the assumption that all structured answers carry turns. No limits were declared."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Parallel jobs finish before serialized settlement and retry accounting."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N901"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N904"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N906"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N906"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N902"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N905"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-49cba2c1525c291c",
+      "rationale": "D1 targets missing tool activity independently of wording. D2 bounds fresh launches with persisted run IDs. N903-N905 identify classifier gaps."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "structure:design-49cba2c1525c291c",
+      "rationale": "Checked POSE.md group and parallel instructions and the spec report. Group controls remain unchanged and the report identifies unengaged_runs."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N901"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N903"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-49cba2c1525c291c",
+      "rationale": "Checked attributed paths against R1/R2. Changes cover retries and evidence quality without adding reviewer routing."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-output-redaction-diagnostics-integration",
+      "rationale": "Checked bounded digest-bound reads, redaction and authority checks. No new credential or command authority."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-49cba2c1525c291c",
+      "rationale": "A local retry loop loses recovery history. Member IDs and existing group passes suffice without a new scheduler. A changed routing contract would reopen this choice."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-batch-retries-an-unengaged-run --strict",
+      "rationale": "Check attribution."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-49cba2c1525c291c",
+      "rationale": "Check design."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Check component."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Three unrelated HTTP gaps."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exit 0. Partial scan due to two unrelated invalid specs."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Select rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration",
+      "rationale": "Check strict delivery surface."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Sealed CLI tests."
+    }
+  ],
+  "evidence_refs": [
+    "N901",
+    "N902",
+    "N903",
+    "N904",
+    "N905",
+    "N906",
+    "delegated-run:rrn-62c3fc12de0bd4a3",
+    "integration:pose-mcp/go/delegated-output-redaction-diagnostics-integration",
+    "integration:pose-mcp/go/delegated-run-continuity-integration",
+    "structure:design-49cba2c1525c291c"
+  ],
+  "findings": [
+    {
+      "id": "N901",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1867",
+      "action": "Public pose review batch run exit-status contract. A failed dispatch with no reported member can leave a completed ledger run. On another member's retry pass recovery empties pending and skips deletion at 1967. Line 2090 reports a stale failure. Clear the recovered group's failure when execution is established.",
+      "disposition": "open"
+    },
+    {
+      "id": "N902",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1855",
+      "action": "Public pose review batch run exit-status contract. On a retry pass a recovered interruption returns a nil-error halt. Lines 1998 and 2044 then return success despite another group's preflight failure. Reconcile the recovered group and return groupFailed().",
+      "disposition": "open"
+    },
+    {
+      "id": "N903",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:156",
+      "action": "R1. A non-resumable Codex adapter can emit just a readable item.completed agent_message, as in review_run_engagement_test.go:11-14. It normalizes to message and final without turn.started. This guard denies both retries on refusal. Use structured format evidence or the structured message itself to distinguish plain output.",
+      "disposition": "open"
+    },
+    {
+      "id": "N904",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/delegation_events.go:214",
+      "action": "R2. An item.started with an empty item.type and a command passes the string assertion and is discarded at 301. A turn and subsequent refusal then qualify for retries. Reject empty nested discriminators, including Claude content types at 251.",
+      "disposition": "open"
+    },
+    {
+      "id": "N905",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/delegation_events.go:290",
+      "action": "R2. Line 208 accepts item.updated but the normalizer ignores it. A turn containing only an update for command_execution with output followed by a refusal can be retried despite tool work. Preserve update-only evidence or mark the stream incomplete.",
+      "disposition": "open"
+    },
+    {
+      "id": "N906",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/delegation_events.go:283",
+      "action": "Persist started IDs across live lines and test parity.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "delegation_live.go:144 calls codexEvents per line. A web_search start and completion with the same ID emit two live calls because startedCalls resets, while replay emits one.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N907",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_unengaged_test.go:125",
+      "action": "Require exactly three launches including recovery.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The recovered ID occupies slot one at 118, yet four launches still pass.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N908",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/delegation_events.go:288",
+      "action": "R2. startedCalls records even reasoning starts, which emit no call. If the same ID then completes as web_search, line 324 suppresses the only tool evidence. Track only emitted tool calls or reject inconsistent ID reuse as incomplete.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:f8bfc8d3038acf1ce22b50aff53a152a28fa93f4f7cc94d801fe6f4619910a0a",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-62c3fc12de0bd4a3",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-12T22:53:18Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-f8bfc8d3038acf1c",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "SRgWjlfwUPH1rQH9eXggKSIpStdiUGM11MRwOBnu7RaCKjWvnA5wdF5EA/Qp3yt+LmqeItZuENgNCDK92nsxAg=="
+  },
+  "attested_at": "2026-12-12T22:53:18Z",
+  "path": ".pose/review-attestations/rva-09cdc7ae90498b40.json"
+}
