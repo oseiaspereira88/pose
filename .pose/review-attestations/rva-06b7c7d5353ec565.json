@@ -1,0 +1,376 @@
+{
+  "run": {
+    "run_id": "rrn-2abb27ec4b23d0bb",
+    "proof_id": "rrp-0c59a1389f5d84da4245b6a7e45bae8d4e9a905c9b6ab5a2694ed2ab327f1a8d"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-06b7c7d5353ec565",
+  "bundle_id": "rvb-b73155ec1421b4d7",
+  "bundle_digest": "sha256:b73155ec1421b4d71104d97751bd6d19c4287253e4eab8150ad631b77f1713ae",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "provider-version-mismatch",
+      "rationale": "The implementation assumes a touched path's current content represents each selected revision. File inspection shows that the revision is passed to path discovery only. No accepted limit covers this assumption."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "The new paths are synchronous reads with no worker, shared mutable state or new write. RawHistoryGit disables optional index writes. Bounded audit work is tracked separately."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "merge-commits-omitted",
+      "rationale": "The CLI returned an empty path list for 3713e74dc^! while Git showed four paths against its first parent."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "git-error-missing-detail",
+      "rationale": "I ran suggest --changes with an invalid revision and observed exit status 128 without Git's cause."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "provider-version-mismatch",
+      "rationale": "I ran assess integrate and compared its input scanner to the suggest adapter. Their eligible provider content differs."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "wrong-release-boundary",
+      "rationale": "The audit reports no diagnostic on any failed tag lookup and loses parent lookup errors."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/help-lists-every-command-integration",
+      "rationale": "Both suggest review commands confirmed legacy argument dispatch. The new setting is additive and defaults to an empty array. R4 and D5 specify the changed check verdict. The new range contract has a separate finding."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "closed-status-from-checkout",
+      "rationale": "Lookup of the parent's lifecycle is keyed by current done status and current paths. Tests cover a stable flat filename."
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "The docs-site command entry matches Go help and the dispatcher. Distribution parity evidence covers the copied instructions."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-a8f550a01b0307e8",
+      "rationale": "The measured path and claims approach implements D1, the human questions implement D2, and the advisory check implements D3. The scoped policy and workflow changes below follow R3 and R5.",
+      "mappings": [
+        {
+          "delta": "SD-26090005",
+          "basis": "R3",
+          "disposition": "mapped",
+          "rationale": "Declares the pose-dist schemas and the CLI help, settings and MCP catalogs as contract surfaces."
+        },
+        {
+          "delta": "SD-82ceb37e",
+          "basis": "R5",
+          "disposition": "mapped",
+          "rationale": "Adds the pre-spec suggestion to the feature skill."
+        },
+        {
+          "delta": "SD-97b421ad",
+          "basis": "R5",
+          "disposition": "mapped",
+          "rationale": "Adds the pre-spec suggestion to the feature workflow."
+        },
+        {
+          "delta": "SD-ae0ee1a0",
+          "basis": "R5",
+          "disposition": "mapped",
+          "rationale": "Adds the pre-spec suggestion to the bugfix skill."
+        },
+        {
+          "delta": "SD-e96f45b5",
+          "basis": "R5",
+          "disposition": "mapped",
+          "rationale": "Adds the pre-spec suggestion to the bugfix workflow."
+        },
+        {
+          "delta": "SD-f1eaaae6",
+          "basis": "R5",
+          "disposition": "mapped",
+          "rationale": "Adds the pre-spec suggestion to the refactor workflow."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "preflight-after-spec-creation",
+      "rationale": "The feature skill and workflow put the check after the instruction to create the spec. The translated and distributed copies preserve the sequence."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "git-error-missing-detail",
+      "rationale": "An unknown range exits with a generic status and no revision diagnosis or next step."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "merge-commits-omitted",
+      "rationale": "R1 is present in the linked manual contract. R2 through R5 have substantive range, provider, audit and workflow findings."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-a8f550a01b0307e8",
+      "rationale": "The attributed three-commit subject changes the spec-need capability and related instructions without adding a review lane or changing deferred mode."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "provider-reads-outside-root",
+      "rationale": "Git uses separated arguments and raw-history protections. The provider read checks the final component only, so an ancestor symlink can expand the read boundary."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-a8f550a01b0307e8",
+      "rationale": "The smallest sufficient approach uses the existing Git reader, canonical artifact claims and integration detectors. A manual-only checklist cannot measure ownership. If direct reads cannot provide complete history at reasonable cost, reuse the existing index or a bounded historical reader before relying on the advertised range behavior."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-spec-need-is-measured --strict",
+      "rationale": "Strict check exited 0 and reconciled 38 claims with 38 observed paths for cs-4ee573db6e81."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-a8f550a01b0307e8"
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/common-domain-and-cli-mcp-handoff-integration",
+      "rationale": "Read-only check completed with 70 contracts and three unobserved HTTP consumers outside this change."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Read-only command exited 0 and reported an incomplete scan for two pre-existing specs outside the subject."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires a completed review and recorded conclusion."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires a completed review and recorded conclusion."
+    },
+    {
+      "id": "skills-check",
+      "disposition": "passed",
+      "evidence": "command:pose skills-check --strict"
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability",
+      "rationale": "Strict check exited 0 with one target and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "The validation matrix declares no check for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "closed-status-from-checkout",
+    "delegated-run:rrn-2abb27ec4b23d0bb",
+    "git-error-missing-detail",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/help-lists-every-command-integration",
+    "merge-commits-omitted",
+    "preflight-after-spec-creation",
+    "provider-reads-outside-root",
+    "provider-version-mismatch",
+    "structure:design-a8f550a01b0307e8",
+    "unit:pose-mcp/go/test-pose-0",
+    "wrong-release-boundary"
+  ],
+  "findings": [
+    {
+      "id": "merge-commits-omitted",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/spec_need.go:95",
+      "action": "R2 and R4. Both Git walks exclude merge commits. A merge-only range returned none and an empty path list for 3713e74dc^! although the merge changes four paths relative to its first parent. The audit also misses trailers and contract edits made by merges. Define merge-aware path and parent handling and test it.",
+      "disposition": "open"
+    },
+    {
+      "id": "rename-source-omitted",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/spec_need.go:82",
+      "action": "R2 and R4. Name-only output can report just the destination of a detected rename, so renaming a claimed or declared contract path outside its glob can erase the source from both recommendation and audit. The Git command at line 95 exhibits this on acff2e557. Include both endpoints regardless of rename configuration.",
+      "disposition": "open"
+    },
+    {
+      "id": "provider-version-mismatch",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/spec_need.go:169",
+      "action": "R2 and R3. Detector input always comes from the current checkout. A deleted provider, a removed route with no remaining provider in that file, or a provider present only in a selected historical range can yield none. The 1 MiB filter skips providers the assessment can scan up to 4 MiB, and the direct scan omits its file eligibility rules. Use before and after file material with the same scan rules.",
+      "disposition": "open"
+    },
+    {
+      "id": "wrong-release-boundary",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/spec_need.go:344",
+      "action": "R4. Git describe considers every reachable tag, so a nearer non-release tag can hide intervening commits. The same branch treats any Git failure as a tagless repository. Resolve an actual release tag and distinguish a missing baseline from a failed history read.",
+      "disposition": "open"
+    },
+    {
+      "id": "closed-status-from-checkout",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/spec_need.go:378",
+      "action": "R4 and D5. The audit starts with only specs classified done in the current checkout and looks up each current path in older parents. A relocated or removed spec can escape the check, and split specs use STATUS.md, so git show of their directory cannot return a spec's frontmatter. Resolve the slug and parse supported spec layouts at the commit parent. Report read failures.",
+      "disposition": "open"
+    },
+    {
+      "id": "audit-path-quoting",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/spec_need.go:370",
+      "action": "R4. The audit splits line-oriented name-only output and trims paths. Git C-quotes names with tabs or newlines even with core.quotePath=false, and trimming changes names with edge whitespace. Declared globs can miss those paths. Read NUL-delimited path records and preserve the path bytes.",
+      "disposition": "open"
+    },
+    {
+      "id": "preflight-after-spec-creation",
+      "severity": "medium",
+      "evidence": "file:.agents/skills/pose-feature/SKILL.md:34",
+      "action": "R5. The feature skill gives new-spec instructions in step 1 and adds the preflight to the implementation step. The feature workflow likewise tells the reader to review or create the spec at line 20, before introducing the preflight at line 24. Put the preflight at the creation decision in the source, translations and scaffold.",
+      "disposition": "open"
+    },
+    {
+      "id": "provider-reads-outside-root",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/spec_need.go:168",
+      "action": "R3. Lstat protects only the final path element. A historical Git path whose current ancestor is a directory symlink can cause detector reads outside the project and let external content decide its recommendation. Confine every provider read to the project or read historical blobs directly.",
+      "disposition": "open"
+    },
+    {
+      "id": "git-error-missing-detail",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/spec_need.go:109",
+      "action": "Use the typed Git error, bound and escape diagnostics, and test invalid revisions.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The helper tests for a Stderr method, but exec.ExitError exposes a field. An unknown revision reports only exit status 128 and drops Git's explanation.",
+      "review_by": "2027-01-11"
+    },
+    {
+      "id": "glob-match-work",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/spec_need.go:138",
+      "action": "Use a bounded glob matcher and cover multiple globstars.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Each recursive globstar retries every remaining suffix without memoizing states. Valid patterns with multiple globstars and a later non-match can cause combinatorial work in both commands.",
+      "review_by": "2027-01-11"
+    },
+    {
+      "id": "trailer-date-fixtures",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/suggest_changes_test.go:92",
+      "action": "Use explicit committer dates on both sides of the adoption date.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Both trailer-audit tests depend on the test machine creating commits on or after the adoption date. The same source fails its fixtures under a pre-adoption clock, and the pre-adoption warning has no fixed-date regression here.",
+      "review_by": "2027-01-11"
+    },
+    {
+      "id": "malformed-claims-ignored",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/spec_need.go:225",
+      "action": "R2. The path map reparses current specs instead of using the delivery-integrity claims reader named in the plan. ParseArtifactClaims returns no claims when a section contains one malformed row, and discarding its error can turn other valid declarations in that spec into none. A failed spec body read is dropped the same way. Report incomplete ownership evidence and use the canonical claim semantics.",
+      "disposition": "open"
+    },
+    {
+      "id": "unbounded-audit-read",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/spec_need.go:349",
+      "action": "Stream and bound audit records so a large history has predictable memory cost and a visible diagnostic when evidence is incomplete.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The audit buffers the full post-tag Git log with every commit body and file list, then copies and splits it in memory. Release intervals and file lists have no operational limit.",
+      "review_by": "2027-01-11"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:b73155ec1421b4d71104d97751bd6d19c4287253e4eab8150ad631b77f1713ae",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-2abb27ec4b23d0bb",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-12T00:09:50Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-b73155ec1421b4d7",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "vgi9xSTLX45LiZfAgzDqTtlyNlxVWY6da17inQJYyqUIlDyIAVG0lcvbaGbhAlRAiGHQQ/QvBQQKgII+yN/ICw=="
+  },
+  "attested_at": "2026-12-12T00:09:50Z",
+  "path": ".pose/review-attestations/rva-06b7c7d5353ec565.json"
+}
