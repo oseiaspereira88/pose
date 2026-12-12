@@ -1723,6 +1723,10 @@ func containsString(values []string, wanted string) bool {
 	return false
 }
 
+// continuedSessionExpired matches a provider error saying the session a
+// continuation resumed no longer exists: expired, unknown or not found.
+var continuedSessionExpired = regexp.MustCompile(`(?i)\b(session|thread|conversation)\b[^.\n]{0,80}\b(expired|not found|no longer (exists|available)|does not exist|unknown)\b|\bno (conversation|session|thread) found\b`)
+
 // continuationRefused reports whether run is a continued session the agent
 // refused: it launched, exited non-zero, drafted nothing, and records no
 // interruption, capture limit or containment cause. Setup, capture and
@@ -1766,7 +1770,15 @@ func continuationRefused(store posemodel.Store, run posemodel.ReviewRun) bool {
 	answered := false
 	for _, e := range events {
 		switch e.Kind {
-		case posemodel.DelegationEventError, posemodel.DelegationEventUsageLimit:
+		case posemodel.DelegationEventError:
+			// The provider saying the continued session is gone is the
+			// expiry a fresh session answers, not a provider failure (batch
+			// round 28, G45-TypedExpiry).
+			if continuedSessionExpired.MatchString(e.Text) {
+				return true
+			}
+			return false
+		case posemodel.DelegationEventUsageLimit:
 			return false
 		case posemodel.DelegationEventMessage, posemodel.DelegationEventFinal:
 			answered = answered || strings.TrimSpace(e.Text) != ""

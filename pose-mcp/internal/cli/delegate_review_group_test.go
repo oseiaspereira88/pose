@@ -428,6 +428,15 @@ func TestOnlyARefusedContinuationIsRetried(t *testing.T) {
 	silent := withEvents(posemodel.ReviewRun{RunID: "s", Status: posemodel.ReviewRunFailed, ExitCode: 1, Thread: &posemodel.ReviewThread{Mode: posemodel.ReviewThreadContinued}})
 	providerError := withEvents(posemodel.ReviewRun{RunID: "p", Status: posemodel.ReviewRunFailed, ExitCode: 1, Thread: &posemodel.ReviewThread{Mode: posemodel.ReviewThreadContinued}},
 		posemodel.DelegationEvent{Kind: posemodel.DelegationEventMessage, Text: "partial"}, posemodel.DelegationEvent{Kind: posemodel.DelegationEventError, Text: "upstream 500"})
+	// Batch round 28, G45-TypedExpiry: the provider's structured error that
+	// the resumed session is gone qualifies for a fresh session.
+	for i, text := range []string{"Session expired: start a new one", "No conversation found with session ID 1234", "thread 019a not found"} {
+		expired := withEvents(posemodel.ReviewRun{RunID: fmt.Sprintf("e%d", i), Status: posemodel.ReviewRunFailed, ExitCode: 1, Thread: &posemodel.ReviewThread{Mode: posemodel.ReviewThreadContinued}},
+			posemodel.DelegationEvent{Kind: posemodel.DelegationEventError, Text: text})
+		if !continuationRefused(store, expired) {
+			t.Errorf("G45-TypedExpiry: %q got no fresh retry", text)
+		}
+	}
 	noEvents := refused
 	noEvents.EventsDigest = ""
 	for name, run := range map[string]posemodel.ReviewRun{"no answer": silent, "provider error": providerError, "no events": noEvents} {
