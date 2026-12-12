@@ -32,7 +32,10 @@
     {
       "id": "N1208",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/artifact_integrity.go:2321 — A refused guard drops the published show/3 tuple. A fresh patch under diff.default.binary can change bytes for the same ordered commits, and the collector emits the fresh ID. The two git -c diff.default.binary show --full-index probes over the same commit produced different digests. D1 requires both a fresh read when unsafe and preservation of an unchanged published set."
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2321 — A refused guard drops the published show/3 tuple. A fresh patch under diff.default.binary can change bytes for the same ordered commits, and the collector emits the fresh ID. The two git -c diff.default.binary show --full-index probes over the same commit produced different digests. D1 requires both a fresh read when unsafe and preservation of an unchanged published set.",
+      "disposition": "fix",
+      "reason": "contradicts D1's preservation of an unchanged published set: reconciled before the close",
+      "decided_at": "2026-12-12T00:18:23Z"
     }
   ],
   "run": "rrn-1cc6081eed0ea0e4",
