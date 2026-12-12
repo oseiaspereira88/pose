@@ -1,0 +1,21 @@
+{
+  "batch": "20261212T155417-74bddff1",
+  "follow_ups": [
+    {
+      "id": "G34",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:207 — Invalid cap diagnostics and default groups are lost when preparation discards JSON stdout on exit 1. The note gives empty parentheses and all scopes run alone.",
+      "disposition": "wait",
+      "reason": "an invalid cap is named on stderr by the prepare that read it; keeping the diagnostic and default grouping when the JSON stdout of a failed prepare is discarded needs the prepare's partial record to carry them, a change to the failure contract of prepare",
+      "decided_at": "2026-12-12T20:11:16Z"
+    },
+    {
+      "id": "G35",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:3280 — Each part serializes the entire original graph on every save at line 304. For 200 mutually linked 16-character slugs and 200 parts, compact edge arrays alone total 159200200 bytes. Dense groups can produce cubic record growth."
+    }
+  ],
+  "run": "rrn-ddc59f325c714acc",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-groups-fit-the-workers"
+}
