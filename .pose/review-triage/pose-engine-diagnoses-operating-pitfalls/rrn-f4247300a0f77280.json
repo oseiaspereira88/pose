@@ -12,7 +12,10 @@
     {
       "id": "N10",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/lintspec.go:895 — Three claims can still contain arbitrarily long text and terminal controls allowed by delivery_integrity.go:244. The renderer emits these words directly. Bound and escape each displayed path."
+      "text": "pose-mcp/internal/cli/lintspec.go:895 — Three claims can still contain arbitrarily long text and terminal controls allowed by delivery_integrity.go:244. The renderer emits these words directly. Bound and escape each displayed path.",
+      "disposition": "fix",
+      "reason": "fixed in round 30: claims shown in the warning are bounded and quoted",
+      "decided_at": "2026-12-12T20:11:13Z"
     },
     {
       "id": "N11",
