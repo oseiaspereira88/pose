@@ -1649,13 +1649,7 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 	// A done group needs no worker: a ceiling that follows the groups counts
 	// the ones still to do, so a resumed run does not split a fresh group
 	// to fill a worker the done one held (batch round 30, G32).
-	undone := 0
-	for _, g := range b.Groups {
-		if !g.Done {
-			undone++
-		}
-	}
-	parallel, parallelProblem, err := batchParallelismOf(root, max(undone, 1))
+	parallel, parallelProblem, err := batchRunParallelism(root, b)
 	if err != nil {
 		return b, err
 	}
@@ -2559,6 +2553,30 @@ func closeApproved(wt string, s *reviewBatchScope) {
 		return
 	}
 	s.Reason = "approved; the close stopped: " + lastLine(strings.TrimSpace(out+"\n"+errOut)) + "; `pose review batch run` tries it again"
+}
+
+// batchRunParallelism is the workers a run of b dispatches. An explicit
+// --parallel is validated against the batch's groups, the ceiling prepare
+// offered, so repeating it after some groups are done is not refused (batch
+// round 31, Fit41); the dispatch is then limited to the groups still to do
+// when the ceiling follows the groups, so a resumed run does not split a
+// fresh group to fill a worker a done one held (batch round 30, G32).
+func batchRunParallelism(root string, b *reviewBatch) (int, string, error) {
+	undone := 0
+	for _, g := range b.Groups {
+		if !g.Done {
+			undone++
+		}
+	}
+	parallel, problem, err := batchParallelismOf(root, max(len(b.Groups), 1))
+	if err != nil {
+		return 0, problem, err
+	}
+	total, _ := posemodel.ReviewBatchParallelGroups(root, max(len(b.Groups), 1))
+	if left, _ := posemodel.ReviewBatchParallelGroups(root, max(undone, 1)); left < total {
+		parallel = min(parallel, left)
+	}
+	return parallel, problem, nil
 }
 
 // batchStashNote names the stash a stopped close's leftovers were just put

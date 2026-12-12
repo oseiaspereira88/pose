@@ -57,6 +57,7 @@ Setting no registro e leitura em `ProposeReviewGroups` e no agrupamento por acum
 - modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md
 - modified: docs-site/docs/cli.md
 - created: pose-mcp/internal/cli/review_batch_refit_round30_test.go
+- created: pose-mcp/internal/cli/review_batch_parallel_round31_test.go
 
 ### Delivery targets
 - capability:review-batch-group-max-members module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_groups.go
@@ -98,3 +99,4 @@ Fixture com grupos de 6, 5 e 1 membros e 8 revisores: a preparação produz grup
 - 2026-12-12: Round 28 F2: pose review groups records each group's links as edges; the batch carries them and splits so both parts stay linked, else at the middle of the order. F1: run joins back the parts no member started and splits them again for the workers it resolves (--parallel, a changed setting); a started group keeps its identity. D3 and D4 record the rules.
 - 2026-12-12: Round 28 F3: review groups reports a member cap the resolver rejects, or unreadable settings, and uses the default only with that report. F4: the English and Portuguese manuals, their distributed copies and the CLI reference document review.batch_group_max_members, the prepare-time split and its status reason.
 - 2026-12-12: Round 30 G31: before the refit, a group an earlier run was dispatching or whose members have a run in the ledger since the batch opened keeps its identity, so a crash between dispatch and settlement does not hide that run from recovery; a ledger that cannot be read refits nothing. G32: the ceiling that follows the groups counts the groups still to do, so a resumed run does not split a fresh group into a worker a done group held (no dedicated test: the groups-mode ceiling is reached only through a full run). G33: a split names the workers the run has, not the room left beside groups under way. Test TestARefitKeepsStartedGroupsAndNamesTheWorkers; a mutation fails G31 and G33.
+- 2026-12-12: Round 31 Fit41: batchRunParallelism validates --parallel against the batch's group count and, when the ceiling follows the groups, limits the dispatch to the groups still to do. Test TestARepeatedParallelIsCheckedAgainstTheBatchsGroups (mutation: FAIL).
