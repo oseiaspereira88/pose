@@ -52,7 +52,10 @@
     {
       "id": "G45-JournalBoundary",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/escalation_lock_cancel_test.go:22 — The new cancellation fixture exercises contention on the private lock helper. Neither it nor the already-cancelled escalation fixture exercises cancellation during action preparation or journal lookup before CreateExclusive."
+      "text": "pose-mcp/internal/pose/escalation_lock_cancel_test.go:22 — The new cancellation fixture exercises contention on the private lock helper. Neither it nor the already-cancelled escalation fixture exercises cancellation during action preparation or journal lookup before CreateExclusive.",
+      "disposition": "fix",
+      "reason": "small and within the spec: corrected now",
+      "decided_at": "2026-12-12T00:19:44Z"
     },
     {
       "id": "G45-PreparationContext",
