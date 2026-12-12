@@ -1,0 +1,21 @@
+{
+  "batch": "20261211T223600-4f85e18a",
+  "follow_ups": [
+    {
+      "id": "Round3BoundedRead",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:434 — The record matcher reads each candidate with os.ReadFile before applying its 4 MiB cutoff and discards I/O errors. The cutoff does not bound memory or I/O, and path recognition alone does not establish regular-file provenance. Use a confined bounded regular-file read and surface unresolved ownership.",
+      "disposition": "fix",
+      "reason": "small and within the spec: corrected now",
+      "decided_at": "2026-12-12T00:19:43Z"
+    },
+    {
+      "id": "Round3CeilingDiagnostic",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:1273 — An explicit override above one masks an invalid or unreadable ceiling setting. The command returns before the setting diagnostic and describes the fallback as a configured ceiling of one. Include the setting problem in that refusal."
+    }
+  ],
+  "run": "rrn-8bd20345eff6047f",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-runs-groups-in-parallel"
+}
