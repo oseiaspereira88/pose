@@ -12,7 +12,10 @@
     {
       "id": "G45-CapacityWindow",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_rounds.go:1131 — The single-attempt case is fixed for an unchanged ledger. An independent attempt on the same bundle can publish after the group plans a continuation. Execution re-admits at review_dispatch.go:965 without revisiting the selected thread, so the group can still spend the last slot on a refused continuation. L8 concerns a different race on the predecessor session."
+      "text": "pose-mcp/internal/pose/review_rounds.go:1131 — The single-attempt case is fixed for an unchanged ledger. An independent attempt on the same bundle can publish after the group plans a continuation. Execution re-admits at review_dispatch.go:965 without revisiting the selected thread, so the group can still spend the last slot on a refused continuation. L8 concerns a different race on the predecessor session.",
+      "disposition": "wait",
+      "reason": "re-planning the selected thread at execution needs admission and plan under one ledger lock; an independent attempt on the same bundle during a group run is rare and costs one refused continuation",
+      "decided_at": "2026-12-12T00:19:44Z"
     },
     {
       "id": "G45-CancelJSON",
