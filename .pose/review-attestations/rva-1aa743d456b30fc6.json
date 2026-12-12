@@ -1,0 +1,362 @@
+{
+  "run": {
+    "run_id": "rrn-2fa6e8caf2c79b23",
+    "proof_id": "rrp-a44ed845863305cbd728fe377798cae132cbc375438c9cf5602db01efdc082a0"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-1aa743d456b30fc6",
+  "bundle_id": "rvb-51d848bf6c4257a1",
+  "bundle_digest": "sha256:51d848bf6c4257a121e899a2507935c124baac83e239b80e682d25d04616e5ba",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "C11Gate"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "C11Lease"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "C11Capture"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "C11Read"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "C11Retry"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "C11Report"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "C11Capture"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "C11Subset"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "finding",
+      "evidence": "C11Retry"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-b956c78773b53a82",
+      "rationale": "D1 separates batch publication from the transition to preserve the delivery digest. D2 limits automatic recovery to attributable outputs."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "C11Help"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "C11Retry"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "C11Results"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-b956c78773b53a82",
+      "rationale": "The CLI hooks, ledger gate, batch consumer and journeys implement R1–R3 within the declared surface."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "C11Gate"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-b956c78773b53a82",
+      "rationale": "A manual Git recipe cannot enforce R2 ordering or R3 retry. The scoped marker avoids a general journal and could be dropped if Git and transition became atomic."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-close-orders-the-batch-records --strict"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/closeout-plan-reachability"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/closeout-plan-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-b956c78773b53a82"
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site"
+    },
+    {
+      "id": "suggest-review",
+      "component": "examples",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path examples"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "suggest-review",
+      "component": "tests",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path tests"
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site"
+    },
+    {
+      "id": "assess-discover",
+      "component": "examples",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component examples"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-discover",
+      "component": "tests",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component tests"
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/closeout-plan-integration"
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "No matrix producer for this component."
+    },
+    {
+      "id": "validate",
+      "component": "examples",
+      "disposition": "not-used",
+      "rationale": "No matrix producer for this component."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/closeout-plan-integration"
+    },
+    {
+      "id": "validate",
+      "component": "tests",
+      "disposition": "not-used",
+      "rationale": "No matrix producer for this component."
+    }
+  ],
+  "evidence_refs": [
+    "C11Capture",
+    "C11Gate",
+    "C11Help",
+    "C11Lease",
+    "C11Read",
+    "C11Report",
+    "C11Results",
+    "C11Retry",
+    "C11Subset",
+    "delegated-run:rrn-2fa6e8caf2c79b23",
+    "structure:design-b956c78773b53a82"
+  ],
+  "findings": [
+    {
+      "id": "C11Gate",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/closeout_plan.go:314",
+      "action": "disputes J1: D2 now specifies the exception. Status excludes ignored files and ls-tree sees only tracked files (governance_read_view_git.go:160, git_snapshot_integrity.go:297). review_bundle.go:3292,3740 still consumes ignored external approvals. Require HEAD identity for every nonmechanical input.",
+      "disposition": "open"
+    },
+    {
+      "id": "C11Read",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/closeout_plan.go:353",
+      "action": "Checkpoint keys reach os.ReadFile at 537 before ledger validation. Lines 617–633 allow arbitrary paths, so a FIFO can stall planning. Confine both maps to canonical bounded regular files.",
+      "disposition": "open"
+    },
+    {
+      "id": "C11Capture",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/close_commit.go:59",
+      "action": "Use producer limits and verify companion digests.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "R1/R2 reject empty and over-64 MiB captures. HEAD has 40 empty transcripts and 39 empty event files. review_dispatch.go:2207,2485 allows transcripts through 256 MiB.",
+      "review_by": "2027-01-12"
+    },
+    {
+      "id": "C11Shape",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/close_commit.go:80",
+      "action": "Validate record schemas and identities.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "disputes J6: Writer coordination cannot validate preexisting records. Any nonempty run object or ID-only bundle passes before planning.",
+      "review_by": "2027-01-12"
+    },
+    {
+      "id": "C11Results",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/closeout_plan.go:1437",
+      "action": "Record only confirmed writes.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Index success claims every dirty evidence file even when validation was skipped at 728. close_commit.go:351 then permits unrelated results on resume.",
+      "review_by": "2027-01-12"
+    },
+    {
+      "id": "C11Subset",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/closeout_plan.go:1179",
+      "action": "Verify every owed digest before confirming publication.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "disputes J9: Unavailable outputs and changed retry outputs are skipped. Lines 1128–1141 can confirm a subset and retire recovery after checking only the spec.",
+      "review_by": "2027-01-12"
+    },
+    {
+      "id": "C11Report",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/closeout_plan.go:520",
+      "action": "Preserve the commit and report marker failure separately.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "A marker update error at 163 returns a real commit but this branch reports records-not-committed and drops the effect.",
+      "review_by": "2027-01-12"
+    },
+    {
+      "id": "C11Bundle",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/closeout_plan.go:356",
+      "action": "Bind bundle ownership to the producing seal.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "disputes J2: A later commit cannot enforce R1 before transition. An editable checkpoint can claim a same-scope external bundle without a seal step.",
+      "review_by": "2027-01-12"
+    },
+    {
+      "id": "C11Index",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/closeout_plan.go:1183",
+      "action": "Require generation ownership by this operation.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "A matching generation bypasses an unchanged dirty baseline. index_generation.go:1200 even includes the descriptor before checking files.",
+      "review_by": "2027-01-12"
+    },
+    {
+      "id": "C11Lease",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:2428",
+      "action": "Keep the writer lease through publication and verify the committed generation.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "The batch first samples generation after the index subprocess exits. A replacement before sampling passes both comparisons and a change after 2442 can enter Git.",
+      "review_by": "2027-01-12"
+    },
+    {
+      "id": "C11Retry",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:2372",
+      "action": "Propagate the explicit recovery action and stop recommending a blind retry.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "D2 recovery returns exit 1 at closeout_plan.go:282–306. The batch requires zero at 2313 and recommends another run even though the unpublished transition requires manual recovery.",
+      "review_by": "2027-01-12"
+    },
+    {
+      "id": "C11Help",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/help_catalog.go:556",
+      "action": "Explain both flags and their trailer boundaries.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "The usage lists both publication flags but the flag descriptions omit their effects and ordering.",
+      "review_by": "2027-01-12"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:51d848bf6c4257a121e899a2507935c124baac83e239b80e682d25d04616e5ba",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-2fa6e8caf2c79b23",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-12T16:40:39Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-51d848bf6c4257a1",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "q/3l0yyF1fWniG0eRI4RKYuS/+1zTFsDMMb3Zv+j8zGeyzCKKb+XkL5N8jSn10go1nC83BGmWvGI5phW/ZVLBQ=="
+  },
+  "attested_at": "2026-12-12T16:40:39Z",
+  "path": ".pose/review-attestations/rva-1aa743d456b30fc6.json"
+}
