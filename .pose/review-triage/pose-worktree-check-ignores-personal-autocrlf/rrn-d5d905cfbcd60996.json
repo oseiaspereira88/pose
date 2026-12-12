@@ -33,7 +33,10 @@
     {
       "id": "N5",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:558 — When a failed command leaves stdout inherited, timeout closes the reader and discards the completed exit status in favor of a pipe error."
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:558 — When a failed command leaves stdout inherited, timeout closes the reader and discards the completed exit status in favor of a pipe error.",
+      "disposition": "wait",
+      "reason": "keeping the exit status after a timeout needs the reader closure ordered after Wait; small, but it depends on N1's stream change",
+      "decided_at": "2026-12-12T11:09:12Z"
     },
     {
       "id": "N6",
