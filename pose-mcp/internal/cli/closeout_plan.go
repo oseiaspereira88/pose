@@ -461,7 +461,7 @@ type closeCommitHook struct {
 	// stops the close before any step runs (batch round 28,
 	// Close9MarkerFailure).
 	before func(root string) error
-	after   func(root string, result *posemodel.OperationResult)
+	after  func(root string, result *posemodel.OperationResult)
 }
 
 func applyClosePlanWith(root string, store posemodel.Store, ref, mode, digest, reviewer string, skipEvidence bool, hook *closeCommitHook) posemodel.OperationResult {

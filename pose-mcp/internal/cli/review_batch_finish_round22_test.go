@@ -72,3 +72,36 @@ func TestTheReindexAfterACloseCommitsOnlyTheIndex(t *testing.T) {
 		t.Fatalf("N406: the reindex swept a path the close left: %q (%s -> %s)", msg, before, after)
 	}
 }
+
+// Batch round 28, Close9ReindexLease: what lands in the index directory
+// between the reindex and its commit, outside the generation the reindex
+// produced, is not committed under the closed spec's trailer.
+func TestTheReindexCommitsOnlyTheGenerationItProduced(t *testing.T) {
+	root := batchInstance(t, "")
+	writeCloseoutCLIFile(t, root, ".pose/specs/gamma/spec.md", "---\nslug: gamma\nstatus: draft\ncreated_at: 2026-12-11\ncompleted_at:\n---\n\n# Spec: gamma\n")
+	groupGit(t, root, "add", "-A")
+	groupGit(t, root, "commit", "-q", "-m", "gamma", "-m", "POSE-Spec: gamma")
+	before := groupGit(t, root, "rev-parse", "HEAD")
+	defer func(old func(string)) { batchAfterIndexStep = old }(batchAfterIndexStep)
+	batchAfterIndexStep = func(wt string) {
+		writeCloseoutCLIFile(t, wt, ".pose/indexes/foreign-publication.json", "{}\n")
+	}
+	msg := reindexAfterClose(root, "beta")
+	if after := groupGit(t, root, "rev-parse", "HEAD"); after != before || !strings.Contains(msg, "foreign-publication.json") {
+		t.Fatalf("Close9ReindexLease: a path outside the produced generation was committed: %q (%s -> %s)", msg, before, after)
+	}
+	batchAfterIndexStep = func(string) {}
+	// Without another publication, the generation the reindex produced is
+	// committed.
+	root = batchInstance(t, "")
+	writeCloseoutCLIFile(t, root, ".pose/specs/gamma/spec.md", "---\nslug: gamma\nstatus: draft\ncreated_at: 2026-12-11\ncompleted_at:\n---\n\n# Spec: gamma\n")
+	groupGit(t, root, "add", "-A")
+	groupGit(t, root, "commit", "-q", "-m", "gamma", "-m", "POSE-Spec: gamma")
+	before = groupGit(t, root, "rev-parse", "HEAD")
+	if msg := reindexAfterClose(root, "beta"); msg != "" {
+		t.Fatalf("the produced generation was not committed: %s", msg)
+	}
+	if after := groupGit(t, root, "rev-parse", "HEAD"); after == before {
+		t.Fatal("the produced generation was not committed")
+	}
+}

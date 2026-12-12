@@ -2196,6 +2196,10 @@ func closeCommitted(out string) bool {
 	return false
 }
 
+// batchAfterIndexStep runs between the reindex and its commit; tests stand
+// in for another index publication there.
+var batchAfterIndexStep = func(wt string) {}
+
 // reindexAfterClose regenerates and commits the index once a close is
 // committed: the transition changed a spec the index reads, and the next
 // close in the same worktree would otherwise stop on a stale generation
@@ -2211,6 +2215,7 @@ func reindexAfterClose(wt, slug string) string {
 	if code, out, errOut := batchStep(wt, "index"); code != 0 {
 		return "closed; the index was not regenerated: " + lastLine(strings.TrimSpace(out+"\n"+errOut)) + "; run `pose index` in " + wt
 	}
+	batchAfterIndexStep(wt)
 	changed, err := stepChanges(wt)
 	if err != nil {
 		return "closed; the regenerated index could not be listed: " + err.Error()
@@ -2218,28 +2223,35 @@ func reindexAfterClose(wt, slug string) string {
 	if len(changed) == 0 {
 		return ""
 	}
-	// Only the index's outputs are committed: a path the close left
-	// uncommitted is not swept into the spec's change set (batch round 23,
-	// N406).
-	outputs := append(batchStepOutputs(wt, "indexes/"), generatedIndexCopies(wt)...)
+	// Only the generation this step produced is committed: every changed
+	// path must belong to the generation the descriptor names, verified
+	// against its digests; a path the close left, or one of another
+	// publication, is never swept into the spec's change set (batch round
+	// 23, N406; round 28, Close9ReindexLease).
+	generation := posemodel.PublishedIndexGeneration(wt)
+	if generation == "" {
+		return "closed; the regenerated index names no generation; run `pose index` in " + wt + " and commit"
+	}
+	produced := posemodel.PublishedIndexInventory(wt)
 	others := []string{}
 	for _, p := range changed {
-		owned := false
-		for _, o := range outputs {
-			if (strings.HasSuffix(o, "/") && strings.HasPrefix(p, o)) || p == o {
-				owned = true
-				break
-			}
-		}
-		if !owned {
+		if !produced[p] {
 			others = append(others, p)
 		}
 	}
 	if len(others) > 0 {
-		return "closed; the index was regenerated but not committed: the worktree also holds " + strings.Join(others, ", ") + ", which the close left; commit or discard them, then `pose index` and commit"
+		return "closed; the index was regenerated but not committed: the worktree also holds " + strings.Join(others, ", ") + ", outside the generation the index produced; commit or discard them, then `pose index` and commit"
 	}
-	if _, err := commitPaths(wt, changed, "chore(pose): index after closing spec:"+slug, slug); err != nil {
+	if now := posemodel.PublishedIndexGeneration(wt); now != generation {
+		return "closed; the regenerated index was not committed: another index publication (" + now + ") replaced " + generation + " before the commit; run `pose index` in " + wt + " and commit"
+	}
+	commit, err := commitPaths(wt, changed, "chore(pose): index after closing spec:"+slug, slug)
+	if err != nil {
 		return "closed; the regenerated index was not committed: " + err.Error()
+	}
+	// The commit is confirmed to hold the generation this step produced.
+	if commit != "" && posemodel.PublishedIndexGeneration(wt) != generation {
+		return "closed; commit " + commit + " may hold an index generation other than " + generation + "; check it before publishing"
 	}
 	return ""
 }

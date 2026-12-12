@@ -1174,6 +1174,16 @@ func treeDigest(files Files, root, rel string) (string, bool) {
 // digests, and each alias whose bytes match its file. A path the index
 // directory holds outside it (an older generation, an edited alias) is not
 // in it (batch round 24 of pose-close-orders-the-batch-records, N506).
+// PublishedIndexGeneration is the generation the descriptor in root names,
+// or "" when none reads.
+func PublishedIndexGeneration(root string) string {
+	desc, _, exists, err := readIndexDescriptor(NativeFiles(), root)
+	if err != nil || !exists {
+		return ""
+	}
+	return desc.GenerationID
+}
+
 func PublishedIndexInventory(root string) map[string]bool {
 	out := map[string]bool{}
 	desc, _, exists, err := readIndexDescriptor(NativeFiles(), root)
