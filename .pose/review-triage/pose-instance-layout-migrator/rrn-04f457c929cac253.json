@@ -36,7 +36,10 @@
     {
       "id": "N11RenameDestinationRace",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/layout_migration.go:755 — Move destination absence is checked separately from os.Rename. The writer lease only coordinates governed writers. A concurrent filesystem change at the destination can be overwritten before any final verification can detect the loss."
+      "text": "pose-mcp/internal/pose/layout_migration.go:755 — Move destination absence is checked separately from os.Rename. The writer lease only coordinates governed writers. A concurrent filesystem change at the destination can be overwritten before any final verification can detect the loss.",
+      "disposition": "wait",
+      "reason": "an atomic no-replace move needs renameat2 RENAME_NOREPLACE with a per-platform fallback; governed writers are already excluded by the lease and the apply runs once per instance, so the cost is a platform layer for a manual-interference window",
+      "decided_at": "2026-12-12T00:19:26Z"
     },
     {
       "id": "N11StaleFingerprintFollowUp",
