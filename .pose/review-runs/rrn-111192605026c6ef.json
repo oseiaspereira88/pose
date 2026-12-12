@@ -1,0 +1,877 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-63eabf2334",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-close-orders-the-batch-records",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:3c6376f4a4585fb9b7a977986afad0817ede945380ff3c8f657876e3e42e402e",
+    "wire_bytes": 66874,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:dee5bf75b7bcbf441787023ed4c8e05883e26e8a7f5cf6365c4f5f0b49a7b85d",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.3-astra"
+    },
+    "config_digest": "sha256:8923a1a8ba64cb93b85aaa581ba7d0dd8d94af724deda0b6b1b00667b51228ba",
+    "command_template_digest": "sha256:22b702a726909ca70b6124496ae2255773f3db3008e51c35f0687131367af8d7",
+    "argv_digest": "sha256:86d99a3fd76b7df6fda3a28c5677459e1948debed911843838c0339d8a8e39f2",
+    "executable_digest": "sha256:f9b71b1aa583ce0044f5b064997068db96696706e1922eff0dd071e25d9e6004",
+    "template_version": "review-brief/23",
+    "wire_digest": "sha256:3c6376f4a4585fb9b7a977986afad0817ede945380ff3c8f657876e3e42e402e",
+    "notes_digest": "sha256:3ec15bc9beed8befd245c1109409fc400656416e2d0cd0940c3a613b21024f9e",
+    "raw_transcript_digest": "sha256:060ae0741e765d3999a93c78f6c6e8787b0a86663f7e4e7eeaae06c0c66450c9",
+    "raw_output_digest": "sha256:8b20ec91126b01a750d97ed4c16e19d530e14d1f38d6fc41ffa3d9d056caf51d",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:6e47aa7168a914076c5bd257d20908130cd0ffd22cfc6be86c800ad2d409a24b",
+  "tree_digest": "sha256:4b1190eea8ac6114eb7c913f24ebabb383ab9fa8a24361b65f7014b6e0191a85",
+  "brief_notes": "Convergence rule (from the project's review policy, not from the implementer):\n- This is a confirmation round (round 10; the policy confirms from round 10 on), and this rule replaces the ordinary one: state what became of each blocker of the previous round, and dispose as `blocker` only a high finding or a regression of the latest fixes, of any severity but low (say which change introduced it). Every other finding, and one raised and deferred before, is a `follow-up` with `action`, `owner` and `review_by`.\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-63eabf2334ff1a0213241dcd37785c362be4f1f0f1e62f840de42374dd4abdb2",
+  "reason": "batch review 20261212T090416-e5ab53ab",
+  "schema_version": 1,
+  "run_id": "rrn-111192605026c6ef",
+  "scope": "spec:pose-close-orders-the-batch-records",
+  "bundle_id": "rvb-5195759a7abeb04a",
+  "bundle_digest": "sha256:5195759a7abeb04aeda8f13573e614e8e1cd067f2f97a9d944f112cb4c2b65f9",
+  "sealed_commit": "66a5453e6b5e740eb63cda2493e5f6bfa6cb6d55",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "0b90fcccb09903fcdb7e7dae08565899d07ce2db",
+      "specs": [
+        "pose-inventory-reads-share-one-allowance"
+      ],
+      "subject": "docs(pose): R3 states how the replay shares the allowance and reports it"
+    },
+    {
+      "commit": "48be1bb36b669841d9ac4792e92acb895eda4584",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "docs(pose): the round-trip and timestamp rows record the shipped N3 and N4"
+    },
+    {
+      "commit": "2770ca9719f00f929afce9c40b84c463fa8982ed",
+      "specs": [
+        "pose-patch-rendering-full-index"
+      ],
+      "subject": "test(pose): both no-reuse commands keep a seeded show/2 set, and the limits reconcile R2 and R4"
+    },
+    {
+      "commit": "aba3cb77b617cd256a6b0525b1afd6a917e8f9f6",
+      "specs": [
+        "pose-review-approval-carries-over-other-scopes-changes"
+      ],
+      "subject": "fix(pose): a refused carry-over says why, and the manuals state the exception"
+    },
+    {
+      "commit": "fa3639455499ccb12f8ee1eecc76ac12052a0697",
+      "specs": [
+        "pose-operator-scripts-become-verbs"
+      ],
+      "subject": "fix(pose): a lane name Git rejects is refused before the fetch"
+    },
+    {
+      "commit": "199faea38df0690719449129d0b3f67357c9d219",
+      "specs": [
+        "pose-review-batch-seals-only-closable-specs"
+      ],
+      "subject": "fix(pose): the trace refusal cuts on a rune, reads the catalogue once and names a repair that works"
+    },
+    {
+      "commit": "1f3a13a59fa4e8209e94c7040061cbbaf94c81a4",
+      "specs": [
+        "pose-review-batch-asks-a-disposition-per-follow-up"
+      ],
+      "subject": "fix(pose): a wait naming its cause is recorded, carried follow-ups keep their summary and location, and the reference ma"
+    },
+    {
+      "commit": "2b72645c4a6752f35931957376a2af22082dd069",
+      "specs": [
+        "pose-review-batch-groups-fit-the-workers"
+      ],
+      "subject": "fix(pose): an unusable member cap is reported, and the manuals document the cap and the split"
+    },
+    {
+      "commit": "f41a95062ac2f7129e8c3adbf6d16636eca89ebe",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "fix(pose): record ownership reads bounded regular files, and a fallback ceiling names its setting problem"
+    },
+    {
+      "commit": "e4749250e302b002856d4f94e9969144b740cf53",
+      "specs": [
+        "pose-review-batch-parallelism-follows-its-groups"
+      ],
+      "subject": "fix(pose): a stored null setting is reported as null"
+    },
+    {
+      "commit": "c108f08da914bc801bd17bf5de839a0381eac342",
+      "specs": [
+        "pose-review-brief-20-looks-before-it-stops"
+      ],
+      "subject": "docs(pose): the brief template comments name /19 and /20 without calling them current"
+    },
+    {
+      "commit": "9df11008be4617f371b4f72ca2cd9a6e532fa3e4",
+      "specs": [
+        "pose-review-approval-carries-over-other-scopes-changes"
+      ],
+      "subject": "style(pose): gofmt the carry diagnosis imports"
+    },
+    {
+      "commit": "412d5467472bb512bbb95f2456b459e836593d7e",
+      "specs": [
+        "pose-instance-layout-docs-and-scaffold"
+      ],
+      "subject": "chore(pose): lower the path-literal baseline after the doctor hint uses the resolver"
+    },
+    {
+      "commit": "3fea9f2daa6d5ae4008150ebdd986f3e4900577c",
+      "specs": [
+        "pose-spec-need-is-measured"
+      ],
+      "subject": "fix(pose): spec need keeps Git's explanation and matches globstars in bounded work"
+    },
+    {
+      "commit": "ccdfb76309bd9cc0121b4d22ef5404956833dea5",
+      "specs": [
+        "pose-spec-need-is-measured"
+      ],
+      "subject": "chore(pose): index pose-spec-need-is-measured"
+    },
+    {
+      "commit": "ac13324d310d0961a7279aafb24b0475be865e9f",
+      "subject": "chore(pose): the secondary reviewer runs gpt-6.3-astra"
+    },
+    {
+      "commit": "8fbae3001f8f56bed2864ffef049d4dddcac01e3",
+      "specs": [
+        "pose-worktree-check-ignores-personal-autocrlf"
+      ],
+      "subject": "fix(pose): the conversion count is every stderr byte, an explained 141 is a failure, and the fixtures isolate every ambi"
+    },
+    {
+      "commit": "a127c304de7f4a46d78df1b8191bbcbfcd8da524",
+      "specs": [
+        "test-git-ignores-an-inherited-repository"
+      ],
+      "subject": "fix(pose): the isolation guard reads syntax, and the Isolate cleanup restores the global config"
+    },
+    {
+      "commit": "12082b5c0ea9d2e10c2dfb26fc45ad8d74b52383",
+      "specs": [
+        "pose-review-dispatch-materializes-sealed-gitlinks"
+      ],
+      "subject": "fix(pose): an unavailable blob size carries the local-object remedy, and the remedy command is one shell word"
+    },
+    {
+      "commit": "a73d1f0c580bb38cab1d59ff89f4abb2c27fabae",
+      "specs": [
+        "pose-spec-need-is-measured"
+      ],
+      "subject": "test(pose): the trailer audit fixtures fix their commit dates"
+    },
+    {
+      "commit": "3fc2f40d9536b51a020011eb0c73aab8b3e1f874",
+      "specs": [
+        "pose-review-batch-retries-an-unengaged-run"
+      ],
+      "subject": "test(pose): the unengaged fixtures pin the recovered run's slot and the consumer's error-event rule"
+    },
+    {
+      "commit": "a9807517fce600857d0c5090ef5ed8acd379c1a3",
+      "specs": [
+        "pose-review-batch-runs-and-closes"
+      ],
+      "subject": "fix(pose): a stashed close leftover is named by its commit with how to read and restore it"
+    },
+    {
+      "commit": "0d9c7e913091f3369661820d59604c95ff8bc086",
+      "specs": [
+        "pose-review-groups-share-a-session"
+      ],
+      "subject": "fix(pose): a cancelled dispatch says so under --json, operands are escaped, preparation honours the interruption, and th"
+    },
+    {
+      "commit": "0fde7cec65ebde4c9c0c1eaf27a9fe2a0e596186",
+      "specs": [
+        "pose-review-batch-parallelism-follows-its-groups"
+      ],
+      "subject": "test(pose): a batch run with groups dispatches every group at the production call site"
+    },
+    {
+      "commit": "3b3002fb6cb87c5a0f1f955962a6406f5f440691",
+      "specs": [
+        "pose-review-dispatch-materializes-sealed-gitlinks"
+      ],
+      "subject": "docs(pose): drop the duplicate gitlinks artifact claim"
+    },
+    {
+      "commit": "e48e85e57d60563b43c94e888dff2ccf693c35ca",
+      "specs": [
+        "test-git-ignores-an-inherited-repository"
+      ],
+      "subject": "docs(pose): drop the duplicate coverage_test artifact claim"
+    },
+    {
+      "commit": "131e49904c891b6abada4ea33b1e4883657fbdd1",
+      "specs": [
+        "pose-review-groups-share-a-session"
+      ],
+      "subject": "fix(pose): an escalation cancelled during its lookup and preparation opens nothing"
+    },
+    {
+      "commit": "c6a8b471b315ad81fecdf79ce01fe6ace285ed70",
+      "specs": [
+        "pose-review-groups-share-a-session"
+      ],
+      "subject": "chore(pose): index pose-review-groups-share-a-session"
+    },
+    {
+      "commit": "501f0785e0cbc5906afff2ba6be20052df9bb61b",
+      "specs": [
+        "pose-review-groups-share-a-session"
+      ],
+      "subject": "chore(pose): index pose-review-groups-share-a-session"
+    },
+    {
+      "commit": "7ab735e12200565d33d96550b8f947bffd4296e7",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "docs(pose): draft the spec for reclaiming the engine's own leftovers"
+    },
+    {
+      "commit": "3cfb81b9eddf834771d544d9781f1140c2a95cd6",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "063ae2495b01e629bc0a7b4d2253b1c0276cdeb3",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "66a5453e6b5e740eb63cda2493e5f6bfa6cb6d55",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:114cddc186ef31405de2717cb44445891aca1dbc847f58ceef74870641a037d7",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.3-astra",
+  "started_at": "2026-12-12T09:28:39.461529058Z",
+  "ended_at": "2026-12-12T09:48:44.778418466Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:26cb4723acf043b7beca1b2edf097f4ea021b1b6f7a0e0c414905592d348e7de",
+  "transcript_path": ".pose/review-runs/rrn-111192605026c6ef.transcript",
+  "output": "decision: changes-requested\n\nTwo high-severity findings block approval. Git-ignored approvals can bypass the publication gate, and checkpoint paths can trigger unbounded reads. The latest record filter also rejects valid empty captures. All 42 prior findings are accounted for below.\n\n**Rules applied during review** — POSE bugfix review workflow, security, delivery evidence, documentation and knowledge governance. I used sealed bundle `rvb-5195759a7abeb04a` and plan `sha256:deb6bc4186502bed67468d726944c60f1cdba0d56db73cf962b8bdb4e40689cf`. A live bundle preview differed. The strict artifact retry confirmed the requested range. The sandbox blocked Go build-directory creation, so I used sealed validation and source inspection. No repository changes or attestation were made.\n\nThe dispatching engine accepted this draft.\n\n```pose-draft\n{\"schema\":\"pose.review.draft/v1\",\"decision\":\"changes-requested\",\"prior_findings\":[{\"id\":\"R1-F01\",\"status\":\"partial\",\"evidence\":\"pose/closeout_plan.go:345,508 rejects nonmechanical matches but 314 misses ignored inputs.\"},\n{\"id\":\"R2-N1\",\"status\":\"partial\",\"evidence\":\"pose/closeout_plan.go:345,508 rejects nonmechanical matches but 314 misses ignored inputs.\"},\n{\"id\":\"R3-N301\",\"status\":\"partial\",\"evidence\":\"pose/closeout_plan.go:345,508 rejects nonmechanical matches but 314 misses ignored inputs.\"},\n{\"id\":\"R9-Close9InputAuthority\",\"status\":\"partial\",\"evidence\":\"pose/closeout_plan.go:345,508 rejects nonmechanical matches but 314 misses ignored inputs.\"},\n{\"id\":\"R1-F03\",\"status\":\"partial\",\"evidence\":\"cli/closeout_plan.go:495-534 guards publication but 1155 still adopts preexisting published indexes.\"},\n{\"id\":\"R2-N3\",\"status\":\"partial\",\"evidence\":\"cli/closeout_plan.go:495-534 guards publication but 1155 still adopts preexisting published indexes.\"},\n{\"id\":\"R3-N303\",\"status\":\"partial\",\"evidence\":\"cli/closeout_plan.go:495-534 guards publication but 1155 still adopts preexisting published indexes.\"},\n{\"id\":\"R1-F04\",\"status\":\"partial\",\"evidence\":\"cli/closeout_plan.go:276-300,1095,1315 retries and exits nonzero but leaves completed JSON.\"},\n{\"id\":\"R2-N4\",\"status\":\"partial\",\"evidence\":\"cli/closeout_plan.go:276-300,1095,1315 retries and exits nonzero but leaves completed JSON.\"},\n{\"id\":\"R3-N304\",\"status\":\"partial\",\"evidence\":\"cli/closeout_plan.go:276-300,1095,1315 retries and exits nonzero but leaves completed JSON.\"},\n{\"id\":\"R4-N404\",\"status\":\"partial\",\"evidence\":\"cli/closeout_plan.go:276-300,1095,1315 retries and exits nonzero but leaves completed JSON.\"},\n{\"id\":\"R5-N504\",\"status\":\"partial\",\"evidence\":\"cli/closeout_plan.go:276-300,1095,1315 retries and exits nonzero but leaves completed JSON.\"},\n{\"id\":\"R1-F09\",\"status\":\"partial\",\"evidence\":\"cli/close_commit.go:33-80 checks names and kinds but accepts any nonempty run object.\"},\n{\"id\":\"R2-N8\",\"status\":\"partial\",\"evidence\":\"cli/close_commit.go:33-80 checks names and kinds but accepts any nonempty run object.\"},\n{\"id\":\"R3-N306\",\"status\":\"partial\",\"evidence\":\"cli/close_commit.go:33-80 checks names and kinds but accepts any nonempty run object.\"},\n{\"id\":\"R8-N805\",\"status\":\"partial\",\"evidence\":\"cli/close_commit.go:33-80 checks names and kinds but accepts any nonempty run object.\"},\n{\"id\":\"R9-Close9RecordAdmission\",\"status\":\"partial\",\"evidence\":\"cli/close_commit.go:33-80 checks names and kinds but accepts any nonempty run object.\"},\n{\"id\":\"R1-F10\",\"status\":\"not-fixed\",\"evidence\":\"cli/close_commit.go:358 still omits record count and retry in explicit refusal. J7 covers it.\"},\n{\"id\":\"R2-N9\",\"status\":\"not-fixed\",\"evidence\":\"cli/close_commit.go:358 still omits record count and retry in explicit refusal. J7 covers it.\"},\n{\"id\":\"R3-N307\",\"status\":\"not-fixed\",\"evidence\":\"cli/close_commit.go:358 still omits record count and retry in explicit refusal. J7 covers it.\"},\n{\"id\":\"R2-N10\",\"status\":\"fixed\",\"evidence\":\"cli/close_commit.go:227-264 stops on diff errors or overlapping edits and reports reset failure.\"},\n{\"id\":\"R3-N308\",\"status\":\"fixed\",\"evidence\":\"cli/close_commit.go:227-264 stops on diff errors or overlapping edits and reports reset failure.\"},\n{\"id\":\"R8-N806\",\"status\":\"fixed\",\"evidence\":\"cli/close_commit.go:227-264 stops on diff errors or overlapping edits and reports reset failure.\"},\n{\"id\":\"R9-Close9StagedObservation\",\"status\":\"fixed\",\"evidence\":\"cli/close_commit.go:227-264 stops on diff errors or overlapping edits and reports reset failure.\"},\n{\"id\":\"R2-N11\",\"status\":\"fixed\",\"evidence\":\"cli/closeout_plan.go:1419-1438 checks kind and limits reads of dirty files.\"},\n{\"id\":\"R2-N15\",\"status\":\"partial\",\"evidence\":\"cli/close_commit.go:219 uses literals for writes but 165 lacks them for HEAD. J10 covers this.\"},\n{\"id\":\"R3-N310\",\"status\":\"partial\",\"evidence\":\"cli/close_commit.go:219 uses literals for writes but 165 lacks them for HEAD. J10 covers this.\"},\n{\"id\":\"R3-N309\",\"status\":\"partial\",\"evidence\":\"cli/closeout_plan.go:1375 rejects baseline errors but 1151 silently skips unavailable outputs and 1427 returns kind.\"},\n{\"id\":\"R8-N807\",\"status\":\"partial\",\"evidence\":\"cli/closeout_plan.go:1375 rejects baseline errors but 1151 silently skips unavailable outputs and 1427 returns kind.\"},\n{\"id\":\"R9-Close9FileObservation\",\"status\":\"partial\",\"evidence\":\"cli/closeout_plan.go:1375 rejects baseline errors but 1151 silently skips unavailable outputs and 1427 returns kind.\"},\n{\"id\":\"R7-N705\",\"status\":\"fixed\",\"evidence\":\"cli/closeout_plan.go:831-837 retains the transition effect on replan error.\"},\n{\"id\":\"R8-N802\",\"status\":\"partial\",\"evidence\":\"cli/closeout_plan.go:191-211,1258-1280 stops on initial errors and renames atomically but 242 ignores removal failure.\"},\n{\"id\":\"R9-Close9MarkerFailure\",\"status\":\"partial\",\"evidence\":\"cli/closeout_plan.go:191-211,1258-1280 stops on initial errors and renames atomically but 242 ignores removal failure.\"},\n{\"id\":\"R8-N810\",\"status\":\"partial\",\"evidence\":\"cli/closeout_plan.go:198,1184 binds HEAD and bytes except for the index override at 1155.\"},\n{\"id\":\"R9-Close9BundleGate\",\"status\":\"partial\",\"evidence\":\"pose/closeout_plan.go:352-357 checks scope and digest but accepts checkpoint claims and misses ignored files.\"},\n{\"id\":\"R9-Close9OtherDirty\",\"status\":\"partial\",\"evidence\":\"cli/close_commit.go:345-352 checks additional dirt but cli/closeout_plan.go:1402 inventories unwritten results too.\"},\n{\"id\":\"R9-Close9CrashOwnership\",\"status\":\"fixed\",\"evidence\":\"cli/closeout_plan.go:231-243 refuses unrecorded transitions and offers manual recovery per D2.\"},\n{\"id\":\"R9-Close9PartialPublication\",\"status\":\"partial\",\"evidence\":\"cli/closeout_plan.go:1101 checks the lifecycle after committing but never verifies all outputs.\"},\n{\"id\":\"R9-Close9QuickstartCount\",\"status\":\"fixed\",\"evidence\":\"docs-site/docs/quickstart.md:292-293 shows two records and updated remaining paths.\"},\n{\"id\":\"R9-Close9ReindexLease\",\"status\":\"partial\",\"evidence\":\"cli/review_batch.go:2348-2370 at e37bbc1 compares post-step reads outside the lease.\"},\n{\"id\":\"R9-Close9ResumeHead\",\"status\":\"fixed\",\"evidence\":\"cli/closeout_plan.go:159-165 moves a matching marker to the records commit.\"},\n{\"id\":\"R9-Close9GitDiagnostics\",\"status\":\"fixed\",\"evidence\":\"cli/close_commit.go:200-207 bounds the tail to 8 KiB and close_commit_round28_test.go:10 exercises noisy failure.\"}],\"sweep\":\"Reviewed R1-R3 and D1-D2 across Git and verifier inventories, record producers, checkpoint reads, guarded publication, index ownership, stopped and resumed operations, CLI and JSON responses, tests, demo, journeys and documentation. Checked all 42 prior findings and sealed evidence.\",\"findings\":[{\"id\":\"IgnoredApproval\",\"severity\":\"high\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/pose/closeout_plan.go\",\"line\":314,\"summary\":\"disputes J1: The chosen D2 gate only processes status and tracked-tree differences. A fresh external approval excluded by Git is absent from both (governance_read_view_git.go:160 and git_snapshot_integrity.go:297), yet review_bundle.go:3292,3740 reads it from disk. It can authorize transition without publication. Require HEAD byte identity for external verifier inputs and test ignored records.\"},\n{\"id\":\"EmptyCapture\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/close_commit.go\",\"line\":59,\"summary\":\"Regression of the latest fixes (cb7095ea3). The new filter introduced a blanket nonempty, 64 MiB cap. review_dispatch.go:2203,2221,2481 permits empty transcripts and up to 256 MiB. git ls-tree -rl HEAD .pose/review-runs shows 79 empty captures. These now block R2 and lose R1 guidance. Use the producer limits and verify companion digests.\"},\n{\"id\":\"CheckpointRead\",\"severity\":\"high\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/pose/closeout_plan.go\",\"line\":353,\"summary\":\"c684a8450 hashes arbitrary bundle_digests keys before checking the ledger path. Lines 617-633 validate no paths and 537 reads without confinement, file-kind or size checks. A checkpoint pointing to a FIFO can hang planning. Validate canonical ledger names and use bounded regular reads for both digest maps.\"},\n{\"id\":\"RecordShape\",\"severity\":\"medium\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/close_commit.go\",\"line\":80,\"summary\":\"disputes J6: Guarding writers cannot establish the identity of preexisting files. A run JSON containing only an unrelated property passes, as does the ID-only bundle in close_commit_test.go:209-224 that review_bundle.go:2412 rejects. R2 can publish unrelated bytes before planning.\",\"action\":\"Validate typed ledger records before adding.\",\"owner\":\"pose-mcp maintainers\",\"review_by\":\"2026-12-19\"},\n{\"id\":\"OtherDirty\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/closeout_plan.go\",\"line\":1402,\"summary\":\"Regression of the latest fixes (272e6cd82). The checkpoint records every dirty evidence path after indexing even when validation was skipped at 722. Preexisting results become owned and pass close_commit.go:351 on resume, breaking R2. Record only confirmed writes.\"},\n{\"id\":\"Subset\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/closeout_plan.go\",\"line\":1151,\"summary\":\"Regression of the latest fixes (6bd074bd9). Selection silently drops unreadable or oversized outputs. On retry 1189 also excludes changed recorded results. The lifecycle-only check at 1101 can then report closeout-committed and retire the marker for an incomplete R3 commit. Require every owed digest before publication.\"},\n{\"id\":\"Reindex\",\"severity\":\"medium\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/review_batch.go\",\"line\":2348,\"summary\":\"At e37bbc1, a replacement generation between the index subprocess and 2348 passes both comparisons. A change after 2362 can enter Git before the post-commit warning at 2370.\",\"action\":\"Hold the writer lease through Git publication.\",\"owner\":\"pose-mcp maintainers\",\"review_by\":\"2026-12-19\"},\n{\"id\":\"Outcome\",\"severity\":\"medium\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/closeout_plan.go\",\"line\":1095,\"summary\":\"disputes J4: Standalone JSON still reports completed after a failed commit because only Unconfirmed and exit status change. Batch recovery cannot correct this response.\",\"action\":\"Return a typed partial outcome.\",\"owner\":\"pose-mcp maintainers\",\"review_by\":\"2026-12-19\"},\n{\"id\":\"IndexOwnership\",\"severity\":\"medium\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/closeout_plan.go\",\"line\":1155,\"summary\":\"A matching published index bypasses even an unchanged dirty baseline. A valid generation left by an earlier independent index operation can enter the spec commit without this close writing it. index_generation.go:1200 even includes the descriptor before checking any file.\",\"action\":\"Select only producer-recorded index writes.\",\"owner\":\"pose-mcp maintainers\",\"review_by\":\"2026-12-19\"},\n{\"id\":\"MarkerReport\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/closeout_plan.go\",\"line\":163,\"summary\":\"Regression of the latest fixes (d952a4d23). The hook returns a commit and error if advancing the marker fails. Lines 514-520 report records-not-committed and omit the effect despite the changed HEAD. Preserve the commit effect and diagnose marker failure separately.\"},\n{\"id\":\"BundleClaim\",\"severity\":\"medium\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/pose/closeout_plan.go\",\"line\":356,\"summary\":\"disputes J2: The new gate accepts a valid same-scope external bundle just by adding its digest to an editable checkpoint. No seal step or producing operation is required. R1 refusal is lost even without publication flags.\",\"action\":\"Bind bundle exceptions to authenticated seal outputs.\",\"owner\":\"pose-mcp maintainers\",\"review_by\":\"2026-12-19\"},\n{\"id\":\"MarkerCleanup\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/closeout_plan.go\",\"line\":242,\"summary\":\"The D2 recovery branch discards marker removal errors, leaving stale state without telling the operator.\",\"action\":\"Report removal errors in Unconfirmed.\",\"owner\":\"pose-mcp maintainers\",\"review_by\":\"2026-12-19\"}],\"criteria\":[{\"id\":\"assumption-integrity\",\"disposition\":\"finding\",\"evidence\":\"IgnoredApproval\"},\n{\"id\":\"backend-concurrency\",\"disposition\":\"finding\",\"evidence\":\"Reindex\"},\n{\"id\":\"backend-contracts\",\"disposition\":\"finding\",\"evidence\":\"EmptyCapture\"},\n{\"id\":\"backend-input-errors\",\"disposition\":\"finding\",\"evidence\":\"CheckpointRead\"},\n{\"id\":\"backend-integration-impact\",\"disposition\":\"finding\",\"evidence\":\"EmptyCapture\"},\n{\"id\":\"backend-observability\",\"disposition\":\"finding\",\"evidence\":\"MarkerReport\"},\n{\"id\":\"compatibility\",\"disposition\":\"finding\",\"evidence\":\"EmptyCapture\"},\n{\"id\":\"correctness\",\"disposition\":\"finding\",\"evidence\":\"Subset\"},\n{\"id\":\"cross-component-integration\",\"disposition\":\"finding\",\"evidence\":\"Reindex\"},\n{\"id\":\"design-causality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-09f05c93c519d132\",\"rationale\":\"D1 separates batch and spec trailers around transition to preserve the reviewed digest. D2 adds mechanical replay and explicit crash recovery. No material deltas listed.\"},\n{\"id\":\"documentation\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/quickstart-real-lifecycle-integration\",\"rationale\":\"CLI help at 537, quickstart at 288-293 and demo agree on opt-in records and resume.\"},\n{\"id\":\"operability\",\"disposition\":\"finding\",\"evidence\":\"Outcome\"},\n{\"id\":\"requirements\",\"disposition\":\"finding\",\"evidence\":\"IgnoredApproval\"},\n{\"id\":\"scope\",\"disposition\":\"passed\",\"evidence\":\"structure:design-09f05c93c519d132\",\"rationale\":\"Compared the artifact list and CLI, batch and index changes with R1-R3. They concern record ordering and publication.\"},\n{\"id\":\"security\",\"disposition\":\"finding\",\"evidence\":\"CheckpointRead\"},\n{\"id\":\"solution-proportionality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-09f05c93c519d132\",\"rationale\":\"Two guarded commits suffice for uninterrupted operation. A durable inventory is justified by standalone retry and D2. A batch-only marker would suffice only if standalone publication were removed. No general transaction layer was added.\"}],\"tools\":[{\"id\":\"artifact-check\",\"disposition\":\"passed\",\"evidence\":\"command:pose artifact-check --spec pose-close-orders-the-batch-records --strict\",\"rationale\":\"Checked against the sealed scope.\"},\n{\"id\":\"assess-design\",\"disposition\":\"passed\",\"evidence\":\"structure:design-09f05c93c519d132\",\"rationale\":\"Checked against the sealed scope.\"},\n{\"id\":\"assess-discover\",\"component\":\"docs-site\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess discover --no-persist --component docs-site\",\"rationale\":\"Checked against the sealed scope.\"},\n{\"id\":\"assess-discover\",\"component\":\"examples\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess discover --no-persist --component examples\",\"rationale\":\"Checked against the sealed scope.\"},\n{\"id\":\"assess-discover\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess discover --no-persist --component pose-mcp\",\"rationale\":\"Checked against the sealed scope.\"},\n{\"id\":\"assess-discover\",\"component\":\"tests\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess discover --no-persist --component tests\",\"rationale\":\"Checked against the sealed scope.\"},\n{\"id\":\"assess-integrate\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/closeout-plan-integration\",\"rationale\":\"Checked against the sealed scope.\"},\n{\"id\":\"assess-tech-debt\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess tech-debt --no-persist\",\"rationale\":\"Exit 0. Incomplete coverage of two unrelated August specs and one uncovered item.\"},\n{\"id\":\"closeout-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires completed attestation.\"},\n{\"id\":\"review-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires completed attestation.\"},\n{\"id\":\"suggest-review\",\"component\":\"docs-site\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path docs-site\",\"rationale\":\"Checked against the sealed scope.\"},\n{\"id\":\"suggest-review\",\"component\":\"examples\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path examples\",\"rationale\":\"Checked against the sealed scope.\"},\n{\"id\":\"suggest-review\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path pose-mcp\",\"rationale\":\"Checked against the sealed scope.\"},\n{\"id\":\"suggest-review\",\"component\":\"tests\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path tests\",\"rationale\":\"Checked against the sealed scope.\"},\n{\"id\":\"surface-check\",\"disposition\":\"passed\",\"evidence\":\"reachability:pose-mcp/go/closeout-plan-reachability\",\"rationale\":\"Checked against the sealed scope.\"},\n{\"id\":\"validate\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\",\"rationale\":\"Sealed result.\"},\n{\"id\":\"validate\",\"component\":\"docs-site\",\"disposition\":\"not-used\",\"rationale\":\"No matrix producer for this component.\"},\n{\"id\":\"validate\",\"component\":\"examples\",\"disposition\":\"not-used\",\"rationale\":\"No matrix producer for this component.\"},\n{\"id\":\"validate\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\",\"rationale\":\"Sealed result.\"},\n{\"id\":\"validate\",\"component\":\"tests\",\"disposition\":\"not-used\",\"rationale\":\"No matrix producer for this component.\"}]}\n```",
+  "policy_digest": "sha256:627b823109df78c5529dce4b60522d6777ee0bcdf631420b657bad8eb49e4cce",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:91a7b24ec2d2c793a4d908caa6c3fb729f5054ab567efa5664679a35b3263f93",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 10,
+  "brief_round": {
+    "number": 10,
+    "prior_run_id": "rrn-9b624ce433343be7",
+    "prior_bundle_id": "rvb-0b94c0817c4289c4",
+    "prior_head": "d336925f8abe05e955ac62b37e1cd31701859b63",
+    "prior_draft_digest": "sha256:76867dc7c19339365ac55826b040dfbdbf4924455094cfd18888fd7abed76dce",
+    "open": [
+      {
+        "id": "R1-F01",
+        "round": 1,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/closeout_plan.go",
+        "line": 398,
+        "summary": "R1: The clean-worktree gate exempts fresh bundle and attestation files before consulting the worktree-backed verifier. A valid uncommitted approval can therefore authorize closeout. Require existing approval inputs in HEAD and distinguish closeout outputs produced by the current operation.",
+        "carried": "partial",
+        "source": "rrn-0222271624c905e6",
+        "origin": "F01"
+      },
+      {
+        "id": "R1-F03",
+        "round": 1,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_plan.go",
+        "line": 830,
+        "summary": "R3: The post-transition commit includes the entire dirty worktree after the writer guard has been released. Another writer's changes or pre-existing allowed files can enter the spec commit. Hold the guard across the commit workflow and use a validated inventory of actual closeout outputs.",
+        "carried": "partial",
+        "source": "rrn-0222271624c905e6",
+        "origin": "F03"
+      },
+      {
+        "id": "R1-F04",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_plan.go",
+        "line": 831,
+        "summary": "R3: A failed final Git commit leaves the result completed with exit code 0. A retry skips the already-completed transition and never retries the commit. Expose the partial failure and provide a recovery path bound to the completed transition and its outputs.",
+        "carried": "partial",
+        "source": "rrn-0222271624c905e6",
+        "origin": "F04"
+      },
+      {
+        "id": "R1-F09",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/close_commit.go",
+        "line": 26,
+        "summary": "R2: Any changed path beneath a ledger directory is accepted as a review record, including unrelated files and deletions or edits of records already in history. Restrict the records commit to the ledger files produced by review and reject unrelated changes.",
+        "carried": "partial",
+        "source": "rrn-0222271624c905e6",
+        "origin": "F09"
+      },
+      {
+        "id": "R1-F10",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/close_commit.go",
+        "line": 131,
+        "summary": "R1: With both review records and unrelated changes, the refusal suppresses the review-record diagnosis and batch commit command. Identify both groups and explain that the unrelated changes must be resolved first.",
+        "carried": "partial",
+        "source": "rrn-0222271624c905e6",
+        "origin": "F10"
+      },
+      {
+        "id": "R2-N1",
+        "round": 2,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/closeout_plan.go",
+        "line": 398,
+        "summary": "R1/D1: A fresh, normally named attestation is exempt from the clean-tree gate and can authorize transition through the working-tree verifier. Require external approval inputs in HEAD and bind any same-operation mechanical attestation to the operation that produced it.",
+        "carried": "partial",
+        "source": "rrn-c7b31600f61043ea",
+        "origin": "N1"
+      },
+      {
+        "id": "R2-N3",
+        "round": 2,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_plan.go",
+        "line": 857,
+        "summary": "R3: The final commit selects any path that became dirty and even unchanged dirty files under indexes, after the closeout write guard has ended. An unrelated writer can have its changes committed under the spec trailer. Use a producer-owned output manifest and hold the writer guard through commit publication.",
+        "carried": "partial",
+        "source": "rrn-c7b31600f61043ea",
+        "origin": "N3"
+      },
+      {
+        "id": "R2-N4",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_plan.go",
+        "line": 875,
+        "summary": "R3: Exit status now reports a failed commit, but the JSON outcome stays completed and points to generic manual commit guidance. A retry takes the done-scope branch and cannot finish the requested commit. Return a typed partial failure with a recoverable output inventory tied to the actual transition.",
+        "carried": "partial",
+        "source": "rrn-c7b31600f61043ea",
+        "origin": "N4"
+      },
+      {
+        "id": "R2-N8",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/close_commit.go",
+        "line": 26,
+        "summary": "R2: Any newly added descendant of a ledger directory is accepted, regardless of producer naming, record format or file kind. The positive test uses an arbitrary witness.txt. Validate against the ledger producers' file contracts or an exact producer inventory.",
+        "carried": "partial",
+        "source": "rrn-c7b31600f61043ea",
+        "origin": "N8"
+      },
+      {
+        "id": "R2-N9",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/close_commit.go",
+        "line": 166,
+        "summary": "R1: With both review records and unrelated changes, the explicit --commit-records refusal reports only the other paths. Report both groups and the retry command after the unrelated changes are resolved.",
+        "carried": "not-fixed",
+        "source": "rrn-c7b31600f61043ea",
+        "origin": "N9"
+      },
+      {
+        "id": "R2-N10",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/close_commit.go",
+        "line": 144,
+        "summary": "R2/R3: Failure cleanup resets selected entries to HEAD, discarding any user staging for those paths that existed before the call. Preserve the previous index state on add and commit failure.",
+        "carried": "partial",
+        "source": "rrn-c7b31600f61043ea",
+        "origin": "N10"
+      },
+      {
+        "id": "R2-N11",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_plan.go",
+        "line": 905,
+        "summary": "R3: Before the clean-tree gate, the whole-worktree snapshot reads dirty paths with unbounded os.ReadFile, follows symlinks, and treats every read error as absence. Large files or a non-regular symlink target can exhaust memory or stall close. Bound observations to regular owned outputs and propagate read failures.",
+        "carried": "partial",
+        "source": "rrn-c7b31600f61043ea",
+        "origin": "N11"
+      },
+      {
+        "id": "R2-N15",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/close_commit.go",
+        "line": 136,
+        "summary": "R2/R3: Git receives inventoried filenames as pathspec patterns. A filename with glob metacharacters can select sibling paths during add, commit or reset. Pass literal pathspecs for all inventory operations.",
+        "carried": "partial",
+        "source": "rrn-c7b31600f61043ea",
+        "origin": "N15"
+      },
+      {
+        "id": "R3-N301",
+        "round": 3,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/closeout_plan.go",
+        "line": 334,
+        "summary": "R1/D1: checkpoint path membership is not proof of operation ownership; the gate does not bind the attestation content or producer to the checkpoint. Require committed external approval and independently verified ownership of mechanical outputs.",
+        "carried": "partial",
+        "source": "rrn-decf3fff835250e7",
+        "origin": "N301"
+      },
+      {
+        "id": "R3-N303",
+        "round": 3,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_plan.go",
+        "line": 917,
+        "summary": "R3: all newly dirty instance paths and unchanged generated index paths are selected without proof of ownership; commit occurs outside the writer guard (lines 164–176, 366). Use an exact producer output inventory and guard publication.",
+        "carried": "partial",
+        "source": "rrn-decf3fff835250e7",
+        "origin": "N303"
+      },
+      {
+        "id": "R3-N304",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_plan.go",
+        "line": 895,
+        "summary": "R3: failed final commit leaves completed outcome and no recoverable transition inventory; retry on a done spec cannot commit the outputs (line 435).",
+        "carried": "partial",
+        "source": "rrn-decf3fff835250e7",
+        "origin": "N304"
+      },
+      {
+        "id": "R3-N306",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/close_commit.go",
+        "line": 27,
+        "summary": "R2: directory membership alone accepts arbitrary new entries, not just producer records. Validate the producer contract.",
+        "carried": "partial",
+        "source": "rrn-decf3fff835250e7",
+        "origin": "N306"
+      },
+      {
+        "id": "R3-N307",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/close_commit.go",
+        "line": 197,
+        "summary": "R1: explicit refusal omits the review record group and retry command when unrelated changes coexist.",
+        "carried": "not-fixed",
+        "source": "rrn-decf3fff835250e7",
+        "origin": "N307"
+      },
+      {
+        "id": "R3-N308",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/close_commit.go",
+        "line": 163,
+        "summary": "R2/R3: preserving staged path names does not preserve staged bytes; add overwrites partially staged paths and failure cleanup leaves those overwritten entries staged.",
+        "carried": "partial",
+        "source": "rrn-decf3fff835250e7",
+        "origin": "N308"
+      },
+      {
+        "id": "R3-N309",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_plan.go",
+        "line": 937,
+        "summary": "R3: snapshot errors are silently converted to nil or string sentinels instead of stopping selection; ownership cannot be inferred from failed observations.",
+        "carried": "partial",
+        "source": "rrn-decf3fff835250e7",
+        "origin": "N309"
+      },
+      {
+        "id": "R3-N310",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/close_commit.go",
+        "line": 114,
+        "summary": "R2: HEAD inventory uses nonliteral pathspecs even though publication now uses literal paths; classification must use consistent literal interpretation.",
+        "carried": "not-fixed",
+        "source": "rrn-decf3fff835250e7",
+        "origin": "N310"
+      },
+      {
+        "id": "R4-N404",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_plan.go",
+        "line": 460,
+        "summary": "disputes J4: the batch marker recovery does not exist for the public standalone close --commit command. R3 still returns a completed transition after commit failure, and a standalone resume takes the verification-only branch and cannot finish the requested publication.",
+        "carried": "partial",
+        "source": "rrn-e7e4aa537db07e22",
+        "origin": "N404"
+      },
+      {
+        "id": "R5-N504",
+        "round": 5,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_plan.go",
+        "line": 460,
+        "summary": "disputes J4: standalone --commit has no batch marker recovery; a failed publication cannot be completed by resume.",
+        "carried": "partial",
+        "source": "rrn-c7ac24712dddb57b",
+        "origin": "N504"
+      },
+      {
+        "id": "R7-N705",
+        "round": 7,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_plan.go",
+        "line": 717,
+        "summary": "R3: After the transition callback confirms the lifecycle mutation (704–711), re-planning can fail before confirm records spec-closed at 725. The marker then never records an owed transition, although the spec is already done; a standalone retry returns already-satisfied and publishes nothing. Record the observed lifecycle effect durably before the subsequent fallible read, while distinguishing verification from publication.",
+        "carried": "partial",
+        "source": "rrn-c17bdda7c03100b1",
+        "origin": "N705"
+      },
+      {
+        "id": "R8-N802",
+        "round": 8,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_plan.go",
+        "line": 171,
+        "summary": "disputes J4: R3 standalone recovery is still not reliable. The initial marker save error is ignored, the transition obligation is only persisted after the operation returns (1090–1109), and the marker is removed on 'nothing to commit' (989–991, 1100–1115) without verifying publication. A stopped or failed standalone publication is not covered by the batch marker. Make the recovery obligation durable before the next fallible step, report marker write/removal failures, and retire it only on verified publication.",
+        "carried": "partial",
+        "source": "rrn-b6838487167cdeed",
+        "origin": "N802"
+      },
+      {
+        "id": "R8-N805",
+        "round": 8,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/close_commit.go",
+        "line": 27,
+        "summary": "disputes J6: R2 accepts any newly added path beneath a review ledger, including entries not produced by review. The write guard protects coordinated writers, but does not validate pre-existing entries; TestCloseCommitsTheReviewRecordsThenTheCloseout even uses witness.txt as a positive record. Require producer-specific record admission or an exact validated producer inventory.",
+        "carried": "partial",
+        "source": "rrn-b6838487167cdeed",
+        "origin": "N805"
+      },
+      {
+        "id": "R8-N806",
+        "round": 8,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/close_commit.go",
+        "line": 163,
+        "summary": "disputes J8: the public --commit-records/--commit commands are not restricted to the batch worktree. The add overwrites selected pre-existing staged entries; failure cleanup at 152–161 preserves only names, not the staged content. This breaks the Git index preservation contract stated at 142–143 and risks losing operator work. Preserve the original index state or refuse overlapping staging before publication.",
+        "carried": "partial",
+        "source": "rrn-b6838487167cdeed",
+        "origin": "N806"
+      },
+      {
+        "id": "R8-N807",
+        "round": 8,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_plan.go",
+        "line": 1120,
+        "summary": "disputes J9: R3 snapshot errors do not necessarily fail the close commit. dirtyContents returns nil on status failure, and selection at 1028 treats every absent baseline entry as newly changed; a successful subsequent observation can commit unrelated dirty outputs. File observation errors likewise become comparable sentinels. Fail closed on observation errors rather than infer ownership.",
+        "carried": "partial",
+        "source": "rrn-b6838487167cdeed",
+        "origin": "N807"
+      },
+      {
+        "id": "R8-N810",
+        "round": 8,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_plan.go",
+        "line": 1040,
+        "summary": "R3: the standalone marker stores only ref, initial dirty map and a boolean, not the originating HEAD or a producer-bound output inventory. Across a resumed operation the initial snapshot is reused at 166–168, while selection at 1028–1032 attributes every newly dirty path in broad output directories to this close. A legitimate intervening change can be attributed to the wrong transition. Bind recovery to the original repository state and verified outputs; refuse conflicting changes.",
+        "carried": "partial",
+        "source": "rrn-b6838487167cdeed",
+        "origin": "N810"
+      },
+      {
+        "id": "R9-Close9InputAuthority",
+        "round": 9,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/closeout_plan.go",
+        "line": 339,
+        "summary": "disputes J1: R1/D1 require external approval to be committed. The gate trusts attestation digests from an editable worktree checkpoint, whose validation checks shape and scope. This change already chooses a checkpoint-based ownership check, so the waiting rationale of an unresolved shared design does not cover that check. Matching bytes establish equality with the checkpoint but provide no evidence that close produced the attestation. The worktree verifier checks approval validity, which cannot establish Git publication or producer ownership. Bind the exception to independently verified mechanical output and require committed external approval.",
+        "source": "rrn-9b624ce433343be7",
+        "origin": "Close9InputAuthority"
+      },
+      {
+        "id": "R9-Close9BundleGate",
+        "round": 9,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/closeout_plan.go",
+        "line": 366,
+        "summary": "disputes J2: The added worktree inventory fixes opt-in publication, but R1 still requires a close without publication flags to refuse and name fresh external bundles. The gate exempts every regularly named fresh bundle, including bundles for other scopes, and the hint consumes only that filtered list. A later close commit cannot provide the missing pre-transition boundary. Recognize same-operation seals explicitly and classify other bundles as review inputs.",
+        "source": "rrn-9b624ce433343be7",
+        "origin": "Close9BundleGate"
+      },
+      {
+        "id": "R9-Close9RecordAdmission",
+        "round": 9,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/close_commit.go",
+        "line": 46,
+        "summary": "disputes J6: The write guard only coordinates writers. R2 still stages unrelated new entries when their paths match these expressions, including IDs of lengths no producer emits, symlinks and files that are not review records. The positive fixture at close_commit_test.go:203–208 even writes empty JSON under producer-like names. Apply the actual naming, file-kind and record contracts or use a validated producer inventory.",
+        "source": "rrn-9b624ce433343be7",
+        "origin": "Close9RecordAdmission"
+      },
+      {
+        "id": "R9-Close9OtherDirty",
+        "round": 9,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/close_commit.go",
+        "line": 223,
+        "summary": "R2 requires refusal when unrelated worktree changes coexist with the records. This command checks the filtered context list, then uses the full status only to add name matches. A pre-existing edit to the configured validation results or a flat generated index is expressly omitted by internal/pose/closeout_plan.go:406–411 even when this close has not produced it. Validate the full inventory and exempt only outputs actually owned by the pending close.",
+        "source": "rrn-9b624ce433343be7",
+        "origin": "Close9OtherDirty"
+      },
+      {
+        "id": "R9-Close9CrashOwnership",
+        "round": 9,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_plan.go",
+        "line": 210,
+        "summary": "disputes J4: The standalone recovery path restores the first dirty snapshot and throws away the resumed inventory when it infers a stopped transition. At matching HEAD, intervening edits inside the broad output directories are then treated as the close's outputs under R3. A batch fallback does not protect this branch, which runs inside the close before the batch decides how to recover. Recover from producer-bound evidence or rerun from a verified clean baseline.",
+        "source": "rrn-9b624ce433343be7",
+        "origin": "Close9CrashOwnership"
+      },
+      {
+        "id": "R9-Close9MarkerFailure",
+        "round": 9,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_plan.go",
+        "line": 481,
+        "summary": "disputes J4: R3 standalone recovery remains optional in practice. A failed initial marker save is flagged at line 190, but the guarded call still runs the lifecycle transition before the after hook reports the error. The marker is also overwritten directly at line 1156 and read errors are treated as absence. Stop before transition when recovery cannot be established, publish markers atomically and distinguish absent from unreadable.",
+        "source": "rrn-9b624ce433343be7",
+        "origin": "Close9MarkerFailure"
+      },
+      {
+        "id": "R9-Close9PartialPublication",
+        "round": 9,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_plan.go",
+        "line": 1037,
+        "summary": "R3 publication reports success even when the lifecycle file was excluded from the selected paths. On a retry, changed bytes of a previously inventoried spec become part of the baseline while other recorded outputs remain eligible. The code emits closeout-committed for the subset and the batch accepts it at review_batch.go:2025–2027. Verify that the committed tree contains the exact transition and all required outputs before confirming publication, and report conflicts explicitly. When no path qualifies, the adjacent empty-commit branch can also exit zero with the transition still unpublished.",
+        "source": "rrn-9b624ce433343be7",
+        "origin": "Close9PartialPublication"
+      },
+      {
+        "id": "R9-Close9StagedObservation",
+        "round": 9,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/close_commit.go",
+        "line": 163,
+        "summary": "disputes J8: Standalone publication uses the same helper. If the initial staged inventory fails, the code proceeds with an empty set, bypasses the new staged-byte check and may reset operator staging during error cleanup. The Git index preservation contract needs a successful observation before any add or reset. Propagate the initial error and report a cleanup error if cleanup fails.",
+        "source": "rrn-9b624ce433343be7",
+        "origin": "Close9StagedObservation"
+      },
+      {
+        "id": "R9-Close9FileObservation",
+        "round": 9,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_plan.go",
+        "line": 1073,
+        "summary": "disputes J9: R3 requires attribution to observed output bytes. Status errors now stop publication, but file read failures and non-content sentinels are still compared as digests at selection and persisted in the marker. A successful baseline read followed by an unreadable observation is treated as a rewrite. The waiting rationale depends on a failed observation stopping the commit, which does not hold for file reads. Fail closed on unavailable content and bind comparison to the checked regular file.",
+        "source": "rrn-9b624ce433343be7",
+        "origin": "Close9FileObservation"
+      },
+      {
+        "id": "R9-Close9QuickstartCount",
+        "round": 9,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "docs-site/docs/quickstart.md",
+        "line": 292,
+        "summary": "The walkthrough seals a bundle and then writes an attestation. The new full worktree inventory publishes both fresh records, so the example's count of one and the later inclusion of those records in the spec trailer describe the older sequence.",
+        "source": "rrn-9b624ce433343be7",
+        "origin": "Close9QuickstartCount"
+      },
+      {
+        "id": "R9-Close9ReindexLease",
+        "round": 9,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/review_batch.go",
+        "line": 2118,
+        "summary": "R3: The pre-index cleanliness check fixes pre-existing dirt, but index generation releases its governance lease before the batch reads status and commits. The post-index test accepts any path in the index directory. A second governed index publication between those steps can enter the closed spec's trailer. Bind the Git publication to the generation the batch actually produced and keep its ownership check through commit.",
+        "source": "rrn-9b624ce433343be7",
+        "origin": "Close9ReindexLease"
+      },
+      {
+        "id": "R9-Close9ResumeHead",
+        "round": 9,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/closeout_plan.go",
+        "line": 481,
+        "summary": "R3: On a normal two-invocation close paused for review, resume with --commit-records changes HEAD at line 469 before the existing marker is checked at line 179. The new marker treats earlier close outputs as pre-existing dirt. An unchanged validation-results file can now be left behind while --commit reports success. Carry the already verified close marker across the command's own records commit without adopting unrelated edits.",
+        "source": "rrn-9b624ce433343be7",
+        "origin": "Close9ResumeHead"
+      },
+      {
+        "id": "R9-Close9GitDiagnostics",
+        "round": 9,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/close_commit.go",
+        "line": 201,
+        "summary": "Git add and commit collect unbounded subprocess output and return it verbatim in the error. The batch output limit runs after this collection, so a noisy hook can make the close retain and repeat arbitrarily large diagnostics.",
+        "source": "rrn-9b624ce433343be7",
+        "origin": "Close9GitDiagnostics"
+      }
+    ]
+  },
+  "thread": {
+    "round": 10,
+    "mode": "new",
+    "from": "rrn-9b624ce433343be7",
+    "reason": "review group review-20261212-317c6a341af547b1: a member run on its own opens its own session"
+  },
+  "group": "review-20261212-317c6a341af547b1"
+}
