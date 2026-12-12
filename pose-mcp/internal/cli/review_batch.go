@@ -143,6 +143,15 @@ type reviewBatchGroup struct {
 	// Reason says why the group is a part of a larger one (spec
 	// pose-review-batch-groups-fit-the-workers R3).
 	Reason string `json:"reason,omitempty"`
+	// Edges are the links between the group's members that formed it; a
+	// split keeps each part linked by them (batch round 28, F2).
+	Edges [][2]string `json:"edges,omitempty"`
+	// SplitFrom and Original name the proposed group a part was split from
+	// and its members in order, so a run that resolves another worker
+	// count fits the groups no member started again (batch round 28, F1).
+	SplitFrom     string      `json:"split_from,omitempty"`
+	Original      []string    `json:"original,omitempty"`
+	OriginalEdges [][2]string `json:"original_edges,omitempty"`
 }
 
 type reviewBatch struct {
@@ -1388,6 +1397,9 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 	if err != nil {
 		return b, err
 	}
+	// The groups no member started are fitted to the workers this run
+	// resolves, not to the ceiling the prepare read (batch round 28, F1).
+	refitFreshGroups(b, parallel)
 	// Groups a run left under way are not under way any more: this run holds
 	// the batch lock that run held. A child a forced exit left running still
 	// is: the run refuses until it ends, never settling over live work
@@ -3042,7 +3054,17 @@ func preparedBatchGroups(root, id string, proposed []reviewBatchGroup, scopes []
 			}
 		}
 		if len(members) > 0 {
-			groups = append(groups, reviewBatchGroup{Name: g.Name, Members: members})
+			in := map[string]bool{}
+			for _, m := range members {
+				in[m] = true
+			}
+			edges := [][2]string{}
+			for _, e := range g.Edges {
+				if in[e[0]] && in[e[1]] {
+					edges = append(edges, e)
+				}
+			}
+			groups = append(groups, reviewBatchGroup{Name: g.Name, Members: members, Edges: edges})
 		}
 	}
 	for _, s := range scopes {
@@ -3062,10 +3084,12 @@ func fitBatchGroups(root string, groups []reviewBatchGroup) []reviewBatchGroup {
 	return splitGroupsToFit(groups, workers)
 }
 
-// splitGroupsToFit splits the largest group in two, its members in order,
-// until there are as many groups as workers or no group has more than one
-// member (spec pose-review-batch-groups-fit-the-workers R2, D1). Each part
-// keeps the group's name with a suffix and says why it was split.
+// splitGroupsToFit splits the largest group in two until there are as many
+// groups as workers or no group has more than one member (spec
+// pose-review-batch-groups-fit-the-workers R2, D1). Each part keeps the
+// group's name with a suffix, says why it was split, and keeps the links
+// that formed it: the split chosen leaves both parts linked when the group's
+// links allow it (batch round 28, F2), else it keeps the members' order.
 func splitGroupsToFit(groups []reviewBatchGroup, workers int) []reviewBatchGroup {
 	out := append([]reviewBatchGroup(nil), groups...)
 	for len(out) < workers {
@@ -3079,13 +3103,173 @@ func splitGroupsToFit(groups []reviewBatchGroup, workers int) []reviewBatchGroup
 			break
 		}
 		g := out[largest]
-		half := (len(g.Members) + 1) / 2
+		firstMembers, secondMembers := linkedSplit(g)
 		reason := fmt.Sprintf("split to fit %d workers", workers)
-		first := reviewBatchGroup{Name: splitGroupName(g.Name, "a"), Members: append([]string(nil), g.Members[:half]...), Reason: reason}
-		second := reviewBatchGroup{Name: splitGroupName(g.Name, "b"), Members: append([]string(nil), g.Members[half:]...), Reason: reason}
-		out = append(out[:largest], append([]reviewBatchGroup{first, second}, out[largest+1:]...)...)
+		from, original, originalEdges := g.SplitFrom, g.Original, g.OriginalEdges
+		if from == "" {
+			from, original, originalEdges = g.Name, append([]string(nil), g.Members...), g.Edges
+		}
+		part := func(suffix string, members []string) reviewBatchGroup {
+			return reviewBatchGroup{Name: splitGroupName(g.Name, suffix), Members: members, Reason: reason, Edges: edgesWithin(g.Edges, members), SplitFrom: from, Original: original, OriginalEdges: originalEdges}
+		}
+		out = append(out[:largest], append([]reviewBatchGroup{part("a", firstMembers), part("b", secondMembers)}, out[largest+1:]...)...)
 	}
 	return out
+}
+
+// linkedSplit divides g's members in two parts, each linked by g's edges:
+// the largest such part of at most half grown from a member, in members'
+// order, whose rest stays linked too. A group whose links allow no such
+// split (or that records none) is cut at the middle of its order.
+func linkedSplit(g reviewBatchGroup) ([]string, []string) {
+	half := (len(g.Members) + 1) / 2
+	if len(g.Edges) > 0 {
+		adjacent := map[string][]string{}
+		for _, e := range g.Edges {
+			adjacent[e[0]] = append(adjacent[e[0]], e[1])
+			adjacent[e[1]] = append(adjacent[e[1]], e[0])
+		}
+		for size := half; size >= 1; size-- {
+			for _, seed := range g.Members {
+				part := map[string]bool{seed: true}
+				queue := []string{seed}
+				for len(queue) > 0 && len(part) < size {
+					m := queue[0]
+					queue = queue[1:]
+					for _, next := range adjacent[m] {
+						if !part[next] && len(part) < size {
+							part[next] = true
+							queue = append(queue, next)
+						}
+					}
+				}
+				if len(part) != size {
+					continue
+				}
+				first, second := []string{}, []string{}
+				for _, m := range g.Members {
+					if part[m] {
+						first = append(first, m)
+					} else {
+						second = append(second, m)
+					}
+				}
+				if linkedBy(second, g.Edges) {
+					return first, second
+				}
+			}
+		}
+	}
+	return append([]string(nil), g.Members[:half]...), append([]string(nil), g.Members[half:]...)
+}
+
+// linkedBy tells whether members form one component under edges.
+func linkedBy(members []string, edges [][2]string) bool {
+	if len(members) <= 1 {
+		return true
+	}
+	in := map[string]bool{}
+	for _, m := range members {
+		in[m] = true
+	}
+	adjacent := map[string][]string{}
+	for _, e := range edges {
+		if in[e[0]] && in[e[1]] {
+			adjacent[e[0]] = append(adjacent[e[0]], e[1])
+			adjacent[e[1]] = append(adjacent[e[1]], e[0])
+		}
+	}
+	seen := map[string]bool{members[0]: true}
+	queue := []string{members[0]}
+	for len(queue) > 0 {
+		m := queue[0]
+		queue = queue[1:]
+		for _, next := range adjacent[m] {
+			if !seen[next] {
+				seen[next] = true
+				queue = append(queue, next)
+			}
+		}
+	}
+	return len(seen) == len(members)
+}
+
+// edgesWithin keeps the edges between members.
+func edgesWithin(edges [][2]string, members []string) [][2]string {
+	in := map[string]bool{}
+	for _, m := range members {
+		in[m] = true
+	}
+	out := [][2]string{}
+	for _, e := range edges {
+		if in[e[0]] && in[e[1]] {
+			out = append(out, e)
+		}
+	}
+	return out
+}
+
+// refitFreshGroups fits again, to the workers this run resolves, the groups
+// no member of which has started: parts of one proposed group that are all
+// fresh are joined back, then the fresh groups are split until the groups
+// still to do fill the workers. A started group keeps its identity (batch
+// round 28, F1).
+func refitFreshGroups(b *reviewBatch, workers int) {
+	fresh := func(g reviewBatchGroup) bool {
+		if g.Done {
+			return false
+		}
+		for _, m := range g.Members {
+			s := b.scope(m)
+			if s == nil || s.State != batchSealed || s.Run != "" || s.Group != g.Name {
+				return false
+			}
+		}
+		return true
+	}
+	allFresh := map[string]bool{}
+	for _, g := range b.Groups {
+		if g.SplitFrom == "" {
+			continue
+		}
+		if _, seen := allFresh[g.SplitFrom]; !seen {
+			allFresh[g.SplitFrom] = true
+		}
+		allFresh[g.SplitFrom] = allFresh[g.SplitFrom] && fresh(g)
+	}
+	kept, pending := []reviewBatchGroup{}, []reviewBatchGroup{}
+	joined := map[string]bool{}
+	for _, g := range b.Groups {
+		switch {
+		case g.SplitFrom != "" && allFresh[g.SplitFrom]:
+			if !joined[g.SplitFrom] {
+				joined[g.SplitFrom] = true
+				pending = append(pending, reviewBatchGroup{Name: g.SplitFrom, Members: append([]string(nil), g.Original...), Edges: g.OriginalEdges})
+			}
+		case fresh(g):
+			pending = append(pending, g)
+		default:
+			kept = append(kept, g)
+		}
+	}
+	if len(pending) == 0 {
+		return
+	}
+	todo := 0
+	for _, g := range kept {
+		if !g.Done {
+			todo++
+		}
+	}
+	fitted := splitGroupsToFit(pending, max(workers-todo, len(pending)))
+	b.Groups = append(kept, fitted...)
+	for _, g := range fitted {
+		for _, m := range g.Members {
+			if s := b.scope(m); s != nil {
+				s.Group = g.Name
+			}
+		}
+	}
 }
 
 // splitGroupName names a part of group: the name with a suffix, shortened

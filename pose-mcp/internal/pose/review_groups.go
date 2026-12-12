@@ -19,10 +19,14 @@ func ValidateReviewGroupName(group string) error {
 // one agent session, with the links that put each member in it and the
 // command that runs the group, its members in order, in one process.
 type ReviewGroupProposal struct {
-	Name     string   `json:"name"`
-	Members  []string `json:"members"`
-	Links    []string `json:"links"`
-	Commands []string `json:"commands"`
+	Name    string   `json:"name"`
+	Members []string `json:"members"`
+	Links   []string `json:"links"`
+	// Edges are the links between members as pairs, so a group split to
+	// fit the workers can keep each part linked (batch round 28,
+	// pose-review-batch-groups-fit-the-workers F2).
+	Edges    [][2]string `json:"edges,omitempty"`
+	Commands []string    `json:"commands"`
 }
 
 // ReviewGroupMaxMembers is the default bound of a proposed group, so one
@@ -228,6 +232,7 @@ func ProposeReviewGroupsOf(maxMembers int, specs []Spec, claims []ArtifactClaim,
 					if in[l.a] && in[l.b] && !why[l.why] {
 						why[l.why] = true
 						proposal.Links = append(proposal.Links, l.why)
+						proposal.Edges = append(proposal.Edges, [2]string{l.a, l.b})
 					}
 				}
 			}
@@ -260,6 +265,14 @@ func ProposeReviewGroupsOf(maxMembers int, specs []Spec, claims []ArtifactClaim,
 			break
 		}
 		spec := out[from].Members[0]
+		// The member it has most affinity with is its edge in the group.
+		partner, partnerScore := "", 0
+		for _, m := range out[to].Members {
+			if score := affinity(spec, m); score > partnerScore {
+				partner, partnerScore = m, score
+			}
+		}
+		out[to].Edges = append(out[to].Edges, [2]string{partner, spec})
 		out[to].Members = append(out[to].Members, spec)
 		sort.Strings(out[to].Members)
 		out[to].Links = append(out[to].Links, fmt.Sprintf("%s has most affinity with this group (%d)", spec, bestScore))

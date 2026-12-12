@@ -65,6 +65,8 @@ Setting no registro e leitura em `ProposeReviewGroups` e no agrupamento por acum
 ## 5. Decisions
 - D1: A parte vai para o maior grupo primeiro, porque é ele que determina a duração da rodada.
 - D2: Com `review.batch_parallel_groups=groups` não há divisão: o paralelismo acompanha os grupos e não existe revisor ocioso a ocupar.
+- D3: A divisão escolhe partes ligadas pelas arestas que formaram o grupo (`edges` na proposta de `pose review groups --json`, campo aditivo); quando as ligações não permitem duas partes ligadas, ou o grupo não registra nenhuma, ela corta no meio da ordem dos membros.
+- D4: O `run` reajusta aos workers que resolve os grupos dos quais nenhum membro começou: partes de um mesmo grupo, todas frescas, voltam a ser o grupo original e são divididas de novo; um grupo iniciado mantém nome e membros.
 
 ## 6. Validation
 
@@ -87,3 +89,4 @@ Fixture com grupos de 6, 5 e 1 membros e 8 revisores: a preparação produz grup
 - 2026-12-11: medição da rodada 26 (8 grupos, 8 revisores, 27 specs): cerca de 8 minutos por spec em todos os grupos (7 a 9). O grupo de 6 levou 47 minutos, os de 5 levaram 39 e 35, e o de 1 levou 9. O run inteiro levou 1h14, ou seja, uns 27 minutos além do grupo mais longo, gastos em preparar os grupos e liquidar os resultados. Com as 27 specs repartidas em 8 grupos de até 4, o grupo mais longo cairia para uns 31 minutos; a duração cresce de forma linear com o tamanho do grupo, o que confirma o R2.
 - 2026-12-11: spec aberta a pedido do usuário, ao ver que o tamanho do grupo limita o paralelismo das revisões.
 - 2026-12-11: prepare splits the largest group until the groups fit the workers, and names why.
+- 2026-12-12: Round 28 F2: pose review groups records each group's links as edges; the batch carries them and splits so both parts stay linked, else at the middle of the order. F1: run joins back the parts no member started and splits them again for the workers it resolves (--parallel, a changed setting); a started group keeps its identity. D3 and D4 record the rules.

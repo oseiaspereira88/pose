@@ -87,3 +87,74 @@ func TestBatchGroupsFitTheResolvedParallelism(t *testing.T) {
 		t.Fatalf("D2: groups split the batch: %+v", fitted)
 	}
 }
+
+// Batch round 28, F2: a group linked through a central spec is split so
+// each part stays linked; no part holds members with no link between them.
+func TestASplitKeepsEachPartLinked(t *testing.T) {
+	star := reviewBatchGroup{Name: "g", Members: []string{"a", "center", "c", "d"}, Edges: [][2]string{{"center", "a"}, {"center", "c"}, {"center", "d"}}}
+	out := splitGroupsToFit([]reviewBatchGroup{star}, 2)
+	if len(out) != 2 {
+		t.Fatalf("the group was not split in two: %+v", out)
+	}
+	for _, part := range out {
+		if !linkedBy(part.Members, part.Edges) {
+			t.Fatalf("F2: the part %v holds members with no link between them (edges %v)", part.Members, part.Edges)
+		}
+		if part.SplitFrom != "g" || len(part.Original) != 4 || len(part.OriginalEdges) != 3 {
+			t.Fatalf("F1: the part does not record the group it came from: %+v", part)
+		}
+	}
+	// A group with no recorded links keeps the midpoint split.
+	plain := splitGroupsToFit([]reviewBatchGroup{{Name: "p", Members: []string{"a", "b", "c", "d"}}}, 2)
+	if len(plain) != 2 || plain[0].Members[0] != "a" || plain[0].Members[1] != "b" {
+		t.Fatalf("an unlinked group was not cut at its middle: %+v", plain)
+	}
+}
+
+// Batch round 28, F1: the groups no member started are fitted to the
+// workers the run resolves: a prepare split for four workers is joined back
+// for one, and spread again for more; a started part keeps its identity.
+func TestARunFitsTheFreshGroupsToItsWorkers(t *testing.T) {
+	members := []string{"a", "b", "c", "d"}
+	edges := [][2]string{{"a", "b"}, {"b", "c"}, {"c", "d"}}
+	batch := func() *reviewBatch {
+		b := &reviewBatch{}
+		for _, m := range members {
+			b.Scopes = append(b.Scopes, reviewBatchScope{Slug: m, State: batchSealed})
+		}
+		b.Groups = splitGroupsToFit([]reviewBatchGroup{{Name: "g", Members: members, Edges: edges}}, 4)
+		for _, g := range b.Groups {
+			for _, m := range g.Members {
+				b.scope(m).Group = g.Name
+			}
+		}
+		return b
+	}
+	b := batch()
+	if len(b.Groups) != 4 {
+		t.Fatalf("fixture: the prepare split gave %d groups", len(b.Groups))
+	}
+	refitFreshGroups(b, 1)
+	if len(b.Groups) != 1 || b.Groups[0].Name != "g" || len(b.Groups[0].Members) != 4 || b.scope("d").Group != "g" {
+		t.Fatalf("F1: one worker still dispatches the prepare's split: %+v", b.Groups)
+	}
+	refitFreshGroups(b, 2)
+	if len(b.Groups) != 2 {
+		t.Fatalf("F1: two workers were not filled: %+v", b.Groups)
+	}
+	// A started part is kept; only its fresh siblings could move, and they
+	// are not joined to it.
+	b = batch()
+	started := b.Groups[0]
+	b.scope(started.Members[0]).Run = "rrn-0123456789abcdef"
+	refitFreshGroups(b, 1)
+	found := false
+	for _, g := range b.Groups {
+		if g.Name == started.Name && len(g.Members) == len(started.Members) {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("F1: the started group lost its identity: %+v", b.Groups)
+	}
+}
