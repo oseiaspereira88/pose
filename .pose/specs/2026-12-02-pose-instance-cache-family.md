@@ -60,6 +60,7 @@ O que não está nos requisitos abaixo.
 - created: pose-mcp/internal/pose/cache_family_round20_test.go
 - created: pose-mcp/internal/pose/layout_ignore_cache_test.go
 - created: pose-mcp/internal/pose/layout_two_governance_loading_test.go
+- created: pose-mcp/internal/pose/instance_cache_round28_test.go
 
 ### Delivery targets
 - capability:instance-cache-family module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/instance_layout.go
@@ -97,6 +98,7 @@ Teste da pasta fora do `git status`; a medição de `pose-closeout-verdict-reuse
 - 2026-12-11 (rodada 26, rejulgamento dos follow-ups por mérito): corrigidos os cinco. Cache11Lock: comentários das travas dizem .pose/.locks fora do Git, não o cache. Cache11Help: a descrição de validate nomeia a matriz nos dois layouts. Cache11Goal: Goal e D2 alinhados ao ADR (gerações em index/, resultados em delivery/). Cache11Ignore: a migração não reescreve regra do projeto para destino no cache nem acrescenta grafia de cache; o cache se ignora sozinho (TestTheProjectIgnoreGainsNoCacheRule, duas mutações mortas). Cache11Trace: TestLayoutTwoLoadsGovernanceInputsFromGovernance carrega extension lock e module metadata de governance/ num layout 2 real.
 - 2026-12-11 (rodada 27, Cache12Help): a descrição de validate nas duas línguas dizia .pose/index/validation-matrix.json no layout 2; o resolver manda a matriz para .pose/governance/. Cache12Goal, Cache12Lock, Cache12Trace e Cache12Ignore já estavam resolvidos na rodada 26 (Cache11Goal, Cache11Lock, trace de R2 com TestLayoutTwoLoadsGovernanceInputsFromGovernance, e o rewrite que não grava destinos no cache).
 - 2026-12-11: Round 28 Cache13LockSplit: instanceLockDir refuses when root is in a Git work tree whose common directory Git cannot resolve.
+- 2026-12-12: Round 28 Cache13TrackingBound: the cache tracking probe reads only the first byte of git ls-files under a 30 s timeout. Cache13LockInventory: .pose/.locks stays in both layouts and is no unknown entry.
 
 ## 7. Final Report
 

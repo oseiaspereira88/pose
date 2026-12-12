@@ -1,10 +1,12 @@
 package pose
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path"
@@ -379,11 +381,11 @@ func OpenInstanceCache(root string) (dir string, handle *os.Root, err error) {
 	// cannot be listed is refused, not taken as untracked (batch round 21,
 	// Cache6TrackingError).
 	if hasGitMetadata(root) {
-		out, err := RawHistoryGit(root, "ls-files", "-z", "--", rel).Output()
+		tracked, err := gitTracksAny(root, rel)
 		if err != nil {
 			return "", nil, fmt.Errorf("pose: whether Git tracks files in the instance cache %s cannot be established (git ls-files: %v); repair the repository's index, then run again", rel, err)
 		}
-		if len(out) > 0 {
+		if tracked {
 			return "", nil, fmt.Errorf("pose: Git tracks files in the instance cache %s; untrack them with git rm -r --cached -- %s", rel, rel)
 		}
 	}
@@ -410,6 +412,38 @@ var afterInstanceCacheChecked func(dir string)
 const cacheIgnoreRule = "*\n"
 
 // cacheIgnoresEverything reports whether an ignore file is the engine's rule.
+// gitTrackingProbeTimeout bounds the yes-or-no tracking probe.
+const gitTrackingProbeTimeout = 30 * time.Second
+
+// gitTracksAny reports whether Git tracks any file under rel. Only the first
+// byte of the listing is read, and the probe is bounded in time: a large
+// tracked cache is not buffered, and a stalled Git does not block the caller
+// (batch round 28, Cache13TrackingBound).
+func gitTracksAny(root, rel string) (bool, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), gitTrackingProbeTimeout)
+	defer cancel()
+	cmd := RawHistoryGitContext(ctx, root, "ls-files", "-z", "--", rel)
+	stdout, err := cmd.StdoutPipe()
+	if err != nil {
+		return false, err
+	}
+	if err := cmd.Start(); err != nil {
+		return false, err
+	}
+	var first [1]byte
+	n, _ := io.ReadFull(stdout, first[:])
+	if n > 0 {
+		// Something is tracked: the rest of the listing is not wanted.
+		cancel()
+		_ = cmd.Wait()
+		return true, nil
+	}
+	if err := cmd.Wait(); err != nil {
+		return false, err
+	}
+	return false, nil
+}
+
 func cacheIgnoresEverything(raw []byte) bool {
 	return string(raw) == cacheIgnoreRule
 }

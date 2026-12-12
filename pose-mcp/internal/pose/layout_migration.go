@@ -87,7 +87,9 @@ const layoutPlanSchema = 3
 // layoutRootFixed stay at the root of .pose/ in every layout. review-private
 // and private-evidence stay where they are until pose-review-private-placement
 // decides their family (ADR instance-layout-by-purpose).
-var layoutRootFixed = map[string]bool{"project.json": true, "schema-version": true, "LICENSE": true, "NOTICE": true, "README.md": true, "migrations": true, "cache": true, "knowledge": true, "review-private": true, "private-evidence": true}
+// .locks is the engine's own writer-lock directory outside Git: it stays
+// where it is in both layouts (batch round 28, Cache13LockInventory).
+var layoutRootFixed = map[string]bool{"project.json": true, "schema-version": true, "LICENSE": true, "NOTICE": true, "README.md": true, "migrations": true, "cache": true, "knowledge": true, "review-private": true, "private-evidence": true, ".locks": true}
 
 // layoutJournalDir is where the layout-2 journal lives under root.
 func layoutJournalDir(root string) string {
