@@ -68,6 +68,7 @@ Cada requisito é um diagnóstico no comando citado, com o texto da causa e da a
 - created: pose-mcp/internal/cli/review_batch_lookup_round30_unix_test.go
 - modified: pose-mcp/internal/pose/delivery_integrity.go
 - created: pose-mcp/internal/cli/shell_operand_round31_test.go
+- created: pose-mcp/internal/cli/review_batch_record_round31_test.go
 
 ### Delivery targets
 - capability:operating-pitfall-diagnoses module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/doctor.go
@@ -112,3 +113,4 @@ O `prepare` do lote recusa antes de validar quando falta a sessão de implementa
 - 2026-12-12: A limit not written as '- L<N>: ...' in an open spec failed only the readiness check; the review then judged the spec without it (round 29 N12History).
 - 2026-12-12: Round 30: N1 an empty Delivery targets heading declares nothing, so lint still names claims in a delivery root. N2 POSE_DEFAULT_PROJECT_ID is compared with .pose/project.json with or without a roots map, and a map alias does not override the declaration. N5 the suggested validate command takes results_path as one shell operand. N6 the open-batch lookup reads each record bounded and regular and looks past one that does not read. N7/N10 the undeclared-delivery warning quotes and bounds each claim and says the seal refuses unless the spec predates the policy. N8 a malformed accepted limit is a warning in the plain lint, which keeps its exit, as the Intent's advisory start asks. N9 a * or + list item under Artifacts or Delivery targets is malformed, not skipped. N11 environment values are quoted in the hints. D6 notes that actions.json is outside the run contract (N4). Each fix has a test a mutation fails.
 - 2026-12-12: Round 31 Operand: shellOperand prefixes ./ to a path starting with a dash, so --json-out --results.json is suggested as --json-out ./--results.json. Test TestAShellOperandIsNeverAnOption (mutation: FAIL).
+- 2026-12-12: Round 31 Record: saveBatch refuses a record above the 16 MiB the reader takes, saving nothing, and loadOpenBatch names an existing oversized record with the command that sets it aside. Test TestABatchRecordIsBoundedOnWrite (mutations: FAIL).

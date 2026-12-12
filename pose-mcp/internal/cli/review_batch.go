@@ -306,6 +306,14 @@ func loadOpenBatch(root string) (*reviewBatch, error) {
 			}
 			continue
 		}
+		// A record above the bound, from an engine that wrote one, is named
+		// with how to set it aside (batch round 31, Record).
+		if info.Size() > reviewBatchRecordMaxBytes {
+			if unreadable == nil {
+				unreadable = fmt.Errorf("%s is %d bytes, above the %d a batch record reads; set it aside (`mv %s %s.oversized`), and the next prepare opens a new batch that reviews its scopes again", e.Name(), info.Size(), reviewBatchRecordMaxBytes, shellOperand(path), shellOperand(path))
+			}
+			continue
+		}
 		raw, err := posemodel.ReadRegularFileBounded(path, info, reviewBatchRecordMaxBytes)
 		if err != nil {
 			if unreadable == nil {
@@ -342,6 +350,11 @@ func saveBatch(root string, b *reviewBatch) error {
 	raw, err := json.MarshalIndent(b, "", "  ")
 	if err != nil {
 		return err
+	}
+	// A record is never written larger than it reads back: the next run or
+	// finish could not open it (batch round 31, Record).
+	if int64(len(raw))+1 > reviewBatchRecordMaxBytes {
+		return fmt.Errorf("the batch record would be %d bytes, above the %d it reads back; nothing was saved: shorten the longest triage reasons and run again", len(raw)+1, reviewBatchRecordMaxBytes)
 	}
 	tmp := batchRecordPath(dir, b.ID) + ".tmp"
 	if err := os.WriteFile(tmp, append(raw, '\n'), 0o644); err != nil {
