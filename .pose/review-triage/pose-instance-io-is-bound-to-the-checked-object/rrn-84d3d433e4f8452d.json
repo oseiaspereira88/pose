@@ -37,7 +37,10 @@
     {
       "id": "IO11Stage",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/instance_io.go:183 — The rename uses a staging name after close without checking that it still identifies the staged file. A replacement can be published as authoritative settings despite successful sync of different bytes."
+      "text": "pose-mcp/internal/pose/instance_io.go:183 — The rename uses a staging name after close without checking that it still identifies the staged file. A replacement can be published as authoritative settings despite successful sync of different bytes.",
+      "disposition": "fix",
+      "reason": "fixed in round 30: a staging name that no longer names the synced file publishes nothing",
+      "decided_at": "2026-12-12T20:11:14Z"
     }
   ],
   "run": "rrn-84d3d433e4f8452d",
