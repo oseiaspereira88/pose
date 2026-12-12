@@ -1,0 +1,313 @@
+{
+  "run": {
+    "run_id": "rrn-7b83e474f9902650",
+    "proof_id": "rrp-d034ccd3e505a55cbc2e8d5553aa96fd0186a871bdccfa81fa54dff660d49ab0"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-8e73de0e1cb1459a",
+  "bundle_id": "rvb-f2778bbc63cdea96",
+  "bundle_digest": "sha256:f2778bbc63cdea96c9f07ba0e79f6a2acc627d2b04d25df77d2533be35393522",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-25a48abeed1e9f75",
+      "rationale": "The fixture verifies local clean pins and repeatability. Same-user integrity and prompt cancellation remain risks J1–J6, with no declared exemption."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "J2"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-and-dispatch-snapshot-integrity-integration"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "J3"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-and-dispatch-snapshot-integrity-integration"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-and-dispatch-snapshot-integrity-integration",
+      "rationale": "Setup reports exit categories without raw stderr at review_dispatch_gitlinks.go:275."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-and-dispatch-snapshot-integrity-integration",
+      "rationale": "CLI and MCP shapes persist. Manuals explicitly require newer Git for dispatch and describe legacy index refusal."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "J8"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-and-dispatch-snapshot-integrity-integration"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-25a48abeed1e9f75",
+      "rationale": "Detached worktrees leave empty children. Digest-checked local shallow checkouts supply their contents and relative markers stabilize snapshots.",
+      "mappings": [
+        {
+          "delta": "SD-6fae28db",
+          "basis": "R1",
+          "disposition": "mapped",
+          "rationale": "The ADR records local-only pin selection and private administration for R2."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Both manuals, CLI reference and scaffolds describe local pins and the Git floor. Fetch here is local object transfer."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "J7"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "J2"
+    },
+    {
+      "id": "scope",
+      "disposition": "finding",
+      "evidence": "J5"
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "J6"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-25a48abeed1e9f75",
+      "rationale": "Recursive update would consult URLs and linked worktrees share administration. A private one-pin store suffices unless review begins requiring child history. No provider abstraction is needed."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-dispatch-materializes-sealed-gitlinks --strict",
+      "rationale": "Ran against the batch checkout."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-and-dispatch-snapshot-integrity-integration",
+      "rationale": "Ran against the batch checkout."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-and-dispatch-snapshot-integrity-integration",
+      "rationale": "Ran against the batch checkout."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-25a48abeed1e9f75",
+      "rationale": "Ran against the batch checkout."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Ran against the batch checkout."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Ran against the batch checkout."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exit 0, incomplete scan due to two unrelated invalid specs."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Ran against the batch checkout."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Ran against the batch checkout."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-and-dispatch-snapshot-integrity-integration",
+      "rationale": "Sealed matrix result."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-and-dispatch-snapshot-integrity-integration",
+      "rationale": "Sealed matrix result."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "No matrix check for docs-site."
+    }
+  ],
+  "evidence_refs": [
+    "J2",
+    "J3",
+    "J5",
+    "J6",
+    "J7",
+    "J8",
+    "delegated-run:rrn-7b83e474f9902650",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/git-and-dispatch-snapshot-integrity-integration",
+    "structure:design-25a48abeed1e9f75"
+  ],
+  "findings": [
+    {
+      "id": "J1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:863",
+      "action": "Share the setup deadline through origin checks.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Initial probe precedes setup at 1186 and origin recheck at 1801 uses a background guard.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "J2",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:99",
+      "action": "Propagate cancellation through preparation, walks and chunked reads.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Listing cancellation is ignored and hashing at 137, reads at 427 and bundle preparation at review_dispatch.go:1267 can outlast setup.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "J3",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:192",
+      "action": "Use bounded group execution and close pipes on cancellation.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Status captures all output and conversion at 525 can wait on inherited pipes past cancellation.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "J4",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch_gitlinks.go:304",
+      "action": "Start the clock before enumeration and check during reads.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Store listing precedes the timer and the last read at 387 has no cancellation.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "J5",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:1148",
+      "action": "Guard only consumed repositories with bounded group probes.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Legacy index scans unrelated stores and loads whole directories. The 4 MiB listing at 1175 can reject a complete root. Probes lack group handling.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "J6",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch_gitlinks.go:318",
+      "action": "Protect verifier inputs or authenticate them before reuse.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Private index and packs escape comparison before verification. Large controls use size and mtime at 384. Same-user writes can go unnoticed.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "J7",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch_gitlinks.go:231",
+      "action": "Pass within to the origin-relative remedy.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Nested remedies at 142, 156, 180 and 231 resolve from the wrong parent.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "J8",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch_gitlinks.go:83",
+      "action": "Strip only the Git record terminator and test a trailing space.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "TrimSpace removes trailing whitespace from valid child directory names, causing false origin conflicts here and at review_dispatch.go:1900.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:f2778bbc63cdea96c9f07ba0e79f6a2acc627d2b04d25df77d2533be35393522",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-7b83e474f9902650",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-12T22:58:48Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-f2778bbc63cdea96",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "ICeoLKzx64WIHWW5mQWLTJktaHPjwGfuri+mi3hPP1M8t44BJhWNH+Y+ECM9s2V2/pNtN7IBq1Gsr7icSIRyDQ=="
+  },
+  "attested_at": "2026-12-12T22:58:48Z",
+  "path": ".pose/review-attestations/rva-8e73de0e1cb1459a.json"
+}
