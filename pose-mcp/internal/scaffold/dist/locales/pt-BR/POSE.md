@@ -279,7 +279,7 @@ pose docs-sync [--dry-run]
 # Descoberta e métricas
 pose suggest [<tipo>] [--domain <d>] [--path <p>] [--json]
 pose suggest --changes [<intervalo>] [--json]
-pose publish [--spec <slug>] [--remote <nome>]
+pose publish [--spec <slug>] [--remote <nome>] [--dry-run]
 pose fixes start [--name <faixa>] | pose fixes commit --spec <slug> -m <mensagem> <caminho>... | pose fixes publish [--spec <slug>]
 pose commit --spec <slug> -m <mensagem> [--log <texto>] [--trailer <Chave: valor>]... <caminho>...
 pose stats [workflows|tasks|contexts] [--since-days N] [--json]

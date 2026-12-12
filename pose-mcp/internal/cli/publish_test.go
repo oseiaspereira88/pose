@@ -72,3 +72,56 @@ func TestPublishRunsTheStepsInOrder(t *testing.T) {
 		t.Fatalf("an untrailed index commit: %v", lines.lines)
 	}
 }
+
+// Batch round 28, F01 and F03: the plan is said before any step and
+// --dry-run changes nothing; a dirty tree is refused before the build, and a
+// HEAD that moves while the steps run is not pushed.
+func TestPublishBindsOneCleanCommitAndSaysItsPlan(t *testing.T) {
+	root, git := suggestChangesRepo(t)
+	withCommitIdentity(t, root)
+	remote := filepath.Join(t.TempDir(), "remote.git")
+	if out, err := exec.Command("git", "init", "-q", "--bare", remote).CombinedOutput(); err != nil {
+		t.Fatal(err, string(out))
+	}
+	git("remote", "add", "origin", remote)
+	saved := publishRunner
+	t.Cleanup(func() { publishRunner = saved })
+	ran := 0
+	publishRunner = func(dir string, env []string, name string, args ...string) (int, string) {
+		ran++
+		return 0, "ok"
+	}
+	var plan publishLines
+	if code := publishPlan(root, "alpha", "origin", &plan); code != 0 || len(plan.lines) != 1 || !strings.HasPrefix(plan.lines[0], "publish.plan=build, validate --strict, lint-spec alpha") || !strings.Contains(plan.lines[0], "to origin refs/heads/") {
+		t.Fatalf("F01: the plan: %d %v", code, plan.lines)
+	}
+	if ran != 0 {
+		t.Fatal("F01: --dry-run ran a step")
+	}
+	// A dirty tree: nothing runs.
+	os.WriteFile(filepath.Join(root, "stray.txt"), []byte("x"), 0o644)
+	var dirty publishLines
+	if code := publishSteps(root, "alpha", "origin", &dirty); code == 0 || ran != 0 || !strings.Contains(strings.Join(dirty.lines, "\n"), "uncommitted changes") {
+		t.Fatalf("F03: a dirty tree was published: %d ran=%d %v", code, ran, dirty.lines)
+	}
+	os.Remove(filepath.Join(root, "stray.txt"))
+	// HEAD moves during validation: nothing is pushed.
+	publishRunner = func(dir string, env []string, name string, args ...string) (int, string) {
+		if args[0] == "validate" {
+			os.WriteFile(filepath.Join(root, "late.txt"), []byte("late"), 0o644)
+			git("add", "late.txt")
+			git("commit", "-q", "-m", "late")
+		}
+		return 0, "ok"
+	}
+	var moved publishLines
+	if code := publishSteps(root, "alpha", "origin", &moved); code == 0 || !strings.Contains(strings.Join(moved.lines, "\n"), "HEAD moved") {
+		t.Fatalf("F03: a HEAD that moved was published: %d %v", code, moved.lines)
+	}
+	if out, err := exec.Command("git", "-C", remote, "rev-parse", "--verify", "-q", "refs/heads/main").Output(); err == nil {
+		t.Fatalf("F03: something was pushed: %s", out)
+	}
+	if !strings.HasPrefix(moved.lines[0], "publish.plan=") {
+		t.Fatalf("F01: the plan was not said first: %v", moved.lines)
+	}
+}

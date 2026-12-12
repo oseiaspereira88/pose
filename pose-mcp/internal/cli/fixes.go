@@ -235,11 +235,17 @@ func lanePath(root, p string) (string, error) {
 // one holding the batch lock, preparing, or with groups running. "" when
 // none.
 func batchRunningIn(checkout string) string {
-	if release, err := lockBatches(checkout); err != nil {
+	release, err := lockBatches(checkout)
+	if err != nil {
 		return "a `pose review batch` command holds the batch lock"
-	} else {
-		release()
 	}
+	defer release()
+	return batchStateRunning(checkout)
+}
+
+// batchStateRunning names a batch preparing or running groups in the
+// checkout from its records; the caller holds the batch lock.
+func batchStateRunning(checkout string) string {
 	b, err := loadOpenBatch(checkout)
 	if err != nil {
 		return "the batch records cannot be read: " + err.Error()
@@ -278,7 +284,15 @@ func fixesPublish(root, slug, remote string, r interface {
 	if err != nil {
 		return fail(err.Error())
 	}
-	if running := batchRunningIn(main); running != "" {
+	// The batch lock is held from the state check through the push: a batch
+	// command waits for the publication instead of starting between the
+	// check and the fast-forward (batch round 28, F02).
+	release, err := lockBatches(main)
+	if err != nil {
+		return fail("the publishing checkout " + main + " was not advanced: a `pose review batch` command holds the batch lock; publish when it ends")
+	}
+	defer release()
+	if running := batchStateRunning(main); running != "" {
 		return fail("the publishing checkout " + main + " was not advanced: " + running + "; publish when it ends")
 	}
 	if _, err := fixesGit(main, "merge", "-q", "--ff-only", fixesBranchPrefix+lane); err != nil {

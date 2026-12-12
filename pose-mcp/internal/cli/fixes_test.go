@@ -110,9 +110,28 @@ func TestAFixLaneCommitsAndPublishesBesideABatch(t *testing.T) {
 	if err := saveBatch(root, &reviewBatch{Schema: reviewBatchSchema, ID: "b1", State: "finished"}); err != nil {
 		t.Fatal(err)
 	}
+	// The batch lock is held while the publication's steps run: a batch
+	// command cannot start between the check and the push (batch round 28,
+	// F02).
+	lockedDuring := ""
+	publishRunner = func(dir string, env []string, name string, args ...string) (int, string) {
+		ran = append(ran, args[0])
+		if args[0] == "validate" {
+			if release, err := lockBatches(root); err == nil {
+				release()
+				lockedDuring = "free"
+			} else {
+				lockedDuring = "held"
+			}
+		}
+		return 0, "ok"
+	}
 	lines = publishLines{}
 	if code := fixesPublish(lane, "alpha", "origin", &lines); code != 0 {
 		t.Fatalf("publish: %v", lines.lines)
+	}
+	if lockedDuring != "held" {
+		t.Fatalf("F02: the batch lock was %q while the publication validated", lockedDuring)
 	}
 	laneHead, _ := exec.Command("git", "-C", lane, "rev-parse", "HEAD").Output()
 	pushed, _ := exec.Command("git", "-C", remote, "rev-parse", "main").Output()

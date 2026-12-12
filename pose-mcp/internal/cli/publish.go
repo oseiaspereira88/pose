@@ -35,10 +35,12 @@ var publishRunner = func(dir string, env []string, name string, args ...string) 
 // --strict and the push, and stops at the first step that fails, naming it
 // (spec pose-operator-scripts-become-verbs R1).
 func cmdPublish(root string, args []string, stdout, stderr io.Writer) int {
-	const usage = "Usage: pose publish [--spec <slug>] [--remote <name>]"
-	slug, remote := "", "origin"
+	const usage = "Usage: pose publish [--spec <slug>] [--remote <name>] [--dry-run]"
+	slug, remote, dryRun := "", "origin", false
 	for i := 0; i < len(args); i++ {
 		switch args[i] {
+		case "--dry-run":
+			dryRun = true
 		case "--spec", "--remote":
 			if i+1 >= len(args) {
 				return usageError(stderr, usage)
@@ -60,7 +62,56 @@ func cmdPublish(root string, args []string, stdout, stderr io.Writer) int {
 		return usageError(stderr, "pose publish: invalid remote")
 	}
 	r := render(stdout, stderr)
+	if dryRun {
+		return publishPlan(root, slug, remote, r)
+	}
 	return publishSteps(root, slug, remote, r)
+}
+
+// publishTarget is what a publication sends: the clean HEAD, its branch and
+// the remote ref. A dirty tree or a detached HEAD has none.
+func publishTarget(root, remote string) (head, branch string, err error) {
+	git := func(args ...string) (string, error) {
+		out, err := posemodel.RawGit(append([]string{"-C", root}, args...)...).Output()
+		return strings.TrimSpace(string(out)), err
+	}
+	branch, err = git("symbolic-ref", "--short", "-q", "HEAD")
+	if err != nil || branch == "" {
+		return "", "", fmt.Errorf("HEAD is detached: check out the branch to publish")
+	}
+	head, err = git("rev-parse", "--verify", "HEAD^{commit}")
+	if err != nil {
+		return "", "", fmt.Errorf("HEAD cannot be read: %v", err)
+	}
+	if dirty, err := git("status", "--porcelain", "--untracked-files=normal"); err != nil {
+		return "", "", fmt.Errorf("the working tree cannot be read: %v", err)
+	} else if dirty != "" {
+		return "", "", fmt.Errorf("the working tree has uncommitted changes; the publication validates and sends one commit: commit or set them aside first")
+	}
+	return head, branch, nil
+}
+
+// publishPlan says what a publication would do, and changes nothing (batch
+// round 28, F01).
+func publishPlan(root, slug, remote string, r publishReporter) int {
+	head, branch, err := publishTarget(root, remote)
+	if err != nil {
+		r.Failure("pose publish: " + err.Error())
+		return 1
+	}
+	r.ContractLine("publish.plan=" + publishPlanText(slug, remote, branch, head))
+	return 0
+}
+
+func publishPlanText(slug, remote, branch, head string) string {
+	steps := []string{"build", "validate --strict"}
+	if slug != "" {
+		steps = append(steps, "lint-spec "+slug, "index", "index-commit (POSE-Spec: "+slug+")")
+	} else {
+		steps = append(steps, "index", "index-commit (refused if the index changes)")
+	}
+	steps = append(steps, "check --strict", "push "+head[:min(12, len(head))]+" (and its index commit) to "+remote+" refs/heads/"+branch)
+	return strings.Join(steps, ", ")
 }
 
 type publishReporter interface {
@@ -79,6 +130,15 @@ func publishSteps(root, slug, remote string, r publishReporter) int {
 	}
 	ok := func(step string) { r.ContractLine("publish.step." + step + "=ok") }
 
+	// The publication binds one clean commit: build, validation and check
+	// run over it, and the push sends it (with the index commit made on top
+	// of it), never a HEAD that moved meanwhile (batch round 28, F03). The
+	// plan is said before the first step (F01).
+	start, branch, err := publishTarget(root, remote)
+	if err != nil {
+		return fail("snapshot", 1, err.Error())
+	}
+	r.ContractLine("publish.plan=" + publishPlanText(slug, remote, branch, start))
 	// The build: in a repository that holds the engine, the binary is built
 	// from it and every later step runs that binary; elsewhere the running
 	// engine is the one.
@@ -130,6 +190,7 @@ func publishSteps(root, slug, remote string, r publishReporter) int {
 		return 0, string(out)
 	}
 	indexDir := filepath.ToSlash(posemodel.InstanceRel(root, "indexes"))
+	indexCommitted := false
 	if code, out := git("status", "--porcelain", "--", indexDir); code != 0 {
 		return fail("index-commit", code, out)
 	} else if strings.TrimSpace(out) != "" {
@@ -142,6 +203,7 @@ func publishSteps(root, slug, remote string, r publishReporter) int {
 		if code, out := git("commit", "-q", "-m", "chore(pose): index "+slug, "-m", "POSE-Spec: "+slug, "--", indexDir); code != 0 {
 			return fail("index-commit", code, out)
 		}
+		indexCommitted = true
 		ok("index-commit")
 	} else {
 		r.ContractLine("publish.step.index-commit=skipped (the index did not change)")
@@ -149,12 +211,24 @@ func publishSteps(root, slug, remote string, r publishReporter) int {
 	if !pose("check", "check", "--strict") {
 		return 1
 	}
-	code, branch := git("symbolic-ref", "--short", "-q", "HEAD")
-	branch = strings.TrimSpace(branch)
-	if code != 0 || branch == "" {
-		return fail("push", code, "HEAD is detached: check out the branch to publish")
+	// What is sent is the checked commit: the start, or the index commit
+	// whose only parent is the start; a HEAD or a tree that changed while
+	// the steps ran is refused.
+	head, nowBranch, err := publishTarget(root, remote)
+	if err != nil {
+		return fail("push", 1, err.Error())
 	}
-	if code, out := git("push", "-q", remote, "HEAD:refs/heads/"+branch); code != 0 {
+	if nowBranch != branch {
+		return fail("push", 1, "the branch changed from "+branch+" to "+nowBranch+" while the publication ran")
+	}
+	if head != start {
+		_, parent := git("rev-parse", "--verify", head+"^1")
+		_, parents := git("rev-list", "--parents", "-n", "1", head)
+		if strings.TrimSpace(parent) != start || len(strings.Fields(parents)) != 2 || !indexCommitted {
+			return fail("push", 1, "HEAD moved from "+start[:12]+" to "+head[:12]+" while the publication ran; nothing was pushed")
+		}
+	}
+	if code, out := git("push", "-q", remote, head+":refs/heads/"+branch); code != 0 {
 		return fail("push", code, out)
 	}
 	ok("push")

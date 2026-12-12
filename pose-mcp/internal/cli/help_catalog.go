@@ -742,7 +742,7 @@ var commandHelpCatalog = map[string]CommandHelp{
 		Name:            "publish",
 		SummaryEN:       "Validate, index, check and push, stopping at the first failing step",
 		SummaryPtBR:     "Valida, indexa, verifica e envia, parando no primeiro passo que falha",
-		Usage:           "pose publish [--spec <slug>] [--remote <name>]",
+		Usage:           "pose publish [--spec <slug>] [--remote <name>] [--dry-run]",
 		DescriptionEN:   "Runs, in order: the build (in a repository that holds the engine source, the binary is built from it and runs every later step), pose validate --strict, pose lint-spec of the spec, pose index and the commit of the changed index under the spec's trailer, pose check --strict, and the push of the current branch to the remote (origin by default). It stops at the first step that fails, names it and prints its last lines; nothing after it runs. An index that changed with no --spec stops the publication, so its commit carries a trailer.",
 		DescriptionPtBR: "Roda, em ordem: o build (num repositório que contém o código do motor, o binário é construído dele e roda todos os passos seguintes), pose validate --strict, pose lint-spec da spec, pose index e o commit do índice alterado sob o trailer da spec, pose check --strict e o push do branch atual para o remoto (origin por padrão). Para no primeiro passo que falha, diz qual e mostra as últimas linhas; nada depois dele roda. Um índice alterado sem --spec para a publicação, para que o commit dele leve trailer.",
 		Flags: []FlagHelp{
