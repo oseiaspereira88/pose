@@ -939,6 +939,21 @@ func enclosingGitEntry(root string) string {
 		// directory holding HEAD; an empty .git directory is no repository.
 		candidate := filepath.Join(dir, ".git")
 		if info, err := os.Lstat(candidate); err == nil {
+			// A .git link to a repository directory or gitdir file is a
+			// repository too: the lock must not split from the writers Git
+			// serializes there (batch round 29, Cache14LockAlias). A dangling
+			// link is still a repository entry, refused rather than ignored.
+			if info.Mode()&fs.ModeSymlink != 0 {
+				target, terr := os.Stat(candidate)
+				if terr != nil || target.Mode().IsRegular() {
+					return candidate
+				}
+				if target.IsDir() {
+					if _, err := os.Stat(filepath.Join(candidate, "HEAD")); err == nil {
+						return candidate
+					}
+				}
+			}
 			if info.Mode().IsRegular() {
 				return candidate
 			}

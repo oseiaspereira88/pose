@@ -71,6 +71,18 @@ func TestAFailedGitLookupInAGitTreeTakesNoFallbackLock(t *testing.T) {
 	if dir, err := instanceLockDir(other); err == nil {
 		t.Fatalf("Cache13LockSplit: a broken worktree link took the fallback lock %s", dir)
 	}
+	// Batch round 29, Cache14LockAlias: a .git link to a repository whose
+	// lookup fails is a repository too.
+	real := t.TempDir()
+	os.WriteFile(filepath.Join(real, "HEAD"), []byte("garbage\n"), 0o644)
+	linked := t.TempDir()
+	os.MkdirAll(filepath.Join(linked, ".pose"), 0o755)
+	if err := os.Symlink(real, filepath.Join(linked, ".git")); err != nil {
+		t.Fatal(err)
+	}
+	if dir, err := instanceLockDir(linked); err == nil {
+		t.Fatalf("Cache14LockAlias: a linked Git directory took the fallback lock %s", dir)
+	}
 	// An empty .git directory is not a repository: the fallback applies.
 	empty := t.TempDir()
 	os.MkdirAll(filepath.Join(empty, ".pose"), 0o755)
