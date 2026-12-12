@@ -20,7 +20,10 @@
     {
       "id": "GL17-N3",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:192 — Status with all untracked paths uses unbounded Output and direct child cancellation. Conversion at 525 can wait for its own timer on inherited stdout after setup expires."
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:192 — Status with all untracked paths uses unbounded Output and direct child cancellation. Conversion at 525 can wait for its own timer on inherited stdout after setup expires.",
+      "disposition": "wait",
+      "reason": "a bounded status needs the stream capture used elsewhere; depends on GL17-N2's context threading",
+      "decided_at": "2026-12-12T11:09:10Z"
     },
     {
       "id": "GL17-N4",
