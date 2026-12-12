@@ -41,3 +41,30 @@ func TestAFailedConversionKeepsItsStderrOut(t *testing.T) {
 		t.Fatalf("the error does not say stderr was withheld: %v", err)
 	}
 }
+
+// Batch round 28, Autocrlf13PipeJoin: a descendant that inherits the
+// conversion's pipes holds neither the mismatch nor the stall past their
+// bounds, and a genuine exit failure is kept when the grace elapses.
+func TestADescendantHoldingThePipesDoesNotHoldTheComparison(t *testing.T) {
+	defer func(grace, timeout time.Duration) {
+		materializedMismatchGrace, materializedConversionTimeout = grace, timeout
+	}(materializedMismatchGrace, materializedConversionTimeout)
+	materializedMismatchGrace, materializedConversionTimeout = 200*time.Millisecond, 500*time.Millisecond
+	for _, tc := range []struct {
+		name, script string
+		failure      bool
+	}{
+		{"a mismatch whose descendant holds stderr", `printf x; (sleep 30) & exit 0`, false},
+		{"a failed mismatch whose descendant holds stderr", `printf x; (sleep 30) & exit 3`, true},
+		{"a stall whose descendant holds stdout", `(sleep 30) & sleep 30`, true},
+	} {
+		started := time.Now()
+		same, err := streamEquals(exec.Command("sh", "-c", tc.script), []byte("y"))
+		if elapsed := time.Since(started); elapsed > 10*time.Second {
+			t.Fatalf("Autocrlf13PipeJoin: %s held the comparison %s", tc.name, elapsed)
+		}
+		if same || (err != nil) != tc.failure {
+			t.Fatalf("Autocrlf13PipeJoin: %s gave same=%v err=%v", tc.name, same, err)
+		}
+	}
+}

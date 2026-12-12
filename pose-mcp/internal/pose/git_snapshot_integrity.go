@@ -511,13 +511,21 @@ func streamEquals(cmd *exec.Cmd, want []byte) (bool, error) {
 	if err != nil {
 		return false, err
 	}
+	// A descendant that inherits stdout or stderr must not hold the wait
+	// past the command's own end: the pipes are closed after the grace
+	// (batch round 28, Autocrlf13PipeJoin).
+	cmd.WaitDelay = materializedMismatchGrace
 	if err := cmd.Start(); err != nil {
 		return false, err
 	}
 	// A conversion that stalls, before or during its output, is killed at
-	// its deadline: the read below then ends and the wait returns (batch
-	// round 27, N12Clock).
-	stalled := time.AfterFunc(materializedConversionTimeout, func() { _ = cmd.Process.Kill() })
+	// its deadline, and its output closed, so a read blocked on a
+	// descendant that inherited the descriptor ends too (batch round 27,
+	// N12Clock; round 28, Autocrlf13PipeJoin).
+	stalled := time.AfterFunc(materializedConversionTimeout, func() {
+		_ = cmd.Process.Kill()
+		_ = out.Close()
+	})
 	defer stalled.Stop()
 	// The conversion's own stderr is external text: it is not carried into
 	// an error a run may persist; its exit and size are (batch round 27,
@@ -562,18 +570,27 @@ func streamEquals(cmd *exec.Cmd, want []byte) (bool, error) {
 		// N12WaitAfterMismatch).
 		done := make(chan error, 1)
 		go func() { done <- cmd.Wait() }()
+		var err error
 		select {
-		case err := <-done:
-			if err != nil && !stoppedByClosedOutput(err) {
-				return false, failed(err)
-			}
+		case err = <-done:
 		case <-time.After(materializedMismatchGrace):
-			_ = cmd.Process.Kill()
-			<-done
+			// Killed after the grace; a command that had already ended keeps
+			// its own exit, so a genuine failure is not discarded (batch
+			// round 28, Autocrlf13PipeJoin). The wait is bounded by
+			// WaitDelay even when a descendant holds a pipe.
+			if kerr := cmd.Process.Kill(); errors.Is(kerr, os.ErrProcessDone) {
+				err = <-done
+			} else {
+				<-done
+				err = nil
+			}
+		}
+		if err != nil && !stoppedByClosedOutput(err) && !errors.Is(err, exec.ErrWaitDelay) {
+			return false, failed(err)
 		}
 		return false, nil
 	}
-	if err := cmd.Wait(); err != nil {
+	if err := cmd.Wait(); err != nil && !errors.Is(err, exec.ErrWaitDelay) {
 		return false, failed(err)
 	}
 	return off == len(want), nil
