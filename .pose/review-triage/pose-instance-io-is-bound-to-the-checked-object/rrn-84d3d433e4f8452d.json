@@ -12,7 +12,10 @@
     {
       "id": "IO11Notice",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/instance_io.go:50 — D1 fallback is silent on Unix and on Windows first writes that never open an existing file."
+      "text": "pose-mcp/internal/pose/instance_io.go:50 — D1 fallback is silent on Unix and on Windows first writes that never open an existing file.",
+      "disposition": "wait",
+      "reason": "the D1 notice is printed where the weaker check is used on Windows reads; making the Unix by-name fallback announce itself needs the procfs probe result threaded to the CLI hint sink",
+      "decided_at": "2026-12-12T20:11:14Z"
     },
     {
       "id": "IO11Link",
