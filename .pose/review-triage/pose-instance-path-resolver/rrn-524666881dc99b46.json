@@ -12,7 +12,10 @@
     {
       "id": "Authority13",
       "severity": "medium",
-      "text": "pose-mcp/internal/mcpserver/server.go:2199 — R12-N2 remains for qualified tasks. artifact_ref.go:150-181 retains the identity on failed admission. agent_project_context.go:79-90,131-134,171-173 then reads the refused authority's policies into the context revision, violating R3."
+      "text": "pose-mcp/internal/mcpserver/server.go:2199 — R12-N2 remains for qualified tasks. artifact_ref.go:150-181 retains the identity on failed admission. agent_project_context.go:79-90,131-134,171-173 then reads the refused authority's policies into the context revision, violating R3.",
+      "disposition": "fix",
+      "reason": "fixed in round 30: a refused authority adds neither its Git revision nor its policies to the context, test TestMCPContextLeavesARefusedAuthorityUnread",
+      "decided_at": "2026-12-12T20:11:11Z"
     }
   ],
   "run": "rrn-524666881dc99b46",
