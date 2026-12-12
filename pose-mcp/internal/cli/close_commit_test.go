@@ -471,6 +471,15 @@ func TestARecordsCommitThatLandedIsReportedWhenALaterStepFails(t *testing.T) {
 	if code == 0 || strings.Contains(out, "records-not-committed") || !strings.Contains(out, "records-committed") || !strings.Contains(out, after) {
 		t.Fatalf("C11Report: a landed records commit is not reported: %d %s", code, out)
 	}
+	// Batch round 31, Recovery12: the resume the result names is a command
+	// the close takes, once the marker can be written again.
+	if strings.Contains(out, "--apply --resume") || !strings.Contains(out, "pose close spec:bundle --resume --commit") {
+		t.Fatalf("Recovery12: the resume advice: %s", out)
+	}
+	os.Chmod(filepath.Dir(path), 0o755)
+	if code, out := runPose(t, root, "close", "spec:bundle", "--resume", "--commit", "--json"); code == 2 {
+		t.Fatalf("Recovery12: the advised resume is refused as usage: %s", out)
+	}
 }
 
 // Batch round 30, C11Results: with the evidence step skipped, a dirty

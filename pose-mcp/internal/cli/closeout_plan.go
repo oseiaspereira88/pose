@@ -525,7 +525,9 @@ func applyClosePlanWith(root string, store posemodel.Store, ref, mode, digest, r
 				if commit != "" {
 					result.Effects = append(result.Effects, posemodel.OperationEffect{Step: "records", Effect: "records-committed", Ref: commit})
 					result.Fail(posemodel.OutcomeFailed, "records", "records-committed-close-not-run", rerr.Error())
-					result.NextAction = "the review records are in " + commit + "; resume with `pose close " + ref + " --apply --resume`"
+					// The resume is its own mode: --apply beside it is refused
+					// (batch round 31, Recovery12).
+					result.NextAction = "the review records are in " + commit + "; correct what stopped the close (" + lastLine(rerr.Error()) + "), then resume with `pose close " + ref + " --resume --commit`"
 					return nil
 				}
 				result.Fail(posemodel.OutcomeFailed, "", "records-not-committed", rerr.Error())
