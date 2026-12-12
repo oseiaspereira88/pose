@@ -1,0 +1,246 @@
+{
+  "run": {
+    "run_id": "rrn-c45fb1a7bae57027",
+    "proof_id": "rrp-f7e5aeaa60122b5cbeded5d3716ec66c04c2b26fe5ae88b31997d43df445c782"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-2636f5c9d321e029",
+  "bundle_id": "rvb-bbeeac1564002454",
+  "bundle_digest": "sha256:bbeeac1564002454a52797a0902ad62a4eb3c9302856068cb17cbd5941f832d4",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Root3"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Prune3"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Base3"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Root3"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "The offer is conditional and validate.go:1344-1348 reports carry fallback."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "The prepare flags, results schema and MCP surface are unchanged. D3 explicitly permits omitting per-seal CLI usage."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Stop3"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-0ad4ca37f37c975e",
+      "rationale": "D1 shares prior runs across worktrees. R2 removes the redundant precommit index. D2 amortizes repeated reads within one process while retaining the exclusive store guard."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "docs-site/docs/cli.md:52 and POSE.md:930 describe the worktree sequence and grouping consistently. No template or scaffold interface changed."
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "The conditional hint and carry record distinguish reuse from fallback. Fatal execution diagnostics name the implementing session needed."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Stop3"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-0ad4ca37f37c975e",
+      "rationale": "The start record and Go changes stay within R1-R3. The implementation retains sequential seals as D2 requires."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Dir3"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-0ad4ca37f37c975e",
+      "rationale": "A worktree-local file cannot share previous runs. A bounded common cache and serial store calls suffice without a worker pool. Revisit parallel seals only if the guard allows them."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-batch-prepare-reuses-and-parallelizes --strict",
+      "rationale": "Read-only check completed."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-0ad4ca37f37c975e",
+      "rationale": "Read-only check completed."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Read-only check completed."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "70 contracts examined. Three unrelated HTTP routes lacked observed consumers."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited zero with one uncovered item. Two unrelated specs were unreadable, so coverage is incomplete."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Read-only check completed."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "One target, 244 results, zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed component evidence under rule (n)."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Sealed component evidence under rule (n)."
+    }
+  ],
+  "evidence_refs": [
+    "Base3",
+    "Dir3",
+    "Prune3",
+    "Root3",
+    "Stop3",
+    "delegated-run:rrn-c45fb1a7bae57027",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "structure:design-0ad4ca37f37c975e",
+    "unit:pose-mcp/go/test-cli-0"
+  ],
+  "findings": [
+    {
+      "id": "Root3",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:2178",
+      "action": "R1 keys a common Git cache by head and mode alone. A validation rooted at sub/ can supply api/go/test for the repository's different api/ at the same commit with the same matrix. validate_carry.go:220-242 matches relative IDs and validate.go:1461 skips execution. Bind entries to the project path relative to the Git top, stable across worktrees.",
+      "disposition": "open"
+    },
+    {
+      "id": "Dir3",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:2170",
+      "action": "Lstat at 2167 and os.OpenRoot resolve the cache directory separately. OpenRoot follows links, so a directory swap can redirect reads, publication and pruning outside pose-validations. Compare the opened directory with the checked identity as in instance_io.go:90-95.",
+      "disposition": "open"
+    },
+    {
+      "id": "Prune3",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:2218",
+      "action": "R1 requires the eight newest runs. After A snapshots the oldest name at 2209, B can republish that name and prune another. A then removes B's fresh entry. Serialize publication and retention across worktrees and test this interleaving.",
+      "disposition": "open"
+    },
+    {
+      "id": "Stop3",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:3647",
+      "action": "R3 requires a fatal missing-execution warning to stop preparation. The loop seals all remaining scopes before lines 1226-1232 inspect the first result. Check each result before advancing and assert a fatal first result makes just one call.",
+      "disposition": "open"
+    },
+    {
+      "id": "Base3",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:2299",
+      "action": "R1 loses the nearest valid run when a closer matching filename is malformed, mismatched or a FIFO. Only the winning name is read and failure returns an empty seed. Try candidates in distance order until a valid entry is found.",
+      "disposition": "open"
+    },
+    {
+      "id": "Proof3",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_test.go:284",
+      "action": "Read the committed result and assert a carried check, its original head and timestamp.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The prepare test reads the working copy and checks only carry.used. validate_carry.go:242 also sets it when every module runs.",
+      "review_by": "2027-01-12"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:bbeeac1564002454a52797a0902ad62a4eb3c9302856068cb17cbd5941f832d4",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-c45fb1a7bae57027",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-12T22:52:22Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-bbeeac1564002454",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "M8KiKokrtv6H0vV0++CXn73SmIy+ls8TVZ7qXxRIjq5ALUWh+aipCbXwRDaGyJsfmdxZ8Y4SGt7oqrCPdc+cAg=="
+  },
+  "attested_at": "2026-12-12T22:52:22Z",
+  "path": ".pose/review-attestations/rva-2636f5c9d321e029.json"
+}
