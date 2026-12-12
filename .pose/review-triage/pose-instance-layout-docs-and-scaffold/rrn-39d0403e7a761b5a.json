@@ -12,7 +12,10 @@
     {
       "id": "Scaffold11FixtureErrors",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/install_layout_ready_test.go:130 — The legacy fixture now verifies setup and install exit but can still pass with a missing, unreadable, or malformed project declaration. The negative inventory also accepts all Lstat errors, and the truncated fixture ignores setup errors at lines 143–145."
+      "text": "pose-mcp/internal/cli/install_layout_ready_test.go:130 — The legacy fixture now verifies setup and install exit but can still pass with a missing, unreadable, or malformed project declaration. The negative inventory also accepts all Lstat errors, and the truncated fixture ignores setup errors at lines 143–145.",
+      "disposition": "fix",
+      "reason": "the legacy fixture checks the declaration it reads, small test change",
+      "decided_at": "2026-12-12T00:19:25Z"
     },
     {
       "id": "Scaffold11FreshnessText",
