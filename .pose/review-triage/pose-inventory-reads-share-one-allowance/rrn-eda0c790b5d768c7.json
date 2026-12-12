@@ -60,7 +60,10 @@
     {
       "id": "N1110",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/read_closure.go:306 — Replay shares only take. A JSON file in the closure at 141 costs credit at 542 and again in the sweep at review_inventory_budget.go:170. Exact unique bytes can be refused."
+      "text": "pose-mcp/internal/pose/read_closure.go:306 — Replay shares only take. A JSON file in the closure at 141 costs credit at 542 and again in the sweep at review_inventory_budget.go:170. Exact unique bytes can be refused.",
+      "disposition": "wait",
+      "reason": "a JSON file read by the closure and again by the sweep is charged twice, which refuses sooner, never later; sharing that charge needs the closure's replay shares to cover the sweep's memo, a ledger merge of its own",
+      "decided_at": "2026-12-12T20:11:15Z"
     },
     {
       "id": "N1111",
