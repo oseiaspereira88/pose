@@ -77,7 +77,6 @@ func TestSignedGroupRoundsReplayAndRefuseCrossScopeResume(t *testing.T) {
 	if code != 0 || beta.Round != 2 || beta.Thread == nil || beta.Thread.From != after["spec:alpha"].RunID {
 		t.Fatalf("the later invocation: %d %+v", code, beta.Thread)
 	}
-	late := signRun(t, root, beta)
 	// G44LaterRound: the same scope's historical signed proof replays after
 	// the later round.
 	if code, out := runPose(t, root, "review", "run-proof", before["spec:beta"].RunID, early.ProofID, "--json"); code != 0 || !strings.Contains(out, "machine-attested") {
@@ -94,6 +93,9 @@ func TestSignedGroupRoundsReplayAndRefuseCrossScopeResume(t *testing.T) {
 	if err := os.Remove(lost); err != nil {
 		t.Fatal(err)
 	}
+	// G45-ProofIssuance: the proof is also issued across the loss (D30), not
+	// only replayed.
+	late := signRun(t, root, beta)
 	if code, out := runPose(t, root, "review", "run-proof", beta.RunID, late.ProofID, "--json"); code != 0 || !strings.Contains(out, "machine-attested") {
 		t.Fatalf("G44ProofFixture: a foreign transcript loss broke the signed proof: %d %s", code, out)
 	}

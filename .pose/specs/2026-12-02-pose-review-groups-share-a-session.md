@@ -170,6 +170,7 @@ Teste de ponta a ponta com o agente falso de rodadas (sessão e resume), teste d
 - R5 [withdrawn: movido para a R5 de pose-batch-review-checks-out-the-batch-head]
 
 ### Execution log
+- 2026-12-12: rodada 28, G45-ProofIssuance corrigido: a prova do membro posterior agora é emitida depois da perda do transcript de alpha, não só reproduzida. G45-ReleaseBoundary e G45-LegacyReplay ficam como follow-ups, reclassificados pelo mérito. O primeiro exige uma parada dura do processo que despacha, possível só com um processo separado. O segundo exige um registro agrupado escrito por um motor anterior, sem a seção de grupo no brief, e um fixture desses precisa ser escrito à mão e selado. Os dois são lacunas de teste de baixa severidade; o comportamento já é coberto pelos testes diretos dos helpers.
 - 2026-12-08 (rodada 14 do lote, primeiro lote pelo motor, sob a regra de convergência da política): 0 achado(s) julgados pelo mérito ficam follow-ups (nenhum é alto do código desta spec nem regressão declarada das correções recentes).
 - 2026-12-07 (revisão em lote, rodada 12, de confirmação; os runs que o limite interrompeu foram retomados na própria sessão): nenhum achado é alto ou regressão das correções recentes (o N34 da autocrlf aponta o commit 075f43443, de 2026-12-04, anterior a elas); todos ficam follow-ups.
 - 2026-12-07 (revisão em lote, rodada 11, de confirmação; conclusões registradas depois da correção do orçamento do ledger, spec `pose-review-ledger-read-budget-scales`): N3201 e N3202 reabrem a falta de sinal de recusa do vendor, já adiada; ficam follow-ups com os demais.
@@ -221,6 +222,7 @@ Teste de ponta a ponta com o agente falso de rodadas (sessão e resume), teste d
 - 2026-12-12: Round 28 G45-TypedExpiry: an error event saying the resumed session expired or is not found is the expiry a fresh session answers; other provider errors still veto the retry.
 - 2026-12-12: Round 28 G45-CancelJSON, G45-OperandDisplay, G45-PreparationContext (checks before and after routing; routing and planning themselves still take no context), G45-CommandReference (group syntax and pose review groups in the command reference of both manuals, their shipped copies and the CLI page; the ownership sentence now says a scope's own untouched session may still be resumed by its later round).
 - 2026-12-12: Round 28 G45-JournalBoundary.
+- 2026-12-12: Round 28 G45-ProofIssuance. G45-ReleaseBoundary and G45-LegacyReplay are reclassified as follow-ups on merit (they need a separate dispatching process and a hand-sealed old-engine record).
 
 ## 7. Final Report
 
