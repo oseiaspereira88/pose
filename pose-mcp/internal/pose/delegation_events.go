@@ -210,8 +210,11 @@ func delegationEventShapeReadable(e map[string]any) bool {
 		if !ok {
 			return false
 		}
+		// A nested discriminator is a non-empty string too: an empty item
+		// type would hide a command from the normalizer (batch round 31,
+		// N904).
 		kind, ok := item["type"].(string)
-		if !ok {
+		if !ok || kind == "" {
 			return false
 		}
 		switch kind {
@@ -249,7 +252,7 @@ func delegationEventShapeReadable(e map[string]any) bool {
 					return false
 				}
 				kind, ok := part["type"].(string)
-				if !ok {
+				if !ok || kind == "" {
 					return false
 				}
 				// A text block whose text is not a string, null or absent

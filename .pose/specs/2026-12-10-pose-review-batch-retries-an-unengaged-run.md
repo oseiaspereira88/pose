@@ -51,6 +51,7 @@ Trocar de modelo ou de fornecedor depois das novas tentativas.
 - modified: pose-mcp/internal/pose/delegation_events.go
 - created: pose-mcp/internal/pose/delegation_events_incomplete_test.go
 - created: pose-mcp/internal/pose/delegation_events_round30_test.go
+- created: pose-mcp/internal/pose/delegation_events_n904_round31_test.go
 
 ### Delivery targets
 - capability:review-batch-unengaged-retry module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_batch.go
@@ -90,6 +91,7 @@ O lote devolve o membro cujo run não fez nenhuma chamada de ferramenta e o desp
 - 2026-12-12: Round 28 N605: delegationStreamDecodes also checks the payload shape of known Codex and Claude events, so a dropped item never lets a later refusal read as a run that called no tool, at publication and at the batch's unengaged check.
 - 2026-12-12: Round 28 N606: the recovered refusal must take the first retry slot. N607: a stream with an event that does not decode is not dispatched again; removing the consumer's error rule fails the case.
 - 2026-12-12: Round 30 N803: a run is read as tool-free only from a structured stream, one that records its turns; a plain adapter's stream holds the final answer alone and is never read as tool-free. N804: only a conclusion recorded as refused is retried; a conclude that failed to run (no issuer, a store error) is an operational error, not a reviewer that did not engage. N805: an event whose type is not a non-empty string makes the stream no evidence of absence. N806: a Codex tool item seen only completed is a tool call, one also seen started counted once. Tests TestToolWorkIsNeverReadAsAbsent and the no-issuer and plain-stream cases of TestAnUnengagedRunIsDispatchedAgain; a mutation fails each.
+- 2026-12-12: Round 31 N904: an empty Codex item type or Claude content type is refused by delegationEventShapeReadable, so a hidden command cannot qualify a refusal for retries. Test TestAnEmptyNestedDiscriminatorIsUnreadable (mutations: FAIL).
 
 ### Follow-ups
 - [open] Route a member that stays unengaged after the retries to another reviewer the policy allows (spec pose-review-batch-retries-an-unengaged-run, non-goal): waits because the routing of pose-reviewer-independence-levels (R3) descends a level only when an agent is unavailable, not when its run stays unengaged; treating the unengaged run as unavailable changes that spec's routing contract and goes there (corrected 2026-12-11: the instance policy does allow another model of the same vendor, so the earlier reason, a same-vendor refusal, was wrong — batch round 26, N403) (owner:@pose-maintainers crit:low review:2027-01-31)
