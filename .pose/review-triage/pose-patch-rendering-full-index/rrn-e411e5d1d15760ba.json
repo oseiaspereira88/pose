@@ -4,7 +4,10 @@
     {
       "id": "External13",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/artifact_integrity.go:2271 — Host stat samples can miss creation and removal of both an outside parent and attributes file. The final collection sample also precedes publication. L2 only covers refusal."
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2271 — Host stat samples can miss creation and removal of both an outside parent and attributes file. The final collection sample also precedes publication. L2 only covers refusal.",
+      "disposition": "wait",
+      "reason": "observing creation and removal outside the parent needs directory watches or descriptor reads; requires the instance-io descriptor work",
+      "decided_at": "2026-12-12T11:09:09Z"
     },
     {
       "id": "Origin13",
