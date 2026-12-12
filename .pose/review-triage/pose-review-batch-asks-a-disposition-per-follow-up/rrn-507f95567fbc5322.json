@@ -1,0 +1,36 @@
+{
+  "batch": "20261212T155417-74bddff1",
+  "follow_ups": [
+    {
+      "id": "List12",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:864 — R4 fails when an approval depends on a changes-requested scope. After all decisions the close retry returns before fixList even though the dependency needs correction first."
+    },
+    {
+      "id": "Read12",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_triage.go:248 — Recovery drops read and parse failures as if the record were absent, including review_batch.go:1232,1241,1286.",
+      "disposition": "wait",
+      "reason": "requires telling absence from a read failure in four record readers (triage, prepare adoption, carry, fixes) plus an uncertain-state report; a failed read today yields a fresh triage, never a lost decision, so it waits for pose-followup-metadata-and-routing-integrity",
+      "decided_at": "2026-12-12T20:11:11Z"
+    },
+    {
+      "id": "Legacy12",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_finish_round22_test.go:43 — The legacy fixture exercises finish and abandon only."
+    },
+    {
+      "id": "Wait12",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_triage.go:138 — The gate accepts 'not a blocker under pose-policy' and rejects 'not a blocker, the vendor ships the patch Friday'. The adversarial corpus lacks this case."
+    },
+    {
+      "id": "Docs12",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:52 — Lines 52-53 describe skipping decided approvals and closing after decisions. Prepare tries closing all-wait approvals before validation and a fix prevents closure."
+    }
+  ],
+  "run": "rrn-507f95567fbc5322",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-asks-a-disposition-per-follow-up"
+}
