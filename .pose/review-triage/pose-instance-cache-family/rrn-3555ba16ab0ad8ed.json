@@ -20,7 +20,10 @@
     {
       "id": "Cache13LockInventory",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/layout_migration.go:283 — The new .pose/.locks directory from non-Git settings or journal writes is absent from the migration inventory. Layout preview reports an engine-created directory as unknown, including after the project is put under Git, where update treats unknown entries as blockers."
+      "text": "pose-mcp/internal/pose/layout_migration.go:283 — The new .pose/.locks directory from non-Git settings or journal writes is absent from the migration inventory. Layout preview reports an engine-created directory as unknown, including after the project is put under Git, where update treats unknown entries as blockers.",
+      "disposition": "fix",
+      "reason": "adding the engine-created .pose/.locks to the migration inventory is a one-entry change",
+      "decided_at": "2026-12-12T00:18:57Z"
     },
     {
       "id": "Cache13IgnoreGlob",
