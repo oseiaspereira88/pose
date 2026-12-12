@@ -1,10 +1,11 @@
 ---
 slug: test-git-ignores-an-inherited-repository
-status: in-progress
+status: done
 created_at: 2026-12-10
 components: pose-mcp
 task_type: bugfix
 surface: minimal
+completed_at: 2026-12-12
 ---
 
 # Spec: Testes não herdam o repositório de quem os roda
