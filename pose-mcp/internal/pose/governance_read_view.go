@@ -3020,6 +3020,15 @@ func sameObservedFile(before, after fs.FileInfo) bool {
 	if !metadataMatches {
 		return false
 	}
+	// An in-place rewrite of equal length with its modification time set
+	// back still moves the status-change time: the audit compares it where
+	// both stats carry it, so a verdict reused for the observed object is
+	// bound to the content the audit finds (batch round 31, N1201).
+	if beforeC, ok := inventoryChangeTime(before); ok {
+		if afterC, ok := inventoryChangeTime(after); ok && beforeC != afterC {
+			return false
+		}
+	}
 	beforeID, afterID := fileInfoIdentityDigest(before), fileInfoIdentityDigest(after)
 	if beforeID != "" && afterID != "" {
 		return beforeID == afterID

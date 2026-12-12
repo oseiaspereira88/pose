@@ -72,6 +72,10 @@ O que não está nos requisitos abaixo.
 - created: pose-mcp/internal/pose/inventory_ctime_other.go
 - created: pose-mcp/internal/pose/transcript_key_round30_test.go
 - created: pose-mcp/internal/pose/inventory_ctime_32bit_test.go
+- created: pose-mcp/internal/pose/inventory_audit_ctime_round31_test.go
+- created: pose-mcp/internal/pose/inventory_ctime_bsd.go
+- created: pose-mcp/internal/pose/inventory_ctime_ctim.go
+- modified: pose-mcp/internal/pose/governance_read_view.go
 
 ### Delivery targets
 - capability:inventory-reads-shared-allowance module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
@@ -124,6 +128,7 @@ Ainda não implementada.
 - 2026-12-12: Round 28 N909: the JSON readers report errReviewLedgerBudget through reviewInventoryBudget.read; the replay charges the same allowance through its admission callback and reports ErrReadClosureAllowanceSpent; the trace cites the mixed allowance test.
 - 2026-12-12: Round 30 N1101: the transcript object key carries the status-change time (Linux and Darwin), which every write moves and no caller sets back, so an equal-length in-place rewrite with its modification time restored is another object and no recorded verdict is reused for it. N1102: a memo hit is captured by the view and producer the consumer's stat was routed to, a sibling project's included. N1112: the viewScopedValue comment states the operation-level verdict reuse. Tests TestARewrittenTranscriptWithItsOldTimeIsAnotherObject and TestAMemoHitIsCapturedByTheConsumingView (now under the consumer's producer); a mutation fails each.
 - 2026-12-12: Round 31 N1202: linux/386 Stat_t holds int32 time fields; the change time is widened to int64 before scaling, and TestTheChangeTimeBuildsOnA32BitLinux cross-compiles the package (mutation: FAIL).
+- 2026-12-12: Round 31 N1201: sameObservedFile also compares the status-change time where both stats carry it, so a transcript rewritten in place with equal length and its modification time set back between its observation and the audit is a change the audit finds, and no verdict is reused for content it did not read; the change time is read on FreeBSD, NetBSD, OpenBSD, Solaris, illumos and DragonFly too (cross-compiled). Test TestAnEqualLengthRewriteWithRestoredTimeIsAChange (mutation: FAIL).
 
 ### Follow-ups
 
