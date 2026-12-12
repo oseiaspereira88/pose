@@ -45,6 +45,7 @@ O que não está nos requisitos abaixo.
 - created: .pose/specs/2026-12-03-pose-worktree-check-ignores-personal-autocrlf.md
 - created: pose-mcp/internal/pose/git_stream_equals_test.go
 - created: pose-mcp/internal/pose/stream_equals_bounds_test.go
+- created: pose-mcp/internal/pose/git_stream_equals_round28_test.go
 
 ### Delivery targets
 - capability:worktree-check-ignores-personal-autocrlf module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/review_dispatch.go
@@ -88,6 +89,7 @@ Testes novos: `TestPersonalAttributesDoNotDecideTheComparison`, `TestStatusDoesN
 - 2026-12-11 (rodada 27, N12WaitAfterMismatch, N12UnsafeDiagnostic): depois de uma diferença, fechar a saída não para uma conversão que já não escreve; o fim dela é esperado por materializedMismatchGrace (5 s) e depois ela é morta, e a diferença vale. O erro de uma conversão que falha não carrega mais o texto do stderr (texto externo que um run persiste), só o código de saída e quantos bytes o stderr teve. TestAMismatchDoesNotWaitOnASilentConversion e TestAFailedConversionKeepsItsStderrOut; as duas mutações reprovam.
 - 2026-12-11 (rodada 27, N12Clock/FixtureCoverage/AttributeCoverage): streamEquals mata a conversão no prazo (materializedConversionTimeout), então uma que trava antes de escrever falha em vez de pendurar a verificação (TestAStalledConversionEndsAtItsDeadline; a mutação reprova). O fixture de autocrlf=true afirma a edição pela comparação materializada sozinha, e TestCommittedAttributeConversionIsTheCheckout isola HOME/XDG e prova que um eol=crlf commitado é o checkout esperado. O teste de stderr passa a afirmar o tamanho sem o texto, conforme N12UnsafeDiagnostic (d2d64b9c6 o tinha deixado vermelho). Follow-ups consolidados: 21 abertos das rodadas 10–12 resolvidos contra o código atual ou cobertos por pose-worktree-conversion-policy-is-fixed.
 - 2026-12-12: Round 28 Autocrlf13PipeJoin: WaitDelay bounds the wait when a descendant inherits stdout or stderr; the stall timer also closes the output so a blocked read ends; after the mismatch grace, a command that had already ended keeps its own exit failure. Covered by descendant fixtures for both pipes.
+- 2026-12-12: Round 28 Autocrlf13StderrCount: headBuffer counts all bytes. Autocrlf13Exit141: an exit 141 that wrote stderr is the conversion's own failure. Autocrlf13InputFixture: a fresh linked checkout under autocrlf=input, with the materialized comparison asserted on its own. Autocrlf13FixtureIsolation: GIT_ATTR_NOSYSTEM, HOME and XDG_CONFIG_HOME isolated. Autocrlf13FixtureHead: the HEAD lookup is checked.
 
 ## 7. Final Report
 

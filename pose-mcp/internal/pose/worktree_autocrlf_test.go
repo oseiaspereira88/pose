@@ -13,6 +13,7 @@ import (
 // CRLF line endings is not reported as changed in a fresh checkout when the
 // person's Git configuration sets core.autocrlf=input.
 func TestWorktreeDivergenceIgnoresPersonalAutocrlf(t *testing.T) {
+	isolateGitAmbient(t)
 	home := t.TempDir()
 	global := filepath.Join(home, "gitconfig")
 	if err := os.WriteFile(global, []byte("[core]\n\tautocrlf = false\n"), 0o644); err != nil {
@@ -49,12 +50,34 @@ func TestWorktreeDivergenceIgnoresPersonalAutocrlf(t *testing.T) {
 	}
 	if paths, err := WorktreeDivergenceFor(root, head, nil, nil); err != nil || len(paths) != 1 {
 		t.Fatalf("a changed CRLF file was not found: %v %v", paths, err)
+	} // Batch round 28, Autocrlf13InputFixture: a fresh linked checkout made
+	// under autocrlf=input, not the tree that committed, holds the CRLF
+	// bytes and does not diverge; the materialized comparison finds an
+	// edit on its own, not through status.
+	tree := filepath.Join(t.TempDir(), "checkout")
+	git("worktree", "add", "-q", "--detach", tree, head)
+	raw, err := os.ReadFile(filepath.Join(tree, "table.tsv"))
+	if err != nil || string(raw) != "a\tb\r\nc\td\r\n" {
+		t.Fatalf("the checkout under autocrlf=input is not the committed CRLF bytes: %q %v", raw, err)
+	}
+	if paths, err := WorktreeDivergenceFor(tree, head, nil, nil); err != nil || len(paths) != 0 {
+		t.Fatalf("Autocrlf13InputFixture: a fresh checkout under autocrlf=input diverged: %v %v", paths, err)
+	}
+	if paths, err := gitMaterializedChangesFor(tree, head, nil); err != nil || len(paths) != 0 {
+		t.Fatalf("Autocrlf13InputFixture: the materialized comparison found a change in a fresh checkout: %v %v", paths, err)
+	}
+	if err := os.WriteFile(filepath.Join(tree, "table.tsv"), []byte("a\tb\r\nchanged\r\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if paths, err := gitMaterializedChangesFor(tree, head, nil); err != nil || len(paths) != 1 || paths[0] != "table.tsv" {
+		t.Fatalf("Autocrlf13InputFixture: the materialized comparison missed the edit: %v %v", paths, err)
 	}
 }
 
 // Review of the batch: a fresh checkout made under core.autocrlf=true writes
 // CRLF for an LF blob; it is not reported as changed, and a real edit still is.
 func TestWorktreeDivergenceIgnoresAutocrlfTrueCheckout(t *testing.T) {
+	isolateGitAmbient(t)
 	home := t.TempDir()
 	global := filepath.Join(home, "gitconfig")
 	if err := os.WriteFile(global, []byte("[core]\n\tautocrlf = false\n"), 0o644); err != nil {
@@ -136,10 +159,13 @@ func TestCommittedAttributeConversionIsTheCheckout(t *testing.T) {
 	if out, err := add.CombinedOutput(); err != nil {
 		t.Fatalf("%v %s", err, out)
 	}
-	head = strings.TrimSpace(func() string {
-		out, _ := exec.Command("git", "-C", root, "rev-parse", "HEAD").Output()
-		return string(out)
-	}())
+	// The HEAD lookup is checked where it happens (batch round 28,
+	// Autocrlf13FixtureHead).
+	headOut, err := exec.Command("git", "-C", root, "rev-parse", "HEAD").Output()
+	if err != nil {
+		t.Fatalf("rev-parse HEAD: %v", err)
+	}
+	head = strings.TrimSpace(string(headOut))
 	tree := filepath.Join(t.TempDir(), "checkout")
 	if out, err := exec.Command("git", "-C", root, "worktree", "add", "-q", "--detach", tree, head).CombinedOutput(); err != nil {
 		t.Fatalf("%v %s", err, out)
@@ -162,6 +188,19 @@ func TestCommittedAttributeConversionIsTheCheckout(t *testing.T) {
 	}
 }
 
+// isolateGitAmbient keeps every person- and system-level Git source out of
+// a fixture: the system attributes file and the default user configuration
+// and attributes under HOME and XDG_CONFIG_HOME (batch round 28,
+// Autocrlf13FixtureIsolation).
+func isolateGitAmbient(t *testing.T) {
+	t.Helper()
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, "xdg"))
+	t.Setenv("GIT_ATTR_NOSYSTEM", "1")
+	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
+}
+
 // autocrlfFixture is a repository whose person-level Git configuration the
 // test controls; it returns the root, the commit and a setter for that
 // configuration.
@@ -174,6 +213,7 @@ func autocrlfFixture(t *testing.T, name string, content []byte) (string, string,
 			t.Fatal(err)
 		}
 	}
+	isolateGitAmbient(t)
 	setGlobal("[core]\n\tautocrlf = false\n")
 	t.Setenv("GIT_CONFIG_GLOBAL", global)
 	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")

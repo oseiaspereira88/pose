@@ -532,7 +532,7 @@ func streamEquals(cmd *exec.Cmd, want []byte) (bool, error) {
 	// N12UnsafeDiagnostic).
 	failed := func(err error) error {
 		detail := ""
-		if n := stderr.buf.Len(); n > 0 {
+		if n := stderr.total; n > 0 {
 			detail = fmt.Sprintf(" (the conversion wrote %d bytes to stderr, not kept)", n)
 		}
 		return &GitSnapshotError{Operation: "materialized-bytes", Cause: fmt.Errorf("%w%s", err, detail)}
@@ -585,7 +585,10 @@ func streamEquals(cmd *exec.Cmd, want []byte) (bool, error) {
 				err = nil
 			}
 		}
-		if err != nil && !stoppedByClosedOutput(err) && !errors.Is(err, exec.ErrWaitDelay) {
+		// An exit 141 is the closed pipe only when the command explained
+		// nothing on stderr: one that wrote a reason failed on its own
+		// (batch round 28, Autocrlf13Exit141).
+		if err != nil && !stoppedByClosedOutput(err) && !errors.Is(err, exec.ErrWaitDelay) || explicitExit141(err, stderr.total) {
 			return false, failed(err)
 		}
 		return false, nil
@@ -617,13 +620,24 @@ func stoppedByClosedOutput(err error) bool {
 	return ok && exit.ExitCode() == -1 && ws.Signal() == syscall.SIGPIPE
 }
 
+// explicitExit141 reports an exit status 141 that came with stderr: the
+// command's own failure, never the stop a closed output causes.
+func explicitExit141(err error, stderrBytes int64) bool {
+	var exit *exec.ExitError
+	return errors.As(err, &exit) && exit.ExitCode() == 141 && stderrBytes > 0
+}
+
 // headBuffer keeps the first limit bytes written to it and accepts the rest.
 type headBuffer struct {
 	buf   bytes.Buffer
 	limit int
+	// total counts every byte written, kept or not (batch round 28,
+	// Autocrlf13StderrCount).
+	total int64
 }
 
 func (h *headBuffer) Write(p []byte) (int, error) {
+	h.total += int64(len(p))
 	if room := h.limit - h.buf.Len(); room > 0 {
 		h.buf.Write(p[:min(room, len(p))])
 	}
