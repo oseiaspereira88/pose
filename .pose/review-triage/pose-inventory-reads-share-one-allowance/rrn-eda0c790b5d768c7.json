@@ -4,7 +4,10 @@
     {
       "id": "N1103",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_dispatch.go:2519 — Parallel scopes can both miss at 2515 before publication at 2526. Separate view cells then hash twice for one charge."
+      "text": "pose-mcp/internal/pose/review_dispatch.go:2519 — Parallel scopes can both miss at 2515 before publication at 2526. Separate view cells then hash twice for one charge.",
+      "disposition": "wait",
+      "reason": "two parallel scopes that both miss before either publishes hash the transcript twice for one charge: a correct result with one extra read, bounded by the scope count; a single-flight cell per object needs the verdict ledger to hold in-flight entries",
+      "decided_at": "2026-12-12T20:11:14Z"
     },
     {
       "id": "N1104",
