@@ -83,6 +83,7 @@ O que não está nos requisitos abaixo.
 
 ## 5. Decisions
 - D1: O motor passa a commitar só quando pedido; uma aprovação não commitada não fecha nada (ADR `engine-runs-the-review-batch`, decisão 3).
+- D2 (rodada 28): uma atestação fora do histórico só passa pelo portão do fechamento quando o checkpoint a nomeia com seus bytes e o motor a reproduz como a atestação mecânica de um bundle selado do escopo; qualquer outra aprovação é commitada antes. Um `--commit` que encontra a transição feita por uma invocação interrompida, sem saídas registradas, não adota nada sob o trailer da spec: para, nomeia o que ficou e pede recuperação explícita (commit manual das saídas ou restauração e nova execução a partir da base commitada).
 
 ## 6. Validation
 
@@ -124,6 +125,7 @@ A recusa que nomeia os registros de revisão, `--commit-records` e `--commit`.
 - 2026-12-11 (rodada 27, N804): CloseoutBlockingChanges isenta um bundle ou atestado novo como saída do próprio close, então --commit-records não o publicava, e ele podia ficar de fora ou ir sob o trailer errado. O commit de registros passa a inventariar também os registros da árvore de trabalho (só nomes de produtor, N805), além dos que impedem o close. TestTheRecordsCommitTakesTheExemptRecords; tirar o inventário da árvore reprova.
 - 2026-12-11 (rodada 27, N802, restante): a obrigação de commit só era gravada depois que a operação voltava, então um close --commit parado depois da transição e antes de o marcador registrá-la perdia o commit, e o marcador era removido em 'nothing to commit' sem verificar a publicação. A obrigação passa a ser lida também do repositório (spec done na árvore e diferente de HEAD); ao retomar um marcador assim, as saídas são medidas contra o estado anterior que ele guardou. O marcador só é retirado com a publicação verificada; uma transição ainda não publicada que este close não produziu mantém o marcador e é relatada, e uma falha ao remover o marcador também. TestAStoppedTransitionStillOwesItsCommit e TestAnUnpublishedTransitionKeepsTheMarkerAndIsReported; as quatro mutações reprovam.
 - 2026-12-11: Round 28 Close9InputAuthority: a checkpoint-named attestation whose bytes match is exempt only when the engine's own mechanical attestation of a sealed bundle of the scope reproduces it; any other approval is committed first.
+- 2026-12-11: Round 28 N701 (runs-and-closes) and Close9CrashOwnership: a --commit that finds a transition a stopped invocation made without recording outputs commits nothing, names what is left and retires the marker. D2 records it with Close9InputAuthority.
 
 ### Follow-ups
 - [open] R1: The clean-worktree gate exempts fresh bundle and attestation files before consulting the worktree-backed verifier (batch review round 14, F01). It waits because the exemption and the worktree-backed verifier are one design question (which fresh outputs the close owns), not a local fix. (owner:@pose-maintainers crit:low review:2027-01-31)

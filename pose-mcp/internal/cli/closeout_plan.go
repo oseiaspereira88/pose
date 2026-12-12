@@ -163,7 +163,6 @@ func cmdClosePlan(root string, args []string, stdout, stderr io.Writer) int {
 	var marker closeCommitMarker
 	var baseline map[string]string
 	var baselineErr error
-	resumedMarker := false
 	commitNote, commitFailed := "", false
 	if commitClose {
 		hook.before = func(r string) {
@@ -178,7 +177,6 @@ func cmdClosePlan(root string, args []string, stdout, stderr io.Writer) int {
 			head, _ := batchGit(r, "rev-parse", "HEAD")
 			if m, ok := loadCloseCommitMarker(r, ref); ok && (m.Head == "" || m.Head == head) {
 				marker = m
-				resumedMarker = true
 				baseline = marker.invocationBaseline(now)
 				return
 			}
@@ -201,14 +199,25 @@ func cmdClosePlan(root string, args []string, stdout, stderr io.Writer) int {
 			// repository as well as from the marker: a close stopped after
 			// it transitioned, before its marker said so, still owes it
 			// (batch round 27, close-orders N802).
-			if !marker.Transitioned && closeTransitionUnpublished(r, ref) {
-				marker.Transitioned = true
-				// The stopped invocation recorded no outputs: what it left
-				// is measured against the state before it, which its
-				// marker kept.
-				if resumedMarker {
-					baseline = marker.DirtyBefore
+			closedNow := false
+			for _, effect := range result.Effects {
+				if effect.Effect == "spec-closed" {
+					closedNow = true
 				}
+			}
+			if !closedNow && !marker.Transitioned && closeTransitionUnpublished(r, ref) {
+				// The stopped invocation transitioned and recorded no
+				// outputs: nothing tells what it wrote from edits made
+				// since in the same directories, so nothing is adopted
+				// under the spec's trailer. The close stops for explicit
+				// recovery and names what is left (batch round 28, N701
+				// and Close9CrashOwnership).
+				left, _ := worktreeChanges(r)
+				result.Unconfirmed = append(result.Unconfirmed, posemodel.OperationUncertain{Step: "commit", Reason: "a stopped close transitioned " + ref + " without recording its outputs"})
+				commitNote = "not committed: a stopped close transitioned " + ref + " without recording its outputs, so what it wrote cannot be told from later edits; review " + strings.Join(left, ", ") + " and commit the close's outputs under POSE-Spec: " + strings.TrimPrefix(ref, "spec:") + " yourself, or restore them and rerun the close from the committed base"
+				result.NextAction = commitNote
+				_ = removeCloseCommitMarker(r, ref)
+				return
 			}
 			commitNote = commitCloseout(r, ref, baseline, marker.Transitioned, result)
 			settleCloseCommitMarker(r, &marker, baseline, commitNote, result)
@@ -1139,6 +1148,18 @@ func loadCloseCommitMarker(root, ref string) (closeCommitMarker, bool) {
 		return closeCommitMarker{}, false
 	}
 	return m, true
+}
+
+// removeCloseCommitMarker removes ref's marker; an absent one is no error.
+func removeCloseCommitMarker(root, ref string) error {
+	path, err := closeCommitMarkerPath(root, ref)
+	if err != nil {
+		return err
+	}
+	if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	return nil
 }
 
 func saveCloseCommitMarker(root string, m closeCommitMarker) error {

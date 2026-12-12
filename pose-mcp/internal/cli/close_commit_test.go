@@ -219,10 +219,12 @@ func TestTheRecordsCommitTakesTheExemptRecords(t *testing.T) {
 	}
 }
 
-// Batch round 27, close-orders N802: a --commit close stopped after the spec
-// transitioned, before its marker recorded it, still owes the commit; the
-// next --commit publishes it and only then retires the marker.
-func TestAStoppedTransitionStillOwesItsCommit(t *testing.T) {
+// Batch round 28, N701 and Close9CrashOwnership (replacing round 27 N802):
+// a --commit close stopped after the spec transitioned, before it recorded
+// its outputs, cannot tell what it wrote from edits made since in the same
+// directories. The next --commit adopts nothing under the spec's trailer: it
+// stops, names what is left and retires the marker for explicit recovery.
+func TestAStoppedTransitionStopsForExplicitRecovery(t *testing.T) {
 	root := reviewBundleCLIFixture(t)
 	withCommitIdentity(t, root)
 	record := filepath.Join(root, ".pose/review-run-proofs/rrn-0123456789abcdef/rrp-00ff.json")
@@ -233,7 +235,6 @@ func TestAStoppedTransitionStillOwesItsCommit(t *testing.T) {
 		t.Fatal(err)
 	}
 	head := gitLogLine(t, root, "HEAD", "%H")
-	// The marker a --commit invocation saves before it runs, then stops.
 	if err := saveCloseCommitMarker(root, closeCommitMarker{Ref: "spec:bundle", DirtyBefore: map[string]string{}, Head: head}); err != nil {
 		t.Fatal(err)
 	}
@@ -244,39 +245,26 @@ func TestAStoppedTransitionStillOwesItsCommit(t *testing.T) {
 	if !closeTransitionUnpublished(root, "spec:bundle") {
 		t.Fatal("the fixture's transition is not pending")
 	}
-	if err := saveCloseCommitMarker(root, closeCommitMarker{Ref: "spec:bundle", DirtyBefore: map[string]string{}, Head: gitLogLine(t, root, "HEAD", "%H")}); err != nil {
+	afterRecords := gitLogLine(t, root, "HEAD", "%H")
+	if err := saveCloseCommitMarker(root, closeCommitMarker{Ref: "spec:bundle", DirtyBefore: map[string]string{}, Head: afterRecords}); err != nil {
+		t.Fatal(err)
+	}
+	// An edit made since, in a close-output directory.
+	unrelated := filepath.Join(root, ".pose/reports/unrelated-edit.md")
+	if err := os.MkdirAll(filepath.Dir(unrelated), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(unrelated, []byte("someone else's\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	code, out := runPose(t, root, "close", "spec:bundle", "--apply", "--commit")
-	if code != 0 || !strings.Contains(gitLogLine(t, root, "HEAD", "%s%n%b"), "chore(pose): close bundle") {
-		t.Fatalf("N802: the owed commit was not published: %d %s", code, out)
+	if code == 0 || !strings.Contains(out, "without recording its outputs") || !strings.Contains(out, "unrelated-edit.md") {
+		t.Fatalf("N701: the stopped transition was not stopped for recovery: %d %s", code, out)
+	}
+	if gitLogLine(t, root, "HEAD", "%H") != afterRecords {
+		t.Fatal("N701: a commit adopted the stopped close's directories")
 	}
 	if _, ok := loadCloseCommitMarker(root, "spec:bundle"); ok {
-		t.Fatal("N802: the marker outlived a verified publication")
-	}
-}
-
-// N802: a transition a plain close made is not this --commit's to publish,
-// but the marker is not retired while it is unpublished, and the close says
-// why nothing was committed.
-func TestAnUnpublishedTransitionKeepsTheMarkerAndIsReported(t *testing.T) {
-	root := reviewBundleCLIFixture(t)
-	withCommitIdentity(t, root)
-	record := filepath.Join(root, ".pose/review-run-proofs/rrn-0123456789abcdef/rrp-00ff.json")
-	if err := os.MkdirAll(filepath.Dir(record), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(record, []byte("proof\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if code, out := runPose(t, root, "close", "spec:bundle", "--apply", "--reviewer", "agent:closeout-reviewer", "--commit-records", "batch"); code != 0 {
-		t.Fatalf("close: %d %s", code, out)
-	}
-	_, out := runPose(t, root, "close", "spec:bundle", "--apply", "--commit")
-	if !strings.Contains(out, "done in the worktree and not in history") {
-		t.Fatalf("N802: the unpublished transition was not reported: %s", out)
-	}
-	if _, ok := loadCloseCommitMarker(root, "spec:bundle"); !ok {
-		t.Fatal("N802: the marker was retired without a publication")
+		t.Fatal("N701: the marker outlived the stop")
 	}
 }
