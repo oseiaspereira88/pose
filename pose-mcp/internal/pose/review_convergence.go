@@ -59,6 +59,7 @@ func ReviewConvergenceNote(c *ReviewConvergence, round int) (string, error) {
 	// (batch round 14, F4).
 	if c.confirms(round) {
 		fmt.Fprintf(&b, "- This is a confirmation round (round %d; the policy confirms from round %d on), and this rule replaces the ordinary one: state what became of each blocker of the previous round, and dispose as `blocker` only a high finding or a regression of the latest fixes, of any severity but low (say which change introduced it). Every other finding, and one raised and deferred before, is a `follow-up` with `action`, `owner` and `review_by`.\n", round, c.ConfirmationAfterRound)
+		b.WriteString(convergenceMeritLine)
 		return b.String(), nil
 	}
 	switch blocks {
@@ -72,8 +73,14 @@ func ReviewConvergenceNote(c *ReviewConvergence, round int) (string, error) {
 	if c.ConfirmationAfterRound > 0 {
 		fmt.Fprintf(&b, "- From round %d on, a review only confirms (this is round %d).\n", c.ConfirmationAfterRound, round)
 	}
+	b.WriteString(convergenceMeritLine)
 	return b.String(), nil
 }
+
+// convergenceMeritLine asks the reviewer what the lead needs to judge each
+// follow-up on its merit (spec pose-review-convergence-rule-in-the-flow R2):
+// a follow-up does not block, and it is still fixed now when it is worth it.
+const convergenceMeritLine = "- For each `follow-up`, say in its `action` the change you suggest and whether it is small and within this scope: the lead judges every follow-up on its merit and fixes now the ones worth it, whatever their severity.\n"
 
 var convergenceRequirementRef = regexp.MustCompile(`\bR\d+\b`)
 
@@ -114,4 +121,39 @@ func ReviewConvergenceAdvisories(c *ReviewConvergence, round int, draft *ReviewD
 		}
 	}
 	return out
+}
+
+// ReviewConvergenceContradiction says how a policy's convergence rule and
+// its accepted risk severities contradict each other, "" when they agree
+// (spec pose-review-convergence-rule-in-the-flow R1). A rule that lets a
+// finding be a follow-up needs that finding's severity accepted as risk, or
+// an approval with it open could never close: high-or-contract makes medium
+// findings follow-ups, and high makes medium and low ones follow-ups. A
+// policy without the rule declares nothing to contradict.
+func ReviewConvergenceContradiction(p ReviewPolicy) string {
+	if p.Convergence == nil {
+		return ""
+	}
+	blocks, err := p.Convergence.blocks()
+	if err != nil {
+		return strings.TrimPrefix(err.Error(), "pose: ")
+	}
+	accepted := map[string]bool{}
+	for _, s := range p.AcceptedRiskSeverities {
+		accepted[s] = true
+	}
+	var need []string
+	if blocks == ConvergenceBlocksHighOrContract || blocks == ConvergenceBlocksHigh {
+		need = []string{"low", "medium"}
+	}
+	var missing []string
+	for _, s := range need {
+		if !accepted[s] {
+			missing = append(missing, s)
+		}
+	}
+	if len(missing) == 0 {
+		return ""
+	}
+	return fmt.Sprintf("review policy convergence.blocks is %s, which makes %s findings follow-ups, but accepted_risk_severities does not accept %s: an approval with one open could not close; add %s to accepted_risk_severities, or set convergence.blocks to any", blocks, strings.Join(need, " and "), strings.Join(missing, " or "), strings.Join(missing, " and "))
 }

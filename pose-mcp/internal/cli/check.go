@@ -328,6 +328,7 @@ func cmdCheckWithLocaleIn(files pose.Files, root string, args []string, stdout, 
 	phase("checkReadyTransitions", checker.checkReadyTransitions)
 	phase("checkCapabilities", checker.checkCapabilities)
 	phase("checkSettings", checker.checkSettings)
+	phase("checkReviewConvergence", checker.checkReviewConvergence)
 	phase("checkSpecTrailers", checker.checkSpecTrailers)
 	phase("checkStaleInstance", func() {
 		if stale := staleInstanceEngineIn(checker.fsys(), checker.root); stale != "" {
@@ -1723,6 +1724,20 @@ func findSpecFiles(root string) []string {
 // checkSettings reports the settings file's problems and, in deferred-gates
 // mode, how many specs wait for their batch (spec
 // pose-settings-and-deferred-gates-mode R4, R5).
+// checkReviewConvergence refuses a review policy whose convergence rule
+// makes findings follow-ups that its accepted risk severities would keep
+// from closing (spec pose-review-convergence-rule-in-the-flow R1). A policy
+// that cannot be read is reported by the checks that read it.
+func (checker *nativeChecker) checkReviewConvergence() {
+	policy, err := pose.Store{Root: checker.root, FS: checker.fsys()}.GetReviewPolicy()
+	if err != nil {
+		return
+	}
+	if why := pose.ReviewConvergenceContradiction(policy); why != "" {
+		checker.issue(cliout.StateError, checker.message("review policy: "+why, "política de revisão: "+why))
+	}
+}
+
 func (checker *nativeChecker) checkSettings() {
 	settings, err := pose.LoadProjectSettingsIn(checker.fsys(), checker.root)
 	if err != nil {

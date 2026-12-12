@@ -1,6 +1,6 @@
 ---
 slug: pose-review-convergence-rule-in-the-flow
-status: draft
+status: in-progress
 created_at: 2026-12-12
 completed_at:
 supersedes:
@@ -48,13 +48,47 @@ A setting fica em `pose settings` (`review.blocking_rule`), ou deriva de `accept
 
 ### Artifacts
 - created: .pose/specs/2026-12-12-pose-review-convergence-rule-in-the-flow.md
+- created: pose-mcp/internal/pose/review_convergence_flow_test.go
+- created: pose-mcp/internal/cli/review_convergence_flow_test.go
+- modified: pose-mcp/internal/pose/review_convergence.go
+- modified: pose-mcp/internal/cli/check.go
+- modified: pose-mcp/internal/cli/review_batch.go
+- modified: POSE.md
+- modified: locales/pt-BR/POSE.md
+- modified: pose-mcp/internal/scaffold/dist/POSE.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md
+- modified: .pose/workflows/review.md
+- modified: locales/pt-BR/.pose/workflows/review.md
+- modified: pose-mcp/internal/scaffold/dist/.pose/workflows/review.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/workflows/review.md
 
 ### Delivery targets
+- capability:review-convergence-rule-in-the-flow module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/review_convergence.go
+
+## 4. Tasks
+
+- [x] Contradição entre `convergence.blocks` e `accepted_risk_severities` recusada pelo `pose check` (R1)
+- [x] Linha de mérito na nota de convergência do brief (R2)
+- [x] `pose review batch status` nomeia o `changes-requested` sem bloqueante, em texto e JSON (R3)
+- [x] Parágrafo da regra nos quatro `POSE.md` e a regra no passo 13 das quatro cópias do workflow de revisão (R4)
+
+## 5. Decisions
+- D1: A regra fica onde já estava, no `convergence` da política de revisão (spec pose-review-convergence-is-policy), e não numa setting nova: `pose settings` não a lê, e a contradição é recusada pelo `pose check`. Carregar a política continua aceitando a combinação, para não parar todos os comandos de um projeto que a adotou antes desta verificação.
+- D2: Com `high-or-contract` ou `high`, `low` e `medium` precisam ser aceitos como risco; `any` não declara severidade de follow-up e não é verificado.
+- D3: A regra no brief segue na nota de convergência, já registrada em cada run, em vez de uma versão nova do texto de regras: o brief de um run continua verificado como foi dado.
+- D4: Um membro que a triagem devolveu de uma aprovação, ou cuja conclusão não pôde ser lida, não é nomeado como veredito sem bloqueante.
 
 ## 6. Validation
 
 ### Strategy
 Cada requisito tem um teste que reprova antes da mudança: um brief sem a regra, um status que não nomeia um `changes-requested` sem bloqueante, uma combinação contraditória aceita e um manual divergente.
+
+### Requirement trace
+- R1 [satisfied] test:TestAConvergenceRuleNeedsItsFollowUpsAccepted
+- R1 [satisfied] test:TestCheckRefusesAContradictoryConvergenceRule
+- R2 [satisfied] test:TestTheConvergenceNoteAsksForTheMeritOfEachFollowUp
+- R3 [satisfied] test:TestAChangesRequestedWithoutBlockerIsNamed
+- R4 [satisfied] test:TestTheManualsStateTheConvergenceRule
 
 ## 7. Final Report
 
@@ -62,3 +96,4 @@ Cada requisito tem um teste que reprova antes da mudança: um brief sem a regra,
 
 - 2026-12-12: aberta como rascunho a pedido do operador, durante a rodada 30, depois de achar que `accepted_risk_severities: ["low"]` contradizia a regra de convergência.
 - 2026-12-12: Opened as a draft at the operator's request during round 30: the rule that decides what blocks an approval lived only in agent memory and contradicted accepted_risk_severities.
+- 2026-12-12: Opened from draft and implemented. R1: pose check refuses a convergence rule (high-or-contract or high) whose follow-up severities, low and medium, are not accepted as risk. R2: the brief's convergence note asks, for each follow-up, the change suggested and whether it is small and within the scope, for the lead's merit judgment. R3: pose review batch status names, in text and JSON, a member whose review asked for changes with no blocker. R4: the four POSE.md state the rule and the review workflow's step 13 cites it in its four copies. Decisions D1-D4 record why the rule stays in the review policy and the note stays the vehicle. A mutation fails each requirement's test.

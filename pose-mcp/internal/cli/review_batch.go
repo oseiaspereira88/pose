@@ -824,6 +824,9 @@ func reportBatch(stdout, stderr io.Writer, command string, b *reviewBatch, err e
 					break
 				}
 			}
+			if odd := batchVerdictsWithoutBlocker(b); len(odd) > 0 {
+				doc["verdicts_without_blocker"] = odd
+			}
 		}
 		if err != nil {
 			doc["error"] = err.Error()
@@ -926,7 +929,26 @@ func renderBatch(out interface{ Field(string, string) }, b *reviewBatch) {
 			break
 		}
 	}
+	for _, slug := range batchVerdictsWithoutBlocker(b) {
+		out.Field("review_batch.verdict_without_blocker."+slug, tr("the review asked for changes and named no blocker, against the convergence rule: what does not block is a follow-up; read its findings, judge each follow-up on its merit, and say the inconsistency in the next round",
+			"a revisão pediu mudanças sem nomear bloqueante, contra a regra de convergência: o que não bloqueia é follow-up; leia os achados, julgue cada follow-up pelo mérito e aponte a inconsistência na próxima rodada"))
+	}
 	out.Field("review_batch.next_action", batchNextAction(b))
+}
+
+// batchVerdictsWithoutBlocker names the members whose recorded conclusion
+// asked for changes with no blocker: a verdict the convergence rule does not
+// explain, which the lead is told about rather than left to notice (spec
+// pose-review-convergence-rule-in-the-flow R3). A member the triage sent
+// back from an approval, or whose conclusion could not be read, is not one.
+func batchVerdictsWithoutBlocker(b *reviewBatch) []string {
+	var out []string
+	for _, s := range b.Scopes {
+		if s.State == batchChangesRequested && s.Run != "" && !s.Approved && !s.FollowUpsUnknown && len(s.Blockers) == 0 {
+			out = append(out, s.Slug)
+		}
+	}
+	return out
 }
 
 // batchNextAction names the command that moves the batch on (R5).
