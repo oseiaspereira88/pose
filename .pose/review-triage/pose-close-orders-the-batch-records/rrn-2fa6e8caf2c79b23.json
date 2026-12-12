@@ -1,0 +1,61 @@
+{
+  "batch": "20261212T155417-74bddff1",
+  "follow_ups": [
+    {
+      "id": "C11Capture",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/close_commit.go:59 — R1/R2 reject empty and over-64 MiB captures. HEAD has 40 empty transcripts and 39 empty event files. review_dispatch.go:2207,2485 allows transcripts through 256 MiB.",
+      "disposition": "fix",
+      "reason": "fixed in round 30: empty captures and captures up to the 256 MiB transcript bound are records",
+      "decided_at": "2026-12-12T20:11:13Z"
+    },
+    {
+      "id": "C11Shape",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/close_commit.go:80 — disputes J6: Writer coordination cannot validate preexisting records. Any nonempty run object or ID-only bundle passes before planning."
+    },
+    {
+      "id": "C11Results",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/closeout_plan.go:1437 — Index success claims every dirty evidence file even when validation was skipped at 728. close_commit.go:351 then permits unrelated results on resume."
+    },
+    {
+      "id": "C11Subset",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/closeout_plan.go:1179 — disputes J9: Unavailable outputs and changed retry outputs are skipped. Lines 1128–1141 can confirm a subset and retire recovery after checking only the spec."
+    },
+    {
+      "id": "C11Report",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/closeout_plan.go:520 — A marker update error at 163 returns a real commit but this branch reports records-not-committed and drops the effect."
+    },
+    {
+      "id": "C11Bundle",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/closeout_plan.go:356 — disputes J2: A later commit cannot enforce R1 before transition. An editable checkpoint can claim a same-scope external bundle without a seal step."
+    },
+    {
+      "id": "C11Index",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/closeout_plan.go:1183 — A matching generation bypasses an unchanged dirty baseline. index_generation.go:1200 even includes the descriptor before checking files."
+    },
+    {
+      "id": "C11Lease",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch.go:2428 — The batch first samples generation after the index subprocess exits. A replacement before sampling passes both comparisons and a change after 2442 can enter Git."
+    },
+    {
+      "id": "C11Retry",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch.go:2372 — D2 recovery returns exit 1 at closeout_plan.go:282–306. The batch requires zero at 2313 and recommends another run even though the unpublished transition requires manual recovery."
+    },
+    {
+      "id": "C11Help",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/help_catalog.go:556 — The usage lists both publication flags but the flag descriptions omit their effects and ordering."
+    }
+  ],
+  "run": "rrn-2fa6e8caf2c79b23",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-close-orders-the-batch-records"
+}
