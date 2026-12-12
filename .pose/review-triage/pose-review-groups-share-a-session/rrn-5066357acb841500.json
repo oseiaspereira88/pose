@@ -20,7 +20,10 @@
     {
       "id": "B46",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_rounds.go:1131 — After planning with two attempts left, a separate failed attempt can take one. Dispatch at review_dispatch.go:965 readmits without reconsidering the thread and can spend the last attempt continuing. L8 concerns the predecessor session."
+      "text": "pose-mcp/internal/pose/review_rounds.go:1131 — After planning with two attempts left, a separate failed attempt can take one. Dispatch at review_dispatch.go:965 readmits without reconsidering the thread and can spend the last attempt continuing. L8 concerns the predecessor session.",
+      "disposition": "wait",
+      "reason": "reconsidering the thread at readmission requires replanning inside dispatch; cost of a planning change, bounded by max_runs_per_bundle",
+      "decided_at": "2026-12-12T11:09:11Z"
     },
     {
       "id": "C46",
