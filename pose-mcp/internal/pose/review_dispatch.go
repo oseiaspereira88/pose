@@ -2016,11 +2016,18 @@ func verifyBundleAtCommitIn(files Files, root string, bundle ReviewBundle, commi
 		if entry.NewPath != "" {
 			path = entry.NewPath
 			// The old side of a rename is gone at the commit, as it was
-			// when sealed.
-			if kind, _, err := treeEntry(entry.Path); err != nil {
-				return err
-			} else if kind != "" {
-				return fmt.Errorf("dispatch input conflict: renamed path %q still exists at %s", entry.Path, commit)
+			// when sealed. A rename names it in OldPath and leaves Path
+			// empty, which is no pathspec (batch round 31, Rename).
+			oldPath := entry.OldPath
+			if oldPath == "" {
+				oldPath = entry.Path
+			}
+			if oldPath != "" {
+				if kind, _, err := treeEntry(oldPath); err != nil {
+					return err
+				} else if kind != "" {
+					return fmt.Errorf("dispatch input conflict: renamed path %q still exists at %s", oldPath, commit)
+				}
 			}
 		}
 		switch {

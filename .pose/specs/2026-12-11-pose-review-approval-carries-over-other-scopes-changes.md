@@ -52,6 +52,7 @@ Revisar, na spec aprovada, o efeito cruzado da mudança de outra spec no mesmo a
 - modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md
 - created: pose-mcp/internal/cli/review_approval_carry_anchor_round30_test.go
 - created: pose-mcp/internal/pose/carry_walk_paths_round30_test.go
+- created: pose-mcp/internal/pose/carry_rename_round31_test.go
 
 ### Delivery targets
 - capability:review-approval-carry module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
@@ -90,3 +91,4 @@ Fixture de lote: beta é aprovada com o close retido. Um commit de alpha num arq
 - 2026-12-12: gofmt after aba3cb77b.
 - 2026-12-12: Round 30 C41/C42: the carry walk is carryWalkPaths, every subject path of both bundles with both sides of a rename, never an empty pathspec. C43: a carried run proof verifies the sealed commit's objects and the live checkout against current HEAD's records, so an executable bit Git does not report under core.fileMode=false does not hide behind the carry. C45: the walk anchor, advisory provenance the bundle digest leaves out, must precede the commit that first landed the approved bundle's record; the retained review already refuses an edited record, so this is a second layer whose mutation survives alone. C46: inputs at the sealed commit are read through the store's operation capture. C47: carryableDecision admits an approval with reservations the sealed gates allow, as the attestation gate does. C49: the proof path stops the carry at a newer seal of today's content, attested or not, as verification does (no dedicated test: issuing a run proof after an unattested reseal needs a fixture of its own; C46 likewise, the test store reads native files). Tests TestTheCarryWalkCoversBothSidesOfARename, TestACarriedDecisionIsTheGatesApproval, TestACarriedProofStillReadsTheLiveCheckout, TestAMovedAnchorDoesNotCarryAnApproval.
 - 2026-12-12: Round 30 follow-through: approvalAnchorPrecedesRecord names the review-bundles directory with InstanceRel instead of a .pose literal, which TestPosePathLiteralsOnlyShrink refused in the full suite.
+- 2026-12-12: Round 31 Rename: verifyBundleAtCommit checks the old side of a rename by OldPath (Path for older bundles), so a carried proof with a retained rename no longer hands Git an empty pathspec. Test TestARetainedRenameIsVerifiedByItsOldPath (mutation: FAIL).
