@@ -100,12 +100,24 @@ func (s Store) EscalateDelegatedReviewContext(ctx stdcontext.Context, r ActionRe
 			return v.Request.ID, nil
 		}
 	}
+	// A signal during the journal lookup or the preparation opens nothing
+	// either (batch round 28, G45-JournalBoundary).
+	if escalationAfterPrepare != nil {
+		escalationAfterPrepare()
+	}
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
 	view, err := s.OpenActionRequestContext(ctx, asked, now)
 	if err != nil {
 		return "", fmt.Errorf("pose: the %s escalation of %s cannot be opened: %w", cause, key, err)
 	}
 	return view.Request.ID, nil
 }
+
+// escalationAfterPrepare runs after an escalation's lookup and preparation,
+// before its request is opened; tests stop the caller there.
+var escalationAfterPrepare func()
 
 // PrepareDelegatedReviewReplacing is the decision request cause asks of a
 // person as the successor of request supersedes, and the authority that
