@@ -1962,14 +1962,17 @@ func recordedTrailerPatches(recorded []posemodel.ChangeSet, specTrailers map[str
 		if !knownPatchRendering(set.DiffRendering) {
 			continue
 		}
-		// The first valid record of a spec is the one both this and
-		// adoptPublishedIdentity take (batch round 27, N11RecordSelection).
-		if _, taken := out[set.Spec]; taken {
+		// Both this and adoptPublishedIdentity take the same record:
+		// the first valid show/2 one, else the first valid one (batch round
+		// 27, N11RecordSelection; round 28, N1201).
+		raw, ok := recordedDiffDigest(set)
+		if !same || !ok {
 			continue
 		}
-		if raw, ok := recordedDiffDigest(set); same && ok {
-			out[set.Spec] = recordedPatch{digest: raw, rendering: set.DiffRendering}
+		if prior, taken := out[set.Spec]; taken && !(prior.rendering != patchRenderingLegacy && set.DiffRendering == patchRenderingLegacy) {
+			continue
 		}
+		out[set.Spec] = recordedPatch{digest: raw, rendering: set.DiffRendering}
 	}
 	return out
 }
@@ -2312,23 +2315,29 @@ func gitExitedOne(err error) bool {
 // 23, R7Parity). The identity comes with the patch digest it was made of,
 // never with the digest rendered now (R7Tuple).
 func adoptPublishedIdentity(set *posemodel.ChangeSet, published []posemodel.ChangeSet, spec string, safe bool) bool {
-	// The first valid matching record is the one recordedTrailerPatches
-	// takes; a later one is never preferred because the first is refused
-	// reuse (batch round 27, N11RecordSelection).
-	for _, p := range published {
+	// The record taken is the one recordedTrailerPatches takes: the first
+	// valid show/2 record, which a show/3 record before it never hides
+	// (ADR patch-rendering-full-index: a show/2 set is never re-identified),
+	// else the first valid one (batch round 27, N11RecordSelection; round
+	// 28, N1201).
+	var chosen *posemodel.ChangeSet
+	for i := range published {
+		p := &published[i]
 		if p.Spec != spec || p.Selector != set.Selector || !knownPatchRendering(p.DiffRendering) || !slices.Equal(p.Commits, set.Commits) {
 			continue
 		}
-		if _, ok := recordedDiffDigest(p); !ok {
+		if _, ok := recordedDiffDigest(*p); !ok {
 			continue
 		}
-		if !safe && p.DiffRendering != patchRenderingLegacy {
-			return false
+		if chosen == nil || (chosen.DiffRendering != patchRenderingLegacy && p.DiffRendering == patchRenderingLegacy) {
+			chosen = p
 		}
-		set.ID, set.DiffRendering, set.DiffDigest = p.ID, p.DiffRendering, p.DiffDigest
-		return true
 	}
-	return false
+	if chosen == nil || (!safe && chosen.DiffRendering != patchRenderingLegacy) {
+		return false
+	}
+	set.ID, set.DiffRendering, set.DiffDigest = chosen.ID, chosen.DiffRendering, chosen.DiffDigest
+	return true
 }
 
 // recordedDiffDigest is a recorded set's patch digest, when it is a

@@ -38,3 +38,25 @@ func mustHex(t *testing.T, s string) []byte {
 	}
 	return raw
 }
+
+// Batch round 28, N1201: a show/3 record before a show/2 record of the same
+// commits does not hide it: both consumers take the show/2 record, with and
+// without reuse, so --no-reuse still replays it as show/2.
+func TestAShow3RecordDoesNotHideALaterShow2Record(t *testing.T) {
+	commits := []string{"c1", "c2"}
+	digest := func(c string) string { return "sha256:" + strings.Repeat(c, 64) }
+	published := []posemodel.ChangeSet{
+		{ID: "show3", Spec: "x", Selector: "trailers:x", Commits: commits, DiffRendering: patchRenderingVersion, DiffDigest: digest("3")},
+		{ID: "show2", Spec: "x", Selector: "trailers:x", Commits: commits, DiffRendering: patchRenderingLegacy, DiffDigest: digest("2")},
+	}
+	reused := recordedTrailerPatches(published, map[string][]string{"x": commits})
+	if r := reused["x"]; r.rendering != patchRenderingLegacy || string(r.digest) != string(mustHex(t, strings.Repeat("2", 64))) {
+		t.Fatalf("N1201: the reused record is %s %x, not the show/2 one", r.rendering, r.digest)
+	}
+	for _, safe := range []bool{true, false} {
+		set := posemodel.ChangeSet{Spec: "x", Selector: "trailers:x", Commits: commits}
+		if !adoptPublishedIdentity(&set, published, "x", safe) || set.ID != "show2" {
+			t.Fatalf("N1201 (safe=%v): the adopted identity is %q, not the show/2 record's", safe, set.ID)
+		}
+	}
+}
