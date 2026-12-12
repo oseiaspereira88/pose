@@ -52,6 +52,7 @@ Classificar o mérito automaticamente. Mudar o formato da conclusão registrada.
 - modified: pose-mcp/internal/cli/help_catalog.go
 - modified: pose-mcp/internal/cli/review_conclude.go
 - created: pose-mcp/internal/cli/review_batch_triage_write_test.go
+- created: pose-mcp/internal/cli/review_batch_triage_carry_test.go
 - modified: pose-mcp/internal/cli/close_commit.go
 - modified: pose-mcp/internal/pose/instance_layout.go
 - modified: pose-mcp/internal/pose/review_subject_classes.go
@@ -92,8 +93,8 @@ Lote de fixture com um scope aprovado com dois follow-ups baixos (o fixture acei
 
 ### Requirement trace
 - R1 [satisfied] test:TestABatchAsksADecisionPerFollowUp test:TestABatchListsTheFollowUps
-- R2 [satisfied] test:TestABatchAsksADecisionPerFollowUp
-- R3 [satisfied] test:TestABatchAsksADecisionPerFollowUp
+- R2 [satisfied] test:TestABatchAsksADecisionPerFollowUp test:TestAPartialTriageSurvivesAnAbandonedBatch test:TestATriageRecordOverTheReadBoundIsNotWritten
+- R3 [satisfied] test:TestABatchAsksADecisionPerFollowUp test:TestAPartialTriageSurvivesAnAbandonedBatch
 - R4 [satisfied] test:TestABatchAsksADecisionPerFollowUp
 - R5 [satisfied] test:TestABatchAsksADecisionPerFollowUp
 - R6 [satisfied] test:TestLocaleCoverage
@@ -140,3 +141,5 @@ Rodada 20 (2026-12-09): corrigidos BT203 e BT204. Um registro de triagem commita
 
 ### Execution log
 - 2026-12-11: Round 28 Triage10MixedFix: prepare carries the undecided siblings beside the follow-ups chosen to fix; the approval does not close before the fix.
+- 2026-12-12: Round 28 Triage10Carry: the next prepare carries the approval's whole inventory, earlier waits with their reason and time, so the rewritten record keeps them. Triage10ReadLimit: a record over the 4 MiB read bound is refused before it is published.
+- 2026-12-12: Round 28 Triage10Carry: the next prepare carries the approval's whole inventory, earlier waits with their reason and time, so the rewritten record keeps them. Triage10ReadLimit: a record over the 4 MiB read bound is refused before it is published.

@@ -166,6 +166,11 @@ func writeTriageRecord(wt string, b *reviewBatch, s *reviewBatchScope) (string, 
 	if err != nil {
 		return "", err
 	}
+	// What is published can be read back: a record over the reader's bound
+	// would lose its decisions on recovery (batch round 28, Triage10ReadLimit).
+	if len(raw)+1 > triageRecordMaxBytes {
+		return "", fmt.Errorf("the triage record of spec:%s would exceed %d bytes; shorten the reasons and triage again", s.Slug, triageRecordMaxBytes)
+	}
 	if err := writeInsideRoot(wt, rel, append(raw, '\n')); err != nil {
 		return "", err
 	}

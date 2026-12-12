@@ -1074,6 +1074,17 @@ func batchApprovalHolds(store posemodel.Store, ref string) bool {
 // reads it (batch round 24, N601).
 func recordedWaits(raw []byte, ref, run string) map[string]bool {
 	decided := map[string]bool{}
+	for id := range recordedWaitDecisions(raw, ref, run) {
+		decided[id] = true
+	}
+	return decided
+}
+
+// recordedWaitDecisions is each wait a committed triage record of ref's run
+// holds, with its reason and time, so a batch that carries the approval
+// again keeps them in the record it rewrites (batch round 28, Triage10Carry).
+func recordedWaitDecisions(raw []byte, ref, run string) map[string]batchFollowUp {
+	decided := map[string]batchFollowUp{}
 	var doc struct {
 		Schema    string          `json:"schema"`
 		Scope     string          `json:"scope"`
@@ -1085,7 +1096,7 @@ func recordedWaits(raw []byte, ref, run string) map[string]bool {
 	}
 	for _, f := range doc.FollowUps {
 		if f.Disposition == triageWait && strings.TrimSpace(f.Reason) != "" {
-			decided[f.ID] = true
+			decided[f.ID] = f
 		}
 	}
 	return decided
@@ -1154,28 +1165,37 @@ func carryUndecidedApproval(store posemodel.Store, wt, ref string) (reviewBatchS
 		return reviewBatchScope{}, false
 	}
 	run := v.Attestation.Run.RunID
-	decided := map[string]bool{}
+	decided := map[string]batchFollowUp{}
 	if raw, err := readTriageRecord(wt, triageRecordRel(wt, strings.TrimPrefix(ref, "spec:"), run)); err == nil {
-		decided = recordedWaits(raw, ref, run)
+		decided = recordedWaitDecisions(raw, ref, run)
 	}
+	// The whole inventory comes into the batch, the decided follow-ups with
+	// their decision, reason and time, so the record this batch rewrites
+	// keeps them (batch round 28, Triage10Carry).
 	follow := []reviewFollowUp{}
+	undecided := 0
 	scope := reviewBatchScope{State: batchApproved, Run: run, Approved: true, Bundle: v.Attestation.BundleID}
 	for _, f := range v.Attestation.Findings {
-		if decided[f.ID] {
-			continue
-		}
 		summary := f.Action
 		if summary == "" {
 			summary = f.Evidence
 		}
 		follow = append(follow, reviewFollowUp{ID: f.ID, Severity: f.Severity, Summary: summary})
-		scope.FollowUps = append(scope.FollowUps, strings.TrimSpace(f.ID+" "+f.Severity+" — "+summary))
+		if _, ok := decided[f.ID]; !ok {
+			undecided++
+			scope.FollowUps = append(scope.FollowUps, strings.TrimSpace(f.ID+" "+f.Severity+" — "+summary))
+		}
 	}
-	if len(follow) == 0 {
+	if undecided == 0 {
 		return reviewBatchScope{}, false
 	}
 	scope.Triage = triageFollowUps(follow)
-	scope.Reason = fmt.Sprintf("approved by %s; %d follow-up(s) no batch decided: decide each with `pose review batch triage`, and run closes it", run, len(follow))
+	for i := range scope.Triage {
+		if d, ok := decided[scope.Triage[i].ID]; ok {
+			scope.Triage[i].Disposition, scope.Triage[i].Reason, scope.Triage[i].DecidedAt = d.Disposition, d.Reason, d.DecidedAt
+		}
+	}
+	scope.Reason = fmt.Sprintf("approved by %s; %d follow-up(s) no batch decided: decide each with `pose review batch triage`, and run closes it", run, undecided)
 	return scope, true
 }
 
@@ -1196,16 +1216,17 @@ func carryApprovalWithFixes(store posemodel.Store, wt, ref string, fixes []strin
 		fixed[id] = true
 	}
 	triage, follow, undecided := []batchFollowUp{}, []string{}, 0
-	for i, f := range carried.Triage {
+	for _, f := range carried.Triage {
 		if fixed[f.ID] {
 			f.Disposition = triageFix
-		} else {
+		}
+		// A follow-up decided before (a wait the carry kept) is neither
+		// counted nor listed again (batch round 28, Triage10Carry).
+		if f.Disposition == "" {
 			undecided++
+			follow = append(follow, strings.TrimSpace(f.ID+" "+f.Severity+" — "+f.Text))
 		}
 		triage = append(triage, f)
-		if i < len(carried.FollowUps) {
-			follow = append(follow, carried.FollowUps[i])
-		}
 	}
 	if undecided == 0 {
 		return reviewBatchScope{}, false
