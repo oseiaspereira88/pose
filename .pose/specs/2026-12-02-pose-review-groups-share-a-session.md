@@ -78,6 +78,7 @@ Uma revisão única que aprove vários escopos; agrupamento automático sem um c
 - created: pose-mcp/internal/cli/delegate_review_group_signed_test.go
 - modified: docs-site/docs/cli.md
 - created: pose-mcp/internal/pose/escalation_prepare_cancel_test.go
+- created: pose-mcp/internal/cli/delegate_session_expiry_round31_test.go
 
 ### Delivery targets
 - capability:review-groups-share-a-session module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/delegate.go
@@ -224,6 +225,7 @@ Teste de ponta a ponta com o agente falso de rodadas (sessão e resume), teste d
 - 2026-12-12: Round 28 G45-JournalBoundary.
 - 2026-12-12: Round 28 G45-ProofIssuance. G45-ReleaseBoundary and G45-LegacyReplay are reclassified as follow-ups on merit (they need a separate dispatching process and a hand-sealed old-engine record).
 - 2026-12-12: Round 30 X47 and Y47: the expiry pattern requires the session, thread or conversation to be what expired or is unknown, in either order, so 'session setup failed: model not found' is a failure; every event is read and any other provider error refuses the retry. Z47: cli.md states the retry conditions. Test cases in TestOnlyARefusedContinuationIsRetried; a mutation that stops at the first expiry fails them.
+- 2026-12-12: Round 31 Config48 and Colon48: continuedSessionExpired takes an identifier only with a digit or quotes, after an optional labelled colon, and 'invalid session' must end its clause. Test TestOnlyTheResumedSessionItselfExpires (mutations: FAIL).
 
 ## 7. Final Report
 

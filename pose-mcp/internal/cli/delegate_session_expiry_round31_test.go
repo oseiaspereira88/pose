@@ -1,0 +1,23 @@
+package cli
+
+import "testing"
+
+// Batch round 31, Config48 and Colon48: a labelled identifier after a colon
+// is the session that expired, and a configuration noun after "invalid
+// session" is not a session at all.
+func TestOnlyTheResumedSessionItselfExpires(t *testing.T) {
+	for text, want := range map[string]bool{
+		"Session id: abc-123 not found":           true,
+		"session identifier: 'abc' has expired":   true,
+		"Unknown session":                         true,
+		"unknown session: 4f2a-9c, start fresh":   true,
+		"session id abc-123 has expired":          true,
+		"Invalid session configuration":           false,
+		"invalid session config: model not found": false,
+		"Session setup failed: model not found":   false,
+	} {
+		if got := continuedSessionExpired.MatchString(text); got != want {
+			t.Errorf("%q matched=%v, want %v", text, got, want)
+		}
+	}
+}
