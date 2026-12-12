@@ -343,9 +343,16 @@ func (s Store) classifyReviewInterruption(run *ReviewRun, plan DispatchPlan, tra
 	// A reviewer that answered without one tool call and without a draft
 	// did not review: its session is resumed, not concluded (spec
 	// pose-review-resumes-an-unengaged-session R1).
-	if cause == "" && runErr == nil && unengagedReviewRun(plan, transcript, run.Output) {
+	// The answer is the one the dispatch selected: a file or the stream's
+	// final message is a final answer, a transcript tail is not (batch round
+	// 28, N51).
+	selected := ""
+	if run.Provenance != nil && (run.Provenance.OutputSource == "file" || run.Provenance.OutputSource == "stream-final") {
+		selected = run.Output
+	}
+	if cause == "" && runErr == nil && unengagedReviewRun(plan, transcript, selected) {
 		cause = ReviewInterruptionUnengaged
-	} else if cause == "" && runErr == nil && noFinalReviewRun(plan, transcript, run.Output) {
+	} else if cause == "" && runErr == nil && noFinalReviewRun(plan, transcript, selected) {
 		cause = ReviewInterruptionNoFinal
 	}
 	supervisorCause := cause
@@ -919,7 +926,9 @@ func noFinalReviewRun(plan DispatchPlan, transcript []byte, output string) bool 
 	if plan.Config.Events == "" || plan.Config.Events == DelegationEventsPlain || plan.Config.Resume == nil || len(plan.Config.Resume.Command) == 0 {
 		return false
 	}
-	if reviewDraftAttempted(output) || strings.TrimSpace(DelegationStreamFinal(plan.Config.Events, transcript)) != "" {
+	// A selected final answer, from the output file or the stream, is a
+	// final message whichever source it came from (batch round 28, N51).
+	if reviewDraftAttempted(output) || strings.TrimSpace(output) != "" || strings.TrimSpace(DelegationStreamFinal(plan.Config.Events, transcript)) != "" {
 		return false
 	}
 	// Only a stream read whole, with positive evidence of the reviewer's

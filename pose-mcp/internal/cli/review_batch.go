@@ -109,6 +109,22 @@ func (s *reviewBatchScope) unengaged(runID string) bool {
 	return false
 }
 
+// chargeRefusedNudge records a pending nudge that cannot be sent as a
+// fresh session spent; false, with the member failed, when the bound is
+// already reached (batch round 28, N52).
+func (s *reviewBatchScope) chargeRefusedNudge(why string) bool {
+	if s.Nudge && s.Run != "" && !s.unengaged(s.Run) {
+		if len(s.Unengaged) >= batchUnengagedRetries {
+			s.State, s.Nudge = batchFailed, false
+			s.Reason = "the reviewer did not complete: run " + s.Run + " could not receive its nudge (" + why + ") after " + strconv.Itoa(batchUnengagedRetries) + " new sessions"
+			return false
+		}
+		s.Unengaged = append(s.Unengaged, s.Run)
+	}
+	s.Nudge = false
+	return true
+}
+
 // resumeRefusalReseals reports a resume refusal the batch settles by
 // sealing the member again for a fresh session in a group of its own: a
 // continuation across scopes, a nudged session spent, or an attempt whose
@@ -1494,6 +1510,13 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 			// again and reviewed in a group of its own, as the pose-delegate
 			// skill says (batch round 23, R6BatchRecovery).
 			if supersededRun(wt, runs, s.Slug, s.Run) || resumeRefusalReseals(perr) {
+				// A pending nudge that cannot be sent is a fresh session
+				// spent: the rejected run is recorded as sent back, so the
+				// resealed group never recovers it as pending again, and
+				// the bound on fresh sessions applies (batch round 28, N52).
+				if !s.chargeRefusedNudge(why) {
+					continue
+				}
 				if err := resealScope(wt, b, s, why); err != nil {
 					return b, err
 				}

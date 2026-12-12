@@ -287,6 +287,12 @@ func codexEvents(transcript []byte, field func(any) string) []DelegationEvent {
 				// An MCP tool is a tool call like a shell command: a turn
 				// that used one is engaged (batch round 27, N43).
 				out = append(out, DelegationEvent{Kind: DelegationEventToolCall, Tool: "mcp:" + str(item["server"]) + "/" + str(item["tool"]), Call: callID(item["id"])})
+			case "agent_message", "reasoning", "":
+			default:
+				// A web search, or any item the normalizer does not know, is
+				// work the reviewer did: its absence is never inferred from a
+				// type left out (batch round 28, N53).
+				out = append(out, DelegationEvent{Kind: DelegationEventToolCall, Tool: itemType, Call: callID(item["id"])})
 			}
 		case "item.completed":
 			switch itemType {

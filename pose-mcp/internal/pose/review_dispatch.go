@@ -1574,7 +1574,9 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 			run.Provenance.OutputComplete = true
 			run.Provenance.OutputSource = "stream-final"
 		}
-	} else if strings.TrimSpace(final) == "" && !overflow && plan.Config.Events != "" && plan.Config.Events != DelegationEventsPlain && plan.Config.Resume != nil && len(plan.Config.Resume.Command) > 0 && errors.Is(outputErr, os.ErrNotExist) {
+	} else if strings.TrimSpace(final) == "" && !overflow && plan.Config.Events != "" && plan.Config.Events != DelegationEventsPlain && plan.Config.Resume != nil && len(plan.Config.Resume.Command) > 0 && outputFileIsNoAnswer(raw, outputErr) {
+		// An output file that is empty or only whitespace is no answer, as
+		// a missing one is (batch round 28, N54).
 		// A structured stream captured whole that names no final message:
 		// the reviewer ended its turn without answering. Nothing of the
 		// stream is kept as its output, and the capture is complete; the
@@ -2477,6 +2479,12 @@ func validateReviewRunRecord(name string, run ReviewRun) error {
 }
 
 const reviewTranscriptMaxBytes = 256 << 20
+
+// outputFileIsNoAnswer reports an output file that holds no answer: missing,
+// empty or only whitespace (batch round 28, N54).
+func outputFileIsNoAnswer(raw []byte, err error) bool {
+	return errors.Is(err, os.ErrNotExist) || (err == nil && len(bytes.TrimSpace(raw)) == 0)
+}
 
 // transcriptVerificationReads counts the transcripts read to verify, so a
 // test can tell one read per object from one per consumer.
