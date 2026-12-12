@@ -36,7 +36,10 @@
     {
       "id": "GL16-N5",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/artifact_integrity.go:802 — Legacy Git index collection checks nested repositories that root history does not consume. An unrelated partial module can refuse an otherwise complete root index. The legacy scanner also enumerates a full directory before enforcing its entry budget at git_snapshot_integrity.go:1117."
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:802 — Legacy Git index collection checks nested repositories that root history does not consume. An unrelated partial module can refuse an otherwise complete root index. The legacy scanner also enumerates a full directory before enforcing its entry budget at git_snapshot_integrity.go:1117.",
+      "disposition": "wait",
+      "reason": "limiting legacy index collection to nested repositories root history consumes needs the consumed-gitlink set passed into the legacy scanner; it only refuses a repository with an unrelated partial module, which a full clone of that module unblocks",
+      "decided_at": "2026-12-12T00:19:44Z"
     },
     {
       "id": "GL16-N6",
