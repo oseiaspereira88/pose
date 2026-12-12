@@ -4,7 +4,10 @@
     {
       "id": "IO11Fallback",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/instance_io.go:81 — On Darwin or Linux without procfs, Root.OpenRoot can block on a substituted FIFO or retry a confined link before comparison."
+      "text": "pose-mcp/internal/pose/instance_io.go:81 — On Darwin or Linux without procfs, Root.OpenRoot can block on a substituted FIFO or retry a confined link before comparison.",
+      "disposition": "wait",
+      "reason": "the by-name walk runs only where /proc/self/fd is absent (Darwin, Linux without procfs); a descriptor walk there needs fdopendir-based roots Go does not expose, and each component is still compared after its opening",
+      "decided_at": "2026-12-12T20:11:14Z"
     },
     {
       "id": "IO11Notice",
