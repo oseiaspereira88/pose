@@ -433,6 +433,18 @@ func TestAnIgnoredAttestationKeepsTheClose(t *testing.T) {
 	if code == 0 || !strings.Contains(out, "rva-0123456789abcdef") {
 		t.Fatalf("C11Gate: an ignored attestation did not keep the close: %d %s", code, out)
 	}
+	// Batch round 31, Ignore12: the advice says the record is ignored and
+	// how to resolve it, and --commit-records refuses before staging.
+	if !strings.Contains(out, "ignored by Git") || strings.Contains(out, "--commit-records <batch spec slug>`") {
+		t.Fatalf("Ignore12: the ignored record's advice: %s", out)
+	}
+	code, out = runPose(t, root, "close", "spec:bundle", "--apply", "--reviewer", "agent:closeout-reviewer", "--commit-records", "batch")
+	if code == 0 || !strings.Contains(out, "ignored by Git") {
+		t.Fatalf("Ignore12: --commit-records with an ignored record: %d %s", code, out)
+	}
+	if staged, _ := exec.Command("git", "-C", root, "diff", "--cached", "--name-only").Output(); len(staged) != 0 {
+		t.Fatalf("Ignore12: the refused call staged %s", staged)
+	}
 }
 
 // Batch round 30, C11Report: when the records commit landed and the marker

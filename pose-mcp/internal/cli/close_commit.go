@@ -3,6 +3,7 @@ package cli
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -228,6 +229,13 @@ func commitPaths(root string, paths []string, subject, slug string) (string, err
 	git := func(args ...string) *exec.Cmd {
 		return posemodel.RawHistoryGit(root, append([]string{"--literal-pathspecs"}, args...)...)
 	}
+	// A record Git ignores cannot be added: the call says which and how to
+	// resolve it before touching the index (batch round 31, Ignore12).
+	if ignored, err := gitIgnoredPaths(root, paths); err != nil {
+		return "", fmt.Errorf("the ignored paths cannot be read, and nothing was staged: %w", err)
+	} else if len(ignored) > 0 {
+		return "", errors.New(ignoredRecordsAdvice(ignored))
+	}
 	// What was staged before the call stays staged if the call fails
 	// (close-orders N10).
 	// The staged state is observed before anything is added or reset: an
@@ -390,6 +398,42 @@ func closeEvidenceOutput(root, p string) bool {
 	return false
 }
 
+// gitIgnoredPaths are the paths of paths Git ignores.
+func gitIgnoredPaths(root string, paths []string) ([]string, error) {
+	if len(paths) == 0 {
+		return nil, nil
+	}
+	// Names go on standard input, NUL-separated: -z takes no arguments,
+	// and check-ignore reads them as paths, never as patterns.
+	cmd := posemodel.RawHistoryGit(root, "check-ignore", "-z", "--stdin")
+	cmd.Stdin = strings.NewReader(strings.Join(paths, "\x00") + "\x00")
+	out, err := cmd.Output()
+	if err != nil {
+		var exit *exec.ExitError
+		if errors.As(err, &exit) && exit.ExitCode() == 1 {
+			return nil, nil // none is ignored
+		}
+		return nil, fmt.Errorf("git check-ignore: %w", err)
+	}
+	var ignored []string
+	for _, p := range strings.Split(string(out), "\x00") {
+		if p != "" {
+			ignored = append(ignored, p)
+		}
+	}
+	return ignored, nil
+}
+
+// ignoredRecordsAdvice says which review records Git ignores and how to
+// commit them.
+func ignoredRecordsAdvice(ignored []string) string {
+	shown := ignored
+	if len(shown) > 5 {
+		shown = append(append([]string{}, shown[:5]...), fmt.Sprintf("and %d more", len(ignored)-5))
+	}
+	return fmt.Sprintf("%d review record(s) are ignored by Git (%s): an approval closes a spec only once it is in history, and --commit-records does not add ignored files; remove the rule that ignores them (`git check-ignore -v <path>` names it), then commit the records and resume", len(ignored), strings.Join(shown, ", "))
+}
+
 // recordsCommitHint names the command that commits uncommitted review records
 // when they are all that keeps a close from planning (R1).
 func recordsCommitHint(store posemodel.Store, root, ref string) string {
@@ -400,6 +444,11 @@ func recordsCommitHint(store posemodel.Store, root, ref string) string {
 	records, others := splitReviewRecords(root, paths)
 	if len(records) == 0 {
 		return ""
+	}
+	// An ignored record is not committed by --commit-records: the advice is
+	// to stop ignoring it first (batch round 31, Ignore12).
+	if ignored, err := gitIgnoredPaths(root, records); err == nil && len(ignored) > 0 {
+		return ignoredRecordsAdvice(ignored)
 	}
 	// Records beside other changes are still named, with what to do first
 	// (batch round 14, close-orders F10).
