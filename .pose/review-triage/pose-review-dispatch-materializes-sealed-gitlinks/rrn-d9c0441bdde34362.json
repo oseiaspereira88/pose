@@ -28,7 +28,10 @@
     {
       "id": "GL16-N4",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:298 — Private control inventory reads the top directory before starting its own timer and uses no setup context. Its elapsed bound is checked only between entries, so the final file read can outlive either clock."
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:298 — Private control inventory reads the top directory before starting its own timer and uses no setup context. Its elapsed bound is checked only between entries, so the final file read can outlive either clock.",
+      "disposition": "wait",
+      "reason": "the private control inventory moves onto the setup clock in the shared reader change GL16-N2 plans",
+      "decided_at": "2026-12-12T00:19:44Z"
     },
     {
       "id": "GL16-N5",
