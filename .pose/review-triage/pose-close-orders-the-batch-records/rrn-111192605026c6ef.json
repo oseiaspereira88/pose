@@ -36,7 +36,10 @@
     {
       "id": "BundleClaim",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/closeout_plan.go:356 — disputes J2: The new gate accepts a valid same-scope external bundle just by adding its digest to an editable checkpoint. No seal step or producing operation is required. R1 refusal is lost even without publication flags."
+      "text": "pose-mcp/internal/pose/closeout_plan.go:356 — disputes J2: The new gate accepts a valid same-scope external bundle just by adding its digest to an editable checkpoint. No seal step or producing operation is required. R1 refusal is lost even without publication flags.",
+      "disposition": "wait",
+      "reason": "binding the checkpoint to a seal operation requires a signed checkpoint; editing it is a deliberate local act, and the cost belongs to the attestation work",
+      "decided_at": "2026-12-12T10:59:49Z"
     },
     {
       "id": "MarkerCleanup",
