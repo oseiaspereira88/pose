@@ -672,6 +672,10 @@ func (s Store) RunDelegationTask(parent context.Context, plan DelegationTaskPlan
 		return ReviewRun{}, err
 	}
 	defer os.RemoveAll(tmp)
+	// Housekeeping tells a live run's directory from a killed one's by its
+	// owner (spec pose-reclaims-its-own-leftovers R1); without one it waits
+	// for the retention.
+	_ = writeRuntimeOwner(tmp, s.Root, "delegated task run")
 	var stdout, stderr []byte
 	// argvSafe is set once the recorded argv was redacted with the session
 	// the run printed; a run that ends before that records no argv, which a

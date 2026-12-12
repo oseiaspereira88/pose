@@ -232,6 +232,17 @@ Interactions: with ` + "`" + `review.batch_parallel_groups` + "`" + `, smaller g
 When to change: lower it when one long session is slower than several short ones, or when long sessions are refused; raise it to keep related specs together.`,
 	},
 	{
+		Key: SettingHousekeepingUnownedRetentionHours, Kind: SettingKindInt, Default: "72", Min: 1,
+		DescriptionEN: "how many hours a directory the engine left under TMPDIR without an owner file stays before pose cleanup collects it",
+		Reference: `Values: an integer number of hours, at least 1.
+
+How long ` + "`" + `pose cleanup` + "`" + ` keeps a directory the engine left under TMPDIR when it records no owner: a scratch directory, or a review runtime an earlier engine created. A directory whose owner file names a process is judged by that process instead: kept while it runs, collected once it is gone.
+
+Interactions: ` + "`" + `pose doctor` + "`" + ` counts what ` + "`" + `pose cleanup` + "`" + ` would collect. An unreadable value is the default.
+
+When to change: lower it on a machine whose TMPDIR fills quickly; raise it when runs from an older engine last longer than the retention.`,
+	},
+	{
 		Key: SettingMaxParallelSpecs, Kind: SettingKindInt, Default: "1", Min: 1,
 		DescriptionEN: "how many independent specs pose specs parallel-plan puts in one batch to implement at once",
 		Reference: `Values: an integer, at least 1.

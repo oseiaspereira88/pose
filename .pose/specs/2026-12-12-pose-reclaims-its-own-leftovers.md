@@ -19,7 +19,7 @@ delivers:
 
 ### Goal
 
-Tudo o que o motor cria fora do repositório para trabalhar passa a ter dono, prazo e uma limpeza. Isso inclui os diretórios de runtime das revisões, os worktrees e branches dos lotes, os stores privados de gitlinks e os registros de worktree no repositório. No modo adiado, a limpeza acontece sozinha nos pontos do fluxo em que o motor já sabe que o trabalho terminou. Fora deles, `pose doctor` mostra quanto há para recolher e `pose gc` recolhe.
+Tudo o que o motor cria fora do repositório para trabalhar passa a ter dono, prazo e uma limpeza. Isso inclui os diretórios de runtime das revisões, os worktrees e branches dos lotes, os stores privados de gitlinks e os registros de worktree no repositório. No modo adiado, a limpeza acontece sozinha nos pontos do fluxo em que o motor já sabe que o trabalho terminou. Fora deles, `pose doctor` mostra quanto há para recolher e `pose cleanup` recolhe.
 
 ### Business value
 
@@ -35,11 +35,11 @@ Limpar o cache de compilação do Go, que é do Go e tem sua própria poda, nem 
 
 ## 2. Requirements
 
-- R1: Cada família que o motor cria fora do repositório tem um reconhecedor que diz se a entrada é do motor, se está viva e se é retomável. As famílias são os runtimes `pose-review-run-*`, os worktrees de lote ao lado do repositório, os stores de gitlink e os registros de worktree que apontam para um runtime que não existe mais.
-- R2: `pose gc [--json] [--apply]` lista, por família, as entradas recolhíveis com tamanho e motivo, e só remove com `--apply`. Uma entrada viva ou retomável dentro do prazo aparece como mantida, com o motivo.
+- R1: Cada família que o motor cria fora do repositório tem um reconhecedor que diz se a entrada é do motor, se está viva e se é retomável. As famílias são os runtimes `pose-review-run-*` e `pose-task-run-*`, os diretórios de rascunho de `pose index`, `pose publish` e do catálogo de extensões, e os registros de worktree que apontam para um diretório que não existe mais. Os stores de gitlink vivem dentro do runtime e saem com ele; os worktrees de lote já são removidos pelo `finish` e pelo `--abandon`.
+- R2: `pose cleanup [--json] [--apply]` lista, por família, as entradas recolhíveis com tamanho e motivo, e só remove com `--apply`. Uma entrada viva ou retomável dentro do prazo aparece como mantida, com o motivo.
 - R3: No modo adiado, `pose review batch finish`, e também `prepare` quando encontra um lote anterior já terminado, recolhem o que os runs daquele lote deixaram. O resultado informa quanto foi recolhido.
-- R4: `pose doctor` avisa quando as sobras do motor passam de um limite em contagem ou bytes e mostra o comando `pose gc --apply`.
-- R5: O prazo para sessões retomáveis é a setting `housekeeping.resumable_retention`, com padrão de 7 dias. Uma entrada com marcador ativo ou lock mantido nunca é recolhida.
+- R4: `pose doctor` avisa quando as sobras do motor passam de um limite em contagem ou bytes e mostra o comando `pose cleanup --apply`.
+- R5: Um runtime registra o processo dono; enquanto ele roda, a entrada nunca é recolhida, e quando ele acaba, ela é. Uma entrada sem dono registrado (de rascunho, ou de um motor anterior) só é recolhida depois de `housekeeping.unowned_retention_hours` sem mudança, com padrão de 72 horas. Uma revisão retomada não precisa do runtime antigo: ela recria o checkout e se recusa a começar enquanto o caminho está ocupado.
 - R6: Os testes do pose-dist não deixam sobras. O `TestMain` de cada pacote que dispara runs aponta `TMPDIR` para um diretório próprio e o remove ao final, e um teste guarda recusa um pacote que crie runtimes fora dele.
 
 ## 3. Technical Plan
@@ -48,15 +48,35 @@ Primeiro, medir. Num TMPDIR de uso real, contar cada família e separar quantas 
 
 Os reconhecedores reaproveitam o que o motor já tem: `reviewRuntimeNameRE`, os marcadores de `markDelegationActive`, o ledger de attempts para saber se uma sessão é retomável, e o registro do lote para os worktrees. O `gc` usa a mesma remoção confinada do reaper.
 
-R3 é uma decisão de arquitetura: o motor apaga sozinho dentro do fluxo do usuário. Ela pede uma ADR antes de implementar. A recomendação é recolher automaticamente só o que tem prova de dono e de fim, e deixar o resto para `pose gc`.
+R3 é uma decisão de arquitetura: o motor apaga sozinho dentro do fluxo do usuário. Ela pede uma ADR antes de implementar. A recomendação é recolher automaticamente só o que tem prova de dono e de fim, e deixar o resto para `pose cleanup`.
 
 R6 sozinho resolve a maior parte do acúmulo desta máquina e não muda nenhum contrato, então pode ir primeiro.
 
 ### Artifacts
 - created: .pose/specs/2026-12-12-pose-reclaims-its-own-leftovers.md
 - created: .pose/starts/pose-reclaims-its-own-leftovers.json
+- created: pose-mcp/internal/pose/housekeeping.go
+- created: pose-mcp/internal/pose/housekeeping_unix.go
+- created: pose-mcp/internal/pose/housekeeping_other.go
+- created: pose-mcp/internal/pose/housekeeping_test.go
+- modified: pose-mcp/internal/pose/settings.go
+- modified: pose-mcp/internal/pose/review_dispatch.go
+- modified: pose-mcp/internal/pose/delegation_task.go
+- created: pose-mcp/internal/cli/cleanup.go
+- created: pose-mcp/internal/cli/cleanup_test.go
+- modified: pose-mcp/internal/cli/cli.go
+- modified: pose-mcp/internal/cli/doctor.go
+- modified: pose-mcp/internal/cli/help_catalog.go
+- modified: pose-mcp/internal/cli/usage.go
+- modified: docs-site/docs/cli.md
+- modified: docs-site/docs/settings.md
+- modified: POSE.md
+- modified: locales/pt-BR/POSE.md
+- modified: pose-mcp/internal/scaffold/dist/POSE.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md
 - modified: pose-mcp/internal/testgit/testgit.go
 - modified: pose-mcp/internal/testgit/testgit_test.go
+- created: .pose/adr/2026-12-12-engine-reclaims-leftovers-within-the-flow.md
 
 ## 6. Validation
 
@@ -67,7 +87,9 @@ Cada requisito tem um teste que reprova antes da mudança: uma entrada viva, ret
 
 ### Execution log
 
+- 2026-12-12: R1, R2, R4 e R5. `pose cleanup` (o nome `gc` não passa no leitor da ajuda, que exige três letras) lista por família, decide por dono ou retenção e só remove com `--apply`, de forma confinada; os runtimes de revisão e de tarefa gravam `.pose-owner.json`; `pose doctor` avisa em `housekeeping.leftovers`. R3 espera a ADR: o motor apagar sozinho dentro do fluxo é decisão do operador.
 - 2026-12-12: R6 primeiro. `testgit.Isolate`, que o `TestMain` de todo pacote que roda Git já chama (o guarda de cobertura de `testgit` exige), passa a dar à suíte um TMPDIR próprio e a removê-lo no fim, inclusive diretórios sem permissão de escrita; os processos pose que os testes iniciam herdam o TMPDIR. Teste: `TestIsolateGivesTheSuiteAPrivateTempDir`.
 - 2026-12-12: aberta como rascunho a pedido do operador, depois de liberar 90 GiB de sobras no TMPDIR desta máquina.
 - 2026-12-12: Opened as a draft at the operator's request on 2026-12-12, after 90 GiB of engine and test leftovers were removed from TMPDIR by hand.
 - 2026-12-12: testgit.Isolate, which every package that runs Git already calls from TestMain, now points TMPDIR at a directory of its own and removes it at the end, read-only directories included; the pose processes the tests start inherit it. Full suite green with -timeout 30m.
+- 2026-12-12: Review and task runtimes record their owner; pose cleanup lists the engine's leftovers by family, collects a dead owner's directory or an unowned one past housekeeping.unowned_retention_hours, removes only with --apply and prunes dangling worktree registrations; pose doctor warns under housekeeping.leftovers. R3 (automatic collection in batch finish) waits for the proposed ADR.

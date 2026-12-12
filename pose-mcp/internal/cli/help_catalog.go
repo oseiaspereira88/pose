@@ -113,6 +113,22 @@ var commandHelpCatalog = map[string]CommandHelp{
 			"pose doctor --json",
 		},
 	},
+	"cleanup": {
+		Name:            "cleanup",
+		SummaryEN:       "List and remove what the engine left under TMPDIR",
+		SummaryPtBR:     "Lista e remove o que o motor deixou no TMPDIR",
+		Usage:           "pose cleanup [--json] [--apply]",
+		DescriptionEN:   "Lists the directories the engine left under TMPDIR (review and task runtimes, scratch directories) with a decision for each: collected when the run that created it is gone, or, without an owner file, after housekeeping.unowned_retention_hours unchanged; kept while a run uses it. Also lists the worktree registrations of this repository whose directory is gone. Nothing is removed without --apply.",
+		DescriptionPtBR: "Lista os diretórios que o motor deixou no TMPDIR (runtimes de revisão e de tarefa, diretórios de rascunho) com uma decisão para cada: recolhido quando o run que o criou acabou ou, sem arquivo de dono, depois de housekeeping.unowned_retention_hours sem mudança; mantido enquanto um run o usa. Lista também os registros de worktree deste repositório cujo diretório sumiu. Nada é removido sem --apply.",
+		Flags: []FlagHelp{
+			{"--json", "Output the scan and what was removed as JSON", "Emite a varredura e o que foi removido em JSON"},
+			{"--apply", "Remove the collectable entries and prune the dangling worktree registrations", "Remove as entradas recolhíveis e poda os registros de worktree órfãos"},
+		},
+		Examples: []string{
+			"pose cleanup",
+			"pose cleanup --apply",
+		},
+	},
 	"validate": {
 		Name:            "validate",
 		SummaryEN:       "Execute the deterministic validation matrix across all modules",

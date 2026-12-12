@@ -19,6 +19,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 	"github.com/harne8/pose-mcp/internal/scaffold"
@@ -262,6 +263,9 @@ func runDoctorDiagnostics(locale cliLocale) (root string, findings []doctorFindi
 	}
 	root = r
 	add("instance.root", "ok", root, "")
+	if level, message, hint := doctorLeftovers(root, locale); level != "" {
+		add("housekeeping.leftovers", level, message, hint)
+	}
 	poseDir := filepath.Join(root, ".pose")
 	if fi, err := os.Stat(poseDir); err != nil || !fi.IsDir() {
 		add("instance.pose-dir", "error", text(".pose/ not found — POSE is not installed in this repository", ".pose/ ausente — este repo não tem POSE instalado"),
@@ -1647,6 +1651,29 @@ func diagnoseCloseoutReviewPolicy(root string, add func(string, string, string, 
 	for _, item := range owing {
 		add("closeout-review.owed", "warn", fmt.Sprintf(text("%s owes its own review: %s=%s, %s; previous rule %s", "%s deve revisão própria: %s=%s, %s; regra anterior %s"), item.Scope, item.Decision.PolicyKey, item.Decision.PolicyValue, item.Decision.Reason, item.Previous), item.Action)
 	}
+}
+
+// Leftover thresholds for pose doctor (spec pose-reclaims-its-own-leftovers
+// R4): past either, the engine's leftovers are worth a pose cleanup.
+const (
+	doctorLeftoverWarnCount = 20
+	doctorLeftoverWarnBytes = int64(1 << 30)
+)
+
+// doctorLeftovers counts what pose cleanup would collect under TMPDIR and warns
+// past the thresholds.
+func doctorLeftovers(root string, locale cliLocale) (level, message, hint string) {
+	retention, _ := posemodel.HousekeepingRetentionHours(root)
+	scan, err := posemodel.ScanLeftovers("", retention, time.Now())
+	if err != nil {
+		return "", "", ""
+	}
+	count, bytes := scan.Collectable()
+	if count < doctorLeftoverWarnCount && bytes < doctorLeftoverWarnBytes {
+		return "ok", fmt.Sprintf(cliText(locale, "engine leftovers under %s: %d collectable (%s)", "sobras do motor em %s: %d recolhíveis (%s)"), scan.Dir, count, humanBytes(bytes)), ""
+	}
+	return "warn", fmt.Sprintf(cliText(locale, "the engine left %d collectable directories (%s) under %s", "o motor deixou %d diretórios recolhíveis (%s) em %s"), count, humanBytes(bytes), scan.Dir),
+		cliText(locale, "pose cleanup lists them; pose cleanup --apply removes what no live run uses", "pose cleanup os lista; pose cleanup --apply remove o que nenhum run vivo usa")
 }
 
 // validationTempMinBytes is the free space the temporary directory needs for

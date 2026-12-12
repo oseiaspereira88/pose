@@ -416,6 +416,8 @@ func mainCommand(args []string, stdout, stderr io.Writer) int {
 		return cmdInstall(args, stdout, stderr)
 	case "doctor":
 		return cmdDoctor(args, stdout, stderr)
+	case "cleanup":
+		return cmdCleanup(args, stdout, stderr)
 	case "import":
 		defer emitTelemetry("import")
 		return cmdImport(args, stdout, stderr)
@@ -525,6 +527,7 @@ Native binary:
   init                                Ensure the minimum POSE repository structure
   serve-mcp [--stdio]                 Start the POSE MCP server (POSE_* environment)
   doctor [--json]                     Diagnose installation and instance health
+  cleanup [--json] [--apply]          List, and with --apply remove, what the engine left under TMPDIR
   report-limitation --title "..."     Report an engine limitation, bug or proposal
                                       [--kind limitation|bug|suggestion] [--submit]
   install <dir> [--locale tag] [...]  Install embedded POSE without cloning
@@ -613,6 +616,7 @@ Nativos (binário):
   init                                Garante a estrutura mínima do POSE no repo
   serve-mcp [--stdio]                 Sobe o servidor MCP do POSE (env POSE_*)
   doctor [--json]                     Diagnóstico da instalação/instância
+  cleanup [--json] [--apply]          Lista e, com --apply, remove o que o motor deixou no TMPDIR
   report-limitation --title "..."     Relata limitação, bug ou sugestão do engine
                                       [--kind limitation|bug|suggestion] [--submit]
   install <dir> [--locale tag] [...]  Instala o POSE embutido num repo (sem clone)

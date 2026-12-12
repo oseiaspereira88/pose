@@ -328,6 +328,10 @@ pose update [--dry-run] [--force] [--no-self] [--locale tag]
 pose import <spec-kit|openspec> <path> [--dry-run]
 pose serve-mcp --stdio             # local transport managed by the MCP client
 pose serve-mcp                     # HTTP server; set the POSE_* variables first
+pose cleanup [--json] [--apply]    # lists what the engine left under TMPDIR (review
+                                   # and task runtimes, scratch directories) and
+                                   # this repository's dangling worktree registrations;
+                                   # --apply removes what no live run uses
 pose doctor [--json] [--fix]       # diagnoses the binary, local configuration and
                                    # governance that would fail only downstream;
                                    # proves no live connection — use pose_mcp_context;

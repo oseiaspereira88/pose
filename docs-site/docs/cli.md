@@ -406,6 +406,7 @@ When enabled, agents ask for developer confirmation before staging feedback, bug
 | `pose install <dir> [--locale <tag>] [--skip-mcp] [--force] [--no-backup] [--allow-non-git] [--project-id ID] [--project-name N]` | Install POSE into a Git repository and run the strict gate |
 | `pose update [--dry-run] [--force] [--no-self] [--locale <tag>]` | Update the binary to the latest release and migrate the instance; `--no-self` keeps the current binary, `--force` also refreshes scaffolds, rules, workflows and MCP config |
 | `pose doctor [--json] [--fix [--yes] [--only <check>]]` | Read-only diagnostics; `--fix` previews confined remediation, `--fix --yes` applies and rechecks it |
+| `pose cleanup [--json] [--apply]` | Lists what the engine left under TMPDIR, and this repository's dangling worktree registrations; `--apply` removes what no live run uses |
 | `pose knowledge-housekeeping <op> [--apply]` | List/archive/purge expired knowledge |
 | `pose reports-housekeeping <op> [--apply]` | Same for reports (never touches `history/`) |
 | `pose hooks <install\|uninstall\|status>` | Git hooks: pre-commit check, post-merge reindex |
@@ -448,6 +449,21 @@ dependencies, schema, skills, hooks and MCP configuration, it reports:
   `instance.config-completeness`, `machinery.retired-on-disk`,
   `module-metadata.orphan-entries`, `validate.redundant-workspace-execution`
   and `rules.stack-extension-available`.
+
+`pose cleanup` lists what the engine left under TMPDIR: the runtime
+directory of a delegated review or task whose process was killed, and the
+scratch directories of `pose index`, `pose publish` and the extension
+catalog. A runtime records its owning process in `.pose-owner.json`, so it
+is collected once that process is gone and kept while it runs; a directory
+without an owner (a scratch directory, or a runtime an earlier engine
+created) is collected after `housekeeping.unowned_retention_hours` (72 by
+default) without a change. Only directories of the engine's own names,
+created by the current user, are judged. It also lists this repository's
+worktree registrations whose directory is gone. `--apply` removes the
+collectable entries and prunes those registrations; nothing is removed
+without it. `pose doctor` warns (`housekeeping.leftovers`) past 20
+collectable entries or 1 GiB. A resumed review never needs the old runtime:
+it recreates its checkout, and refuses to start while the path is taken.
 
 `pose serve-mcp --stdio` exits on SIGTERM, and a server started before a
 `pose update` keeps running the CLI installed at the path it started from.

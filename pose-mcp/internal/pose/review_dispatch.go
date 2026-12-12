@@ -1159,6 +1159,10 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		_ = os.Remove(tmp)
 		return finish(ReviewRunFailed, "runtime root unavailable")
 	}
+	// Housekeeping tells a live run's directory from a killed one's by its
+	// owner (spec pose-reclaims-its-own-leftovers R1); the run's cleanup
+	// removes it with the rest of the directory.
+	_ = writeRuntimeOwner(tmp, s.Root, "delegated review run")
 	defer runtimeRoot.Close()
 	var worktreeOwned os.FileInfo
 	var gitMarker []byte
