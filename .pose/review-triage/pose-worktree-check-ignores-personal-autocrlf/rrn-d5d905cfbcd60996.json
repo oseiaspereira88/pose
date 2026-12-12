@@ -25,7 +25,10 @@
     {
       "id": "N4",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:526 — Killing Git and closing pipes bounds the comparison but can leave filter descendants running."
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:526 — Killing Git and closing pipes bounds the comparison but can leave filter descendants running.",
+      "disposition": "wait",
+      "reason": "killing filter descendants needs process group handling for Git's filters; depends on the process group helper used by dispatch",
+      "decided_at": "2026-12-12T11:09:12Z"
     },
     {
       "id": "N5",
