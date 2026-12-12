@@ -12,7 +12,10 @@
     {
       "id": "C11Shape",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/close_commit.go:80 — disputes J6: Writer coordination cannot validate preexisting records. Any nonempty run object or ID-only bundle passes before planning."
+      "text": "pose-mcp/internal/cli/close_commit.go:80 — disputes J6: Writer coordination cannot validate preexisting records. Any nonempty run object or ID-only bundle passes before planning.",
+      "disposition": "wait",
+      "reason": "per-kind record validation needs each ledger's strict decoder exported to the close, and the records committed are still checked by name, regular kind, size and identifier; a malformed record committed under the batch trailer fails its own ledger read, not the close",
+      "decided_at": "2026-12-12T20:11:13Z"
     },
     {
       "id": "C11Results",
