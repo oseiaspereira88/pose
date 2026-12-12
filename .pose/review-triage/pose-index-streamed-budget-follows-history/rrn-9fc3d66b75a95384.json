@@ -22,7 +22,10 @@
     {
       "id": "Drift14",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/index.go:63 — Concurrent check and index can erase or emit each other's warnings through the global drain at check.go:307,321."
+      "text": "pose-mcp/internal/cli/index.go:63 — Concurrent check and index can erase or emit each other's warnings through the global drain at check.go:307,321.",
+      "disposition": "wait",
+      "reason": "check and index run concurrently in one process only inside the MCP server and the warnings are advisory; a per-operation drain needs the warning sink threaded through both commands",
+      "decided_at": "2026-12-12T20:11:12Z"
     },
     {
       "id": "Help14",
