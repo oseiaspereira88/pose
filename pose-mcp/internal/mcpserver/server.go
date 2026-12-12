@@ -2175,7 +2175,27 @@ func (s *Server) dispatchMCPContext(ctx context.Context, args json.RawMessage) (
 		requestedProject = map[string]string{"project_id": request.ProjectID, "status": status}
 	}
 	var projectContext *pose.AgentProjectContext
+	// A selected project whose layout this engine does not know is not read:
+	// the context says to update the engine instead of digesting policies
+	// it cannot interpret (spec pose-instance-path-resolver R3; batch round
+	// 29, N2).
+	layoutRefusal := ""
 	if selectedProjectID != "" && slices.Contains(authorized, selectedProjectID) {
+		if store, err := s.roots.StoreFor(selectedProjectID); err == nil {
+			if lerr := pose.CheckInstanceLayoutVersion(store.Root); lerr != nil {
+				layoutRefusal = lerr.Error()
+			}
+		}
+	}
+	if layoutRefusal != "" {
+		if request.TaskRef != "" {
+			return nil, fmt.Errorf("pose_mcp_context: %s", layoutRefusal)
+		}
+		remediation = append(remediation, map[string]string{"code": "update-engine", "action": layoutRefusal})
+		if requestedProject != nil {
+			requestedProject["status"] = "layout-unsupported"
+		}
+	} else if selectedProjectID != "" && slices.Contains(authorized, selectedProjectID) {
 		resolvedContext, err := pose.ResolveAgentProjectContext(s.federatedArtifactResolver(ctx), selectedProjectID, request.TaskRef)
 		if err != nil {
 			return nil, fmt.Errorf("pose_mcp_context: %s", err.Error())

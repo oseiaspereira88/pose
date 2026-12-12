@@ -269,6 +269,7 @@ Os testes são `TestALayoutOneGraphKeepsRecordedPaths`, `TestALayoutOneTreeAnswe
 - 2026-12-11: Round 28 Resolver11PythonBytes: Python's filesystem APIs take bytes paths too; the AST counter counts bytes constants by their decoded value.
 - 2026-12-11: Round 28 Resolver11FreshReferenceResult: the fresh declaration a reference admits replaces a warm unpinned memo, so reads after it resolve through that layout; a pinned memo stays the operation's.
 - 2026-12-12: Round 28 Resolver11DeclarationReadReason: the admission reports a declaration that cannot be read as unreadable, not as an invalid version. Resolver11ReferenceDiagnostic: an unavailable referenced root carries the admission's diagnostic, its update instruction included.
+- 2026-12-12: Round 29 N2: the context says to update the engine, and refuses a task context, instead of digesting policies under an unknown layout (R3).
 
 ## 7. Final Report
 

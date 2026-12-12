@@ -29,3 +29,25 @@ func TestMCPToolsRefuseAnUnknownLayout(t *testing.T) {
 		t.Fatalf("a refused tool wrote under .pose/: %d entries", len(entries))
 	}
 }
+
+// Batch round 29, N2: pose_mcp_context does not read the policies of a
+// selected project whose layout this engine does not know; it says to
+// update the engine, and refuses a task context outright.
+func TestMCPContextRefusesAnUnknownLayout(t *testing.T) {
+	root := t.TempDir()
+	os.MkdirAll(filepath.Join(root, ".pose"), 0o755)
+	os.WriteFile(filepath.Join(root, ".pose", "project.json"), []byte(`{"schema_version":1,"project_id":"p","layout_version":99}`), 0o644)
+	server := NewWithRoots(pose.NewRoots(pose.RootsConfig{DefaultRoot: root, DefaultProjectID: "proj.p"}))
+	out, err := server.dispatch(context.Background(), "pose_mcp_context", json.RawMessage(`{}`))
+	if err != nil {
+		t.Fatalf("the diagnostic itself failed: %v", err)
+	}
+	raw, _ := json.Marshal(out)
+	text := string(raw)
+	if !strings.Contains(text, "update-engine") || !strings.Contains(text, "layout version 99") || strings.Contains(text, "context_revision") {
+		t.Fatalf("N2: an unknown layout's context was read: %s", text)
+	}
+	if _, err := server.dispatch(context.Background(), "pose_mcp_context", json.RawMessage(`{"task_ref":"spec:x"}`)); err == nil || !strings.Contains(err.Error(), "layout version 99") {
+		t.Fatalf("N2: a task context was resolved on an unknown layout: %v", err)
+	}
+}
