@@ -17,7 +17,10 @@
     {
       "id": "N3",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:384 — Dirty nested status bypasses conversion reconciliation and can falsely flag a gitlink."
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:384 — Dirty nested status bypasses conversion reconciliation and can falsely flag a gitlink.",
+      "disposition": "wait",
+      "reason": "reconciling conversion inside dirty nested modules requires a recursive conversion pass; cost of recursion per gitlink on every check",
+      "decided_at": "2026-12-12T11:09:12Z"
     },
     {
       "id": "N4",
