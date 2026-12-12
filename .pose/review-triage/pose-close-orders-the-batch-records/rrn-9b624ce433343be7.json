@@ -1,0 +1,21 @@
+{
+  "batch": "20261211T223600-4f85e18a",
+  "follow_ups": [
+    {
+      "id": "Close9QuickstartCount",
+      "severity": "low",
+      "text": "docs-site/docs/quickstart.md:292 — The walkthrough seals a bundle and then writes an attestation. The new full worktree inventory publishes both fresh records, so the example's count of one and the later inclusion of those records in the spec trailer describe the older sequence.",
+      "disposition": "fix",
+      "reason": "a documentation correction in the quickstart, small and within the spec",
+      "decided_at": "2026-12-12T00:18:57Z"
+    },
+    {
+      "id": "Close9GitDiagnostics",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/close_commit.go:201 — Git add and commit collect unbounded subprocess output and return it verbatim in the error. The batch output limit runs after this collection, so a noisy hook can make the close retain and repeat arbitrarily large diagnostics."
+    }
+  ],
+  "run": "rrn-9b624ce433343be7",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-close-orders-the-batch-records"
+}
