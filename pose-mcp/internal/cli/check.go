@@ -1898,17 +1898,19 @@ func (checker *nativeChecker) checkSpecTrailers() {
 			"spec trailers: commit "+short(c.Commit)+" ("+escapeFindingText(c.Subject)+") since "+base+" touches a contract surface with no POSE-Spec line: "+escapeFindingText(paths),
 			"trailers de spec: o commit "+short(c.Commit)+" ("+escapeFindingText(c.Subject)+") desde "+base+" toca uma superfície de contrato sem linha POSE-Spec: "+escapeFindingText(paths)))
 	}
-	earlier := 0
+	// Commits are counted once, however many closed trailers one carries
+	// (batch round 29, N14).
+	earlierCommits := map[string]bool{}
 	for _, c := range closed {
 		if !pose.AfterSpecTrailerRule(c.Date) {
-			earlier++
+			earlierCommits[c.Commit] = true
 			continue
 		}
 		checker.issue(cliout.StateError, checker.message(
 			"spec trailers: commit "+short(c.Commit)+" ("+escapeFindingText(c.Subject)+") carries the trailer of spec "+c.Spec+", already done before it; a closed spec takes no later commit",
 			"trailers de spec: o commit "+short(c.Commit)+" ("+escapeFindingText(c.Subject)+") carrega o trailer da spec "+c.Spec+", já concluída antes dele; spec fechada não recebe commit posterior"))
 	}
-	if earlier > 0 {
+	if earlier := len(earlierCommits); earlier > 0 {
 		n := strconv.Itoa(earlier)
 		checker.issue(cliout.StateWarning, checker.message(
 			"spec trailers: "+n+" commit(s) since "+base+" from before "+pose.SpecTrailerRuleAdoptedAt+" carry the trailer of a spec already done before them; they predate the rule",

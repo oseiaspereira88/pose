@@ -159,3 +159,22 @@ func abs(n int) int {
 	}
 	return n
 }
+
+// Batch round 29, N14: an earlier commit carrying two closed trailers is one
+// commit in the warning, not two.
+func TestAnEarlierCommitWithTwoClosedTrailersCountsOnce(t *testing.T) {
+	root, git := suggestChangesRepo(t)
+	os.WriteFile(filepath.Join(root, ".pose/specs/delta.md"), []byte("---\nslug: delta\nstatus: done\ncreated_at: 2026-12-01\ncompleted_at: 2026-12-02\n---\n\n# Spec: delta\n\n### Artifacts\n- modified: lib/old.go\n"), 0o644)
+	git("add", "-A")
+	git("commit", "-qm", "delta")
+	setCommitDate(t, "2026-12-03T12:00:00Z")
+	git("tag", "v1.0.0")
+	os.WriteFile(filepath.Join(root, "lib/old.go"), []byte("package lib // earlier\n"), 0o644)
+	git("commit", "-qam", "earlier change", "-m", "POSE-Spec: gamma\nPOSE-Spec: delta")
+	var out, errOut bytes.Buffer
+	checker := &nativeChecker{root: root, mode: "strict", stdout: &out, out: render(&out, &errOut)}
+	checker.checkSpecTrailers()
+	if checker.errors != 0 || !strings.Contains(out.String(), "1 commit(s)") {
+		t.Fatalf("N14: %d errors: %s", checker.errors, out.String())
+	}
+}
