@@ -28,7 +28,10 @@
     {
       "id": "IndexOwnership",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/closeout_plan.go:1155 — A matching published index bypasses even an unchanged dirty baseline. A valid generation left by an earlier independent index operation can enter the spec commit without this close writing it. index_generation.go:1200 even includes the descriptor before checking any file."
+      "text": "pose-mcp/internal/cli/closeout_plan.go:1155 — A matching published index bypasses even an unchanged dirty baseline. A valid generation left by an earlier independent index operation can enter the spec commit without this close writing it. index_generation.go:1200 even includes the descriptor before checking any file.",
+      "disposition": "wait",
+      "reason": "telling this close's generation from an earlier one needs a producer stamp in the generation descriptor, a contract change for pose-index-generation follow-up work",
+      "decided_at": "2026-12-12T10:59:49Z"
     },
     {
       "id": "BundleClaim",
