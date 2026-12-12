@@ -12,7 +12,10 @@
     {
       "id": "J12Cost",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/delivery_integrity.go:416 — Equivalent records repeat comparisons and file hashes. Cycles repeat to the journal size and inherited hops scan all directories."
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:416 — Equivalent records repeat comparisons and file hashes. Cycles repeat to the journal size and inherited hops scan all directories.",
+      "disposition": "wait",
+      "reason": "efficiency only: equivalent records repeat a bounded hash each, and chains are capped at the journal size; caching digests per graph build is worth it only past journals far larger than any instance holds",
+      "decided_at": "2026-12-12T20:11:14Z"
     },
     {
       "id": "J12Operation",
