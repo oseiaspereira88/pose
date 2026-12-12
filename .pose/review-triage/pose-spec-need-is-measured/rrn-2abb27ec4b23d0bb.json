@@ -1,0 +1,31 @@
+{
+  "batch": "20261211T223600-4f85e18a",
+  "follow_ups": [
+    {
+      "id": "git-error-missing-detail",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/spec_need.go:109 — The helper tests for a Stderr method, but exec.ExitError exposes a field. An unknown revision reports only exit status 128 and drops Git's explanation.",
+      "disposition": "fix",
+      "reason": "small and within the spec: corrected now",
+      "decided_at": "2026-12-12T00:19:45Z"
+    },
+    {
+      "id": "glob-match-work",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/spec_need.go:138 — Each recursive globstar retries every remaining suffix without memoizing states. Valid patterns with multiple globstars and a later non-match can cause combinatorial work in both commands."
+    },
+    {
+      "id": "trailer-date-fixtures",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/suggest_changes_test.go:92 — Both trailer-audit tests depend on the test machine creating commits on or after the adoption date. The same source fails its fixtures under a pre-adoption clock, and the pre-adoption warning has no fixed-date regression here."
+    },
+    {
+      "id": "unbounded-audit-read",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/spec_need.go:349 — The audit buffers the full post-tag Git log with every commit body and file list, then copies and splits it in memory. Release intervals and file lists have no operational limit."
+    }
+  ],
+  "run": "rrn-2abb27ec4b23d0bb",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-spec-need-is-measured"
+}
