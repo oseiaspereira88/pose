@@ -52,7 +52,10 @@
     {
       "id": "S13Staging",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/install_round20_test.go:29 — An early install failure also preserves the fixture."
+      "text": "pose-mcp/internal/cli/install_round20_test.go:29 — An early install failure also preserves the fixture.",
+      "disposition": "wait",
+      "reason": "test-coverage only: an early install failure keeps the fixture; the staging test asserts the step that failed with the S13Fixture revision",
+      "decided_at": "2026-12-12T20:11:19Z"
     },
     {
       "id": "S13Report",
