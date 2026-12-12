@@ -83,3 +83,4 @@ O cache de validações inteiras no diretório Git comum e a semente do carry no
 - 2026-12-11: spec aberta a pedido do usuário depois da medição do prepare da rodada 28.
 - 2026-12-11: Validation cache with carry seeding, a single index, in-process seals; tests and mutations.
 - 2026-12-12: Round 29 SealComment.
+- 2026-12-12: Round 29 CarrySignal: the hint promised a carry validate may refuse; the prepare test now reads carry.used from the batch results.

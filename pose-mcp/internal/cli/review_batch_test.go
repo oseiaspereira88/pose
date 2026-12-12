@@ -267,11 +267,23 @@ func TestAPrepareKeepsAResumableRunUnlessToldOtherwise(t *testing.T) {
 	}
 	if code, doc, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model", "--supersede-interrupted"); code != 0 || doc.Batch.State != "open" {
 		t.Fatalf("--supersede-interrupted did not prepare: %d %s", code, out)
-	} else if !strings.Contains(out, "carrying the validation kept at") {
+	} else if !strings.Contains(out, "offering the validation kept at") {
 		// The whole validation run at an ancestor seeds the batch's, which
 		// carries what the change since did not touch (spec
 		// pose-review-batch-prepare-reuses-and-parallelizes R1).
-		t.Fatalf("R1: the prepare did not carry the kept validation: %s", out)
+		t.Fatalf("R1: the prepare did not offer the kept validation: %s", out)
+	} else {
+		// The hint is an offer; the results say the carry was used (batch
+		// round 29, CarrySignal).
+		raw, err := os.ReadFile(filepath.Join(doc.Batch.Worktree, ".pose/results/delivery-validation.json"))
+		var results struct {
+			Carry *struct {
+				Used bool `json:"used"`
+			} `json:"carry"`
+		}
+		if err != nil || json.Unmarshal(raw, &results) != nil || results.Carry == nil || !results.Carry.Used {
+			t.Fatalf("CarrySignal: the batch validation did not use the carry: %v %.600s", err, raw)
+		}
 	}
 }
 

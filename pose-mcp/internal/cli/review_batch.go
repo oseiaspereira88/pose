@@ -1029,7 +1029,10 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 	validateArgs := []string{"validate", "--strict", "--json-out", results}
 	if policy.ResultsPath != "" {
 		if seeded := seedValidationCarry(wt, results, "strict"); seeded != "" {
-			progress.Hint("pose review batch: carrying the validation kept at " + seeded[:12])
+			// The seed is offered, not promised: validate --carry checks the
+			// matrix and the engine first and runs whole when they differ,
+			// and its results say which (batch round 29, CarrySignal).
+			progress.Hint("pose review batch: offering the validation kept at " + seeded[:12] + " to carry; the results record whether it was used")
 			validateArgs = append(validateArgs, "--carry")
 		}
 	}
