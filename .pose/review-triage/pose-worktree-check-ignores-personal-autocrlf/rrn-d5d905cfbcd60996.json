@@ -1,0 +1,51 @@
+{
+  "batch": "20261212T090416-e5ab53ab",
+  "follow_ups": [
+    {
+      "id": "N1",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:591 — Silent explicit exit 141 after a mismatch is still treated as a deliberate stop. git_stream_equals_round28_test.go:23 expects this even without a failed write.",
+      "disposition": "wait",
+      "reason": "telling a deliberate exit 141 from a failed write needs the writer's error surfaced to the comparer; cost of a stream API change",
+      "decided_at": "2026-12-12T11:09:12Z"
+    },
+    {
+      "id": "N2",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:487 — Local info/attributes and configured filter drivers can still influence projected bytes despite pinned attribute files."
+    },
+    {
+      "id": "N3",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:384 — Dirty nested status bypasses conversion reconciliation and can falsely flag a gitlink."
+    },
+    {
+      "id": "N4",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:526 — Killing Git and closing pipes bounds the comparison but can leave filter descendants running."
+    },
+    {
+      "id": "N5",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:558 — When a failed command leaves stdout inherited, timeout closes the reader and discards the completed exit status in favor of a pipe error."
+    },
+    {
+      "id": "N6",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/stream_equals_bounds_test.go:57 — The descendant fixtures leave 30-second sleeps running after the comparison returns."
+    },
+    {
+      "id": "N7",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/worktree_autocrlf_test.go:63 — The linked input case does not force a stat miss as the true case does at line 125."
+    },
+    {
+      "id": "N8",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/worktree_autocrlf_test.go:183 — The committed eol fixture changes text and endings together, so it cannot detect acceptance of an LF-only rewrite."
+    }
+  ],
+  "run": "rrn-d5d905cfbcd60996",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-worktree-check-ignores-personal-autocrlf"
+}
