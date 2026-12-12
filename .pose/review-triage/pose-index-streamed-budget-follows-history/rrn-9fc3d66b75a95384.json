@@ -30,7 +30,10 @@
     {
       "id": "Help14",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/help_catalog.go:694 — Both --no-reuse descriptions promise replacement of published digests although show/2 keeps its digest even after drift or failure (artifact_integrity.go:2384)."
+      "text": "pose-mcp/internal/cli/help_catalog.go:694 — Both --no-reuse descriptions promise replacement of published digests although show/2 keeps its digest even after drift or failure (artifact_integrity.go:2384).",
+      "disposition": "fix",
+      "reason": "fixed in round 30: the --no-reuse help of check and index says a legacy show/2 set keeps its identity and digest and is only verified",
+      "decided_at": "2026-12-12T20:11:12Z"
     },
     {
       "id": "Legacy14",
