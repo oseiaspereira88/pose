@@ -76,6 +76,7 @@ Uma revisão única que aprove vários escopos; agrupamento automático sem um c
 - created: pose-mcp/internal/pose/escalation_lock_cancel_test.go
 - created: pose-mcp/internal/pose/review_group_release_combined_test.go
 - created: pose-mcp/internal/cli/delegate_review_group_signed_test.go
+- modified: docs-site/docs/cli.md
 
 ### Delivery targets
 - capability:review-groups-share-a-session module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/delegate.go
@@ -217,6 +218,7 @@ Teste de ponta a ponta com o agente falso de rodadas (sessão e resume), teste d
 - 2026-12-11 (rodada 27, follow-ups repetidos das rodadas 8, 9, 11 e 12 sobre a espera do lock da escalação): a escalação verificava o contexto antes do lock, mas esperava até 2 minutos por ele sem observar o cancelamento, e depois seguia para preparar o pedido. A espera agora termina com o contexto e o cancelamento é verificado de novo depois de obter o lock. TestAnEscalationLockWaitEndsWithTheContext; a mutação reprova.
 - 2026-12-11 (rodada 27, G44Release/G44LaterRound/G44ProofFixture): fixture combinada de fallback + limpeza do marcador + liberação após parada forçada (o run liberado mantém o grupo e não alega continuação); instância assinada em que a prova anterior do mesmo escopo reproduz após uma invocação posterior, a prova assinada do membro posterior reproduz apesar da perda do transcript de um run alheio, e um membro de invocação ainda posterior interrompido ao continuar a sessão de outro escopo tem a retomada isolada recusada e classificada. Mutações reprovam.
 - 2026-12-12: Round 28 G45-TypedExpiry: an error event saying the resumed session expired or is not found is the expiry a fresh session answers; other provider errors still veto the retry.
+- 2026-12-12: Round 28 G45-CancelJSON, G45-OperandDisplay, G45-PreparationContext (checks before and after routing; routing and planning themselves still take no context), G45-CommandReference (group syntax and pose review groups in the command reference of both manuals, their shipped copies and the CLI page; the ownership sentence now says a scope's own untouched session may still be resumed by its later round).
 
 ## 7. Final Report
 

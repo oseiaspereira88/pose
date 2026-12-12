@@ -563,7 +563,9 @@ func delegateReviewGroup(root, purpose string, args []string, f delegateFlags, s
 			// Each member is named in text too (batch review round 8, N30C).
 			out := render(stdout, stderr)
 			for _, member := range f.positional {
-				out.Failure(tr("pose delegate review: the group was interrupted; "+member+" did not start", "pose delegate review: o grupo foi interrompido; "+member+" não começou"))
+				// Operands are escaped, as in the preflight failure (batch
+				// round 28, G45-OperandDisplay).
+				out.Failure(tr("pose delegate review: the group was interrupted; "+escapeFindingText(member)+" did not start", "pose delegate review: o grupo foi interrompido; "+escapeFindingText(member)+" não começou"))
 			}
 		}
 		return 130
@@ -784,7 +786,16 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 		request = &view
 	}
 	kind := posemodel.DelegationKindForPurpose(purpose)
+	// The group's interruption is honoured at each preparation boundary:
+	// before routing, after it and before planning (batch round 28,
+	// G45-PreparationContext).
+	if parent.Err() != nil {
+		return delegateFail(stdout, stderr, f.jsonOut, purpose, 130, errors.New(tr("interrupted before the run started", "interrompido antes de o run começar")))
+	}
 	agent, route, routedBundle, code, err := routeDelegateAgent(store, kind, ref, notes, f, time.Now())
+	if parent.Err() != nil {
+		return delegateFail(stdout, stderr, f.jsonOut, purpose, 130, errors.New(tr("interrupted before the run started", "interrompido antes de o run começar")))
+	}
 	var unavailable *posemodel.ErrNoDelegationAgentAvailable
 	if f.dryRun && f.jsonOut && (errors.Is(err, posemodel.ErrNoReviewerAdapter) || errors.As(err, &unavailable)) {
 		required, policyErr := store.DelegatedReviewExecutionRequired(ref)
@@ -947,9 +958,16 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 	// A signal that stopped the dispatch before it produced a run is shown
 	// as that interruption, with the exit of one; a group shows its own
 	// (batch round 27, G44CancelDisplay).
-	if run.RunID == "" && err != nil && ctx.Err() != nil && !f.jsonOut {
-		if last == nil {
+	if run.RunID == "" && err != nil && ctx.Err() != nil {
+		if last == nil && !f.jsonOut {
 			render(stdout, stderr).Failure(tr("pose delegate "+purpose+": interrupted before the run started; it produced no run ("+err.Error()+")", "pose delegate "+purpose+": interrompido antes de o run começar; nenhum run foi produzido ("+err.Error()+")"))
+		}
+		// Under --json the document says the interruption too, not an
+		// empty run (batch round 28, G45-CancelJSON); a group writes its
+		// own document.
+		if last == nil && f.jsonOut {
+			writeDelegateJSON(stdout, map[string]any{"schema": delegateRunSchema, "purpose": purpose, "run": "", "status": "interrupted",
+				"interruption": map[string]any{"reason": "interrupted before the run started; it produced no run"}, "error": strings.TrimPrefix(err.Error(), "pose: ")})
 		}
 		return 130
 	}

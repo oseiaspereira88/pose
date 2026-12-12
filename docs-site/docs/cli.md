@@ -605,7 +605,8 @@ origin with its pin, tree and nested pins present locally, and is checked out
 at that pin, never fetched — see "Sealed gitlinks in a dispatch" in
 `POSE.md`.
 
-A review group, `pose delegate review --group <name> <scope>...`, reviews
+`pose review groups [--json]` proposes groups of related in-progress scopes
+and the command for each. A review group, `pose delegate review --group <name> <scope>...`, reviews
 its members in order in one process. From the second member on, each round
 continues the session of the member before it when the agent is the same and
 that session can be resumed; otherwise it opens a new session and the run
