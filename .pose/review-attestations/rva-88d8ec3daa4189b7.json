@@ -1,0 +1,294 @@
+{
+  "run": {
+    "run_id": "rrn-5743647c0e33a3a4",
+    "proof_id": "rrp-4c2917c8302359457d27ab4ee0f1a9a1ecf2c46d389d19cb45ca870fbf78fb11"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-88d8ec3daa4189b7",
+  "bundle_id": "rvb-5a0beed423ba4991",
+  "bundle_digest": "sha256:5a0beed423ba49912cb3be0f5f150ddda47c6118912be866cf3de6b18b549825",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Policy"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/validate-concurrent-steps-integration",
+      "rationale": "Environment overrides are per command and the batch reader checks the opened file. No new workers or cancellation paths."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "Record"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Lookup"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Policy"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Lookup"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "Grammar"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Locale"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "finding",
+      "evidence": "Policy"
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Policy"
+    },
+    {
+      "id": "milestone-exit-gate-pose-operating-knowledge-engine-knows-it",
+      "disposition": "finding",
+      "evidence": "Timing"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Timing"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Lists"
+    },
+    {
+      "id": "scope",
+      "disposition": "finding",
+      "evidence": "Grammar"
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Privacy"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "Grammar",
+      "rationale": "A lint-only scan suffices until an explicit grammar migration is approved."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-engine-diagnoses-operating-pitfalls --strict",
+      "rationale": "Four attributed commits."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-bd8e270622382baf",
+      "rationale": "Inspected design deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "One Go component."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Three unrelated HTTP gaps."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Two older specs unreadable. No added markers in the diff."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires a recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires a recorded review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected Go, security and documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability",
+      "rationale": "One target, 244 results, zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed module tests."
+    }
+  ],
+  "evidence_refs": [
+    "Grammar",
+    "Lists",
+    "Locale",
+    "Lookup",
+    "Policy",
+    "Privacy",
+    "Record",
+    "Timing",
+    "delegated-run:rrn-5743647c0e33a3a4",
+    "integration:pose-mcp/go/validate-concurrent-steps-integration"
+  ],
+  "findings": [
+    {
+      "id": "Timing",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/settings_cmd.go:131",
+      "action": "R6 warns after UpdateProjectSettings at line 118. A direct apply has already changed policy when advice to wait arrives. Emit a pre-write hint and retain preview and JSON warnings.",
+      "disposition": "open"
+    },
+    {
+      "id": "Policy",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/settings_cmd.go:131",
+      "action": "R6 misses identity add/remove (identity.go:160,288). D6 describes the request digest, but review_run_continuity.go:574,591 reuses the full dispatch baseline. review_dispatch.go:2279 and obligation_projection.go:1043 include actions.json. Share the warning and correct D6.",
+      "disposition": "open"
+    },
+    {
+      "id": "Lookup",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/settings_cmd.go:131",
+      "action": "R6 drops berr when the only record is unreadable or oversized. Report indeterminate batch status before writing and in JSON.",
+      "disposition": "open"
+    },
+    {
+      "id": "Grammar",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/delivery_integrity.go:293",
+      "action": "R8 asks for lint diagnostics. Star and plus now cause fatal shared parser errors here and in delivery_surface.go:255. A valid declaration alongside a formerly ignored prose bullet now blocks review_plan.go:493-508 and plain lint, violating the advisory rollout. Start with lint warnings.",
+      "disposition": "open"
+    },
+    {
+      "id": "Lists",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/delivery_integrity.go:1059",
+      "action": "R8 still skips tab-separated bullets such as '*\\tprose' and ordered items such as '1. prose' in both sections. Recognize Markdown list markers in lint and test both sections.",
+      "disposition": "open"
+    },
+    {
+      "id": "Binding",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:2084",
+      "action": "R3 misses a foreign binding when project.json declares local and POSE_PROJECT_ROOTS maps local elsewhere and alias here. With default local no hint fires, though artifact_ref.go:668-696 rejects it. Check both binding directions and reject ambiguity in the diagnostic.",
+      "disposition": "open"
+    },
+    {
+      "id": "Record",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:332",
+      "action": "The review batch file contract now rejects records over 16 MiB, yet saveBatch at 342-350 can still publish one. The next run or finish cannot reopen it. Enforce a consistent write bound and provide recovery for existing records.",
+      "disposition": "open"
+    },
+    {
+      "id": "Operand",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:2124",
+      "action": "R5/D1 permits a layout-1 results_path of --results.json. The suggested --json-out --results.json fails option parsing at validate.go:1098. Prefix such relative paths with ./ before quoting.",
+      "disposition": "open"
+    },
+    {
+      "id": "Locale",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:129",
+      "action": "R3 sets C only for matrix commands. The HEAD probe at 1220 uses artifact_integrity.go:50 and git_snapshot_integrity.go:900-913, inheriting the caller locale. Cover direct Git calls too.",
+      "disposition": "open"
+    },
+    {
+      "id": "Severity",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/lintspec.go:1475",
+      "action": "Describe the configured severity without promising refusal.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "The refusal claim still excludes only older specs. delivery_surface.go:737-741 permits warning severity even after adoption.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Privacy",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:2075",
+      "action": "Identify the variable without printing the private path.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Quoting stops forged lines but still sends the full absolute environment root to stderr.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Evidence",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:1795",
+      "action": "Warn once destinations are resolved before executing checks.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "D1 warns about the wrong evidence destination only after checks at 1613 and export at 1727. A successful run may already require a full rerun, missing the milestone timing goal.",
+      "review_by": "2027-01-15"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:5a0beed423ba49912cb3be0f5f150ddda47c6118912be866cf3de6b18b549825",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-5743647c0e33a3a4",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-12T22:34:43Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-5a0beed423ba4991",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "eK8cRTJ6faMa1iykCxBeFPQ8eEY6x63SursAQZMb8RQ2RsrjTPbm9mtpKDl31wm225eYGOyji+VhCxD6mrfrDQ=="
+  },
+  "attested_at": "2026-12-12T22:34:43Z",
+  "path": ".pose/review-attestations/rva-88d8ec3daa4189b7.json"
+}
