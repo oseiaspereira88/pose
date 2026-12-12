@@ -44,7 +44,10 @@
     {
       "id": "N1008",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/read_closure.go:670 — Stable Git and git-stream observations at 670 and 681 charge the full output again during ConfirmationOf. A closure containing just one nonempty Git result fails confirmation at exact fit."
+      "text": "pose-mcp/internal/pose/read_closure.go:670 — Stable Git and git-stream observations at 670 and 681 charge the full output again during ConfirmationOf. A closure containing just one nonempty Git result fails confirmation at exact fit.",
+      "disposition": "wait",
+      "reason": "not charging stable Git results twice needs ConfirmationOf to reuse the paid memo; depends on the same memo sharing as N1010",
+      "decided_at": "2026-12-12T11:09:09Z"
     },
     {
       "id": "N1009",
