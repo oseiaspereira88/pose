@@ -60,6 +60,8 @@ Campo `Reference` em `SettingDefinition`, preenchido para as chaves atuais. Gera
 - created: pose-mcp/internal/cli/settings_reference_pointers_test.go
 - created: .pose/starts/pose-settings-reference-page.json
 - modified: .pose/public/claims.json
+- created: pose-mcp/internal/pose/settings_reference_round30_test.go
+- modified: pose-mcp/internal/pose/housekeeping.go
 
 ### Delivery targets
 - capability:settings-reference module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/settings_cmd.go
@@ -97,3 +99,4 @@ A página `docs-site/docs/settings.md`, gerada do registro, com uma seção por 
 - 2026-12-11: Reference text per key, the generated page, its drift test and the pointers committed with pose commit.
 - 2026-12-11: The settings page declared current-only in public/claims.json; its release-line banner failed the claims test.
 - 2026-12-12: Round 29 S6 and S7.
+- 2026-12-12: Round 30 N1: review.batch_grouping's reference names accumulation, the value the setting accepts. N2: activity.actor says an invalid value fails pose settings get and list and that the journal then falls back to the agent or Git name. N3: the pseudonym pattern, the sink limits (eight sinks, unique names, token variable pattern, URL exclusions, loopback http, the kinds) and the surface glob limits are stated. N4: machine.jobs states the 1.5 GiB per worker bound, the ceiling of four for an unknown or unresolved budget, an example and the --verbose override. N5: the grouping setting is the deferred-mode proposal; batch prepare always forms its groups as pose review groups does over the sealed specs, which join by dependency, paths and overlapping declared artifacts. N6: the one-line description pose settings list prints for review.batch_group_max_members is restored. N7: a retention past 2,562,047 hours is read as that, instead of wrapping negative and collecting fresh directories, and the reference says where age counts from. The page is regenerated. Tests TestTheValuesLineNamesTheAcceptedValues, TestTheReferenceStatesTheValidators and TestAHugeRetentionKeepsAFreshDirectory; they fail on the earlier texts, and a mutation fails N7.

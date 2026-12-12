@@ -23,6 +23,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"math"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -196,6 +197,9 @@ func leftoverFamilyOf(name string) string {
 	return ""
 }
 
+// maxRetentionHours is the longest retention a duration holds.
+const maxRetentionHours = int(math.MaxInt64 / int64(time.Hour))
+
 // leftoverDecision judges one directory: by its owner when it names one,
 // otherwise by how long it has gone unchanged.
 func leftoverDecision(path string, info fs.FileInfo, retentionHours int, now time.Time) (decision, basis, reason string) {
@@ -225,6 +229,12 @@ func leftoverDecision(path string, info fs.FileInfo, retentionHours int, now tim
 	}
 	changed := latestChange(path, info.ModTime())
 	age := now.Sub(changed)
+	// An hour count past what a duration holds would wrap negative and
+	// collect a fresh directory: it is the longest retention instead
+	// (batch round 30, N7).
+	if retentionHours > maxRetentionHours {
+		retentionHours = maxRetentionHours
+	}
 	limit := time.Duration(retentionHours) * time.Hour
 	if age < limit {
 		return LeftoverKeep, LeftoverBasisRetention, fmt.Sprintf("no owner recorded and changed %s ago, within the %dh retention (%s)", age.Round(time.Minute), retentionHours, SettingHousekeepingUnownedRetentionHours)

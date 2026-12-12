@@ -25,7 +25,7 @@ An unknown key or an invalid value is reported by `pose check`; a command that r
 | [`housekeeping.auto_cleanup`](#housekeepingauto_cleanup) | `proven` | what pose review batch finish, and a prepare that finds the previous batch finished, collect on their own under TMPDIR: proven only the directories whose recorded owner is gone, retention also those without an owner past housekeeping.unowned_retention_hours, off nothing |
 | [`housekeeping.unowned_retention_hours`](#housekeepingunowned_retention_hours) | `72` | how many hours a directory the engine left under TMPDIR without an owner file stays before pose cleanup collects it |
 | [`machine.jobs`](#machinejobs) | `auto` | how much of the machine pose validate uses: auto keeps half the cores (at most 8), all uses every core the memory allows and falls back to at most 4, and never below 1, when no memory budget can be established, a number fixes it (pose check also takes a number); --jobs and POSE_CHECK_WORKERS still win |
-| [`review.batch_group_max_members`](#reviewbatch_group_max_members) | `6` | the most specs one review group holds, in pose review groups and in both kinds of review.batch_grouping; a group's members are reviewed one after another, in one session unless a continuation is refused or the agent changes, so the largest group sets how long a batch round takes |
+| [`review.batch_group_max_members`](#reviewbatch_group_max_members) | `6` | the most specs one review group holds, in pose review groups and in both kinds of review.batch_grouping; a group's members are reviewed one after another in one session, so the largest group sets how long a batch round takes |
 | [`review.batch_grouping`](#reviewbatch_grouping) | `auto` | in a batch review, how the waiting specs are grouped: accumulation reviews what accumulated up to the ceiling, in groups of at most review.batch_group_max_members in order; auto takes the groups of pose review groups, judged by the agent |
 | [`review.batch_parallel_groups`](#reviewbatch_parallel_groups) | `1` | how many groups pose review batch run dispatches at once, or groups for one per group of the batch; conclusions, record commits and closes still happen one group at a time, in group order; --parallel lowers it for one run, never above it |
 | [`review.deferred_mode`](#reviewdeferred_mode) | `auto` | in deferred mode, how the waiting specs are reviewed: batch at the batch head (pose delegate review --batch-head), per-spec at each spec's own head, or auto: the engine proposes one and the agent asks the person to accept it before dispatching |
@@ -40,9 +40,11 @@ An unknown key or an invalid value is reported by `pose check`; a command that r
 
 Values: `agent-or-git-name`, or `pseudonym:<id>`.
 
-Who an activity event names. `agent-or-git-name` names the executing agent when one is detected, or else the Git user name; never an email. `pseudonym:<id>` names that id in every event.
+Who an activity event names. `agent-or-git-name` names the executing agent when one is detected, or else the Git user name; never an email. `pseudonym:<id>` names that id in every event; the id is 1 to 64 ASCII letters, digits, dots, dashes or underscores.
 
 Interactions: the events go to the local journal (`pose activity ls`) and to the consumers in `activity.sinks`.
+
+An invalid value makes `pose settings get` and `pose settings list` fail; the activity journal then names the agent or the Git name, as the default does. A Git name that holds an `@` is recorded as `unknown`.
 
 When to change: set a pseudonym when events leave the machine and the Git name should not.
 
@@ -54,6 +56,8 @@ When to change: set a pseudonym when events leave the machine and the Git name s
 Values: a JSON array of `{name, url, token_env, kinds}`; empty by default.
 
 The consumers the activity journal is delivered to. `url` is `https` (plain `http` only to localhost). `token_env` names an environment variable that starts with `POSE_ACTIVITY_TOKEN_`; its token is sent only to the origin the machine sets in the variable of the same name ending in `_ORIGIN`, so a settings file cannot send a token elsewhere. `kinds` limits the event kinds delivered.
+
+Limits: at most 8 sinks; each `name` unique, lower-case letters, digits, dots, dashes or underscores, at most 32, starting with a letter or digit; the variable is `POSE_ACTIVITY_TOKEN_` followed by 1 to 48 upper-case letters, digits or underscores; the URL carries no user information, query or fragment, and plain `http` is admitted only to `localhost` or a loopback address. The kinds are `spec.started`, `spec.closed`, `review.bundle.sealed`, `review.run.dispatched`, `review.run.interrupted`, `review.run.resumed`, `review.run.concluded`, `review.decision.recorded`, `review.batch.prepared`, `review.batch.ran`, `review.batch.finished` and `housekeeping.leftover.collected`.
 
 Interactions: the events name the actor `activity.actor` resolves.
 
@@ -67,7 +71,7 @@ When to change: add a sink to report activity to a board or service; leave it em
 
 Values: an integer, at least 1.
 
-In deferred mode, how many `in-progress` specs may wait. Above it, `pose check` and `pose settings` say that the batch closeout is due; nothing is refused. With `review.batch_grouping` `accumulate`, the review groups take at most this many specs, oldest first.
+In deferred mode, how many `in-progress` specs may wait. Above it, `pose check` and `pose settings` say that the batch closeout is due; nothing is refused. With `review.batch_grouping` `accumulation`, the deferred-mode proposal takes at most this many specs, oldest first.
 
 Interactions: ignored in `full` mode.
 
@@ -105,9 +109,9 @@ When to change: choose `retention` on a machine that ran an earlier engine, whos
 - Default: `72`
 - Minimum: 1
 
-Values: an integer number of hours, at least 1.
+Values: an integer number of hours, at least 1; a value above 2,562,047 (the longest a duration holds) is read as 2,562,047.
 
-How long `pose cleanup` keeps a directory the engine left under TMPDIR when it records no owner: a scratch directory, or a review runtime an earlier engine created. A directory whose owner file names a process is judged by that process instead: kept while it runs, collected once it is gone.
+How long `pose cleanup` keeps a directory the engine left under TMPDIR when it records no owner: a scratch directory, or a review runtime an earlier engine created. Its age counts from the newest modification of the directory or of an entry directly in it. A directory whose owner file names a process is judged by that process instead: kept while it runs, collected once it is gone.
 
 Interactions: `pose doctor` counts what `pose cleanup` would collect. An unreadable value is the default.
 
@@ -121,9 +125,9 @@ When to change: lower it on a machine whose TMPDIR fills quickly; raise it when 
 
 Values: `auto`, `all`, or an integer of at least 1.
 
-How many parallel workers `pose validate` (and `pose check`, for a number) uses. `auto` keeps half the cores, at most 8. `all` uses every core the available memory allows; when no memory budget can be read, it falls back to at most 4. A number fixes it. The result is never below 1.
+How many parallel workers `pose validate` (and `pose check`, for a number) uses. `auto` keeps half the cores, at most 8, and at most one worker per roughly 1.5 GiB of available memory; when the memory budget is unknown or unresolved it stays at 4 or below. `all` uses every core the available memory allows, at the same 1.5 GiB per worker; when no memory budget can be read, it falls back to at most 4. A number fixes it. The result is never below 1. For example, 16 CPUs with 3 GiB available give 2 workers under `auto`, not 8.
 
-Interactions: `--jobs` on the command line and the `POSE_CHECK_WORKERS` environment variable win over the setting. An unreadable value is treated as `auto`, and `pose check` reports it.
+Interactions: `--jobs` on the command line and the `POSE_CHECK_WORKERS` environment variable win over the setting, and `pose validate --verbose` runs one worker. An unreadable value is treated as `auto`, and `pose check` reports it.
 
 When to change: `all` on a dedicated machine with memory to spare; a small number on a shared machine, or when the validation's own processes compete for memory.
 
@@ -146,13 +150,13 @@ When to change: lower it when one long session is slower than several short ones
 - Kind: one of `auto`, `accumulation`
 - Default: `auto`
 
-Values: `auto` or `accumulate`.
+Values: `auto` or `accumulation`.
 
-In a batch review, how the waiting specs are grouped. `accumulate` takes the specs in accumulation order (oldest first, by creation date), up to `gates.batch_ceiling`, in groups of at most `review.batch_group_max_members`. `auto` takes the groups `pose review groups` proposes, which join specs that touch the same paths; the agent judges them.
+How the review groups the deferred mode proposes (in `pose settings` and `pose check`) are formed. `accumulation` takes the specs in accumulation order (oldest first, by creation date), up to `gates.batch_ceiling`, in groups of at most `review.batch_group_max_members`. `auto` takes the groups `pose review groups` proposes, which join specs linked by a dependency, by the paths they touch or by overlapping declared artifacts; the agent judges them. `pose review batch prepare` always forms its groups as `pose review groups` does, over the specs it sealed, whatever this setting says.
 
 Interactions: `review.batch_group_max_members` bounds both. When `review.batch_parallel_groups` allows more workers than there are groups, `pose review batch prepare` splits the largest group in two until the groups fit the workers, and says so.
 
-When to change: `accumulate` for a predictable order; `auto` when related specs should be reviewed in the same session.
+When to change: `accumulation` for a predictable order; `auto` when related specs should be reviewed in the same session.
 
 ## `review.batch_parallel_groups`
 
@@ -199,7 +203,7 @@ When to change: `model` when no reviewer of another vendor is available; `vendor
 - Kind: JSON array of path globs
 - Default: `[]`
 
-Values: a JSON array of path globs; `**` spans directories. Empty by default.
+Values: a JSON array of path globs; `**` spans directories. Empty by default. At most 256 globs, each a relative slash path of at most 256 bytes, with no empty, `.` or `..` segment and no backslash.
 
 The instance's contract surfaces. `pose suggest --changes` recommends a spec for a change that touches one, beside the providers the `pose assess integrate` detectors find in the file content. `pose check` warns about commits since the last release tag that touch one without a `POSE-Spec:` line.
 
