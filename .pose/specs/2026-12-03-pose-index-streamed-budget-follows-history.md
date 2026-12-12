@@ -57,12 +57,13 @@ Mudar a definição do digest de patch (excluir registros administrativos dele):
 - modified: pose-mcp/internal/cli/trailer_patch_digest_cache_test.go
 - modified: pose-mcp/internal/pose/index_generation.go
 - created: .pose/specs/2026-12-03-pose-index-streamed-budget-follows-history.md
+- created: pose-mcp/internal/cli/index_reuse_bypass_round28_test.go
 
 ### Delivery targets
 - capability:index-streamed-budget module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/governance_read_view_stream.go
 
 ### Accepted limits
-- L2: O reaproveitamento confia no grafo de entrega publicado e commitado: quem reescreve um `diff_digest` e o `generation.json` de forma consistente engana o `pose index`, como engana qualquer outro índice do repositório. Aceito porque o grafo publicado tem a mesma autoridade que o resto do repositório, que esse mesmo escritor já pode mudar; `pose index --no-reuse` e `pose check --no-reuse` recalculam todo digest e são o modo de verificação (revisão em lote, rodada 3, ISB-3).
+- L2: O reaproveitamento confia no grafo de entrega publicado e commitado: quem reescreve um `diff_digest` e o `generation.json` de forma consistente engana o `pose index`, como engana qualquer outro índice do repositório. Aceito porque o grafo publicado tem a mesma autoridade que o resto do repositório, que esse mesmo escritor já pode mudar; `pose index --no-reuse` e `pose check --no-reuse` recalculam todo digest e são o modo de verificação (revisão em lote, rodada 3, ISB-3). A exceção é o change set `show/2`, que nunca é reidentificado (ADR patch-rendering-full-index): sob `--no-reuse` ele é renderizado de novo em `show/2` e comparado; quando o patch diverge ou a releitura falha, o digest publicado permanece e o índice registra a divergência como aviso de não verificado. Nesse caso o modo de verificação aponta a divergência e não a corrige (revisão em lote, rodada 28, ISB12LegacyCut).
 - L1: A desativação do reaproveitamento (`--no-reuse`, `--verify`) vale para o processo enquanto uma operação que a pediu estiver ativa; uma operação comum que começa depois dela, no mesmo processo, relê todos os patches; uma operação comum que já tinha selecionado um digest antes de a desativação começar o mantém (a seleção acontece uma vez, no início da coleta). Aceito porque isso só custa tempo e nunca reaproveita um digest indevidamente, e a primeira operação a terminar não reativa o reaproveitamento para outra que o desativou.
 - L3: O estado das fontes externas de renderização (atributos, config de diff) é observado nas pontas da operação, não como entrada governada contínua: a guarda final detecta uma mudança que persiste, não uma que é desfeita durante a operação. Aceito porque provar estabilidade contínua exigiria um snapshot dessas fontes por leitura, e `--no-reuse` recalcula tudo sob o estado do momento (rodada 26, ISB10Inputs).
 - L4: O reaproveitamento num clone completo presume que os objetos históricos dos commits com trailer existem; a guarda cobre clones rasos e parciais, não um repositório completo do qual objetos foram removidos à mão. Aceito porque um objeto ausente faz a leitura falhar, não reaproveitar um digest errado (rodada 26, ISB10Objects).
@@ -105,6 +106,7 @@ O `pose index` do pose-dist fecha com o limite novo; a suíte do pacote passa.
 - 2026-12-11 (rodada 26, rejulgamento por mérito): ISB10Flags a ajuda de pose index diz que --verify já relê todo patch e não grava, então --no-reuse não acrescenta nada a ele.
 - 2026-12-11 (rodada 27, ISB11Trace/Objects/Legacy): o teste do R3 chamava um wrapper que nenhum caminho de produção usa; agora exercita recordedTrailerPatches, recordedPatchDecisions com o bypass e a ligação das flags (--no-reuse e --verify seguram o bypass, observado por indexAfterFlags). O wrapper morto sai. L5 declara a suposição de mesmo material da renderização legada; L4 já declarava a de objetos disponíveis. A mutação que tira --verify do bypass reprova. Os demais itens da rodada 27 são requisitos de pose-index-legacy-patch-reads-are-bounded.
 - 2026-12-11: Round 28 ISB12VerifyPromise: the --no-reuse help no longer promises a fresh patch comparison under --verify, in both languages.
+- 2026-12-12: Round 28 ISB12TraceGap: a populated repository with an unreadable patch: pose index reuses without reading, --no-reuse reads it; the mutation that drops the bypass fails the test. ISB12LegacyCut: L2 says a show/2 set is compared, not recalculated, and an unreadable one stands as an unverified warning.
 
 ## 7. Final Report
 
