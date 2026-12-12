@@ -1,0 +1,86 @@
+{
+  "batch": "20261212T155417-74bddff1",
+  "follow_ups": [
+    {
+      "id": "Y47",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/delegate.go:1807 — Unknown session alone misses both alternatives and prevents R3 fallback.",
+      "disposition": "fix",
+      "reason": "fixed in round 30 with X47: 'unknown session' in either order now qualifies for the fresh session, test TestOnlyARefusedContinuationIsRetried",
+      "decided_at": "2026-12-12T20:11:11Z"
+    },
+    {
+      "id": "A47",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/delegate.go:1798 — Plain authentication diagnostics and message-only failures at 1814 qualify for retry."
+    },
+    {
+      "id": "B47",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:965 — After planning with two slots, another attempt can take one. Admission discards the count at review_attempt_ledger.go:392 and continuation can consume the last slot. L8 concerns a different session."
+    },
+    {
+      "id": "C47",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate.go:968 — Grouped empty dispatch cancellation suppresses JSON because last is set. Line 687 emits only scope and exit."
+    },
+    {
+      "id": "D47",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate.go:795 — Routing and planning at 882 can delay cancellation despite launch guards."
+    },
+    {
+      "id": "F47",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_group_release_combined_test.go:40 — Direct helper invocation skips checkout collision handling."
+    },
+    {
+      "id": "T47",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate_review_group_signed_test.go:71 — Early beta follows alpha. Legacy same-scope grouped replay remains uncovered."
+    },
+    {
+      "id": "G47",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_groups.go:249 — Repeated singleton scoring can take cubic work on dense slug affinity."
+    },
+    {
+      "id": "U47",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/module_discovery.go:318 — abc5b1327 includes unrelated formatting."
+    },
+    {
+      "id": "Z47",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:629 — The stated retry conditions omit silent and typed failure exclusions."
+    },
+    {
+      "id": "L47a",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_rounds.go:468 — (cites limit L1) Global loss blocks planning because missing witnesses cannot reliably be scoped."
+    },
+    {
+      "id": "L47b",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:2895 — (cites limit L2) Separate temporary roots create independent checkout exclusions."
+    },
+    {
+      "id": "L47c",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_rounds.go:1177 — (cites limit L3) Ambiguous failures without provenance count as launched to avoid unsafe reuse."
+    },
+    {
+      "id": "L47d",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_run_provenance.go:560 — (cites limit L4) Older readers omit grouped brief bytes and need compatible verification on rollback."
+    },
+    {
+      "id": "L47e",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_rounds.go:1081 — (cites limit L8) An external ordinary continuation after history observation escapes the serial check outside single-owner use."
+    }
+  ],
+  "run": "rrn-c10d1ae3939c0be4",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-groups-share-a-session"
+}
