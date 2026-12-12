@@ -20,7 +20,10 @@
     {
       "id": "Cache14Migration",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/layout_migration.go:283 — disputes J6: The readiness build publishes layout 2 (update_layout_test.go:31,83-88). Inventory starts inside .pose, so a tracked root report can stay behind and fail the next policy load at delivery_surface.go:189."
+      "text": "pose-mcp/internal/pose/layout_migration.go:283 — disputes J6: The readiness build publishes layout 2 (update_layout_test.go:31,83-88). Inventory starts inside .pose, so a tracked root report can stay behind and fail the next policy load at delivery_surface.go:189.",
+      "disposition": "wait",
+      "reason": "moving tracked root reports needs the layout 2 rollout, which is still off; until the switch it cannot be reached",
+      "decided_at": "2026-12-12T10:59:50Z"
     },
     {
       "id": "Cache14View",
