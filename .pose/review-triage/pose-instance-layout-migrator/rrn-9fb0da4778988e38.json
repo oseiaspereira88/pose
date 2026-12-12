@@ -44,7 +44,10 @@
     {
       "id": "M13Open",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/layout_migration.go:216 — After WalkDir checks type, preview reopens by path. A substituted link redirects hashing and a FIFO can block it."
+      "text": "pose-mcp/internal/pose/layout_migration.go:216 — After WalkDir checks type, preview reopens by path. A substituted link redirects hashing and a FIFO can block it.",
+      "disposition": "wait",
+      "reason": "preview reopens by path after WalkDir; hashing through an opened handle with a type check is a preview reader change, beside M13Journal",
+      "decided_at": "2026-12-12T20:11:19Z"
     },
     {
       "id": "M13Retry",
