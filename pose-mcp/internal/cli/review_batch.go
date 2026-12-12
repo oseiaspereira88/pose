@@ -175,6 +175,9 @@ type reviewBatch struct {
 	// pose-review-batch-runs-groups-in-parallel R5).
 	Parallel int      `json:"parallel,omitempty"`
 	Running  []string `json:"running,omitempty"`
+	// RunningAbandoned is said by status, never saved: no batch command
+	// holds the lock, so the groups recorded as running are not.
+	RunningAbandoned bool `json:"running_abandoned,omitempty"`
 	// GroupsNote says why every scope was reviewed alone when the proposed
 	// groups could not be read (batch round 26, N803).
 	GroupsNote string `json:"groups_note,omitempty"`
@@ -629,6 +632,15 @@ func cmdReviewBatch(root string, args []string, stdout, stderr io.Writer) int {
 			if err == nil && b == nil {
 				err = errors.New("no review batch is open; `pose review batch prepare` opens one")
 			}
+			// Groups recorded as running are running only while a batch
+			// command holds the lock: a lock status can take means the pass
+			// that recorded them ended (batch round 28, Round3StaleStatus).
+			if err == nil && len(b.Running) > 0 {
+				if release, lerr := lockBatches(root); lerr == nil {
+					release()
+					b.RunningAbandoned = true
+				}
+			}
 		case "finish":
 			b, err = finishReviewBatch(root, flags["--abandon"])
 		}
@@ -696,7 +708,11 @@ func renderBatch(out interface{ Field(string, string) }, b *reviewBatch) {
 		out.Field("review_batch.parallel", strconv.Itoa(b.Parallel))
 	}
 	if len(b.Running) > 0 {
-		out.Field("review_batch.running", strings.Join(b.Running, ", "))
+		if b.RunningAbandoned {
+			out.Field("review_batch.running", "none: "+strings.Join(b.Running, ", ")+" were recorded by a pass that ended; `pose review batch run` settles them")
+		} else {
+			out.Field("review_batch.running", strings.Join(b.Running, ", "))
+		}
 	}
 	for _, g := range b.Groups {
 		if g.Reason != "" {
@@ -767,8 +783,13 @@ func batchNextAction(b *reviewBatch) string {
 			pending = true
 			// A reset already past no longer limits the reviewer: the next
 			// run resumes the scope (batch round 15).
+			// The run stops while any member's reset is ahead, so the advice
+			// is the latest of them, not the last scope's (batch round 28,
+			// Round3ResetAdvice).
 			if at, err := time.Parse(time.RFC3339Nano, s.ResetAt); err == nil && at.After(time.Now()) {
-				limited = s.ResetAt
+				if prev, perr := time.Parse(time.RFC3339Nano, limited); limited == "" || perr != nil || at.After(prev) {
+					limited = s.ResetAt
+				}
 			}
 		}
 	}
@@ -1684,7 +1705,7 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 				}
 			} else {
 				ran = true
-				if err := settleScopeRun(wt, b, s, g.Name, note, member.Result.Run); err != nil {
+				if err := settleScopeRun(wt, b, s, g.Name, note, member.Result.Run, member.RetriedAfter); err != nil {
 					return false, err
 				}
 			}
@@ -1813,6 +1834,15 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 			break
 		}
 	}
+	// An approval settled while later members' records were still in the
+	// worktree could not close then: once every record of the pass is
+	// committed, the approvals left open are closed in the same invocation
+	// (batch round 28, Round3Close).
+	for i := range b.Scopes {
+		if s := &b.Scopes[i]; s.State == batchApproved && len(s.undecided()) == 0 {
+			settleApproval(wt, s)
+		}
+	}
 	if err := saveBatch(root, b); err != nil {
 		return b, err
 	}
@@ -1852,6 +1882,10 @@ type groupDispatchMember struct {
 		Bundle string `json:"bundle"`
 		Error  string `json:"error"`
 	} `json:"result"`
+	// RetriedAfter is the member's run whose refused continuation it
+	// retried: its records are the member's too (batch round 28,
+	// Round3RetryRecords).
+	RetriedAfter string `json:"retried_after"`
 }
 
 func parseGroupDispatch(out string) groupDispatch {
@@ -1920,7 +1954,7 @@ func settleScope(wt string, b *reviewBatch, s *reviewBatchScope, group, note str
 // settleScopeRun is settleScope bound to the run the dispatch reported, when
 // it reported one; that run must be of the scope and, when the batch knows
 // the member's bundle, of that bundle (batch round 16, DispatchResultBinding).
-func settleScopeRun(wt string, b *reviewBatch, s *reviewBatchScope, group, note, runID string) error {
+func settleScopeRun(wt string, b *reviewBatch, s *reviewBatchScope, group, note, runID string, retried ...string) error {
 	ref := "spec:" + s.Slug
 	store := cliGovernedStore(wt)
 	runs, err := store.ListReviewRuns("")
@@ -1966,11 +2000,21 @@ func settleScopeRun(wt string, b *reviewBatch, s *reviewBatchScope, group, note,
 			}
 		}
 	}
+	// Every run the member dispatched is committed with its records: the
+	// retried run's too, bound to this member and group.
+	recordRuns := []posemodel.ReviewRun{*run}
+	for _, id := range retried {
+		for i := range runs {
+			if id != "" && runs[i].RunID == id && runs[i].Scope == ref {
+				recordRuns = append(recordRuns, runs[i])
+			}
+		}
+	}
 	s.Run, s.ResetAt, s.Reason, s.UsageLimited = run.RunID, "", "", false
 	if run.Status != "completed" {
 		// A stopped run's records are the batch's too: the resume reads
 		// them, and finish refuses a worktree that still holds them.
-		if _, err := commitRecordsUnder(wt, "chore(pose): record the stopped batch review of "+ref, b.Trailer, *run); err != nil {
+		if _, err := commitRecordsUnder(wt, "chore(pose): record the stopped batch review of "+ref, b.Trailer, recordRuns...); err != nil {
 			return err
 		}
 		// An unengaged run is resumed once in its session with a nudge; a
@@ -2058,14 +2102,14 @@ func settleScopeRun(wt string, b *reviewBatch, s *reviewBatchScope, group, note,
 	// either: its decision and follow-ups are unknown (batch round 20,
 	// BR309).
 	if code == 0 && json.Unmarshal([]byte(out), &concluded) != nil {
-		if _, err := commitRecordsUnder(wt, "chore(pose): record the batch review of "+ref, b.Trailer, *run); err != nil {
+		if _, err := commitRecordsUnder(wt, "chore(pose): record the batch review of "+ref, b.Trailer, recordRuns...); err != nil {
 			return err
 		}
 		s.State, s.Reason, s.FollowUpsUnknown = batchFailed, "the conclusion was recorded but its document could not be read", true
 		return nil
 	}
 	if code == 0 && concluded.FollowUpsUnread != "" {
-		if _, err := commitRecordsUnder(wt, "chore(pose): record the batch review of "+ref, b.Trailer, *run); err != nil {
+		if _, err := commitRecordsUnder(wt, "chore(pose): record the batch review of "+ref, b.Trailer, recordRuns...); err != nil {
 			return err
 		}
 		s.State, s.Reason, s.FollowUpsUnknown = batchFailed, "the conclusion's follow-ups could not be read: "+concluded.FollowUpsUnread, true
@@ -2074,7 +2118,7 @@ func settleScopeRun(wt string, b *reviewBatch, s *reviewBatchScope, group, note,
 	if code != 0 {
 		// A refused conclusion is a record too: left in the worktree it
 		// stops the next close as a change no step produced (round 21).
-		if _, err := commitRecordsUnder(wt, "chore(pose): record the refused conclusion of "+ref, b.Trailer, *run); err != nil {
+		if _, err := commitRecordsUnder(wt, "chore(pose): record the refused conclusion of "+ref, b.Trailer, recordRuns...); err != nil {
 			return err
 		}
 		var c posemodel.ReviewConclusion
@@ -2095,7 +2139,7 @@ func settleScopeRun(wt string, b *reviewBatch, s *reviewBatchScope, group, note,
 		s.State, s.Reason = batchFailed, "conclusion not recorded: "+reason
 		return nil
 	}
-	if _, err := commitRecordsUnder(wt, "chore(pose): record the batch review of "+ref, b.Trailer, *run); err != nil {
+	if _, err := commitRecordsUnder(wt, "chore(pose): record the batch review of "+ref, b.Trailer, recordRuns...); err != nil {
 		return err
 	}
 	// An approval that cannot be verified is a failure to read, not a

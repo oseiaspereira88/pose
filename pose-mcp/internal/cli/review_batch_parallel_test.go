@@ -231,8 +231,14 @@ func TestALimitAlreadyReachedKeepsTheFreedSlotEmpty(t *testing.T) {
 		started = append(started, group)
 		mu.Unlock()
 		if group == "g2" {
-			time.Sleep(50 * time.Millisecond)
+			time.Sleep(150 * time.Millisecond)
 			return 0, `{"members":[{"scope":"spec:x","status":"not-started","reason":"the agent reached its usage limit on 2099-01-01T00:00:00Z"}]}`, ""
+		}
+		// g1 ends after both admissions, so its end is received by the
+		// pass's wait, not by an admission's drain (batch round 28,
+		// Round3Admission).
+		if group == "g1" {
+			time.Sleep(50 * time.Millisecond)
 		}
 		return 0, `{"members":[]}`, ""
 	}
@@ -268,8 +274,14 @@ func TestALimitReachedDuringPublicationKeepsTheSlotEmpty(t *testing.T) {
 		started = append(started, group)
 		mu.Unlock()
 		if group == "g2" {
-			time.Sleep(50 * time.Millisecond)
+			time.Sleep(150 * time.Millisecond)
 			return 0, `{"members":[{"scope":"spec:x","status":"not-started","reason":"the agent reached its usage limit on 2099-01-01T00:00:00Z"}]}`, ""
+		}
+		// g1 ends after both admissions, so its end is received by the
+		// pass's wait, not by an admission's drain (batch round 28,
+		// Round3Admission).
+		if group == "g1" {
+			time.Sleep(50 * time.Millisecond)
 		}
 		return 0, `{"members":[]}`, ""
 	}
@@ -301,6 +313,9 @@ func TestAFailedIntermediateSaveIsReported(t *testing.T) {
 	batchDispatchChild = func(_, _ string, args ...string) (int, string, string) {
 		if args[3] == "g2" {
 			time.Sleep(200 * time.Millisecond)
+		}
+		if args[3] == "g1" {
+			time.Sleep(50 * time.Millisecond)
 		}
 		return 0, `{"members":[]}`, ""
 	}

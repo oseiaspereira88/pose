@@ -36,6 +36,7 @@ type batchGroupJob struct {
 	pending     []string
 	args        []string
 	started     bool
+	startedAt   time.Time
 	code        int
 	out, errOut string
 }
@@ -134,10 +135,10 @@ func dispatchGroupsInParallel(root, wt string, b *reviewBatch, jobs []batchGroup
 		name := b.Groups[job.group].Name
 		b.Running = slices.DeleteFunc(b.Running, func(n string) bool { return n == name })
 		if !limitReached {
-			if limited, unreadable := dispatchReachedLimit(wt, r.out); limited {
+			if limited, unreadable := dispatchOutcomeReachedLimit(wt, r.out, job.pending, job.startedAt); limited {
 				limitReached = true
 				if unreadable != nil {
-					progress.Hint("pose review batch: the review ledger could not be read after " + name + " (" + unreadable.Error() + "); no other group starts until it can rule out a usage limit")
+					progress.Hint("pose review batch: the outcome of " + name + " could not be confirmed (" + unreadable.Error() + "); no other group starts until it can rule out a usage limit")
 				} else {
 					progress.Hint("pose review batch: " + name + " reached the usage limit; no other group starts")
 				}
@@ -179,6 +180,20 @@ func dispatchGroupsInParallel(root, wt string, b *reviewBatch, jobs []batchGroup
 				b.Running = nil
 				return true, err
 			}
+			// A dispatch that ended while the record was saved is absorbed
+			// before the launch: the admission is withdrawn when it reached a
+			// limit (batch round 28, Round3Admission).
+			batchAfterAdmissionSave()
+			drain()
+			if limitReached || signalled() {
+				job.started = false
+				b.Running = slices.DeleteFunc(b.Running, func(n string) bool { return n == g.Name })
+				if err := saveBatch(root, b); err != nil && saveErr == nil {
+					saveErr = err
+				}
+				break
+			}
+			job.startedAt = time.Now()
 			progress.Hint("pose review batch: reviewing group " + g.Name + " (" + strings.Join(job.pending, ", ") + ")")
 			go func(index int, args []string) {
 				code, out, errOut := batchDispatchChild(exe, wt, args...)
@@ -227,6 +242,10 @@ func dispatchGroupsInParallel(root, wt string, b *reviewBatch, jobs []batchGroup
 	}
 	return limitReached, saveBatch(root, b)
 }
+
+// batchAfterAdmissionSave runs after an admission's record is saved and
+// before the dispatch launches; tests widen the window with it.
+var batchAfterAdmissionSave = func() {}
 
 // batchAfterReceive runs after a pass receives a dispatch's end; tests
 // stand in for a dispatcher busy while other dispatches end.
@@ -467,6 +486,35 @@ func batchChildStep(exe, dir string, args ...string) (int, string, string) {
 // An unreadable ledger cannot rule a limit out: it stops the pass too, and
 // the read error is returned so the hint names it rather than a quota
 // (batch round 26, F08).
+// dispatchOutcomeReachedLimit is dispatchReachedLimit for a report that may
+// be missing or truncated: the outcome is then unknown, and the ledger is
+// read for a usage-limit interruption a pending member's run recorded since
+// the dispatch started; an unreadable ledger keeps admission stopped (batch
+// round 28, Round3UnreadableResult).
+func dispatchOutcomeReachedLimit(wt, out string, pending []string, since time.Time) (bool, error) {
+	if json.Valid([]byte(strings.TrimSpace(out))) || len(pending) == 0 {
+		return dispatchReachedLimit(wt, out)
+	}
+	ledger, err := batchLedger(wt)
+	if err != nil {
+		return true, fmt.Errorf("the group's report is unreadable and the review ledger cannot be read: %w", err)
+	}
+	scopes := map[string]bool{}
+	for _, slug := range pending {
+		scopes["spec:"+strings.TrimPrefix(slug, "spec:")] = true
+	}
+	for _, run := range ledger {
+		if !scopes[run.Scope] || run.Interruption == nil || run.Interruption.Cause != "usage-limit" {
+			continue
+		}
+		if at, err := time.Parse(time.RFC3339Nano, run.StartedAt); err == nil && !since.IsZero() && at.Before(since.Add(-time.Second)) {
+			continue
+		}
+		return true, nil
+	}
+	return false, nil
+}
+
 func dispatchReachedLimit(wt, out string) (bool, error) {
 	reported := parseGroupDispatch(out)
 	var runs []posemodel.ReviewRun

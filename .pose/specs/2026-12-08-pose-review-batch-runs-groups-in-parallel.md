@@ -68,6 +68,7 @@ Paralelizar membros dentro de um grupo (um grupo é uma sessão do agente). Esco
 - modified: pose-mcp/internal/pose/review_dispatch_unix.go
 - created: pose-mcp/internal/pose/review_dispatch_lifetime_linux.go
 - created: pose-mcp/internal/pose/review_dispatch_lifetime_other.go
+- created: pose-mcp/internal/cli/review_batch_round3_status_test.go
 
 ### Delivery targets
 - capability:review-batch-parallel-groups module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
@@ -119,3 +120,4 @@ O agendador é provado com um despacho substituto que registra início e fim de 
 
 ### Execution log
 - 2026-12-11: Round 28 Round3Ownership: parent-death signal for children and adapters, descendant walk before the kill with verified end, child records beside the batch lock, and a run that refuses while a recorded child lives.
+- 2026-12-12: Round 28 Round3Admission: a limit absorbed while an admission is saved withdraws it before launch. Round3UnreadableResult: a missing or truncated group report reads the ledger for a usage limit since the dispatch started, and an unreadable ledger stops admission. Round3RetryRecords: a member's retried run is committed with its records. Round3Close: approvals left open by later members' records are closed once the pass's records are committed. Round3ResetAdvice: the advice is the latest future reset. Round3StaleStatus: status shows groups as running only while a batch command holds the lock. Timing tests now let g1 end after both admissions.
