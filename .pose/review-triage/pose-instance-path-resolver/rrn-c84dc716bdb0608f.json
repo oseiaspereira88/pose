@@ -1,0 +1,21 @@
+{
+  "batch": "20261211T223600-4f85e18a",
+  "follow_ups": [
+    {
+      "id": "Resolver11DeclarationReadReason",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/instance_layout.go:213 — The selected-project guard reduces unreadable, oversized and nonregular declarations to the same error as an invalid integer at line 251. The resulting diagnostic says the file declares an invalid version even when the engine could not read a declaration.",
+      "disposition": "fix",
+      "reason": "the guard keeps the read error's own reason, small",
+      "decided_at": "2026-12-12T00:19:26Z"
+    },
+    {
+      "id": "Resolver11ReferenceDiagnostic",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/artifact_ref.go:175 — The referenced-root guard discards the update instruction and returns the same state as a missing project. This carries the unresolved diagnostic from R3-ResolverReferenceDiagnostic, R7-N4 and R8-ReferenceLayoutDiagnostic."
+    }
+  ],
+  "run": "rrn-c84dc716bdb0608f",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-path-resolver"
+}
