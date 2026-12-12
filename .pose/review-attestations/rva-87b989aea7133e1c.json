@@ -1,0 +1,223 @@
+{
+  "run": {
+    "run_id": "rrn-62d052435aa1e4cb",
+    "proof_id": "rrp-e6e041f3d232ea65230ae41dd4672e476d61fefbe5924abbe047a015eff0e9ea"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-87b989aea7133e1c",
+  "bundle_id": "rvb-234804d73d968bd4",
+  "bundle_digest": "sha256:234804d73d968bd4a672c87ad9aaaa539a306c8b2eb0c90943c6ade93a8a8d0f",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N72"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N74"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N71"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N73"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N71"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N71"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N71"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N72"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-d983be5b96fb99d7",
+      "rationale": "D1 preserves the brief digest by removing the exact engine prefix. D2 records nudges to avoid repeated refusals, but misses continued threads."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "Checked both nudge texts and the original brief instructions. They retain the draft format and describe the two recovery actions."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N71"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N74"
+    },
+    {
+      "id": "scope",
+      "disposition": "finding",
+      "evidence": "N71"
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-output-redaction-diagnostics-integration",
+      "rationale": "Checked brief binding, session matching and event field redaction. The prefix grants no new authority."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "N71"
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" artifact-check --spec pose-review-resumes-an-unengaged-session --strict",
+      "rationale": "13 commits in cs-fc43847c246e."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-d983be5b96fb99d7",
+      "rationale": "Inspected continuity and dispatch."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component pose-mcp",
+      "rationale": "One Go component."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration",
+      "rationale": "Three unrelated HTTP consumer gaps."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess tech-debt --no-persist",
+      "rationale": "Exited zero with incomplete coverage of two unrelated specs."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Awaits attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path pose-mcp",
+      "rationale": "Selected Go, security and documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "One target, zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed module tests."
+    }
+  ],
+  "evidence_refs": [
+    "N71",
+    "N72",
+    "N73",
+    "N74",
+    "delegated-run:rrn-62d052435aa1e4cb",
+    "integration:pose-mcp/go/delegated-output-redaction-diagnostics-integration",
+    "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+    "structure:design-d983be5b96fb99d7"
+  ],
+  "findings": [
+    {
+      "id": "N71",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_continuity.go:353",
+      "action": "The shared classifier applies review rules to ordinary tasks. delegation_task.go:787 passes an adapter retaining Resume.Command and Events (delegation_policy.go:786). A successful Codex task answering directly becomes interrupted and delegate_task.go:238 converts exit 0 to 1, breaking pose delegate task R6. Restrict both engagement causes to reviews and test a successful task.",
+      "disposition": "open"
+    },
+    {
+      "id": "N72",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_continuity.go:991",
+      "action": "R1 requires a reviewer answer. Claude user text blocks become Message events alongside assistant text at delegation_events.go:343-351. A replayed user prompt alone therefore triggers unengaged. Require assistant or final evidence and test a user-only turn.",
+      "disposition": "open"
+    },
+    {
+      "id": "N73",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/delegation_events.go:244",
+      "action": "R1 excludes unreadable events. A Claude assistant text block with an object for text passes this type-only check and is silently dropped by str at line 464. A following valid refusal still triggers unengaged. Validate text payloads and mark malformed streams incomplete.",
+      "disposition": "open"
+    },
+    {
+      "id": "N74",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1541",
+      "action": "R2 bounds fresh sessions. If the bundle is superseded after preflight and resume returns without a continuation, this branch reseals without calling chargeRefusedNudge as line 1517 does. Even at the retry cap it opens another group and leaves Nudge set. Apply the same accounting before resealing and test this timing.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:234804d73d968bd4a672c87ad9aaaa539a306c8b2eb0c90943c6ade93a8a8d0f",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-62d052435aa1e4cb",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-12T17:02:25Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-234804d73d968bd4",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "4mRignzUVbSZR3kTJ1/mJ/4zZRv10kv3wRm8JVTt/pEjJGdiVIkV2Bo6IDETKvgK19fp2JQpeIYW5/akg88mBw=="
+  },
+  "attested_at": "2026-12-12T17:02:25Z",
+  "path": ".pose/review-attestations/rva-87b989aea7133e1c.json"
+}
