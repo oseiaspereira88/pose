@@ -28,7 +28,10 @@
     {
       "id": "Reads13",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/artifact_integrity.go:2388 — Each legacy spec scans all entries and streams shared commits again. At 4435434dc 4474 memberships cover 4084 commits."
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2388 — Each legacy spec scans all entries and streams shared commits again. At 4435434dc 4474 memberships cover 4084 commits.",
+      "disposition": "wait",
+      "reason": "sharing streamed commits across legacy specs needs a commit-level cache; the cost pays off only on histories larger than this one",
+      "decided_at": "2026-12-12T11:09:09Z"
     },
     {
       "id": "Test13",
