@@ -149,8 +149,21 @@ func cmdClosePlan(root string, args []string, stdout, stderr io.Writer) int {
 	hook := &closeCommitHook{before: func(string) error { return nil }, after: func(string, *posemodel.OperationResult) {}}
 	if commitRecords != "" {
 		hook.records = func(r string, guarded posemodel.Store) (string, error) {
+			headBefore, _ := batchGit(r, "rev-parse", "HEAD")
 			commit, records, err := commitReviewRecords(guarded, r, ref, commitRecords)
 			recordsCommit, recordsCount = commit, len(records)
+			// The records commit is this command's own: a marker an
+			// earlier invocation of this close bound to the head before it
+			// follows it, so the outputs that marker recorded stay the
+			// close's (batch round 28, Close9ResumeHead).
+			if err == nil && commit != "" && commitClose {
+				if m, ok, merr := loadCloseCommitMarker(r, ref); merr == nil && ok && m.Head != "" && m.Head == headBefore {
+					m.Head = commit
+					if serr := saveCloseCommitMarker(r, m); serr != nil {
+						return commit, fmt.Errorf("the records were committed in %s, and the close commit marker could not follow them: %w", commit, serr)
+					}
+				}
+			}
 			return commit, err
 		}
 	}

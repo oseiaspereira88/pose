@@ -332,3 +332,37 @@ func TestACommitWithoutTheTransitionIsNotAPublication(t *testing.T) {
 		}
 	}
 }
+
+// Batch round 28, Close9ResumeHead: a resumed close whose --commit-records
+// commits the records first keeps the marker an earlier invocation bound to
+// the head before that commit, with the outputs it recorded.
+func TestTheRecordsCommitCarriesTheCloseMarker(t *testing.T) {
+	root := reviewBundleCLIFixture(t)
+	withCommitIdentity(t, root)
+	record := filepath.Join(root, ".pose/review-run-proofs/rrn-0123456789abcdef/rrp-"+strings.Repeat("ab", 32)+".json")
+	if err := os.MkdirAll(filepath.Dir(record), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(record, []byte(`{"proof_id":"proof"}`+"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	head := gitLogLine(t, root, "HEAD", "%H")
+	earlier := ".pose/results/earlier-step.json"
+	if err := saveCloseCommitMarker(root, closeCommitMarker{Ref: "spec:bundle", DirtyBefore: map[string]string{}, Head: head, Outputs: map[string]string{earlier: "sha256:00"}}); err != nil {
+		t.Fatal(err)
+	}
+	// No reviewer: the close commits the records, then stops resumably
+	// before its mechanical attestation.
+	code, out := runPose(t, root, "close", "spec:bundle", "--apply", "--commit-records", "batch", "--commit")
+	after := gitLogLine(t, root, "HEAD", "%H")
+	if after == head {
+		t.Fatalf("the records were not committed: %d %s", code, out)
+	}
+	m, ok, err := loadCloseCommitMarker(root, "spec:bundle")
+	if err != nil || !ok {
+		t.Fatalf("the stopped close kept no marker: %v %s", err, out)
+	}
+	if m.Head != after || m.Outputs[earlier] != "sha256:00" {
+		t.Fatalf("Close9ResumeHead: the marker did not follow the records commit: head %s (want %s), outputs %v", m.Head, after, m.Outputs)
+	}
+}
