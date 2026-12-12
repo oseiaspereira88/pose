@@ -36,7 +36,10 @@
     {
       "id": "N12Destination",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/layout_migration.go:788 — A file created after the absence probe at 747 can be replaced by rename. The writer lease excludes only cooperating writers. Verification sees the replacement and cannot recover the lost file."
+      "text": "pose-mcp/internal/pose/layout_migration.go:788 — A file created after the absence probe at 747 can be replaced by rename. The writer lease excludes only cooperating writers. Verification sees the replacement and cannot recover the lost file.",
+      "disposition": "wait",
+      "reason": "an exclusive rename needs renameat2 RENAME_NOREPLACE with a portable fallback; requires a platform port, and apply is disabled until the switch",
+      "decided_at": "2026-12-12T11:09:08Z"
     },
     {
       "id": "N12ReadRace",
