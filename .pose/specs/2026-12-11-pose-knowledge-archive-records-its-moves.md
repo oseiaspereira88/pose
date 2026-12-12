@@ -10,7 +10,7 @@ priority:            # integer >= 0 (lower = higher priority); ordering preferen
 components: pose-mcp # optional, inline comma-separated list: modules/components touched (e.g. mcp-server, cli) — used by pose_list_specs' `components` filter
 task_type: bugfix # optional: feature | bugfix | refactor — a key of taskTypes in .pose/policy/dor.json; selects the sections the Definition of Ready requires (default: defaultTaskType)
 surface: minimal # optional: minimal | standard | full (default) — minimal drops Tasks and derivable report sections; `pose specs facts <slug>` derives them
-delivers:            # optional typed refs: surface:id, contract:id, capability:id, infrastructure:id, governance:id
+delivers: capability:knowledge-archive-records-its-moves
 ---
 
 # Spec: Arquivar conhecimento e relatórios registra o movimento
@@ -45,6 +45,7 @@ Mudar os prazos de vencimento ou de expurgo.
 - modified: pose-mcp/internal/cli/testdata/direct-print-sites.json
 
 ### Delivery targets
+- capability:knowledge-archive-records-its-moves module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
 
 ## 6. Validation
 
@@ -64,5 +65,6 @@ Um repositório de fixture arquiva uma nota vencida, resolve o caminho antigo pe
 
 - 2026-12-11: arquivar as 18 entradas vencidas fez o `knowledge-check --strict` reprovar a citação `knowledge:escalation-validate-native` de uma spec; o check passa a reconhecer os slugs arquivados (R3).
 - 2026-12-12: Round 29 could not seal the spec: b6d0bd158 changed testdata/direct-print-sites.json without a claim.
+- 2026-12-12: Round 30 seal refused the scope: pose-mcp/internal/cli changed without a delivery declaration.
 
 ### Follow-ups
