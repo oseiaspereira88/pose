@@ -1,0 +1,51 @@
+{
+  "batch": "20261212T090416-e5ab53ab",
+  "follow_ups": [
+    {
+      "id": "GL17-N1",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:959 — Origin revalidation uses a background guard at 1793. It and the initial probe at 859 precede the shared deadline at 1178.",
+      "disposition": "wait",
+      "reason": "moving origin revalidation under the shared deadline needs the deadline created before the probes; cost of reordering setup, done with GL17-N2",
+      "decided_at": "2026-12-12T11:09:10Z"
+    },
+    {
+      "id": "GL17-N2",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:99 — Baseline ignores listing cancellation at 92 and hashes without context at 137. Verification reads at 427 and bundle preparation at review_dispatch.go:1259 can also outlive setup."
+    },
+    {
+      "id": "GL17-N3",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:192 — Status with all untracked paths uses unbounded Output and direct child cancellation. Conversion at 525 can wait for its own timer on inherited stdout after setup expires."
+    },
+    {
+      "id": "GL17-N4",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:304 — Control inventory lists stores before starting its timer and checks time only between entries. The final read at 387 has no caller context."
+    },
+    {
+      "id": "GL17-N5",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:829 — Root history collection on older Git scans unrelated partial modules and can refuse a complete root. WalkDir at git_snapshot_integrity.go:1148 loads whole directories before counting. Probes at 1121 and 1221 lack process group handling."
+    },
+    {
+      "id": "GL17-N6",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:318 — The pre-verification comparison omits the private index and object packs and fingerprints large controls by size and time. Same-user writes to these inputs need not trip the check before review_dispatch.go:1702."
+    },
+    {
+      "id": "GL17-N7",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:441 — For paths with control characters the new fallback embeds Go quoting and explanatory text in the fetch command. It is neither a valid single argument nor safe shell quoting."
+    },
+    {
+      "id": "GL17-N8",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:238 — Nested checkout passes a child-relative path to the remedy at 156 and 231. From the origin, the suggested fetch targets the wrong directory."
+    }
+  ],
+  "run": "rrn-d0a5aaa05c699d2d",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-dispatch-materializes-sealed-gitlinks"
+}
