@@ -28,7 +28,10 @@
     {
       "id": "N1106",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/read_closure.go:709 — Replay exhaustion is distinct from a changed input but errors.Is cannot recover errReviewLedgerBudget from this independent error as R3 requires."
+      "text": "pose-mcp/internal/pose/read_closure.go:709 — Replay exhaustion is distinct from a changed input but errors.Is cannot recover errReviewLedgerBudget from this independent error as R3 requires.",
+      "disposition": "wait",
+      "reason": "replay exhaustion is reported as a changed input with its own message, and both stop the operation the same way; wrapping errReviewLedgerBudget into it changes the error contract the replay callers match on",
+      "decided_at": "2026-12-12T20:11:15Z"
     },
     {
       "id": "N1107",
