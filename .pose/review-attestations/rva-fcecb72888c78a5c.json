@@ -1,0 +1,221 @@
+{
+  "run": {
+    "run_id": "rrn-ddf8cea52b8bb600",
+    "proof_id": "rrp-945c82e77f3c7e4f758247688484cf84fb70e260b9a94811ba3a22ce83bf2851"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-fcecb72888c78a5c",
+  "bundle_id": "rvb-af85983fa828eb40",
+  "bundle_digest": "sha256:af85983fa828eb406e15a19ed77ae03cc02c2e1ceadc9dc66fb6a4cf1429d124",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N7Worker",
+      "rationale": "Punctuation alone does not establish who waits. No limit covers this."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Parsing uses local state and adds no workers or cancellation paths."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-bundle-convergence",
+      "rationale": "Optional JSON fields are included in both digests."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N7Cost"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-bundle-convergence",
+      "rationale": "The sealed plan carries both items through to this brief."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "judged_follow_ups.go:192-195 wraps read failures with scope and cause."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+      "rationale": "Checked omitempty fields, historical template dispatch and unchanged pre-19 digests. No command or MCP signature changed."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N7Worker"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-90c29bb1846fb552",
+      "rationale": "D1 seals reasons alongside accepted limits and exposes them at review time, addressing repeated triage without changing the draft schema."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+      "rationale": "The spec log and /23 explain unlisted items. Rule (o) gives the dispute syntax and preserves independent severity."
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "Checked scope errors, omission guidance and the explicit dispute prefix. Reviewers can identify and challenge listed items."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N7Worker"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-90c29bb1846fb552",
+      "rationale": "The change covers R1-R3. Automatic classification and triage imports remain outside the scope."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N7Cost",
+      "rationale": "The parser processes repository text before bounding work."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-90c29bb1846fb552",
+      "rationale": "Sealing the list avoids live rereads during rendering. D1 needs no matching service or new draft fields. Automated enforcement would change that choice."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-brief-lists-judged-follow-ups --strict",
+      "rationale": "Checked attribution."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-90c29bb1846fb552",
+      "rationale": "Checked structural observations."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked component scope."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-bundle-convergence",
+      "rationale": "Three HTTP routes lacked observed consumers. None changed here."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Command succeeded with incomplete coverage. Two unrelated specs were unreadable and one marker uncovered."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected review rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "One target, 244 results, zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build per rule (n)."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+      "rationale": "Sealed module integration per rule (n)."
+    }
+  ],
+  "evidence_refs": [
+    "N7Cost",
+    "N7Worker",
+    "delegated-run:rrn-ddf8cea52b8bb600",
+    "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+    "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+    "integration:pose-mcp/go/review-bundle-convergence",
+    "structure:design-90c29bb1846fb552",
+    "unit:pose-mcp/go/test-pose-0"
+  ],
+  "findings": [
+    {
+      "id": "N7Worker",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/judged_follow_ups.go:161",
+      "action": "R1/R2. In '- [open] Verify the worker acquires a lease, waits for a signal, then exits', the comma qualifies 'waits for' and 'a signal' passes the word test. The worker is waiting. No deferral was judged, yet review_brief.go:681 tells reviewers to suppress the finding. Require a follow-up reason and test coordinated verbs.",
+      "disposition": "open"
+    },
+    {
+      "id": "N7Cost",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/judged_follow_ups.go:168",
+      "action": "Inspect only the preceding token and boundary iteratively and add a scaling test.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Each rejected marker splits its entire prefix with strings.Fields before the 1200-byte bound. Repeating 'worker waits for x ' 5000 times allocates about 50 million string slots cumulatively for a 95 KB bullet. Repeated pronouns also recurse at line 171.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:af85983fa828eb406e15a19ed77ae03cc02c2e1ceadc9dc66fb6a4cf1429d124",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-ddf8cea52b8bb600",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-12T10:39:19Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-af85983fa828eb40",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "4Y2y4c/a2YuyAVwA1EwXvlPS2FrU8ql/we7u9kReubgn54kAOR/MRCVJNgHc7Js1ZIBdBYQIpF9fxICi59xmAw=="
+  },
+  "attested_at": "2026-12-12T10:39:19Z",
+  "path": ".pose/review-attestations/rva-fcecb72888c78a5c.json"
+}
