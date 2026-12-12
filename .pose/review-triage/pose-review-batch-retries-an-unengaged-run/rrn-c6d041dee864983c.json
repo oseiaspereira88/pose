@@ -1,0 +1,16 @@
+{
+  "batch": "20261212T090416-e5ab53ab",
+  "follow_ups": [
+    {
+      "id": "N706",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_unengaged_test.go:109 — The recovery fixture checks the first retry ID but still accepts four calls for one recovered attempt plus two retries. A redundant extra launch can pass.",
+      "disposition": "wait",
+      "reason": "counting launches exactly needs the fake reviewer to record each start; cost of instrumenting the fixture, later with the retry tests",
+      "decided_at": "2026-12-12T11:09:10Z"
+    }
+  ],
+  "run": "rrn-c6d041dee864983c",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-retries-an-unengaged-run"
+}
