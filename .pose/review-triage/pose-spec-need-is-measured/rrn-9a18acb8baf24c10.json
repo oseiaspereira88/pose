@@ -4,7 +4,10 @@
     {
       "id": "N11",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/spec_need.go:514 — The complete log, bodies and path lists are buffered, copied and retained without a limit."
+      "text": "pose-mcp/internal/pose/spec_need.go:514 — The complete log, bodies and path lists are buffered, copied and retained without a limit.",
+      "disposition": "wait",
+      "reason": "bounding the log buffer needs a streamed log reader for spec need; cost of a reader change, bounded by repository size today",
+      "decided_at": "2026-12-12T11:09:11Z"
     },
     {
       "id": "N12",
