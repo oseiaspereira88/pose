@@ -68,7 +68,10 @@
     {
       "id": "N1111",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/read_closure.go:284 — Within one first pass, two file items with different sufficient limits have distinct keys at 154. Both debit the same unchanged file because only confirms is consulted."
+      "text": "pose-mcp/internal/pose/read_closure.go:284 — Within one first pass, two file items with different sufficient limits have distinct keys at 154. Both debit the same unchanged file because only confirms is consulted.",
+      "disposition": "wait",
+      "reason": "two items with different sufficient limits on one unchanged file debit it twice within one first pass, again conservative; keying the debit by object instead of item needs the confirms map restructured",
+      "decided_at": "2026-12-12T20:11:15Z"
     },
     {
       "id": "N1112",
