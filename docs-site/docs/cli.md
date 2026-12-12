@@ -624,7 +624,11 @@ them as data. A group pins one HEAD and checks every member against it before
 any run starts. `review.deferred_mode` (`auto`, `batch`, `per-spec`) and
 `review.batch_grouping` (`auto`, `accumulation`) choose how the waiting specs
 are reviewed; `pose settings` shows the proposal, and under `auto` the agent
-asks the person to accept it before dispatching. Validate and seal every
+asks the person to accept it before dispatching. Groups hold at most
+`review.batch_group_max_members` members (default 6), and when the run's
+parallelism exceeds the number of groups, prepare splits the largest group,
+each part recorded as `split to fit N workers` in the batch record and in
+`pose review batch status`. Validate and seal every
 member at the batch head first.
 
 #### Development branch: dispatch snapshot integrity

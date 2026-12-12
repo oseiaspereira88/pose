@@ -55,3 +55,21 @@ func TestTheGroupSizeFollowsTheSetting(t *testing.T) {
 		}
 	}
 }
+
+// Batch round 28, F3: a stored cap the resolver rejects, or settings that
+// cannot be read, are reported with the default, never taken silently.
+func TestAnUnusableMemberCapIsReported(t *testing.T) {
+	root := t.TempDir()
+	writeSettingsFile(t, root, `{"schema_version":1,"values":{"review.batch_group_max_members":"4"}}`)
+	if n, err := ReviewBatchGroupMaxMembersChecked(root); err == nil || n != ReviewGroupMaxMembers {
+		t.Fatalf("F3: a quoted cap was used silently: %d %v", n, err)
+	}
+	writeSettingsFile(t, root, `{"schema_version":1,"values":{"review.batch_group_max_members":4}}`)
+	if n, err := ReviewBatchGroupMaxMembersChecked(root); err != nil || n != 4 {
+		t.Fatalf("a valid cap: %d %v", n, err)
+	}
+	writeSettingsFile(t, root, `{"schema_vers`)
+	if _, err := ReviewBatchGroupMaxMembersChecked(root); err == nil {
+		t.Fatal("F3: unreadable settings were taken for the default")
+	}
+}

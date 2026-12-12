@@ -907,11 +907,27 @@ func (s Store) DeferredGates(settings ProjectSettings) (DeferredGatesStatus, err
 // root; an unreadable or invalid value is the default (spec
 // pose-review-batch-groups-fit-the-workers R1).
 func ReviewBatchGroupMaxMembers(root string) int {
+	n, _ := ReviewBatchGroupMaxMembersChecked(root)
+	return n
+}
+
+// ReviewBatchGroupMaxMembersChecked is ReviewBatchGroupMaxMembers with why
+// the default was used: settings that cannot be read, or a stored cap the
+// resolver rejects or that is not a positive integer (batch round 28, F3).
+func ReviewBatchGroupMaxMembersChecked(root string) (int, error) {
 	settings, err := LoadProjectSettings(root)
 	if err != nil {
-		return ReviewGroupMaxMembers
+		return ReviewGroupMaxMembers, fmt.Errorf("the settings cannot be read: %w", err)
 	}
-	return groupMaxMembers(settings)
+	value, err := settings.Resolve(SettingReviewBatchGroupMaxMembers)
+	if err != nil {
+		return ReviewGroupMaxMembers, err
+	}
+	n, err := strconv.Atoi(strings.TrimSpace(value.Value))
+	if err != nil || n < 1 {
+		return ReviewGroupMaxMembers, fmt.Errorf("%s is %q, not a positive integer", SettingReviewBatchGroupMaxMembers, value.Value)
+	}
+	return n, nil
 }
 
 func groupMaxMembers(settings ProjectSettings) int {

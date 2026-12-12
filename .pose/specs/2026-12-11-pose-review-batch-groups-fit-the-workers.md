@@ -51,6 +51,11 @@ Setting no registro e leitura em `ProposeReviewGroups` e no agrupamento por acum
 - created: pose-mcp/internal/pose/review_group_max_members_test.go
 - modified: pose-mcp/internal/cli/review_batch.go
 - created: pose-mcp/internal/cli/review_batch_groups_fit_test.go
+- modified: POSE.md
+- modified: locales/pt-BR/POSE.md
+- modified: pose-mcp/internal/scaffold/dist/POSE.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md
+- modified: docs-site/docs/cli.md
 
 ### Delivery targets
 - capability:review-batch-group-max-members module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_groups.go
@@ -90,3 +95,4 @@ Fixture com grupos de 6, 5 e 1 membros e 8 revisores: a preparação produz grup
 - 2026-12-11: spec aberta a pedido do usuário, ao ver que o tamanho do grupo limita o paralelismo das revisões.
 - 2026-12-11: prepare splits the largest group until the groups fit the workers, and names why.
 - 2026-12-12: Round 28 F2: pose review groups records each group's links as edges; the batch carries them and splits so both parts stay linked, else at the middle of the order. F1: run joins back the parts no member started and splits them again for the workers it resolves (--parallel, a changed setting); a started group keeps its identity. D3 and D4 record the rules.
+- 2026-12-12: Round 28 F3: review groups reports a member cap the resolver rejects, or unreadable settings, and uses the default only with that report. F4: the English and Portuguese manuals, their distributed copies and the CLI reference document review.batch_group_max_members, the prepare-time split and its status reason.

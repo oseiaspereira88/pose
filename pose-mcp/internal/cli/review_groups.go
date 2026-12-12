@@ -77,7 +77,13 @@ func cmdReviewGroups(root string, args []string, stdout, stderr io.Writer) int {
 	if idErr != nil {
 		return reviewGroupsFailure(stdout, stderr, jsonOut, fmt.Errorf("the project identity cannot be resolved: %w", idErr))
 	}
-	groups, invalid := posemodel.ProposeReviewGroupsOf(posemodel.ReviewBatchGroupMaxMembers(root), kept, claims, "review-"+time.Now().UTC().Format("20060102"), local)
+	// A member cap that cannot be used is reported, never taken silently
+	// for the default (batch round 28, F3).
+	maxMembers, capErr := posemodel.ReviewBatchGroupMaxMembersChecked(root)
+	if capErr != nil {
+		problems = append(problems, fmt.Sprintf("the group member cap: %v; the default %d is used", capErr, posemodel.ReviewGroupMaxMembers))
+	}
+	groups, invalid := posemodel.ProposeReviewGroupsOf(maxMembers, kept, claims, "review-"+time.Now().UTC().Format("20060102"), local)
 	for _, slug := range invalid {
 		problems = append(problems, "spec "+slug+": the slug is not valid and cannot name a command")
 	}
@@ -91,7 +97,10 @@ func cmdReviewGroups(root string, args []string, stdout, stderr io.Writer) int {
 	}
 	out := render(stdout, stderr)
 	for _, p := range problems {
-		out.Failure("pose review groups: " + p + "; the proposal leaves it out")
+		if strings.HasPrefix(p, "spec ") {
+			p += "; the proposal leaves it out"
+		}
+		out.Failure("pose review groups: " + p)
 	}
 	if len(groups) == 0 {
 		out.Hint(tr("no in-progress spec to group", "nenhuma spec em andamento para agrupar"))
