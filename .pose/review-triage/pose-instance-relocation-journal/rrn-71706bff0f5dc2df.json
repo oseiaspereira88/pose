@@ -4,7 +4,10 @@
     {
       "id": "J11GraphCost",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/delivery_integrity.go:416 — A destination group of n equivalent branch records incurs n² comparisons and n hashes of one file. Cycles also run to the journal size and each inherited hop scans every directory."
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:416 — A destination group of n equivalent branch records incurs n² comparisons and n hashes of one file. Cycles also run to the journal size and each inherited hop scans every directory.",
+      "disposition": "wait",
+      "reason": "grouping equivalent records needs a digest index over the journal; the cost pays off only past the journal sizes seen so far",
+      "decided_at": "2026-12-12T11:09:08Z"
     },
     {
       "id": "J11FormatRecovery",
