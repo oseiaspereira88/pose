@@ -4,7 +4,10 @@
     {
       "id": "Split14",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/index_batched_reads.go:111 — R4 remains partial. With 64 patches of 15 MiB, eight cuts retain 32 patches and leave less than one patch of admission. Fitting groups of four go to singles."
+      "text": "pose-mcp/internal/cli/index_batched_reads.go:111 — R4 remains partial. With 64 patches of 15 MiB, eight cuts retain 32 patches and leave less than one patch of admission. Fitting groups of four go to singles.",
+      "disposition": "wait",
+      "reason": "the split halves stop at eight cuts and fall to singles; a size-aware packing of groups is a rework of R4's splitting to plan with the batched-read budget",
+      "decided_at": "2026-12-12T20:11:18Z"
     },
     {
       "id": "Budget14",
