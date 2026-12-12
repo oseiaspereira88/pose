@@ -1,0 +1,211 @@
+{
+  "run": {
+    "run_id": "rrn-2f984831bb049494",
+    "proof_id": "rrp-4b25efee5b3dd8ae71b79b8c80b60b245c90a2537a8dbdc3198715bcf4cd1a72"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-befdf7eec0a35520",
+  "bundle_id": "rvb-868e25b9dfb2dae7",
+  "bundle_digest": "sha256:868e25b9dfb2dae71b7e546475e5cc5d4777e79c598ebfadc6f4c4a4e7ec5994",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-e641e2c41b0890d7",
+      "rationale": "I matched the attributed change to the scope range and all six sealed blobs to the batch head. Rendering and digest compatibility are verifiable. Whether the wording reduces premature stops across reviewers remains unmeasured, and the spec declares no accepted limits."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+      "rationale": "The race-enabled matrix test covers the renderer. The new predicate and literal add no per-run mutable state, background work, or cancellation path."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+      "rationale": "The public brief gains a new template version. Prior versions remain registered for digest matching, with their published fixtures preserved."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "The version predicate only selects static wording. The renderer still rejects unknown kinds and superseded bundles through the existing error paths."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "The same Store renderer feeds delegation and run matching. The new version inherits the prior conclusion and judged follow-up rendering."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "The generated boundary gives the reviewer an explicit action for missing evidence. Existing kind and bundle error context is preserved."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+      "rationale": "I traced review_brief.go:29, :273, and :321 at the scope head. /20 is versioned, /19 remains a digest-matching candidate, and the patch changes no CLI or MCP schema."
+    },
+    {
+      "id": "correctness",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+      "rationale": "The fixed and rich fixtures exercise prior brief output across multiple rounds. The focused regression and the template selection tests cover the boundary and version change."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-e641e2c41b0890d7",
+      "rationale": "The spec records reviewers citing the prior sentence before inspecting the repository. D1 retains the stop for an input that is still missing after a search. The version predicate applies the new sentence to /20 while preserving prior sealed output. The design assessment reported zero structural deltas."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+      "rationale": "I compared the generated instructions with R1 and D1, and matched the current dispatch brief digest. The stale Go comment about /19 is tracked in TemplateComment20."
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "I inspected the boundary and the dispatch rendering. It tells reviewers what to do first and what to report when an input remains unavailable."
+    },
+    {
+      "id": "requirements",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+      "rationale": "R1 is exercised by TestTheBriefSaysToLookBeforeStopping and inherited by the live /22 renderer. R2 is covered by the historical registry and the unchanged /19 golden."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-e641e2c41b0890d7",
+      "rationale": "I inspected the six attributed implementation paths and the spec. The scope commit confines behavior to the boundary, version registration, and corresponding test fixtures."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "I inspected the boundary and digest verification path. The new text is constant, adds no authority or sensitive output, and existing read-only and confidentiality boundaries still render."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-e641e2c41b0890d7",
+      "rationale": "I compared the new version and literal with editing the /19 literal in place. The in-place edit would break prior digest verification. The versioned branch uses the existing renderer with no new settings or dispatch mechanism. An enforceable repository-inspection requirement would invalidate a wording-only design."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" artifact-check --spec pose-review-brief-20-looks-before-it-stops --strict",
+      "rationale": "The reported change set was cs-ecd81cbe1a1f, with seven declared artifacts and seven observed."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-e641e2c41b0890d7",
+      "rationale": "The invoked assessment observed all six subject paths and returned no structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "The invoked assessment found three unobserved HTTP consumers outside the renderer change."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "failed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess tech-debt --no-persist",
+      "rationale": "The repository-wide scan was incomplete for two unrelated specs. I inspected the attributed source for new debt markers."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "The plan requires a completed review before running the closeout check."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "The plan requires a completed review before running the review check."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability",
+      "rationale": "The strict check reported one delivery target and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed result used under rule (n)."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+      "rationale": "Sealed result used under rule (n)."
+    }
+  ],
+  "evidence_refs": [
+    "delegated-run:rrn-2f984831bb049494",
+    "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+    "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+    "structure:design-e641e2c41b0890d7"
+  ],
+  "findings": [
+    {
+      "id": "TemplateComment20",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_brief.go:137",
+      "action": "Describe /19 as a historical template in its Go comment.",
+      "disposition": "accepted-risk",
+      "owner": "pose-maintainers",
+      "rationale": "The /19 declaration still calls /19 current after the default changes to /20 at line 30.",
+      "review_by": "2027-01-11"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:868e25b9dfb2dae71b7e546475e5cc5d4777e79c598ebfadc6f4c4a4e7ec5994",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-2f984831bb049494",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-12T00:05:40Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-868e25b9dfb2dae7",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "pLkvXsyuZR0sBojjiyrSE9OY67YjfsCedA1J+PswbVdHTbFv90pejQ3/v7uCzUdmkljNpNd698T3EwLrV5KhAg=="
+  },
+  "attested_at": "2026-12-12T00:05:40Z",
+  "path": ".pose/review-attestations/rva-befdf7eec0a35520.json"
+}
