@@ -35,7 +35,9 @@ func TestThePreviewFooterNamesWhatCanBeApplied(t *testing.T) {
 	if got := layoutPreviewNext(posemodel.LayoutPlan{Digest: "sha256:new", Conflicts: []string{"x"}}); strings.Contains(got, "--apply") {
 		t.Fatalf("N10-PreviewResumeAdvice: a conflicting plan is advised to apply: %s", got)
 	}
-	if got := layoutPreviewNext(posemodel.LayoutPlan{Digest: "sha256:new"}); !strings.Contains(got, "--plan-digest sha256:new") {
+	// A clean plan is advised to apply only where this build applies it
+	// (batch round 30, M13Footer).
+	if got := layoutPreviewNext(posemodel.LayoutPlan{Digest: "sha256:new"}); posemodel.LayoutV2ReadersReady() && !strings.Contains(got, "--plan-digest sha256:new") {
 		t.Fatalf("a clean plan is not advised to apply: %s", got)
 	}
 }

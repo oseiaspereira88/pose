@@ -150,6 +150,7 @@ Os testes são `TestTheFingerprintLeavesOutByPlaceNotByName` e `TestThePreviewLi
 - 2026-12-12: Round 28 N11PendingUpdatePreview: PendingLayoutMigration validates the checkpoint as the apply does. N11DigestFlagValue: --plan-digest refuses an option token. N11Stale*FollowUp: five follow-ups already implemented are marked done. N11HistoricalGateBasis: L2 states R4 as no regression with the measured counts.
 - 2026-12-12: Round 29 N12History: L-harne8 and L-historical become L1 and L2.
 - 2026-12-12: Round 30 M13Footer: while the layout 2 readers are not ready, a clean dry run says this build does not apply the migration yet instead of advising pose migrate layout --apply; LayoutV2ReadersReady exposes the build's readiness. Test TestACleanPreviewDoesNotAdviseARefusedApply; a mutation fails it.
+- 2026-12-12: Round 30 follow-through: TestThePreviewFooterNamesWhatCanBeApplied expects the apply advice for a clean plan only while the layout 2 readers are ready, as M13Footer made the footer say.
 
 ## 7. Final Report
 
