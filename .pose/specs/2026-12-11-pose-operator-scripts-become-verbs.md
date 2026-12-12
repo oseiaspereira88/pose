@@ -70,6 +70,7 @@ Verbos finos sobre os comandos existentes. O R3 lê o registro do lote uma vez e
 - created: pose-mcp/internal/cli/commit_round28_test.go
 - created: pose-mcp/internal/cli/publish_round28_test.go
 - created: pose-mcp/internal/cli/fixes_round28_test.go
+- modified: pose-mcp/internal/cli/review_batch_triage_carry_test.go
 
 ### Delivery targets
 - capability:review-batch-triage-file module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
@@ -120,3 +121,4 @@ Os verbos `pose publish`, `pose commit` e `pose fixes start|commit|publish`, a t
 - 2026-12-12: Round 28 F11: a step keeps a 64 KiB sanitized tail of its output. F13: only a confirmed absence of the engine source skips the build. F14: a closed spec is refused before the index is regenerated. F16: the index commit takes only paths of the generation it produced, the names the index generates and its removals.
 - 2026-12-12: Round 28 F07: an existing lane path must be a worktree Git registers on the lane branch before any Git change; a dirty lane that lacks upstream commits is reported as a failure.
 - 2026-12-12: Round 28 F08: closeWaitsOn resolves spec:<slug> through CloseoutMemberTarget, falling back to the local slug when the store has no project identity; another project's dependency stays with the close.
+- 2026-12-12: Round 28 F09: a repeated scope and follow-up is refused, and committed decisions are adopted before the wait reasons are checked. F10: the triage file and every prospective record are measured against the 4 MiB bound before anything is written.

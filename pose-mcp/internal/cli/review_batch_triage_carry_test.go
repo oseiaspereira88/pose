@@ -85,3 +85,19 @@ func TestATriageRecordOverTheReadBoundIsNotWritten(t *testing.T) {
 		t.Fatalf("a written record cannot be read back: %v", err)
 	}
 }
+
+// Batch round 28, F09 and F10: a follow-up decided twice is refused, and
+// the triage file is admitted only within the record bound.
+func TestATriageFileIsBoundedAndDecidesEachFollowUpOnce(t *testing.T) {
+	if err := uniqueTriageDecisions([]triageDecision{{"a", "F1", triageFix, "x"}, {"a", "F1", triageWait, "y"}}); err == nil {
+		t.Fatal("F09: a follow-up decided twice was admitted")
+	}
+	if err := uniqueTriageDecisions([]triageDecision{{"a", "F1", triageFix, "x"}, {"b", "F1", triageWait, "y"}}); err != nil {
+		t.Fatalf("two scopes' F1 are different follow-ups: %v", err)
+	}
+	path := filepath.Join(t.TempDir(), "triage.tsv")
+	os.WriteFile(path, []byte("a\tF1\tfix\t"+strings.Repeat("r", triageRecordMaxBytes)+"\n"), 0o644)
+	if _, err := readTriageFile(path); err == nil || !strings.Contains(err.Error(), "exceeds") {
+		t.Fatalf("F10: an oversized triage file was read: %v", err)
+	}
+}

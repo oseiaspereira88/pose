@@ -155,6 +155,34 @@ func triageRecordRel(root, slug, run string) string {
 // approval stays bound to the subject it reviewed.
 func writeTriageRecord(wt string, b *reviewBatch, s *reviewBatchScope) (string, error) {
 	rel := triageRecordRel(wt, s.Slug, s.Run)
+	raw, err := triageRecordBytes(b, s)
+	if err != nil {
+		return "", err
+	}
+	if err := writeInsideRoot(wt, rel, append(raw, '\n')); err != nil {
+		return "", err
+	}
+	return rel, nil
+}
+
+// uniqueTriageDecisions refuses a scope and follow-up decided more than
+// once: the later decision would overwrite the first (batch round 28, F09).
+func uniqueTriageDecisions(decisions []triageDecision) error {
+	keys := map[string]bool{}
+	for _, d := range decisions {
+		key := d.Slug + "\x00" + d.ID
+		if keys[key] {
+			return fmt.Errorf("%s %s is decided more than once; give one decision per follow-up", d.Slug, d.ID)
+		}
+		keys[key] = true
+	}
+	return nil
+}
+
+// triageRecordBytes is the scope's triage record as it is written, refused
+// when the reader's bound would not read it back (batch round 28,
+// Triage10ReadLimit, F10).
+func triageRecordBytes(b *reviewBatch, s *reviewBatchScope) ([]byte, error) {
 	doc := map[string]any{
 		"schema":     reviewTriageSchema,
 		"scope":      "spec:" + s.Slug,
@@ -164,17 +192,12 @@ func writeTriageRecord(wt string, b *reviewBatch, s *reviewBatchScope) (string, 
 	}
 	raw, err := json.MarshalIndent(doc, "", "  ")
 	if err != nil {
-		return "", err
+		return nil, err
 	}
-	// What is published can be read back: a record over the reader's bound
-	// would lose its decisions on recovery (batch round 28, Triage10ReadLimit).
 	if len(raw)+1 > triageRecordMaxBytes {
-		return "", fmt.Errorf("the triage record of spec:%s would exceed %d bytes; shorten the reasons and triage again", s.Slug, triageRecordMaxBytes)
+		return nil, fmt.Errorf("the triage record of spec:%s would exceed %d bytes; shorten the reasons and triage again", s.Slug, triageRecordMaxBytes)
 	}
-	if err := writeInsideRoot(wt, rel, append(raw, '\n')); err != nil {
-		return "", err
-	}
-	return rel, nil
+	return raw, nil
 }
 
 // writeInsideRoot writes rel under root without leaving it: every component
@@ -296,6 +319,9 @@ func triageReviewBatchAll(root string, decisions []triageDecision) (*reviewBatch
 		f *batchFollowUp
 	}
 	targets := make([]target, len(decisions))
+	if err := uniqueTriageDecisions(decisions); err != nil {
+		return b, err
+	}
 	for n, d := range decisions {
 		s := b.scope(d.Slug)
 		if s == nil {
@@ -332,6 +358,15 @@ func triageReviewBatchAll(root string, decisions []triageDecision) (*reviewBatch
 	// several follow-ups, or one that only restates why it does not block,
 	// is refused (batch round 26: a bulk triage deferred every follow-up
 	// with one sentence about the convergence rule).
+	// The decisions already committed are adopted before the reasons are
+	// checked, so a reason is compared with the authoritative record (F09).
+	adopted := map[*reviewBatchScope]bool{}
+	for _, t := range targets {
+		if !adopted[t.s] {
+			adopted[t.s] = true
+			adoptCommittedTriage(b.Worktree, b.ID, t.s)
+		}
+	}
 	if err := checkWaitReasons(b, decisions); err != nil {
 		return b, err
 	}
@@ -349,14 +384,19 @@ func triageReviewBatchAll(root string, decisions []triageDecision) (*reviewBatch
 	ids := map[*reviewBatchScope][]string{}
 	for n, t := range targets {
 		if _, seen := ids[t.s]; !seen {
-			// Decisions already committed are kept when this copy of the
-			// batch is older than the record (triage F03).
-			adoptCommittedTriage(b.Worktree, b.ID, t.s)
+			// The committed decisions were adopted above (triage F03, F09).
 			order = append(order, t.s)
 		}
 		d := decisions[n]
 		t.f.Disposition, t.f.Reason, t.f.DecidedAt = d.Disposition, strings.TrimSpace(d.Reason), time.Now().UTC().Format(time.RFC3339)
 		ids[t.s] = append(ids[t.s], d.ID)
+	}
+	// Every record is measured against the reader's bound before the first
+	// is written or committed (F10).
+	for _, s := range order {
+		if _, err := triageRecordBytes(b, s); err != nil {
+			return b, err
+		}
 	}
 	for _, s := range order {
 		rel, err := writeTriageRecord(b.Worktree, b, s)
@@ -387,9 +427,19 @@ func triageReviewBatchAll(root string, decisions []triageDecision) (*reviewBatch
 // spec slug, follow-up, fix|wait and reason; blank lines and lines starting
 // with # are skipped.
 func readTriageFile(path string) ([]triageDecision, error) {
-	raw, err := os.ReadFile(path)
+	// The file is admitted bounded, as the records it produces are (batch
+	// round 28, F10).
+	f, err := os.Open(path)
 	if err != nil {
 		return nil, err
+	}
+	defer f.Close()
+	raw, err := io.ReadAll(io.LimitReader(f, triageRecordMaxBytes+1))
+	if err != nil {
+		return nil, err
+	}
+	if len(raw) > triageRecordMaxBytes {
+		return nil, fmt.Errorf("%s exceeds %d bytes", path, triageRecordMaxBytes)
 	}
 	out := []triageDecision{}
 	for n, line := range strings.Split(strings.ReplaceAll(string(raw), "\r\n", "\n"), "\n") {
