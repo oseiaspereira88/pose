@@ -70,6 +70,13 @@ type LayoutPlan struct {
 	// declaration the apply publishes: the approval binds them as it binds
 	// the moves (batch round 26, N9PublicationInputs).
 	Publication string `json:"publication,omitempty"`
+	// IgnoreSource is the digest of the ignore file as the preview read it,
+	// before any rewrite: a fresh apply admits only that input, so an edit
+	// that already gives the final rules is not taken for the migration's
+	// own rewrite; a resume reads the plan its checkpoint kept, and the
+	// publication digest then admits the final bytes (batch round 28,
+	// N11FreshPublication).
+	IgnoreSource string `json:"ignore_source,omitempty"`
 	Digest      string `json:"digest"`
 }
 
@@ -375,6 +382,16 @@ func (s Store) PlanLayoutMigration() (LayoutPlan, error) {
 		plan.Conflicts = append(plan.Conflicts, err.Error())
 	} else {
 		plan.Publication = publication
+	}
+	plan.IgnoreSource = "absent"
+	if info, lerr := os.Lstat(filepath.Join(s.Root, ".gitignore")); lerr == nil && info.Mode().IsRegular() {
+		if raw, rerr := ReadRegularFileBounded(filepath.Join(s.Root, ".gitignore"), info, ignoreFileMaxBytes); rerr == nil {
+			plan.IgnoreSource = digestBytes(raw)
+		} else {
+			plan.Conflicts = append(plan.Conflicts, "ignore rules: "+rerr.Error())
+		}
+	} else if lerr == nil {
+		plan.IgnoreSource = "kind:" + info.Mode().Type().String()
 	}
 	// The checkpoint is checked as apply checks it: a directory that is
 	// not the instance's, or a checkpoint apply cannot resume, is a

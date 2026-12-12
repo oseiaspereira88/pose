@@ -130,3 +130,25 @@ func TestAnIgnoreFileWithoutRewriteIsStillBound(t *testing.T) {
 		t.Fatal("N10-PublicationBinding: two ignore files share a publication digest")
 	}
 }
+
+// Batch round 28, N11FreshPublication: an ignore file edited to the final
+// rules between the preview and the first apply is not taken for the
+// migration's own rewrite: the fresh apply refuses the changed input.
+func TestAFreshApplyRefusesAnIgnoreFileEditedToTheFinalRules(t *testing.T) {
+	root := layoutFixture(t)
+	if err := os.WriteFile(filepath.Join(root, ".gitignore"), []byte("/.pose/review-runs/\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	store := Store{Root: root}
+	plan, err := store.PlanLayoutMigration()
+	if err != nil || plan.Publication == "" || len(plan.Conflicts) > 0 {
+		t.Fatalf("%+v %v", plan, err)
+	}
+	// Someone writes the final rules by hand before the first apply.
+	if changed, err := rewriteIgnoredLayoutPaths(root, plan.Moves); err != nil || len(changed) == 0 {
+		t.Fatalf("fixture: the rewrite changed nothing: %v %v", changed, err)
+	}
+	if _, err := store.applyLayoutMigration(plan.Digest); err == nil || !strings.Contains(err.Error(), "changed since the preview") {
+		t.Fatalf("N11FreshPublication: a hand-made final ignore file passed as the migration's rewrite: %v", err)
+	}
+}
