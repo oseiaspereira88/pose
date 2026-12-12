@@ -51,3 +51,44 @@ func TestMCPContextRefusesAnUnknownLayout(t *testing.T) {
 		t.Fatalf("N2: a task context was resolved on an unknown layout: %v", err)
 	}
 }
+
+// Batch round 30, Advice13 and Root13: a declaration that cannot be read or
+// declares an invalid version is repaired in the project, not by updating
+// the engine, and the refusal names no absolute path of the root.
+func TestMCPContextTellsAnInvalidLayoutFromANewerOne(t *testing.T) {
+	for name, write := range map[string]func(root string){
+		"duplicate key": func(root string) {
+			os.MkdirAll(filepath.Join(root, ".pose"), 0o755)
+			os.WriteFile(filepath.Join(root, ".pose", "project.json"), []byte(`{"schema_version":1,"project_id":"p","layout_version":1,"layout_version":2}`), 0o644)
+		},
+		"zero": func(root string) {
+			os.MkdirAll(filepath.Join(root, ".pose"), 0o755)
+			os.WriteFile(filepath.Join(root, ".pose", "project.json"), []byte(`{"schema_version":1,"project_id":"p","layout_version":0}`), 0o644)
+		},
+		"pose is a file": func(root string) {
+			os.WriteFile(filepath.Join(root, ".pose"), []byte("not a directory"), 0o644)
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			root := t.TempDir()
+			write(root)
+			server := NewWithRoots(pose.NewRoots(pose.RootsConfig{DefaultRoot: root, DefaultProjectID: "proj.p"}))
+			out, err := server.dispatch(context.Background(), "pose_mcp_context", json.RawMessage(`{"project_id":"proj.p"}`))
+			if err != nil {
+				t.Fatalf("the diagnostic itself failed: %v", err)
+			}
+			raw, _ := json.Marshal(out)
+			text := string(raw)
+			if !strings.Contains(text, "repair-layout-declaration") || !strings.Contains(text, "layout-invalid") || strings.Contains(text, "update-engine") || strings.Contains(text, "context_revision") {
+				t.Fatalf("an invalid declaration got the wrong advice: %s", text)
+			}
+			if strings.Contains(text, root) {
+				t.Fatalf("the refusal names the root's absolute path: %s", text)
+			}
+			_, err = server.dispatch(context.Background(), "pose_mcp_context", json.RawMessage(`{"project_id":"proj.p","task_ref":"spec:x"}`))
+			if err == nil || strings.Contains(err.Error(), root) {
+				t.Fatalf("the task branch ran or names the root: %v", err)
+			}
+		})
+	}
+}

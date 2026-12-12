@@ -264,22 +264,38 @@ func CheckReferencedInstanceLayoutVersion(root string) error {
 
 // supported is layoutVersionSupported, with the read error of a declaration
 // that could not be read in place of the invalid-integer message.
+//
+// The read error names no filesystem path: the refusal reaches MCP clients,
+// which never see a root's absolute path (batch round 30, Root13).
 func (m layoutVersionMemo) supported() error {
 	if m.readErr != nil {
-		return fmt.Errorf("pose: .pose/project.json cannot be read to establish its layout version: %w", m.readErr)
+		cause := m.readErr
+		var pathErr *fs.PathError
+		if errors.As(cause, &pathErr) {
+			cause = pathErr.Err
+		}
+		return fmt.Errorf("%w: .pose/project.json cannot be read to establish its layout version: %v", ErrInstanceLayoutInvalid, cause)
 	}
 	return layoutVersionSupported(m.version)
 }
 
+// The two kinds of layout refusal: a declaration this engine cannot read,
+// which updating the engine does not repair, and a version newer than the
+// engine knows, which it does (batch round 30, Advice13).
+var (
+	ErrInstanceLayoutInvalid = errors.New("pose: the instance's layout declaration is invalid")
+	ErrInstanceLayoutNewer   = errors.New("pose: the instance's layout is newer than this engine")
+)
+
 func layoutVersionSupported(v int) error {
 	if v == layoutVersionInvalid {
-		return fmt.Errorf("pose: .pose/project.json declares a layout_version that is not a supported positive integer")
+		return fmt.Errorf("%w: .pose/project.json declares a layout_version that is not a supported positive integer; correct the declaration", ErrInstanceLayoutInvalid)
 	}
 	if v >= layoutVersionUnsupported {
-		return fmt.Errorf("pose: this instance declares a layout version past this engine's range, and this engine knows up to %d; update the engine (pose update)", LatestLayoutVersion)
+		return fmt.Errorf("%w: this instance declares a layout version past this engine's range, and this engine knows up to %d; update the engine (pose update)", ErrInstanceLayoutNewer, LatestLayoutVersion)
 	}
 	if v > LatestLayoutVersion {
-		return fmt.Errorf("pose: this instance uses layout version %d and this engine knows up to %d; update the engine (pose update)", v, LatestLayoutVersion)
+		return fmt.Errorf("%w: this instance uses layout version %d and this engine knows up to %d; update the engine (pose update)", ErrInstanceLayoutNewer, v, LatestLayoutVersion)
 	}
 	return nil
 }

@@ -270,6 +270,7 @@ Os testes são `TestALayoutOneGraphKeepsRecordedPaths`, `TestALayoutOneTreeAnswe
 - 2026-12-11: Round 28 Resolver11FreshReferenceResult: the fresh declaration a reference admits replaces a warm unpinned memo, so reads after it resolve through that layout; a pinned memo stays the operation's.
 - 2026-12-12: Round 28 Resolver11DeclarationReadReason: the admission reports a declaration that cannot be read as unreadable, not as an invalid version. Resolver11ReferenceDiagnostic: an unavailable referenced root carries the admission's diagnostic, its update instruction included.
 - 2026-12-12: Round 29 N2: the context says to update the engine, and refuses a task context, instead of digesting policies under an unknown layout (R3).
+- 2026-12-12: Round 30 Root13 and Advice13: the layout refusal names no absolute path, and pose_mcp_context advises repair-layout-declaration (status layout-invalid) for an unreadable or invalid declaration, update-engine only for a newer layout. Test TestMCPContextTellsAnInvalidLayoutFromANewerOne; two mutations fail it.
 
 ## 7. Final Report
 
