@@ -20,7 +20,10 @@
     {
       "id": "History134",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/index_batched_reads.go:140 — Two successful 60 MiB halves coexist before hashing despite D2's 64 MiB rationale."
+      "text": "pose-mcp/internal/cli/index_batched_reads.go:140 — Two successful 60 MiB halves coexist before hashing despite D2's 64 MiB rationale.",
+      "disposition": "wait",
+      "reason": "serializing the two halves needs a memory cap per hash, a cost that the 128 MiB individual limit already bounds",
+      "decided_at": "2026-12-12T10:59:50Z"
     },
     {
       "id": "History135",
