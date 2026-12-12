@@ -6,8 +6,8 @@
       "severity": "medium",
       "text": "pose-mcp/internal/cli/close_commit.go:80 — disputes J6: Guarding writers cannot establish the identity of preexisting files. A run JSON containing only an unrelated property passes, as does the ID-only bundle in close_commit_test.go:209-224 that review_bundle.go:2412 rejects. R2 can publish unrelated bytes before planning.",
       "disposition": "wait",
-      "reason": "medium follow-up: hardening, a race or a bound beyond what the requirement promises, or within a limit the spec declares; it breaks no requirement or contract as limited (convergence rule)",
-      "decided_at": "2026-12-12T10:58:26Z"
+      "reason": "identifying preexisting record files needs a content schema check per record kind; the cost exceeds this spec, and only a same-user writer reaches it",
+      "decided_at": "2026-12-12T10:59:49Z"
     },
     {
       "id": "Reindex",
