@@ -138,7 +138,12 @@ func layoutFingerprintSkipping(full, family string, skip func(string) bool) (str
 		if !info.Mode().IsRegular() {
 			return "", fmt.Errorf("pose: %s is not a regular file", full)
 		}
-		raw, err := os.ReadFile(full)
+		// A file beyond the relocation content bound is refused before it
+		// is read, not after (batch round 28, N11StandalonePreviewBound).
+		if info.Size() > relocationContentMaxBytes {
+			return "", fmt.Errorf("pose: %s exceeds %d bytes; move it by hand", full, relocationContentMaxBytes)
+		}
+		raw, err := ReadRegularFileBounded(full, info, relocationContentMaxBytes)
 		if err != nil {
 			return "", err
 		}
@@ -424,7 +429,7 @@ func layoutPublicationCandidate(root string, moves []LayoutMove) (layoutPublicat
 		out.Ignore = nil
 		path := filepath.Join(root, ".gitignore")
 		if info, lerr := os.Lstat(path); lerr == nil && info.Mode().IsRegular() {
-			if out.Ignore, err = ReadRegularFileBounded(path, info, 1<<20); err != nil {
+			if out.Ignore, err = ReadRegularFileBounded(path, info, ignoreFileMaxBytes); err != nil {
 				return layoutPublication{}, errors.New("ignore rules: " + err.Error())
 			}
 		}
@@ -468,6 +473,9 @@ type layoutProgress struct {
 func layoutProgressPath(root string) string {
 	return filepath.Join(root, ".pose", "migrations", "layout-2.json")
 }
+
+// ignoreFileMaxBytes bounds the .gitignore the migration reads and writes.
+const ignoreFileMaxBytes = 1 << 20
 
 // layoutProgressMaxBytes bounds the checkpoint: it lists the plan's moves.
 const layoutProgressMaxBytes = 8 << 20
@@ -989,7 +997,7 @@ func planIgnoreRewrite(root string, moves []LayoutMove) ([]byte, []string, error
 	if !info.Mode().IsRegular() {
 		return nil, nil, fmt.Errorf("pose: .gitignore is not a regular file")
 	}
-	raw, err := ReadRegularFileBounded(path, info, 1<<20)
+	raw, err := ReadRegularFileBounded(path, info, ignoreFileMaxBytes)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -1059,7 +1067,14 @@ func planIgnoreRewrite(root string, moves []LayoutMove) ([]byte, []string, error
 	if len(changed) == 0 {
 		return nil, nil, nil
 	}
-	return []byte(strings.Join(out, "\n")), changed, nil
+	rewritten := []byte(strings.Join(out, "\n"))
+	// The rewrite is read back under the same bound as its input: one that
+	// outgrows it would not be readable by the apply that resumes after it
+	// (batch round 28, N11IgnoreOutputBound).
+	if len(rewritten) > ignoreFileMaxBytes {
+		return nil, nil, fmt.Errorf("pose: the rewritten .gitignore would exceed %d bytes; shorten it and preview again", ignoreFileMaxBytes)
+	}
+	return rewritten, changed, nil
 }
 
 // inInstanceCache reports a path, relative to the instance directory, inside
