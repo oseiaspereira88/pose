@@ -44,7 +44,10 @@
     {
       "id": "N1108",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/read_closure.go:670 — Confirmation repeats Git and streamed Git charges at 670 and 681. One stable nonempty result consumes exact credit on the first pass and fails on the second."
+      "text": "pose-mcp/internal/pose/read_closure.go:670 — Confirmation repeats Git and streamed Git charges at 670 and 681. One stable nonempty result consumes exact credit on the first pass and fails on the second.",
+      "disposition": "wait",
+      "reason": "the confirmation pass repeats the Git charges by design of the replay ledger, which confirms by re-reading; an exact-credit run fails closed, never passes stale, and crediting confirmations needs replay shares for Git outputs",
+      "decided_at": "2026-12-12T20:11:15Z"
     },
     {
       "id": "N1109",
