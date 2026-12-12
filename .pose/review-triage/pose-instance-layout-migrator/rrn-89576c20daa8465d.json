@@ -52,7 +52,10 @@
     {
       "id": "N12Retry",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/update_layout.go:35 — A resumed first move can drop its checkpoint and request a new preview at layout_migration.go:770-774. Update still appends the stale resume command."
+      "text": "pose-mcp/internal/cli/update_layout.go:35 — A resumed first move can drop its checkpoint and request a new preview at layout_migration.go:770-774. Update still appends the stale resume command.",
+      "disposition": "wait",
+      "reason": "dropping the stale resume hint requires update to read the checkpoint state after the move; apply is disabled until the switch",
+      "decided_at": "2026-12-12T11:09:08Z"
     },
     {
       "id": "N12Update",
