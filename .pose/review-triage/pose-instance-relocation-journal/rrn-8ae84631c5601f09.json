@@ -1,0 +1,46 @@
+{
+  "batch": "20261211T223600-4f85e18a",
+  "follow_ups": [
+    {
+      "id": "GraphLayoutAndRename",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:501 — eacb3e5d0 skips relocation for renamed claims, does not inherit a journaled directory move, and compares raw endpoints against layout-1-normalized claims and tracked paths. Valid tracked successors can still be reported missing, including layout-2 paths outside the unchanged knowledge family.",
+      "disposition": "fix",
+      "reason": "valid tracked successors reported missing breaks the relocation requirement: fixed before the close",
+      "decided_at": "2026-12-12T00:18:23Z"
+    },
+    {
+      "id": "GraphDanglingEdge",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:502 — A relocation edge can name a destination absent from Nodes and Reverse, unlike the release-archival projection. Graph clients can receive a destination they cannot traverse or reverse-look up."
+    },
+    {
+      "id": "GraphRepeatedScan",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:377 — Each missing claim rebuilds maps for the entire journal, and cycles repeat until the entry-count limit. Delivery checks can do work proportional to missing claims times journal size."
+    },
+    {
+      "id": "JournalGraphDiagnostics",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:367 — Journal read errors disappear into an empty entry list, so a malformed or inaccessible journal is reported as an ordinary missing artifact in delivery checks."
+    },
+    {
+      "id": "JournalObjectBinding",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:232 — Journal entry reads check type before opening, then check only the opened type. Concurrent replacement can switch which regular file is consumed, and an open can block if the file becomes a FIFO before its type is checked. The destination digest helper also uses a blocking open at line 270."
+    },
+    {
+      "id": "SpecFormatInterruptedMove",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/spec_format.go:300 — The rename is visible before recording begins. If the process is interrupted in that gap, the next format run can see the new format and skip the item, leaving historical references with no journal entry. The error rollback covers returned errors only."
+    },
+    {
+      "id": "BacklogRemainder",
+      "severity": "low",
+      "text": ".pose/specs/2026-12-02-pose-instance-relocation-journal.md:132 — J1, J2 and capacity have been reconciled, but the remaining round-trip and timestamp rows still describe the shipped N3 and N4 behavior as unactioned. TestAMoveBackResolvesToTheLivePath and TestEqualMovesFromOneHeadWriteTheSameBytes passed."
+    }
+  ],
+  "run": "rrn-8ae84631c5601f09",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-relocation-journal"
+}
