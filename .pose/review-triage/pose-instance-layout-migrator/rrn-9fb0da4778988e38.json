@@ -1,0 +1,66 @@
+{
+  "batch": "20261212T155417-74bddff1",
+  "follow_ups": [
+    {
+      "id": "M13Source",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/layout_migration.go:933 — Resume checks only the final publication digest. Replacing an approved destination ignore rule with its legacy spelling produces the same candidate and overwrites the edit."
+    },
+    {
+      "id": "M13Replay",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/layout_migration.go:869 — Preflight accepts a matching prior non-self move at 1261. Its journal file counts at 110 but disappears from the final fingerprint, so every retry fails."
+    },
+    {
+      "id": "M13Temp",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/layout_migration.go:589 — A crash before declaration rename leaves .pose/.project.json.*.tmp. Reconciliation at 914 rejects it on retry."
+    },
+    {
+      "id": "M13Glob",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/layout_migration.go:1116 — /[.]pose/review-runs/ bypasses the prefix filter. Git matched 2999 tracked legacy files and the moved directory loses coverage."
+    },
+    {
+      "id": "M13Rename",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/layout_migration.go:788 — A file arriving after Lstat at 747 can be replaced by rename despite the lease on governed writers."
+    },
+    {
+      "id": "M13Open",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/layout_migration.go:216 — After WalkDir checks type, preview reopens by path. A substituted link redirects hashing and a FIFO can block it."
+    },
+    {
+      "id": "M13Retry",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/update_layout.go:35 — Pending update always recommends the old digest even when the first move discarded its checkpoint at 770-774."
+    },
+    {
+      "id": "M13Readers",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/update_layout.go:53 — Update tests Git cleanliness but omits the different-version worktree and resident MCP exclusions required by ADR 144-146."
+    },
+    {
+      "id": "M13Journal",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/layout_migration.go:1221 — With another move planned, preview opens even a conflicting relocations FIFO or linked directory via relocation_journal.go:647. Only absence skips the read."
+    },
+    {
+      "id": "M13Empty",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/layout_migration.go:343 — An empty indexes directory contributes no moves or conflicts. Cleanup at 903 only visits move parents, so lateLegacyEntries rejects the original empty directory after other moves."
+    },
+    {
+      "id": "M13Footer",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/migrate_dryrun.go:155 — The clean dry run advised applying all 57 moves although layout_migration.go:626 refuses apply in the default build.",
+      "disposition": "fix",
+      "reason": "fixed in round 30",
+      "decided_at": "2026-12-12T20:11:18Z"
+    }
+  ],
+  "run": "rrn-9fb0da4778988e38",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-layout-migrator"
+}
