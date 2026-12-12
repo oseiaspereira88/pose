@@ -1,0 +1,255 @@
+{
+  "run": {
+    "run_id": "rrn-761fd81b538faba5",
+    "proof_id": "rrp-06e9bde8317852aa7120db340f5296563a111130f3293b95dd86577fb346e3eb"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-bcfe4637d2ce1157",
+  "bundle_id": "rvb-e60205d2c435b38a",
+  "bundle_digest": "sha256:e60205d2c435b38a7450eb8758c90085f1f609cb8e8954816c7206315a292d74",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-2293ae4ec73fc194",
+      "rationale": "The default and disabled rollout are supported by project_file.go:115-119. J8-J10 remain risks if layouts coexist. Sealed tests do not prove concurrent migration."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "The lock at instance_layout.go:161-168 and 253-255 prevents late stores replacing pins. J8 remains separately tracked."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/multi-repo-agent-context-integration"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Select14"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Select14"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Redirect14"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/index-generation-integrity-integration",
+      "rationale": "Layout 1 preserves explicit names and the optional declaration defaults to 1. Diagnostic is omitted on success."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Select14"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "finding",
+      "evidence": "Select14"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-2293ae4ec73fc194",
+      "rationale": "D1 bounds scattered literals per file. D2 maps the longest prefix so matrix files can move separately from indexes. D3 requires admission at each selected root."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Checked the layout ADR, demo report path and scaffold parity against the map. Layout 1 remains the install default."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Text14"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Redirect14"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-2293ae4ec73fc194",
+      "rationale": "The changes cover resolver consumers, guards and fixtures for R1-R4. The migration switch remains separate."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Select14"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-2293ae4ec73fc194",
+      "rationale": "A prefix table and shrinking baseline avoid a flag day for callers. A single directory rename misses file exceptions. Simultaneous layout changes would require operation-local bindings."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-instance-path-resolver --strict",
+      "rationale": "Checked change attribution."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/qualified-artifact-resolution-integration",
+      "rationale": "Checked integration boundaries."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability",
+      "rationale": "Checked capability reachability."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-2293ae4ec73fc194",
+      "rationale": "Checked design basis."
+    },
+    {
+      "id": "assess-discover",
+      "component": "examples",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component examples",
+      "rationale": "Inspected demo component."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Inspected engine component."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Checked debt markers."
+    },
+    {
+      "id": "suggest-review",
+      "component": "examples",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path examples",
+      "rationale": "Selected demo rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected engine rules."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed validation per rule n."
+    },
+    {
+      "id": "validate",
+      "component": "examples",
+      "disposition": "not-used",
+      "rationale": "No matrix check for examples."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed validation per rule n."
+    }
+  ],
+  "evidence_refs": [
+    "Redirect14",
+    "Select14",
+    "Text14",
+    "delegated-run:rrn-761fd81b538faba5",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/index-generation-integrity-integration",
+    "integration:pose-mcp/go/multi-repo-agent-context-integration",
+    "structure:design-2293ae4ec73fc194",
+    "unit:pose-mcp/go/test"
+  ],
+  "findings": [
+    {
+      "id": "Select14",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/agent_project_context.go:55",
+      "action": "Admit selectedStore.Root before reading its revision or policies and test explicit CLI selection.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "R3. From a supported checkout, pose context --project-id B can select a registered layout 99 root. cli.go:468 checks only the working root. With no task, lines 64 and 125-126 read B and produce a context revision without admission.",
+      "review_by": "2027-01-12"
+    },
+    {
+      "id": "Redirect14",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/artifact_ref.go:257",
+      "action": "Propagate the safe target diagnostic through redirects and test a layout 99 destination.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "R3. A spec redirect to a newer layout returns redirect-target-unavailable-project and drops the upgrade diagnostic set at line 180. Even JSON callers lose the remedy.",
+      "review_by": "2027-01-12"
+    },
+    {
+      "id": "Text14",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/artifact_ref.go:180",
+      "action": "Render the bounded diagnostic in text context and test direct qualified referrals.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Direct reference refusals populate Diagnostic, but cli/project_context.go:179-185 renders only state, revision and digest. Human readers get unavailable-project without the R3 update instruction.",
+      "review_by": "2027-01-12"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:e60205d2c435b38a7450eb8758c90085f1f609cb8e8954816c7206315a292d74",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-761fd81b538faba5",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-12T22:40:17Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-e60205d2c435b38a",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "rIiCK/xv7icS/xyHC3vkn0VAIxPPHkyq+wzu/IcGQPV2perWIIhCcDT2gmINqolZec4cwvIF3fYE9bwzmhDaBg=="
+  },
+  "attested_at": "2026-12-12T22:40:17Z",
+  "path": ".pose/review-attestations/rva-bcfe4637d2ce1157.json"
+}
