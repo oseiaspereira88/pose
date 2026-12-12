@@ -1,0 +1,374 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-f124d40418",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-review-batch-groups-fit-the-workers",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:b1d36cf3c955a4f62d6182204214400a7db5892955519dcfcdc4341ecfc16f85",
+    "wire_bytes": 43859,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:dee5bf75b7bcbf441787023ed4c8e05883e26e8a7f5cf6365c4f5f0b49a7b85d",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.3-astra"
+    },
+    "config_digest": "sha256:8923a1a8ba64cb93b85aaa581ba7d0dd8d94af724deda0b6b1b00667b51228ba",
+    "command_template_digest": "sha256:22b702a726909ca70b6124496ae2255773f3db3008e51c35f0687131367af8d7",
+    "argv_digest": "sha256:34d0cd2a6bf11d9702e8f3a008e7bb70e9d8c0632377eacb2d98c05040dec42f",
+    "executable_digest": "sha256:f9b71b1aa583ce0044f5b064997068db96696706e1922eff0dd071e25d9e6004",
+    "template_version": "review-brief/23",
+    "wire_digest": "sha256:b1d36cf3c955a4f62d6182204214400a7db5892955519dcfcdc4341ecfc16f85",
+    "notes_digest": "sha256:cbee67922da264f1fae50c2d90db2252586f5b0e5cdf5fdeaf40e4a1ed455c7a",
+    "raw_transcript_digest": "sha256:e30021008548b2f082e0834cbb4a55e3f7744bb79c25dcc882c0fa719a46514e",
+    "raw_output_digest": "sha256:22eca2a23a9b2b5602c1ff2fba2708b7f4ceb96990004996a50bcd8ffb8c3b5a",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:ad4ed1611bf8518e32790175dc796465775a0e8fcf7628327516d97a51d56c6b",
+  "tree_digest": "sha256:4b1190eea8ac6114eb7c913f24ebabb383ab9fa8a24361b65f7014b6e0191a85",
+  "brief_notes": "Convergence rule (from the project's review policy, not from the implementer):\n- A finding is disposed `blocker` only when it is high, or medium and breaks a stated requirement (cite its R-id) or a public contract (name it); every other finding, low ones always, is a `follow-up` with `action`, `owner` and `review_by`.\n- From round 10 on, a review only confirms (this is round 2).\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-f124d40418739fbd7e5cb2630f7e03e022baee3f308e6f1319c1d49348fc9b29",
+  "reason": "batch review 20261212T090416-e5ab53ab",
+  "schema_version": 1,
+  "run_id": "rrn-77ac7b4b47df1e3f",
+  "scope": "spec:pose-review-batch-groups-fit-the-workers",
+  "bundle_id": "rvb-ba92270cbf63ed75",
+  "bundle_digest": "sha256:ba92270cbf63ed75348f36a77d777649beadb6d33f351fd7560b2a3d1764b2f2",
+  "sealed_commit": "66a5453e6b5e740eb63cda2493e5f6bfa6cb6d55",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "f41a95062ac2f7129e8c3adbf6d16636eca89ebe",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "fix(pose): record ownership reads bounded regular files, and a fallback ceiling names its setting problem"
+    },
+    {
+      "commit": "e4749250e302b002856d4f94e9969144b740cf53",
+      "specs": [
+        "pose-review-batch-parallelism-follows-its-groups"
+      ],
+      "subject": "fix(pose): a stored null setting is reported as null"
+    },
+    {
+      "commit": "c108f08da914bc801bd17bf5de839a0381eac342",
+      "specs": [
+        "pose-review-brief-20-looks-before-it-stops"
+      ],
+      "subject": "docs(pose): the brief template comments name /19 and /20 without calling them current"
+    },
+    {
+      "commit": "9df11008be4617f371b4f72ca2cd9a6e532fa3e4",
+      "specs": [
+        "pose-review-approval-carries-over-other-scopes-changes"
+      ],
+      "subject": "style(pose): gofmt the carry diagnosis imports"
+    },
+    {
+      "commit": "412d5467472bb512bbb95f2456b459e836593d7e",
+      "specs": [
+        "pose-instance-layout-docs-and-scaffold"
+      ],
+      "subject": "chore(pose): lower the path-literal baseline after the doctor hint uses the resolver"
+    },
+    {
+      "commit": "3fea9f2daa6d5ae4008150ebdd986f3e4900577c",
+      "specs": [
+        "pose-spec-need-is-measured"
+      ],
+      "subject": "fix(pose): spec need keeps Git's explanation and matches globstars in bounded work"
+    },
+    {
+      "commit": "ccdfb76309bd9cc0121b4d22ef5404956833dea5",
+      "specs": [
+        "pose-spec-need-is-measured"
+      ],
+      "subject": "chore(pose): index pose-spec-need-is-measured"
+    },
+    {
+      "commit": "ac13324d310d0961a7279aafb24b0475be865e9f",
+      "subject": "chore(pose): the secondary reviewer runs gpt-6.3-astra"
+    },
+    {
+      "commit": "8fbae3001f8f56bed2864ffef049d4dddcac01e3",
+      "specs": [
+        "pose-worktree-check-ignores-personal-autocrlf"
+      ],
+      "subject": "fix(pose): the conversion count is every stderr byte, an explained 141 is a failure, and the fixtures isolate every ambi"
+    },
+    {
+      "commit": "a127c304de7f4a46d78df1b8191bbcbfcd8da524",
+      "specs": [
+        "test-git-ignores-an-inherited-repository"
+      ],
+      "subject": "fix(pose): the isolation guard reads syntax, and the Isolate cleanup restores the global config"
+    },
+    {
+      "commit": "12082b5c0ea9d2e10c2dfb26fc45ad8d74b52383",
+      "specs": [
+        "pose-review-dispatch-materializes-sealed-gitlinks"
+      ],
+      "subject": "fix(pose): an unavailable blob size carries the local-object remedy, and the remedy command is one shell word"
+    },
+    {
+      "commit": "a73d1f0c580bb38cab1d59ff89f4abb2c27fabae",
+      "specs": [
+        "pose-spec-need-is-measured"
+      ],
+      "subject": "test(pose): the trailer audit fixtures fix their commit dates"
+    },
+    {
+      "commit": "3fc2f40d9536b51a020011eb0c73aab8b3e1f874",
+      "specs": [
+        "pose-review-batch-retries-an-unengaged-run"
+      ],
+      "subject": "test(pose): the unengaged fixtures pin the recovered run's slot and the consumer's error-event rule"
+    },
+    {
+      "commit": "a9807517fce600857d0c5090ef5ed8acd379c1a3",
+      "specs": [
+        "pose-review-batch-runs-and-closes"
+      ],
+      "subject": "fix(pose): a stashed close leftover is named by its commit with how to read and restore it"
+    },
+    {
+      "commit": "0d9c7e913091f3369661820d59604c95ff8bc086",
+      "specs": [
+        "pose-review-groups-share-a-session"
+      ],
+      "subject": "fix(pose): a cancelled dispatch says so under --json, operands are escaped, preparation honours the interruption, and th"
+    },
+    {
+      "commit": "0fde7cec65ebde4c9c0c1eaf27a9fe2a0e596186",
+      "specs": [
+        "pose-review-batch-parallelism-follows-its-groups"
+      ],
+      "subject": "test(pose): a batch run with groups dispatches every group at the production call site"
+    },
+    {
+      "commit": "3b3002fb6cb87c5a0f1f955962a6406f5f440691",
+      "specs": [
+        "pose-review-dispatch-materializes-sealed-gitlinks"
+      ],
+      "subject": "docs(pose): drop the duplicate gitlinks artifact claim"
+    },
+    {
+      "commit": "e48e85e57d60563b43c94e888dff2ccf693c35ca",
+      "specs": [
+        "test-git-ignores-an-inherited-repository"
+      ],
+      "subject": "docs(pose): drop the duplicate coverage_test artifact claim"
+    },
+    {
+      "commit": "131e49904c891b6abada4ea33b1e4883657fbdd1",
+      "specs": [
+        "pose-review-groups-share-a-session"
+      ],
+      "subject": "fix(pose): an escalation cancelled during its lookup and preparation opens nothing"
+    },
+    {
+      "commit": "c6a8b471b315ad81fecdf79ce01fe6ace285ed70",
+      "specs": [
+        "pose-review-groups-share-a-session"
+      ],
+      "subject": "chore(pose): index pose-review-groups-share-a-session"
+    },
+    {
+      "commit": "501f0785e0cbc5906afff2ba6be20052df9bb61b",
+      "specs": [
+        "pose-review-groups-share-a-session"
+      ],
+      "subject": "chore(pose): index pose-review-groups-share-a-session"
+    },
+    {
+      "commit": "7ab735e12200565d33d96550b8f947bffd4296e7",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "docs(pose): draft the spec for reclaiming the engine's own leftovers"
+    },
+    {
+      "commit": "3cfb81b9eddf834771d544d9781f1140c2a95cd6",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "063ae2495b01e629bc0a7b4d2253b1c0276cdeb3",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "66a5453e6b5e740eb63cda2493e5f6bfa6cb6d55",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:b59f1fde0ef4212b7732e82ab6a56484657e3b0a4f542b6596d0a761c32bee34",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.3-astra",
+  "started_at": "2026-12-12T09:28:38.004170611Z",
+  "ended_at": "2026-12-12T09:47:35.768499167Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:2d99ecd6498ec4e7022696ec2efa41b66c43ba8a0e719880c9b4f4297c07391d",
+  "transcript_path": ".pose/review-runs/rrn-77ac7b4b47df1e3f.transcript",
+  "output": "decision: changes-requested\n\n**A restart can dispatch an already reviewed member again.** The batch can rename a group before recovering its ledger entry. Two other blockers affect resumed batches in `groups` mode and the worker count shown in status.\n\nThe strict artifact check passed on retry with repository-wide warnings. The surface check found no issues. The read-only sandbox blocked Go from creating its build directory, so I used the sealed test results. The checkout remained clean.\n\n**Rules applied during review** — Mixed Go and documentation change under `.pose/workflows/review.md`. I applied backend-go for recovery, security for inputs, documentation-style for manual parity and delivery-evidence for the sealed checks. No UI or infrastructure changed.\n\n```pose-draft\n{\n \"schema\": \"pose.review.draft/v1\",\n \"decision\": \"changes-requested\",\n \"prior_findings\": [\n  {\"id\":\"R1-F1\",\"status\":\"partial\",\"evidence\":\"review_batch.go:1496-1502 refits fresh groups for numeric overrides, but recovery and groups mode still misclassify work (N1, N2).\"},\n  {\"id\":\"R1-F2\",\"status\":\"fixed\",\"evidence\":\"pose/review_groups.go:235,275 emits dependency, overlap and affinity edges. cli/review_batch.go:3225-3231,3288-3327 filters edges and preserves connected parts and order. TestASplitKeepsEachPartLinked covers a star.\"},\n  {\"id\":\"R1-F3\",\"status\":\"fixed\",\"evidence\":\"cli/review_groups.go:82-96 reports the checked resolver error and default in problems with exit 1. TestAnUnusableMemberCapIsReported covers quoted and unreadable settings.\"},\n  {\"id\":\"R1-F4\",\"status\":\"fixed\",\"evidence\":\"POSE.md:926, locales/pt-BR/POSE.md:921 and docs-site/docs/cli.md:629-632 cover the cap, split and status reason. The changed manual passages match the scaffold.\"}\n ],\n \"sweep\": \"Checked R1-R3 and D1-D4 across settings, both grouping modes, proposal JSON, sealing, edge filtering, splitting, restart, ledger recovery, worker overrides, persistence, status, tests and distributed documentation. Lines refer to batch head 66a5453.\",\n \"findings\": [\n  {\"id\":\"N1\",\"severity\":\"high\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/review_batch.go\",\"line\":1502,\"summary\":\"R2/D4. A crash after dispatch writes the ledger but before settlement leaves sealed scopes with empty Run. Refit can rename g to g-a and g-b before ledger recovery. The group-qualified lookup at 1690 then misses the prior run and can dispatch it again. Protect running and ledger-backed groups before refitting and test restart with a changed worker count.\"},\n  {\"id\":\"N2\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/review_batch.go\",\"line\":1496,\"summary\":\"R2/D2. With groups mode, one completed group and one fresh multi-member group resolve to two workers. Refit excludes the completed group from todo and splits the fresh group in two. Preserve the groups mode through resolution and skip splitting on resume.\"},\n  {\"id\":\"N3\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/review_batch.go\",\"line\":3428,\"summary\":\"R3. With four workers and one unfinished started group, splitting a fresh group uses the remaining budget of three as the reason at 3271. Status and the record say split to fit 3 workers. Pass the resolved run count separately from the remaining target.\"},\n  {\"id\":\"N4\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/review_batch.go\",\"line\":207,\"summary\":\"On an invalid cap, review groups --json emits the diagnostic in stdout and exits 1 (review_groups.go:82-96). Preparation reads only stderr on failure, leaving an empty explanation and replacing the default proposal with singletons.\",\"action\":\"Include a bounded JSON problem in GroupsNote and explain the singleton fallback.\",\"owner\":\"pose-mcp maintainers\",\"review_by\":\"2027-01-12\"}\n ],\n \"criteria\": [\n  {\"id\":\"assumption-integrity\",\"disposition\":\"finding\",\"evidence\":\"N1\"},\n  {\"id\":\"backend-concurrency\",\"disposition\":\"finding\",\"evidence\":\"N1\"},\n  {\"id\":\"backend-contracts\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/machine-channel-integration\",\"rationale\":\"Optional edges and split metadata preserve prior JSON fields.\"},\n  {\"id\":\"backend-input-errors\",\"disposition\":\"finding\",\"evidence\":\"N4\"},\n  {\"id\":\"backend-integration-impact\",\"disposition\":\"finding\",\"evidence\":\"N1\"},\n  {\"id\":\"backend-observability\",\"disposition\":\"finding\",\"evidence\":\"N3\"},\n  {\"id\":\"compatibility\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/machine-channel-integration\",\"rationale\":\"Checked the v1 proposal, optional record fields and settings default. Existing invocations and records remain readable.\"},\n  {\"id\":\"correctness\",\"disposition\":\"finding\",\"evidence\":\"N1\"},\n  {\"id\":\"cross-component-integration\",\"disposition\":\"finding\",\"evidence\":\"N4\"},\n  {\"id\":\"design-causality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-47c951bb94521d71\",\"rationale\":\"Round 26 measured 47 minutes for six members and nine for one. D1 targets the longest serial session and D3 preserves shared context through edges.\"},\n  {\"id\":\"documentation\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/distributed-instructions-parity-integration\",\"rationale\":\"Compared the cap, default, ordering and status reason in both manuals, scaffold and CLI reference.\"},\n  {\"id\":\"operability\",\"disposition\":\"finding\",\"evidence\":\"N4\"},\n  {\"id\":\"requirements\",\"disposition\":\"finding\",\"evidence\":\"N2\"},\n  {\"id\":\"scope\",\"disposition\":\"passed\",\"evidence\":\"structure:design-47c951bb94521d71\",\"rationale\":\"The cap, graph split, refit, tests and manuals implement R1-R3 without changing correlation or introducing parallel review inside a session.\"},\n  {\"id\":\"security\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test-pose-0\",\"rationale\":\"Reviewed slug filtering, bounded names, setting types and diagnostics. No new authority, executable inputs or secrets found.\"},\n  {\"id\":\"solution-proportionality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-47c951bb94521d71\",\"rationale\":\"A midpoint alone breaks star graphs and a prepare-only split misses overrides. Edge and origin data support D3 and D4 without a new scheduler. Fixed parallelism and unlinked groups would remove that need.\"}\n ],\n \"tools\": [\n  {\"id\":\"artifact-check\",\"disposition\":\"passed\",\"evidence\":\"command:pose artifact-check --spec pose-review-batch-groups-fit-the-workers --strict\",\"rationale\":\"Verified attribution.\"},\n  {\"id\":\"assess-integrate\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/review-subject-head-integration\",\"rationale\":\"Checked integration.\"},\n  {\"id\":\"surface-check\",\"disposition\":\"passed\",\"evidence\":\"reachability:pose-mcp/go/delivery-reachability\",\"rationale\":\"Checked reachability.\"},\n  {\"id\":\"assess-design\",\"disposition\":\"passed\",\"evidence\":\"structure:design-47c951bb94521d71\",\"rationale\":\"Checked design.\"},\n  {\"id\":\"assess-discover\",\"component\":\"docs-site\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess discover --no-persist --component docs-site\",\"rationale\":\"Inspected docs.\"},\n  {\"id\":\"assess-discover\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess discover --no-persist --component pose-mcp\",\"rationale\":\"Inspected Go.\"},\n  {\"id\":\"assess-tech-debt\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess tech-debt --no-persist\",\"rationale\":\"Checked markers.\"},\n  {\"id\":\"suggest-review\",\"component\":\"docs-site\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path docs-site\",\"rationale\":\"Selected docs rules.\"},\n  {\"id\":\"suggest-review\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path pose-mcp\",\"rationale\":\"Selected Go rules.\"},\n  {\"id\":\"review-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires completed review.\"},\n  {\"id\":\"closeout-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires completed review.\"},\n  {\"id\":\"validate\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\",\"rationale\":\"Sealed Go build.\"},\n  {\"id\":\"validate\",\"component\":\"docs-site\",\"disposition\":\"not-used\",\"rationale\":\"No matrix producer for docs-site.\"},\n  {\"id\":\"validate\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\",\"rationale\":\"Sealed Go build.\"}\n ]\n}\n```",
+  "policy_digest": "sha256:627b823109df78c5529dce4b60522d6777ee0bcdf631420b657bad8eb49e4cce",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:08dcf2f07c270db39b5f75b92d0d203b1ac7f1fa6f54226fe734247df847bdff",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 2,
+  "brief_round": {
+    "number": 2,
+    "prior_run_id": "rrn-268790507606a87d",
+    "prior_bundle_id": "rvb-30dc9423caa16fb7",
+    "prior_head": "1f1bbf7716aaf571c3ae0e5cbfa2d523ddee719e",
+    "prior_draft_digest": "sha256:50c7dbf7b59fec5580359d51da5993ab7a6b645eb54d51ccf8274d5ebd4de0e1",
+    "open": [
+      {
+        "id": "R1-F1",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/review_batch.go",
+        "line": 2882,
+        "summary": "R2 uses the run's resolved worker count. prepare uses the configured ceiling, but only run accepts --parallel and it keeps the stored layout. A ceiling of 4 and run --parallel 1 still split a related group into four sessions. Raising the numeric setting after prepare leaves workers unused. Resolve and persist the fit against the effective dispatch count before starting fresh groups, preserving started group identities.",
+        "source": "rrn-268790507606a87d",
+        "origin": "F1"
+      },
+      {
+        "id": "R1-F2",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/review_batch.go",
+        "line": 2869,
+        "summary": "R2 requires each part to retain its order and the links that formed it. Preparation projects proposals to name and members, dropping all links, and the midpoint split only retains order. A group linked by a central spec can leave two unrelated members sharing the second session. Carry the correlation data through preparation and preserve the links within each part, with a non-chain regression fixture.",
+        "source": "rrn-268790507606a87d",
+        "origin": "F2"
+      },
+      {
+        "id": "R1-F3",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/settings.go",
+        "line": 813,
+        "summary": "An invalid stored member cap silently becomes 6. For example, a quoted numeric cap produces a successful grouping with the fallback even though the settings resolver rejects the value. A settings-file read failure is also suppressed.",
+        "source": "rrn-268790507606a87d",
+        "origin": "F3"
+      },
+      {
+        "id": "R1-F4",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "POSE.md",
+        "line": 924,
+        "summary": "The operating manual and distributed scaffold omit the new size cap, the numeric prepare-time split and the status reason. The CLI reference also omits the cap in its grouping section.",
+        "source": "rrn-268790507606a87d",
+        "origin": "F4"
+      }
+    ]
+  },
+  "thread": {
+    "round": 2,
+    "mode": "new",
+    "from": "rrn-268790507606a87d",
+    "reason": "review group review-20261212-02b8daa72eeac836: a member run on its own opens its own session"
+  },
+  "group": "review-20261212-02b8daa72eeac836"
+}
