@@ -1,0 +1,26 @@
+{
+  "batch": "20261212T155417-74bddff1",
+  "follow_ups": [
+    {
+      "id": "M13",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/spec_need.go:514 — The full release log, bodies and paths are buffered and copied.",
+      "disposition": "wait",
+      "reason": "the release log is buffered whole; streaming it is part of the audit reader rewrite of M8 and M10",
+      "decided_at": "2026-12-12T20:11:17Z"
+    },
+    {
+      "id": "M14",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/spec_need.go:359 — GetSpec relists the catalogue per spec on the uncached CLI store, even for zero changes."
+    },
+    {
+      "id": "M15",
+      "severity": "low",
+      "text": ".pose/workflows/feature.md:20 — The workflow always opens a spec for spec despite D6 candidates and requires a trailer at step 9 even after closed or none."
+    }
+  ],
+  "run": "rrn-691ae03bb726bddd",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-spec-need-is-measured"
+}
