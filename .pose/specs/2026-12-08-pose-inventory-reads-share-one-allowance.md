@@ -64,6 +64,8 @@ O que não está nos requisitos abaixo.
 - created: pose-mcp/internal/pose/review_scope_memo_shared_test.go
 - created: pose-mcp/internal/pose/review_inventory_identity_test.go
 - created: pose-mcp/internal/pose/review_inventory_federated_test.go
+- created: pose-mcp/internal/pose/review_transcript_object_test.go
+- modified: pose-mcp/internal/cli/closeout_verdict_cache.go
 
 ### Delivery targets
 - capability:inventory-reads-shared-allowance module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
@@ -111,6 +113,7 @@ Ainda não implementada.
 - 2026-12-11 (rodada 27, N803 high): o veredito de transcript guardado no memo do coordenador era servido a outro escopo, cuja captura não tinha as leituras em que ele se apoia. Os vereditos (review-run-transcript-verdict, transcript) passam a viewScopedValue, um por visão; a franquia e o ledger de transcripts continuam do coordenador, então a segunda verificação relê sem cobrar de novo. TestEachScopeVerifiesTheTranscriptItsConclusionRestsOn: dois escopos verificam cada um (2 computações) e o transcript é cobrado uma vez; voltar ao memo do coordenador reprova.
 - 2026-12-11 (rodada 27, N801/N802/N804/N805/N807): a releitura admite também o byte lido além do tamanho (TestAReplayAtTheExactAllowanceReadsNoUnchargedByte); o ledger de transcripts vive na própria franquia, então uma store avulsa com WithReviewInventory não o recria entre leituras (N802); a franquia da operação não é mais chaveada pela raiz, e um projeto federado não abre a sua (N807, TestOneOperationHasOneAllowanceAcrossRoots); a restrição de não aumentar o limite ganhou a emenda que registra o aumento operacional dos transcripts para 2 GiB e seu motivo (N804). Com N803, os pontos que N805 listava contra a R4 estão fechados. Cada correção tem uma mutação que reprova.
 - 2026-12-11 (rodada 27, N806): já resolvido na rodada 26 (N704): sem identidade de arquivo estável (não-Unix), metadados iguais não reaproveitam a leitura memorizada; o arquivo é relido e cobrado, que é a invalidação conservadora pedida.
+- 2026-12-12: Round 28 N903: an unchanged file replays at the exact allowance; growth is told by the descriptor size after the read. N904: Verify returns ErrReadClosureAllowanceSpent apart from ErrReadClosureChanged and check counts it separately. N910: directory listings are admitted a batch at a time. N901/N902: the transcript ledger is keyed by resolved object and identity, and a verified object is not read again in the operation. N908: the confirmation repeats every read without charging a stable object twice.
 
 ### Follow-ups
 

@@ -11,6 +11,7 @@ package pose
 // time or budget, or failed is recorded as failed, never as a review.
 
 import (
+	"sync/atomic"
 	"bytes"
 	"context"
 	"crypto/sha256"
@@ -29,7 +30,6 @@ import (
 	"sort"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"time"
 	"unicode/utf8"
 )
@@ -2478,15 +2478,47 @@ func validateReviewRunRecord(name string, run ReviewRun) error {
 
 const reviewTranscriptMaxBytes = 256 << 20
 
+// transcriptVerificationReads counts the transcripts read to verify, so a
+// test can tell one read per object from one per consumer.
+var transcriptVerificationReads atomic.Int64
+
 func (s Store) reviewRunTranscriptIntact(run ReviewRun) string {
 	// One verification per operation, whichever caller asks (scope
 	// selection, a review round, provenance); each producer still observes
 	// the transcript through its own files, so the final audit attributes a
 	// change to it (spec R3; batch review round 5, transcript-verdict-bypass).
-	_, _ = s.fsys().Lstat(filepath.Join(s.Root, filepath.FromSlash(run.TranscriptPath)))
+	// The verified content is reused across the operation's consumers, the
+	// coordinator's sweep and standalone history included, while each
+	// consumer observes the object through its own files: a verdict is
+	// reused only for the object this consumer's stat names, so one charge
+	// is one read (batch round 28, N901).
+	target := run.TranscriptPath
+	if moved, err := s.ResolveRelocatedPath(run.TranscriptPath); err == nil {
+		target = moved
+	}
+	full := filepath.Join(s.Root, filepath.FromSlash(target))
+	observed, statErr := s.fsys().Lstat(full)
+	ledger, _ := s.operationTranscriptBudget()
+	key, identified := "", false
+	if statErr == nil && ledger != nil {
+		key, identified = transcriptObjectKey(full, observed)
+	}
+	if identified {
+		if why, ok := ledger.verifiedAnswer(key, run.TranscriptDigest); ok {
+			return why
+		}
+	}
 	problem, err := viewScopedValue(s.fsys(), "transcript\x00"+filepath.Clean(s.Root)+"\x00"+run.TranscriptPath+"\x00"+run.TranscriptDigest, func() string {
 		return s.checkReviewRunTranscript(run)
 	})
+	if err == nil && identified {
+		// Recorded only when the object is still the one observed.
+		if again, err := s.fsys().Lstat(full); err == nil {
+			if now, ok := transcriptObjectKey(full, again); ok && now == key {
+				ledger.recordVerified(key, run.TranscriptDigest, problem)
+			}
+		}
+	}
 	if err != nil {
 		// A refused read is not an intact transcript (review N1).
 		return "the transcript of the run cannot be inspected: " + err.Error()
@@ -2497,6 +2529,7 @@ func (s Store) reviewRunTranscriptIntact(run ReviewRun) string {
 // checkReviewRunTranscript reads a run's transcript and checks it against
 // the digest the run names; it returns the problem, or "".
 func (s Store) checkReviewRunTranscript(run ReviewRun) string {
+	transcriptVerificationReads.Add(1)
 	full := filepath.Join(s.Root, filepath.FromSlash(run.TranscriptPath))
 	files := s.fsys()
 	// A transcript moved by the engine is found through the relocation
@@ -3107,7 +3140,45 @@ func (s Store) operationTranscriptBudget() (*transcriptBudget, error) {
 type transcriptBudget struct {
 	mu        sync.Mutex
 	allowance *reviewInventoryBudget
-	charged   map[string]string // run -> the answer its first charge gave
+	// charged and verified are keyed by the object read, its resolved path
+	// and file identity, never by the run alone: two roots holding the same
+	// run with distinct transcripts are admitted and verified each (batch
+	// round 28, N902). A file without an identity is never matched, so its
+	// every read is admitted.
+	charged  map[string]string // object -> the answer its first charge gave
+	verified map[string]string // object and digest -> the verification's answer
+}
+
+// transcriptObjectKey names the transcript object info describes at path;
+// false without a file identity.
+func transcriptObjectKey(path string, info fs.FileInfo) (string, bool) {
+	if info == nil {
+		return "", false
+	}
+	id, ok := inventoryFileID(info)
+	if !ok {
+		return "", false
+	}
+	return fmt.Sprintf("%s\x00%v\x00%d\x00%d\x00%v", filepath.Clean(path), id, info.Size(), info.ModTime().UnixNano(), info.Mode()), true
+}
+
+// verifiedAnswer is the recorded verification of the object at key with
+// digest, if any.
+func (b *transcriptBudget) verifiedAnswer(key, digest string) (string, bool) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	why, ok := b.verified[key+"\x00"+digest]
+	return why, ok
+}
+
+// recordVerified keeps the verification of the object at key with digest.
+func (b *transcriptBudget) recordVerified(key, digest, why string) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.verified == nil {
+		b.verified = map[string]string{}
+	}
+	b.verified[key+"\x00"+digest] = why
 }
 
 // charge takes a transcript's size from the budget: a transcript past the
@@ -3116,13 +3187,17 @@ type transcriptBudget struct {
 func (b *transcriptBudget) charge(files Files, run, path string) string {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	// A transcript is charged once per operation, whichever producer asks
-	// (F3).
-	if why, seen := b.charged[run]; seen {
+	// A transcript object is charged once per operation, whichever
+	// producer asks (F3); the object, not the run, is the key (N902).
+	info, err := files.Lstat(path)
+	key, identified := "", false
+	if err == nil {
+		key, identified = transcriptObjectKey(path, info)
+	}
+	if why, seen := b.charged[key]; identified && seen {
 		return why
 	}
 	why := ""
-	info, err := files.Lstat(path)
 	switch {
 	case err != nil:
 	case info.Size() > reviewTranscriptMaxBytes:
@@ -3130,8 +3205,8 @@ func (b *transcriptBudget) charge(files Files, run, path string) string {
 	case !b.allowance.take(info.Size()):
 		why = transcriptBudgetSpent
 	}
-	if b.charged != nil {
-		b.charged[run] = why
+	if b.charged != nil && identified {
+		b.charged[key] = why
 	}
 	return why
 }

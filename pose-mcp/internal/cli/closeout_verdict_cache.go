@@ -42,8 +42,11 @@ type closeoutVerdictCache struct {
 	// record was set aside (batch review round 3, silent-cache-misses).
 	miss string
 	// missedClock and missedReplay count the recorded verdicts set aside by
-	// their clock and by a read that changed (batch round 14, N24).
-	missedClock, missedReplay int
+	// their clock and by a read that changed (batch round 14, N24);
+	// missedAllowance those whose replay the operation's allowance could not
+	// admit, an incomplete inventory rather than a changed input (batch
+	// round 28, N904).
+	missedClock, missedReplay, missedAllowance int
 }
 
 type closeoutVerdictScope struct {
@@ -323,8 +326,12 @@ func (c *closeoutVerdictCache) holds(ref string, replayer *pose.ReadClosureRepla
 		c.countMiss(&c.missedClock)
 		return false
 	}
-	if !replayer.Holds(pose.ReadClosure{Items: items}) {
-		c.countMiss(&c.missedReplay)
+	if err := replayer.Verify(pose.ReadClosure{Items: items}); err != nil {
+		if errors.Is(err, pose.ErrReadClosureAllowanceSpent) {
+			c.countMiss(&c.missedAllowance)
+		} else {
+			c.countMiss(&c.missedReplay)
+		}
 		return false
 	}
 	// The deadline is checked again after the replay, which can take long
@@ -347,10 +354,14 @@ func (c *closeoutVerdictCache) countMiss(n *int) {
 func (c *closeoutVerdictCache) missSummary() string {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if c.missedClock == 0 && c.missedReplay == 0 {
+	if c.missedClock == 0 && c.missedReplay == 0 && c.missedAllowance == 0 {
 		return ""
 	}
-	return fmt.Sprintf("%d set aside by a read that changed, %d by the clock", c.missedReplay, c.missedClock)
+	summary := fmt.Sprintf("%d set aside by a read that changed, %d by the clock", c.missedReplay, c.missedClock)
+	if c.missedAllowance > 0 {
+		summary += fmt.Sprintf(", %d unverified because the read allowance was spent", c.missedAllowance)
+	}
+	return summary
 }
 
 func (c *closeoutVerdictCache) record(ref string, closure pose.ReadClosure, judged time.Time) {

@@ -644,7 +644,9 @@ func (checker *nativeChecker) checkReviewCloseout() {
 		// while the gate ran is verified in full (batch review round 3,
 		// reuse-outside-audit).
 		if cache != nil {
-			confirm := store.NewInventoryReadClosureReplayer(checker.root)
+			// Every read is repeated; an object the first replay charged,
+			// still the same, is not charged twice (batch round 28, N908).
+			confirm := store.NewInventoryReadClosureReplayer(checker.root).ConfirmationOf(replayer)
 			defer confirm.Close()
 			reused := 0
 			for i, hit := range hits {

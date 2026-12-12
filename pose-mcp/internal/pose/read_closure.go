@@ -255,6 +255,47 @@ type ReadClosureReplayer struct {
 	// of the replayer's own budget (spec
 	// pose-inventory-reads-share-one-allowance R1, batch round 24 N501).
 	take func(int64) bool
+	// objects are the files and directories this replayer charged, by
+	// resolved path and file identity; confirms is the replay this one
+	// confirms, whose stable objects are read again but not charged again
+	// (batch round 28, N908).
+	objects  map[string]bool
+	confirms *ReadClosureReplayer
+}
+
+// ConfirmationOf makes r the independent confirmation of first: every read
+// is repeated, and an object first charged, still the same file, is not
+// charged twice.
+func (r *ReadClosureReplayer) ConfirmationOf(first *ReadClosureReplayer) *ReadClosureReplayer {
+	r.confirms = first
+	return r
+}
+
+func (r *ReadClosureReplayer) chargedObject(key string) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.objects[key]
+}
+
+// chargeObject charges n bytes of the object info describes at path, unless
+// the replay this one confirms already charged that same object.
+func (r *ReadClosureReplayer) chargeObject(path string, info fs.FileInfo, n int64) bool {
+	key, identified := transcriptObjectKey(path, info)
+	if identified && r.confirms != nil && r.confirms.chargedObject(key) {
+		return true
+	}
+	if !r.charge(n) {
+		return false
+	}
+	if identified {
+		r.mu.Lock()
+		if r.objects == nil {
+			r.objects = map[string]bool{}
+		}
+		r.objects[key] = true
+		r.mu.Unlock()
+	}
+	return true
 }
 
 // NewInventoryReadClosureReplayer returns a replayer whose reads are charged
@@ -336,18 +377,28 @@ func (r *ReadClosureReplayer) confined(p string) (*os.Root, string, bool) {
 // Holds reports whether every read of closure returns now what it returned
 // when the closure was taken. An item it cannot repeat does not hold.
 func (r *ReadClosureReplayer) Holds(closure ReadClosure) bool {
+	return r.Verify(closure) == nil
+}
+
+// Verify is Holds with the reason: nil when every read returns what it
+// returned, ErrReadClosureAllowanceSpent when the allowance stopped the
+// replay, and ErrReadClosureChanged otherwise.
+func (r *ReadClosureReplayer) Verify(closure ReadClosure) error {
 	if len(closure.Items) == 0 {
-		return false
+		return ErrReadClosureChanged
 	}
 	for _, item := range closure.Items {
 		if !r.authorized(item) {
-			return false
+			return ErrReadClosureChanged
 		}
-		if answer := r.answer(item); answer == readClosureUnreplayable || answer != item.Digest {
-			return false
+		switch answer := r.answer(item); {
+		case answer == readClosureBudgetSpent:
+			return ErrReadClosureAllowanceSpent
+		case answer == readClosureUnreplayable || answer != item.Digest:
+			return ErrReadClosureChanged
 		}
 	}
-	return true
+	return nil
 }
 
 // within reports whether p is one of the authorized roots or inside one.
@@ -483,16 +534,20 @@ func (r *ReadClosureReplayer) replay(item ReadClosureItem) string {
 		// The bytes are admitted before they are read, and no more than
 		// were admitted are read: a file that changed size since its stat
 		// is not the one admitted (batch round 26, inventory N701).
-		// The byte past the admitted size that tells a grown file is read
-		// too, so it is charged with them (batch round 27, N801).
-		if !r.charge(opened.Size() + 1) {
-			return readClosureUnreplayable
+		// A grown file is told by the descriptor's size after the read, not
+		// by reading a byte past the admitted ones: no byte is read that is
+		// not charged (batch round 27, N801), and an unchanged file is
+		// charged only the bytes it returned, so it replays at the exact
+		// allowance (batch round 28, N903).
+		if !r.chargeObject(item.Path, opened, opened.Size()) {
+			return readClosureBudgetSpent
 		}
-		raw, err := io.ReadAll(io.LimitReader(f, opened.Size()+1))
+		raw, err := io.ReadAll(io.LimitReader(f, opened.Size()))
 		if err != nil {
 			return readClosureFileDigest(nil, err)
 		}
-		if int64(len(raw)) != opened.Size() {
+		after, err := f.Stat()
+		if err != nil || int64(len(raw)) != opened.Size() || after.Size() != opened.Size() {
 			return readClosureUnreplayable
 		}
 		return readClosureFileDigest(raw, nil)
@@ -516,14 +571,19 @@ func (r *ReadClosureReplayer) replay(item ReadClosureItem) string {
 			return readClosureUnreplayable
 		}
 		// A directory is confirmed one before it is opened.
-		if info, err := root.Stat(rel); err != nil {
+		dirInfo, err := root.Stat(rel)
+		if err != nil {
 			if errors.Is(err, fs.ErrNotExist) {
 				return "missing"
 			}
 			return "error"
-		} else if !info.IsDir() {
+		} else if !dirInfo.IsDir() {
 			return readClosureUnreplayable
 		}
+		// The confirmation of a directory the first replay charged, still
+		// the same, lists it again without charging it again (N908).
+		dirKey, dirIdentified := transcriptObjectKey(item.Path, dirInfo)
+		confirmed := dirIdentified && r.confirms != nil && r.confirms.chargedObject(dirKey)
 		dir, err := root.Open(rel)
 		if err != nil {
 			if errors.Is(err, fs.ErrNotExist) {
@@ -531,23 +591,52 @@ func (r *ReadClosureReplayer) replay(item ReadClosureItem) string {
 			}
 			return "error"
 		}
-		entries, err := dir.ReadDir(readClosureReplayMaxEntries + 1)
-		dir.Close()
-		if err != nil && !errors.Is(err, io.EOF) {
-			return "error"
-		}
-		if len(entries) > readClosureReplayMaxEntries {
-			return readClosureUnreplayable
-		}
-		sort.Slice(entries, func(i, j int) bool { return entries[i].Name() < entries[j].Name() })
-		listing := strings.Join(dirEntryIdentities(entries), "\x00")
 		// The listing is retained in the replay memo: it is charged to the
 		// aggregate budget like a file's bytes (spec
-		// pose-inventory-reads-share-one-allowance R2; verdict N18).
-		if !r.charge(int64(len(listing))) {
-			return readClosureUnreplayable
+		// pose-inventory-reads-share-one-allowance R2; verdict N18), and
+		// admitted as it is read, a batch at a time, so a spent allowance
+		// stops the enumeration instead of following it (batch round 28,
+		// N910).
+		var entries []fs.DirEntry
+		for {
+			batch, err := dir.ReadDir(readClosureReplayDirBatch)
+			if len(batch) > 0 {
+				charge := int64(0)
+				for _, id := range dirEntryIdentities(batch) {
+					charge += int64(len(id)) + 1
+				}
+				if !confirmed && !r.charge(charge) {
+					dir.Close()
+					return readClosureBudgetSpent
+				}
+				entries = append(entries, batch...)
+				if len(entries) > readClosureReplayMaxEntries {
+					dir.Close()
+					return readClosureUnreplayable
+				}
+			}
+			if err != nil {
+				if !errors.Is(err, io.EOF) {
+					dir.Close()
+					return "error"
+				}
+				break
+			}
+			if len(batch) == 0 {
+				break
+			}
 		}
-		return listing
+		dir.Close()
+		if dirIdentified && !confirmed {
+			r.mu.Lock()
+			if r.objects == nil {
+				r.objects = map[string]bool{}
+			}
+			r.objects[dirKey] = true
+			r.mu.Unlock()
+		}
+		sort.Slice(entries, func(i, j int) bool { return entries[i].Name() < entries[j].Name() })
+		return strings.Join(dirEntryIdentities(entries), "\x00")
 	case "root-eval-symlinks", "eval-symlinks", "eval-parent-symlinks":
 		real, err := filepath.EvalSymlinks(item.Path)
 		if err != nil {
@@ -579,7 +668,10 @@ func (r *ReadClosureReplayer) replay(item ReadClosureItem) string {
 		ctx, cancel := context.WithTimeout(context.Background(), readClosureReplayTimeout)
 		defer cancel()
 		stdout, stderr, err := runGovernanceGitCommandOutputAdmittedContext(ctx, NativeFiles(), item.Root, item.Args, item.Limit, r.charge)
-		if ctx.Err() != nil || errors.Is(err, errGovernanceReadViewBudget) {
+		if errors.Is(err, errGovernanceReadViewBudget) {
+			return readClosureBudgetSpent
+		}
+		if ctx.Err() != nil {
 			return readClosureUnreplayable
 		}
 		return readClosureGitDigest(stdout, stderr, err)
@@ -587,7 +679,10 @@ func (r *ReadClosureReplayer) replay(item ReadClosureItem) string {
 		ctx, cancel := context.WithTimeout(context.Background(), readClosureReplayTimeout)
 		defer cancel()
 		digest, _, _, err := runGovernanceGitStreamContext(ctx, NativeFiles(), item.Root, item.Args, item.Limit, r.charge, io.Discard)
-		if ctx.Err() != nil || errors.Is(err, errGovernanceReadViewBudget) {
+		if errors.Is(err, errGovernanceReadViewBudget) {
+			return readClosureBudgetSpent
+		}
+		if ctx.Err() != nil {
 			return readClosureUnreplayable
 		}
 		return digest + "\x00" + streamErrorDigest(err)
@@ -598,6 +693,24 @@ func (r *ReadClosureReplayer) replay(item ReadClosureItem) string {
 // readClosureUnreplayable answers an item no replay knows; it never holds,
 // whatever digest the item carries.
 const readClosureUnreplayable = "unreplayable"
+
+// readClosureBudgetSpent answers an item the allowance could not admit: it
+// never holds, and it is told apart from a read that changed (batch round
+// 28, N904).
+const readClosureBudgetSpent = "budget-spent"
+
+// readClosureReplayDirBatch is how many directory entries a replay reads
+// before it charges them.
+const readClosureReplayDirBatch = 1024
+
+// ErrReadClosureAllowanceSpent is returned by Verify when the operation's
+// allowance could not admit a replay: the inventory is incomplete, not
+// changed.
+var ErrReadClosureAllowanceSpent = errors.New("the read allowance could not admit the replay")
+
+// ErrReadClosureChanged is returned by Verify when a read returned
+// something else, or could not be repeated.
+var ErrReadClosureChanged = errors.New("a read of the closure changed or cannot be repeated")
 
 // IsNativeFiles reports files that read the disk directly: a preview or
 // projected view never reuses or records a verdict.

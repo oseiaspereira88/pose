@@ -95,7 +95,7 @@ func TestAReplayedDirectoryListingIsCharged(t *testing.T) {
 		t.Fatal("N18: a directory listing was retained without a charge")
 	}
 	r.budget = 1
-	if got := r.replay(ReadClosureItem{Kind: "directory", Path: root}); got != readClosureUnreplayable {
+	if got := r.replay(ReadClosureItem{Kind: "directory", Path: root}); got != readClosureBudgetSpent {
 		t.Fatalf("N18: a listing past the budget was replayed: %q", got)
 	}
 }
