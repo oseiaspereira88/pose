@@ -33,6 +33,7 @@ type delegationLiveWriter struct {
 	sessions []string
 	pattern  *regexp.Regexp
 	tools    map[string]string
+	started  map[string]bool
 	calls    map[string]string // call identifiers to their ordinals
 	pending  []byte
 	seq      int
@@ -71,7 +72,7 @@ func (s Store) startDelegationLive(attempt, format string, secrets []string, ses
 		os.Remove(file.Name())
 		return nil
 	}
-	w := &delegationLiveWriter{file: file, format: format, secrets: secrets, tools: map[string]string{}, calls: map[string]string{}, limit: limit}
+	w := &delegationLiveWriter{file: file, format: format, secrets: secrets, tools: map[string]string{}, started: map[string]bool{}, calls: map[string]string{}, limit: limit}
 	if knownSession != "" {
 		w.sessions = append(w.sessions, knownSession)
 	}
@@ -141,7 +142,7 @@ func (w *delegationLiveWriter) feed(line []byte) {
 	var events []DelegationEvent
 	switch w.format {
 	case DelegationEventsCodexJSONL:
-		events = codexEvents(line, field)
+		events = codexEventsWith(line, field, w.started)
 	case DelegationEventsClaudeStreamJSON:
 		events = claudeEventsWith(line, field, w.tools)
 	}

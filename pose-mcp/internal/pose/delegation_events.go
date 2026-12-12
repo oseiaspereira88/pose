@@ -217,6 +217,11 @@ func delegationEventShapeReadable(e map[string]any) bool {
 		if !ok || kind == "" {
 			return false
 		}
+		// An item type the normalizer does not classify is unreadable
+		// evidence, never a tool call by default (batch round 31, N83).
+		if !codexToolItems[kind] && !codexQuietItems[kind] {
+			return false
+		}
 		switch kind {
 		case "agent_message":
 			return optionalString(item["text"])
@@ -286,63 +291,86 @@ func jsonLines(transcript []byte, each func(map[string]any)) {
 	}
 }
 
+// codexToolItems are the Codex item types that are work the reviewer did;
+// codexQuietItems are the ones that are not. Any other item type is
+// evidence the normalizer cannot classify, so the stream is unreadable
+// rather than read as a tool call or as nothing (batch round 31, N83).
+var (
+	codexToolItems  = map[string]bool{"command_execution": true, "mcp_tool_call": true, "file_change": true, "web_search": true}
+	codexQuietItems = map[string]bool{"agent_message": true, "reasoning": true, "todo_list": true, "error": true}
+)
+
 // field yields a decoded value an event may carry; str reads one that only
 // classifies.
 func codexEvents(transcript []byte, field func(any) string) []DelegationEvent {
+	return codexEventsWith(transcript, field, map[string]bool{})
+}
+
+// codexEventsWith keeps the calls already emitted (item id -> true) across
+// calls, so a stream read line by line emits each call once, as the whole
+// stream does (batch round 31, N85).
+func codexEventsWith(transcript []byte, field func(any) string, startedCalls map[string]bool) []DelegationEvent {
 	var out []DelegationEvent
-	startedCalls := map[string]bool{}
+	// call emits a tool item's call once per id: on its start, on an update
+	// whose start was not seen, or on its completion alone. Only an emitted
+	// call is remembered, so a reasoning start never hides a later tool
+	// item with its id (batch round 30, N806; batch round 31, N905, N908).
+	call := func(item map[string]any, itemType string) {
+		id := callID(item["id"])
+		if id != "" && startedCalls[id] {
+			return
+		}
+		ev := DelegationEvent{Kind: DelegationEventToolCall, Tool: itemType, Call: id}
+		switch itemType {
+		case "command_execution":
+			ev.Tool, ev.Text = "shell", unwrapShell(field(item["command"]))
+		case "mcp_tool_call":
+			// An MCP tool is a tool call like a shell command: a turn that
+			// used one is engaged (batch round 27, N43).
+			ev.Tool = "mcp:" + str(item["server"]) + "/" + str(item["tool"])
+		case "file_change":
+			paths := []string{}
+			changes, _ := item["changes"].([]any)
+			for _, c := range changes {
+				if m, ok := c.(map[string]any); ok {
+					paths = append(paths, strings.TrimSpace(field(m["kind"])+" "+field(m["path"])))
+				}
+			}
+			ev.Text = strings.Join(paths, ", ")
+		}
+		if id != "" {
+			startedCalls[id] = true
+		}
+		out = append(out, ev)
+	}
 	jsonLines(transcript, func(e map[string]any) {
 		item, _ := e["item"].(map[string]any)
 		itemType, _ := item["type"].(string)
-		if str(e["type"]) == "item.started" && callID(item["id"]) != "" {
-			startedCalls[callID(item["id"])] = true
-		}
 		switch str(e["type"]) {
 		case "turn.started":
 			out = append(out, DelegationEvent{Kind: DelegationEventTurn})
-		case "item.started":
-			switch itemType {
-			case "command_execution":
-				out = append(out, DelegationEvent{Kind: DelegationEventToolCall, Tool: "shell", Text: unwrapShell(field(item["command"])), Call: callID(item["id"])})
-			case "mcp_tool_call":
-				// An MCP tool is a tool call like a shell command: a turn
-				// that used one is engaged (batch round 27, N43).
-				out = append(out, DelegationEvent{Kind: DelegationEventToolCall, Tool: "mcp:" + str(item["server"]) + "/" + str(item["tool"]), Call: callID(item["id"])})
-			case "agent_message", "reasoning", "":
-			default:
-				// A web search, or any item the normalizer does not know, is
-				// work the reviewer did: its absence is never inferred from a
-				// type left out (batch round 28, N53).
-				out = append(out, DelegationEvent{Kind: DelegationEventToolCall, Tool: itemType, Call: callID(item["id"])})
+		case "item.started", "item.updated":
+			if codexToolItems[itemType] {
+				call(item, itemType)
 			}
 		case "item.completed":
-			switch itemType {
-			case "agent_message":
+			switch {
+			case itemType == "agent_message":
 				// An empty message is no answer (batch round 27, N44).
 				if strings.TrimSpace(str(item["text"])) != "" {
 					out = append(out, DelegationEvent{Kind: DelegationEventMessage, Text: field(item["text"])})
 				}
-			case "mcp_tool_call":
-				out = append(out, DelegationEvent{Kind: DelegationEventToolOutput, Tool: "mcp:" + str(item["server"]) + "/" + str(item["tool"]), Call: callID(item["id"]), tail: true})
-			case "command_execution":
-				out = append(out, DelegationEvent{Kind: DelegationEventToolOutput, Tool: "shell", ExitCode: exitCodeOf(item["exit_code"]), Text: field(item["aggregated_output"]), tail: true, Call: callID(item["id"])})
-			case "reasoning", "":
-			default:
+			case codexToolItems[itemType]:
 				// A tool item seen only completed, its start not in the
 				// stream, is still work the reviewer did (batch round 30,
 				// N806); one also seen started is counted once by its call.
-				if !startedCalls[callID(item["id"])] || callID(item["id"]) == "" {
-					out = append(out, DelegationEvent{Kind: DelegationEventToolCall, Tool: itemType, Call: callID(item["id"])})
+				call(item, itemType)
+				switch itemType {
+				case "mcp_tool_call":
+					out = append(out, DelegationEvent{Kind: DelegationEventToolOutput, Tool: "mcp:" + str(item["server"]) + "/" + str(item["tool"]), Call: callID(item["id"]), tail: true})
+				case "command_execution":
+					out = append(out, DelegationEvent{Kind: DelegationEventToolOutput, Tool: "shell", ExitCode: exitCodeOf(item["exit_code"]), Text: field(item["aggregated_output"]), tail: true, Call: callID(item["id"])})
 				}
-			case "file_change":
-				paths := []string{}
-				changes, _ := item["changes"].([]any)
-				for _, c := range changes {
-					if m, ok := c.(map[string]any); ok {
-						paths = append(paths, strings.TrimSpace(field(m["kind"])+" "+field(m["path"])))
-					}
-				}
-				out = append(out, DelegationEvent{Kind: DelegationEventToolCall, Tool: "file_change", Text: strings.Join(paths, ", ")})
 			}
 		case "turn.failed":
 			errObj, _ := e["error"].(map[string]any)
