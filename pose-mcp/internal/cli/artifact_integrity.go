@@ -905,10 +905,13 @@ func collectArtifactGraphInputsWithGapsIn(files posemodel.Files, root string) ([
 		return nil, nil, nil, nil, policy, nil, fmt.Errorf("pose: %w", publishedErr)
 	}
 	recorded := recordedTrailerPatches(published, specTrailers)
-	// The guard is read only where a recorded digest could be reused.
+	// The guard is read wherever a trailer set is published: a recorded
+	// digest is reused only where it is safe, and a fresh digest read where
+	// it is not is published without a rendering, so no later run reuses
+	// bytes a local configuration shaped (batch round 30, Origin14).
 	var guardState string
 	safe := false
-	if len(recorded) > 0 {
+	if len(recorded) > 0 || len(trailerOrder) > 0 {
 		guardState, safe = patchReuseState(files, root)
 	}
 	// A published set keeps its digest and the rendering it was recorded
@@ -962,6 +965,8 @@ func collectArtifactGraphInputsWithGapsIn(files posemodel.Files, root string) ([
 			if set, err := resolveGitChangeSetPrefetched(files, root, spec.Slug, "", "", specTrailers[spec.Slug], patchDigests[spec.Slug], nameStatusOf); err == nil {
 				if version, ok := renderingOf[spec.Slug]; ok && recordedDigests[spec.Slug] != nil {
 					set.DiffRendering = version
+				} else if !safe {
+					set.DiffRendering = ""
 				}
 				changeSetsMap[set.ID] = set
 			} else {

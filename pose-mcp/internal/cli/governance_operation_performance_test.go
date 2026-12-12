@@ -80,7 +80,11 @@ func TestGovernanceOperationPerformanceCapturesTrailersOnce(t *testing.T) {
 			// With no published index, one launch per operation asks whether
 			// HEAD tracks a descriptor the worktree lost (batch round 15 of
 			// pose-patch-rendering-full-index, N2); it does not grow per spec.
-			wantCalls := map[int]int{1: 13, 3: 21, 6: 33}[count]
+			// The patch-reuse guard is read once per operation wherever a
+			// trailer set is published, so a fresh digest read under an
+			// unsafe rendering is published without one (batch round 30,
+			// Origin14): ten launches, not growing per spec.
+			wantCalls := map[int]int{1: 23, 3: 31, 6: 43}[count]
 			if calls != wantCalls {
 				t.Fatalf("Git subprocesses=%d want%d", calls, wantCalls)
 			}
