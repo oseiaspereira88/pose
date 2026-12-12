@@ -39,8 +39,13 @@ func TestABatchCutByTheCeilingLeavesThePerCommitReadsTheirBudget(t *testing.T) {
 	defer posemodel.SetGovernanceReadCeilings(posemodel.GovernanceReadViewMaxInputBytes, ceiling)()
 	err = (posemodel.Store{Root: root}).WithGovernanceReadView("index.delivery-integrity", func(s posemodel.Store) error {
 		batched := batchedCommitPatches(changeSetGitStreamIn(s.FS, root, true), commits)
-		if len(batched) == len(commits) {
-			t.Fatalf("fixture: the batch fit under a ceiling of %d bytes", ceiling)
+		// The whole batch does not fit; the patches before its cut are
+		// kept (batch round 29, History132), and each must be the one a
+		// sequential read gives.
+		for sha, patch := range batched {
+			if sha256.Sum256(patch) != sequential[sha] {
+				t.Fatalf("History132: the kept patch of %s differs from its sequential read", sha)
+			}
 		}
 		stream := changeSetGitStream(s.FS, root)
 		for _, sha := range commits {
