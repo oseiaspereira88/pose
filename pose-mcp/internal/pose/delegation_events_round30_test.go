@@ -35,3 +35,18 @@ func TestToolWorkIsNeverReadAsAbsent(t *testing.T) {
 		t.Fatalf("N806: a started and completed search counted %d times", calls)
 	}
 }
+
+// Batch round 30, N72 and N73: a replayed user prompt is no answer, and a
+// text block whose text is not a string makes the stream incomplete.
+func TestOnlyTheReviewersTextIsAnAnswer(t *testing.T) {
+	userOnly := []byte(`{"type":"system","subtype":"init"}` + "\n" + `{"type":"user","message":{"content":[{"type":"text","text":"Review this bundle."}]}}` + "\n")
+	for _, e := range NormalizeDelegationEvents(DelegationEventsClaudeStreamJSON, userOnly, "") {
+		if e.Kind == DelegationEventMessage {
+			t.Fatalf("N72: a user prompt was read as the reviewer's message: %+v", e)
+		}
+	}
+	malformed := []byte(`{"type":"assistant","message":{"content":[{"type":"text","text":{"x":1}}]}}` + "\n")
+	if delegationStreamDecodes(malformed) {
+		t.Fatal("N73: a text block with an object for text passed as readable")
+	}
+}

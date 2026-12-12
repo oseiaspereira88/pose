@@ -545,6 +545,10 @@ func (s Store) readAllReviewRunsWitnessed(witnessed *[]ReviewRun) ([]ReviewRun, 
 
 // DispatchPlan is what a dispatch will do.
 type DispatchPlan struct {
+	// task marks a delegated task's classification: the review's
+	// engagement rules (unengaged, no final) are a review's, never a
+	// task's (batch round 30, N71).
+	task                bool
 	provenance          *ReviewRunProvenance
 	PendingContinuation *PendingReviewContinuation
 	processTimeout      time.Duration

@@ -788,7 +788,7 @@ func (s Store) RunDelegationTask(parent context.Context, plan DelegationTaskPlan
 	// stderr, each as written; a session both print is one session, two
 	// different ones are refused (B2; review round 3, B2 and B3).
 	captureStage := "session/interrupt recognition"
-	status, failure, captureErr := s.classifyReviewInterruption(&run, DispatchPlan{Config: plan.adapter, session: plan.session, extraChannels: []string{string(errText)}}, transcript, runErr, ctx.Err())
+	status, failure, captureErr := s.classifyReviewInterruption(&run, DispatchPlan{task: true, Config: plan.adapter, session: plan.session, extraChannels: []string{string(errText)}}, transcript, runErr, ctx.Err())
 	if run.Interruption != nil {
 		// A task resumes with its access's command, not the review's.
 		run.Interruption.Resumable = run.SessionDigest != "" && len(taskResumeTemplate(plan.Config, plan.Access)) > 0

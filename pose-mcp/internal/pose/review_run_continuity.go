@@ -350,7 +350,9 @@ func (s Store) classifyReviewInterruption(run *ReviewRun, plan DispatchPlan, tra
 	if run.Provenance != nil && (run.Provenance.OutputSource == "file" || run.Provenance.OutputSource == "stream-final") {
 		selected = run.Output
 	}
-	if cause == "" && runErr == nil && unengagedReviewRun(plan, transcript, selected) {
+	if plan.task {
+		// A task that answered directly completed (N71).
+	} else if cause == "" && runErr == nil && unengagedReviewRun(plan, transcript, selected) {
 		cause = ReviewInterruptionUnengaged
 	} else if cause == "" && runErr == nil && noFinalReviewRun(plan, transcript, selected) {
 		cause = ReviewInterruptionNoFinal

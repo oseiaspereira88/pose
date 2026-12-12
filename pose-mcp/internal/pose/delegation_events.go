@@ -248,7 +248,13 @@ func delegationEventShapeReadable(e map[string]any) bool {
 				if !ok {
 					return false
 				}
-				if _, ok := part["type"].(string); !ok {
+				kind, ok := part["type"].(string)
+				if !ok {
+					return false
+				}
+				// A text block whose text is not a string would be dropped
+				// as empty: the stream is incomplete (batch round 30, N73).
+				if kind == "text" && !optionalString(part["text"]) {
 					return false
 				}
 			}
@@ -366,6 +372,11 @@ func claudeEventsWith(transcript []byte, field func(any) string, tools map[strin
 				part, _ := c.(map[string]any)
 				switch str(part["type"]) {
 				case "text":
+					// Only the reviewer's text is an answer: a user block is
+					// the prompt replayed (batch round 30, N72).
+					if str(e["type"]) != "assistant" {
+						continue
+					}
 					if text := strings.TrimSpace(field(part["text"])); text != "" {
 						out = append(out, DelegationEvent{Kind: DelegationEventMessage, Text: text})
 					}

@@ -1757,6 +1757,13 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 		}
 		if continuationOf(after, s.Run) == nil {
 			if supersededRun(wt, after, s.Slug, s.Run) {
+				// The nudge this resume would have sent is charged as the
+				// preflight's refusal is: past the bound the member fails
+				// instead of opening another session (batch round 30,
+				// N74).
+				if !s.chargeRefusedNudge("the resume was refused: " + note) {
+					continue
+				}
 				if err := resealScope(wt, b, s, "the resume was refused: "+note); err != nil {
 					return b, err
 				}
