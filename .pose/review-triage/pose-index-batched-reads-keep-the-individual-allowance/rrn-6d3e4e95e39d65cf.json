@@ -12,7 +12,10 @@
     {
       "id": "Publication10",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/index_path_failure_publication_test.go:26 — disputes J3: the new R4 trace compares two batched runs without a shared read view, changing only the local limit at line 43. It cannot detect global exhaustion or compare sequential publication after the same failure. That comparison needs no refund API."
+      "text": "pose-mcp/internal/cli/index_path_failure_publication_test.go:26 — disputes J3: the new R4 trace compares two batched runs without a shared read view, changing only the local limit at line 43. It cannot detect global exhaustion or compare sequential publication after the same failure. That comparison needs no refund API.",
+      "disposition": "wait",
+      "reason": "a shared read view across two runs needs a test harness for the global budget; its cost is high for a trace that the per-run assertion already bounds",
+      "decided_at": "2026-12-12T10:59:50Z"
     }
   ],
   "run": "rrn-6d3e4e95e39d65cf",
