@@ -116,6 +116,11 @@ func fixesStart(root, name, remote string, r interface {
 	if err != nil {
 		return fail(err.Error())
 	}
+	// The lane's branch must be a ref Git accepts, checked before anything
+	// is fetched (batch round 28, F17).
+	if _, err := fixesGit(main, "check-ref-format", "refs/heads/"+fixesBranchPrefix+name); err != nil {
+		return fail("the lane name " + name + " does not make a valid Git branch (" + fixesBranchPrefix + name + "); choose another")
+	}
 	if _, err := fixesGit(main, "fetch", "-q", remote); err != nil {
 		return fail(err.Error())
 	}

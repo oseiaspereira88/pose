@@ -20,6 +20,14 @@ func TestFixesStartVerifiesTheLane(t *testing.T) {
 	}
 	git("remote", "add", "origin", remote)
 	git("push", "-q", "origin", "main")
+	// Batch round 28, F17: a lane name Git rejects as a branch is refused
+	// before anything is fetched.
+	for _, bad := range []string{"a..b", "lane.lock", "lane."} {
+		var refused publishLines
+		if code := fixesStart(root, bad, "origin", &refused); code == 0 || !strings.Contains(strings.Join(refused.lines, "\n"), "valid Git branch") {
+			t.Fatalf("F17: the lane name %q was accepted: %d %v", bad, code, refused.lines)
+		}
+	}
 	// A plain directory where the lane would be.
 	lane := fixesLanePath(root, "stray")
 	if err := os.MkdirAll(lane, 0o755); err != nil {

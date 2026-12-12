@@ -123,3 +123,4 @@ Os verbos `pose publish`, `pose commit` e `pose fixes start|commit|publish`, a t
 - 2026-12-12: Round 28 F08: closeWaitsOn resolves spec:<slug> through CloseoutMemberTarget, falling back to the local slug when the store has no project identity; another project's dependency stays with the close.
 - 2026-12-12: Round 28 F09: a repeated scope and follow-up is refused, and committed decisions are adopted before the wait reasons are checked. F10: the triage file and every prospective record are measured against the 4 MiB bound before anything is written.
 - 2026-12-12: gofmt only.
+- 2026-12-12: Round 28 F17: fixes start checks refs/heads/fixes/<name> with git check-ref-format before fetching.
