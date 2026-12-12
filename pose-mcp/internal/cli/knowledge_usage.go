@@ -107,9 +107,11 @@ func validateKnowledgeRefsWith(root string, r *cliout.Renderer) int {
 	// moves it, with the move recorded, and history keeps resolving it
 	// (spec pose-knowledge-archive-records-its-moves R3).
 	archived, _ := filepath.Glob(filepath.Join(posemodel.InstancePath(root, "knowledge"), "archive", "*.md"))
+	// It is read as the live artifacts are, quotes stripped, so a quoted
+	// slug still matches its citation (batch round 31, Slug).
 	for _, path := range archived {
-		if slug := simpleFrontmatter(path)["slug"]; slug != "" {
-			known[slug] = true
+		if fm, err := readFlatFrontmatter(path); err == nil && fm["slug"] != "" {
+			known[fm["slug"]] = true
 		}
 	}
 	failures := 0
