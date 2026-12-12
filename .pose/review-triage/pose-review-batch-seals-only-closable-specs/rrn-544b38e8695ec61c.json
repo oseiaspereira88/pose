@@ -1,0 +1,31 @@
+{
+  "batch": "20261211T223600-4f85e18a",
+  "follow_ups": [
+    {
+      "id": "TraceUTF8",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:2853 — Truncating an escaped blocker at byte 200 can cut a UTF-8 rune. Plain text then emits invalid UTF-8 and JSON substitutes a replacement character.",
+      "disposition": "fix",
+      "reason": "small and within the spec: corrected now",
+      "decided_at": "2026-12-12T00:19:43Z"
+    },
+    {
+      "id": "TraceCatalogue",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:945 — The new GetSpec call inside the candidate loop reloads the entire catalogue per candidate; cliGovernedStore builds an uncached Store and GetSpec lists then scans all specs."
+    },
+    {
+      "id": "TraceReprepare",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:951 — The diagnostic tells the operator to commit and prepare again, but prepare refuses while the successful batch remains open."
+    },
+    {
+      "id": "TraceDocs",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:52 — The batch prepare row describes skip reasons but omits trace refusal, the failed state, and the repair sequence."
+    }
+  ],
+  "run": "rrn-544b38e8695ec61c",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-seals-only-closable-specs"
+}
