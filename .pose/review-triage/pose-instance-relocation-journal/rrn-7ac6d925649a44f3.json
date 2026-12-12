@@ -4,7 +4,10 @@
     {
       "id": "J12Recovery",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/spec_format.go:300 — An interruption before line 307 leaves a converted item unrecorded and the next run skips it."
+      "text": "pose-mcp/internal/cli/spec_format.go:300 — An interruption before line 307 leaves a converted item unrecorded and the next run skips it.",
+      "disposition": "wait",
+      "reason": "an interruption between a spec-format move and its record leaves the file at its new path, which the next run reads as already converted; recording before moving needs an intent record the journal does not have, the same design question as the release prepare",
+      "decided_at": "2026-12-12T20:11:14Z"
     },
     {
       "id": "J12Cost",
