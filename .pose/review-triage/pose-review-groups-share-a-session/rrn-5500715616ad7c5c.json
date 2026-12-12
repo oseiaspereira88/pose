@@ -28,7 +28,10 @@
     {
       "id": "G45-ReleaseBoundary",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/review_group_release_combined_test.go:40 — The combined test exercises fallback-state mutation and abandoned release using a synthetic dead marker. It invokes the helper directly, so omitting the helper call from the real checkout-collision branch would leave the test green."
+      "text": "pose-mcp/internal/pose/review_group_release_combined_test.go:40 — The combined test exercises fallback-state mutation and abandoned release using a synthetic dead marker. It invokes the helper directly, so omitting the helper call from the real checkout-collision branch would leave the test green.",
+      "disposition": "fix",
+      "reason": "small and within the spec: corrected now",
+      "decided_at": "2026-12-12T00:19:44Z"
     },
     {
       "id": "G45-LegacyReplay",
