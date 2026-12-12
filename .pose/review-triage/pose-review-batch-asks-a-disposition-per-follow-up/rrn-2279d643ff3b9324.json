@@ -4,7 +4,10 @@
     {
       "id": "List11",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch.go:864 — R4. With all reviews and decisions complete, an approval waiting on a dependency hides the correction list for a changes-requested dependency. Run cannot close it until corrected (2268), yet finish permits this state (2574)."
+      "text": "pose-mcp/internal/cli/review_batch.go:864 — R4. With all reviews and decisions complete, an approval waiting on a dependency hides the correction list for a changes-requested dependency. Run cannot close it until corrected (2268), yet finish permits this state (2574).",
+      "disposition": "wait",
+      "reason": "showing the dependency's corrections needs the status to walk dependencies of waiting approvals; depends on the dependency ordering in pose-review-batch-runs-and-closes",
+      "decided_at": "2026-12-12T11:09:09Z"
     },
     {
       "id": "Read11",
