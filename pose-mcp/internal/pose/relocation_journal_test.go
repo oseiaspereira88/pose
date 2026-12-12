@@ -294,6 +294,22 @@ func TestRelocationJournalEdgeCases(t *testing.T) {
 
 // Batch review round 3, attestation-evidence-relocation: a delivery results
 // file the engine moved is read where the journal says it is now.
+// Batch round 30, J12Output: a results move to a file that is not a results
+// file of the instance is not followed, so validation never writes over it.
+func TestAResultsMoveOutsideTheInstanceIsNotFollowed(t *testing.T) {
+	root := relocationRepo(t)
+	os.MkdirAll(filepath.Join(root, ".pose", "policy"), 0o755)
+	os.WriteFile(filepath.Join(root, ".pose", "policy", "delivery.json"), []byte(`{"schema_version":1,"results_path":".pose/results/delivery-validation.json"}`), 0o644)
+	writeRelocated(t, root, "docs/unrelated.md", "keep\n")
+	if _, err := (Store{Root: root}).RecordRelocation(".pose/results/delivery-validation.json", "docs/unrelated.md", "m"); err != nil {
+		t.Fatal(err)
+	}
+	policy, err := LoadDeliveryPolicyIn(NativeFiles(), root)
+	if err == nil || policy.ResultsPath == "docs/unrelated.md" {
+		t.Fatalf("J12Output: the results path followed a move out of the instance: %q %v", policy.ResultsPath, err)
+	}
+}
+
 func TestTheDeliveryResultsPathFollowsTheJournal(t *testing.T) {
 	root := relocationRepo(t)
 	os.MkdirAll(filepath.Join(root, ".pose", "policy"), 0o755)

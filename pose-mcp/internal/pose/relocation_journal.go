@@ -51,6 +51,11 @@ type RelocationEntry struct {
 	// Commit is the commit the move was made on; schema 2 requires it
 	// (batch review, missing-commit).
 	Commit string `json:"commit,omitempty"`
+	// untrusted marks a committed record the graph does not resolve
+	// through (its destination does not hold what it moved, or another
+	// record diverges on it) yet still counts when two records move one
+	// source to two places (batch round 30, J12Conflict).
+	untrusted bool
 }
 
 // RelocationDirectoryDigest is the digest of a directory entry: its content

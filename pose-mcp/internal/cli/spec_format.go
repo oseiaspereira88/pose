@@ -2,8 +2,10 @@ package cli
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -292,12 +294,30 @@ func cmdSpecFormatMigrate(root string, args []string, stdout, stderr io.Writer, 
 				moveErrs = append(moveErrs, "the moved path is outside the project")
 				return
 			}
-			info, err := os.Lstat(from)
+			// The move is confined to the project and never replaces: both
+			// paths are resolved through a handle on the project root, so
+			// a linked parent cannot take the rename outside it, and a
+			// destination that exists is refused, so undoing the move
+			// loses no bytes (batch round 30, J12Overwrite).
+			project, err := os.OpenRoot(root)
 			if err != nil {
 				moveErrs = append(moveErrs, err.Error())
 				return
 			}
-			if err := os.Rename(from, to); err != nil {
+			defer project.Close()
+			info, err := project.Lstat(relFrom)
+			if err != nil {
+				moveErrs = append(moveErrs, err.Error())
+				return
+			}
+			if _, err := project.Lstat(relTo); err == nil || !errors.Is(err, fs.ErrNotExist) {
+				if err == nil {
+					err = fmt.Errorf("%s already exists; nothing was moved over it", filepath.ToSlash(relTo))
+				}
+				moveErrs = append(moveErrs, err.Error())
+				return
+			}
+			if err := project.Rename(relFrom, relTo); err != nil {
 				moveErrs = append(moveErrs, err.Error())
 				return
 			}
@@ -305,7 +325,7 @@ func cmdSpecFormatMigrate(root string, args []string, stdout, stderr io.Writer, 
 				return
 			}
 			if _, _, err := store.RecordRelocationUndoable(filepath.ToSlash(relFrom), filepath.ToSlash(relTo), "spec-format", info.IsDir()); err != nil {
-				if back := os.Rename(to, from); back != nil {
+				if back := project.Rename(relTo, relFrom); back != nil {
 					moveErrs = append(moveErrs, err.Error()+"; the move could not be undone: "+back.Error())
 					return
 				}

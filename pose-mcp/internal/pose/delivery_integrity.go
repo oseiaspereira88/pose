@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -385,11 +386,16 @@ func LoadRelocationsIn(files Files, root string) []RelocationEntry {
 }
 
 // authoritativeRelocations keeps the journal records the graph may resolve
-// through: each record committed to Git (an untracked file in the worktree
-// is no authority), a file move whose present destination still has the
-// digest the move recorded, and no destination two records give divergent
-// digests or kinds (batch round 28, GraphJournalAuthority and
-// GraphMoveIntegrity).
+// through. Authority is the selected commit: a record counts only at its
+// exact path in HEAD and with no change against it, staged or not, so an
+// untracked, staged or nested namesake authorizes nothing (batch round 30,
+// J12Authority). Among those records, a destination two of them give
+// divergent digests or kinds, or a file move whose destination is present
+// and is not a bounded regular file with the digest the move recorded, is
+// not resolved through, yet the record still counts for a source moved to
+// two places, so a committed fork is never hidden (batch round 28,
+// GraphJournalAuthority and GraphMoveIntegrity; batch round 30,
+// J12Conflict and J12Target).
 func authoritativeRelocations(files Files, root string, entries []RelocationEntry) ([]RelocationEntry, error) {
 	if len(entries) == 0 {
 		return entries, nil
@@ -398,63 +404,90 @@ func authoritativeRelocations(files Files, root string, entries []RelocationEntr
 	if err != nil {
 		return nil, err
 	}
-	out, err := RawHistoryGit(root, "ls-files", "-z", "--", filepath.ToSlash(dir)).Output()
+	dir = filepath.ToSlash(dir)
+	prefix, err := RawHistoryGit(root, "rev-parse", "--show-prefix").Output()
 	if err != nil {
 		return nil, fmt.Errorf("pose: which relocation records are committed cannot be read: %w", err)
 	}
-	committed := map[string]bool{}
-	for _, p := range strings.Split(string(out), "\x00") {
+	base := strings.TrimSpace(string(prefix)) + dir + "/"
+	inHead, err := RawHistoryGit(root, "ls-tree", "-r", "-z", "--name-only", "--full-name", "HEAD", "--", dir).Output()
+	if err != nil {
+		return nil, fmt.Errorf("pose: which relocation records are committed cannot be read: %w", err)
+	}
+	changed, err := RawHistoryGit(root, "diff", "--name-only", "-z", "--no-renames", "HEAD", "--", dir).Output()
+	if err != nil {
+		return nil, fmt.Errorf("pose: which relocation records are committed cannot be read: %w", err)
+	}
+	clean := map[string]bool{}
+	for _, p := range strings.Split(string(inHead), "\x00") {
 		if p != "" {
-			committed[filepath.Base(p)] = true
+			clean[p] = true
 		}
 	}
-	byDestination := map[string][]RelocationEntry{}
-	for _, e := range entries {
-		byDestination[e.To] = append(byDestination[e.To], e)
+	for _, p := range strings.Split(string(changed), "\x00") {
+		delete(clean, p)
 	}
 	kept := []RelocationEntry{}
 	for _, e := range entries {
-		if !committed[relocationEntryName(e)] && !committed[legacyRelocationEntryName(e)] {
-			continue
+		if clean[base+relocationEntryName(e)] || clean[base+legacyRelocationEntryName(e)] {
+			kept = append(kept, e)
 		}
-		divergent := false
+	}
+	byDestination := map[string][]RelocationEntry{}
+	for _, e := range kept {
+		byDestination[e.To] = append(byDestination[e.To], e)
+	}
+	for i, e := range kept {
 		for _, other := range byDestination[e.To] {
-			divergent = divergent || other.Digest != e.Digest || other.Kind != e.Kind
-		}
-		if divergent {
-			continue
-		}
-		if e.Kind == "" {
-			if digest, err := digestConfined(files, root, e.To); err == nil && digest != e.Digest {
-				continue
+			if other.Digest != e.Digest || other.Kind != e.Kind {
+				kept[i].untrusted = true
 			}
 		}
-		kept = append(kept, e)
+		if e.Kind == "" && !kept[i].untrusted {
+			digest, err := digestConfined(files, root, e.To)
+			switch {
+			case err == nil && digest != e.Digest:
+				kept[i].untrusted = true
+			case err != nil && !errors.Is(err, fs.ErrNotExist):
+				// A destination that cannot be read as a bounded regular
+				// file (a link, a device, one past the bound) is not the
+				// file the move carried.
+				kept[i].untrusted = true
+			}
+		}
 	}
 	return kept, nil
 }
 
 // relocationIndex is the journal read once for a graph: each source's
-// destination, the sources moved to two places, and the directory moves
-// (batch round 28, GraphRepeatedScan).
+// destination and the digest its move carried, the sources moved to two
+// places, and the directory moves (batch round 28, GraphRepeatedScan).
 type relocationIndex struct {
 	bySource  map[string]string
+	digest    map[string]string
 	ambiguous map[string]bool
 	dirs      []RelocationEntry
 }
 
 func newRelocationIndex(relocations []RelocationEntry, normalize func(string) string) relocationIndex {
-	idx := relocationIndex{bySource: map[string]string{}, ambiguous: map[string]bool{}}
+	idx := relocationIndex{bySource: map[string]string{}, digest: map[string]string{}, ambiguous: map[string]bool{}}
+	every := map[string]string{}
 	for _, e := range relocations {
 		if e.SchemaVersion == relocationJournalUnreadable {
 			continue
 		}
 		from, to := normalize(e.From), normalize(e.To)
+		if have, seen := every[from]; seen && have != to {
+			idx.ambiguous[from] = true
+		}
+		every[from] = to
+		if e.untrusted {
+			continue
+		}
 		if e.Kind == "directory" {
 			idx.dirs = append(idx.dirs, RelocationEntry{From: strings.TrimSuffix(from, "/"), To: strings.TrimSuffix(to, "/")})
-		}
-		if have, seen := idx.bySource[from]; seen && have != to {
-			idx.ambiguous[from] = true
+		} else {
+			idx.digest[from] = e.Digest
 		}
 		idx.bySource[from] = to
 	}
@@ -464,8 +497,11 @@ func newRelocationIndex(relocations []RelocationEntry, normalize func(string) st
 // next is where the journal moved path: its own entry, or the entry of the
 // nearest directory move that contains it.
 func (idx relocationIndex) next(path string) (string, bool) {
+	if idx.ambiguous[path] {
+		return "", false
+	}
 	if to, ok := idx.bySource[path]; ok {
-		return to, !idx.ambiguous[path]
+		return to, true
 	}
 	best := RelocationEntry{}
 	for _, d := range idx.dirs {
@@ -480,11 +516,20 @@ func (idx relocationIndex) next(path string) (string, bool) {
 }
 
 // relocatedDestination follows path's chain in the journal to a tracked
-// destination. A source the journal moves to two places, or a chain longer
-// than the journal, resolves nothing.
+// destination. A source the journal moves to two places, a chain longer
+// than the journal, or a file hop that carried other bytes than the first
+// file move of the chain resolves nothing (batch round 30, J12Chain).
 func (idx relocationIndex) relocatedDestination(path string, tracked func(string) bool) (string, bool) {
 	limit := len(idx.bySource) + len(idx.dirs)
+	carried := ""
 	for hops := 0; hops <= limit; hops++ {
+		if d, ok := idx.digest[path]; ok {
+			if carried == "" {
+				carried = d
+			} else if d != carried {
+				return "", false
+			}
+		}
 		to, ok := idx.next(path)
 		if !ok {
 			return "", false

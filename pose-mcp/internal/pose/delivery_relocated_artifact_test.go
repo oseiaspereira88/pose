@@ -1,7 +1,9 @@
 package pose
 
 import (
+	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -120,11 +122,64 @@ func TestTheGraphResolvesOnlyThroughCommittedIntactMoves(t *testing.T) {
 			t.Fatalf("git %v: %v %s", args, err, out)
 		}
 	}
-	if got := LoadRelocationsIn(NativeFiles(), root); len(got) != 1 || got[0].To != "moved/lib.go" {
+	if got := LoadRelocationsIn(NativeFiles(), root); len(got) != 1 || got[0].To != "moved/lib.go" || got[0].untrusted {
 		t.Fatalf("a committed intact move was not kept: %+v", got)
 	}
+	// Kept for fork detection, never resolved through (batch round 30,
+	// J12Conflict).
 	writeRelocated(t, root, "moved/lib.go", "package other\n")
-	if got := LoadRelocationsIn(NativeFiles(), root); len(got) != 0 {
+	if got := LoadRelocationsIn(NativeFiles(), root); len(got) != 1 || !got[0].untrusted {
 		t.Fatalf("GraphMoveIntegrity: a destination with another digest was accepted: %+v", got)
+	}
+}
+
+// Batch round 30, J12Authority and J12Target: a staged record is no
+// authority, and a committed move whose destination is a link is not
+// resolved through even when the link leads to the same bytes.
+func TestOnlyTheCommitAuthorizesAndOnlyARegularDestinationCounts(t *testing.T) {
+	root := relocationRepo(t)
+	git := func(args ...string) {
+		t.Helper()
+		if out, err := exec.Command("git", append([]string{"-C", root, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"}, args...)...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+	}
+	writeRelocated(t, root, "moved/lib.go", "package lib\n")
+	if _, err := (Store{Root: root}).RecordRelocation("src/lib.go", "moved/lib.go", "m"); err != nil {
+		t.Fatal(err)
+	}
+	git("add", "-A")
+	if got := LoadRelocationsIn(NativeFiles(), root); len(got) != 0 {
+		t.Fatalf("J12Authority: a staged record is authority: %+v", got)
+	}
+	git("commit", "-q", "-m", "move")
+	writeRelocated(t, root, "elsewhere/lib.go", "package lib\n")
+	os.Remove(filepath.Join(root, "moved", "lib.go"))
+	if err := os.Symlink(filepath.Join("..", "elsewhere", "lib.go"), filepath.Join(root, "moved", "lib.go")); err != nil {
+		t.Fatal(err)
+	}
+	if got := LoadRelocationsIn(NativeFiles(), root); len(got) != 1 || !got[0].untrusted {
+		t.Fatalf("J12Target: a linked destination is resolved through: %+v", got)
+	}
+}
+
+// Batch round 30, J12Chain and J12Conflict: a chain resolves only while
+// each file hop carried the first move's bytes, and a source moved to two
+// places stays ambiguous when one of the two records is not resolved
+// through.
+func TestAChainCarriesOneFileAndAForkStaysAFork(t *testing.T) {
+	same := func(p string) string { return p }
+	atC := func(p string) bool { return p == "C" }
+	idx := newRelocationIndex([]RelocationEntry{{From: "A", To: "B", Digest: "sha256:x"}, {From: "B", To: "C", Digest: "sha256:y"}}, same)
+	if to, ok := idx.relocatedDestination("A", atC); ok {
+		t.Fatalf("J12Chain: A resolved to %s through a hop that carried other bytes", to)
+	}
+	idx = newRelocationIndex([]RelocationEntry{{From: "A", To: "B", Digest: "sha256:x"}, {From: "B", To: "C", Digest: "sha256:x"}}, same)
+	if to, ok := idx.relocatedDestination("A", atC); !ok || to != "C" {
+		t.Fatalf("a chain carrying one file did not resolve: %s %v", to, ok)
+	}
+	idx = newRelocationIndex([]RelocationEntry{{From: "A", To: "B", Digest: "sha256:x", untrusted: true}, {From: "A", To: "C", Digest: "sha256:x"}}, same)
+	if to, ok := idx.relocatedDestination("A", atC); ok {
+		t.Fatalf("J12Conflict: a committed fork was hidden and A resolved to %s", to)
 	}
 }
