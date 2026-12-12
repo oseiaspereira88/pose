@@ -12,7 +12,10 @@
     {
       "id": "G35",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch.go:3280 — Each part serializes the entire original graph on every save at line 304. For 200 mutually linked 16-character slugs and 200 parts, compact edge arrays alone total 159200200 bytes. Dense groups can produce cubic record growth."
+      "text": "pose-mcp/internal/cli/review_batch.go:3280 — Each part serializes the entire original graph on every save at line 304. For 200 mutually linked 16-character slugs and 200 parts, compact edge arrays alone total 159200200 bytes. Dense groups can produce cubic record growth.",
+      "disposition": "wait",
+      "reason": "the record growth needs dense mutually linked groups of hundreds of specs; batches hold tens of scopes, and storing the original graph once per split family instead of per part changes the record schema",
+      "decided_at": "2026-12-12T20:11:16Z"
     }
   ],
   "run": "rrn-ddc59f325c714acc",
