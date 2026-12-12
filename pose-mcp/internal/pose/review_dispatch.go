@@ -1958,13 +1958,42 @@ func verifyBundleAtCommit(root string, bundle ReviewBundle, commit string) error
 	if !isGitRevision(commit) {
 		return fmt.Errorf("the run names no sealed commit to verify its inputs at")
 	}
+	// Every read is bounded in bytes and time through the governed capture,
+	// and an entry's presence is read from its tree listing, never inferred
+	// from a failed read (batch round 28, Carry2Material and
+	// Carry2ReadBudget).
+	ctx, cancel := context.WithTimeout(context.Background(), approvalCarryHistoryTimeout)
+	defer cancel()
+	capture := func(limit int64, args ...string) ([]byte, error) {
+		return CaptureGovernanceRawHistoryGitContextIn(NativeFiles(), ctx, root, "review-inputs-at-commit", limit, args...)
+	}
+	treeEntry := func(path string) (string, string, error) {
+		out, err := capture(1<<20, "ls-tree", "-z", "--full-tree", commit, "--", path)
+		if err != nil {
+			return "", "", &GitSnapshotError{"tree entry " + path + " at " + commit, err}
+		}
+		record := strings.TrimSuffix(string(out), "\x00")
+		if record == "" {
+			return "", "", nil
+		}
+		meta, name, ok := strings.Cut(record, "\t")
+		fields := strings.Fields(meta)
+		if !ok || name != path || len(fields) != 3 {
+			return "", "", &GitSnapshotError{"tree entry " + path + " at " + commit, fmt.Errorf("unexpected listing %q", record)}
+		}
+		return fields[1], fields[2], nil
+	}
 	blob := func(path string) ([]byte, error) {
-		out, err := RawHistoryGit(root, "cat-file", "blob", commit+":"+path).Output()
+		kind, _, err := treeEntry(path)
+		if err != nil {
+			return nil, err
+		}
+		if kind != "blob" {
+			return nil, &GitSnapshotError{"input " + path + " at " + commit, fmt.Errorf("not a file there (%q)", kind)}
+		}
+		out, err := capture(256<<20, "cat-file", "blob", commit+":"+path)
 		if err != nil {
 			return nil, &GitSnapshotError{"input " + path + " at " + commit, err}
-		}
-		if len(out) > 256<<20 {
-			return nil, &GitSnapshotError{"input " + path, fmt.Errorf("input exceeds 256 MiB")}
 		}
 		return out, nil
 	}
@@ -1972,15 +2001,29 @@ func verifyBundleAtCommit(root string, bundle ReviewBundle, commit string) error
 		path := entry.Path
 		if entry.NewPath != "" {
 			path = entry.NewPath
+			// The old side of a rename is gone at the commit, as it was
+			// when sealed.
+			if kind, _, err := treeEntry(entry.Path); err != nil {
+				return err
+			} else if kind != "" {
+				return fmt.Errorf("dispatch input conflict: renamed path %q still exists at %s", entry.Path, commit)
+			}
 		}
 		switch {
 		case entry.Class == "submodule":
-			out, err := RawHistoryGit(root, "rev-parse", "--verify", commit+":"+path).Output()
-			if err != nil || digestBytes([]byte(strings.TrimSpace(string(out)))) != entry.Digest {
+			kind, oid, err := treeEntry(path)
+			if err != nil {
+				return err
+			}
+			if kind != "commit" || digestBytes([]byte(oid)) != entry.Digest {
 				return fmt.Errorf("dispatch input conflict: submodule %q is not the one sealed at %s", path, commit)
 			}
 		case entry.Action == "removed":
-			if err := RawHistoryGit(root, "cat-file", "-e", commit+":"+path).Run(); err == nil {
+			kind, _, err := treeEntry(path)
+			if err != nil {
+				return err
+			}
+			if kind != "" {
 				return fmt.Errorf("dispatch input conflict: removed path %q exists at %s", path, commit)
 			}
 		default:

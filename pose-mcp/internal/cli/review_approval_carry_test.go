@@ -88,3 +88,27 @@ func TestACarriedApprovalStillNeedsItsHistoryAndPolicy(t *testing.T) {
 		}
 	})
 }
+
+// Batch round 28, Carry2Trailer: a trailer that names no existing spec is
+// no attribution to another spec; the approval goes back to review.
+func TestACarriedApprovalNeedsAnExistingOtherSpec(t *testing.T) {
+	root := batchInstance(t, "")
+	writeCloseoutCLIFile(t, root, ".pose/specs/beta/spec.md", "---\nslug: beta\nstatus: in-progress\ncreated_at: 2026-08-02\ncompleted_at:\ndepends_on: alpha\n---\n\n# Spec: beta\n\n## 2. Requirements\n- R1: works\n\n## 6. Validation\n\n### Requirement trace\n- R1 [satisfied] test:TestFixture\n")
+	groupGit(t, root, "add", "-A")
+	groupGit(t, root, "commit", "-q", "-m", "beta waits for alpha", "-m", "POSE-Spec: beta")
+	if code, _, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model"); code != 0 {
+		t.Fatalf("prepare: %s", out)
+	}
+	code, doc, out := runBatch(t, root, "run", "--agent", "approver")
+	if code != 0 || doc.Batch.scope("beta").State != batchApproved {
+		t.Fatalf("beta was not approved with its close held: %d %s", code, out)
+	}
+	wt := doc.Batch.Worktree
+	writeCloseoutCLIFile(t, wt, "pose-mcp/beta.go", "package posemcp\n\n// unattributed\n")
+	groupGit(t, wt, "add", "-A")
+	groupGit(t, wt, "commit", "-q", "-m", "a change under a made-up trailer", "-m", "POSE-Spec: no-such-spec")
+	_, vout, verr := runPoseSplit(t, wt, "review", "verify", "spec:beta")
+	if v := vout + verr; !strings.Contains(v, "review_verify.approved=false") {
+		t.Fatalf("Carry2Trailer: a trailer naming no spec carried the approval:\n%s", v)
+	}
+}

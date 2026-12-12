@@ -5022,7 +5022,11 @@ func approvalCarries(approved, prepared ReviewBundle) bool {
 		ry, ey := json.Marshal(y)
 		return ex == nil && ey == nil && bytes.Equal(rx, ry)
 	}
-	return same(a.Subject.Attribution, p.Subject.Attribution) && same(a.Scope, p.Scope) && same(a.Plan, p.Plan) && same(a.Subject.ChangeSets, p.Subject.ChangeSets) && same(a.Basis, p.Basis)
+	// The governance that defines the review is independent of the scope's
+	// paths: its consumed inputs, sealed gates and governing contracts are
+	// the same too (batch round 28, Carry2Inputs).
+	return same(a.Subject.Attribution, p.Subject.Attribution) && same(a.Scope, p.Scope) && same(a.Plan, p.Plan) && same(a.Subject.ChangeSets, p.Subject.ChangeSets) && same(a.Basis, p.Basis) &&
+		same(a.ConsumedInputs, p.ConsumedInputs) && same(a.Gates, p.Gates) && same(a.GoverningContracts, p.GoverningContracts)
 }
 
 // approvalCarriesHere is approvalCarries, and every commit since the approved
@@ -5034,8 +5038,31 @@ func (s Store) approvalCarriesHere(approved, prepared ReviewBundle) bool {
 		return false
 	}
 	ref, err := ParseScopeRef(approved.Payload.Scope.Ref)
+	// The walk starts at the snapshot the review saw: the sealed checkout
+	// when it is not the newest change-set head, so a touch already in that
+	// snapshot is not taken for drift after it (batch round 28,
+	// Carry2Anchor).
 	head := approved.Payload.Subject.Head
+	if checkout := approved.Payload.Subject.CheckoutHead; isGitRevision(checkout) {
+		head = checkout
+	}
 	if err != nil || ref.Kind != "spec" || !isGitRevision(head) {
+		return false
+	}
+	// Only a spec in progress carries an approval (batch round 28,
+	// Carry2Status).
+	spec, err := s.GetSpec(ref.Slug)
+	if err != nil || (spec.Status != "in-progress" && spec.Status != "in_progress") {
+		return false
+	}
+	// Every other spec a trailer may name, so a trailer counts only when it
+	// names a valid spec that exists (Carry2Trailer).
+	known := map[string]bool{}
+	if specs, err := s.ListSpecs("", ""); err == nil {
+		for _, sp := range specs {
+			known[sp.Slug] = true
+		}
+	} else {
 		return false
 	}
 	// The history is read through the governed capture, bounded in bytes
@@ -5048,6 +5075,11 @@ func (s Store) approvalCarriesHere(approved, prepared ReviewBundle) bool {
 	// The approved head is in HEAD's history, so head..HEAD is every commit
 	// since the approval, not a range against an unrelated line (RC-01).
 	if _, err := git("merge-base", "--is-ancestor", head, "HEAD"); err != nil {
+		return false
+	}
+	// A shallow history can answer both reads over an incomplete graph: the
+	// carry-over needs the whole history (Carry2Shallow).
+	if out, err := git("rev-parse", "--is-shallow-repository"); err != nil || strings.TrimSpace(string(out)) != "false" {
 		return false
 	}
 	// No commit since the approval belongs to the scope, whatever path it
@@ -5064,16 +5096,31 @@ func (s Store) approvalCarriesHere(approved, prepared ReviewBundle) bool {
 	}
 	// Every commit since the approval that touched an attributed path, on
 	// any line of history (no simplification), names another spec.
-	paths := make([]string, 0, len(approved.Payload.Subject.Attribution))
-	for _, a := range approved.Payload.Subject.Attribution {
-		paths = append(paths, a.Path)
+	// Every subject path of both bundles is walked, both sides of a rename
+	// included: the blob attribution leaves renames out (Carry2Renames).
+	seen := map[string]bool{}
+	paths := []string{}
+	add := func(p string) {
+		if p != "" && !seen[p] {
+			seen[p] = true
+			paths = append(paths, p)
+		}
+	}
+	for _, b := range []ReviewBundle{approved, prepared} {
+		for _, a := range b.Payload.Subject.Attribution {
+			add(a.Path)
+		}
+		for _, e := range b.Payload.Subject.Entries {
+			add(e.Path)
+			add(e.NewPath)
+		}
 	}
 	touched, err := git(append([]string{"log", "--full-history", "--no-renames", "--format=%H%x00%B%x00", head + "..HEAD", "--"}, paths...)...)
 	if err != nil {
 		return false
 	}
 	for _, c := range splitCarryCommits(touched) {
-		if !c.namesAnother(ref.Slug) {
+		if !c.namesAnotherKnown(ref.Slug, known) {
 			return false
 		}
 	}
@@ -5111,6 +5158,20 @@ func splitCarryCommits(out []byte) []carryCommit {
 func (c carryCommit) names(slug string) bool {
 	for _, s := range c.specs {
 		if s == slug {
+			return true
+		}
+	}
+	return false
+}
+
+// namesAnotherKnown is a commit that names some other valid spec that
+// exists, and not slug.
+func (c carryCommit) namesAnotherKnown(slug string, known map[string]bool) bool {
+	if c.names(slug) {
+		return false
+	}
+	for _, other := range c.specs {
+		if ValidateSlug(other) == nil && known[other] {
 			return true
 		}
 	}

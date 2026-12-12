@@ -1051,5 +1051,38 @@ func (s Store) runApprovalCarries(run ReviewRun) bool {
 	if err != nil || len(prepared.Blockers) > 0 {
 		return false
 	}
-	return s.approvalCarriesHere(bundle, prepared)
+	if !s.approvalCarriesHere(bundle, prepared) {
+		return false
+	}
+	// The proof path keeps the authority checks review verification makes
+	// before it carries an approval, read without verifying runs again (a
+	// run's proof is what is being judged): the scope's sealed-bundle history
+	// read whole, the run's bundle not replaced in its lineage and no later
+	// bundle of it attested, and the federated manifest it approved (batch
+	// round 28, Carry2Lineage).
+	read, err := s.ReadReviewBundles(run.Scope)
+	if err != nil || len(read.Coverage.LossesFor(run.Scope)) > 0 {
+		return false
+	}
+	lineage := reviewBundleLineage(read.Bundles)
+	if replacedReviewBundles(lineage)[bundle.BundleID] {
+		return false
+	}
+	// The lineage is newest first: every bundle ahead of the run's was
+	// sealed after it, and none of those may be attested.
+	found := false
+	for _, b := range lineage {
+		if b.BundleID == bundle.BundleID {
+			found = true
+			break
+		}
+		atts, err := s.ReadReviewAttestations(b.BundleID)
+		if err != nil || len(atts.Coverage.LossesFor(b.BundleID)) > 0 || len(atts.Attestations) > 0 {
+			return false
+		}
+	}
+	if !found {
+		return false
+	}
+	return s.retainedApprovalStands(&bundle, prepared.Payload.FederatedManifest)
 }
