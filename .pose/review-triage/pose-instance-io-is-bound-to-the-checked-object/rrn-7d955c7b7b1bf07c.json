@@ -1,0 +1,36 @@
+{
+  "batch": "20261212T090416-e5ab53ab",
+  "follow_ups": [
+    {
+      "id": "Fallback",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/instance_io.go:81 — Darwin and Linux without procfs use Root.OpenRoot. Go os/root_unix.go:67 opens without O_DIRECTORY or O_NONBLOCK and retries confined links. A substituted FIFO can hang before identity verification.",
+      "disposition": "wait",
+      "reason": "a non-blocking open on Darwin requires an openat path outside os.Root, a platform port whose cost exceeds this spec; Linux with procfs is covered",
+      "decided_at": "2026-12-12T10:59:50Z"
+    },
+    {
+      "id": "Notice",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/instance_io.go:50 — D1. The fallback never announces its weaker guarantee. Only Windows file opens emit the notice, missing Unix fallback and first writes with no existing file."
+    },
+    {
+      "id": "FinalLink",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/instance_io.go:118 — A final link substituted after Lstat can still reach the original inode. Root.OpenFile retries the link (Go os/root_unix.go:90-93), SameFile passes and a linked cache ignore rule can be accepted."
+    },
+    {
+      "id": "Mode",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/settings.go:699 — The descriptor stat at 686 is discarded. A later missing or replaced entry can make the update publish restrictive settings as 0644 or with another file's mode."
+    },
+    {
+      "id": "SwapTests",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/instance_io_descriptor_linux_test.go:51 — The FIFO fixture ignores Mkfifo failure, so removal alone can satisfy its assertion. The new settings writer and lock paths lack consumer swap tests."
+    }
+  ],
+  "run": "rrn-7d955c7b7b1bf07c",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-io-is-bound-to-the-checked-object"
+}
