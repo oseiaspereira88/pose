@@ -329,6 +329,15 @@ func trailerPathListViable(files posemodel.Files, root, sha string, nameStatusOf
 			if errors.Is(err, posemodel.ErrSpeculativeBudget) {
 				return nil
 			}
+			// Any other failure of the speculative read left no observation
+			// and gave its bytes back, stderr included: it is not final. The
+			// resolver reads the list again, observed, and only that read
+			// excludes the spec, so a Git that recovered keeps it and no
+			// refunded stderr reaches a gap (batch round 31, AuditGap12). A
+			// list past its own limit stays past it on every read.
+			if err != nil && !errors.Is(err, posemodel.ErrStreamReadLimit) {
+				return nil
+			}
 		}
 		if err != nil {
 			return err

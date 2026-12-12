@@ -106,3 +106,26 @@ func TestAListReadAheadNeverSpendsTheSharedBudget(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// Batch round 31, AuditGap12: a speculative path-list read that fails for
+// another reason than its own limit is not final: it leaves no observation,
+// so the spec is not excluded on it, and its stderr reaches no gap; the
+// resolver's observed read decides.
+func TestAFailedSpeculativePathListReadIsNotFinal(t *testing.T) {
+	root := t.TempDir()
+	for _, args := range [][]string{{"init", "-q"}, {"-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", "commit", "-q", "--allow-empty", "-m", "base"}} {
+		if out, err := exec.Command("git", append([]string{"-C", root}, args...)...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+	}
+	missing := strings.Repeat("ab", 20)
+	err := (posemodel.Store{Root: root}).WithGovernanceReadView("index.delivery-integrity", func(s posemodel.Store) error {
+		if err := trailerPathListViable(s.FS, root, missing, map[string][]byte{}); err != nil {
+			t.Fatalf("AuditGap12: an unobserved failure excluded the spec: %v", err)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("AuditGap12: %v", err)
+	}
+}
