@@ -1,0 +1,370 @@
+{
+  "run": {
+    "run_id": "rrn-49d2008aecfff88c",
+    "proof_id": "rrp-ec4eaf974a5acd6bce82db9269bac724f21420de646b8ef6db4474d3a6a259a0"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-467f5ae29e187b45",
+  "bundle_id": "rvb-945aa51f973d084b",
+  "bundle_digest": "sha256:945aa51f973d084bb481d9b7a2b78e1292e8afea7cc93d53df14179762af06f8",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N4"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N14"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N16"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N9"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N6"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N8"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N14"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "finding",
+      "evidence": "N11"
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N9"
+    },
+    {
+      "id": "milestone-exit-gate-pose-operating-knowledge-scripts-become-verbs",
+      "disposition": "finding",
+      "evidence": "N14"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N5"
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N12"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-5a06071bde4163dc",
+      "rationale": "D1-D4 put ordered gates and attribution in CLI verbs, amortize batch loading and retain reindexing because each close invalidates the next read."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-5a06071bde4163dc",
+      "rationale": "CLI dispatch, Git helpers, batch handling, tests and mirrored manuals address R1-R8 without remote CI or whole-batch orchestration."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-5a06071bde4163dc",
+      "rationale": "A wrapper alone would still reload each decision. Grouping in the existing batch and sharing commit and publish helpers suffices without a new service. Revisit if independent concurrent writers become required."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-operator-scripts-become-verbs --strict",
+      "rationale": "Checked attributed paths."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-5a06071bde4163dc",
+      "rationale": "Reviewed structural scope."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Checked component inventory."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Checked applicable rules."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked component inventory."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Checked applicable rules."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Checked integration boundaries."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Checked markers."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability",
+      "rationale": "Checked triage reachability."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "Matrix declares no producer."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Sealed CLI suite."
+    }
+  ],
+  "evidence_refs": [
+    "N1",
+    "N11",
+    "N12",
+    "N14",
+    "N16",
+    "N2",
+    "N4",
+    "N5",
+    "N6",
+    "N8",
+    "N9",
+    "delegated-run:rrn-49d2008aecfff88c",
+    "structure:design-5a06071bde4163dc"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/commit.go:211",
+      "action": "R2/R3/R6-R8 require plans before effects. Show paths before writes or add, lane operations before fixes.go:130,336 and decisions before review_batch_triage.go:433 while preserving JSON.",
+      "disposition": "open"
+    },
+    {
+      "id": "N2",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/publish.go:217",
+      "action": "R1/D6 runs gates on the live tree. A temporary edit during validation restored before line 318 passes both checks. Isolate build and gates on the pinned revision.",
+      "disposition": "open"
+    },
+    {
+      "id": "N3",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/commit.go:194",
+      "action": "R2/R7 saves only staged names, ignores snapshot and restore errors and skips rollback at 131. A rejected hook leaves full edits staged over partial blobs. Preserve exact entries or refuse partial staging on both paths.",
+      "disposition": "open"
+    },
+    {
+      "id": "N4",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/commit.go:115",
+      "action": "R2/R7 can read open status then closed bytes at 137 and commit a closed trailer. Hold LockSpecLifecycle through commit and replace the racy rollback at 228 with conditional publication.",
+      "disposition": "open"
+    },
+    {
+      "id": "N5",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_triage.go:374",
+      "action": "R3 recovers only targeted scopes and fills blanks at 294. After A commits before saveBatch, B can reuse its wait reason. Reconcile all scopes including revised decisions before uniqueness checks.",
+      "disposition": "open"
+    },
+    {
+      "id": "N6",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/publish.go:244",
+      "action": "R1/R6-R8 Git output remains unbounded in CombinedOutput here and fixes.go:83. R2/R7 commit.go:251 also prints raw hook output. Stream bounded sanitized diagnostics before formatting.",
+      "disposition": "open"
+    },
+    {
+      "id": "N7",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/publish.go:275",
+      "action": "R1 accepts every deletion below indexes and generated-looking paths absent from verified inventory. Compare removals with the previous generation and committed blobs with verified outputs.",
+      "disposition": "open"
+    },
+    {
+      "id": "N8",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/commit.go:137",
+      "action": "R2/R7 reads split spec.Path as a file although spec.go:546 returns a directory. Resolve and stage the actual section files.",
+      "disposition": "open"
+    },
+    {
+      "id": "N9",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:3278",
+      "action": "R4 skips external dependencies despite federated_acceptance.go:431 resolving status. Open external prerequisites trigger close at 2383 and stall finish at 2689. Share dependency resolution across both checks.",
+      "disposition": "open"
+    },
+    {
+      "id": "N10",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/fixes.go:343",
+      "action": "R6-R8 merge into a primary checkout named pose-fixes/x before rejecting it at 353 and before the batch lock. Commit at 225 also trusts the prefix. Verify distinct registered lanes first.",
+      "disposition": "open"
+    },
+    {
+      "id": "N11",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/fixes.go:139",
+      "action": "R6 start fetches configured refspecs and uses ambiguous remote/main at 139,152,159. A local origin/main can shadow upstream. Fetch full main and use its OID throughout.",
+      "disposition": "open"
+    },
+    {
+      "id": "N12",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/fixes.go:154",
+      "action": "R6 start accepts URL remotes and echoes the raw value on merge failure and at 164 for a behind lane. Require a configured name before fetch and redact diagnostics.",
+      "disposition": "open"
+    },
+    {
+      "id": "N13",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/publish_test.go:62",
+      "action": "R1 validation strategy requires every step failure. Add build failure, rejected index commit and rejected push cases asserting the step, diagnostic and stop.",
+      "disposition": "open"
+    },
+    {
+      "id": "N14",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/commit.go:176",
+      "action": "R2/D2 rejects a second edit to a file created under the spec. Line 330 preserves created while 303 now infers modified. Round-trip only newly declared claims and respect existing range actions.",
+      "disposition": "open"
+    },
+    {
+      "id": "N15",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_triage.go:250",
+      "action": "R3 adopts working files at 631 as committed. A rejected hook leaves the file from 433, so deciding another ID on retry can commit the rejected decision too. Read the record from HEAD and restore failed writes.",
+      "disposition": "open"
+    },
+    {
+      "id": "N16",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_triage.go:426",
+      "action": "R3 measures individual records only. Five scopes with 3.5 MiB reasons across calls exceed the 16 MiB batch reader at review_batch.go:319. saveBatch writes it unreadably. Preflight the aggregate before any commit.",
+      "disposition": "open"
+    },
+    {
+      "id": "N17",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/commit.go:352",
+      "action": "R2 inserts the log under the next section when an empty Execution log is immediately followed by another heading. Detect a heading at body offset zero as well.",
+      "disposition": "open"
+    },
+    {
+      "id": "N18",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/publish.go:292",
+      "action": "R1/D6 checks only first parent and changed names. A merge replacing HEAD before pinning with the same tree and an extra parent passes and publishes unchecked history. Verify the sole parent and expected tree before check.",
+      "disposition": "open"
+    },
+    {
+      "id": "N19",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/publish.go:283",
+      "action": "R1/D6 commits before rechecking the branch. Switching to a sibling branch at the same start during validation lands the index commit there before line 322 refuses the push. Bind the write to the planned branch and old tip.",
+      "disposition": "open"
+    },
+    {
+      "id": "N20",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/fixes.go:248",
+      "action": "R7 loses the end-of-options marker supported by commit.go:44. A literal -file accepted after -- by pose commit fails in the lane. Share option parsing.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:945aa51f973d084bb481d9b7a2b78e1292e8afea7cc93d53df14179762af06f8",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-49d2008aecfff88c",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-12T22:35:39Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-945aa51f973d084b",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "ZBsqt0oBLNsZSCdWCuXzIg7dzQcZFmavVQFfwVo6+vxMmbMM6Sy2rKaeGqV8okah+NM4GhLxlbKjgYq0OxHBCQ=="
+  },
+  "attested_at": "2026-12-12T22:35:39Z",
+  "path": ".pose/review-attestations/rva-467f5ae29e187b45.json"
+}
