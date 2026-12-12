@@ -12,7 +12,10 @@
     {
       "id": "A47",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/delegate.go:1798 — Plain authentication diagnostics and message-only failures at 1814 qualify for retry."
+      "text": "pose-mcp/internal/cli/delegate.go:1798 — Plain authentication diagnostics and message-only failures at 1814 qualify for retry.",
+      "disposition": "wait",
+      "reason": "plain adapters have no typed error channel, so telling an authentication diagnostic from an answer needs per-adapter patterns; the retry is capped at one fresh session, which bounds the cost until adapters declare an error format",
+      "decided_at": "2026-12-12T20:11:11Z"
     },
     {
       "id": "B47",
