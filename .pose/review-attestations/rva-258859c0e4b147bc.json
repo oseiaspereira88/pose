@@ -1,0 +1,263 @@
+{
+  "run": {
+    "run_id": "rrn-ddc59f325c714acc",
+    "proof_id": "rrp-70aeac8461d1e12ecb4322ba68759f254d45ef2c97f665bcc7cc15759cb0e9c4"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-258859c0e4b147bc",
+  "bundle_id": "rvb-4afa6c4177be7776",
+  "bundle_digest": "sha256:4afa6c4177be7776f33b9ad6ecc28e4ce1e536f4a59d066d59c98953a22fd0c2",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "G31"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "G31"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/machine-channel-integration",
+      "rationale": "Optional edges and split fields preserve decoding of old records. The settings registry supplies six when absent."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "G34"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "G31"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "G33"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/machine-channel-integration",
+      "rationale": "The original proposal signature remains a wrapper. CLI flags and MCP operations retain their syntax."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "G31"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "finding",
+      "evidence": "G32"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-56dc903184c84647",
+      "rationale": "Round 26 measured 47 minutes for six members versus nine for one. D1 targets the longest serial group and D3 preserves linked subsets without changing affinity."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "G34"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "G34"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "G32"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-56dc903184c84647",
+      "rationale": "The attributed feature changes grouping, fitting, records, tests and manuals within R1-R3. No within-group parallelism was added."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "structure:design-56dc903184c84647",
+      "rationale": "The integer resolver rejects quoted values and enforces minimum one. Split names use slug validation and bounded hash fallback. No new authority or credential path."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "G35"
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-batch-groups-fit-the-workers --strict",
+      "rationale": "Checked scope and component coverage."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/machine-channel-integration",
+      "rationale": "Checked scope and component coverage."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Checked scope and component coverage."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-56dc903184c84647",
+      "rationale": "Checked scope and component coverage."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Checked scope and component coverage."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked scope and component coverage."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited 0 with one uncovered marker and two unreadable unrelated specs. Scan incomplete."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Checked scope and component coverage."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Checked scope and component coverage."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed Go build passed."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "No matrix check exists for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed Go build passed."
+    }
+  ],
+  "evidence_refs": [
+    "G31",
+    "G32",
+    "G33",
+    "G34",
+    "G35",
+    "delegated-run:rrn-ddc59f325c714acc",
+    "integration:pose-mcp/go/machine-channel-integration",
+    "structure:design-56dc903184c84647"
+  ],
+  "findings": [
+    {
+      "id": "G31",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1505",
+      "action": "R2/D4. A crash after dispatch but before settlement leaves sealed members with empty Run. Refitting g into g-a and g-b before ledger recovery makes latestRunOf at 1693 miss g and permits duplicate dispatch. Protect running and ledger-backed identities before refitting.",
+      "disposition": "open"
+    },
+    {
+      "id": "G32",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:3431",
+      "action": "R2/D2. With groups mode, one done group and one fresh pair resolve to two workers. Excluding the done group from todo splits the pair. Preserve the mode and skip splitting on resume.",
+      "disposition": "open"
+    },
+    {
+      "id": "G33",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:3274",
+      "action": "R3. With four workers and one unfinished started group, a fresh group of four splits to a target of three. Record and status say split to fit 3 workers. Pass the full count separately.",
+      "disposition": "open"
+    },
+    {
+      "id": "G34",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:207",
+      "action": "Read bounded JSON problems and retain a safe default proposal for cap-only errors.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Invalid cap diagnostics and default groups are lost when preparation discards JSON stdout on exit 1. The note gives empty parentheses and all scopes run alone.",
+      "review_by": "2027-01-12"
+    },
+    {
+      "id": "G35",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:3280",
+      "action": "Store original membership and edges once per split family and test serialized size.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Each part serializes the entire original graph on every save at line 304. For 200 mutually linked 16-character slugs and 200 parts, compact edge arrays alone total 159200200 bytes. Dense groups can produce cubic record growth.",
+      "review_by": "2027-01-12"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:4afa6c4177be7776f33b9ad6ecc28e4ce1e536f4a59d066d59c98953a22fd0c2",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-ddc59f325c714acc",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-12T16:43:24Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-4afa6c4177be7776",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "w2ShcyzuFBL5okdK6QobWY6rYh402e+677JmcBggHQzvmPLaGj1RRg7MdTYnGUzpgI+VMMic36EuIOoytNcnDg=="
+  },
+  "attested_at": "2026-12-12T16:43:24Z",
+  "path": ".pose/review-attestations/rva-258859c0e4b147bc.json"
+}
