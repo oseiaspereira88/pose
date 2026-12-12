@@ -140,4 +140,3 @@ func groupOwned(g int, owned map[int]bool) bool {
 	}
 	return true
 }
-
