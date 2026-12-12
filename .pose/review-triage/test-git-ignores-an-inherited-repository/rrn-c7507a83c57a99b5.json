@@ -12,7 +12,10 @@
     {
       "id": "N5-ConfigCleanup",
       "severity": "low",
-      "text": "pose-mcp/internal/testgit/testgit_test.go:77 — The regression sets GIT_CONFIG_GLOBAL through Isolate and removes its temporary file at test exit, leaving the test process pointing at the deleted file. Later tests can inherit the stale setting when test order changes."
+      "text": "pose-mcp/internal/testgit/testgit_test.go:77 — The regression sets GIT_CONFIG_GLOBAL through Isolate and removes its temporary file at test exit, leaving the test process pointing at the deleted file. Later tests can inherit the stale setting when test order changes.",
+      "disposition": "fix",
+      "reason": "small and within the spec: corrected now",
+      "decided_at": "2026-12-12T00:19:45Z"
     }
   ],
   "run": "rrn-c7507a83c57a99b5",
