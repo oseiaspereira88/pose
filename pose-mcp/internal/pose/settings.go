@@ -102,6 +102,11 @@ type SettingDefinition struct {
 	// limits, the interactions and when to change it (spec
 	// pose-settings-reference-page R1).
 	Reference string `json:"-"`
+	// QuotedNumber keeps an enum-or-int key's earlier contract: a JSON
+	// string holding an integer is read as that integer. Only machine.jobs
+	// had it before quoted numbers were refused (batch round 28,
+	// GroupsMachineJobsCompatibility).
+	QuotedNumber bool `json:"-"`
 }
 
 var settingDefinitions = []SettingDefinition{
@@ -128,7 +133,7 @@ Interactions: ignored in ` + "`" + `full` + "`" + ` mode.
 When to change: raise it when batch reviews are run less often than specs are finished; lower it to be told sooner.`,
 	},
 	{
-		Key: SettingMachineJobs, Kind: SettingKindEnumOrInt, Default: MachineJobsAuto, Allowed: []string{MachineJobsAuto, MachineJobsAll}, Min: 1,
+		Key: SettingMachineJobs, Kind: SettingKindEnumOrInt, Default: MachineJobsAuto, Allowed: []string{MachineJobsAuto, MachineJobsAll}, Min: 1, QuotedNumber: true,
 		DescriptionEN: "how much of the machine pose validate uses: auto keeps half the cores (at most 8), all uses every core the memory allows and falls back to at most 4, and never below 1, when no memory budget can be established, a number fixes it (pose check also takes a number); --jobs and POSE_CHECK_WORKERS still win",
 		Reference: `Values: ` + "`" + `auto` + "`" + `, ` + "`" + `all` + "`" + `, or an integer of at least 1.
 
@@ -526,6 +531,9 @@ func settingText(def SettingDefinition, raw json.RawMessage) (string, error) {
 			word := false
 			for _, allowed := range def.Allowed {
 				word = word || text == allowed
+			}
+			if _, err := strconv.Atoi(strings.TrimSpace(text)); !word && def.QuotedNumber && err == nil {
+				word = true
 			}
 			if !word {
 				return "", fmt.Errorf("pose: %s in %s must be one of %s or a JSON number, not the string %q", def.Key, SettingsPolicyFile, strings.Join(def.Allowed, ", "), boundedSettingText(text))
