@@ -2276,7 +2276,14 @@ func seedValidationCarry(root, resultsPath, mode string) string {
 	if err != nil {
 		return ""
 	}
-	best, bestDistance := "", -1
+	// Every applicable run is a candidate, nearest first: a closer name
+	// that is malformed, of another run or not a file gives way to the next
+	// valid one (batch round 31, Base3).
+	type candidate struct {
+		head     string
+		distance int
+	}
+	var candidates []candidate
 	for _, e := range entries {
 		m := validationCarryCacheName.FindStringSubmatch(e.Name())
 		if m == nil || m[2] != mode {
@@ -2294,19 +2301,18 @@ func seedValidationCarry(root, resultsPath, mode string) string {
 		if err != nil {
 			continue
 		}
-		if bestDistance < 0 || distance < bestDistance {
-			best, bestDistance = head, distance
+		candidates = append(candidates, candidate{head, distance})
+	}
+	sort.SliceStable(candidates, func(i, j int) bool { return candidates[i].distance < candidates[j].distance })
+	for _, c := range candidates {
+		run, ok := readKeptValidation(cache, c.head, mode)
+		if !ok {
+			continue
 		}
+		if publishCanonicalValidationJSON(root, resultsPath, normalizeValidationOutputPath(resultsPath), run) != nil {
+			return ""
+		}
+		return c.head
 	}
-	if best == "" {
-		return ""
-	}
-	run, ok := readKeptValidation(cache, best, mode)
-	if !ok {
-		return ""
-	}
-	if publishCanonicalValidationJSON(root, resultsPath, normalizeValidationOutputPath(resultsPath), run) != nil {
-		return ""
-	}
-	return best
+	return ""
 }
