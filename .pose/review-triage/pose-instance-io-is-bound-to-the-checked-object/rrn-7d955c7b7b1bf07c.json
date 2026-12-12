@@ -28,7 +28,10 @@
     {
       "id": "Mode",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/settings.go:699 — The descriptor stat at 686 is discarded. A later missing or replaced entry can make the update publish restrictive settings as 0644 or with another file's mode."
+      "text": "pose-mcp/internal/pose/settings.go:699 — The descriptor stat at 686 is discarded. A later missing or replaced entry can make the update publish restrictive settings as 0644 or with another file's mode.",
+      "disposition": "wait",
+      "reason": "keeping the descriptor stat for the published mode needs the settings writer to publish through the opened descriptor; cost of a writer rewrite, later",
+      "decided_at": "2026-12-12T10:59:50Z"
     },
     {
       "id": "SwapTests",
