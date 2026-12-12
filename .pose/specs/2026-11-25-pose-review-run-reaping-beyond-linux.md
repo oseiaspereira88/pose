@@ -90,6 +90,7 @@ Each requirement gets a regression test on its platform.
 - Command: `go test ./...` (in `pose-mcp`), then `pose validate --carry`.
 
 ### Execution log
+- 2026-12-12: lint --all failed on its skeletal final report.
 
 ### Results summary
 
@@ -100,6 +101,8 @@ Each requirement gets a regression test on its platform.
 ## 7. Final Report
 
 ### Delivered scope
+
+Nada entregue ainda: a spec é um rascunho aberto em 2026-11-25, quando o escopo de Linux foi separado.
 
 ### Files and modules changed
 
