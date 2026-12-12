@@ -35,7 +35,9 @@ func TestAPartialTriageSurvivesAnAbandonedBatch(t *testing.T) {
 		t.Fatalf("prepare again: %s", out)
 	}
 	if beta.State != batchApproved || len(beta.Triage) != 2 {
-		t.Skipf("the abandoned batch's triage did not reach the source here (state %s, %d follow-ups); the carry is not exercised", beta.State, len(beta.Triage))
+		// The carry is the behavior under test: losing it fails, it is not a
+		// precondition to skip on (batch round 29, Skip11).
+		t.Fatalf("Triage10Carry: the abandoned batch's triage did not reach the next prepare (state %s, %d follow-ups)", beta.State, len(beta.Triage))
 	}
 	byID := map[string]batchFollowUp{}
 	for _, f := range beta.Triage {
