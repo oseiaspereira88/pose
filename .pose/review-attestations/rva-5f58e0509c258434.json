@@ -1,0 +1,241 @@
+{
+  "run": {
+    "run_id": "rrn-b9f3eebfd003a00d",
+    "proof_id": "rrp-ab091592dd4929d834a7e102b93a464832a5f709c39f02840f4ab483b6bfbdc9"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-5f58e0509c258434",
+  "bundle_id": "rvb-9053b5a232116862",
+  "bundle_digest": "sha256:9053b5a2321168620eab7acf2cdf6fdfd49f16b5e39243ce5942d5fed81102d2",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-84951c48c731bc42",
+      "rationale": "Verified writer exclusion and ledger preflight. Single-operator and quota assumptions in J4-J9 remain unverified. No accepted limits."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N904"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N901"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N904"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N903"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N902"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N901"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N903"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "finding",
+      "evidence": "N903"
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/help-lists-every-command-integration",
+      "rationale": "Compared batch usage and scaffold POSE.md:919 with the serial default and separate parallel option. CLI syntax and modes agree."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N905"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N904"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-84951c48c731bc42",
+      "rationale": "Reviewed the attributed batch lifecycle, close recovery and tests against D1. Triage remains an operator decision."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N901"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-84951c48c731bc42",
+      "rationale": "Reusing delegate, conclude and close with a durable batch record is the smallest restartable design. A loop alone loses progress. Independent concurrent writers would require stronger coordination."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-batch-runs-and-closes --strict",
+      "rationale": "Verified cs-58a8163741ca."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-84951c48c731bc42",
+      "rationale": "Checked D1 and observed structure."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Confirmed module scope."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/closeout-plan-integration",
+      "rationale": "Three HTTP gaps outside this CLI change."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited zero with incomplete coverage of two unrelated specs. Checked changed sources separately."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected Go, security and documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "One target, 244 results and no findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build passed."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Sealed CLI unit shard passed."
+    }
+  ],
+  "evidence_refs": [
+    "N901",
+    "N902",
+    "N903",
+    "N904",
+    "N905",
+    "delegated-run:rrn-b9f3eebfd003a00d",
+    "integration:pose-mcp/go/help-lists-every-command-integration",
+    "structure:design-84951c48c731bc42"
+  ],
+  "findings": [
+    {
+      "id": "N901",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:3019",
+      "action": "Public `pose review batch finish` CLI contract for dirty-worktree refusal can delete local content. Stage deletion of a tracked checkpoint and recreate a valid one there. close_commit.go:125 collapses both statuses, ls-files --others admits the replacement and 3029 removes it before 2620 refuses. Reject index changes before cleanup.",
+      "disposition": "open"
+    },
+    {
+      "id": "N902",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:887",
+      "action": "R5. A refused conclusion leaves batchFailed at 2228 and the group done at 1780-1806. With no other work, status declares every group reviewed and recommends finish. List failed scopes and recovery first.",
+      "disposition": "open"
+    },
+    {
+      "id": "N903",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1797",
+      "action": "R4/D1. For two independent completed members, 2231 commits only the first run's records. The second's dirty records block the first close at 2290. Another group can start at 1903 before retry at 1930, or a hold can skip retry. Commit verified group records before individual conclusions.",
+      "disposition": "open"
+    },
+    {
+      "id": "N904",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1982",
+      "action": "R2/R3. A group report cut at 16 MiB (328-339) decodes as no members. Lines 1791-1817 mark all not-started and can dispatch another group despite a durable usage limit or completed runs. Stop and reconcile on invalid or incomplete reports.",
+      "disposition": "open"
+    },
+    {
+      "id": "N905",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:858",
+      "action": "R5. When an approval waits on a dependency that needs changes, status recommends run even though 2271-2273 will defer it again and 2577 permits finish. Distinguish dependency waits from retryable closes and show the needed fix and finish steps.",
+      "disposition": "open"
+    },
+    {
+      "id": "N906",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:2382",
+      "action": "Quote the worktree argument and test a path with spaces.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The stash recovery commands interpolate the worktree path without shell quoting. A repository path with spaces breaks both commands.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:9053b5a2321168620eab7acf2cdf6fdfd49f16b5e39243ce5942d5fed81102d2",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-b9f3eebfd003a00d",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-12T16:42:29Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-9053b5a232116862",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "EfVPhC5f0JQSwe1ViTDaWxqNGNUSkx2XN7xn4kgy0MgicbgLNCyoAattD2LyelNY2BZg7iGKfXSaBcEl8bbqCQ=="
+  },
+  "attested_at": "2026-12-12T16:42:29Z",
+  "path": ".pose/review-attestations/rva-5f58e0509c258434.json"
+}
