@@ -4,7 +4,10 @@
     {
       "id": "N12ResumeSource",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/layout_migration.go:933 — A checkpoint approved with /.pose/evidence/review-runs/ needs no rewrite. Change it to /.pose/review-runs/ while paused. Resume accepts the same final digest and overwrites the edit. It never checks IgnoreSource."
+      "text": "pose-mcp/internal/pose/layout_migration.go:933 — A checkpoint approved with /.pose/evidence/review-runs/ needs no rewrite. Change it to /.pose/review-runs/ while paused. Resume accepts the same final digest and overwrites the edit. It never checks IgnoreSource.",
+      "disposition": "wait",
+      "reason": "checking IgnoreSource on resume requires recording it in the checkpoint, a schema change; apply is disabled until the switch, so no resume runs",
+      "decided_at": "2026-12-12T11:09:08Z"
     },
     {
       "id": "N12JournalReplay",
