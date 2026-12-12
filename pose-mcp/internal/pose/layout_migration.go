@@ -77,7 +77,7 @@ type LayoutPlan struct {
 	// publication digest then admits the final bytes (batch round 28,
 	// N11FreshPublication).
 	IgnoreSource string `json:"ignore_source,omitempty"`
-	Digest      string `json:"digest"`
+	Digest       string `json:"digest"`
 }
 
 // layoutPlanSchema 2 binds each move's input fingerprint; 3 binds the

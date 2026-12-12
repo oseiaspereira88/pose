@@ -143,6 +143,7 @@ Os testes são `TestTheFingerprintLeavesOutByPlaceNotByName` e `TestThePreviewLi
 - 2026-12-11 (rodada 27, N10-PublicationBinding, N10-PreviewResumeAdvice): o apply comparava o digest de uma leitura nova da declaração e depois publicava uma declaração derivada do project lido antes, e recalculava o .gitignore na escrita. Agora um único candidato (bytes finais do ignore, se precisa de escrita, declaração e digest) é lido uma vez, comparado com o plano e publicado como está; dois .gitignore que não precisam de rewrite têm digests diferentes. O rodapé do preview manda retomar um checkpoint pendente com o digest dele e não manda aplicar um plano com conflitos ou entradas desconhecidas. N10-Advice e N10-Args já estavam resolvidos desde a rodada 26 (N9ResumeAdvice, N9Args). TestAnIgnoreFileWithoutRewriteIsStillBound e TestThePreviewFooterNamesWhatCanBeApplied; as mutações reprovam.
 - 2026-12-11: Round 28 N11IgnoreOutputBound and N11StandalonePreviewBound: an ignore rewrite past 1 MiB is refused before publication; a standalone file is read under the relocation bound.
 - 2026-12-11: Round 28 N11FreshPublication: the plan records the original ignore file's digest, so a hand edit to the final rules before the first apply changes the plan and is refused; a resume reads the checkpoint's plan and the publication digest admits the final bytes.
+- 2026-12-12: gofmt only; the Digest field alignment was left behind.
 
 ## 7. Final Report
 
