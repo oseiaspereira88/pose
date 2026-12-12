@@ -44,7 +44,10 @@
     {
       "id": "GL16-N6",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:312 — Post-run comparison covers selected private Git controls. It detects ordinary config changes, but the comparison omits some verifier inputs and uses size and mtime for large control files at line 377. Legacy-trusted adapters share the engine's user authority."
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:312 — Post-run comparison covers selected private Git controls. It detects ordinary config changes, but the comparison omits some verifier inputs and uses size and mtime for large control files at line 377. Legacy-trusted adapters share the engine's user authority.",
+      "disposition": "wait",
+      "reason": "a full digest of the private controls costs a read of every large control per run; size and mtime are the cost chosen for large files, and the verifier inputs are completed with the shared reader change GL16-N2 plans",
+      "decided_at": "2026-12-12T00:19:44Z"
     },
     {
       "id": "GL16-N7",
