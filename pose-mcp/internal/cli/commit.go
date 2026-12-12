@@ -157,13 +157,16 @@ func commitUnderSpec(root, slug, message, logText string, trailers, rels []strin
 	if len(claims) > 0 && !strings.Contains(text, "\n### Artifacts\n") {
 		return fail("spec " + slug + " has no ### Artifacts section to declare " + strings.Join(rels, ", ") + " in; add the section, then commit again")
 	}
-	text = declareArtifacts(text, claims)
+	text, declared := declareArtifacts(text, claims)
 	// The edited spec is read back as the artifact reader reads it: every
 	// claim this commit declares must come back as itself, and the
 	// section must still parse (a none declaration, a name the reader
 	// does not take, a claim landing outside the section), or nothing
 	// changes (batch round 30, N11, N13 and N14).
-	if len(claims) > 0 {
+	// Only the claims this commit adds are read back: a path the section
+	// already names keeps its own action, so a second edit to a file
+	// created under the spec stays created (batch round 31, N14).
+	if len(declared) > 0 {
 		parsed, _, perr := posemodel.ParseArtifactClaims(posemodel.Spec{Slug: slug, Body: text}, posemodel.ArtifactPolicy{})
 		if perr != nil {
 			return fail("the claims for " + strings.Join(rels, ", ") + " would not read back from spec " + slug + ": " + perr.Error() + "; nothing was changed")
@@ -172,7 +175,7 @@ func commitUnderSpec(root, slug, message, logText string, trailers, rels []strin
 		for _, c := range parsed {
 			got[c.Action+": "+c.Path] = true
 		}
-		for _, c := range claims {
+		for _, c := range declared {
 			if !got[c] {
 				return fail("the claim " + strconv.Quote(c) + " would not read back from spec " + slug + "'s ### Artifacts; declare it by hand; nothing was changed")
 			}
@@ -304,11 +307,11 @@ func commitClaim(root, rel string) string {
 }
 
 // declareArtifacts appends to ### Artifacts the claims whose path the
-// section does not name yet.
-func declareArtifacts(text string, claims []string) string {
+// section does not name yet, and returns the claims it added.
+func declareArtifacts(text string, claims []string) (string, []string) {
 	start := strings.Index(text, "\n### Artifacts\n")
 	if start < 0 || len(claims) == 0 {
-		return text
+		return text, nil
 	}
 	bodyStart := start + len("\n### Artifacts\n")
 	end := len(text)
@@ -325,19 +328,21 @@ func declareArtifacts(text string, claims []string) string {
 		}
 	}
 	add := ""
+	var added []string
 	for _, c := range claims {
 		_, path, _ := strings.Cut(c, ": ")
 		if !named[path] {
 			named[path] = true
 			add += "- " + c + "\n"
+			added = append(added, c)
 		}
 	}
 	if add == "" {
-		return text
+		return text, nil
 	}
 	trimmed := strings.TrimRight(section, "\n")
 	rest := text[end:]
-	return text[:bodyStart] + trimmed + "\n" + add + "\n" + strings.TrimLeft(rest, "\n")
+	return text[:bodyStart] + trimmed + "\n" + add + "\n" + strings.TrimLeft(rest, "\n"), added
 }
 
 // appendExecutionLog adds an entry at the end of ### Execution log, creating
