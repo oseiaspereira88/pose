@@ -1,0 +1,31 @@
+{
+  "batch": "20261212T155417-74bddff1",
+  "follow_ups": [
+    {
+      "id": "Lock15",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:933 — A link outside the repository to a nested project hides the physical parent .git from the lexical walk. If Git fails, one writer takes .pose/.locks while a healthy writer takes the common lock. Concurrent settings or journal writes can lose updates.",
+      "disposition": "wait",
+      "reason": "a link out of the repository to a nested project hides the parent .git from the lexical walk; resolving the lock root physically is a change to the common-lock lookup shared with S13Lock",
+      "decided_at": "2026-12-12T20:11:18Z"
+    },
+    {
+      "id": "Glob15",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/layout_migration.go:1044 — The glob preflight rejects .pose/bi[n]/ even when only bin moves into self-ignored cache, forcing a project ignore edit."
+    },
+    {
+      "id": "Migration15",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/layout_migration.go:283 — disputes J6: The readiness build publishes layout 2 in update_layout_test.go:83-89. Inventory omits a tracked root report and the next policy load rejects its path."
+    },
+    {
+      "id": "View15",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delivery_surface.go:189 — disputes J7: Declared layout 2 is already readable. A delivery subdirectory linked to governance passes the prefix and cache tests because project confinement allows internal links."
+    }
+  ],
+  "run": "rrn-36c222fff176f7e4",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-cache-family"
+}
