@@ -28,7 +28,10 @@
     {
       "id": "G18F4",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:304 — Store enumeration precedes the inventory timer. The check at 371 cannot stop a final read at 387 or observe caller cancellation."
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:304 — Store enumeration precedes the inventory timer. The check at 371 cannot stop a final read at 387 or observe caller cancellation.",
+      "disposition": "wait",
+      "reason": "store enumeration precedes the inventory timer and cannot see cancellation; the inventory takes the shared context with G18F2",
+      "decided_at": "2026-12-12T20:11:20Z"
     },
     {
       "id": "G18F5",
