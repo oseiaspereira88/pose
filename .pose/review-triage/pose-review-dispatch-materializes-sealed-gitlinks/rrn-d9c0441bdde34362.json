@@ -20,7 +20,10 @@
     {
       "id": "GL16-N3",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:192 — Setup snapshot reads use unbounded stdout capture and direct-child cancellation. The conversion reader at line 537 can also wait on an inherited pipe after the Git parent exits. The new timing fixture uses a single process, leaving the existing process-tree and pipe gap untested."
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:192 — Setup snapshot reads use unbounded stdout capture and direct-child cancellation. The conversion reader at line 537 can also wait on an inherited pipe after the Git parent exits. The new timing fixture uses a single process, leaving the existing process-tree and pipe gap untested.",
+      "disposition": "wait",
+      "reason": "bounded capture with process-group cancellation for setup snapshot reads is the shared reader change GL16-N2 plans; done together",
+      "decided_at": "2026-12-12T00:19:44Z"
     },
     {
       "id": "GL16-N4",
