@@ -20,7 +20,10 @@
     {
       "id": "N1204",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/index.go:62 — Concurrent operations and discarded collection attempts share one drift queue, so warnings may reach the wrong result or be lost."
+      "text": "pose-mcp/internal/cli/index.go:62 — Concurrent operations and discarded collection attempts share one drift queue, so warnings may reach the wrong result or be lost.",
+      "disposition": "wait",
+      "reason": "per-invocation drift ownership needs the report threaded through the collector API; done with ISB12DriftOwner in the collector rework",
+      "decided_at": "2026-12-12T00:19:26Z"
     },
     {
       "id": "N1205",
