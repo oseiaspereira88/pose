@@ -1,0 +1,223 @@
+{
+  "run": {
+    "run_id": "rrn-977176e014c4fc08",
+    "proof_id": "rrp-e56d58df603563bc2f662a8970333267dd24056ce0f04d19df798834bb8cf407"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-85bc0fcfb002a72a",
+  "bundle_id": "rvb-3fe7278e0aac947a",
+  "bundle_digest": "sha256:3fe7278e0aac947ace46e3c22a4cf2cc658f22d36cba0e3fb7a58d568655ae7d",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N6MarkerContext"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+      "rationale": "The builder and parser state are invocation-local, and the bundle copies the slice. The added path starts no workers or resources requiring cancellation."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Plan and bundle use an optional JSON field. The review draft and CLI/MCP operation signatures retain their existing shapes."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N6ReasonBoundary"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "Traced the same value through ReviewPlan, both digest paths, the sealed bundle copy and the production brief renderer."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N6ReasonBoundary"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+      "rationale": "Checked omitted-field behavior in both plan digests and ran the historical template golden test. New bundles with judged items bind the new data, and existing template families keep their golden output."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N6MarkerContext"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-3ec2608f46f0c97a",
+      "rationale": "The spec records repeated triage caused by briefs that hid prior reasons. D1 carries the relevant spec text through the sealed plan to a versioned brief and reuses existing draft findings to dispute a reason. The design report covered all 11 subject paths and emitted no deltas to map."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "Checked the versioned brief and rule (o) against R2, the /22 empty note against the execution log, and the immutable template goldens against R3."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N6ReasonBoundary"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N6CanonicalIDs"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-3ec2608f46f0c97a",
+      "rationale": "Matched the 11 sealed paths to the feature and tests. The change uses spec-local inputs and leaves conclusion matching and batch triage ingestion outside this delivery."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-and-dispatch-snapshot-integrity-integration",
+      "rationale": "Traced the input through the existing scope and spec resolver, the sealed payload and a single-line brief formatter. No new execution or path authority is introduced."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-3ec2608f46f0c97a",
+      "rationale": "A brief-only live read would be smaller but would lose replayable sealed reasons. The optional field plus renderer is the smallest sufficient snapshot; a new draft field or inference layer adds no value for D1. Reconsider the representation if the scope must include external triage decisions or restore every arbitrarily long reason inline."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" artifact-check --spec pose-review-brief-lists-judged-follow-ups --strict",
+      "rationale": "Strict check exited 0. All 12 declared artifacts matched 12 observed paths. The command also emitted repository-wide orphan warnings."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-3ec2608f46f0c97a",
+      "rationale": "Observed all 11 attributed paths and zero structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component pose-mcp",
+      "rationale": "Read-only discovery completed."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Read-only assessment completed. Its three consumer-coverage observations concern unchanged HTTP endpoints. The citation is the sealed CLI/MCP contract integration result."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess tech-debt --no-persist",
+      "rationale": "The command completed with an incomplete-scan diagnostic for two out-of-scope specs. Inspected the attributed code separately."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "The plan requires a completed review before this check."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "The plan requires a completed review before this check."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path pose-mcp",
+      "rationale": "Resolved Go backend, security and documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "Strict surface check passed. The sealed brief integration exercises bundle composition and rendering."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed pose-mcp build evidence satisfies the global tool under rule (n)."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Sealed pose-mcp unit evidence satisfies the component tool under rule (n)."
+    }
+  ],
+  "evidence_refs": [
+    "N6CanonicalIDs",
+    "N6MarkerContext",
+    "N6ReasonBoundary",
+    "delegated-run:rrn-977176e014c4fc08",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/git-and-dispatch-snapshot-integrity-integration",
+    "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+    "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+    "structure:design-3ec2608f46f0c97a"
+  ],
+  "findings": [
+    {
+      "id": "N6MarkerContext",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/judged_follow_ups.go:57",
+      "action": "R1/R2: Any wait phrase in the description can classify a follow-up as already judged. In the open item 'Test whether the worker waits for a lease before it starts', 'waits for' is about the worker and the remaining words pass the reason check. The rendered brief then tells the reviewer to suppress a repeat even though the spec gave no reason for deferring the item. Recognize a reason clause attached to the follow-up and cover description-only matches.",
+      "disposition": "open"
+    },
+    {
+      "id": "N6ReasonBoundary",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/judged_follow_ups.go:124",
+      "action": "R1/R2: The 32-byte reserve is applied before trimming the description. A 12-byte description ('Repair cache'), 35 spaces and a 1,165-byte reason are dropped at the 1,163-byte threshold, although the complete description, separator and reason use 1,182 bytes. Normalize the head before rejecting a reason and disclose genuinely omitted items even when other judged items are listed.",
+      "disposition": "open"
+    },
+    {
+      "id": "N6CanonicalIDs",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/judged_follow_ups.go:155",
+      "action": "R1/R2: Roadmap and milestone members are deduplicated before canonicalization at review_plan.go:610–622. References such as 'cache' and 'spec:cache' resolve to the same spec (review_closeout.go:3046–3050). A roadmap listing the bare name in one milestone and the typed name in another emits the same 'cache#J1' twice and can qualify a scope containing a single distinct spec. Deduplicate canonical spec identities before qualifying and emitting the IDs.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:3fe7278e0aac947ace46e3c22a4cf2cc658f22d36cba0e3fb7a58d568655ae7d",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-977176e014c4fc08",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-12T00:07:16Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-3fe7278e0aac947a",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "fw76NrjyORlHmE5RhwC9R4vDIQEuSgTXmtkJlRkDJ+D/tQwiU4KQ778GvDp/zjaOQkxvga8hfjoMbgJemZJCDQ=="
+  },
+  "attested_at": "2026-12-12T00:07:16Z",
+  "path": ".pose/review-attestations/rva-85bc0fcfb002a72a.json"
+}
