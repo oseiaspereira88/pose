@@ -1,0 +1,342 @@
+{
+  "run": {
+    "run_id": "rrn-89576c20daa8465d",
+    "proof_id": "rrp-02799af349c2ebd3cbbcd7a9617d84f0eb5b17af84b5ffb00e9fcc7f7f80c3d4"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-4836cc1580f5fa94",
+  "bundle_id": "rvb-6408a7b71d423469",
+  "bundle_digest": "sha256:6408a7b71d4234697d2b6bf1e31298a558425d2f532eb2958d51929711bc65fa",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N12History"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N12Destination"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/migrate-dryrun-integration",
+      "rationale": "The v7 grammar is separate. Layout preview adds a versioned plan and apply requires its digest."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N12JournalRead"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N12Update"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N12Retry"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "The layout-1 report identity is retained at delivery_validation_run.go in ParseDeliveryValidationRunAt. Directory journal entries add an optional kind. D2 guards activation and MCP exposes no changed signature."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N12JournalReplay"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "finding",
+      "evidence": "N12Update"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-8b217854dded7497",
+      "rationale": "D1 journal entries let historical readers resolve moves without rewriting seals. D2 gates publication while readers migrate.",
+      "mappings": [
+        {
+          "delta": "SD-d7bd0d2e",
+          "basis": "R4",
+          "disposition": "mapped",
+          "rationale": "Retaining all results under delivery preserves references where seal reachability is unknown."
+        },
+        {
+          "delta": "SD-20709cda",
+          "basis": "R2",
+          "disposition": "mapped",
+          "rationale": "The ADR separates layout publication from the old-engine schema barriers deferred to the switch."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N12DeclarationTemp",
+      "rationale": "docs-site/docs/cli.md:171 promises same-digest recovery. Help and both scaffold manuals agree on flags."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N12Retry"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N12History",
+      "rationale": "R1 has a recovery input gap, R2 has replay failures, R3 lacks two admission checks and R4 lacks green evidence."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-8b217854dded7497",
+      "rationale": "The CLI, update hook, journal and historical path consumers implement R1-R4. The switch and retention policy remain separate."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N12IgnorePattern"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-8b217854dded7497",
+      "rationale": "A rename-only script loses R2 recovery and R4 lookup. One planner shared with update suffices without a second migration framework. Revisit if moves must cross filesystems."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-instance-layout-migrator --strict",
+      "rationale": "Checked attribution."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-8b217854dded7497",
+      "rationale": "Reviewed both ADR changes."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Checked component scope."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked component scope."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/migrate-dryrun-integration",
+      "rationale": "70 contracts assessed, three unrelated HTTP gaps."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited successfully with one uncovered marker and two unrelated invalid specs skipped."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review and attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review and attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Selected applicable rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected applicable rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/migrate-dryrun-integration",
+      "rationale": "One target, 244 results, zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "No matrix producer for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed Go suite."
+    }
+  ],
+  "evidence_refs": [
+    "N12DeclarationTemp",
+    "N12Destination",
+    "N12History",
+    "N12IgnorePattern",
+    "N12JournalRead",
+    "N12JournalReplay",
+    "N12Retry",
+    "N12Update",
+    "delegated-run:rrn-89576c20daa8465d",
+    "integration:pose-mcp/go/delivery-integration",
+    "integration:pose-mcp/go/migrate-dryrun-integration",
+    "structure:design-8b217854dded7497"
+  ],
+  "findings": [
+    {
+      "id": "N12ResumeSource",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:933",
+      "action": "Accept only the saved source or the exact approved output on resume.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "A checkpoint approved with /.pose/evidence/review-runs/ needs no rewrite. Change it to /.pose/review-runs/ while paused. Resume accepts the same final digest and overwrites the edit. It never checks IgnoreSource.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N12JournalReplay",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:869",
+      "action": "Track which records predated the plan or refuse them during preview.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "An existing matching layout-migration record for a non-journal move passes preflight at 1261. The initial journal fingerprint includes it at 110, but final verification excludes it at 869. An unchanged journal then fails after the moves on every retry.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N12DeclarationTemp",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:589",
+      "action": "Recognize and safely recover owned declaration staging files under the guard.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Termination before the project.json rename leaves .pose/.project.json.*.tmp. The next apply rejects its own residue as unknown at 914-919 before it can publish.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N12IgnorePattern",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:1116",
+      "action": "Refuse ambiguous first-segment patterns or preserve their Git semantics.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "/[.]pose/review-runs/ matches the legacy directory in Git but fails this prefix filter. No rewrite or refusal protects the moved evidence/review-runs files. Git ls-files -ci with this exclude matched 2900 paths.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N12Destination",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:788",
+      "action": "Require a no-replace move and test competing creation.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "A file created after the absence probe at 747 can be replaced by rename. The writer lease excludes only cooperating writers. Verification sees the replacement and cannot recover the lost file.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N12ReadRace",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:216",
+      "action": "Stream from a confined handle verified against the inspected file and test replacement.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "After WalkDir checks a regular file at 168-201, os.Open follows a substituted link or can block on a substituted FIFO. This also affects the enabled preview.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N12Retry",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/update_layout.go:35",
+      "action": "Share recovery advice across both update branches.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "A resumed first move can drop its checkpoint and request a new preview at layout_migration.go:770-774. Update still appends the stale resume command.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N12Update",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/update_layout.go:53",
+      "action": "Check both cases before fresh and resumed update and test refusal.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The admission checks omit different-version worktrees and resident MCP processes required by ADR lines 144-146. A ready build can proceed with active old readers.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N12History",
+      "severity": "medium",
+      "evidence": "file:.pose/specs/2026-12-02-pose-instance-layout-migrator.md:180",
+      "action": "Reconcile R4 and sealed limits or provide green two-copy evidence.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "disputes J7: disabling apply cannot establish R4. Spec line 86 defines a narrower non-regression result, but the bundle seals no limit. Report lines 29-30 show 444/530 and 44/58, with Harne8 index and check returning 1. ADR lines 151-155 separate rehearsal from activation.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N12JournalRead",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:1221",
+      "action": "Require confined directories for both journal locations before listing.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "With another move planned, preview opens .pose/relocations even after recording a type conflict. Only absence skips this read. relocation_journal.go:645-648 uses native Open, so a FIFO stalls preview and a linked directory is followed.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:6408a7b71d4234697d2b6bf1e31298a558425d2f532eb2958d51929711bc65fa",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-89576c20daa8465d",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-12T10:28:57Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-6408a7b71d423469",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "1Fmr5uFTVEHzaFM7YrFXWMp1hKvWPJIeY9iLtDiC5SFH68pbS+rwRfFmxrx5oL16JXBL9u6LdXFBS0BbEYrnAQ=="
+  },
+  "attested_at": "2026-12-12T10:28:57Z",
+  "path": ".pose/review-attestations/rva-4836cc1580f5fa94.json"
+}
