@@ -30,7 +30,7 @@ A fonte é o registro (`settingDefinitions`), não um texto mantido à mão em p
 
 ### Non-goals
 
-Traduzir a página. Mudar o comportamento de alguma setting.
+Traduzir a página. Mudar o comportamento de alguma setting, com uma exceção autorizada (D3): o teto de `housekeeping.unowned_retention_hours`.
 
 ## 2. Requirements
 
@@ -62,6 +62,7 @@ Campo `Reference` em `SettingDefinition`, preenchido para as chaves atuais. Gera
 - modified: .pose/public/claims.json
 - created: pose-mcp/internal/pose/settings_reference_round30_test.go
 - modified: pose-mcp/internal/pose/housekeeping.go
+- created: pose-mcp/internal/pose/settings_reference_round31_test.go
 
 ### Delivery targets
 - capability:settings-reference module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/settings_cmd.go
@@ -76,6 +77,7 @@ Campo `Reference` em `SettingDefinition`, preenchido para as chaves atuais. Gera
 ## 5. Decisions
 - D1: O texto de referência fica em `SettingDefinition.Reference`, ao lado da descrição de uma linha, e a página é renderizada por `SettingsReferencePage` no pacote do registro; o gerador (`go generate ./internal/pose`) só grava o resultado. Assim o teste de drift compara com a mesma função, sem rodar o gerador.
 - D2: Os ponteiros do manual e do help usam a URL publicada (`https://docs.harne8.com/POSE/settings/`), porque uma instância instalada não tem o docs-site; a tabela da CLI no docs-site usa o link relativo.
+- D3: `housekeeping.unowned_retention_hours` acima de 2.562.047 horas passou a ser lido como 2.562.047 (fe62873e8). Antes, a conversão para duração estourava e uma retenção enorme virava negativa, coletando na hora diretórios recentes. É uma mudança de comportamento autorizada como correção de segurança, fora do non-goal; a página a declara. Aceito no lote da rodada 31 (Ref34).
 - D1: A página é gerada, não escrita à mão, porque as chaves mudam com o motor e uma página à mão já ficou para trás (o help só cita `gates.*`).
 
 ## 6. Validation
@@ -100,3 +102,4 @@ A página `docs-site/docs/settings.md`, gerada do registro, com uma seção por 
 - 2026-12-11: The settings page declared current-only in public/claims.json; its release-line banner failed the claims test.
 - 2026-12-12: Round 29 S6 and S7.
 - 2026-12-12: Round 30 N1: review.batch_grouping's reference names accumulation, the value the setting accepts. N2: activity.actor says an invalid value fails pose settings get and list and that the journal then falls back to the agent or Git name. N3: the pseudonym pattern, the sink limits (eight sinks, unique names, token variable pattern, URL exclusions, loopback http, the kinds) and the surface glob limits are stated. N4: machine.jobs states the 1.5 GiB per worker bound, the ceiling of four for an unknown or unresolved budget, an example and the --verbose override. N5: the grouping setting is the deferred-mode proposal; batch prepare always forms its groups as pose review groups does over the sealed specs, which join by dependency, paths and overlapping declared artifacts. N6: the one-line description pose settings list prints for review.batch_group_max_members is restored. N7: a retention past 2,562,047 hours is read as that, instead of wrapping negative and collecting fresh directories, and the reference says where age counts from. The page is regenerated. Tests TestTheValuesLineNamesTheAcceptedValues, TestTheReferenceStatesTheValidators and TestAHugeRetentionKeepsAFreshDirectory; they fail on the earlier texts, and a mutation fails N7.
+- 2026-12-12: Round 31 Ref31-Ref36: the generated page says pose settings and get fail on an invalid value, how pose review groups links specs (dependency or a quarter of non-common declared artifacts), that a later sink receives earlier events with their recorded actor and empty kinds deliver all, that retention judges ownerless directories by age, and which worker override reaches check or validate (with the quoted machine.jobs number); D3 amends the non-goal for the retention ceiling. Test TestTheSettingsReferenceStatesTheEnginesBehavior (mutation: FAIL).
