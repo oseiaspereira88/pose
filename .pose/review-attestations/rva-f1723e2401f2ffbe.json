@@ -1,0 +1,282 @@
+{
+  "run": {
+    "run_id": "rrn-7d955c7b7b1bf07c",
+    "proof_id": "rrp-5f7379f8949a7edaa337d3e28ade09cc00ef32baf6a6b1a94da084f34700d568"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-f1723e2401f2ffbe",
+  "bundle_id": "rvb-7c2093c07f49edfc",
+  "bundle_digest": "sha256:7c2093c07f49edfc1fa7431fc994313030eb3917cce54bcfefc0c731c00e991e",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Notice"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Conflict"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "Durability"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "StatError"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration",
+      "rationale": "Checked the view capture, transcript witness and cache handle handoff."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Durability"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "Durability"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "LockCreate"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-e1490928be8ce4e1",
+      "rationale": "R1 and D1 bind component checks to opened descriptors. D2 checks parent identity across Git because Git accepts a path. The lock and fallback exceptions are findings."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Notice"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Notice"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "LockParent"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-e1490928be8ce4e1",
+      "rationale": "The changed helpers, four consumers and regression fixtures implement the approved R1-R4 work. No new CLI or schema was introduced."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "LockParent"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-e1490928be8ce4e1",
+      "rationale": "One shared walk avoids four divergent checks. An extra pathname stat cannot bind later renames. A portable no-follow Root API would remove the need for the Linux bridge."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-instance-io-is-bound-to-the-checked-object --strict",
+      "rationale": "Passed on retry after refs moved."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-e1490928be8ce4e1",
+      "rationale": "Examined the descriptor walk and consumers."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Scanned pose-mcp without persistence."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration",
+      "rationale": "Three unrelated HTTP consumer gaps."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited zero with two unrelated unreadable specs and one uncovered marker."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review and attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review and attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected backend-go."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration",
+      "rationale": "Strict capability check passed."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed component build under rule (n)."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed component build under rule (n)."
+    }
+  ],
+  "evidence_refs": [
+    "Conflict",
+    "Durability",
+    "LockCreate",
+    "LockParent",
+    "Notice",
+    "StatError",
+    "delegated-run:rrn-7d955c7b7b1bf07c",
+    "integration:pose-mcp/go/governance-read-view-integration",
+    "structure:design-e1490928be8ce4e1"
+  ],
+  "findings": [
+    {
+      "id": "LockParent",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal.go:366",
+      "action": "R1/R3. Line 324 passes the lock directory by name. OpenRoot resolves it anew, following a substituted parent outside the project before creating settings.lock. The later SameFile compares only inside that replacement. Keep the verified parent through creation and fallback locking.",
+      "disposition": "open"
+    },
+    {
+      "id": "Conflict",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/settings.go:691",
+      "action": "172bc584c removed ExpectBytes. An initially absent file created during staging is overwritten by unconditional Rename at instance_io.go:183. Existing edits during file sync are also lost. Restore exclusive first publication and a post-staging conflict check with retry through the handle.",
+      "disposition": "open"
+    },
+    {
+      "id": "Durability",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/settings.go:703",
+      "action": "Regression of the latest fixes in 172bc584c replaced PublishAuthoritative with PublishIn, which returns after rename without syncing the directory or reporting PublishDurabilityError as writer_publication.go:209-219 did. Restore both through the held directory.",
+      "disposition": "open"
+    },
+    {
+      "id": "StatError",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/instance_io_linux.go:79",
+      "action": "Regression of the latest fixes in 172bc584c calls info.Sys before testing root.Stat's error. On stat failure Go returns nil info and the command panics. Close the root and return the error first.",
+      "disposition": "open"
+    },
+    {
+      "id": "LockCreate",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal.go:375",
+      "action": "Regression of the latest fixes in 172bc584c changed Unix lock creation from os.OpenFile to Root.OpenFile. Go retries a confined symlink even with O_NOFOLLOW. A dangling link substituted after Lstat can create its target before line 381 rejects the lock. Use a no-follow create primitive.",
+      "disposition": "open"
+    },
+    {
+      "id": "Fallback",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/instance_io.go:81",
+      "action": "Use nonblocking no-follow directory opens on Unix and test the fallback.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Darwin and Linux without procfs use Root.OpenRoot. Go os/root_unix.go:67 opens without O_DIRECTORY or O_NONBLOCK and retries confined links. A substituted FIFO can hang before identity verification.",
+      "review_by": "2026-12-19"
+    },
+    {
+      "id": "Notice",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/instance_io.go:50",
+      "action": "Emit the once-only disclosure when selecting the fallback.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "D1. The fallback never announces its weaker guarantee. Only Windows file opens emit the notice, missing Unix fallback and first writes with no existing file.",
+      "review_by": "2026-12-19"
+    },
+    {
+      "id": "FinalLink",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/instance_io.go:118",
+      "action": "Use a true no-follow final open and test a link to the original inode.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "A final link substituted after Lstat can still reach the original inode. Root.OpenFile retries the link (Go os/root_unix.go:90-93), SameFile passes and a linked cache ignore rule can be accepted.",
+      "review_by": "2026-12-19"
+    },
+    {
+      "id": "Mode",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/settings.go:699",
+      "action": "Use the checked descriptor mode and refuse changed entries.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The descriptor stat at 686 is discarded. A later missing or replaced entry can make the update publish restrictive settings as 0644 or with another file's mode.",
+      "review_by": "2026-12-19"
+    },
+    {
+      "id": "SwapTests",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/instance_io_descriptor_linux_test.go:51",
+      "action": "Assert successful fixture operations and exercise lock creation and publication during swaps.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The FIFO fixture ignores Mkfifo failure, so removal alone can satisfy its assertion. The new settings writer and lock paths lack consumer swap tests.",
+      "review_by": "2026-12-19"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:7c2093c07f49edfc1fa7431fc994313030eb3917cce54bcfefc0c731c00e991e",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-7d955c7b7b1bf07c",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-12T10:30:43Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-7c2093c07f49edfc",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "xZeWMQyEk6fZS9r7WdBmD21gFb1+jQ4T6bx9cvlvYqqGrGfRd9vH5z478MiiKgPEOqvgQSyTUP3q8Yf/UDIvBg=="
+  },
+  "attested_at": "2026-12-12T10:30:43Z",
+  "path": ".pose/review-attestations/rva-f1723e2401f2ffbe.json"
+}
