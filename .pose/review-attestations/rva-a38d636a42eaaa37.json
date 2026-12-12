@@ -1,0 +1,282 @@
+{
+  "run": {
+    "run_id": "rrn-d5d905cfbcd60996",
+    "proof_id": "rrp-ac4ba1c40d5afdfa8baebd51b080777d550eadd8bd4c1fcd51e6ffcfa8b8a6c3"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-a38d636a42eaaa37",
+  "bundle_id": "rvb-85dfb8c9338a73c1",
+  "bundle_digest": "sha256:85dfb8c9338a73c1bbe678872ba652306ff49b26249500f6bbd0da72b4e52f13",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N4"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N5"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-dispatch-snapshot-integrity-integration",
+      "rationale": "Checked dispatch and GitSnapshotError consumers. CLI, MCP and stored formats remain compatible."
+    },
+    {
+      "id": "correctness",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-dispatch-snapshot-integrity-integration",
+      "rationale": "Checked both projections, mixed endings, staged entries and independent edits against all four sealed pose shards."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-d0f80f835f302ce6",
+      "rationale": "R1 failed because clean conversion normalized committed CRLF. D1 compares actual checkout bytes under fixed settings and reconciles only unstaged regular modifications."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "structure:design-d0f80f835f302ce6",
+      "rationale": "D1 describes both projections and status reconciliation. No invocation or scaffold changes."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N5"
+    },
+    {
+      "id": "requirements",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "All four test-pose shards passed. worktree_autocrlf_test.go:57-73 asserts exact input bytes, clean verdict and independent edit detection."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-d0f80f835f302ce6",
+      "rationale": "Reviewed the internal comparator and four test files against R1 and D1. No unrelated public surface."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-dispatch-snapshot-integrity-integration",
+      "rationale": "Checked path guards, explicit Git arguments, bounded reads and stderr redaction. Filter trust remains a separate risk in N2."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-d0f80f835f302ce6",
+      "rationale": "Pinning hash-object alone misses converted LF checkouts and mixed endings. Two streamed projections suffice without a new policy API. Revisit if checkout fixes a single mode."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-worktree-check-ignores-personal-autocrlf --strict",
+      "rationale": "Checked attribution."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-d0f80f835f302ce6",
+      "rationale": "Checked structural scope."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked component scope."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-dispatch-snapshot-integrity-integration",
+      "rationale": "Checked dispatch integration."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Checked markers."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected review rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-dispatch-snapshot-integrity-integration",
+      "rationale": "Checked delivery entrypoint."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed batch results."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed component results."
+    }
+  ],
+  "evidence_refs": [
+    "N1",
+    "N2",
+    "N3",
+    "N4",
+    "N5",
+    "delegated-run:rrn-d5d905cfbcd60996",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/git-dispatch-snapshot-integrity-integration",
+    "structure:design-d0f80f835f302ce6",
+    "unit:pose-mcp/go/test-pose-0"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:591",
+      "action": "Distinguish observed SIGPIPE from unexplained numeric exits and test both.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Silent explicit exit 141 after a mismatch is still treated as a deliberate stop. git_stream_equals_round28_test.go:23 expects this even without a failed write.",
+      "review_by": "2027-01-12"
+    },
+    {
+      "id": "N2",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:487",
+      "action": "Align checkout and verification policy with an LFS compatibility test.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Local info/attributes and configured filter drivers can still influence projected bytes despite pinned attribute files.",
+      "review_by": "2027-01-12"
+    },
+    {
+      "id": "N3",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:384",
+      "action": "Reconcile nested regular paths and test a converted submodule.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Dirty nested status bypasses conversion reconciliation and can falsely flag a gitlink.",
+      "review_by": "2027-01-12"
+    },
+    {
+      "id": "N4",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:526",
+      "action": "Use managed process cleanup and assert descendant termination.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Killing Git and closing pipes bounds the comparison but can leave filter descendants running.",
+      "review_by": "2027-01-12"
+    },
+    {
+      "id": "N5",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:558",
+      "action": "Retain the completed failure and explicitly diagnose conversion timeout.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "When a failed command leaves stdout inherited, timeout closes the reader and discards the completed exit status in favor of a pipe error.",
+      "review_by": "2027-01-12"
+    },
+    {
+      "id": "N6",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/stream_equals_bounds_test.go:57",
+      "action": "Track and clean up fixture descendants.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The descendant fixtures leave 30-second sleeps running after the comparison returns.",
+      "review_by": "2027-01-12"
+    },
+    {
+      "id": "N7",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/worktree_autocrlf_test.go:63",
+      "action": "Touch table.tsv before checking clean input status.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The linked input case does not force a stat miss as the true case does at line 125.",
+      "review_by": "2027-01-12"
+    },
+    {
+      "id": "N8",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/worktree_autocrlf_test.go:183",
+      "action": "Test an LF-only rewrite of the same text.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The committed eol fixture changes text and endings together, so it cannot detect acceptance of an LF-only rewrite.",
+      "review_by": "2027-01-12"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:85dfb8c9338a73c1bbe678872ba652306ff49b26249500f6bbd0da72b4e52f13",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-d5d905cfbcd60996",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-12T10:45:17Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-85dfb8c9338a73c1",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "e70BPXZpdlXa+ZT6Cuzcitaa4kQdtJ7rYqiv2rp6Ms3m3kgWJ+9WkFgkfhnsEWecgQ441BhksqArt32Lse/gAA=="
+  },
+  "attested_at": "2026-12-12T10:45:17Z",
+  "path": ".pose/review-attestations/rva-a38d636a42eaaa37.json"
+}
