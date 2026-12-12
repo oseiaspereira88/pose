@@ -12,7 +12,10 @@
     {
       "id": "N1004",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_dispatch.go:2635 — Transcript admission at 3200 is detached from the opened object. Native standalone verification has no observed witness at 2607 and the stream allows 256 MiB plus one regardless of the admitted size. Replacement or growth can exceed R1."
+      "text": "pose-mcp/internal/pose/review_dispatch.go:2635 — Transcript admission at 3200 is detached from the opened object. Native standalone verification has no observed witness at 2607 and the stream allows 256 MiB plus one regardless of the admitted size. Replacement or growth can exceed R1.",
+      "disposition": "wait",
+      "reason": "binding transcript admission to the opened object needs a witness for native standalone verification; requires a verification API change",
+      "decided_at": "2026-12-12T11:09:09Z"
     },
     {
       "id": "N1005",
