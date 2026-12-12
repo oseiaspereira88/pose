@@ -1,0 +1,316 @@
+{
+  "run": {
+    "run_id": "rrn-d0a5aaa05c699d2d",
+    "proof_id": "rrp-b11fe8ad7548aaf7b568ba48c795b7731a949acb6463f86f2321c82d16f5858f"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-0836ebe3cbca6fa6",
+  "bundle_id": "rvb-f184f717649480c4",
+  "bundle_digest": "sha256:f184f717649480c422abc6c92d6c130ea354d06e5416a8ad5c74f5a979b21582",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "GL17-N6",
+      "rationale": "Local clean pins are tested. Private administration immutability remains unproven and no risk is accepted."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "GL17-N1"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "GL17-N5"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "GL17-N3"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "GL17-N5"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "GL17-N8"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "GL17-N5",
+      "rationale": "The documented dispatch Git floor is explicit. Root indexing can still fail on unrelated repositories."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "GL17-N2"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-dispatch-snapshot-integrity-integration",
+      "rationale": "CLI fixture git_snapshot_integrity_test.go:184 checks nested payload, unrelated exclusion, repeat digest and cleanup."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-2331de2ce02bc45a",
+      "rationale": "Detached parent checkout leaves an empty gitlink. Local pin transfer supplies the missing contents and relative markers preserve repeatability.",
+      "mappings": [
+        {
+          "delta": "SD-6fae28db",
+          "basis": "R2",
+          "disposition": "mapped",
+          "rationale": "The ADR requires separate Git administration and stable relative markers for private repeatable snapshots."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "GL17-N8",
+      "rationale": "POSE.md:1028 and scaffold:1015 promise a usable remedy from the origin."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "GL17-N7"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "GL17-N4",
+      "rationale": "R1 and R2 have nested checkout and repeat digest coverage. R3 still lacks end-to-end cancellation."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-2331de2ce02bc45a",
+      "rationale": "The ADR and subject filter at review_dispatch.go:1221 restrict materialization to sealed entries and required descendants."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "GL17-N6"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-2331de2ce02bc45a",
+      "rationale": "A recursive update would consult URLs. Shallow local transfer avoids shared administration and adds no remote resolver. Reassess if reviewers need history beyond the pin."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-dispatch-materializes-sealed-gitlinks --strict",
+      "rationale": "Check attribution"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-dispatch-snapshot-integrity-integration",
+      "rationale": "Check integration"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "Check delivery"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-2331de2ce02bc45a",
+      "rationale": "Check ADR"
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Inspect docs"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Inspect Go"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited 0 with one uncovered item and two unreadable sources. No new marker in scoped production changes."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Select docs rules"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Select Go rules"
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "No matrix check declared."
+    }
+  ],
+  "evidence_refs": [
+    "GL17-N1",
+    "GL17-N2",
+    "GL17-N3",
+    "GL17-N4",
+    "GL17-N5",
+    "GL17-N6",
+    "GL17-N7",
+    "GL17-N8",
+    "delegated-run:rrn-d0a5aaa05c699d2d",
+    "integration:pose-mcp/go/git-dispatch-snapshot-integrity-integration",
+    "structure:design-2331de2ce02bc45a"
+  ],
+  "findings": [
+    {
+      "id": "GL17-N1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:959",
+      "action": "Start the shared clock before preflight and propagate it through origin checks.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Origin revalidation uses a background guard at 1793. It and the initial probe at 859 precede the shared deadline at 1178.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "GL17-N2",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:99",
+      "action": "Check cancellation throughout preparation and chunked reads.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Baseline ignores listing cancellation at 92 and hashes without context at 137. Verification reads at 427 and bundle preparation at review_dispatch.go:1259 can also outlive setup.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "GL17-N3",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:192",
+      "action": "Bound capture and terminate the process group and pipes on setup cancellation.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Status with all untracked paths uses unbounded Output and direct child cancellation. Conversion at 525 can wait for its own timer on inherited stdout after setup expires.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "GL17-N4",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch_gitlinks.go:304",
+      "action": "Start timing before enumeration and propagate cancellation through reads.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Control inventory lists stores before starting its timer and checks time only between entries. The final read at 387 has no caller context.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "GL17-N5",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:829",
+      "action": "Inspect only consumed repositories with bounded directory batches and process cleanup.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Root history collection on older Git scans unrelated partial modules and can refuse a complete root. WalkDir at git_snapshot_integrity.go:1148 loads whole directories before counting. Probes at 1121 and 1221 lack process group handling.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "GL17-N6",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch_gitlinks.go:318",
+      "action": "Protect private stores or verify against independently authenticated inputs.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The pre-verification comparison omits the private index and object packs and fingerprints large controls by size and time. Same-user writes to these inputs need not trip the check before review_dispatch.go:1702.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "GL17-N7",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch_gitlinks.go:441",
+      "action": "Omit the command entirely for these paths.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "For paths with control characters the new fallback embeds Go quoting and explanatory text in the fetch command. It is neither a valid single argument nor safe shell quoting.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "GL17-N8",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch_gitlinks.go:238",
+      "action": "Use the accumulated within path for origin-relative instructions.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Nested checkout passes a child-relative path to the remedy at 156 and 231. From the origin, the suggested fetch targets the wrong directory.",
+      "review_by": "2027-01-15"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:f184f717649480c422abc6c92d6c130ea354d06e5416a8ad5c74f5a979b21582",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-d0a5aaa05c699d2d",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-12T10:42:40Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-f184f717649480c4",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "7IukFdU50ueC6RqTeesoFwIoHOU2ISNUpRZfDwZRSh7NHcyAxBbSSpivqfr1LHbSk2MVHZeZVeYBBTjxSC+VAA=="
+  },
+  "attested_at": "2026-12-12T10:42:40Z",
+  "path": ".pose/review-attestations/rva-0836ebe3cbca6fa6.json"
+}
