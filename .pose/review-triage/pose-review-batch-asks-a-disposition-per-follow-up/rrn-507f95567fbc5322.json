@@ -4,7 +4,10 @@
     {
       "id": "List12",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch.go:864 — R4 fails when an approval depends on a changes-requested scope. After all decisions the close retry returns before fixList even though the dependency needs correction first."
+      "text": "pose-mcp/internal/cli/review_batch.go:864 — R4 fails when an approval depends on a changes-requested scope. After all decisions the close retry returns before fixList even though the dependency needs correction first.",
+      "disposition": "wait",
+      "reason": "a close retry returns before fixList when an approval depends on a changes-requested scope; ordering dependencies in the close retry is a batch close change that no round has exercised yet",
+      "decided_at": "2026-12-12T20:11:20Z"
     },
     {
       "id": "Read12",
