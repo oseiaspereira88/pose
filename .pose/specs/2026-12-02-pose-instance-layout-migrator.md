@@ -76,6 +76,7 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/cli/surface_check.go
 - created: pose-mcp/internal/pose/delivery_validation_report_identity_test.go
 - created: pose-mcp/internal/pose/layout_migration_preview_binds_test.go
+- created: pose-mcp/internal/pose/layout_migration_bounds_test.go
 
 ### Delivery targets
 - capability:instance-layout-migrator module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/migrate_dryrun.go
@@ -140,6 +141,7 @@ Os testes são `TestTheFingerprintLeavesOutByPlaceNotByName` e `TestThePreviewLi
 - 2026-12-11 (rodada 26, rejulgamento por mérito): N9Args um --plan-digest vazio é um digest dado: sozinho, repetido ou numa prévia, é recusado como uso (TestAnEmptyPlanDigestIsRefused, mutação morta); N9ResumeAdvice um erro de apply que pede nova prévia não recebe mais a orientação de retomar com o mesmo digest.
 - 2026-12-11 (rodada 27, N10-PublicationResume): o digest de publicação usava a saída do rewrite do .gitignore, e o rewrite devolve nada quando não há o que mudar; um apply interrompido depois do rewrite e antes da declaração recusava o próprio digest aprovado na retomada. O digest passa a ligar os bytes finais do arquivo, precisem ou não de escrita. TestTheIgnoreRewriteKeepsThePublicationDigest; ignorar o arquivo já reescrito reprova.
 - 2026-12-11 (rodada 27, N10-PublicationBinding, N10-PreviewResumeAdvice): o apply comparava o digest de uma leitura nova da declaração e depois publicava uma declaração derivada do project lido antes, e recalculava o .gitignore na escrita. Agora um único candidato (bytes finais do ignore, se precisa de escrita, declaração e digest) é lido uma vez, comparado com o plano e publicado como está; dois .gitignore que não precisam de rewrite têm digests diferentes. O rodapé do preview manda retomar um checkpoint pendente com o digest dele e não manda aplicar um plano com conflitos ou entradas desconhecidas. N10-Advice e N10-Args já estavam resolvidos desde a rodada 26 (N9ResumeAdvice, N9Args). TestAnIgnoreFileWithoutRewriteIsStillBound e TestThePreviewFooterNamesWhatCanBeApplied; as mutações reprovam.
+- 2026-12-11: Round 28 N11IgnoreOutputBound and N11StandalonePreviewBound: an ignore rewrite past 1 MiB is refused before publication; a standalone file is read under the relocation bound.
 
 ## 7. Final Report
 

@@ -63,6 +63,7 @@ O que não está nos requisitos abaixo.
 - created: pose-mcp/internal/pose/delivery_relocated_artifact_test.go
 - modified: pose-mcp/internal/cli/artifact_integrity.go
 - modified: pose-mcp/internal/cli/surface_check.go
+- created: pose-mcp/internal/pose/relocation_journal_open_unix_test.go
 
 ### Delivery targets
 - capability:instance-relocation-journal module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/relocation_journal.go
@@ -111,6 +112,7 @@ As mutações de N1, N2, N3, N4 e N8 reprovam.
 - 2026-12-11 (rodada 22, N401, reavaliado na rodada 27): o rollback do release prepare descartava o erro de cada retração, e uma entrada de movimento desfeito ficava no journal sem aviso. Agora o rollback diz quantas e quais entradas ficaram e pede que sejam removidas antes de preparar de novo. TestAReleaseRollbackReportsAFailedRetraction; a mutação reprova.
 - 2026-12-11: a mensagem de rollback incompleto (N401, 00e106dc6) imprimia direto no stderr e subia a linha de base de TestDirectPrintSitesOnlyShrink; agora passa pelo Failure do renderer. Suíte completa do pose-mcp verde fora isso.
 - 2026-12-11 (R4): o arquivamento de conhecimento (b0442dec0) gravou as realocações, mas a checagem de existência do contrato de entrega não lia o diário, e sete specs fechadas que declaram handoffs e decision-logs arquivados reprovaram o check --strict. Agora o grafo de entrega segue a cadeia do diário até um destino rastreado (aresta relocated-to); um movimento não gravado, ambíguo ou um diário ilegível continuam sendo artefato ausente. TestADeclaredArtifactTheEngineMovedExistsWhereTheJournalSays; as mutações reprovam.
+- 2026-12-11: Round 28 JournalObjectBinding: journal and relocation reads open without following a final link or waiting on a FIFO, and refuse an object other than the one checked.
 
 ## 7. Final Report
 

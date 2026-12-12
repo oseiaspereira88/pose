@@ -1,0 +1,84 @@
+---
+slug: pose-review-batch-prepare-reuses-and-parallelizes
+status: in-progress
+created_at: 2026-12-11
+completed_at:
+supersedes:
+depends_on:
+remediates:
+priority: 2
+components: pose-mcp
+task_type: feature
+delivers: capability:review-batch-prepare-reuse
+---
+
+# Spec: O prepare do batch reaproveita a validação, indexa uma vez e sela num só processo
+
+## 1. Intent
+
+### Goal
+
+`pose review batch prepare` deixa de refazer o que já sabe. A validação carrega (`--carry`) os módulos que a mudança desde a última validação inteira não tocou; o índice é regenerado uma vez, e não duas; os selos rodam num só processo, que lê o catálogo de specs, o índice de integridade e os cabeçalhos dos bundles uma vez para todos.
+
+### Business value
+
+A rodada 28 levou 22 minutos no prepare: 427 s de validação inteira, duas regenerações do índice (~3 min cada numa árvore nova) e 31 selos de ~15 s, um processo por selo. O usuário pediu, em 2026-12-11, as três otimizações.
+
+### Constraints
+
+O resultado do batch continua sendo um resultado canônico com `material_clean`, `git_head` no head do batch e a mesma matriz; quando o carry não se aplica (outra matriz, outro motor, motor sujo, sem `results_path`), a validação roda inteira como antes. Nenhum selo passa a ser gravado fora do guard de governança.
+
+### Non-goals
+
+Selos simultâneos: o guard de escrita de governança admite um selo por projeto de cada vez e recusa o segundo (`governance-write-guard-busy`); relaxá-lo é outra decisão. Mudar o que um selo verifica.
+
+## 2. Requirements
+
+- R1: Uma validação inteira (sem filtro de módulo, stack, workspace ou intervalo), limpa e não cancelada é guardada no diretório Git comum (`pose-validations/`), as 8 mais novas; o prepare semeia o `results_path` do worktree com a guardada no mesmo modo cujo head é o ancestral mais próximo do head do batch e valida com `--carry`. Um head que não é ancestral (outro branch, ou à frente do HEAD) nunca semeia.
+- R2: O prepare commita os resultados da validação e regenera o índice uma única vez, a partir desse commit.
+- R3: Os selos do prepare rodam no processo do prepare, um depois do outro, e são gravados na ordem dos escopos; a recusa por falta da execução implementadora continua parando a preparação inteira.
+
+## 3. Technical Plan
+
+`keepValidationForCarry` e `seedValidationCarry` em `validate.go`; o prepare chama a semente quando a policy declara `results_path`. O laço de índice duplo vira commit dos resultados + um `pose index` + commit. `sealInBatch` chama `Store.SealReviewBundleLead` direto e devolve código e saída no formato de `pose review bundle --seal`.
+
+### Artifacts
+- created: .pose/specs/2026-12-11-pose-review-batch-prepare-reuses-and-parallelizes.md
+- modified: pose-mcp/internal/cli/validate.go
+- modified: pose-mcp/internal/cli/review_batch.go
+- modified: pose-mcp/internal/cli/review_batch_test.go
+- created: pose-mcp/internal/cli/validate_carry_cache_test.go
+- created: .pose/starts/pose-review-batch-prepare-reuses-and-parallelizes.json
+
+### Delivery targets
+- capability:review-batch-prepare-reuse module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_batch.go
+
+## 4. Tasks
+
+- [x] Cache de validações inteiras e semente do carry no prepare (R1)
+- [x] Um índice só (R2)
+- [x] Selos no processo do prepare (R3)
+
+## 5. Decisions
+- D1: O cache fica no diretório Git comum, não em `.pose/`: é compartilhado pelos worktrees do batch, nunca é commitado e some com o clone.
+- D2: Os selos não rodam em paralelo. Medido em 2026-12-11: o segundo selo simultâneo é recusado pelo guard de governança, que cobre o selo inteiro. No mesmo processo, metade do custo de um selo (ler os cabeçalhos de todos os bundles) fica memoizada: o primeiro selo leva ~7,7 s e os seguintes ~3,5 s, contra ~9 s por processo separado.
+- D3: O selo no processo não registra a linha de uso por comando que `pose review bundle --seal` registraria; o evento `review.bundle.sealed` do journal de atividade continua emitido pelo store.
+
+## 6. Validation
+
+### Strategy
+Testes do cache (ancestral mais próximo, modo, head fora da história, poda, caminho inseguro) com mutações; o teste do batch prova a ordem dos commits e que a validação do batch fica guardada; o teste de prepare com `results_path` prova o carry.
+
+### Requirement trace
+- R1 [satisfied] test:TestAKeptValidationSeedsTheCarryOfADescendant
+- R2 [satisfied] test:TestTheEngineRunsAReviewBatch
+- R3 [satisfied] test:TestTheEngineRunsAReviewBatch
+
+## 7. Final Report
+
+### Delivered scope
+O cache de validações inteiras no diretório Git comum e a semente do carry no prepare; um único `pose index` depois do commit dos resultados; os selos do prepare no próprio processo, em ordem.
+
+### Execution log
+- 2026-12-11: spec aberta a pedido do usuário depois da medição do prepare da rodada 28.
+- 2026-12-11: Validation cache with carry seeding, a single index, in-process seals; tests and mutations.

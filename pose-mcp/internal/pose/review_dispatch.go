@@ -1923,7 +1923,9 @@ func verifyBundleMaterializationContext(ctx context.Context, root string, bundle
 			if digestBytes([]byte(strings.TrimSpace(string(head)))) != entry.Digest {
 				return fmt.Errorf("dispatch input conflict: submodule %q moved", path)
 			}
-			if err := verifyDispatchWorktree(full, strings.TrimSpace(string(head))); err != nil {
+			// The child's recursive check runs on the setup clock too
+			// (batch round 28, GL16-N1).
+			if err := verifyDispatchWorktreeForContext(ctx, full, strings.TrimSpace(string(head)), nil); err != nil {
 				return err
 			}
 			continue

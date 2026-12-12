@@ -1,6 +1,6 @@
 ---
 slug: pose-engine-diagnoses-operating-pitfalls
-status: draft
+status: in-progress
 created_at: 2026-12-11
 completed_at:
 supersedes:
@@ -9,6 +9,7 @@ remediates:
 priority: 2
 components: pose-mcp
 task_type: feature
+delivers: capability:operating-pitfall-diagnoses
 ---
 
 # Spec: O motor diagnostica as armadilhas de operação antes do custo
@@ -48,12 +49,36 @@ Cada requisito é um diagnóstico no comando citado, com o texto da causa e da a
 
 ### Artifacts
 - created: .pose/specs/2026-12-11-pose-engine-diagnoses-operating-pitfalls.md
+- modified: pose-mcp/internal/cli/review_batch.go
+- modified: pose-mcp/internal/cli/review_batch_prepare_followups_test.go
+- modified: pose-mcp/internal/pose/delivery_surface.go
+- created: pose-mcp/internal/pose/delivery_undeclared_claims_test.go
+- modified: pose-mcp/internal/cli/lintspec.go
+- modified: pose-mcp/internal/cli/validate.go
+- created: pose-mcp/internal/cli/validate_foreign_env_test.go
+- modified: pose-mcp/internal/cli/doctor.go
+- created: pose-mcp/internal/cli/doctor_temp_space_test.go
+- created: pose-mcp/internal/pose/temp_space_unix.go
+- created: pose-mcp/internal/pose/temp_space_other.go
+- modified: pose-mcp/internal/cli/settings_cmd.go
+- created: pose-mcp/internal/cli/settings_open_batch_test.go
+- created: pose-mcp/internal/cli/lint_section_bullets_test.go
+- created: .pose/starts/pose-engine-diagnoses-operating-pitfalls.json
+
+### Delivery targets
+- capability:operating-pitfall-diagnoses module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/doctor.go
 
 ## 4. Tasks
 
-- [ ] R1 a R8
+- [x] R1 a R8
 
 ## 5. Decisions
+- D1: R5 medido antes de implementar: o `pose close` já regenera a evidência no `results_path` (passo `evidence`, `validate --json-out <results_path>`) antes de selar, e a frescura vem do digest de proveniência. A armadilha real é anterior: um `pose validate --report` ou `--json-out <outro arquivo>` que o operador toma por evidência. O diagnóstico fica no ponto mais barato, o próprio `validate`, que diz qual arquivo o close e o selo leem e o comando que o grava.
+- D2: R7 já é o comportamento do motor desde a spec `pose-attribution-follows-head`: o log de trailers segue só o HEAD, e um commit que só outra ref alcança não entra em change set. A rastreabilidade aponta o teste dela.
+- D3: R8 já era um erro do lint (`malformed artifact claim`, `malformed delivery target`), sem teste próprio; o teste novo o fixa.
+- D4: R3 não remove as variáveis de projeto do ambiente dos checks, porque uma instância federada (Harne8) as exporta de propósito; o `validate` diz quando elas apontam para outro projeto. O locale C vale para todo check, e o `env` do próprio check vence.
+- D5: R4 usa 4 GiB livres como o mínimo da validação (cache de build, binários de teste e fixtures da suíte Go); a leitura do espaço existe em Linux e macOS, e nas outras plataformas o `doctor` não diz nada.
+- D6: R6 cobre o `pose settings set|unset`, o caminho pelo qual o motor edita a policy; as outras policies são editadas à mão, e o aviso de digest de contrato do lote já existe no `run`.
 - D1: Diagnosticar no motor vale mais que documentar: o diagnóstico chega a quem não leu o manual.
 
 ## 6. Validation
@@ -61,9 +86,21 @@ Cada requisito é um diagnóstico no comando citado, com o texto da causa e da a
 ### Strategy
 Uma fixture por armadilha, reproduzindo a condição que causou a perda, com o diagnóstico esperado; mutações que desligam cada diagnóstico reprovam o teste.
 
+### Requirement trace
+- R1 [satisfied] test:TestABatchSealedOutsideTheImplementingSessionIsRefused
+- R2 [satisfied] test:TestClaimsInADeliveryRootWithoutADeclarationAreNamed
+- R3 [satisfied] test:TestValidateRunsChecksInTheCLocale
+- R4 [satisfied] test:TestDoctorWarnsAboutASmallTemporaryDirectory
+- R5 [satisfied] test:TestValidationResultsOutsideTheResultsPathAreNamed
+- R6 [satisfied] test:TestASettingChangeWarnsAboutAnOpenBatch
+- R7 [satisfied] test:TestAttributionFollowsHead
+- R8 [satisfied] test:TestLintNamesProseBulletsInParsedSections
+
 ## 7. Final Report
 
 ### Delivered scope
+O `prepare` do lote recusa antes de validar quando falta a sessão de implementação; o lint avisa claims numa raiz de entrega sem declaração; o `validate` roda os checks em locale C, nomeia variáveis de projeto de outro projeto e diz quando os resultados não são a evidência do fechamento; o `doctor` avisa diretório temporário pequeno; o `pose settings` avisa lote aberto. R7 e R8 já eram do motor e ganharam rastreabilidade.
 
 ### Execution log
 - 2026-12-11: spec aberta a pedido do usuário, a partir das armadilhas levantadas nas rodadas 20 a 26.
+- 2026-12-11: R1 to R6 diagnosed where cheapest, R7 and R8 traced to the engine's existing behaviour, committed with pose commit.

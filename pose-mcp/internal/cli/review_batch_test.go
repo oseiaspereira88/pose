@@ -82,11 +82,20 @@ func TestTheEngineRunsAReviewBatch(t *testing.T) {
 	if a, bt := b.scope("alpha"), b.scope("beta"); a == nil || a.State != batchFailed || !strings.Contains(a.Reason, "POSE-Spec: alpha") || bt == nil || bt.State != batchSealed || bt.Bundle == "" || bt.Group == "" {
 		t.Fatalf("R2: scopes %+v", b.Scopes)
 	}
-	if log := batchLog(t, b.Worktree, 3); log[0] != "chore(pose): seal the batch review bundles|batchspec" || log[1] != "chore(pose): record the batch validation at the batch head|batchspec" {
+	// The results are committed, then the index regenerated once from that
+	// commit (spec pose-review-batch-prepare-reuses-and-parallelizes R2).
+	if log := batchLog(t, b.Worktree, 3); log[0] != "chore(pose): seal the batch review bundles|batchspec" || log[1] != "chore(pose): regenerate indexes after the batch validation|batchspec" || log[2] != "chore(pose): record the batch validation at the batch head|batchspec" {
 		t.Fatalf("R1: the preparation commits are %q", log)
 	}
 	if groupGit(t, root, "rev-parse", "HEAD") != base || groupGit(t, root, "status", "--porcelain") != "" {
 		t.Fatal("R1: the preparation touched the origin's worktree")
+	}
+	// The batch validation is kept for the next preparation to carry (spec
+	// pose-review-batch-prepare-reuses-and-parallelizes R1).
+	if dir, err := validationCarryCacheDir(root); err != nil {
+		t.Fatal(err)
+	} else if entries, err := os.ReadDir(dir); err != nil || len(entries) == 0 {
+		t.Fatalf("R1: the batch validation was not kept for carry: %v", err)
 	}
 	if code, doc, _ := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model"); code == 0 || !strings.Contains(doc.Error, "still open") {
 		t.Fatalf("R4: a second prepare was not refused: %d %+v", code, doc)
@@ -230,6 +239,12 @@ func TestAPrepareKeepsAResumableRunUnlessToldOtherwise(t *testing.T) {
 		t.Fatal(err)
 	}
 	root := batchInstance(t, limit)
+	// The canonical result is declared, so the batch can carry it.
+	if err := os.WriteFile(filepath.Join(root, ".pose/policy/delivery.json"), []byte(`{"schema_version":1,"enabled":true,"results_path":".pose/results/delivery-validation.json"}`+"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	groupGit(t, root, "add", "-A")
+	groupGit(t, root, "commit", "-q", "-m", "delivery policy", "-m", "POSE-Spec: batchspec")
 	runPoseSplit(t, root, "validate", "--strict", "--json-out", ".pose/results/delivery-validation.json")
 	runPoseSplit(t, root, "index")
 	groupGit(t, root, "add", "-A")
@@ -252,6 +267,11 @@ func TestAPrepareKeepsAResumableRunUnlessToldOtherwise(t *testing.T) {
 	}
 	if code, doc, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model", "--supersede-interrupted"); code != 0 || doc.Batch.State != "open" {
 		t.Fatalf("--supersede-interrupted did not prepare: %d %s", code, out)
+	} else if !strings.Contains(out, "carrying the validation kept at") {
+		// The whole validation run at an ancestor seeds the batch's, which
+		// carries what the change since did not touch (spec
+		// pose-review-batch-prepare-reuses-and-parallelizes R1).
+		t.Fatalf("R1: the prepare did not carry the kept validation: %s", out)
 	}
 }
 
@@ -1190,5 +1210,38 @@ func TestAFinishOverOtherChangesKeepsTheCheckpoints(t *testing.T) {
 	}
 	if _, err := os.Stat(untracked); err == nil {
 		t.Fatal("the untracked checkpoint was kept")
+	}
+}
+
+// A sibling no batch decided comes into the next batch beside the one chosen
+// to fix: status and triage account for it, and the approval still does not
+// close (batch round 28, Triage10MixedFix).
+func TestAFixDecisionCarriesItsUndecidedSiblings(t *testing.T) {
+	f1 := `{"id":"F1","severity":"low","disposition":"follow-up","summary":"bound the read","action":"bound it","owner":"@pose-maintainers","review_by":"2027-01-31"}`
+	f2 := `{"id":"F2","severity":"low","disposition":"follow-up","summary":"name the file","action":"name it","owner":"@pose-maintainers","review_by":"2027-01-31"}`
+	root := batchInstance(t, "", f1, f2)
+	if code, _, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model"); code != 0 {
+		t.Fatalf("prepare: %s", out)
+	}
+	if _, doc, out := runBatch(t, root, "run", "--agent", "approver"); doc.Batch.scope("beta").State != batchApproved {
+		t.Fatalf("the fixture did not approve with follow-ups: %s", out)
+	}
+	if code, _, out := runBatch(t, root, "triage", "beta", "F1", "fix", "--reason", "small and in scope"); code != 0 {
+		t.Fatalf("triage: %d %s", code, out)
+	}
+	if code, doc, out := runBatch(t, root, "finish", "--abandon"); code != 0 || doc.Batch.State != "finished" {
+		t.Fatalf("finish: %d %s", code, out)
+	}
+	code, doc, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model")
+	beta := doc.Batch.scope("beta")
+	if code != 0 || beta == nil {
+		t.Fatalf("the second prepare does not list beta: %d %s", code, out)
+	}
+	open := beta.undecided()
+	if len(open) != 1 || open[0] != "F2" || len(beta.toFix()) != 1 || beta.toFix()[0] != "F1" {
+		t.Fatalf("Triage10MixedFix: the undecided sibling was not carried beside the fix: %+v", beta)
+	}
+	if code, doc, out := runBatch(t, root, "triage", "beta", "F2", "wait", "--reason", "scheduled for the next release"); code != 0 || doc.Batch.scope("beta").State == batchClosed {
+		t.Fatalf("Triage10MixedFix: deciding the sibling closed an approval with a fix owed: %d %s", code, out)
 	}
 }

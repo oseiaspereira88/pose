@@ -240,6 +240,9 @@ func runDoctorDiagnostics(locale cliLocale) (root string, findings []doctorFindi
 
 	// 1. Binary + toolchain deps.
 	add("binary", "ok", fmt.Sprintf("pose %s", Version), "")
+	if level, message, hint := doctorTempSpace(os.TempDir(), posemodel.FreeBytes, locale); level != "" {
+		add("deps.tempdir", level, message, hint)
+	}
 	if _, err := exec.LookPath("git"); err != nil {
 		add("deps.git", "error", text("git not found in PATH", "git não encontrado no PATH"), text("install git; POSE uses it to resolve the project root", "instale git — o POSE resolve o root do projeto por ele"))
 	} else {
@@ -1642,4 +1645,24 @@ func diagnoseCloseoutReviewPolicy(root string, add func(string, string, string, 
 	for _, item := range owing {
 		add("closeout-review.owed", "warn", fmt.Sprintf(text("%s owes its own review: %s=%s, %s; previous rule %s", "%s deve revisão própria: %s=%s, %s; regra anterior %s"), item.Scope, item.Decision.PolicyKey, item.Decision.PolicyValue, item.Decision.Reason, item.Previous), item.Action)
 	}
+}
+
+// validationTempMinBytes is the free space the temporary directory needs for
+// pose validate: the Go suite's build cache, test binaries and fixtures
+// (spec pose-engine-diagnoses-operating-pitfalls R4).
+const validationTempMinBytes = 4 << 30
+
+// doctorTempSpace warns when the temporary directory has less free space
+// than validation needs, as a small tmpfs or quota does.
+func doctorTempSpace(dir string, free func(string) (uint64, bool), locale cliLocale) (level, message, hint string) {
+	avail, ok := free(dir)
+	if !ok {
+		return "", "", ""
+	}
+	gib := func(n uint64) string { return fmt.Sprintf("%.1f GiB", float64(n)/(1<<30)) }
+	if avail >= validationTempMinBytes {
+		return "ok", fmt.Sprintf(cliText(locale, "temporary directory %s: %s free", "diretório temporário %s: %s livres"), dir, gib(avail)), ""
+	}
+	return "warn", fmt.Sprintf(cliText(locale, "temporary directory %s has %s free, below the %s pose validate needs", "o diretório temporário %s tem %s livres, abaixo dos %s que o pose validate precisa"), dir, gib(avail), gib(validationTempMinBytes)),
+		cliText(locale, "point TMPDIR at a directory on a larger file system (not a small tmpfs) for validate and go test", "aponte TMPDIR para um diretório num sistema de arquivos maior (não um tmpfs pequeno) para o validate e o go test")
 }

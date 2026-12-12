@@ -123,7 +123,10 @@ func (e *validationEntry) execute(parent context.Context, matrix validationMatri
 		cmd.Stdout = io.MultiWriter(capture, limiter, packages)
 		cmd.Stderr = io.MultiWriter(capture, limiter)
 	}
-	cmd.Env = os.Environ()
+	// Git and the tools a check runs answer in the C locale: a check that
+	// reads their output would otherwise fail under another locale (spec
+	// pose-engine-diagnoses-operating-pitfalls R3). A check's own env wins.
+	cmd.Env = append(os.Environ(), "LC_ALL=C", "LANGUAGE=C")
 	for key, value := range check.Env {
 		cmd.Env = append(cmd.Env, key+"="+value)
 	}
@@ -1386,6 +1389,9 @@ func cmdValidateWithStore(store posemodel.Store, args []string, stdout, stderr i
 	executed := 0
 	r := render(stdout, stderr)
 	r.SetVerbose(verbose)
+	for _, warning := range foreignProjectEnv(store.Root, os.Getenv) {
+		r.Hint(warning)
+	}
 	// The counter needs the whole plan up front, so the checks a module runs are
 	// resolved by one helper called twice: counting here, executing below. A
 	// second copy of the filter logic would drift from this one.
@@ -1752,6 +1758,12 @@ func cmdValidateWithStore(store posemodel.Store, args []string, stdout, stderr i
 		}
 		fmt.Fprintf(stdout, "%s: %s\n", name, target)
 	}
+	// A whole, clean run is kept beside the repository, so a later run at a
+	// descendant head can carry what the change did not touch (spec
+	// pose-review-batch-prepare-reuses-and-parallelizes R1).
+	if moduleFilter == "" && stackFilter == "" && workspaceFilter == "" && changedFrom == "" && run.MaterialClean && !run.Cancelled {
+		keepValidationForCarry(root, run)
+	}
 	if planOut != "" {
 		digest := sha256.Sum256(raw)
 		head := ""
@@ -1777,6 +1789,11 @@ func cmdValidateWithStore(store posemodel.Store, args []string, stdout, stderr i
 			return 1
 		}
 		fmt.Fprintf(stdout, "plan: %s (%d isolated check(s); approval required before Harness execution)\n", target, len(plan.Checks))
+	}
+	// A run recorded somewhere else is not the evidence a close reads (spec
+	// pose-engine-diagnoses-operating-pitfalls R5).
+	if hint := validationEvidenceHint(configuredDeliveryResultsPath(root), jsonOut, autoReport, locale); hint != "" {
+		r.Hint(hint)
 	}
 	if autoReport {
 		if reportTask == "" {
@@ -2044,4 +2061,143 @@ func resolveOutputPath(root, out string) string {
 		return ""
 	}
 	return posemodel.ResolveInstanceRef(root, out)
+}
+
+// foreignProjectEnv names the project variables of the environment that
+// point to another project than root: the checks inherit them and resolve
+// that project instead (spec pose-engine-diagnoses-operating-pitfalls R3).
+func foreignProjectEnv(root string, getenv func(string) string) []string {
+	out := []string{}
+	const fix = "; the checks inherit it: unset it for this run"
+	if v := getenv("POSE_PROJECT_ROOT"); v != "" && !sameCLIProjectRoot(v, root) {
+		out = append(out, "POSE_PROJECT_ROOT points to "+v+", not to this project"+fix)
+	}
+	roots, err := posemodel.ParseRootsJSON(getenv("POSE_PROJECT_ROOTS"))
+	if err != nil {
+		out = append(out, "POSE_PROJECT_ROOTS does not read: "+err.Error()+fix)
+	} else if len(roots) > 0 {
+		this := ""
+		for id, path := range roots {
+			if sameCLIProjectRoot(path, root) {
+				this = id
+			}
+		}
+		if this == "" {
+			out = append(out, "POSE_PROJECT_ROOTS names no root at this project"+fix)
+		}
+		if id := getenv("POSE_DEFAULT_PROJECT_ID"); id != "" && this != "" && id != this {
+			out = append(out, "POSE_DEFAULT_PROJECT_ID is "+id+", and this project is "+this+fix)
+		}
+	}
+	return out
+}
+
+// validationEvidenceHint says when a run's recorded results are not the
+// closeout evidence: written to another file than results_path, or only as a
+// report.
+func validationEvidenceHint(resultsPath, jsonOut string, report bool, locale cliLocale) string {
+	if resultsPath == "" || (jsonOut == "" && !report) {
+		return ""
+	}
+	if jsonOut != "" && normalizeValidationOutputPath(jsonOut) == resultsPath {
+		return ""
+	}
+	return fmt.Sprintf(cliText(locale,
+		"these results are not the closeout evidence: pose close and the review seal read %s; record it with `pose validate --json-out %s`",
+		"estes resultados não são a evidência do fechamento: o pose close e o selo da revisão leem %s; grave-a com `pose validate --json-out %s`"), resultsPath, resultsPath)
+}
+
+// validationCarryCacheKeep is how many whole runs the carry cache keeps.
+const validationCarryCacheKeep = 8
+
+// validationCarryCacheDir is where whole, clean runs are kept: in the
+// repository's common Git directory, shared by its worktrees and never
+// committed.
+func validationCarryCacheDir(root string) (string, error) {
+	out, err := posemodel.RawHistoryGit(root, "rev-parse", "--path-format=absolute", "--git-common-dir").Output()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(strings.TrimSpace(string(out)), "pose-validations"), nil
+}
+
+// keepValidationForCarry stores run under its head and mode, keeping the
+// newest few; a failure to keep it changes nothing about the run.
+func keepValidationForCarry(root string, run validationRunResult) {
+	if !safeGitRevRE.MatchString(run.GitHead) || run.Mode == "" || strings.ContainsAny(run.Mode, `/\.`) {
+		return
+	}
+	dir, err := validationCarryCacheDir(root)
+	if err != nil || os.MkdirAll(dir, 0o755) != nil {
+		return
+	}
+	if writeValidationJSON(filepath.Join(dir, run.GitHead+"-"+run.Mode+".json"), run) != nil {
+		return
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil || len(entries) <= validationCarryCacheKeep {
+		return
+	}
+	type aged struct {
+		name string
+		mod  time.Time
+	}
+	files := []aged{}
+	for _, e := range entries {
+		if info, err := e.Info(); err == nil && strings.HasSuffix(e.Name(), ".json") {
+			files = append(files, aged{e.Name(), info.ModTime()})
+		}
+	}
+	sort.Slice(files, func(i, j int) bool { return files[i].mod.After(files[j].mod) })
+	for _, f := range files[min(len(files), validationCarryCacheKeep):] {
+		_ = os.Remove(filepath.Join(dir, f.name))
+	}
+}
+
+// seedValidationCarry copies into root's results path the kept run, in
+// mode, whose head is the nearest ancestor of root's HEAD (or HEAD itself),
+// so `pose validate --carry` carries what changed nothing since. It answers
+// the head it seeded, "" when no kept run applies.
+func seedValidationCarry(root, resultsPath, mode string) string {
+	dir, err := validationCarryCacheDir(root)
+	if err != nil {
+		return ""
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return ""
+	}
+	best, bestDistance := "", -1
+	for _, e := range entries {
+		head, ok := strings.CutSuffix(e.Name(), "-"+mode+".json")
+		if !ok || !safeGitRevRE.MatchString(head) {
+			continue
+		}
+		if posemodel.RawHistoryGit(root, "merge-base", "--is-ancestor", head, "HEAD").Run() != nil {
+			continue
+		}
+		out, err := posemodel.RawHistoryGit(root, "rev-list", "--count", head+"..HEAD").Output()
+		if err != nil {
+			continue
+		}
+		distance, err := strconv.Atoi(strings.TrimSpace(string(out)))
+		if err != nil {
+			continue
+		}
+		if bestDistance < 0 || distance < bestDistance {
+			best, bestDistance = head, distance
+		}
+	}
+	if best == "" {
+		return ""
+	}
+	raw, err := os.ReadFile(filepath.Join(dir, best+"-"+mode+".json"))
+	if err != nil {
+		return ""
+	}
+	target := filepath.Join(root, filepath.FromSlash(resultsPath))
+	if os.MkdirAll(filepath.Dir(target), 0o755) != nil || os.WriteFile(target, raw, 0o644) != nil {
+		return ""
+	}
+	return best
 }

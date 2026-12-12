@@ -51,3 +51,31 @@ func TestAnUnreadableIndexDoesNotPassTheCache(t *testing.T) {
 		t.Fatalf("Cache6TrackingError: an unreadable index passed: %v", err)
 	}
 }
+
+// Batch round 28, Cache13LockSplit: a project in a Git work tree whose Git
+// lookup fails is refused, never sent to .pose/.locks beside writers that
+// hold the common-directory lock; an empty .git directory is no repository.
+func TestAFailedGitLookupInAGitTreeTakesNoFallbackLock(t *testing.T) {
+	root := t.TempDir()
+	os.MkdirAll(filepath.Join(root, ".pose"), 0o755)
+	// A .git directory with HEAD that Git cannot read.
+	os.MkdirAll(filepath.Join(root, ".git"), 0o755)
+	os.WriteFile(filepath.Join(root, ".git", "HEAD"), []byte("garbage\n"), 0o644)
+	if dir, err := instanceLockDir(root); err == nil {
+		t.Fatalf("Cache13LockSplit: a broken Git tree took the fallback lock %s", dir)
+	}
+	// A worktree's .git file pointing nowhere.
+	other := t.TempDir()
+	os.MkdirAll(filepath.Join(other, ".pose"), 0o755)
+	os.WriteFile(filepath.Join(other, ".git"), []byte("gitdir: /nonexistent/x\n"), 0o644)
+	if dir, err := instanceLockDir(other); err == nil {
+		t.Fatalf("Cache13LockSplit: a broken worktree link took the fallback lock %s", dir)
+	}
+	// An empty .git directory is not a repository: the fallback applies.
+	empty := t.TempDir()
+	os.MkdirAll(filepath.Join(empty, ".pose"), 0o755)
+	os.MkdirAll(filepath.Join(empty, ".git"), 0o755)
+	if _, err := instanceLockDir(empty); err != nil {
+		t.Fatalf("an empty .git directory refused the fallback lock: %v", err)
+	}
+}

@@ -397,6 +397,20 @@ func lockBatches(root string) (func(), error) {
 	return release, nil
 }
 
+// sealingExecutionPresent refuses a preparation whose seals would name no
+// implementation execution: the agent session's reference is not in the
+// environment.
+func sealingExecutionPresent(root, lead string) error {
+	identity, _, err := cliGovernedStore(root).SealingIdentity(lead)
+	if err != nil {
+		return err
+	}
+	if identity.Vendor == posemodel.ImplementationUnknown || identity.ExecutionDigest == "" {
+		return fmt.Errorf("the seals would name no implementation execution: no %s session reference (CLAUDE_CODE_SESSION_ID, CODEX_THREAD_ID or CODEX_SESSION_ID) is in this environment, so no approval could close; prepare the batch from the implementing agent's session, without unsetting its variables in that shell", identity.Vendor)
+	}
+	return nil
+}
+
 // commitRecordsUnder commits the worktree's review records under one trailer.
 func commitRecordsUnder(dir, subject, slug string, of ...posemodel.ReviewRun) (string, error) {
 	paths, err := worktreeChanges(dir)
@@ -786,6 +800,12 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 		}
 		return open, errors.New("batch " + open.ID + " is still open: `pose review batch run` continues it, `pose review batch finish` ends it")
 	}
+	// The seals need the implementing execution; without it every approval
+	// is refused after the whole validation ran, so the preparation stops
+	// before it starts (spec pose-engine-diagnoses-operating-pitfalls R1).
+	if err := sealingExecutionPresent(root, lead); err != nil {
+		return nil, err
+	}
 	origin, err := batchGit(root, "symbolic-ref", "--short", "HEAD")
 	if err != nil {
 		return nil, errors.New("the batch starts from a branch, and HEAD is detached")
@@ -893,17 +913,32 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 	// The validation writes its results; the index writes the instance
 	// indexes and any generated index copy a distributed tree keeps.
 	validationOutputs := append(batchStepOutputs(wt, results, "indexes/"), generatedIndexCopies(wt)...)
-	if code, out, errOut := batchStep(wt, "validate", "--strict", "--json-out", results); code != 0 {
+	// A whole run kept at an ancestor of the batch head seeds the results,
+	// and the validation carries what the change since did not touch: only
+	// the modules it touched run again (spec
+	// pose-review-batch-prepare-reuses-and-parallelizes R1). Without a kept
+	// run, or when the carry does not apply, the validation runs whole.
+	validateArgs := []string{"validate", "--strict", "--json-out", results}
+	if policy.ResultsPath != "" {
+		if seeded := seedValidationCarry(wt, results, "strict"); seeded != "" {
+			progress.Hint("pose review batch: carrying the validation kept at " + seeded[:12])
+			validateArgs = append(validateArgs, "--carry")
+		}
+	}
+	if code, out, errOut := batchStep(wt, validateArgs...); code != 0 {
 		return b, fmt.Errorf("the batch validation failed (%d): %s%s", code, lastLine(strings.TrimSpace(out+"\n"+errOut)), failedSteps(out+"\n"+errOut))
 	}
-	for i, subject := range []string{"chore(pose): record the batch validation at the batch head", "chore(pose): regenerate indexes after the batch validation"} {
-		if code, out, errOut := batchStep(wt, "index"); code != 0 {
-			return b, fmt.Errorf("pose index failed: %s", lastLine(strings.TrimSpace(out+"\n"+errOut)))
-		}
-		if _, err := commitStepUnder(wt, subject, trailer, validationOutputs); err != nil {
-			return b, err
-		}
-		_ = i
+	// The results are committed first and the index regenerated once, from
+	// that commit: an index before it would be rewritten right after (spec
+	// pose-review-batch-prepare-reuses-and-parallelizes R2).
+	if _, err := commitStepUnder(wt, "chore(pose): record the batch validation at the batch head", trailer, validationOutputs); err != nil {
+		return b, err
+	}
+	if code, out, errOut := batchStep(wt, "index"); code != 0 {
+		return b, fmt.Errorf("pose index failed: %s", lastLine(strings.TrimSpace(out+"\n"+errOut)))
+	}
+	if _, err := commitStepUnder(wt, "chore(pose): regenerate indexes after the batch validation", trailer, validationOutputs); err != nil {
+		return b, err
 	}
 	// Seal every in-progress scope still to review (R2).
 	if err := requireCleanStep(wt, "the seals"); err != nil {
@@ -918,6 +953,7 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 	runs, _ := store.ListReviewRuns("")
 	sort.Slice(specs, func(i, j int) bool { return specs[i].Slug < specs[j].Slug })
 	sealed := map[string]bool{}
+	toSeal := []batchSealJob{}
 	for _, spec := range specs {
 		scope := reviewBatchScope{Slug: spec.Slug}
 		ref := "spec:" + spec.Slug
@@ -928,7 +964,14 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 			scope = *approvedBefore[spec.Slug]
 		case batchApprovalHolds(store, ref):
 			scope.State, scope.Reason = batchSkipped, "already approved: close it (`pose close "+ref+" --apply --commit`) instead of reviewing it again"
-			if fixes := approvalFixes(store, wt, ref); len(fixes) > 0 {
+			fixes := approvalFixes(store, wt, ref)
+			if carried, ok := carryApprovalWithFixes(store, wt, ref, fixes); ok {
+				// The siblings no batch decided come in for triage even when
+				// one was chosen to fix; the chosen fix keeps the approval
+				// from closing (batch round 28, Triage10MixedFix).
+				carried.Slug = spec.Slug
+				scope = carried
+			} else if len(fixes) > 0 {
 				scope.Reason = "a batch decided to fix " + strings.Join(fixes, ", ") + ": commit the correction under its trailer, and the next batch reviews it; it is not closed before"
 			} else if carried, ok := carryUndecidedApproval(store, wt, ref); ok {
 				// The current approval's undecided follow-ups come into this
@@ -959,27 +1002,33 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 				scope.State, scope.Reason = batchFailed, "not sealed: requirement trace incomplete: "+boundTraceBlockers(blockers)+" — declare each under `### Requirement trace` and commit, then prepare again; an approval without it cannot close"
 				break
 			}
-			code, out, errOut := batchStep(wt, "review", "bundle", ref, "--seal", "--lead", lead)
-			text := out + "\n" + errOut
-			// A seal without the implementing execution can never be
-			// approved: the whole preparation stops (R5).
-			if strings.Contains(text, "names no implementation execution") || strings.Contains(text, "unknown implementation vendor") {
-				return b, fmt.Errorf("%s was sealed without the implementing execution; prepare the batch from the implementing session", ref)
-			}
-			if code != 0 {
-				scope.State, scope.Reason = batchFailed, "seal refused: "+lastLine(strings.TrimSpace(text))
-				break
-			}
-			scope.State = batchSealed
-			for _, line := range strings.Split(out, "\n") {
-				if v, ok := strings.CutPrefix(line, "review_bundle.id="); ok {
-					scope.Bundle = strings.TrimSpace(v)
-				}
-			}
-			sealed[spec.Slug] = true
+			// Sealed below, with the others, in parallel.
+			toSeal = append(toSeal, batchSealJob{scope: len(b.Scopes), ref: ref})
 		}
 		b.Scopes = append(b.Scopes, scope)
 		delete(approvedBefore, spec.Slug)
+	}
+	// The seals run in this process, one after another, recorded in scope
+	// order.
+	for _, job := range runBatchSeals(cliGovernedStore(wt), lead, toSeal) {
+		scope := &b.Scopes[job.scope]
+		text := job.out + "\n" + job.errOut
+		// A seal without the implementing execution can never be
+		// approved: the whole preparation stops (R5).
+		if strings.Contains(text, "names no implementation execution") || strings.Contains(text, "unknown implementation vendor") {
+			return b, fmt.Errorf("%s was sealed without the implementing execution; prepare the batch from the implementing session", job.ref)
+		}
+		if job.code != 0 {
+			scope.State, scope.Reason = batchFailed, "seal refused: "+lastLine(strings.TrimSpace(text))
+			continue
+		}
+		scope.State = batchSealed
+		for _, line := range strings.Split(job.out, "\n") {
+			if v, ok := strings.CutPrefix(line, "review_bundle.id="); ok {
+				scope.Bundle = strings.TrimSpace(v)
+			}
+		}
+		sealed[scope.Slug] = true
 	}
 	// A spec closed before the validation is no longer in progress: it is
 	// listed with its close.
@@ -1128,6 +1177,42 @@ func carryUndecidedApproval(store posemodel.Store, wt, ref string) (reviewBatchS
 	scope.Triage = triageFollowUps(follow)
 	scope.Reason = fmt.Sprintf("approved by %s; %d follow-up(s) no batch decided: decide each with `pose review batch triage`, and run closes it", run, len(follow))
 	return scope, true
+}
+
+// carryApprovalWithFixes carries the approval's undecided follow-ups when a
+// committed triage chose others to fix: those stay decided as fixes, so the
+// run settles the scope as changes requested and never closes it. It
+// answers false when nothing chosen to fix or nothing undecided remains.
+func carryApprovalWithFixes(store posemodel.Store, wt, ref string, fixes []string) (reviewBatchScope, bool) {
+	if len(fixes) == 0 {
+		return reviewBatchScope{}, false
+	}
+	carried, ok := carryUndecidedApproval(store, wt, ref)
+	if !ok {
+		return reviewBatchScope{}, false
+	}
+	fixed := map[string]bool{}
+	for _, id := range fixes {
+		fixed[id] = true
+	}
+	triage, follow, undecided := []batchFollowUp{}, []string{}, 0
+	for i, f := range carried.Triage {
+		if fixed[f.ID] {
+			f.Disposition = triageFix
+		} else {
+			undecided++
+		}
+		triage = append(triage, f)
+		if i < len(carried.FollowUps) {
+			follow = append(follow, carried.FollowUps[i])
+		}
+	}
+	if undecided == 0 {
+		return reviewBatchScope{}, false
+	}
+	carried.Triage, carried.FollowUps = triage, follow
+	carried.Reason = fmt.Sprintf("approved by %s; a batch chose to fix %s, and %d follow-up(s) no batch decided: decide each with `pose review batch triage`; the approval does not close before the fix", carried.Run, strings.Join(fixes, ", "), undecided)
+	return carried, true
 }
 
 // batchApproval says whether the scope's review bundle carries a current
@@ -2921,4 +3006,57 @@ func splitGroupName(group, part string) string {
 	}
 	sum := sha256.Sum256([]byte(group))
 	return "split-" + hex.EncodeToString(sum[:])[:12] + "-" + part
+}
+
+// batchSealJob is one seal of a batch preparation: the scope it fills, the
+// ref, and what the seal answered.
+type batchSealJob struct {
+	scope       int
+	ref         string
+	code        int
+	out, errOut string
+}
+
+// batchSealer runs one seal when set; tests set it.
+var batchSealer func(wt, ref, lead string) (int, string, string)
+
+// sealInBatch seals ref in this process, as `pose review bundle <ref> --seal
+// --lead <lead>` does in the worktree, and answers with its exit code and
+// output. One process seals every scope of the batch, so what each seal
+// reads (the spec catalogue, the integrity index, the review plan) is read
+// once and not once per process (spec
+// pose-review-batch-prepare-reuses-and-parallelizes R3).
+func sealInBatch(store posemodel.Store, ref, lead string) (int, string, string) {
+	if batchSealer != nil {
+		return batchSealer(store.Root, ref, lead)
+	}
+	bundle, err := store.SealReviewBundleLead(ref, lead, time.Now())
+	var out, errOut strings.Builder
+	if err != nil {
+		errOut.WriteString("pose review bundle: " + err.Error() + "\n")
+		if bundle.BundleID == "" {
+			return 1, out.String(), errOut.String()
+		}
+	}
+	out.WriteString("review_bundle.id=" + bundle.BundleID + "\n")
+	for _, warning := range bundle.Warnings {
+		out.WriteString("[WARN] " + warning + "\n")
+	}
+	for _, blocker := range bundle.Blockers {
+		errOut.WriteString("[ERROR] " + blocker + "\n")
+	}
+	if err != nil || len(bundle.Blockers) > 0 {
+		return 1, out.String(), errOut.String()
+	}
+	return 0, out.String(), errOut.String()
+}
+
+// runBatchSeals runs the seals in order, in this process: the governance
+// write guard admits one seal of a project at a time.
+func runBatchSeals(store posemodel.Store, lead string, jobs []batchSealJob) []batchSealJob {
+	out := append([]batchSealJob(nil), jobs...)
+	for i := range out {
+		out[i].code, out[i].out, out[i].errOut = sealInBatch(store, out[i].ref, lead)
+	}
+	return out
 }

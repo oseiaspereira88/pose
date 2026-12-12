@@ -229,12 +229,14 @@ func readRelocationEntryBounded(files Files, full string, limit int64) ([]byte, 
 	}
 	// The opened object is read under the limit, never whole first (batch
 	// review round 3, journal-bounds).
-	file, err := files.Open(full)
+	file, err := openCheckedEntry(files, full)
 	if err != nil {
 		return nil, err
 	}
 	defer file.Close()
-	if opened, err := file.Stat(); err != nil || !opened.Mode().IsRegular() {
+	// The opened object is the one checked: a replacement between the check
+	// and the open is refused (batch round 28, JournalObjectBinding).
+	if opened, err := file.Stat(); err != nil || !opened.Mode().IsRegular() || (IsNativeFiles(files) && !os.SameFile(opened, info)) {
 		return nil, fmt.Errorf("pose: %s changed while it was read", full)
 	}
 	raw, err := io.ReadAll(io.LimitReader(file, limit+1))
@@ -267,7 +269,7 @@ func digestConfined(files Files, root, rel string) (string, error) {
 	// The bytes hashed are read through the same files the path and type
 	// were checked with, and the opened object must be the one checked
 	// (batch review round 3, relocation-digest-read-view).
-	file, err := files.Open(full)
+	file, err := openCheckedEntry(files, full)
 	if err != nil {
 		return "", err
 	}
@@ -400,6 +402,13 @@ func instanceLockDir(root string) (string, error) {
 			return "", err
 		}
 		return dir, nil
+	}
+	// A project inside a Git work tree whose Git lookup failed is refused,
+	// not sent to .pose/.locks: a writer there and one holding the
+	// common-directory lock would both enter (batch round 28,
+	// Cache13LockSplit).
+	if inside := enclosingGitEntry(root); inside != "" {
+		return "", fmt.Errorf("pose: %s is in a Git work tree (%s) but Git could not resolve its common directory; the writer lock is not taken elsewhere", root, inside)
 	}
 	// Outside Git the locks live beside the instance, never in the cache,
 	// which may be deleted at any time: a lock deleted with it would let a
@@ -902,4 +911,45 @@ func recordFileRelocationIn(dir, root, from, to, operation string) error {
 	}
 	_, err = publishRelocationEntry(root, dir, RelocationEntry{SchemaVersion: relocationEntrySchema, From: from, To: to, Digest: digest, Operation: operation, At: at, Commit: commit})
 	return err
+}
+
+// enclosingGitEntry names the .git entry of root or of its nearest ancestor
+// that has a repository one, "" when none does.
+func enclosingGitEntry(root string) string {
+	dir, err := filepath.Abs(root)
+	if err != nil {
+		return ""
+	}
+	for {
+		// A .git file (a worktree's or submodule's gitdir link) or a .git
+		// directory holding HEAD; an empty .git directory is no repository.
+		candidate := filepath.Join(dir, ".git")
+		if info, err := os.Lstat(candidate); err == nil {
+			if info.Mode().IsRegular() {
+				return candidate
+			}
+			if info.IsDir() {
+				if _, err := os.Lstat(filepath.Join(candidate, "HEAD")); err == nil {
+					return candidate
+				}
+			}
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			return ""
+		}
+		dir = parent
+	}
+}
+
+// openCheckedEntry opens a journal or relocation file whose type was just
+// checked. On the native files it neither follows a final link nor waits on
+// a FIFO or device that replaced the checked file, so the caller's identity
+// check refuses the replacement instead of blocking on it (batch round 28,
+// JournalObjectBinding).
+func openCheckedEntry(files Files, full string) (fs.File, error) {
+	if IsNativeFiles(files) {
+		return openRegularNoFollow(layoutPath(full))
+	}
+	return files.Open(full)
 }
