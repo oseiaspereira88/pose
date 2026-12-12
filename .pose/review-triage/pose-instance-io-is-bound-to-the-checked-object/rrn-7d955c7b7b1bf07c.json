@@ -36,7 +36,10 @@
     {
       "id": "SwapTests",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/instance_io_descriptor_linux_test.go:51 — The FIFO fixture ignores Mkfifo failure, so removal alone can satisfy its assertion. The new settings writer and lock paths lack consumer swap tests."
+      "text": "pose-mcp/internal/pose/instance_io_descriptor_linux_test.go:51 — The FIFO fixture ignores Mkfifo failure, so removal alone can satisfy its assertion. The new settings writer and lock paths lack consumer swap tests.",
+      "disposition": "wait",
+      "reason": "consumer swap tests for the settings writer and lock paths need a FIFO harness per consumer; the cost is better paid with the Mode rewrite",
+      "decided_at": "2026-12-12T10:59:50Z"
     }
   ],
   "run": "rrn-7d955c7b7b1bf07c",
