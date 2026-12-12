@@ -28,7 +28,10 @@
     {
       "id": "C47",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/delegate.go:968 — Grouped empty dispatch cancellation suppresses JSON because last is set. Line 687 emits only scope and exit."
+      "text": "pose-mcp/internal/cli/delegate.go:968 — Grouped empty dispatch cancellation suppresses JSON because last is set. Line 687 emits only scope and exit.",
+      "disposition": "wait",
+      "reason": "the exit code and stderr already report a grouped dispatch cancelled before any member started; a JSON document for a member-less group needs its own result shape, a schema change kept for the dispatch result revision",
+      "decided_at": "2026-12-12T20:11:12Z"
     },
     {
       "id": "D47",
