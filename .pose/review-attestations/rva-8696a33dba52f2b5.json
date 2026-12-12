@@ -1,0 +1,301 @@
+{
+  "run": {
+    "run_id": "rrn-426aaa7d007a0657",
+    "proof_id": "rrp-c1630cb39806d273a4b2b8e1b5ea26e5c42100cb7fa552b247d8a54362566e64"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-8696a33dba52f2b5",
+  "bundle_id": "rvb-107c1155afa011f9",
+  "bundle_digest": "sha256:107c1155afa011f9e5428daaa3a84b32ba316825fe3a3ec96a19496a5044929b",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Origin14"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Queue14"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "Range14"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Range14"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Range14"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Cause14"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "Range14"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Range14"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-34e73c509bbc1af6",
+      "rationale": "Full object names remove Git abbreviation growth. Separate legacy replay preserves published references.",
+      "mappings": [
+        {
+          "delta": "SD-6d3ea549",
+          "basis": "R1",
+          "disposition": "mapped",
+          "rationale": "D1 requires the ADR defining R1 rendering and R2–R3 preservation."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Docs14"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Cause14"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Range14"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-34e73c509bbc1af6",
+      "rationale": "The ADR, trailer readers, diagnostics and tests implement R1–R5. Explicit ranges remain separate."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "External14"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-34e73c509bbc1af6",
+      "rationale": "Full-index alone would change legacy IDs. Version selection avoids migration. The two selectors duplicate validation and should share it while publication remains authoritative."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-patch-rendering-full-index --strict",
+      "rationale": "Verified the attributed range."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "One target and zero findings."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-34e73c509bbc1af6",
+      "rationale": "Checked the ADR delta."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Inspected module scope."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "70 contracts evaluated."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited zero with one uncovered item and two unrelated invalid specs. No new production markers."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected backend-go."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires a recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires a recorded review."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed module build passed."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed module build passed."
+    }
+  ],
+  "evidence_refs": [
+    "Cause14",
+    "Docs14",
+    "External14",
+    "Origin14",
+    "Queue14",
+    "Range14",
+    "delegated-run:rrn-426aaa7d007a0657",
+    "structure:design-34e73c509bbc1af6"
+  ],
+  "findings": [
+    {
+      "id": "Range14",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2349",
+      "action": "Validate both endpoints against the trailer range before either consumer accepts the record.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The ID check trusts recorded endpoints. Keeping this scope's commits and digest but setting resolved_base to resolved_head and recomputing the ID passes it. Artifact-check copies cs-e18f84916a0e at 2339 while index derives cs-c56fdde37008 at 468, violating R5.",
+      "review_by": "2026-12-19"
+    },
+    {
+      "id": "Origin14",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2375",
+      "action": "Bind reuse to safe rendering at publication too.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "A show/3 digest produced with diff.default.binary=true survives removal of the setting. On 9963d6139 the binary and normal hashes start 3a997cfb and 2202a016. Reuse then passes, outside L2, while bypass recomputes.",
+      "review_by": "2026-12-19"
+    },
+    {
+      "id": "External14",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2275",
+      "action": "Capture external state through publication or decline reuse when unbound.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "External file and immediate parent can both appear and disappear between host samples. Collection also ends before publication. L2 covers refusals only.",
+      "review_by": "2026-12-19"
+    },
+    {
+      "id": "Queue14",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2412",
+      "action": "Scope warnings to the successful operation attempt.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Index and check share a destructively drained warning list across roots and retries.",
+      "review_by": "2026-12-19"
+    },
+    {
+      "id": "Reads14",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2398",
+      "action": "Fan out one read while preserving repeated trailers.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Each legacy spec scans all trailers and streams shared commits again against the same budget.",
+      "review_by": "2026-12-19"
+    },
+    {
+      "id": "Test14",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/index_show2_seeded_round28_test.go:130",
+      "action": "Assert both commands reached verification and emitted the expected warning and status.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The failed stream case passes on an early abort that leaves the old publication untouched.",
+      "review_by": "2026-12-19"
+    },
+    {
+      "id": "Docs14",
+      "severity": "low",
+      "evidence": "file:.pose/adr/2026-12-06-patch-rendering-full-index.md:35",
+      "action": "Document L2 and decision 3 precedence.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Decision 5 excludes both versions even though line 2384 retains show/2 after failed verification.",
+      "review_by": "2026-12-19"
+    },
+    {
+      "id": "Cause14",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2442",
+      "action": "Report drift and describe growth as one possible cause.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The warning asserts abbreviation growth for every mismatch including driver changes.",
+      "review_by": "2026-12-19"
+    },
+    {
+      "id": "History14",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2006",
+      "action": "L1 retains the 538 pre-guard replacements to avoid another migration. 526 remained at 2968c2f and 525 at batch HEAD with unchanged lists.",
+      "disposition": "within-limit",
+      "rationale": "L1 retains the 538 pre-guard replacements to avoid another migration. 526 remained at 2968c2f and 525 at batch HEAD with unchanged lists.",
+      "limit": "L1"
+    },
+    {
+      "id": "Unsafe14",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2377",
+      "action": "L2 explicitly allows fresh show/3 bytes on guard refusal and preserves the legacy digest even on mismatch.",
+      "disposition": "within-limit",
+      "rationale": "L2 explicitly allows fresh show/3 bytes on guard refusal and preserves the legacy digest even on mismatch.",
+      "limit": "L2"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:107c1155afa011f9e5428daaa3a84b32ba316825fe3a3ec96a19496a5044929b",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-426aaa7d007a0657",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-12T16:50:35Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-107c1155afa011f9",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "ByGr74orOFV4CmoxM2n7Y6Y+Y+kuBtpkJ6JWwFwFKoUsMpeO8f0Yxm97PKUtoNROZXm3udo+QMIuVfKJEfDtAw=="
+  },
+  "attested_at": "2026-12-12T16:50:35Z",
+  "path": ".pose/review-attestations/rva-8696a33dba52f2b5.json"
+}
