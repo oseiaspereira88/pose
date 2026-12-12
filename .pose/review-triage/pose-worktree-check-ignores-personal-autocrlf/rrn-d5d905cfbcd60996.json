@@ -49,7 +49,10 @@
     {
       "id": "N7",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/worktree_autocrlf_test.go:63 — The linked input case does not force a stat miss as the true case does at line 125."
+      "text": "pose-mcp/internal/pose/worktree_autocrlf_test.go:63 — The linked input case does not force a stat miss as the true case does at line 125.",
+      "disposition": "wait",
+      "reason": "forcing a stat miss in the linked case needs the same mtime fixture the true case uses; cost of duplicating it, with N8's fixture change",
+      "decided_at": "2026-12-12T11:09:12Z"
     },
     {
       "id": "N8",
