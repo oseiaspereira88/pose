@@ -22,13 +22,35 @@ var commitLogDated = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}\b`)
 // ### Artifacts, and --log adds an execution-log entry, all in the same commit.
 func cmdCommit(root string, args []string, stdout, stderr io.Writer) int {
 	const usage = "Usage: pose commit --spec <slug> -m <message> [--log <text>] [--trailer <Key: value>]... <path>..."
-	slug, message, logText := "", "", ""
-	var trailers, paths []string
+	slug, message, logText, trailers, paths, ok := parseCommitArgs(args)
+	if !ok {
+		return usageError(stderr, usage)
+	}
+	if slug == "" || strings.TrimSpace(message) == "" || len(paths) == 0 {
+		return usageError(stderr, usage)
+	}
+	r := render(stdout, stderr)
+	rels := []string{}
+	for _, p := range paths {
+		rel, err := repoRelative(root, p)
+		if err != nil {
+			r.Failure("pose commit: " + err.Error())
+			return 1
+		}
+		rels = append(rels, rel)
+	}
+	return commitUnderSpec(root, slug, message, logText, trailers, rels, false, r, "pose commit")
+}
+
+// parseCommitArgs reads the options pose commit and pose fixes commit share;
+// after -- every argument is a path, even one that starts with a dash
+// (batch round 31, N20).
+func parseCommitArgs(args []string) (slug, message, logText string, trailers, paths []string, ok bool) {
 	for i := 0; i < len(args); i++ {
 		switch a := args[i]; a {
 		case "--spec", "-m", "--message", "--log", "--trailer":
 			if i+1 >= len(args) {
-				return usageError(stderr, usage)
+				return "", "", "", nil, nil, false
 			}
 			i++
 			switch a {
@@ -46,25 +68,12 @@ func cmdCommit(root string, args []string, stdout, stderr io.Writer) int {
 			i = len(args)
 		default:
 			if strings.HasPrefix(a, "-") {
-				return usageError(stderr, usage)
+				return "", "", "", nil, nil, false
 			}
 			paths = append(paths, a)
 		}
 	}
-	if slug == "" || strings.TrimSpace(message) == "" || len(paths) == 0 {
-		return usageError(stderr, usage)
-	}
-	r := render(stdout, stderr)
-	rels := []string{}
-	for _, p := range paths {
-		rel, err := repoRelative(root, p)
-		if err != nil {
-			r.Failure("pose commit: " + err.Error())
-			return 1
-		}
-		rels = append(rels, rel)
-	}
-	return commitUnderSpec(root, slug, message, logText, trailers, rels, false, r, "pose commit")
+	return slug, message, logText, trailers, paths, true
 }
 
 // commitUnderSpec is pose commit's work on repository-relative paths. A
@@ -354,8 +363,10 @@ func appendExecutionLog(text, entry string) string {
 	}
 	bodyStart := start + len("\n### Execution log\n")
 	end := len(text)
-	if next := regexp.MustCompile(`\n#{2,3} `).FindStringIndex(text[bodyStart:]); next != nil {
-		end = bodyStart + next[0]
+	// A heading right at the start of the body ends an empty section too
+	// (batch round 31, N17).
+	if next := regexp.MustCompile(`\n#{2,3} `).FindStringIndex("\n" + text[bodyStart:]); next != nil {
+		end = bodyStart + max(next[0]-1, 0)
 	}
 	section := strings.TrimRight(text[bodyStart:end], "\n")
 	rest := text[end:]

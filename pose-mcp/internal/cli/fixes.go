@@ -226,31 +226,9 @@ func fixesCommit(root string, args []string, r interface {
 		r.Failure("pose fixes commit: this checkout is not a fix lane; open one with `pose fixes start`")
 		return 1
 	}
-	slug, message, logText := "", "", ""
-	var trailers, paths []string
-	for i := 0; i < len(args); i++ {
-		switch a := args[i]; a {
-		case "--spec", "-m", "--message", "--log", "--trailer":
-			if i+1 >= len(args) {
-				return usageError(stderr, usage)
-			}
-			i++
-			switch a {
-			case "--spec":
-				slug = args[i]
-			case "-m", "--message":
-				message = args[i]
-			case "--log":
-				logText = args[i]
-			case "--trailer":
-				trailers = append(trailers, args[i])
-			}
-		default:
-			if strings.HasPrefix(a, "-") {
-				return usageError(stderr, usage)
-			}
-			paths = append(paths, a)
-		}
+	slug, message, logText, trailers, paths, ok := parseCommitArgs(args)
+	if !ok {
+		return usageError(stderr, usage)
 	}
 	if slug == "" || strings.TrimSpace(message) == "" || len(paths) == 0 {
 		return usageError(stderr, usage)
