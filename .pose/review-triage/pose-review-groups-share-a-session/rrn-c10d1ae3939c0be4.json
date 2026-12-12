@@ -36,7 +36,10 @@
     {
       "id": "D47",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/delegate.go:795 — Routing and planning at 882 can delay cancellation despite launch guards."
+      "text": "pose-mcp/internal/cli/delegate.go:795 — Routing and planning at 882 can delay cancellation despite launch guards.",
+      "disposition": "wait",
+      "reason": "cancellation is honoured before every launch; the delay is the routing and planning time of one member, seconds, and removing it needs the context threaded through routing, which is not worth that cost now",
+      "decided_at": "2026-12-12T20:11:12Z"
     },
     {
       "id": "F47",
