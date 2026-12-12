@@ -141,7 +141,67 @@ func TestRuntimeOwnerNamesThisProcess(t *testing.T) {
 		t.Fatal(err)
 	}
 	info, _ := os.Lstat(dir)
-	if decision, reason := leftoverDecision(dir, info, 1, time.Now().Add(1000*time.Hour)); decision != LeftoverKeep {
+	if decision, _, reason := leftoverDecision(dir, info, 1, time.Now().Add(1000*time.Hour)); decision != LeftoverKeep {
 		t.Fatalf("a running owner's directory is %s: %s", decision, reason)
+	}
+}
+
+// TestAutoCollectFollowsTheSetting is R3 of pose-reclaims-its-own-leftovers
+// (ADR 2026-12-12-engine-reclaims-leftovers-within-the-flow): the flow's own
+// collection removes, by default, only a directory whose owner is proven
+// gone; retention also removes an unowned one past the retention; off
+// removes nothing; a live run's directory is kept in every mode.
+func TestAutoCollectFollowsTheSetting(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("owner liveness is proven only on Linux")
+	}
+	for _, tc := range []struct {
+		mode              string
+		dead, unowned     bool // removed
+		unproven, removed int
+	}{
+		{"", true, false, 1, 1},
+		{AutoCleanupProven, true, false, 1, 1},
+		{AutoCleanupRetention, true, true, 0, 2},
+		{AutoCleanupOff, false, false, 0, 0},
+	} {
+		t.Run("mode="+tc.mode, func(t *testing.T) {
+			root := t.TempDir()
+			if tc.mode != "" {
+				if err := os.MkdirAll(filepath.Join(root, ".pose", "policy"), 0o755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(filepath.Join(root, ".pose", "policy", SettingsPolicyFile), []byte(`{"schema_version":1,"values":{"`+SettingHousekeepingAutoCleanup+`":"`+tc.mode+`"}}`), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			tmp := t.TempDir()
+			dead := mkLeftover(t, tmp, "pose-review-run-0123456789", 0)
+			writeOwnerFor(t, dead, func(o *StartLockOwner) { o.BootID = "an-earlier-boot" })
+			live := mkLeftover(t, tmp, "pose-review-run-abcdefabcd", 0)
+			writeOwnerFor(t, live, nil)
+			unowned := mkLeftover(t, tmp, "pose-index-456", 100*time.Hour)
+
+			got := AutoCollectLeftovers(root, tmp, time.Now())
+			want := tc.mode
+			if want == "" {
+				want = AutoCleanupProven
+			}
+			if got.Mode != want || got.Note != "" {
+				t.Fatalf("mode %q note %q, want %q", got.Mode, got.Note, want)
+			}
+			if len(got.Removed) != tc.removed || got.Unproven != tc.unproven || len(got.Failed) != 0 {
+				t.Fatalf("removed %d unproven %d failed %v, want %d and %d", len(got.Removed), got.Unproven, got.Failed, tc.removed, tc.unproven)
+			}
+			for path, removed := range map[string]bool{dead: tc.dead, unowned: tc.unowned, live: false} {
+				_, err := os.Lstat(path)
+				if gone := os.IsNotExist(err); gone != removed {
+					t.Errorf("%s: removed=%v, want %v", path, gone, removed)
+				}
+			}
+			if tc.removed > 0 && got.Freed < int64(10*tc.removed) {
+				t.Errorf("freed %d bytes, want the size of the removed files", got.Freed)
+			}
+		})
 	}
 }

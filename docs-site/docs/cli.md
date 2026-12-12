@@ -464,6 +464,13 @@ collectable entries and prunes those registrations; nothing is removed
 without it. `pose doctor` warns (`housekeeping.leftovers`) past 20
 collectable entries or 1 GiB. A resumed review never needs the old runtime:
 it recreates its checkout, and refuses to start while the path is taken.
+The batch flow also collects on its own: `pose review batch finish`, once
+the batch ends, and a `pose review batch prepare` that finds the previous
+batch finished, remove what `housekeeping.auto_cleanup` allows. With the
+default, `proven`, only directories whose recorded owner is gone go;
+`retention` adds the unowned ones past the retention, and `off` collects
+nothing. The batch result reports it under `review_batch.cleanup.*`, and the
+activity journal records each removal as `housekeeping.leftover.collected`.
 
 `pose serve-mcp --stdio` exits on SIGTERM, and a server started before a
 `pose update` keeps running the CLI installed at the path it started from.

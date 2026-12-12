@@ -1,8 +1,8 @@
 # ADR: O motor recolhe as próprias sobras dentro do fluxo
 
 ## Status
-Proposed — 2026-12-12. Decisão pendente do operador. Vem do R3 da spec
-`pose-reclaims-its-own-leftovers`, que espera esta ADR para ser implementado.
+Accepted — 2026-12-12. O operador escolheu a opção 2. Vem do R3 da spec
+`pose-reclaims-its-own-leftovers`, implementado em seguida.
 
 ## Context
 
@@ -35,7 +35,7 @@ em outro projeto vê o disco encher e atribui o problema ao POSE.
 
 ## Decision
 
-Recomendação: **opção 2**. Ela age só quando o motor sabe que o trabalho de
+**Opção 2**, escolhida pelo operador em 2026-12-12. Ela age só quando o motor sabe que o trabalho de
 um lote acabou e só sobre o que tem prova. Quem roda revisões em lote, o fluxo
 que gera quase todo o volume, nunca acumula. O controle fica numa setting
 explícita.

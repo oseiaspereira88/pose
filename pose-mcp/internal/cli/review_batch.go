@@ -198,6 +198,9 @@ type reviewBatch struct {
 	// GroupsNote says why every scope was reviewed alone when the proposed
 	// groups could not be read (batch round 26, N803).
 	GroupsNote string `json:"groups_note,omitempty"`
+	// Cleanup is what the verb collected under TMPDIR once a batch ended
+	// (spec pose-reclaims-its-own-leftovers R3); said, never saved.
+	Cleanup *posemodel.AutoCleanup `json:"cleanup,omitempty"`
 }
 
 // proposedBatchGroups reads `pose review groups --json`; when it fails or
@@ -659,6 +662,13 @@ func cmdReviewBatch(root string, args []string, stdout, stderr io.Writer) int {
 			defer release()
 		}
 	}
+	// A prepare that finds the previous batch finished collects what its
+	// runs left, as that batch's finish does (spec
+	// pose-reclaims-its-own-leftovers R3).
+	var cleanup *posemodel.AutoCleanup
+	if err == nil && args[0] == "prepare" && previousBatchFinished(root) {
+		cleanup = collectBatchLeftovers(root, "", stderr)
+	}
 	if err == nil {
 		switch args[0] {
 		case "prepare":
@@ -703,7 +713,13 @@ func cmdReviewBatch(root string, args []string, stdout, stderr io.Writer) int {
 			}
 		case "finish":
 			b, err = finishReviewBatch(root, flags["--abandon"])
+			if err == nil && b != nil && b.State == "finished" {
+				cleanup = collectBatchLeftovers(root, b.ID, stderr)
+			}
 		}
+	}
+	if b != nil && cleanup != nil {
+		b.Cleanup = cleanup
 	}
 	// prepare, run and finish are activity events of the batch (spec
 	// pose-activity-events-journal R2); status changes nothing.
@@ -714,6 +730,45 @@ func cmdReviewBatch(root string, args []string, stdout, stderr io.Writer) int {
 		warnActivity(stderr, posemodel.Store{Root: root}.RecordActivity(kind, "", map[string]string{"batch": b.ID, "status": b.State}, b.ID, b.State, batchActivityState(b)))
 	}
 	return reportBatch(stdout, stderr, args[0], b, err, flags["--json"])
+}
+
+// previousBatchFinished says whether root holds a batch record and none is
+// open: the batch before the one a prepare opens has ended.
+func previousBatchFinished(root string) bool {
+	if open, err := loadOpenBatch(root); err != nil || open != nil {
+		return false
+	}
+	dir, err := batchGitDir(root)
+	if err != nil {
+		return false
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return false
+	}
+	for _, e := range entries {
+		if strings.HasSuffix(e.Name(), ".json") {
+			return true
+		}
+	}
+	return false
+}
+
+// collectBatchLeftovers collects under TMPDIR what housekeeping.auto_cleanup
+// allows and records each removal in the activity journal, keyed by the
+// batch that ended (by the directory when a prepare collects).
+func collectBatchLeftovers(root, batch string, stderr io.Writer) *posemodel.AutoCleanup {
+	result := posemodel.AutoCollectLeftovers(root, "", time.Now())
+	store := posemodel.Store{Root: root}
+	for _, e := range result.Removed {
+		name := filepath.Base(e.Path)
+		payload := map[string]string{"family": e.Family, "entry": name, "bytes": strconv.FormatInt(e.Bytes, 10)}
+		if batch != "" {
+			payload["batch"] = batch
+		}
+		warnActivity(stderr, store.RecordActivity(posemodel.ActivityLeftoverCollected, "", payload, batch, name))
+	}
+	return &result
 }
 
 // reportBatch renders a batch verb's result, as text or JSON.
@@ -755,6 +810,21 @@ func renderBatch(out interface{ Field(string, string) }, b *reviewBatch) {
 	out.Field("review_batch.id", b.ID)
 	out.Field("review_batch.state", b.State)
 	out.Field("review_batch.worktree", b.Worktree)
+	if c := b.Cleanup; c != nil {
+		out.Field("review_batch.cleanup.mode", c.Mode)
+		if c.Mode != posemodel.AutoCleanupOff {
+			out.Field("review_batch.cleanup.removed", fmt.Sprintf("%d (%s)", len(c.Removed), humanBytes(c.Freed)))
+		}
+		if c.Unproven > 0 {
+			out.Field("review_batch.cleanup.unproven", fmt.Sprintf("%d kept without an owner file; pose cleanup --apply collects them past the retention", c.Unproven))
+		}
+		for _, f := range c.Failed {
+			out.Field("review_batch.cleanup.failed", f)
+		}
+		if c.Note != "" {
+			out.Field("review_batch.cleanup.note", c.Note)
+		}
+	}
 	out.Field("review_batch.branch", b.Branch)
 	if b.Head != "" {
 		out.Field("review_batch.head", b.Head)

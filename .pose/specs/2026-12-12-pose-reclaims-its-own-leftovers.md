@@ -37,7 +37,7 @@ Limpar o cache de compilação do Go, que é do Go e tem sua própria poda, nem 
 
 - R1: Cada família que o motor cria fora do repositório tem um reconhecedor que diz se a entrada é do motor, se está viva e se é retomável. As famílias são os runtimes `pose-review-run-*` e `pose-task-run-*`, os diretórios de rascunho de `pose index`, `pose publish` e do catálogo de extensões, e os registros de worktree que apontam para um diretório que não existe mais. Os stores de gitlink vivem dentro do runtime e saem com ele; os worktrees de lote já são removidos pelo `finish` e pelo `--abandon`.
 - R2: `pose cleanup [--json] [--apply]` lista, por família, as entradas recolhíveis com tamanho e motivo, e só remove com `--apply`. Uma entrada viva ou retomável dentro do prazo aparece como mantida, com o motivo.
-- R3: No modo adiado, `pose review batch finish`, e também `prepare` quando encontra um lote anterior já terminado, recolhem o que os runs daquele lote deixaram. O resultado informa quanto foi recolhido.
+- R3: `pose review batch finish`, quando termina o lote, e `prepare`, quando encontra o lote anterior já terminado, recolhem sozinhos o que `housekeeping.auto_cleanup` permite (ADR `2026-12-12-engine-reclaims-leftovers-within-the-flow`). Com o padrão `proven`, só saem as entradas cujo dono registrado acabou. Com `retention`, também as sem dono depois da retenção. Com `off`, nada sai. O resultado informa quanto foi recolhido, e o journal de atividade registra cada remoção.
 - R4: `pose doctor` avisa quando as sobras do motor passam de um limite em contagem ou bytes e mostra o comando `pose cleanup --apply`.
 - R5: Um runtime registra o processo dono; enquanto ele roda, a entrada nunca é recolhida, e quando ele acaba, ela é. Uma entrada sem dono registrado (de rascunho, ou de um motor anterior) só é recolhida depois de `housekeeping.unowned_retention_hours` sem mudança, com padrão de 72 horas. Uma revisão retomada não precisa do runtime antigo: ela recria o checkout e se recusa a começar enquanto o caminho está ocupado.
 - R6: Os testes do pose-dist não deixam sobras. O `TestMain` de cada pacote que dispara runs aponta `TMPDIR` para um diretório próprio e o remove ao final, e um teste guarda recusa um pacote que crie runtimes fora dele.
@@ -48,7 +48,7 @@ Primeiro, medir. Num TMPDIR de uso real, contar cada família e separar quantas 
 
 Os reconhecedores reaproveitam o que o motor já tem: `reviewRuntimeNameRE`, os marcadores de `markDelegationActive`, o ledger de attempts para saber se uma sessão é retomável, e o registro do lote para os worktrees. O `gc` usa a mesma remoção confinada do reaper.
 
-R3 é uma decisão de arquitetura: o motor apaga sozinho dentro do fluxo do usuário. Ela pede uma ADR antes de implementar. A recomendação é recolher automaticamente só o que tem prova de dono e de fim, e deixar o resto para `pose cleanup`.
+R3 é uma decisão de arquitetura: o motor apaga sozinho dentro do fluxo do usuário. A ADR, aceita em 2026-12-12, escolheu recolher automaticamente só o que tem prova de dono e de fim, nos fechamentos do lote, e deixar o resto para `pose cleanup`.
 
 R6 sozinho resolve a maior parte do acúmulo desta máquina e não muda nenhum contrato, então pode ir primeiro.
 
@@ -77,6 +77,10 @@ R6 sozinho resolve a maior parte do acúmulo desta máquina e não muda nenhum c
 - modified: pose-mcp/internal/testgit/testgit.go
 - modified: pose-mcp/internal/testgit/testgit_test.go
 - created: .pose/adr/2026-12-12-engine-reclaims-leftovers-within-the-flow.md
+- modified: pose-mcp/internal/cli/review_batch.go
+- created: pose-mcp/internal/cli/review_batch_cleanup_test.go
+- modified: pose-mcp/internal/pose/activity.go
+- modified: pose-mcp/internal/pose/activity_delivery.go
 
 ## 6. Validation
 
@@ -87,9 +91,12 @@ Cada requisito tem um teste que reprova antes da mudança: uma entrada viva, ret
 
 ### Execution log
 
+- 2026-12-12: R3, depois que o operador aceitou a opção 2 da ADR. `AutoCollectLeftovers` aplica `housekeeping.auto_cleanup` (`proven`, `retention`, `off`) sobre a mesma varredura de `pose cleanup`; cada entrada diz se foi decidida pelo dono ou pela retenção. O `finish` que termina o lote e o `prepare` que encontra o anterior terminado recolhem, mostram `review_batch.cleanup.*` e registram `housekeeping.leftover.collected` por remoção. Testes: `TestAutoCollectFollowsTheSetting` e `TestTheBatchFlowCollectsLeftoversAsTheSettingAllows`; cinco mutações (os dois ganchos, o journal, o filtro de prova e o `off`) os reprovam.
+
 - 2026-12-12: R1, R2, R4 e R5. `pose cleanup` (o nome `gc` não passa no leitor da ajuda, que exige três letras) lista por família, decide por dono ou retenção e só remove com `--apply`, de forma confinada; os runtimes de revisão e de tarefa gravam `.pose-owner.json`; `pose doctor` avisa em `housekeeping.leftovers`. R3 espera a ADR: o motor apagar sozinho dentro do fluxo é decisão do operador.
 - 2026-12-12: R6 primeiro. `testgit.Isolate`, que o `TestMain` de todo pacote que roda Git já chama (o guarda de cobertura de `testgit` exige), passa a dar à suíte um TMPDIR próprio e a removê-lo no fim, inclusive diretórios sem permissão de escrita; os processos pose que os testes iniciam herdam o TMPDIR. Teste: `TestIsolateGivesTheSuiteAPrivateTempDir`.
 - 2026-12-12: aberta como rascunho a pedido do operador, depois de liberar 90 GiB de sobras no TMPDIR desta máquina.
 - 2026-12-12: Opened as a draft at the operator's request on 2026-12-12, after 90 GiB of engine and test leftovers were removed from TMPDIR by hand.
 - 2026-12-12: testgit.Isolate, which every package that runs Git already calls from TestMain, now points TMPDIR at a directory of its own and removes it at the end, read-only directories included; the pose processes the tests start inherit it. Full suite green with -timeout 30m.
 - 2026-12-12: Review and task runtimes record their owner; pose cleanup lists the engine's leftovers by family, collects a dead owner's directory or an unowned one past housekeeping.unowned_retention_hours, removes only with --apply and prunes dangling worktree registrations; pose doctor warns under housekeeping.leftovers. R3 (automatic collection in batch finish) waits for the proposed ADR.
+- 2026-12-12: R3 after the operator accepted option 2 of the ADR: housekeeping.auto_cleanup (proven by default, retention, off) decides what a finish that ends the batch, and a prepare that finds the previous one finished, collect under TMPDIR; each removal is reported in the batch result and recorded as housekeeping.leftover.collected.

@@ -71,6 +71,7 @@ var activityKinds = map[string]bool{
 	ActivitySpecStarted: true, ActivitySpecClosed: true, ActivityBundleSealed: true,
 	ActivityRunDispatched: true, ActivityRunInterrupted: true, ActivityRunResumed: true, ActivityRunConcluded: true, ActivityReviewDecided: true,
 	ActivityBatchPrepared: true, ActivityBatchRan: true, ActivityBatchFinished: true,
+	ActivityLeftoverCollected: true,
 }
 
 // ParseActivitySinks reads and checks a sinks declaration (R1).

@@ -37,6 +37,29 @@ import (
 // pose-reclaims-its-own-leftovers R5).
 const SettingHousekeepingUnownedRetentionHours = "housekeeping.unowned_retention_hours"
 
+// SettingHousekeepingAutoCleanup says what the batch flow collects on its
+// own when a batch ends (spec pose-reclaims-its-own-leftovers R3, ADR
+// 2026-12-12-engine-reclaims-leftovers-within-the-flow).
+const SettingHousekeepingAutoCleanup = "housekeeping.auto_cleanup"
+
+// Values of housekeeping.auto_cleanup.
+const (
+	// AutoCleanupProven collects only the directories whose recorded owner
+	// is proven gone.
+	AutoCleanupProven = "proven"
+	// AutoCleanupRetention also collects the directories without an owner
+	// past housekeeping.unowned_retention_hours, as pose cleanup does.
+	AutoCleanupRetention = "retention"
+	// AutoCleanupOff collects nothing; pose cleanup still does.
+	AutoCleanupOff = "off"
+)
+
+// Bases of a collect decision.
+const (
+	LeftoverBasisOwner     = "owner"
+	LeftoverBasisRetention = "retention"
+)
+
 // runtimeOwnerFile names, inside a runtime directory, the process that
 // created it.
 const runtimeOwnerFile = ".pose-owner.json"
@@ -71,7 +94,10 @@ type Leftover struct {
 	Path     string `json:"path"`
 	Bytes    int64  `json:"bytes"`
 	Decision string `json:"decision"`
-	Reason   string `json:"reason"`
+	// Basis is what decided it: the recorded owner, or the retention of a
+	// directory without one.
+	Basis  string `json:"basis"`
+	Reason string `json:"reason"`
 }
 
 // LeftoverScan is what one scan of TMPDIR found.
@@ -153,7 +179,7 @@ func ScanLeftovers(dir string, retentionHours int, now time.Time) (LeftoverScan,
 			continue // not something this engine, as this user, created
 		}
 		entry := Leftover{Family: family, Path: path}
-		entry.Decision, entry.Reason = leftoverDecision(path, info, retentionHours, now)
+		entry.Decision, entry.Basis, entry.Reason = leftoverDecision(path, info, retentionHours, now)
 		entry.Bytes = treeBytes(path)
 		scan.Entries = append(scan.Entries, entry)
 	}
@@ -172,7 +198,7 @@ func leftoverFamilyOf(name string) string {
 
 // leftoverDecision judges one directory: by its owner when it names one,
 // otherwise by how long it has gone unchanged.
-func leftoverDecision(path string, info fs.FileInfo, retentionHours int, now time.Time) (string, string) {
+func leftoverDecision(path string, info fs.FileInfo, retentionHours int, now time.Time) (decision, basis, reason string) {
 	ownerPath := filepath.Join(path, runtimeOwnerFile)
 	ownerInfo, err := os.Lstat(ownerPath)
 	var raw []byte
@@ -182,28 +208,28 @@ func leftoverDecision(path string, info fs.FileInfo, retentionHours int, now tim
 	if err == nil {
 		var owner StartLockOwner
 		if json.Unmarshal(raw, &owner) != nil {
-			return LeftoverKeep, "its owner file cannot be read; remove it by hand once no run uses it"
+			return LeftoverKeep, LeftoverBasisOwner, "its owner file cannot be read; remove it by hand once no run uses it"
 		}
 		liveness, detail := probeStartLockOwner(owner)
 		switch liveness {
 		case LockOwnerDead:
-			return LeftoverCollect, "the run that created it is gone: " + detail
+			return LeftoverCollect, LeftoverBasisOwner, "the run that created it is gone: " + detail
 		case LockOwnerActive:
-			return LeftoverKeep, "in use: " + detail
+			return LeftoverKeep, LeftoverBasisOwner, "in use: " + detail
 		default:
-			return LeftoverKeep, "its owner cannot be checked: " + detail
+			return LeftoverKeep, LeftoverBasisOwner, "its owner cannot be checked: " + detail
 		}
 	}
 	if !errors.Is(err, fs.ErrNotExist) {
-		return LeftoverKeep, "its owner file cannot be read: " + err.Error()
+		return LeftoverKeep, LeftoverBasisOwner, "its owner file cannot be read: " + err.Error()
 	}
 	changed := latestChange(path, info.ModTime())
 	age := now.Sub(changed)
 	limit := time.Duration(retentionHours) * time.Hour
 	if age < limit {
-		return LeftoverKeep, fmt.Sprintf("no owner recorded and changed %s ago, within the %dh retention (%s)", age.Round(time.Minute), retentionHours, SettingHousekeepingUnownedRetentionHours)
+		return LeftoverKeep, LeftoverBasisRetention, fmt.Sprintf("no owner recorded and changed %s ago, within the %dh retention (%s)", age.Round(time.Minute), retentionHours, SettingHousekeepingUnownedRetentionHours)
 	}
-	return LeftoverCollect, fmt.Sprintf("no owner recorded and unchanged for %s, past the %dh retention", age.Round(time.Hour), retentionHours)
+	return LeftoverCollect, LeftoverBasisRetention, fmt.Sprintf("no owner recorded and unchanged for %s, past the %dh retention", age.Round(time.Hour), retentionHours)
 }
 
 // latestChange is the newest modification time among dir and its direct
@@ -275,4 +301,82 @@ func RemoveLeftover(scanDir string, entry Leftover) error {
 	})
 	_ = root.Close()
 	return os.RemoveAll(entry.Path)
+}
+
+// HousekeepingAutoCleanupMode is what root's settings say the batch flow
+// collects on its own, or proven, the default, with the reason the setting
+// could not be read.
+func HousekeepingAutoCleanupMode(root string) (string, error) {
+	settings, err := LoadProjectSettings(root)
+	if err != nil {
+		return AutoCleanupProven, fmt.Errorf("the settings cannot be read: %w", err)
+	}
+	value, err := settings.Resolve(SettingHousekeepingAutoCleanup)
+	if err != nil {
+		return AutoCleanupProven, err
+	}
+	switch value.Value {
+	case AutoCleanupProven, AutoCleanupRetention, AutoCleanupOff:
+		return value.Value, nil
+	}
+	return AutoCleanupProven, fmt.Errorf("%s is %q, not proven, retention or off", SettingHousekeepingAutoCleanup, value.Value)
+}
+
+// AutoCleanup is what one collection inside the flow did.
+type AutoCleanup struct {
+	Mode    string     `json:"mode"`
+	Dir     string     `json:"dir,omitempty"`
+	Removed []Leftover `json:"removed"`
+	Freed   int64      `json:"freed_bytes"`
+	// Unproven counts the directories pose cleanup would collect by the
+	// retention that the proven mode leaves in place.
+	Unproven int      `json:"unproven,omitempty"`
+	Failed   []string `json:"failed,omitempty"`
+	Note     string   `json:"note,omitempty"`
+}
+
+// AutoCollectLeftovers collects the engine's leftovers in dir (TMPDIR when
+// empty) as housekeeping.auto_cleanup of root allows: with proven, only the
+// directories whose recorded owner is gone; with retention, also those
+// without an owner past the retention; with off, nothing. A live run's
+// directory is never collected. Failures are reported, never returned: the
+// collection never fails the command it runs in.
+func AutoCollectLeftovers(root, dir string, now time.Time) AutoCleanup {
+	mode, err := HousekeepingAutoCleanupMode(root)
+	result := AutoCleanup{Mode: mode, Removed: []Leftover{}}
+	notes := []string{}
+	if err != nil {
+		notes = append(notes, fmt.Sprintf("the mode is the default %s: %v", mode, err))
+	}
+	if mode == AutoCleanupOff {
+		result.Note = strings.Join(notes, "; ")
+		return result
+	}
+	retention, err := HousekeepingRetentionHours(root)
+	if err != nil {
+		notes = append(notes, fmt.Sprintf("the retention is the default %dh: %v", retention, err))
+	}
+	result.Note = strings.Join(notes, "; ")
+	scan, err := ScanLeftovers(dir, retention, now)
+	result.Dir = scan.Dir
+	if err != nil {
+		result.Failed = append(result.Failed, fmt.Sprintf("%s cannot be read: %v", scan.Dir, err))
+		return result
+	}
+	for _, e := range scan.Entries {
+		if e.Decision != LeftoverCollect {
+			continue
+		}
+		if mode == AutoCleanupProven && e.Basis != LeftoverBasisOwner {
+			result.Unproven++
+			continue
+		}
+		if err := RemoveLeftover(scan.Dir, e); err != nil {
+			result.Failed = append(result.Failed, err.Error())
+			continue
+		}
+		result.Removed = append(result.Removed, e)
+		result.Freed += e.Bytes
+	}
+	return result
 }

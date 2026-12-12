@@ -243,6 +243,17 @@ Interactions: ` + "`" + `pose doctor` + "`" + ` counts what ` + "`" + `pose clea
 When to change: lower it on a machine whose TMPDIR fills quickly; raise it when runs from an older engine last longer than the retention.`,
 	},
 	{
+		Key: SettingHousekeepingAutoCleanup, Kind: SettingKindEnum, Default: AutoCleanupProven, Allowed: []string{AutoCleanupProven, AutoCleanupRetention, AutoCleanupOff},
+		DescriptionEN: "what pose review batch finish, and a prepare that finds the previous batch finished, collect on their own under TMPDIR: proven only the directories whose recorded owner is gone, retention also those without an owner past housekeeping.unowned_retention_hours, off nothing",
+		Reference: `Values: ` + "`" + `proven` + "`" + `, ` + "`" + `retention` + "`" + ` or ` + "`" + `off` + "`" + `.
+
+What the batch flow collects on its own under TMPDIR when a batch ends: ` + "`" + `pose review batch finish` + "`" + `, and ` + "`" + `pose review batch prepare` + "`" + ` when it finds the previous batch finished. ` + "`" + `proven` + "`" + ` collects only the directories whose owner file names a process that is gone. ` + "`" + `retention` + "`" + ` also collects the directories without an owner once they are unchanged for ` + "`" + `housekeeping.unowned_retention_hours` + "`" + `, as ` + "`" + `pose cleanup --apply` + "`" + ` does. ` + "`" + `off` + "`" + ` collects nothing. A directory a live run uses is never collected. The batch result reports what was collected and how much it freed, and the activity journal records each removal.
+
+Interactions: ` + "`" + `pose cleanup` + "`" + ` is unaffected and still lists and collects everything the retention allows. ` + "`" + `pose doctor` + "`" + ` warns when leftovers accumulate whatever the mode. An unreadable value is the default.
+
+When to change: choose ` + "`" + `retention` + "`" + ` on a machine that ran an earlier engine, whose runtimes record no owner; choose ` + "`" + `off` + "`" + ` when another tool manages TMPDIR.`,
+	},
+	{
 		Key: SettingMaxParallelSpecs, Kind: SettingKindInt, Default: "1", Min: 1,
 		DescriptionEN: "how many independent specs pose specs parallel-plan puts in one batch to implement at once",
 		Reference: `Values: an integer, at least 1.

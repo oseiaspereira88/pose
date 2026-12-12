@@ -42,6 +42,7 @@ const (
 	ActivityBatchPrepared      = "review.batch.prepared"
 	ActivityBatchRan           = "review.batch.ran"
 	ActivityBatchFinished      = "review.batch.finished"
+	ActivityLeftoverCollected  = "housekeeping.leftover.collected"
 	activityJournalName        = "pose-activity.jsonl"
 	activityJournalMaxBytes    = 4 << 20
 	activityPayloadValueMaxLen = 128
@@ -53,6 +54,7 @@ var activityPayloadKeys = map[string]bool{
 	"run": true, "bundle": true, "decision": true, "status": true, "cause": true,
 	"release_at": true, "batch": true, "group": true, "from": true, "to": true,
 	"adapter": true, "scope": true, "outcome": true, "attempt": true,
+	"family": true, "entry": true, "bytes": true,
 }
 
 // ActivityEvent is one line of the journal.

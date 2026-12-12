@@ -22,6 +22,7 @@ An unknown key or an invalid value is reported by `pose check`; a command that r
 | [`activity.sinks`](#activitysinks) | `[]` | the consumers the activity journal is delivered to: a JSON array of {name, url, token_env, kinds}; url is https (http only to localhost), token_env names a variable POSE_ACTIVITY_TOKEN_&lt;NAME&gt;, whose token is sent only to the origin the machine sets in &lt;token_env&gt;_ORIGIN |
 | [`gates.batch_ceiling`](#gatesbatch_ceiling) | `5` | in deferred mode, how many in-progress specs may wait before the batch closeout is due |
 | [`gates.mode`](#gatesmode) | `full` | full runs every gate per spec; deferred lets in-progress specs wait for a batch review and closeout |
+| [`housekeeping.auto_cleanup`](#housekeepingauto_cleanup) | `proven` | what pose review batch finish, and a prepare that finds the previous batch finished, collect on their own under TMPDIR: proven only the directories whose recorded owner is gone, retention also those without an owner past housekeeping.unowned_retention_hours, off nothing |
 | [`housekeeping.unowned_retention_hours`](#housekeepingunowned_retention_hours) | `72` | how many hours a directory the engine left under TMPDIR without an owner file stays before pose cleanup collects it |
 | [`machine.jobs`](#machinejobs) | `auto` | how much of the machine pose validate uses: auto keeps half the cores (at most 8), all uses every core the memory allows and falls back to at most 4, and never below 1, when no memory budget can be established, a number fixes it (pose check also takes a number); --jobs and POSE_CHECK_WORKERS still win |
 | [`review.batch_group_max_members`](#reviewbatch_group_max_members) | `6` | the most specs one review group holds, in pose review groups and in both kinds of review.batch_grouping; a group's members are reviewed one after another, in one session unless a continuation is refused or the agent changes, so the largest group sets how long a batch round takes |
@@ -84,6 +85,19 @@ Values: `full` or `deferred`.
 Interactions: `gates.batch_ceiling`, `review.deferred_mode` and `review.batch_grouping` apply only in deferred mode. `pose check` reports how many specs wait.
 
 When to change: choose `deferred` when specs are small and frequent and one review of several is cheaper than one per spec; keep `full` when each spec must be closed before the next starts.
+
+## `housekeeping.auto_cleanup`
+
+- Kind: one of `proven`, `retention`, `off`
+- Default: `proven`
+
+Values: `proven`, `retention` or `off`.
+
+What the batch flow collects on its own under TMPDIR when a batch ends: `pose review batch finish`, and `pose review batch prepare` when it finds the previous batch finished. `proven` collects only the directories whose owner file names a process that is gone. `retention` also collects the directories without an owner once they are unchanged for `housekeeping.unowned_retention_hours`, as `pose cleanup --apply` does. `off` collects nothing. A directory a live run uses is never collected. The batch result reports what was collected and how much it freed, and the activity journal records each removal.
+
+Interactions: `pose cleanup` is unaffected and still lists and collects everything the retention allows. `pose doctor` warns when leftovers accumulate whatever the mode. An unreadable value is the default.
+
+When to change: choose `retention` on a machine that ran an earlier engine, whose runtimes record no owner; choose `off` when another tool manages TMPDIR.
 
 ## `housekeeping.unowned_retention_hours`
 
