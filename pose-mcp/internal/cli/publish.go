@@ -2,8 +2,10 @@ package cli
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -18,8 +20,10 @@ var publishRunner = func(dir string, env []string, name string, args ...string) 
 	cmd := exec.Command(name, args...)
 	cmd.Dir = dir
 	cmd.Env = append(os.Environ(), env...)
-	var out bytes.Buffer
-	cmd.Stdout, cmd.Stderr = &out, &out
+	// Only a bounded tail of the output is kept, so a step that prints a
+	// great deal cannot exhaust memory (batch round 28, F11).
+	out := &publishTail{limit: publishTailBytes}
+	cmd.Stdout, cmd.Stderr = out, out
 	err := cmd.Run()
 	if err == nil {
 		return 0, out.String()
@@ -28,6 +32,40 @@ var publishRunner = func(dir string, env []string, name string, args ...string) 
 		return exit.ExitCode(), out.String()
 	}
 	return -1, out.String() + err.Error()
+}
+
+// publishTailBytes bounds the output a step keeps.
+const publishTailBytes = 64 << 10
+
+// publishTail keeps the last limit bytes written to it.
+type publishTail struct {
+	limit     int
+	buf       []byte
+	truncated bool
+}
+
+func (t *publishTail) Write(p []byte) (int, error) {
+	t.buf = append(t.buf, p...)
+	if over := len(t.buf) - t.limit; over > 0 {
+		t.buf = append(t.buf[:0], t.buf[over:]...)
+		t.truncated = true
+	}
+	return len(p), nil
+}
+
+// String is the kept tail with control characters other than newline and
+// tab replaced, so a step's output cannot rewrite the terminal.
+func (t *publishTail) String() string {
+	clean := bytes.Map(func(r rune) rune {
+		if r == '\n' || r == '\t' || (r >= 0x20 && r != 0x7f) {
+			return r
+		}
+		return '?'
+	}, t.buf)
+	if t.truncated {
+		return "(earlier output not kept)\n" + string(clean)
+	}
+	return string(clean)
 }
 
 // cmdPublish runs, in order, the build, pose validate --strict, pose
@@ -147,7 +185,11 @@ func publishSteps(root, slug, remote string, r publishReporter) int {
 		return fail("build", -1, err.Error())
 	}
 	module := filepath.Join(root, "pose-mcp")
-	if _, err := os.Stat(filepath.Join(module, "cmd", "pose")); err == nil {
+	// Only a confirmed absence skips the build: a source that cannot be
+	// inspected is a build failure, never the installed binary (F13).
+	if _, err := os.Stat(filepath.Join(module, "cmd", "pose")); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return fail("build", -1, "the engine source cannot be inspected: "+err.Error())
+	} else if err == nil {
 		dir, err := os.MkdirTemp("", "pose-publish-")
 		if err != nil {
 			return fail("build", -1, err.Error())
@@ -169,6 +211,15 @@ func publishSteps(root, slug, remote string, r publishReporter) int {
 		}
 		ok(step)
 		return true
+	}
+	// A closed spec takes no later trailer, the index commit's included:
+	// that is refused before anything is regenerated (F14).
+	if slug != "" {
+		if spec, err := (posemodel.Store{Root: root}).GetSpec(slug); err != nil || spec == nil {
+			return fail("lint-spec", 1, "spec "+slug+" cannot be read")
+		} else if spec.Status == "done" {
+			return fail("index-commit", 1, "spec "+slug+" is closed: its trailer goes on no later commit, the index commit's included; name an open spec")
+		}
 	}
 	if !pose("validate", "validate", "--strict") {
 		return 1
@@ -197,10 +248,26 @@ func publishSteps(root, slug, remote string, r publishReporter) int {
 		if slug == "" {
 			return fail("index-commit", 1, "the index changed: name the spec it belongs to with --spec, so its commit carries the trailer")
 		}
-		if code, out := git("add", "-A", "--", indexDir); code != 0 {
+		// Only the index the step produced is committed: every changed path
+		// must belong to the published index generation (F16).
+		changed, err := worktreeChanges(root)
+		if err != nil {
+			return fail("index-commit", 1, err.Error())
+		}
+		published := posemodel.PublishedIndexInventory(root)
+		paths := []string{}
+		for _, p := range changed {
+			_, statErr := os.Lstat(filepath.Join(root, filepath.FromSlash(p)))
+			removedIndex := errors.Is(statErr, fs.ErrNotExist) && strings.HasPrefix(p, indexDir+"/")
+			if !published[p] && !posemodel.IndexGeneratedPath(root, p) && !removedIndex {
+				return fail("index-commit", 1, p+" changed during the publication and is not part of the index it produced; nothing was committed")
+			}
+			paths = append(paths, p)
+		}
+		if code, out := git(append([]string{"--literal-pathspecs", "add", "-A", "--"}, paths...)...); code != 0 {
 			return fail("index-commit", code, out)
 		}
-		if code, out := git("commit", "-q", "-m", "chore(pose): index "+slug, "-m", "POSE-Spec: "+slug, "--", indexDir); code != 0 {
+		if code, out := git(append([]string{"--literal-pathspecs", "commit", "-q", "-m", "chore(pose): index " + slug, "-m", "POSE-Spec: " + slug, "--"}, paths...)...); code != 0 {
 			return fail("index-commit", code, out)
 		}
 		indexCommitted = true
