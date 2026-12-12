@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 // Batch round 26, Round9AdmissionLifetime and Round9ReferencedAdmission: a
@@ -60,5 +61,23 @@ func TestAReferenceRefreshesAWarmUnpinnedLayout(t *testing.T) {
 	}
 	if got := InstanceLayoutVersion(root); got != LayoutVersion2 {
 		t.Fatalf("Resolver11FreshReferenceResult: a read after the reference resolved layout %d", got)
+	}
+}
+
+// Batch round 30, Pin13: a refresh or a reference that loaded no pin and
+// stores after an admission pinned the root keeps the pin, and returns the
+// pinned version, so the admitted operation keeps its layout.
+func TestALateRefreshKeepsAnAdmissionsPin(t *testing.T) {
+	root := t.TempDir()
+	if err := CheckInstanceLayoutVersion(root); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { ForgetInstanceLayoutVersion(root) })
+	late := layoutVersionMemo{version: 99, exists: true, checked: time.Now()}
+	if got := storeUnpinnedLayoutVersion(filepath.Clean(root), late); got != LayoutVersion1 {
+		t.Fatalf("the late store returned %d, want the pinned %d", got, LayoutVersion1)
+	}
+	if got := InstanceLayoutVersion(root); got != LayoutVersion1 {
+		t.Fatalf("Pin13: a late refresh replaced the admission's pin: %d", got)
 	}
 }

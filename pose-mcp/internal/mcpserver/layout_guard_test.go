@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -90,5 +91,46 @@ func TestMCPContextTellsAnInvalidLayoutFromANewerOne(t *testing.T) {
 				t.Fatalf("the task branch ran or names the root: %v", err)
 			}
 		})
+	}
+}
+
+// Batch round 30, Authority13: a qualified task whose authority's layout
+// is refused leaves that authority unread, so changing its policies does
+// not change the context revision.
+func TestMCPContextLeavesARefusedAuthorityUnread(t *testing.T) {
+	parent, executor := t.TempDir(), t.TempDir()
+	writeMultiRepoMCPProject(t, parent, "", "", 4)
+	writeMultiRepoMCPProject(t, executor, "checkout", "in-progress", 4)
+	os.WriteFile(filepath.Join(executor, ".pose", "project.json"), []byte(`{"schema_version":1,"project_id":"executor","layout_version":99}`), 0o644)
+	server := NewWithRoots(pose.NewRoots(pose.RootsConfig{DefaultRoot: parent, DefaultProjectID: "proj.parent", Explicit: map[string]string{"proj.executor": executor}}))
+	revision := func() string {
+		out, err := server.dispatch(context.Background(), "pose_mcp_context", json.RawMessage(`{"project_id":"proj.parent","task_ref":"xref:proj.executor/spec:checkout"}`))
+		if err != nil {
+			t.Fatalf("the context failed: %v", err)
+		}
+		raw, _ := json.Marshal(out)
+		var doc struct {
+			ProjectContext struct {
+				Revision       string `json:"context_revision"`
+				TaskResolution struct {
+					State string `json:"resolution_state"`
+				} `json:"task_resolution"`
+			} `json:"project_context"`
+		}
+		json.Unmarshal(raw, &doc)
+		if doc.ProjectContext.TaskResolution.State != "unavailable-project" || doc.ProjectContext.Revision == "" {
+			t.Fatalf("the refused authority was not reported as unavailable: %s", raw)
+		}
+		return doc.ProjectContext.Revision
+	}
+	before := revision()
+	os.WriteFile(filepath.Join(executor, ".pose", "policy", "review.json"), []byte(`{"schema_version":4,"qualified_artifact_refs_version":1,"spec_authority_transfer_version":1,"accepted_risk_severities":["low"]}`+"\n"), 0o644)
+	for _, args := range [][]string{{"add", "-A"}, {"commit", "-qm", "policy edit"}} {
+		if out, err := exec.Command("git", append([]string{"-C", executor}, args...)...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v: %s", args, err, out)
+		}
+	}
+	if after := revision(); after != before {
+		t.Fatalf("Authority13: the refused authority's policy changed the context revision: %s -> %s", before, after)
 	}
 }

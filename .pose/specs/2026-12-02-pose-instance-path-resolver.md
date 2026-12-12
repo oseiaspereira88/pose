@@ -212,6 +212,7 @@ O que não está nos requisitos abaixo.
 - created: pose-mcp/internal/pose/layout_admission_lifetime_test.go
 - created: pose-mcp/internal/pose/results_report_namespace_test.go
 - created: pose-mcp/internal/pose/python_literal_count_test.go
+- modified: pose-mcp/internal/pose/agent_project_context.go
 
 ### Delivery targets
 - capability:instance-path-resolver module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/instance_layout.go
@@ -271,6 +272,7 @@ Os testes são `TestALayoutOneGraphKeepsRecordedPaths`, `TestALayoutOneTreeAnswe
 - 2026-12-12: Round 28 Resolver11DeclarationReadReason: the admission reports a declaration that cannot be read as unreadable, not as an invalid version. Resolver11ReferenceDiagnostic: an unavailable referenced root carries the admission's diagnostic, its update instruction included.
 - 2026-12-12: Round 29 N2: the context says to update the engine, and refuses a task context, instead of digesting policies under an unknown layout (R3).
 - 2026-12-12: Round 30 Root13 and Advice13: the layout refusal names no absolute path, and pose_mcp_context advises repair-layout-declaration (status layout-invalid) for an unreadable or invalid declaration, update-engine only for a newer layout. Test TestMCPContextTellsAnInvalidLayoutFromANewerOne; two mutations fail it.
+- 2026-12-12: Round 30 Authority13: with the authority's admission refused, pose_mcp_context adds neither its Git revision nor its policy digests to the context revision. Pin13: refreshes and referenced admissions store the remembered layout under one lock and never replace a pin an admission stored meanwhile. Tests TestMCPContextLeavesARefusedAuthorityUnread and TestALateRefreshKeepsAnAdmissionsPin; mutations of the revision guard and the pin check fail them (the policy-digest guard is defensive: path validation already neutralizes that read on a refused root).
 
 ## 7. Final Report
 

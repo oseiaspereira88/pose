@@ -143,11 +143,26 @@ func InstanceLayoutVersion(root string) int {
 		if v, ok := layoutVersions.Load(key); ok {
 			if prior := v.(layoutVersionMemo); prior.exists && prior.digest == memo.digest {
 				prior.checked = memo.checked
-				layoutVersions.Store(key, prior)
-				return prior.version
+				return storeUnpinnedLayoutVersion(key, prior)
 			}
 		}
 		memo.version = parseLayoutVersion(raw)
+	}
+	return storeUnpinnedLayoutVersion(key, memo)
+}
+
+// layoutVersionsMu orders the writes of the remembered versions: a refresh
+// or a reference never replaces a pin an admission stored after it loaded
+// the memo (batch round 30, Pin13).
+var layoutVersionsMu sync.Mutex
+
+// storeUnpinnedLayoutVersion remembers memo for key unless an admission
+// pinned the root meanwhile, and returns the version now remembered.
+func storeUnpinnedLayoutVersion(key string, memo layoutVersionMemo) int {
+	layoutVersionsMu.Lock()
+	defer layoutVersionsMu.Unlock()
+	if v, ok := layoutVersions.Load(key); ok && v.(layoutVersionMemo).pinned {
+		return v.(layoutVersionMemo).version
 	}
 	layoutVersions.Store(key, memo)
 	return memo.version
@@ -235,7 +250,9 @@ func CheckInstanceLayoutVersion(root string) error {
 		return err
 	}
 	memo.pinned = true
+	layoutVersionsMu.Lock()
 	layoutVersions.Store(filepath.Clean(root), memo)
+	layoutVersionsMu.Unlock()
 	return nil
 }
 
@@ -255,10 +272,7 @@ func CheckReferencedInstanceLayoutVersion(root string) error {
 	if err := memo.supported(); err != nil {
 		return err
 	}
-	key := filepath.Clean(root)
-	if v, ok := layoutVersions.Load(key); !ok || !v.(layoutVersionMemo).pinned {
-		layoutVersions.Store(key, memo)
-	}
+	storeUnpinnedLayoutVersion(filepath.Clean(root), memo)
 	return nil
 }
 

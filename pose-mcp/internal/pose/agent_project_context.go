@@ -52,6 +52,7 @@ func ResolveAgentProjectContextIn(files Files, resolver ArtifactResolver, select
 	if resolver.Roots == nil {
 		return AgentProjectContext{}, fmt.Errorf("project-registry-unavailable")
 	}
+	authorityAdmitted := true
 	selectedStore, err := resolver.Roots.StoreFor(selectedProjectID)
 	if err != nil {
 		return AgentProjectContext{}, fmt.Errorf("project-selection-unavailable")
@@ -89,7 +90,11 @@ func ResolveAgentProjectContextIn(files Files, resolver ArtifactResolver, select
 		}
 		result.Authority = &authority
 		result.AuthorityRevision = resolved.Revision
-		if result.AuthorityRevision == "" && authority.Project != selectedProjectID {
+		// A refused admission leaves the authority unread: neither its
+		// revision nor its policies enter the context (batch round 30,
+		// Authority13).
+		authorityAdmitted = resolved.State != "unavailable-project"
+		if authorityAdmitted && result.AuthorityRevision == "" && authority.Project != selectedProjectID {
 			if authorityStore, storeErr := resolver.Roots.StoreFor(authority.Project); storeErr == nil {
 				result.AuthorityRevision = gitRevisionOrEmpty(authorityStore.Root)
 			}
@@ -128,7 +133,7 @@ func ResolveAgentProjectContextIn(files Files, resolver ArtifactResolver, select
 		identity.ArtifactRevision = result.TaskResolution.Revision
 		identity.ArtifactDigest = result.TaskResolution.Digest
 	}
-	if result.Authority != nil {
+	if result.Authority != nil && authorityAdmitted {
 		if authorityStore, storeErr := resolver.Roots.StoreFor(result.Authority.Project); storeErr == nil {
 			identity.AuthorityBindingDigest = projectBindingDigest(files, result.Authority.Project, authorityStore.Root)
 			identity.AuthorityContractDigest = projectContractDigest(files, authorityStore.Root)
