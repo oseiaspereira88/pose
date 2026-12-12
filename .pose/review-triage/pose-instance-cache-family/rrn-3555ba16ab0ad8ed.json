@@ -28,7 +28,10 @@
     {
       "id": "Cache13IgnoreGlob",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/layout_migration.go:1011 — The glob preflight runs before cache destinations are exempted. A rule such as .pose/bi[n]/ matching only the bin-to-cache move still requires a project ignore edit even though the cache publishes its own wildcard."
+      "text": "pose-mcp/internal/pose/layout_migration.go:1011 — The glob preflight runs before cache destinations are exempted. A rule such as .pose/bi[n]/ matching only the bin-to-cache move still requires a project ignore edit even though the cache publishes its own wildcard.",
+      "disposition": "wait",
+      "reason": "exempting cache destinations before the glob preflight needs the preflight to map each rule through the cache layout; the rule shape is rare and a hand edit of the rule unblocks the apply",
+      "decided_at": "2026-12-12T00:18:57Z"
     },
     {
       "id": "Cache13ResultsMigration",
