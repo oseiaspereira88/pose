@@ -933,6 +933,14 @@ func renderClosePlanResult(out *cliout.Renderer, result posemodel.OperationResul
 	case posemodel.OutcomeConflict:
 		out.Failure("pose close: " + message + "; " + result.NextAction)
 	default:
+		// A close that transitioned and then failed its commit still closed
+		// the spec; the result says both (batch round 29, Outcome).
+		for _, effect := range result.Effects {
+			if effect.Effect == "spec-closed" {
+				out.Field("closeout_plan.result", "closed "+result.Scope+"; the call failed after the transition")
+				break
+			}
+		}
 		if result.Step == "" {
 			out.Failure("pose close: " + message)
 			return
@@ -1082,13 +1090,25 @@ func commitCloseout(root, ref string, dirtyBefore map[string]string, pending boo
 			transitioned = true
 		}
 	}
+	done := result.Outcome == posemodel.OutcomeCompleted || pending && result.Outcome == posemodel.OutcomeAlreadySatisfied
+	// A commit the call owed and could not make fails the call: the JSON
+	// says so, not only the exit status and the unconfirmed list (batch
+	// round 29, Outcome).
+	commitFailed := func(why string) {
+		if done && transitioned {
+			result.Outcome = posemodel.OutcomeFailed
+			result.Step = "commit"
+			result.Error = &posemodel.OperationError{Cause: "commit-failed", Message: "the spec was closed and its commit failed: " + why}
+			result.StepsRun = append(result.StepsRun, posemodel.OperationStep{ID: "commit", Result: "failed"})
+		}
+	}
 	changed, err := worktreeChanges(root)
 	if err != nil {
 		result.Unconfirmed = append(result.Unconfirmed, posemodel.OperationUncertain{Step: "commit", Reason: err.Error()})
+		commitFailed(err.Error())
 		return "not committed: " + err.Error()
 	}
 	paths, left := closeoutCommitSelection(root, changed, dirtyBefore)
-	done := result.Outcome == posemodel.OutcomeCompleted || pending && result.Outcome == posemodel.OutcomeAlreadySatisfied
 	if !done || !transitioned {
 		if len(paths) == 0 {
 			return "nothing committed: the spec did not transition, and the close left no change"
@@ -1099,6 +1119,7 @@ func commitCloseout(root, ref string, dirtyBefore map[string]string, pending boo
 	commit, err := commitPaths(root, paths, "chore(pose): close "+slug, slug)
 	if err != nil {
 		result.Unconfirmed = append(result.Unconfirmed, posemodel.OperationUncertain{Step: "commit", Reason: "the close took effect, and its commit failed: " + err.Error()})
+		commitFailed(err.Error())
 		return "not committed: " + err.Error()
 	}
 	// Publication is confirmed from the repository: the spec's transition
@@ -1110,6 +1131,7 @@ func commitCloseout(root, ref string, dirtyBefore map[string]string, pending boo
 			why = "commit " + commit + " does not hold the spec's transition"
 		}
 		result.Unconfirmed = append(result.Unconfirmed, posemodel.OperationUncertain{Step: "commit", Reason: why})
+		commitFailed(why)
 		return "not committed: " + why + "; commit the spec under POSE-Spec: " + slug + " once it holds only the close's change"
 	}
 	if commit == "" {

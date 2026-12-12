@@ -387,3 +387,23 @@ func TestAnUnownedEvidenceOutputKeepsTheRecordsCommit(t *testing.T) {
 		t.Fatalf("Close9OtherDirty: an unowned evidence output did not keep the records commit: %d %s", code, out)
 	}
 }
+
+// Batch round 29, Outcome: a close whose owed commit fails reports a failed
+// outcome in its result, not completed.
+func TestAFailedCloseCommitFailsTheOutcome(t *testing.T) {
+	root := batchInstance(t, "")
+	before := dirtyContents(root)
+	writeCloseoutCLIFile(t, root, ".pose/specs/closed.md", "closed\n")
+	gitDir := strings.TrimSpace(groupGit(t, root, "rev-parse", "--absolute-git-dir"))
+	if err := os.WriteFile(filepath.Join(gitDir, "index.lock"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	result := posemodel.OperationResult{Outcome: posemodel.OutcomeCompleted, Effects: []posemodel.OperationEffect{{Effect: "spec-closed"}}}
+	note := commitCloseout(root, "spec:alpha", before, false, &result)
+	if !strings.HasPrefix(note, "not committed") {
+		t.Fatalf("the locked commit was reported as %q", note)
+	}
+	if result.Outcome != posemodel.OutcomeFailed {
+		t.Fatalf("Outcome: a failed close commit left the outcome %q", result.Outcome)
+	}
+}
