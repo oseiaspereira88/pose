@@ -12,7 +12,10 @@
     {
       "id": "GroupsRunCoverage",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch_parallel_test.go:148 — The R1 trace checks the resolver with a hand-supplied group count and the scheduler with hand-supplied numeric limits. The command-level batch run uses a fixed integer setting. A wrong count at the production run call site would leave all these tests green. Add a batch run fixture using groups and verify dispatch overlap with and without --parallel."
+      "text": "pose-mcp/internal/cli/review_batch_parallel_test.go:148 — The R1 trace checks the resolver with a hand-supplied group count and the scheduler with hand-supplied numeric limits. The command-level batch run uses a fixed integer setting. A wrong count at the production run call site would leave all these tests green. Add a batch run fixture using groups and verify dispatch overlap with and without --parallel.",
+      "disposition": "fix",
+      "reason": "small and within the spec: corrected now",
+      "decided_at": "2026-12-12T00:19:43Z"
     }
   ],
   "run": "rrn-47cf663e504cf177",
