@@ -5170,7 +5170,7 @@ func (s Store) approvalAnchorPrecedesRecord(git func(...string) ([]byte, error),
 	if !strings.HasPrefix(bundleID, "rvb-") || len(bundleID) != 20 || strings.ContainsAny(bundleID, "/\\.") {
 		return false
 	}
-	dir, err := ensureReviewArtifactDirIn(s.fsys(), s.Root, filepath.ToSlash(filepath.Join(".pose", "review-bundles")), false)
+	dir, err := ensureReviewArtifactDirIn(s.fsys(), s.Root, filepath.ToSlash(InstanceRel(s.Root, "review-bundles")), false)
 	if err != nil {
 		return false
 	}
