@@ -154,12 +154,19 @@ func cmdSettings(root string, args []string, stdout, stderr io.Writer) int {
 // settingsOpenBatchWarning is the advice a policy change takes while a
 // review batch is open, or while whether one is cannot be read.
 func settingsOpenBatchWarning(root string) string {
+	return policyChangeOpenBatchWarning(root, tr("the settings are", "as settings fazem"))
+}
+
+// policyChangeOpenBatchWarning is that advice for any policy file the
+// engine writes: the whole policy directory is the baseline a run was
+// dispatched under (batch round 31, Policy).
+func policyChangeOpenBatchWarning(root, what string) string {
 	b, err := loadOpenBatch(root)
 	switch {
 	case err != nil:
 		return fmt.Sprintf(tr("whether a review batch is open is unknown (%v): if one is, an interrupted run cannot resume after this change; check `pose review batch status` first", "não se sabe se há um lote de revisão aberto (%v): se houver, um run interrompido não pode ser retomado depois desta mudança; confira `pose review batch status` antes"), err)
 	case b != nil:
-		return fmt.Sprintf(tr("review batch %s is open: the settings are part of the policy its runs were dispatched under, so an interrupted run cannot resume after this change; change it after `pose review batch finish`", "o lote de revisão %s está aberto: as settings fazem parte da policy sob a qual os runs dele foram despachados, então um run interrompido não pode ser retomado depois desta mudança; mude depois do `pose review batch finish`"), b.ID)
+		return fmt.Sprintf(tr("review batch %s is open: %s part of the policy its runs were dispatched under, so an interrupted run cannot resume after this change; change it after `pose review batch finish`", "o lote de revisão %s está aberto: %s parte da policy sob a qual os runs dele foram despachados, então um run interrompido não pode ser retomado depois desta mudança; mude depois do `pose review batch finish`"), b.ID, what)
 	}
 	return ""
 }

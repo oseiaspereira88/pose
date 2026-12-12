@@ -157,6 +157,11 @@ func cmdIdentityAdd(root string, args []string, stdout, stderr io.Writer) int {
 	if !apply || !added && !granted {
 		return 0
 	}
+	// actions.json is in the policy an open batch's runs were dispatched
+	// under: the advice comes before the write (batch round 31, Policy).
+	if warning := policyChangeOpenBatchWarning(root, tr("the identities in actions.json are", "as identidades do actions.json fazem")); warning != "" {
+		out.Hint(warning)
+	}
 	if err := doc.Write(root); err != nil {
 		out.Failure("pose identity add: " + err.Error())
 		return 1
@@ -284,6 +289,9 @@ func cmdIdentityRemove(root string, args []string, stdout, stderr io.Writer) int
 	out.Field("identity.apply", boolString(apply))
 	if !apply {
 		return 0
+	}
+	if warning := policyChangeOpenBatchWarning(root, tr("the identities in actions.json are", "as identidades do actions.json fazem")); warning != "" {
+		out.Hint(warning)
 	}
 	if err := doc.Write(root); err != nil {
 		out.Failure("pose identity remove: " + err.Error())

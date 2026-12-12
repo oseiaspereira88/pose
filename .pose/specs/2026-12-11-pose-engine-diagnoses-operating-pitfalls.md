@@ -72,6 +72,7 @@ Cada requisito é um diagnóstico no comando citado, com o texto da causa e da a
 - created: pose-mcp/internal/pose/git_locale_round31_test.go
 - modified: pose-mcp/internal/pose/git_snapshot_integrity.go
 - created: pose-mcp/internal/cli/settings_open_batch_round31_test.go
+- modified: pose-mcp/internal/cli/identity.go
 
 ### Delivery targets
 - capability:operating-pitfall-diagnoses module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/doctor.go
@@ -86,7 +87,7 @@ Cada requisito é um diagnóstico no comando citado, com o texto da causa e da a
 - D3: R8 já era um erro do lint (`malformed artifact claim`, `malformed delivery target`), sem teste próprio; o teste novo o fixa.
 - D4: R3 não remove as variáveis de projeto do ambiente dos checks, porque uma instância federada (Harne8) as exporta de propósito; o `validate` diz quando elas apontam para outro projeto. O locale C vale para todo check, e o `env` do próprio check vence.
 - D5: R4 usa 4 GiB livres como o mínimo da validação (cache de build, binários de teste e fixtures da suíte Go); a leitura do espaço existe em Linux e macOS, e nas outras plataformas o `doctor` não diz nada.
-- D6: R6 cobre o `pose settings set|unset`, o caminho pelo qual o motor edita a policy; as outras policies são editadas à mão, e o aviso de digest de contrato do lote já existe no `run`. A identidade (`pose identity add|remove`) grava `actions.json`, que fica fora do digest das policies que governam um run (review, reviewers, delegation): não interrompe a retomada e não avisa (rodada 30, N4).
+- D6: R6 cobre o `pose settings set|unset` e o `pose identity add|remove`, os caminhos pelos quais o motor edita a policy. O digest de policy de um run é o do diretório de policy inteiro (`review_dispatch.go`, `dispatchBundleAndPolicyHold`), e o `actions.json` que a identidade grava está nele: mudar uma identidade também impede a retomada, então avisa antes de gravar (rodada 31, Policy, corrigindo a leitura da rodada 30, N4). As outras policies são editadas à mão, e o aviso de digest de contrato do lote já existe no `run`.
 - D1: Diagnosticar no motor vale mais que documentar: o diagnóstico chega a quem não leu o manual.
 
 ## 6. Validation
@@ -120,3 +121,4 @@ O `prepare` do lote recusa antes de validar quando falta a sessão de implementa
 - 2026-12-12: Round 31 Grammar and Lists: the claim and target readers skip a *, +, tab-separated or ordered list item again, as before round 30, and lint-spec warns about each in ### Artifacts and ### Delivery targets (UnreadListItems), so the rollout stays advisory and every Markdown list marker is named. TestLintWarnsAboutOtherListMarkersInParsedSections replaces the round 30 fatal test (mutations: FAIL).
 - 2026-12-12: Round 31 Locale: gitCommandContext, behind RawGit and RawHistoryGit, sets LC_ALL=C and LANGUAGE=C, so the HEAD probe and every direct Git call read untranslated messages, not only the matrix commands. Test TestEngineGitCallsSpeakTheCLocale (mutation: FAIL).
 - 2026-12-12: Round 31 Timing and Lookup: settingsOpenBatchWarning runs before UpdateProjectSettings, in preview, text and JSON, and an unreadable batch record yields a warning that the batch state is unknown. Test TestTheOpenBatchAdviceComesBeforeTheWrite (mutations: FAIL).
+- 2026-12-12: Round 31 Policy: pose identity add and remove warn before writing actions.json while a batch is open (or its state is unknown), since the run's policy baseline is the whole policy directory; D6 is corrected. Test TestAnIdentityChangeWarnsAboutAnOpenBatch (mutation: FAIL).

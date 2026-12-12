@@ -33,3 +33,23 @@ func TestTheOpenBatchAdviceComesBeforeTheWrite(t *testing.T) {
 		t.Fatalf("Lookup: an unreadable batch record was not reported: %d %s", code, out)
 	}
 }
+
+// Batch round 31, Policy: adding or removing an identity writes
+// actions.json, which is in the policy an open batch's runs were dispatched
+// under, so it says what that costs the batch.
+func TestAnIdentityChangeWarnsAboutAnOpenBatch(t *testing.T) {
+	keygen := sshKeygenOrSkip(t)
+	root := identityFixture(t)
+	key := newSSHKeyFile(t, keygen)
+	if err := saveBatch(root, &reviewBatch{Schema: reviewBatchSchema, ID: "b1", State: "open"}); err != nil {
+		t.Fatal(err)
+	}
+	code, out := runPose(t, root, "identity", "add", "--key", key+".pub", "--role", "maintainer", "--apply")
+	if code != 0 || !strings.Contains(out, "review batch b1 is open") {
+		t.Fatalf("Policy: identity add: %d %s", code, out)
+	}
+	code, out = runPose(t, root, "identity", "remove", "human:ada.lovelace", "--apply")
+	if !strings.Contains(out, "review batch b1 is open") {
+		t.Fatalf("Policy: identity remove: %d %s", code, out)
+	}
+}
