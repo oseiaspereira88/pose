@@ -2122,6 +2122,11 @@ func validationEvidenceHint(resultsPath, jsonOut string, report bool, locale cli
 // as is when it holds only characters no shell splits or expands, quoted
 // otherwise (batch round 30, N5).
 func shellOperand(s string) string {
+	// A path that starts with a dash would be read as an option: it is
+	// quoted as ./-path (batch round 31, Operand).
+	if strings.HasPrefix(s, "-") {
+		s = "./" + s
+	}
 	if s != "" && strings.IndexFunc(s, func(r rune) bool {
 		return !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || strings.ContainsRune("._/@%+=:,-", r))
 	}) < 0 {
