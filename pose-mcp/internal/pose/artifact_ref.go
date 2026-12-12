@@ -86,6 +86,10 @@ type ArtifactResolution struct {
 	Revision          string        `json:"source_revision,omitempty"`
 	Digest            string        `json:"source_digest,omitempty"`
 	Dependencies      []ArtifactRef `json:"dependencies,omitempty"`
+	// Diagnostic says why an unavailable project is unavailable when the
+	// state alone loses it, such as the update instruction of a layout this
+	// engine does not know (batch round 28, Resolver11ReferenceDiagnostic).
+	Diagnostic string `json:"diagnostic,omitempty"`
 
 	// Traversal cost only: excluded from JSON and historical identity/digests.
 	// Count every verified redirect, even if the chain returns to its origin.
@@ -173,6 +177,7 @@ func (r ArtifactResolver) resolve(localProject, raw string, redirectPath map[str
 	// transfers and specs are read (P2-N5).
 	if err := CheckReferencedInstanceLayoutVersion(s.Root); err != nil {
 		out.State = "unavailable-project"
+		out.Diagnostic = strings.TrimPrefix(err.Error(), "pose: ")
 		return out
 	}
 	var pending bool

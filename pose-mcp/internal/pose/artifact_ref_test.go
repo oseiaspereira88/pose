@@ -540,7 +540,27 @@ func TestAReferencedRootWithAnUnknownLayoutIsUnavailable(t *testing.T) {
 	}
 	qualifiedFile(t, root, "project.json", `{"project_id":"proj.ref","layout_version":999}`)
 	defer ForgetInstanceLayoutVersion(root)
-	if got := r.Resolve("proj.ref", "flat"); got.Resolved || got.State != "unavailable-project" {
+	got := r.Resolve("proj.ref", "flat")
+	if got.Resolved || got.State != "unavailable-project" {
 		t.Fatalf("P2-N5: a root with an unknown layout was read: %+v", got)
+	}
+	// Batch round 28, Resolver11ReferenceDiagnostic: the update instruction
+	// is kept.
+	if !strings.Contains(got.Diagnostic, "pose update") {
+		t.Fatalf("Resolver11ReferenceDiagnostic: the instruction was lost: %+v", got)
+	}
+}
+
+// Batch round 28, Resolver11DeclarationReadReason: a declaration that cannot
+// be read is reported as unreadable, not as an invalid version.
+func TestAnUnreadableDeclarationIsReportedAsSuch(t *testing.T) {
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, ".pose", "project.json"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	defer ForgetInstanceLayoutVersion(root)
+	err := CheckInstanceLayoutVersion(root)
+	if err == nil || !strings.Contains(err.Error(), "cannot be read") || strings.Contains(err.Error(), "positive integer") {
+		t.Fatalf("Resolver11DeclarationReadReason: %v", err)
 	}
 }

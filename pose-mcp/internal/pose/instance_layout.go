@@ -103,6 +103,9 @@ type layoutVersionMemo struct {
 	// admission of the root, so an operation reads one path family
 	// throughout (batch round 16 of pose-instance-path-resolver, P2-N1).
 	pinned bool
+	// readErr is why the declaration could not be read, kept for the
+	// admission's diagnostic (batch round 28, Resolver11DeclarationReadReason).
+	readErr error
 }
 
 // layoutVersionInvalid is a declaration that is not a positive integer the
@@ -213,7 +216,7 @@ func freshLayoutVersion(root string) layoutVersionMemo {
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
 	case err != nil:
-		memo.version, memo.exists = layoutVersionInvalid, true
+		memo.version, memo.exists, memo.readErr = layoutVersionInvalid, true, err
 	default:
 		memo.exists, memo.digest = true, sha256.Sum256(raw)
 		memo.version = parseLayoutVersion(raw)
@@ -228,7 +231,7 @@ func CheckInstanceLayoutVersion(root string) error {
 	// declaration replaces nothing: an operation already admitted keeps the
 	// layout it was admitted with (batch round 26, Round9AdmissionLifetime).
 	memo := freshLayoutVersion(root)
-	if err := layoutVersionSupported(memo.version); err != nil {
+	if err := memo.supported(); err != nil {
 		return err
 	}
 	memo.pinned = true
@@ -249,7 +252,7 @@ func CheckReferencedInstanceLayoutVersion(root string) error {
 	// resolve through the layout it admitted, not a cached one (round 28,
 	// Resolver11FreshReferenceResult).
 	memo := freshLayoutVersion(root)
-	if err := layoutVersionSupported(memo.version); err != nil {
+	if err := memo.supported(); err != nil {
 		return err
 	}
 	key := filepath.Clean(root)
@@ -257,6 +260,15 @@ func CheckReferencedInstanceLayoutVersion(root string) error {
 		layoutVersions.Store(key, memo)
 	}
 	return nil
+}
+
+// supported is layoutVersionSupported, with the read error of a declaration
+// that could not be read in place of the invalid-integer message.
+func (m layoutVersionMemo) supported() error {
+	if m.readErr != nil {
+		return fmt.Errorf("pose: .pose/project.json cannot be read to establish its layout version: %w", m.readErr)
+	}
+	return layoutVersionSupported(m.version)
 }
 
 func layoutVersionSupported(v int) error {

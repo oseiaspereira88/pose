@@ -268,6 +268,7 @@ Os testes são `TestALayoutOneGraphKeepsRecordedPaths`, `TestALayoutOneTreeAnswe
 - 2026-12-11 (rodada 27, N1): a catraca contava literais do leitor Python por regex sobre o texto, perdendo grafias equivalentes (./.pose/b, .pose//c, strings triplas) e contando texto em comentário. Agora o python3 analisa o arquivo e conta os valores de string normalizados que nomeiam .pose ou um caminho sob ele. A linha de base desce em internal/cli/onboarding.go, que passou a nomear o destino pelo resolvedor. TestPythonLiteralsCountByParsedValue; a mutação que tira a normalização reprova.
 - 2026-12-11: Round 28 Resolver11PythonBytes: Python's filesystem APIs take bytes paths too; the AST counter counts bytes constants by their decoded value.
 - 2026-12-11: Round 28 Resolver11FreshReferenceResult: the fresh declaration a reference admits replaces a warm unpinned memo, so reads after it resolve through that layout; a pinned memo stays the operation's.
+- 2026-12-12: Round 28 Resolver11DeclarationReadReason: the admission reports a declaration that cannot be read as unreadable, not as an invalid version. Resolver11ReferenceDiagnostic: an unavailable referenced root carries the admission's diagnostic, its update instruction included.
 
 ## 7. Final Report
 
