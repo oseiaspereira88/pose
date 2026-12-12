@@ -1,0 +1,21 @@
+{
+  "batch": "20261212T155417-74bddff1",
+  "follow_ups": [
+    {
+      "id": "Legacy11a",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:910 — disputes J1: bypassed show/2 verification streams before the first path check (2377–2378, 2401). Six 100 MiB patches for a spec with an unreadable first list can spend 600 MiB outside the waste counter and starve later specs.",
+      "disposition": "wait",
+      "reason": "bypassed show/2 verification streams before the first path check; ordering the path check before the stream needs the legacy verification moved ahead of patch reading, the same reorder Legacy14 waits on",
+      "decided_at": "2026-12-12T20:11:18Z"
+    },
+    {
+      "id": "Parity11",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/index_path_failure_publication_test.go:26 — disputes J3: both runs use NativeFiles and change only a local list limit. Neither exercises shared exhaustion. Independent reduced views can compare the same failure and subsequent publication today without a refund API."
+    }
+  ],
+  "run": "rrn-447a74aa0a0b0d44",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-index-batched-reads-keep-the-individual-allowance"
+}
