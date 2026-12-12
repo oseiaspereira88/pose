@@ -28,7 +28,10 @@
     {
       "id": "GL17-N4",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:304 — Control inventory lists stores before starting its timer and checks time only between entries. The final read at 387 has no caller context."
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:304 — Control inventory lists stores before starting its timer and checks time only between entries. The final read at 387 has no caller context.",
+      "disposition": "wait",
+      "reason": "starting the inventory timer before listing needs the caller context passed into control inventory; done with GL17-N2",
+      "decided_at": "2026-12-12T11:09:10Z"
     },
     {
       "id": "GL17-N5",
