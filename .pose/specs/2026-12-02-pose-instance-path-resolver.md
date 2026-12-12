@@ -273,6 +273,7 @@ Os testes são `TestALayoutOneGraphKeepsRecordedPaths`, `TestALayoutOneTreeAnswe
 - 2026-12-12: Round 29 N2: the context says to update the engine, and refuses a task context, instead of digesting policies under an unknown layout (R3).
 - 2026-12-12: Round 30 Root13 and Advice13: the layout refusal names no absolute path, and pose_mcp_context advises repair-layout-declaration (status layout-invalid) for an unreadable or invalid declaration, update-engine only for a newer layout. Test TestMCPContextTellsAnInvalidLayoutFromANewerOne; two mutations fail it.
 - 2026-12-12: Round 30 Authority13: with the authority's admission refused, pose_mcp_context adds neither its Git revision nor its policy digests to the context revision. Pin13: refreshes and referenced admissions store the remembered layout under one lock and never replace a pin an admission stored meanwhile. Tests TestMCPContextLeavesARefusedAuthorityUnread and TestALateRefreshKeepsAnAdmissionsPin; mutations of the revision guard and the pin check fail them (the policy-digest guard is defensive: path validation already neutralizes that read on a refused root).
+- 2026-12-12: Round 30 Advice13 (5fd658dd1) wraps a newer layout in ErrInstanceLayoutNewer, so the update refusal says the layout is newer before naming the version; TestVersionAndUpdateHonourTheLayoutGuard asserted the previous wording and failed in a package run.
 
 ## 7. Final Report
 

@@ -50,7 +50,7 @@ func TestVersionAndUpdateHonourTheLayoutGuard(t *testing.T) {
 		t.Fatalf("version read an instance of an unknown layout: %d %s", code, out.String())
 	}
 	code, stdout, stderr := runPoseSplit(t, root, "update", "--no-self")
-	if code == 0 || !strings.Contains(stderr, "pose update: pose: this instance uses layout version 99") {
+	if code == 0 || !strings.Contains(stderr, "pose update: pose: the instance's layout is newer than this engine: this instance uses layout version 99") {
 		t.Fatalf("update did not reach the layout guard after its binary step: %d %s %s", code, stdout, stderr)
 	}
 }
