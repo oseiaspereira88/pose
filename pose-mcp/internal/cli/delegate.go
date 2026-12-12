@@ -1671,6 +1671,16 @@ func cmdDelegateAgents(root string, args []string, stdout, stderr io.Writer) int
 	}
 	// Availability as routing reads it (spec pose-delegation-routing R6).
 	avail := store.DelegationAvailabilityOf(policy, time.Now(), true)
+	// Without --lead, every row's level is reached against the session's
+	// own implementation, as a seal from this session records it; one no
+	// session names is an explicit unknown with the flag that resolves it
+	// (batch round 31, N802).
+	sessionVendor, sessionModel := "", ""
+	if f.lead == "" {
+		if identity, _, ierr := store.SealingIdentity(""); ierr == nil && identity.Vendor != posemodel.ImplementationUnknown {
+			sessionVendor, sessionModel = identity.Vendor, identity.Model
+		}
+	}
 	rows := []delegateAgentRow{}
 	for _, name := range policy.DeclaredAgentNames() {
 		agent := policy.Agents[name]
@@ -1703,6 +1713,10 @@ func cmdDelegateAgents(root string, args []string, stdout, stderr io.Writer) int
 			row.IndependentOfLead = &independent
 			vendor, model, _ := posemodel.ParseLead(f.lead)
 			row.ReviewerLevel = posemodel.ReachableReviewerLevel(vendor, model, agent.Vendor, agent.Model)
+		} else if sessionVendor != "" {
+			row.ReviewerLevel = posemodel.ReachableReviewerLevel(sessionVendor, sessionModel, agent.Vendor, agent.Model)
+		} else {
+			row.ReviewerLevel = tr("unknown: no implementing session is detected; pass --lead <vendor>/<model>", "desconhecido: nenhuma sessão implementadora detectada; passe --lead <vendor>/<model>")
 		}
 		rows = append(rows, row)
 	}

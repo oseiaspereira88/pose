@@ -280,3 +280,23 @@ func TestALegacyDifferentActorPlanIsRoutedByLevel(t *testing.T) {
 		t.Fatal("a plan with no floor above session was routed by level")
 	}
 }
+
+// Batch round 31, N802: without --lead, every agents --json row carries
+// reviewer_level, reached against the detected session, or an explicit
+// unknown with the flag that resolves it.
+func TestEveryAgentRowCarriesAReviewerLevel(t *testing.T) {
+	root := dispatchInstance(t)
+	writeDelegation(t, root, delegationPolicy(`"other": {"vendor": "openai", "model": "gpt", "cli": "sh", "commands": {"read": ["sh"]}}`))
+	for _, name := range []string{"CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SESSION_ID", "CODEX_THREAD_ID", "CODEX_SESSION_ID", "CODEX_SANDBOX", "CODEX_CI"} {
+		t.Setenv(name, "")
+	}
+	_, out := runPose(t, root, "delegate", "agents", "--json")
+	if !strings.Contains(out, `"reviewer_level": "unknown: no implementing session is detected; pass --lead`) {
+		t.Fatalf("N802: an unresolved session left the level out: %s", out)
+	}
+	t.Setenv("CLAUDECODE", "1")
+	_, out = runPose(t, root, "delegate", "agents", "--json")
+	if !strings.Contains(out, `"reviewer_level": "vendor"`) {
+		t.Fatalf("N802: the detected session's level is not reported: %s", out)
+	}
+}
