@@ -12,7 +12,10 @@
     {
       "id": "N11PendingUpdatePreview",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/update_layout.go:25 — The update dry-run branch says it would resume any pending checkpoint with a nonempty digest. PendingLayoutMigration only decodes JSON and returns plan_digest at layout_migration.go:508–512. The real apply rejects invalid checkpoint schema, plan or ordering at lines 629–635."
+      "text": "pose-mcp/internal/cli/update_layout.go:25 — The update dry-run branch says it would resume any pending checkpoint with a nonempty digest. PendingLayoutMigration only decodes JSON and returns plan_digest at layout_migration.go:508–512. The real apply rejects invalid checkpoint schema, plan or ordering at lines 629–635.",
+      "disposition": "fix",
+      "reason": "the dry-run reads the checkpoint as the apply does before saying it would resume, small",
+      "decided_at": "2026-12-12T00:19:25Z"
     },
     {
       "id": "N11StandalonePreviewBound",
