@@ -44,7 +44,10 @@
     {
       "id": "S12Wait",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/install_layout_ready_test.go:81 — On the first concurrent failure Fatalf can start temp cleanup while the other installer is still running."
+      "text": "pose-mcp/internal/cli/install_layout_ready_test.go:81 — On the first concurrent failure Fatalf can start temp cleanup while the other installer is still running.",
+      "disposition": "wait",
+      "reason": "waiting for the second installer before Fatalf needs a join helper in the concurrency test; small cost but it depends on S12Exit's fixture rewrite",
+      "decided_at": "2026-12-12T11:09:08Z"
     },
     {
       "id": "S12Staging",
