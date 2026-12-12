@@ -28,7 +28,10 @@
     {
       "id": "N1205",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/artifact_integrity.go:2342 — Each legacy comparison scans the complete log and rereads patches for shared commits. The verified historical publication had 4,474 legacy memberships across 4,084 commits, so shared reads spend the operation allowance repeatedly."
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2342 — Each legacy comparison scans the complete log and rereads patches for shared commits. The verified historical publication had 4,474 legacy memberships across 4,084 commits, so shared reads spend the operation allowance repeatedly.",
+      "disposition": "wait",
+      "reason": "sharing reads across legacy comparisons needs a per-commit patch cache across memberships; it costs time only on --no-reuse runs, and the cache belongs to the collector rework",
+      "decided_at": "2026-12-12T00:19:27Z"
     },
     {
       "id": "N1206",
