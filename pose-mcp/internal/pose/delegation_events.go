@@ -175,6 +175,81 @@ func delegationStreamDecodes(transcript []byte) bool {
 		if json.Unmarshal(line, &obj) != nil {
 			return false
 		}
+		// A known event whose payload has an unreadable shape is dropped
+		// by the normalizer: it is as incomplete as one that does not
+		// decode (batch round 28, N605).
+		if !delegationEventShapeReadable(obj) {
+			return false
+		}
+	}
+	return true
+}
+
+// delegationEventShapeReadable reports whether a known event of either
+// structured stream carries its payload in the shape the normalizer reads.
+// Unknown events are not judged.
+func delegationEventShapeReadable(e map[string]any) bool {
+	isObject := func(v any) bool { _, ok := v.(map[string]any); return ok }
+	optionalString := func(v any) bool {
+		if v == nil {
+			return true
+		}
+		_, ok := v.(string)
+		return ok
+	}
+	switch str(e["type"]) {
+	case "item.started", "item.completed", "item.updated":
+		item, ok := e["item"].(map[string]any)
+		if !ok {
+			return false
+		}
+		kind, ok := item["type"].(string)
+		if !ok {
+			return false
+		}
+		switch kind {
+		case "agent_message":
+			return optionalString(item["text"])
+		case "mcp_tool_call":
+			return optionalString(item["server"]) && optionalString(item["tool"])
+		case "file_change":
+			if item["changes"] == nil {
+				return true
+			}
+			changes, ok := item["changes"].([]any)
+			if !ok {
+				return false
+			}
+			for _, c := range changes {
+				if !isObject(c) {
+					return false
+				}
+			}
+		}
+	case "turn.failed":
+		return e["error"] == nil || isObject(e["error"])
+	case "assistant", "user":
+		message, ok := e["message"].(map[string]any)
+		if !ok {
+			return false
+		}
+		switch content := message["content"].(type) {
+		case string, nil:
+		case []any:
+			for _, c := range content {
+				part, ok := c.(map[string]any)
+				if !ok {
+					return false
+				}
+				if _, ok := part["type"].(string); !ok {
+					return false
+				}
+			}
+		default:
+			return false
+		}
+	case "rate_limit_event":
+		return e["rate_limit_info"] == nil || isObject(e["rate_limit_info"])
 	}
 	return true
 }
