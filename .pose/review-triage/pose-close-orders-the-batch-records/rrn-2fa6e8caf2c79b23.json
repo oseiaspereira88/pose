@@ -44,7 +44,10 @@
     {
       "id": "C11Bundle",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/closeout_plan.go:356 — disputes J2: A later commit cannot enforce R1 before transition. An editable checkpoint can claim a same-scope external bundle without a seal step."
+      "text": "pose-mcp/internal/pose/closeout_plan.go:356 — disputes J2: A later commit cannot enforce R1 before transition. An editable checkpoint can claim a same-scope external bundle without a seal step.",
+      "disposition": "wait",
+      "reason": "a checkpoint-claimed bundle is the reviewed subject, not an approval: the attestation still has to be committed or the mechanical one of that sealed bundle, which Close9InputAuthority checks again; binding a bundle to its seal step needs the seal to record into the checkpoint itself",
+      "decided_at": "2026-12-12T20:11:13Z"
     },
     {
       "id": "C11Index",
