@@ -1,0 +1,26 @@
+{
+  "batch": "20261211T223600-4f85e18a",
+  "follow_ups": [
+    {
+      "id": "IO9GovernedFixture",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/instance_io_consumers_unix_test.go:45 — The interleaving tests cover native settings and transcript reads but do not run those swaps through the governed read-view routes. The settings replacement also contains an unsupported top-level key, so a decoder error could satisfy the assertion even if the replacement were read.",
+      "disposition": "fix",
+      "reason": "running the swaps through the governed read-view routes with a valid settings body is a small test change",
+      "decided_at": "2026-12-12T00:18:57Z"
+    },
+    {
+      "id": "IO9WorktreeFixture",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/specs_worktree_parent_test.go:61 — The first-worktree regression only checks for a nonzero command result. A failure before Git reaches the injected swap can make the test pass, and the callback ignores errors from both filesystem operations."
+    },
+    {
+      "id": "IO9DeliveredScope",
+      "severity": "low",
+      "text": ".pose/specs/2026-12-08-pose-instance-io-is-bound-to-the-checked-object.md:92 — The delivered-scope report still says the work is unimplemented, while the requirement trace and the sealed implementation record consumers already converted."
+    }
+  ],
+  "run": "rrn-7ba34bd80c960ede",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-io-is-bound-to-the-checked-object"
+}
