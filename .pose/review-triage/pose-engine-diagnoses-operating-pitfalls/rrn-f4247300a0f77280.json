@@ -20,7 +20,10 @@
     {
       "id": "N11",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/validate.go:2073 — The new hints echo raw environment values here and at line 2089. Newlines can add apparent diagnostics and absolute roots can expose private paths in captured stderr."
+      "text": "pose-mcp/internal/cli/validate.go:2073 — The new hints echo raw environment values here and at line 2089. Newlines can add apparent diagnostics and absolute roots can expose private paths in captured stderr.",
+      "disposition": "fix",
+      "reason": "fixed in round 30: environment values are quoted in the hints",
+      "decided_at": "2026-12-12T20:11:13Z"
     }
   ],
   "run": "rrn-f4247300a0f77280",
