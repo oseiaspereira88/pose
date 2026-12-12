@@ -1,0 +1,16 @@
+{
+  "batch": "20261212T155417-74bddff1",
+  "follow_ups": [
+    {
+      "id": "N7",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_test.go:284 — Carry.Used is true even when all modules rerun (validate_carry.go:242). The prepare test checks no carried result or committed provenance.",
+      "disposition": "wait",
+      "reason": "test-coverage only: the carry's use is recorded in the results, which validate_carry tests read; asserting committed provenance in the prepare test needs a fixture with a kept run at an ancestor of the batch head",
+      "decided_at": "2026-12-12T20:11:16Z"
+    }
+  ],
+  "run": "rrn-f3ec51d207b5c075",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-prepare-reuses-and-parallelizes"
+}
