@@ -346,8 +346,14 @@ func (s Store) classifyReviewInterruption(run *ReviewRun, plan DispatchPlan, tra
 	// The answer is the one the dispatch selected: a file or the stream's
 	// final message is a final answer, a transcript tail is not (batch round
 	// 28, N51).
+	// The selection is the dispatch's own, recorded whether or not the
+	// policy asks for provenance (batch round 31, N81).
 	selected := ""
-	if run.Provenance != nil && (run.Provenance.OutputSource == "file" || run.Provenance.OutputSource == "stream-final") {
+	source := run.answerSource
+	if source == "" && run.Provenance != nil {
+		source = run.Provenance.OutputSource
+	}
+	if source == "file" || source == "stream-final" {
 		selected = run.Output
 	}
 	if plan.task {

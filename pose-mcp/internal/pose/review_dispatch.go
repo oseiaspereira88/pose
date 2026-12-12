@@ -161,6 +161,11 @@ type ReviewRun struct {
 	Provenance          *ReviewRunProvenance   `json:"provenance,omitempty"`
 	sessionForRedaction string
 	eventsBytes         []byte
+	// answerSource is where the dispatch took the run's output from (file,
+	// stream-final, transcript-tail, none), whether or not provenance
+	// records it: the classifiers read the selected answer from it (batch
+	// round 31, N81).
+	answerSource string
 	Resumes             string `json:"resumes,omitempty"`
 	// Nudged says this continuation's brief opened with the nudge an
 	// unengaged or no-final session receives; a session is nudged once,
@@ -1571,6 +1576,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	}
 	if outputErr == nil && len(bytes.TrimSpace(raw)) > 0 {
 		run.Output = string(raw)
+		run.answerSource = "file"
 		if run.Provenance != nil {
 			run.Provenance.OutputComplete = true
 			run.Provenance.OutputSource = "file"
@@ -1578,6 +1584,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	} else if final := DelegationStreamFinal(plan.Config.Events, transcript); strings.TrimSpace(final) != "" && int64(len(final)) <= safety.OutputBytes {
 		// The agent writes no output file; its stream names its final message.
 		run.Output = final
+		run.answerSource = "stream-final"
 		if run.Provenance != nil {
 			run.Provenance.OutputComplete = true
 			run.Provenance.OutputSource = "stream-final"
