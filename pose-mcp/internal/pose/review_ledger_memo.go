@@ -99,7 +99,12 @@ func operationScopedValue[V any](files Files, key string, compute func() V) (V, 
 // whose capture and audit hold those reads. Sharing a transcript verdict with
 // another scope would hand it a conclusion without its inputs (batch round
 // 27, inventory N803); the charge stays the coordinator's, so the second
-// verification reads again without drawing the allowance twice.
+// verification reads again without drawing the allowance twice. A caller
+// may answer before asking here: reviewRunTranscriptIntact returns the
+// operation's recorded verdict for the very object its own stat names
+// (identity, size, times, mode and status-change time), which that view
+// still captures and audits; only an object no verdict names reaches the
+// per-view value (batch round 30, N1112).
 func viewScopedValue[V any](files Files, key string, compute func() V) (V, error) {
 	return scopedValue(files, key, false, compute)
 }

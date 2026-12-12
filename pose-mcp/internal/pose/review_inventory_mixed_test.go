@@ -99,7 +99,9 @@ func TestAMemoHitIsCapturedByTheConsumingView(t *testing.T) {
 	view.mu.Lock()
 	captured := view.files[view.pathKey(path)]
 	view.mu.Unlock()
-	if captured == nil || string(captured.bytes) != `{"x":1}` || !captured.producers["review-inventory-memo"] {
-		t.Fatalf("N906: the consuming view did not capture the memoized content: %+v", captured)
+	// The capture is the consumer's own producer, the one its stat was
+	// routed under (batch round 30, N1102).
+	if captured == nil || string(captured.bytes) != `{"x":1}` || !captured.producers["n906-consumer"] {
+		t.Fatalf("N906/N1102: the consuming view did not capture the memoized content under the consumer: %+v", captured)
 	}
 }

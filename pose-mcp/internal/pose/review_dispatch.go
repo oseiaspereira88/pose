@@ -3171,7 +3171,12 @@ func transcriptObjectKey(path string, info fs.FileInfo) (string, bool) {
 	if !ok {
 		return "", false
 	}
-	return fmt.Sprintf("%s\x00%v\x00%d\x00%d\x00%v", filepath.Clean(path), id, info.Size(), info.ModTime().UnixNano(), info.Mode()), true
+	// The status-change time is part of the object's state: an in-place
+	// rewrite of equal length with its modification time set back still
+	// moves it, so a verdict is never reused for bytes it did not read
+	// (batch round 30, N1101).
+	ctime, _ := inventoryChangeTime(info)
+	return fmt.Sprintf("%s\x00%v\x00%d\x00%d\x00%v\x00%d", filepath.Clean(path), id, info.Size(), info.ModTime().UnixNano(), info.Mode(), ctime), true
 }
 
 // verifiedAnswer is the recorded verification of the object at key with

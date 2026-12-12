@@ -67,6 +67,10 @@ O que não está nos requisitos abaixo.
 - created: pose-mcp/internal/pose/review_transcript_object_test.go
 - modified: pose-mcp/internal/cli/closeout_verdict_cache.go
 - created: pose-mcp/internal/pose/review_inventory_mixed_test.go
+- created: pose-mcp/internal/pose/inventory_ctime_linux.go
+- created: pose-mcp/internal/pose/inventory_ctime_darwin.go
+- created: pose-mcp/internal/pose/inventory_ctime_other.go
+- created: pose-mcp/internal/pose/transcript_key_round30_test.go
 
 ### Delivery targets
 - capability:inventory-reads-shared-allowance module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
@@ -117,6 +121,7 @@ Ainda não implementada.
 - 2026-12-12: Round 28 N903: an unchanged file replays at the exact allowance; growth is told by the descriptor size after the read. N904: Verify returns ErrReadClosureAllowanceSpent apart from ErrReadClosureChanged and check counts it separately. N910: directory listings are admitted a batch at a time. N901/N902: the transcript ledger is keyed by resolved object and identity, and a verified object is not read again in the operation. N908: the confirmation repeats every read without charging a stable object twice.
 - 2026-12-12: Round 28 N906: a memo hit binds the memoized bytes to the consuming view's capture. N907: without device and inode, two OS stats are compared by os.SameFile; a copied stat never matches. N905: a reduced-allowance mixed operation of JSON, transcript and replay reads is admitted once per object and stops exactly at the unique bytes.
 - 2026-12-12: Round 28 N909: the JSON readers report errReviewLedgerBudget through reviewInventoryBudget.read; the replay charges the same allowance through its admission callback and reports ErrReadClosureAllowanceSpent; the trace cites the mixed allowance test.
+- 2026-12-12: Round 30 N1101: the transcript object key carries the status-change time (Linux and Darwin), which every write moves and no caller sets back, so an equal-length in-place rewrite with its modification time restored is another object and no recorded verdict is reused for it. N1102: a memo hit is captured by the view and producer the consumer's stat was routed to, a sibling project's included. N1112: the viewScopedValue comment states the operation-level verdict reuse. Tests TestARewrittenTranscriptWithItsOldTimeIsAnotherObject and TestAMemoHitIsCapturedByTheConsumingView (now under the consumer's producer); a mutation fails each.
 
 ### Follow-ups
 

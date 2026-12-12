@@ -156,7 +156,15 @@ func (b *reviewInventoryBudget) read(files Files, path string, read func() ([]by
 		// a content observation of the object its stat names, so its audit
 		// confirms the content this consumer used, not only the stat
 		// (batch round 28, N906).
-		if view, _ := governanceReadViewFromFiles(files); view != nil {
+		// The observation goes to the view and producer the consumer's
+		// stat was routed to, a sibling project's included, so the stat and
+		// the content are one consumer's observations of one project
+		// (batch round 30, N1102).
+		if view, viewFiles := governanceReadViewFromFiles(files); viewFiles != nil {
+			if err := viewFiles.view.route(path, viewFiles.producer, viewFiles.project).captureConfined(path, viewFiles.producer, raw, info); err != nil {
+				return nil, err
+			}
+		} else if view != nil {
 			if err := view.captureConfined(path, "review-inventory-memo", raw, info); err != nil {
 				return nil, err
 			}
