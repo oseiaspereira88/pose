@@ -702,7 +702,7 @@ func (s Store) specDoneAtParent(git func(...string) ([]byte, error), commit, slu
 		inSpecsDir := dirPath == specsDir
 		single := inSpecsDir && path.Ext(base) == ".md" && specFilenameSlug(strings.TrimSuffix(base, ".md")) == slug
 		folder := path.Dir(dirPath) == specsDir && specFilenameSlug(dir) == slug
-		split := folder && (base == "spec.md" || strings.EqualFold(base, "STATUS.md") && !listed[path.Join(dirPath, "spec.md")])
+		split := folder && (base == "spec.md" || base == "STATUS.md" && !listed[path.Join(dirPath, "spec.md")])
 		if single || split {
 			candidates = append(candidates, p)
 		}
@@ -715,7 +715,10 @@ func (s Store) specDoneAtParent(git func(...string) ([]byte, error), commit, slu
 		if err != nil {
 			continue
 		}
-		if strings.EqualFold(path.Base(rel), "STATUS.md") {
+		// Only a split directory's STATUS.md is a status file, as the
+		// catalogue reads it; a flat status.md is a spec like any other
+		// (batch round 31, Q13).
+		if path.Base(rel) == "STATUS.md" && path.Dir(rel) != specsDir {
 			if strings.Contains(strings.ToLower(string(raw)), "done") {
 				return true, nil
 			}

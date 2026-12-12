@@ -1,0 +1,40 @@
+package pose
+
+import (
+	"os"
+	"os/exec"
+	"path/filepath"
+	"testing"
+)
+
+// Batch round 31, Q13: a flat status.md is a spec, read by its frontmatter;
+// only a split directory's STATUS.md is a status file.
+func TestAFlatStatusSpecIsReadByItsFrontmatter(t *testing.T) {
+	root := t.TempDir()
+	git := func(args ...string) ([]byte, error) {
+		return exec.Command("git", append([]string{"-C", root, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false"}, args...)...).Output()
+	}
+	if _, err := git("init", "-q"); err != nil {
+		t.Fatal(err)
+	}
+	write := func(rel, text string) {
+		os.MkdirAll(filepath.Dir(filepath.Join(root, rel)), 0o755)
+		os.WriteFile(filepath.Join(root, rel), []byte(text), 0o644)
+	}
+	write(".pose/specs/status.md", "---\nslug: status\nstatus: in-progress\n---\n\nThe work is not done yet.\n")
+	write(".pose/specs/2026-01-01-gamma/STATUS.md", "done\n")
+	git("add", "-A")
+	git("commit", "-q", "-m", "base")
+	write("x", "x")
+	git("add", "-A")
+	git("commit", "-q", "-m", "child")
+	head, _ := git("rev-parse", "HEAD")
+	commit := string(head[:len(head)-1])
+	s := Store{Root: root}
+	if done, err := s.specDoneAtParent(git, commit, "status", ""); err != nil || done {
+		t.Fatalf("Q13: a flat status.md in progress was judged closed: %v %v", done, err)
+	}
+	if done, err := s.specDoneAtParent(git, commit, "gamma", ""); err != nil || !done {
+		t.Fatalf("Q13: a split directory's STATUS.md is no longer read: %v %v", done, err)
+	}
+}
