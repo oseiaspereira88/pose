@@ -1101,7 +1101,14 @@ func closeoutCommitSelection(root string, changed []string, dirtyBefore map[stri
 		// close's only as part of the generation the descriptor names,
 		// verified against its digests, never by directory membership
 		// (batch round 24, N506).
-		if digest, ok := dirtyBefore[p]; ok && digest == closeoutFileDigest(root, p) && !inventory()[p] {
+		current := closeoutFileDigest(root, p)
+		// Content that cannot be observed is never committed as the
+		// close's (Close9FileObservation).
+		if closeoutDigestUnavailable(current) {
+			left = append(left, p)
+			continue
+		}
+		if digest, ok := dirtyBefore[p]; ok && digest == current && !inventory()[p] {
 			left = append(left, p)
 			continue
 		}
@@ -1317,9 +1324,22 @@ func dirtyContentsErr(root string) (map[string]string, error) {
 	}
 	out := make(map[string]string, len(paths))
 	for _, p := range paths {
-		out[p] = closeoutFileDigest(root, p)
+		d := closeoutFileDigest(root, p)
+		// A state whose content is unavailable tells no edit from another:
+		// the baseline fails closed (batch round 28,
+		// Close9FileObservation).
+		if closeoutDigestUnavailable(d) {
+			return nil, fmt.Errorf("the content of %s cannot be observed (%s)", p, d)
+		}
+		out[p] = d
 	}
 	return out, nil
+}
+
+// closeoutDigestUnavailable is a file state that names no content: an
+// unreadable file or one past the read bound.
+func closeoutDigestUnavailable(d string) bool {
+	return strings.HasPrefix(d, "unreadable:") || strings.HasPrefix(d, "large:")
 }
 
 // closeoutFileDigest names a worktree file's state: "absent", the kind of a

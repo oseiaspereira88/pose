@@ -129,6 +129,7 @@ A recusa que nomeia os registros de revisão, `--commit-records` e `--commit`.
 - 2026-12-11: Round 28 N701 (runs-and-closes) and Close9CrashOwnership: a --commit that finds a transition a stopped invocation made without recording outputs commits nothing, names what is left and retires the marker. D2 records it with Close9InputAuthority.
 - 2026-12-11: Round 28 Close9MarkerFailure: the commit baseline hook returns an error that stops the close before any step; the marker is published atomically, and an unreadable marker is an error, not an absence.
 - 2026-12-11: Round 28 Close9StagedObservation: the initial staged inventory error stops commitPaths before any add or reset, and a failed cleanup is reported.
+- 2026-12-11: Round 28 Close9FileObservation: a baseline that cannot read a dirty file fails closed, and an output whose content is unreadable or past the bound is left, not committed.
 
 ### Follow-ups
 - [open] R1: The clean-worktree gate exempts fresh bundle and attestation files before consulting the worktree-backed verifier (batch review round 14, F01). It waits because the exemption and the worktree-backed verifier are one design question (which fresh outputs the close owns), not a local fix. (owner:@pose-maintainers crit:low review:2027-01-31)

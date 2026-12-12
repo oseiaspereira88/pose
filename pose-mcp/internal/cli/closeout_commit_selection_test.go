@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"os"
+	"path/filepath"
 	"reflect"
 	"testing"
 )
@@ -26,5 +28,25 @@ func TestACloseCommitsOnlyWhatItOwns(t *testing.T) {
 	}
 	if want := []string{".pose/indexes/spec-graph.json", ".pose/indexes/validation-matrix.json", "pose-mcp/main.go"}; !reflect.DeepEqual(left, want) {
 		t.Fatalf("left %v, want %v", left, want)
+	}
+}
+
+// Batch round 28, Close9FileObservation: a close output whose content
+// cannot be read is left, never committed as the close's, and a baseline
+// that cannot observe a dirty file's content fails closed.
+func TestUnobservableContentIsNeverTheClosesOwn(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root reads unreadable files")
+	}
+	root := t.TempDir()
+	rel := ".pose/specs/2026-12-08-x.md"
+	writeCloseoutCLIFile(t, root, rel, "x\n")
+	if err := os.Chmod(filepath.Join(root, rel), 0); err != nil {
+		t.Fatal(err)
+	}
+	defer os.Chmod(filepath.Join(root, rel), 0o644)
+	paths, left := closeoutCommitSelection(root, []string{rel}, nil)
+	if len(paths) != 0 || !reflect.DeepEqual(left, []string{rel}) {
+		t.Fatalf("Close9FileObservation: unreadable content was selected: %v %v", paths, left)
 	}
 }
