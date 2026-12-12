@@ -1,0 +1,16 @@
+{
+  "batch": "20261212T090416-e5ab53ab",
+  "follow_ups": [
+    {
+      "id": "N2",
+      "severity": "medium",
+      "text": "pose-mcp/internal/mcpserver/server.go:838 — R3 misses pose_mcp_context. Dispatch returns at 823-824 before the guard. An authorized selected project declaring 99 and no task_ref reaches server.go:2179 and agent_project_context.go:121,171-173, which read review and federation policy and return a context revision without an upgrade error. Line 134 also digests an unavailable authority after failed reference admission.",
+      "disposition": "fix",
+      "reason": "R3 does not cover pose_mcp_context: corrected before the close",
+      "decided_at": "2026-12-12T10:58:27Z"
+    }
+  ],
+  "run": "rrn-cc3b005848b2d63c",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-path-resolver"
+}
