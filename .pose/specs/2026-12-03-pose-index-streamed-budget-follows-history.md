@@ -60,6 +60,7 @@ Mudar a definição do digest de patch (excluir registros administrativos dele):
 - created: pose-mcp/internal/cli/index_reuse_bypass_round28_test.go
 - modified: pose-mcp/internal/cli/index_batched_allowance_test.go
 - created: pose-mcp/internal/cli/index_unsafe_rendering_round30_test.go
+- created: pose-mcp/internal/cli/patch_compression_round31_test.go
 
 ### Delivery targets
 - capability:index-streamed-budget module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/governance_read_view_stream.go
@@ -113,6 +114,7 @@ O `pose index` do pose-dist fecha com o limite novo; a suíte do pacote passa.
 - 2026-12-12: Round 29 History132: halving threw the prefix away; now only the cut tail is waste and the read resumes at the cut commit (12 -> 32 of 64 in the finding's model).
 - 2026-12-12: History132 keeps the whole patches before the cut, so the batch recovers under the ceiling; the test now compares them with the sequential reads.
 - 2026-12-12: Round 30 Origin14: the patch-reuse guard is read wherever a trailer set is published, and a fresh digest read while a local configuration shapes git show (diff.default.binary) is published without a rendering, so the run after the configuration is gone reads it again and publishes what --no-reuse publishes. The guard costs ten Git launches per operation, not per spec. Audit14 is fixed by the round 30 Refund11 change (a cut read keeps nothing). Help14: the --no-reuse help says a show/2 set keeps its digest. Test TestAFreshDigestReadUnderAnUnsafeRenderingIsNotReused; a mutation of the unsafe branch fails it.
+- 2026-12-12: Round 31 Compression15: patchRenderingConfig pins core.loosecompression=1, Git's default deflate level for binary patches, which overrides core.compression and core.loosecompression; measured: levels 0 and 9 changed the patch digest and the pin restores the default bytes, so digests rendered under the default stay valid. Test TestABinaryPatchIgnoresTheConfiguredCompression (mutation: FAIL).
 
 ## 7. Final Report
 

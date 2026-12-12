@@ -2085,6 +2085,11 @@ var patchRenderingConfig = []string{
 	// and how gitlinks render (batch review round 3, ISB-1).
 	"-c", "log.showRoot=true", "-c", "diff.orderFile=" + os.DevNull,
 	"-c", "diff.ignoreSubmodules=none", "-c", "diff.submodule=short",
+	// A binary patch is deflated at the level core.compression or
+	// core.loosecompression sets; Git's default is the fastest level, which
+	// a command-line core.loosecompression restores over either (batch
+	// round 31, Compression15).
+	"-c", "core.loosecompression=1",
 }
 
 // patchRenderingVersion names patchShowArgs: a published digest is reused
