@@ -406,7 +406,12 @@ func routeDelegateAgent(store posemodel.Store, kind, ref, notes string, f delega
 	// An explicit --independence binds the dispatch even where delegated
 	// proof is not required: a request recorded and not enforced would
 	// disclose a level the run never had to reach (batch round 26, N37).
-	enforced := executionRequired || f.independence != ""
+	// A plan whose floor is above the session level, a legacy
+	// different-actor plan mapped to the model level among them, binds the
+	// routing too, whether or not delegated proof is adopted: the legacy
+	// fallback could otherwise take a same-model agent (batch round 28,
+	// N508).
+	enforced := routingEnforced(executionRequired, f.independence, bundle.Payload.Plan)
 	if f.agent != "" && f.agent != "auto" {
 		// A named agent is recorded by the plan itself (R9), but it is held
 		// to the same floor and opt-in as a routed one (batch round 24,
@@ -441,6 +446,13 @@ func routeDelegateAgent(store posemodel.Store, kind, ref, notes string, f delega
 		return "", &record, bundle.BundleID, 1, err
 	}
 	return agent, &record, bundle.BundleID, 0, nil
+}
+
+// routingEnforced reports whether a dispatch is routed by level: delegated
+// proof is required, an opt-in was given, or the plan's floor is above the
+// session level (N508).
+func routingEnforced(executionRequired bool, optIn string, plan posemodel.ReviewBundlePlan) bool {
+	return executionRequired || optIn != "" || posemodel.PlanReviewerFloor(plan) != posemodel.ReviewerLevelSession
 }
 
 // namedAgentReachesFloor refuses an agent named with --agent that cannot

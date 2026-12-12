@@ -155,7 +155,31 @@ func handoffAgentReachesFloor(store posemodel.Store, prior posemodel.ReviewRun, 
 	if err != nil {
 		return err
 	}
-	return namedAgentReachesFloor(store.Root, bundle.Payload.Plan, prior.Independence, impl, policy, agent)
+	_, floor, err := handoffRoutingBounds(store.Root, bundle.Payload.Plan, prior.Independence)
+	if err != nil {
+		return err
+	}
+	if candidate, ok := policy.Agents[agent]; ok && !posemodel.AgentReachesLevel(floor, impl.Vendor, impl.Model, candidate.Vendor, candidate.Model) {
+		return errors.New(tr("agent "+agent+" cannot reach the independence level "+floor+" this review requires", "o agente "+agent+" não alcança o nível de independência "+floor+" que esta revisão exige"))
+	}
+	return nil
+}
+
+// handoffRoutingBounds is reviewRoutingBounds for a continuation: the
+// predecessor's opt-in was validated when it was dispatched, so it is kept
+// as a floor and not checked again against a default that rose since; the
+// current default still leads the candidate preference (batch round 28,
+// N507).
+func handoffRoutingBounds(root string, plan posemodel.ReviewBundlePlan, accepted string) (string, string, error) {
+	def, err := posemodel.ReviewerIndependenceDefault(root)
+	if err != nil {
+		return "", "", err
+	}
+	floor := posemodel.PlanReviewerFloor(plan)
+	if accepted != "" {
+		floor = posemodel.StrongerReviewerLevel(accepted, floor)
+	}
+	return posemodel.StrongerReviewerLevel(def, floor), floor, nil
 }
 
 // routeHandoff routes a handoff among the agents of the stopped run's purpose,
@@ -189,7 +213,7 @@ func routeHandoff(store posemodel.Store, prior posemodel.ReviewRun) (string, *po
 	avail := store.DelegationAvailabilityOf(policy, time.Now(), true)
 	// The prior dispatch's opt-in still binds the handoff (batch round 24,
 	// F10).
-	start, floor, err := reviewRoutingBounds(store.Root, bundle.Payload.Plan, prior.Independence)
+	start, floor, err := handoffRoutingBounds(store.Root, bundle.Payload.Plan, prior.Independence)
 	if err != nil {
 		return "", nil, err
 	}

@@ -226,3 +226,31 @@ func TestTheSessionTierRoutesAnAvailableAgentBeforeWaiting(t *testing.T) {
 		t.Fatalf("N31: an available same-model agent was hidden behind a wait: %s %+v %v", agent, record, err)
 	}
 }
+
+// Batch round 28, N507: a handoff keeps the predecessor's accepted opt-in
+// as its floor even after the project default rose above it; the default
+// still leads the preference.
+func TestAHandoffKeepsThePredecessorsAcceptedFloor(t *testing.T) {
+	root := t.TempDir()
+	os.MkdirAll(filepath.Join(root, ".pose", "policy"), 0o755)
+	plan := posemodel.ReviewBundlePlan{ReviewerFloor: posemodel.ReviewerLevelSession}
+	if _, _, err := reviewRoutingBounds(root, plan, posemodel.ReviewerLevelModel); err == nil {
+		t.Fatal("control: a fresh dispatch accepted an opt-in below the default")
+	}
+	start, floor, err := handoffRoutingBounds(root, plan, posemodel.ReviewerLevelModel)
+	if err != nil || start != posemodel.ReviewerLevelVendor || floor != posemodel.ReviewerLevelModel {
+		t.Fatalf("N507: the handoff bounds: %s %s %v", start, floor, err)
+	}
+}
+
+// Batch round 28, N508: a legacy different-actor plan is routed by level
+// without adopted delegated proof or an opt-in, so the legacy fallback
+// cannot take a same-model agent.
+func TestALegacyDifferentActorPlanIsRoutedByLevel(t *testing.T) {
+	if !routingEnforced(false, "", posemodel.ReviewBundlePlan{Independence: "different-actor"}) {
+		t.Fatal("N508: a different-actor plan bypassed level routing")
+	}
+	if routingEnforced(false, "", posemodel.ReviewBundlePlan{}) {
+		t.Fatal("a plan with no floor above session was routed by level")
+	}
+}
