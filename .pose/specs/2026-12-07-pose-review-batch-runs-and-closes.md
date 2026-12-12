@@ -48,6 +48,7 @@ Corrigir achados; julgar follow-ups.
 - created: .pose/specs/2026-12-07-pose-review-batch-runs-and-closes.md
 - modified: pose-mcp/internal/cli/review_batch.go
 - modified: pose-mcp/internal/cli/review_batch_test.go
+- created: pose-mcp/internal/cli/review_batch_limit_no_reset_test.go
 - modified: pose-mcp/internal/cli/review_batch_triage.go
 - modified: pose-mcp/internal/cli/close_commit_round20_test.go
 - created: pose-mcp/internal/cli/review_batch_refused_round21_test.go
@@ -115,6 +116,7 @@ Agente falso que aprova citando a evidência selada do brief, e que atinge o lim
 - 2026-12-11 (rodada 27, N601 high): a recuperação de um close parado não commita mais o que está nos diretórios de saída por pertencer a eles. O close retomado commita só as saídas que registrou (spec pose-close-orders-the-batch-records); quando o close diz já satisfeito sem commitar, o que ficou vai para um stash nomeado (recuperável) e o close roda de novo a partir do HEAD limpo do marcador. TestAStoppedCloseIsRunAgainNotSweptIn.
 - 2026-12-11 (rodada 27, N602): discardCloseCheckpoints apagava os checkpoints antes de checar as outras sujeiras, e tratava como não rastreado tudo que não estava em HEAD, inclusive um checkpoint staged ou uma leitura do Git que falhou. Agora o inventário inteiro é classificado antes: com qualquer outra mudança na worktree nada é removido, e só se apagam checkpoints spec-*.json que o Git lista como não rastreados. TestAFinishOverOtherChangesKeepsTheCheckpoints; as duas mutações reprovam.
 - 2026-12-11 (rodada 27, N603): já resolvido na rodada 26 (ResetAdvice5): batchNextAction conta um membro não iniciado com reset futuro como pendente e aconselha esperar ou usar --now.
+- 2026-12-12: Round 28 N703: a member stopped at a usage limit with no session to resume is marked usage_limited; the batch stops on it whether or not the reviewer gave a reset, and status advises waiting. The stop predicate is memberStopsBatch.
 
 ### Follow-ups
 - [done] R1/R6: The batch discards the resume exit code (batch review round 14, F04). Feito em 2026-12-08: o código de saída e a mensagem de uma retomada que para antes de continuar o run ficam no motivo do escopo (TestABatchKeepsWhatAFailedResumeSaid cobre a falha do próprio run retomado). (owner:@pose-maintainers crit:low review:2027-01-31)

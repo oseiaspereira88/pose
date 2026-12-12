@@ -42,6 +42,20 @@ const (
 	batchFailed           = "failed"
 )
 
+// memberStopsBatch tells whether a member's settled run stops the batch
+// before its next group: an interruption not waiting for a nudge, or a usage
+// limit with no session to resume, with or without a reset time (R2; batch
+// round 28, N703).
+func memberStopsBatch(s *reviewBatchScope) bool {
+	switch s.State {
+	case batchInterrupted:
+		return !s.Nudge
+	case batchNotStarted:
+		return s.ResetAt != "" || s.UsageLimited
+	}
+	return false
+}
+
 type reviewBatchScope struct {
 	Slug    string `json:"slug"`
 	State   string `json:"state"`
@@ -50,6 +64,10 @@ type reviewBatchScope struct {
 	Group   string `json:"group,omitempty"`
 	Run     string `json:"run,omitempty"`
 	ResetAt string `json:"reset_at,omitempty"`
+	// UsageLimited is set when the member's run stopped at a typed usage
+	// limit with no session to resume: the batch stops on it whether or not
+	// the reviewer gave a reset (batch round 28, N703).
+	UsageLimited bool `json:"usage_limited,omitempty"`
 	// FollowUps are the conclusion's follow-ups, each to be judged on its
 	// merit (spec pose-follow-ups-judged-on-merit).
 	FollowUps []string `json:"follow_ups,omitempty"`
@@ -736,7 +754,7 @@ func batchNextAction(b *reviewBatch) string {
 		// A member the run did not start for the limit holds the reset
 		// too: the advice is to wait or use --now, not to run the rest
 		// (batch round 26, ResetAdvice5).
-		if s.State == batchInterrupted || (s.State == batchNotStarted && s.ResetAt != "") {
+		if s.State == batchInterrupted || (s.State == batchNotStarted && (s.ResetAt != "" || s.UsageLimited)) {
 			pending = true
 			// A reset already past no longer limits the reviewer: the next
 			// run resumes the scope (batch round 15).
@@ -1661,14 +1679,10 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 			// A usage limit stops the batch (R2); a group that did not start
 			// for another reason stays to do and the next groups go on: it
 			// no longer holds every later group back (batch round 16).
-			switch s.State {
-			case batchInterrupted:
+			if s.State == batchInterrupted || s.State == batchNotStarted {
 				g.Done = false
-				stop = stop || !s.Nudge
-			case batchNotStarted:
-				g.Done = false
-				stop = stop || s.ResetAt != ""
 			}
+			stop = stop || memberStopsBatch(s)
 		}
 		if err := saveBatch(root, b); err != nil {
 			return false, err
@@ -1940,7 +1954,7 @@ func settleScopeRun(wt string, b *reviewBatch, s *reviewBatchScope, group, note,
 			}
 		}
 	}
-	s.Run, s.ResetAt, s.Reason = run.RunID, "", ""
+	s.Run, s.ResetAt, s.Reason, s.UsageLimited = run.RunID, "", "", false
 	if run.Status != "completed" {
 		// A stopped run's records are the batch's too: the resume reads
 		// them, and finish refuses a worktree that still holds them.
@@ -1994,8 +2008,11 @@ func settleScopeRun(wt string, b *reviewBatch, s *reviewBatchScope, group, note,
 		// reviewer's, not the member's (batch round 16,
 		// NonresumableUsageLimit).
 		if run.Interruption != nil && run.Interruption.Cause == batchUsageLimitCause {
-			s.State, s.ResetAt = batchNotStarted, run.Interruption.ResetAt
+			s.State, s.ResetAt, s.UsageLimited = batchNotStarted, run.Interruption.ResetAt, true
 			s.Reason = "stopped at a usage limit with no session to resume; dispatched again after the reset"
+			if s.ResetAt == "" {
+				s.Reason = "stopped at a usage limit with no session to resume and no reset time; run the batch again once the reviewer's limit is lifted"
+			}
 			return nil
 		}
 		s.State, s.Reason = batchFailed, "the run ended "+run.Status+": "+run.Failure
