@@ -126,6 +126,19 @@ func readBatchedPatches(stream batchedGitStream, chunk []string, patches map[str
 		}
 	}
 	streamed := int64(buf.Len())
+	// A read stopped at its limit still printed whole patches before the
+	// one it cut: those are kept, only the cut tail is waste, and the read
+	// goes on from the cut commit. Halving blindly threw the whole prefix
+	// away and spent the allowance on patches near the cap (batch round 29,
+	// History132).
+	if err != nil && len(chunk) > 1 && errors.Is(err, posemodel.ErrStreamReadLimit) {
+		if kept, keptBytes := salvageBatchedPrefix(buf.Bytes(), chunk, patches); kept > 0 {
+			buf = bytes.Buffer{}
+			*wasted += streamed - keptBytes
+			readBatchedPatches(stream, chunk[kept:], patches, wasted)
+			return
+		}
+	}
 	buf = bytes.Buffer{}
 	if err != nil {
 		*wasted += streamed
@@ -139,6 +152,36 @@ func readBatchedPatches(stream batchedGitStream, chunk []string, patches map[str
 	for sha, patch := range split {
 		patches[sha] = patch
 	}
+}
+
+// salvageBatchedPrefix keeps, from the output of a read stopped at its limit,
+// the patches of the requested commits that the next requested commit's
+// marker closes, in the requested order; the last patch printed may be cut
+// and is never kept. It returns how many commits it kept and the bytes their
+// segments took.
+func salvageBatchedPrefix(raw []byte, chunk []string, patches map[string][]byte) (int, int64) {
+	marks := batchedPatchMarker.FindAllSubmatchIndex(raw, -1)
+	if len(marks) < 2 || marks[0][0] != 0 {
+		return 0, 0
+	}
+	kept := 0
+	for i := 0; i+1 < len(marks) && i+1 < len(chunk); i++ {
+		if string(raw[marks[i][2]:marks[i][3]]) != chunk[i] || string(raw[marks[i+1][2]:marks[i+1][3]]) != chunk[i+1] {
+			break
+		}
+		body := raw[marks[i][1]:marks[i+1][0]]
+		if !bytes.HasPrefix(body, []byte("\n\n")) {
+			break
+		}
+		kept = i + 1
+	}
+	if kept == 0 {
+		return 0, 0
+	}
+	for i := 0; i < kept; i++ {
+		patches[chunk[i]] = append([]byte(nil), raw[marks[i][1]+2:marks[i+1][0]]...)
+	}
+	return kept, int64(marks[kept][0])
 }
 
 // discardBatchedPatches charges the patches a batch read and no spec consumed

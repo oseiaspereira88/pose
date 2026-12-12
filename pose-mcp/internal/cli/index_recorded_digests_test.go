@@ -75,6 +75,49 @@ func TestBatchedPatchesSplitInHalves(t *testing.T) {
 	}
 }
 
+// Batch round 29, History132: 64 patches of 15 MiB, each read stopped
+// short of the cap: the whole patches before the cut are kept and the read
+// goes on from the cut commit, so the waste is the cut tails. What the
+// batches hold still counts against the allowance (WasteAdmissionR5), so
+// they hold all the patches 512 MiB admits, 32 here, where halving held 12.
+func TestABatchStoppedAtItsLimitKeepsTheWholePatchesBeforeTheCut(t *testing.T) {
+	const size = 15 << 20
+	shas := []string{}
+	body := map[string][]byte{}
+	for i := 0; i < 64; i++ {
+		sha := fmt.Sprintf("%040x", i+1)
+		shas = append(shas, sha)
+		body[sha] = bytes.Repeat([]byte{byte('a' + i%26)}, size)
+	}
+	reads := 0
+	stream := func(limit int, sink io.Writer, args ...string) error {
+		reads++
+		written := 0
+		for _, a := range args {
+			if body[a] == nil {
+				continue
+			}
+			piece := append([]byte("\x00POSE-COMMIT "+a+"\x00\n\n"), body[a]...)
+			if written+len(piece) > limit-32<<10 {
+				sink.Write(piece[:limit-32<<10-written])
+				return fmt.Errorf("git show: %w", posemodel.ErrStreamReadLimit)
+			}
+			sink.Write(piece)
+			written += len(piece)
+		}
+		return nil
+	}
+	patches := batchedCommitPatches(stream, shas)
+	if len(patches) < 32 {
+		t.Fatalf("History132: %d of 64 patches were read in batches, want the 32 the allowance admits (%d reads)", len(patches), reads)
+	}
+	for sha, patch := range patches {
+		if !bytes.Equal(patch, body[sha]) {
+			t.Fatalf("History132: the patch of %s was not kept whole", sha)
+		}
+	}
+}
+
 // R3: a spec keeps the published patch digest only when its ordered trailer
 // commits are exactly those of its recorded change set, and never under
 // --no-reuse.
