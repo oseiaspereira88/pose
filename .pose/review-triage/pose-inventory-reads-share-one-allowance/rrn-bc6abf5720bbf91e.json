@@ -52,7 +52,10 @@
     {
       "id": "N1009",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_inventory_mixed_test.go:40 — disputes J10: A shared balance cannot prove R4 while concurrent transcript misses read twice and refused directory batches go uncharged. This helper test checks errors and balance without actual scope plus sweep or full findings equality."
+      "text": "pose-mcp/internal/pose/review_inventory_mixed_test.go:40 — disputes J10: A shared balance cannot prove R4 while concurrent transcript misses read twice and refused directory batches go uncharged. This helper test checks errors and balance without actual scope plus sweep or full findings equality.",
+      "disposition": "wait",
+      "reason": "a full findings equality test needs a concurrent scope plus sweep fixture; the cost is better paid once N1003 and N1007 change the accounting",
+      "decided_at": "2026-12-12T11:09:09Z"
     },
     {
       "id": "N1010",
