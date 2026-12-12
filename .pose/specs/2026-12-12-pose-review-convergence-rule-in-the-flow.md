@@ -10,7 +10,7 @@ priority: 2
 components: pose-mcp
 task_type: feature
 surface: minimal
-delivers:
+delivers: capability:review-convergence-rule-in-the-flow
 ---
 
 # Spec: A regra de convergência das revisões vive no fluxo do POSE
@@ -84,8 +84,7 @@ A setting fica em `pose settings` (`review.blocking_rule`), ou deriva de `accept
 Cada requisito tem um teste que reprova antes da mudança: um brief sem a regra, um status que não nomeia um `changes-requested` sem bloqueante, uma combinação contraditória aceita e um manual divergente.
 
 ### Requirement trace
-- R1 [satisfied] test:TestAConvergenceRuleNeedsItsFollowUpsAccepted
-- R1 [satisfied] test:TestCheckRefusesAContradictoryConvergenceRule
+- R1 [satisfied] test:TestAConvergenceRuleNeedsItsFollowUpsAccepted test:TestCheckRefusesAContradictoryConvergenceRule
 - R2 [satisfied] test:TestTheConvergenceNoteAsksForTheMeritOfEachFollowUp
 - R3 [satisfied] test:TestAChangesRequestedWithoutBlockerIsNamed
 - R4 [satisfied] test:TestTheManualsStateTheConvergenceRule
@@ -97,3 +96,4 @@ Cada requisito tem um teste que reprova antes da mudança: um brief sem a regra,
 - 2026-12-12: aberta como rascunho a pedido do operador, durante a rodada 30, depois de achar que `accepted_risk_severities: ["low"]` contradizia a regra de convergência.
 - 2026-12-12: Opened as a draft at the operator's request during round 30: the rule that decides what blocks an approval lived only in agent memory and contradicted accepted_risk_severities.
 - 2026-12-12: Opened from draft and implemented. R1: pose check refuses a convergence rule (high-or-contract or high) whose follow-up severities, low and medium, are not accepted as risk. R2: the brief's convergence note asks, for each follow-up, the change suggested and whether it is small and within the scope, for the lead's merit judgment. R3: pose review batch status names, in text and JSON, a member whose review asked for changes with no blocker. R4: the four POSE.md state the rule and the review workflow's step 13 cites it in its four copies. Decisions D1-D4 record why the rule stays in the review policy and the note stays the vehicle. A mutation fails each requirement's test.
+- 2026-12-12: lint-spec: one trace line per requirement and the delivers frontmatter matching the Delivery targets.
