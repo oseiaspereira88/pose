@@ -910,7 +910,10 @@ func gitCommandContext(ctx context.Context, args ...string) *exec.Cmd {
 	// Nor does it fetch: a missing object fails instead of being imported
 	// from a promisor remote (spec pose-review-dispatch-materializes-sealed-gitlinks,
 	// batch review F1).
-	cmd.Env = append(env, "GIT_NO_REPLACE_OBJECTS=1", "GIT_GRAFT_FILE="+os.DevNull, "GIT_OPTIONAL_LOCKS=0", "GIT_NO_LAZY_FETCH=1")
+	// Every engine Git call speaks the C locale, as the matrix commands
+	// do: a message the engine matches is never translated (spec
+	// pose-engine-diagnoses-operating-pitfalls R3; batch round 31, Locale).
+	cmd.Env = append(env, "GIT_NO_REPLACE_OBJECTS=1", "GIT_GRAFT_FILE="+os.DevNull, "GIT_OPTIONAL_LOCKS=0", "GIT_NO_LAZY_FETCH=1", "LC_ALL=C", "LANGUAGE=C")
 	return cmd
 }
 

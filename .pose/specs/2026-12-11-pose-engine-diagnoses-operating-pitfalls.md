@@ -69,6 +69,8 @@ Cada requisito é um diagnóstico no comando citado, com o texto da causa e da a
 - modified: pose-mcp/internal/pose/delivery_integrity.go
 - created: pose-mcp/internal/cli/shell_operand_round31_test.go
 - created: pose-mcp/internal/cli/review_batch_record_round31_test.go
+- created: pose-mcp/internal/pose/git_locale_round31_test.go
+- modified: pose-mcp/internal/pose/git_snapshot_integrity.go
 
 ### Delivery targets
 - capability:operating-pitfall-diagnoses module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/doctor.go
@@ -115,3 +117,4 @@ O `prepare` do lote recusa antes de validar quando falta a sessão de implementa
 - 2026-12-12: Round 31 Operand: shellOperand prefixes ./ to a path starting with a dash, so --json-out --results.json is suggested as --json-out ./--results.json. Test TestAShellOperandIsNeverAnOption (mutation: FAIL).
 - 2026-12-12: Round 31 Record: saveBatch refuses a record above the 16 MiB the reader takes, saving nothing, and loadOpenBatch names an existing oversized record with the command that sets it aside. Test TestABatchRecordIsBoundedOnWrite (mutations: FAIL).
 - 2026-12-12: Round 31 Grammar and Lists: the claim and target readers skip a *, +, tab-separated or ordered list item again, as before round 30, and lint-spec warns about each in ### Artifacts and ### Delivery targets (UnreadListItems), so the rollout stays advisory and every Markdown list marker is named. TestLintWarnsAboutOtherListMarkersInParsedSections replaces the round 30 fatal test (mutations: FAIL).
+- 2026-12-12: Round 31 Locale: gitCommandContext, behind RawGit and RawHistoryGit, sets LC_ALL=C and LANGUAGE=C, so the HEAD probe and every direct Git call read untranslated messages, not only the matrix commands. Test TestEngineGitCallsSpeakTheCLocale (mutation: FAIL).
