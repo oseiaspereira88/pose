@@ -1214,7 +1214,12 @@ func removeJournalStagingResidue(dir string) error {
 // conflict with a record either journal place already holds.
 func preflightLayoutRecords(root, journal string, moves []LayoutMove) error {
 	existing := []RelocationEntry{}
-	for _, dir := range []string{filepath.Join(root, ".pose", "relocations"), journal} {
+	listed := 0
+	places := []string{filepath.Join(root, ".pose", "relocations")}
+	if filepath.Clean(journal) != filepath.Clean(places[0]) {
+		places = append(places, journal)
+	}
+	for _, dir := range places {
 		if _, err := os.Lstat(dir); errors.Is(err, fs.ErrNotExist) {
 			continue
 		}
@@ -1223,13 +1228,31 @@ func preflightLayoutRecords(root, journal string, moves []LayoutMove) error {
 			return fmt.Errorf("pose: the relocation journal cannot be read before the migration: %w", err)
 		}
 		existing = append(existing, entries...)
+		names, err := os.ReadDir(dir)
+		if err != nil {
+			return fmt.Errorf("pose: the relocation journal cannot be listed before the migration: %w", err)
+		}
+		listed += len(names)
 	}
 	// The journal takes every record the plan writes before the first move:
 	// a journal that would pass its ceiling is refused here, not after a
-	// file moved (batch round 28, MigrationCapacityPreflight). The writer
-	// keeps two slots below the reader's ceiling, as it does per record.
-	if len(existing)+len(moves)+2 > relocationJournalMaxEntries {
-		return fmt.Errorf("pose: the relocation journal holds %d entries and the migration writes %d more, past its ceiling of %d; archive or compact the journal first", len(existing), len(moves), relocationJournalMaxEntries)
+	// file moved (batch round 28, MigrationCapacityPreflight). The count is
+	// the writer's own: every name the directory lists, ignored ones
+	// included, each record the plan adds (one already there identical is
+	// kept, not written), and the one temporary file publishing the last
+	// (batch round 30, J12Capacity).
+	added := 0
+	for _, move := range moves {
+		held := false
+		for _, prior := range existing {
+			held = held || (prior.From == move.From && prior.To == move.To && prior.Operation == "layout-migration")
+		}
+		if !held {
+			added++
+		}
+	}
+	if listed+added+1 > relocationJournalMaxEntries {
+		return fmt.Errorf("pose: the relocation journal lists %d names and the migration writes %d more records, past its ceiling of %d; archive or compact the journal first", listed, added, relocationJournalMaxEntries)
 	}
 	commit, err := relocationCommit(root)
 	if err != nil {

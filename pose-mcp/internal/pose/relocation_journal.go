@@ -157,6 +157,11 @@ func validateRelocationEntry(entry RelocationEntry) error {
 	default:
 		return fmt.Errorf("unknown kind %q", entry.Kind)
 	}
+	// R1: every record names the operation that moved the file; schema 2
+	// requires it at both boundaries (batch round 30, J12Operation).
+	if entry.SchemaVersion == relocationEntrySchema && strings.TrimSpace(entry.Operation) == "" {
+		return errors.New("a schema 2 entry names no operation")
+	}
 	if entry.SchemaVersion == relocationEntrySchema && !relocationCommitPattern.MatchString(entry.Commit) {
 		return fmt.Errorf("commit %q is not a commit id", entry.Commit)
 	}

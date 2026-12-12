@@ -662,8 +662,21 @@ func BuildDeliveryIntegrityWithJournalIn(files Files, specs []Spec, claims []Art
 			message := "declared current artifact is not tracked at the selected head"
 			// A renamed artifact the engine moved afterwards is where the
 			// journal says its new path went (GraphLayoutAndRename).
-			if claim.Action == "renamed" && recordRelocation(existencePath) {
-				continue
+			// A renamed claim whose new path is a pending fragment goes
+			// through the release ledger like any other claim of one: a
+			// move does not stand in for the manifest's owner and digest
+			// checks (batch round 30, J12Ledger).
+			if claim.Action == "renamed" {
+				a, note, ok := ledger.resolve(claim.Spec, existencePath, "")
+				if ok {
+					recordArchival(a)
+					continue
+				}
+				if note != "" {
+					message += "; " + note
+				} else if recordRelocation(existencePath) {
+					continue
+				}
 			}
 			if claim.Action != "renamed" {
 				// A fragment the spec created and a release then archived

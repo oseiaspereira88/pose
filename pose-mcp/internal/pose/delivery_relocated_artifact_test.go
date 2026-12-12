@@ -183,3 +183,21 @@ func TestAChainCarriesOneFileAndAForkStaysAFork(t *testing.T) {
 		t.Fatalf("J12Conflict: a committed fork was hidden and A resolved to %s", to)
 	}
 }
+
+// Batch round 30, J12Ledger: a renamed claim whose new path is a pending
+// fragment is resolved by the release ledger, not cleared by a move.
+func TestARenamedPendingFragmentGoesThroughTheLedger(t *testing.T) {
+	fragment := pendingFragmentDir + "alpha.md"
+	renamed := []ArtifactClaim{{Spec: "alpha", Action: "renamed", OldPath: "docs/alpha.md", NewPath: fragment}}
+	n, graph := relocationExistence(t, ArtifactPolicy{}, renamed, []string{"docs/moved.md"}, []RelocationEntry{{From: fragment, To: "docs/moved.md"}})
+	if n != 1 {
+		t.Fatalf("J12Ledger: a move cleared a renamed pending fragment no manifest archives (%d)", n)
+	}
+	text := ""
+	for _, f := range graph.Findings {
+		text += f.Message
+	}
+	if !strings.Contains(text, "no release manifest archives") {
+		t.Fatalf("J12Ledger: the ledger's note is missing: %s", text)
+	}
+}

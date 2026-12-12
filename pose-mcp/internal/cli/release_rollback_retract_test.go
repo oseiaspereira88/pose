@@ -5,7 +5,6 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
-	"strings"
 	"testing"
 )
 
@@ -33,7 +32,7 @@ func TestARollbackKeepsAFragmentItCannotRestore(t *testing.T) {
 	os.WriteFile(filepath.Join(archive, "b.md"), []byte("b"), 0o644)
 	os.WriteFile(filepath.Join(unreleased, "b.md"), []byte("someone else's"), 0o644)
 	failed := restoreArchivedFragments(archive, unreleased, []string{"a.md", "b.md", "gone.md"})
-	if len(failed) != 1 || !strings.HasPrefix(failed[0], "b.md: ") {
+	if len(failed) != 1 || failed[0].path != "b.md" {
 		t.Fatalf("ReleaseRollbackDataLoss: unrestored %v", failed)
 	}
 	if raw, _ := os.ReadFile(filepath.Join(unreleased, "a.md")); string(raw) != "a" {
@@ -44,5 +43,20 @@ func TestARollbackKeepsAFragmentItCannotRestore(t *testing.T) {
 	}
 	if raw, _ := os.ReadFile(filepath.Join(unreleased, "b.md")); string(raw) != "someone else's" {
 		t.Fatal("ReleaseRollbackDataLoss: a fragment was moved over an existing file")
+	}
+}
+
+// Batch round 30, J12Rollback: one fragment that cannot go back keeps its
+// own journal record only; the records of the fragments brought back are
+// retracted.
+func TestARollbackRetractsTheRecordsOfWhatItRestored(t *testing.T) {
+	retracted := map[string]bool{}
+	retractOf := map[string]func() error{}
+	for _, p := range []string{"a.md", "b.md", "c.md"} {
+		retractOf[p] = func() error { retracted[p] = true; return nil }
+	}
+	failed := retractRestored([]string{"a.md", "b.md", "c.md"}, []unrestoredFragment{{"b.md", "a file is already there"}}, retractOf)
+	if len(failed) != 0 || !retracted["a.md"] || !retracted["c.md"] || retracted["b.md"] {
+		t.Fatalf("J12Rollback: retracted %v (failed %v)", retracted, failed)
 	}
 }

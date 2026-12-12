@@ -415,3 +415,16 @@ func TestAnInheritedDestinationThatLeftIsAnAbsence(t *testing.T) {
 		t.Fatalf("N14: a recorded directory move lost its hard error: %v", err)
 	}
 }
+
+// Batch round 30, J12Operation: a schema 2 entry with no operation is
+// refused at the write and read boundaries (R1).
+func TestASchema2EntryNamesItsOperation(t *testing.T) {
+	entry := RelocationEntry{SchemaVersion: relocationEntrySchema, From: "a.md", To: "b.md", Digest: "sha256:" + strings.Repeat("0", 64), Commit: strings.Repeat("a", 40), At: "2026-12-12T00:00:00Z"}
+	if err := validateRelocationEntry(entry); err == nil {
+		t.Fatal("J12Operation: a blank operation was accepted")
+	}
+	entry.Operation = "m"
+	if err := validateRelocationEntry(entry); err != nil {
+		t.Fatalf("a named operation was refused: %v", err)
+	}
+}

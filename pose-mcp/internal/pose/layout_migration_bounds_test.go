@@ -53,10 +53,26 @@ func TestTheMigrationReservesItsJournalRecords(t *testing.T) {
 	root := relocationRepo(t)
 	saved := relocationJournalMaxEntries
 	t.Cleanup(func() { relocationJournalMaxEntries = saved })
-	relocationJournalMaxEntries = 3
 	moves := []LayoutMove{{From: "a", To: "b", Dir: true}, {From: "c", To: "d", Dir: true}}
-	if err := preflightLayoutRecords(root, filepath.Join(root, ".pose", "relocations"), moves); err == nil || !strings.Contains(err.Error(), "past its ceiling") {
+	journal := filepath.Join(root, ".pose", "relocations")
+	// Batch round 30, J12Capacity: the count is the writer's, listed names,
+	// new records and one temporary slot. Empty, two records need three.
+	relocationJournalMaxEntries = 2
+	if err := preflightLayoutRecords(root, journal, moves); err == nil || !strings.Contains(err.Error(), "past its ceiling") {
 		t.Fatalf("MigrationCapacityPreflight: the preflight passed a journal that cannot take the plan: %v", err)
+	}
+	relocationJournalMaxEntries = 3
+	if err := preflightLayoutRecords(root, journal, moves); err != nil && strings.Contains(err.Error(), "past its ceiling") {
+		t.Fatalf("J12Capacity: an empty journal with room for two records was refused: %v", err)
+	}
+	// Three names the reader ignores still take slots.
+	os.MkdirAll(journal, 0o755)
+	for _, name := range []string{"notes.txt", "README", ".keep"} {
+		os.WriteFile(filepath.Join(journal, name), []byte("x"), 0o644)
+	}
+	relocationJournalMaxEntries = 5
+	if err := preflightLayoutRecords(root, journal, moves); err == nil || !strings.Contains(err.Error(), "past its ceiling") {
+		t.Fatalf("J12Capacity: ignored names were not counted: %v", err)
 	}
 	relocationJournalMaxEntries = 100
 	if err := preflightLayoutRecords(root, filepath.Join(root, ".pose", "relocations"), moves); err != nil && strings.Contains(err.Error(), "past its ceiling") {
