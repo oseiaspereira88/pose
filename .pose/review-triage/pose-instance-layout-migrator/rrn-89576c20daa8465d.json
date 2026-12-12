@@ -12,7 +12,10 @@
     {
       "id": "N12JournalReplay",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/layout_migration.go:869 — An existing matching layout-migration record for a non-journal move passes preflight at 1261. The initial journal fingerprint includes it at 110, but final verification excludes it at 869. An unchanged journal then fails after the moves on every retry."
+      "text": "pose-mcp/internal/pose/layout_migration.go:869 — An existing matching layout-migration record for a non-journal move passes preflight at 1261. The initial journal fingerprint includes it at 110, but final verification excludes it at 869. An unchanged journal then fails after the moves on every retry.",
+      "disposition": "wait",
+      "reason": "excluding matching records consistently needs one fingerprint rule for preflight and final checks; apply is disabled until the rollout",
+      "decided_at": "2026-12-12T11:09:08Z"
     },
     {
       "id": "N12DeclarationTemp",
