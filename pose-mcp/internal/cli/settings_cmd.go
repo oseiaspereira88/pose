@@ -109,6 +109,18 @@ func cmdSettings(root string, args []string, stdout, stderr io.Writer) int {
 			}
 		}
 		result := map[string]any{"key": def.Key, "before": before.Value, "after": after.Value, "source": after.Source, "applied": apply}
+		// A policy change moves the contract digest an open batch's runs
+		// were dispatched under: an interrupted run can no longer resume
+		// (spec pose-engine-diagnoses-operating-pitfalls R6). The advice
+		// comes before the write, and an unreadable batch record makes the
+		// batch's state unknown rather than closed (batch round 31, Timing
+		// and Lookup).
+		if warning := settingsOpenBatchWarning(root); warning != "" {
+			result["warning"] = warning
+			if !asJSON {
+				out.Hint(warning)
+			}
+		}
 		if apply {
 			// The change is applied to the file as it is when written, so a
 			// concurrent change of another key stands.
@@ -125,16 +137,6 @@ func cmdSettings(root string, args []string, stdout, stderr io.Writer) int {
 				return 1
 			}
 		}
-		// A policy change moves the contract digest an open batch's runs
-		// were dispatched under: an interrupted run can no longer resume
-		// (spec pose-engine-diagnoses-operating-pitfalls R6).
-		if b, berr := loadOpenBatch(root); berr == nil && b != nil {
-			warning := fmt.Sprintf(tr("review batch %s is open: the settings are part of the policy its runs were dispatched under, so an interrupted run cannot resume after this change; change it after `pose review batch finish`", "o lote de revisão %s está aberto: as settings fazem parte da policy sob a qual os runs dele foram despachados, então um run interrompido não pode ser retomado depois desta mudança; mude depois do `pose review batch finish`"), b.ID)
-			result["warning"] = warning
-			if !asJSON {
-				out.Hint(warning)
-			}
-		}
 		if asJSON {
 			return writeSettingsJSON(out, result)
 		}
@@ -147,6 +149,19 @@ func cmdSettings(root string, args []string, stdout, stderr io.Writer) int {
 	out.UnknownToken("command", verb, []string{"list", "get", "set", "unset"})
 	out.Usage(settingsUsage)
 	return 2
+}
+
+// settingsOpenBatchWarning is the advice a policy change takes while a
+// review batch is open, or while whether one is cannot be read.
+func settingsOpenBatchWarning(root string) string {
+	b, err := loadOpenBatch(root)
+	switch {
+	case err != nil:
+		return fmt.Sprintf(tr("whether a review batch is open is unknown (%v): if one is, an interrupted run cannot resume after this change; check `pose review batch status` first", "não se sabe se há um lote de revisão aberto (%v): se houver, um run interrompido não pode ser retomado depois desta mudança; confira `pose review batch status` antes"), err)
+	case b != nil:
+		return fmt.Sprintf(tr("review batch %s is open: the settings are part of the policy its runs were dispatched under, so an interrupted run cannot resume after this change; change it after `pose review batch finish`", "o lote de revisão %s está aberto: as settings fazem parte da policy sob a qual os runs dele foram despachados, então um run interrompido não pode ser retomado depois desta mudança; mude depois do `pose review batch finish`"), b.ID)
+	}
+	return ""
 }
 
 const settingsUsage = "Usage: pose settings [list] [--json] | pose settings get <key> [--json] | pose settings set <key> <value> [--apply] [--json] | pose settings unset <key> [--apply] [--json]"
