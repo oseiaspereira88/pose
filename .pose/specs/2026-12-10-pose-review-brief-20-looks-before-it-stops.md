@@ -80,5 +80,6 @@ Rendering test of both templates, the published digests golden, and a mutation o
 ### Execution log
 - 2026-12-10: the reviewers of three refused round-22 runs, asked why, quoted this boundary; the
   mutation of the new line fails the test.
+- 2026-12-12: Round 28 TemplateComment20.
 
 ### Follow-ups

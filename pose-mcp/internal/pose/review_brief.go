@@ -134,13 +134,13 @@ const (
 	// step ties each refusal to the rule it names (spec
 	// pose-review-brief-18-names-the-refusal-cause R1, R2, R4).
 	reviewBriefTemplateRefusalCause = "review-brief/18"
-	// reviewBriefTemplateJudgedFollowUps is the current template: /18 that
+	// reviewBriefTemplateJudgedFollowUps is /19, the template after /18 that
 	// lists the open follow-ups the scope's spec says why it waits on, and
 	// says that a finding repeating one is not reported again unless it
 	// disputes the reason (spec pose-review-brief-lists-judged-follow-ups R2).
 	// /18 stays as it rendered, so its sealed briefs verify (R3).
 	reviewBriefTemplateJudgedFollowUps = "review-brief/19"
-	// reviewBriefTemplateLooksFirst is the current template: /19 whose
+	// reviewBriefTemplateLooksFirst is /20, the template after /19 whose
 	// boundary on missing inputs says to look before stopping, and that not
 	// having verified something is a reason to verify it (spec
 	// pose-review-brief-20-looks-before-it-stops R1). /19 stays as it
