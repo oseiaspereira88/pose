@@ -60,7 +60,10 @@
     {
       "id": "Cause13",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/artifact_integrity.go:2432 — Every mismatch is attributed to abbreviation growth even when a driver changed the bytes."
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2432 — Every mismatch is attributed to abbreviation growth even when a driver changed the bytes.",
+      "disposition": "wait",
+      "reason": "telling driver changes from abbreviation growth needs a second rendering per mismatch; the cost doubles the reads for a diagnostic",
+      "decided_at": "2026-12-12T11:09:09Z"
     },
     {
       "id": "History13",
