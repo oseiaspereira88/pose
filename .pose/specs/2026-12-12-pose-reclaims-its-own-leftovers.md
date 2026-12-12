@@ -1,6 +1,6 @@
 ---
 slug: pose-reclaims-its-own-leftovers
-status: draft
+status: in-progress
 created_at: 2026-12-12
 completed_at:
 supersedes:
@@ -53,8 +53,10 @@ R3 é uma decisão de arquitetura: o motor apaga sozinho dentro do fluxo do usu�
 R6 sozinho resolve a maior parte do acúmulo desta máquina e não muda nenhum contrato, então pode ir primeiro.
 
 ### Artifacts
-
-A definir ao iniciar a spec.
+- created: .pose/specs/2026-12-12-pose-reclaims-its-own-leftovers.md
+- created: .pose/starts/pose-reclaims-its-own-leftovers.json
+- modified: pose-mcp/internal/testgit/testgit.go
+- modified: pose-mcp/internal/testgit/testgit_test.go
 
 ## 6. Validation
 
@@ -65,5 +67,7 @@ Cada requisito tem um teste que reprova antes da mudança: uma entrada viva, ret
 
 ### Execution log
 
+- 2026-12-12: R6 primeiro. `testgit.Isolate`, que o `TestMain` de todo pacote que roda Git já chama (o guarda de cobertura de `testgit` exige), passa a dar à suíte um TMPDIR próprio e a removê-lo no fim, inclusive diretórios sem permissão de escrita; os processos pose que os testes iniciam herdam o TMPDIR. Teste: `TestIsolateGivesTheSuiteAPrivateTempDir`.
 - 2026-12-12: aberta como rascunho a pedido do operador, depois de liberar 90 GiB de sobras no TMPDIR desta máquina.
 - 2026-12-12: Opened as a draft at the operator's request on 2026-12-12, after 90 GiB of engine and test leftovers were removed from TMPDIR by hand.
+- 2026-12-12: testgit.Isolate, which every package that runs Git already calls from TestMain, now points TMPDIR at a directory of its own and removes it at the end, read-only directories included; the pose processes the tests start inherit it. Full suite green with -timeout 30m.

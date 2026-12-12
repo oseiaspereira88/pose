@@ -12,6 +12,7 @@
 package testgit
 
 import (
+	"io/fs"
 	"os"
 	"path/filepath"
 )
@@ -41,8 +42,16 @@ var repositoryVariables = []string{
 }
 
 // Isolate points GIT_CONFIG_GLOBAL at a config without automatic maintenance,
-// drops the variables that point git at another repository, and returns a
-// function that removes the config. Call it from TestMain before m.Run.
+// drops the variables that point git at another repository, points TMPDIR at
+// a directory of its own, and returns a function that removes that directory
+// and gives back both variables. Call it from TestMain before m.Run.
+//
+// The private TMPDIR is what keeps a suite from leaving its runs behind: the
+// review runtimes, batch worktrees and fixture repositories the tests (and
+// the pose processes they start, which inherit TMPDIR) create outside
+// t.TempDir end up under it and go with it. A machine running the suites
+// accumulated about 21 thousand such entries, 100 GiB, in its TMPDIR (spec
+// pose-reclaims-its-own-leftovers R6).
 func Isolate() (func(), error) {
 	for _, name := range repositoryVariables {
 		if err := os.Unsetenv(name); err != nil {
@@ -63,17 +72,53 @@ func Isolate() (func(), error) {
 		_ = os.RemoveAll(dir)
 		return func() {}, err
 	}
+	tmp := filepath.Join(dir, "tmp")
+	previousTmp, hadTmp := os.LookupEnv("TMPDIR")
+	if err := os.Mkdir(tmp, 0o700); err != nil {
+		restoreEnv("GIT_CONFIG_GLOBAL", previous, had)
+		_ = os.RemoveAll(dir)
+		return func() {}, err
+	}
+	if err := os.Setenv("TMPDIR", tmp); err != nil {
+		restoreEnv("GIT_CONFIG_GLOBAL", previous, had)
+		_ = os.RemoveAll(dir)
+		return func() {}, err
+	}
 	// The cleanup gives back the configuration it replaced, so nothing
 	// after it points at the removed file (batch round 28,
 	// N5-ConfigCleanup).
 	return func() {
 		if os.Getenv("GIT_CONFIG_GLOBAL") == path {
-			if had {
-				_ = os.Setenv("GIT_CONFIG_GLOBAL", previous)
-			} else {
-				_ = os.Unsetenv("GIT_CONFIG_GLOBAL")
-			}
+			restoreEnv("GIT_CONFIG_GLOBAL", previous, had)
 		}
-		_ = os.RemoveAll(dir)
+		if os.Getenv("TMPDIR") == tmp {
+			restoreEnv("TMPDIR", previousTmp, hadTmp)
+		}
+		removeTree(dir)
 	}, nil
+}
+
+// restoreEnv sets name back to previous, or unsets it when it was not set.
+func restoreEnv(name, previous string, had bool) {
+	if had {
+		_ = os.Setenv(name, previous)
+	} else {
+		_ = os.Unsetenv(name)
+	}
+}
+
+// removeTree removes dir, also when a test left a directory in it without
+// write permission (a read-only fixture or module cache): those are made
+// writable and the removal is tried again. Links are not followed.
+func removeTree(dir string) {
+	if os.RemoveAll(dir) == nil {
+		return
+	}
+	_ = filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
+		if err == nil && d.IsDir() {
+			_ = os.Chmod(path, 0o700)
+		}
+		return nil
+	})
+	_ = os.RemoveAll(dir)
 }

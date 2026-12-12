@@ -123,3 +123,51 @@ func TestIsolateCleanupRestoresTheGlobalConfig(t *testing.T) {
 		t.Fatalf("N5-ConfigCleanup: GIT_CONFIG_GLOBAL is %q after the cleanup, want %q", got, prior)
 	}
 }
+
+// TestIsolateGivesTheSuiteAPrivateTempDir: what a suite (and the pose
+// processes it starts) leaves under TMPDIR outside t.TempDir, read-only
+// directories included, goes with the cleanup, and the caller's TMPDIR comes
+// back (spec pose-reclaims-its-own-leftovers R6).
+func TestIsolateGivesTheSuiteAPrivateTempDir(t *testing.T) {
+	outer := t.TempDir()
+	t.Setenv("TMPDIR", outer)
+	t.Setenv("GIT_CONFIG_GLOBAL", os.Getenv("GIT_CONFIG_GLOBAL"))
+	cleanup, err := Isolate()
+	if err != nil {
+		t.Fatal(err)
+	}
+	private := os.TempDir()
+	if private == outer || !strings.HasPrefix(private, outer+string(filepath.Separator)) {
+		cleanup()
+		t.Fatalf("TMPDIR under Isolate is %q, want a directory of its own under %q", private, outer)
+	}
+	left, err := os.MkdirTemp("", "pose-review-run-")
+	if err != nil {
+		cleanup()
+		t.Fatal(err)
+	}
+	locked := filepath.Join(left, "worktree")
+	if err := os.MkdirAll(filepath.Join(locked, "objects"), 0o700); err != nil {
+		cleanup()
+		t.Fatal(err)
+	}
+	if err := os.Chmod(locked, 0o500); err != nil {
+		cleanup()
+		t.Fatal(err)
+	}
+	cleanup()
+	if got := os.Getenv("TMPDIR"); got != outer {
+		t.Fatalf("TMPDIR is %q after the cleanup, want %q", got, outer)
+	}
+	entries, err := os.ReadDir(outer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 0 {
+		names := make([]string, 0, len(entries))
+		for _, e := range entries {
+			names = append(names, e.Name())
+		}
+		t.Fatalf("R6: the cleanup left %v in the caller's TMPDIR", names)
+	}
+}
