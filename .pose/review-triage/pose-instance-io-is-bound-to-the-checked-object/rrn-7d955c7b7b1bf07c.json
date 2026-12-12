@@ -12,7 +12,10 @@
     {
       "id": "Notice",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/instance_io.go:50 — D1. The fallback never announces its weaker guarantee. Only Windows file opens emit the notice, missing Unix fallback and first writes with no existing file."
+      "text": "pose-mcp/internal/pose/instance_io.go:50 — D1. The fallback never announces its weaker guarantee. Only Windows file opens emit the notice, missing Unix fallback and first writes with no existing file.",
+      "disposition": "wait",
+      "reason": "announcing the weaker Unix fallback needs a notice channel for first writes too; depends on the Fallback port, done with it",
+      "decided_at": "2026-12-12T10:59:50Z"
     },
     {
       "id": "FinalLink",
