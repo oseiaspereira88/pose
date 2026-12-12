@@ -1,0 +1,276 @@
+{
+  "run": {
+    "run_id": "rrn-33b8e293b649875a",
+    "proof_id": "rrp-d3bbae1d7591d79b8cff5acd511c0b57d68a4b1b59557af52c3e1272140f4eec"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-75531c5b80e34800",
+  "bundle_id": "rvb-f8fe1d2a579a05e9",
+  "bundle_digest": "sha256:f8fe1d2a579a05e960e406af86a8ac2139d455693e1ecb02c090444e8120ecf8",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Compression15"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Drift15"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/index-generation-integrity-integration",
+      "rationale": "Optional rendering metadata and descriptor reads preserve existing file and command shapes."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Budget15"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Compression15"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Drift15"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Checked additive flags, omitted unknown rendering and preserved show/2 IDs. MCP schemas are unchanged."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Compression15"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-e0ea8d9c6bcf0da6",
+      "rationale": "D1 skips unchanged ordered lists to reduce repeated Git traffic. D2 and D3 isolate oversized reads and reread refunded prefixes. The compression finding limits D1."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/help-lists-every-command-integration",
+      "rationale": "Checked both locales at help_catalog.go:172,698 against legacy verification and the read-only verify branch."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Cause15"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Split15"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-e0ea8d9c6bcf0da6",
+      "rationale": "The collector, generation reader, cache, CLI help and tests implement R1-R4 within the declared artifacts."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/index-generation-integrity-integration",
+      "rationale": "Checked descriptor hashes at index_generation.go:359 and bounded regular cache reads at trailer_patch_digest_cache.go:109. L2 trusts consistent committed publications."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-e0ea8d9c6bcf0da6",
+      "rationale": "Raising the limit alone repeats history. Existing generation reuse avoids a second authority. If rendering cannot be fixed for binary data, reread those sets."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-index-streamed-budget-follows-history --strict",
+      "rationale": "Ran the plan command."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-e0ea8d9c6bcf0da6",
+      "rationale": "Ran the plan command."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Ran the plan command."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Three unrelated HTTP consumer gaps."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited zero with incomplete coverage of two older specs and one uncovered item."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Ran the plan command."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/index-streams-each-commit-once-integration",
+      "rationale": "Ran the plan command."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed matrix result."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed matrix result."
+    }
+  ],
+  "evidence_refs": [
+    "Budget15",
+    "Cause15",
+    "Compression15",
+    "Drift15",
+    "Split15",
+    "delegated-run:rrn-33b8e293b649875a",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/help-lists-every-command-integration",
+    "integration:pose-mcp/go/index-generation-integrity-integration",
+    "structure:design-e0ea8d9c6bcf0da6"
+  ],
+  "findings": [
+    {
+      "id": "Compression15",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2228",
+      "action": "The guard overlooks core.compression. With the pinned show/3 arguments on e7e1763b0, default and core.compression=0 produced 143175 and 147716 bytes (SHA-256 prefixes 4ec87bd62aca and 634d676ae947). A trailer commit with binary content can retain its old digest at line 2389 after a persistent config change between runs while --no-reuse derives another ID. Pin compression and invalidate affected reuse or reject these origins.",
+      "disposition": "open"
+    },
+    {
+      "id": "Split15",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/index_batched_reads.go:111",
+      "action": "Consume completed groups before admitting siblings and test 64 large patches.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "R4 remains partial. For 64 patches of 15 MiB, eight cuts 32 KiB below the ceiling leave 480 MiB held and about 32 MiB wasted. The remaining 32 fall to singles despite fitting quartets.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Budget15",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:654",
+      "action": "Reserve fallback capacity or release unused speculative output.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "A 129 MiB patch fails individually after a 40 MiB sibling was prefetched. Skipping that sibling keeps its charge and can exhaust 32 MiB of sequential slack.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Memory15",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/index_batched_reads.go:160",
+      "action": "Hash each completed group before reading the next.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Two completed 60 MiB groups coexist in the map before hashing, exceeding D2's memory rationale.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Drift15",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/index.go:63",
+      "action": "Collect warnings per invocation and test overlapping roots.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Concurrent check and index can clear or emit each other's warnings through check.go:307,321.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Legacy15",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2415",
+      "action": "L2 permits stopping failed show/2 comparisons because line 2393 records the failure and line 2397 preserves identity.",
+      "disposition": "within-limit",
+      "rationale": "L2 permits stopping failed show/2 comparisons because line 2393 records the failure and line 2397 preserves identity.",
+      "limit": "L2"
+    },
+    {
+      "id": "Inputs15",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:995",
+      "action": "L3 allows a transient attribute change restored between the two guard samples because only endpoint stability is promised.",
+      "disposition": "within-limit",
+      "rationale": "L3 allows a transient attribute change restored between the two guard samples because only endpoint stability is promised.",
+      "limit": "L3"
+    },
+    {
+      "id": "Cause15",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2455",
+      "action": "State the observed mismatch without asserting its cause.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Every show/2 mismatch is attributed to abbreviation growth, even when a changed diff driver alters the patch with no repository growth.",
+      "review_by": "2027-01-15"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:f8fe1d2a579a05e960e406af86a8ac2139d455693e1ecb02c090444e8120ecf8",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-33b8e293b649875a",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-12T22:37:33Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-f8fe1d2a579a05e9",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "dbaBVj58Eh28XHLD53quiv8W/zfzzFQ7QbvrrnJQQEbjQnru4CtqnMCAt0TwkU+iAG8INnPo7n9mnUgqQpbUCg=="
+  },
+  "attested_at": "2026-12-12T22:37:33Z",
+  "path": ".pose/review-attestations/rva-75531c5b80e34800.json"
+}
