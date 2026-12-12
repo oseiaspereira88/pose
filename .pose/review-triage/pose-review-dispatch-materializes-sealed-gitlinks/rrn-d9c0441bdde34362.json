@@ -1,0 +1,51 @@
+{
+  "batch": "20261211T223600-4f85e18a",
+  "follow_ups": [
+    {
+      "id": "GL16-N1",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:1926 — The context-aware materialization verifier checks each child HEAD on the setup clock, then calls the background-context verifier for the child's full recursive check. A slow child can keep setup running after cancellation. The latest correction, 1783d771a, added the context-aware wrapper but left this call on the old clock.",
+      "disposition": "fix",
+      "reason": "setup clock: fixed in 31053b82a, the child's recursive check takes the setup context",
+      "decided_at": "2026-12-12T00:18:24Z"
+    },
+    {
+      "id": "GL16-N2",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:99 — Baseline hashing still walks and reads the entire filesystem without checking the setup context. A cancelled tree listing is discarded at line 92 and the walk still starts. Checkout bundle repreparation also runs off the setup clock at review_dispatch.go:1259."
+    },
+    {
+      "id": "GL16-N3",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:192 — Setup snapshot reads use unbounded stdout capture and direct-child cancellation. The conversion reader at line 537 can also wait on an inherited pipe after the Git parent exits. The new timing fixture uses a single process, leaving the existing process-tree and pipe gap untested."
+    },
+    {
+      "id": "GL16-N4",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:298 — Private control inventory reads the top directory before starting its own timer and uses no setup context. Its elapsed bound is checked only between entries, so the final file read can outlive either clock."
+    },
+    {
+      "id": "GL16-N5",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:802 — Legacy Git index collection checks nested repositories that root history does not consume. An unrelated partial module can refuse an otherwise complete root index. The legacy scanner also enumerates a full directory before enforcing its entry budget at git_snapshot_integrity.go:1117."
+    },
+    {
+      "id": "GL16-N6",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:312 — Post-run comparison covers selected private Git controls. It detects ordinary config changes, but the comparison omits some verifier inputs and uses size and mtime for large control files at line 377. Legacy-trusted adapters share the engine's user authority."
+    },
+    {
+      "id": "GL16-N7",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:153 — A tree listing with an unavailable blob size takes the record-parse error path and omits the local-object remedy. The adjacent tree and transfer exits carry the remedy."
+    },
+    {
+      "id": "GL16-N8",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:422 — The displayed fetch command uses Go string quoting for a shell argument. Valid Git paths containing shell metacharacters can be interpreted differently when the command is copied into a shell."
+    }
+  ],
+  "run": "rrn-d9c0441bdde34362",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-dispatch-materializes-sealed-gitlinks"
+}
