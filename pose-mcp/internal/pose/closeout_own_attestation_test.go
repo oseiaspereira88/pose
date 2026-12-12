@@ -30,9 +30,13 @@ func TestOnlyTheClosesOwnAttestationPassesItsGate(t *testing.T) {
 	if read := store.InspectCloseoutCheckpoint("spec:alpha"); read.State != CheckpointValid {
 		t.Fatalf("checkpoint: %+v", read)
 	}
+	// Named with its bytes is still not enough: the record is no mechanical
+	// attestation of a sealed bundle of the scope, so it is committed first
+	// (batch round 28, Close9InputAuthority). The close's real mechanical
+	// attestation passing is covered end to end by the close tests.
 	dirty, err = store.ungeneratedChanges("alpha", head)
-	if err != nil || slices.Contains(dirty, rel) {
-		t.Fatalf("the close's own attestation was held: %v %v", dirty, err)
+	if err != nil || !slices.Contains(dirty, rel) {
+		t.Fatalf("Close9InputAuthority: a checkpoint-named record that no mechanical attestation produced passed the gate: %v %v", dirty, err)
 	}
 	// Another scope's checkpoint does not admit it.
 	dirty, err = store.ungeneratedChanges("beta", head)

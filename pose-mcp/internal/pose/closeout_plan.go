@@ -1,6 +1,7 @@
 package pose
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -336,7 +337,12 @@ func (s Store) ungeneratedChanges(slug, head string) ([]string, error) {
 		for _, path := range read.Checkpoint.Attestations {
 			// Named by the checkpoint is not enough: the record must still
 			// hold the bytes the close wrote (batch round 20, N301).
-			if want := read.Checkpoint.AttestationDigests[path]; want != "" && CloseoutAttestationDigest(s.Root, path) == want {
+			// Matching bytes show equality with the checkpoint, which the
+			// worktree can edit too: the record must also be what the
+			// mechanical attestation of this scope's bundle produces, read
+			// again from the sealed bundle (batch round 28,
+			// Close9InputAuthority). Any other approval is committed first.
+			if want := read.Checkpoint.AttestationDigests[path]; want != "" && CloseoutAttestationDigest(s.Root, path) == want && s.isMechanicalAttestationOf(path, slug) {
 				ownAttestations[path] = true
 			}
 		}
@@ -468,6 +474,36 @@ type CloseoutCheckpoint struct {
 	// wrote: a path the checkpoint names admits only that content (batch
 	// round 20, close-orders N301).
 	AttestationDigests map[string]string `json:"attestation_digests,omitempty"`
+}
+
+// isMechanicalAttestationOf tells whether the attestation record at rel is
+// the mechanical attestation of a sealed bundle of spec slug: the content the
+// engine's own automatic attestation produces for that bundle and reviewer at
+// that time, criterion by criterion, with no pendency left.
+func (s Store) isMechanicalAttestationOf(rel, slug string) bool {
+	id := strings.TrimSuffix(filepath.Base(rel), ".json")
+	att, err := s.LoadReviewAttestation(id)
+	if err != nil || att.Envelope != nil || att.Run != nil || att.Authority != nil || len(att.ReusedFrom) > 0 || att.Supersedes != "" {
+		return false
+	}
+	bundle, err := s.LoadReviewBundle(att.BundleID)
+	if err != nil || bundle.Payload.Scope.Ref != "spec:"+slug || bundle.BundleDigest != att.BundleDigest {
+		return false
+	}
+	at, err := time.Parse(time.RFC3339Nano, att.AttestedAt)
+	if err != nil {
+		return false
+	}
+	want, pending, err := s.prepareReviewAttestation(att.BundleID, att.Reviewer, at)
+	if err != nil || len(pending) > 0 {
+		return false
+	}
+	pick := func(a ReviewAttestation) []any {
+		return []any{a.BundleID, a.BundleDigest, a.Reviewer, a.Decision, a.Limitations, a.Criteria, a.Tools, a.EvidenceRefs, a.Findings}
+	}
+	x, ex := json.Marshal(pick(att))
+	y, ey := json.Marshal(pick(want))
+	return ex == nil && ey == nil && bytes.Equal(x, y)
 }
 
 // CloseoutAttestationDigest is the digest a checkpoint binds an attestation
