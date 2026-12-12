@@ -1,0 +1,46 @@
+{
+  "batch": "20261212T155417-74bddff1",
+  "follow_ups": [
+    {
+      "id": "IO11Fallback",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/instance_io.go:81 — On Darwin or Linux without procfs, Root.OpenRoot can block on a substituted FIFO or retry a confined link before comparison."
+    },
+    {
+      "id": "IO11Notice",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/instance_io.go:50 — D1 fallback is silent on Unix and on Windows first writes that never open an existing file."
+    },
+    {
+      "id": "IO11Link",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/instance_io.go:118 — Go retries a final link introduced after Lstat. A link to the same inode passes SameFile, including for the cache ignore rule."
+    },
+    {
+      "id": "IO11Mode",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/settings.go:710 — The writer discards descriptor metadata at 697. A failed later Lstat defaults a restrictive file to 0644 and a replacement can supply unrelated permissions."
+    },
+    {
+      "id": "IO11Tests",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/instance_io_descriptor_linux_test.go:51 — Ignoring Mkfifo failure lets absence satisfy the FIFO test. Consumer swaps omit settings publication and lock creation."
+    },
+    {
+      "id": "IO11Ignore",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/instance_layout.go:410 — OpenRegularIn returns regular metadata with an identity error at instance_io.go:129. This switch falls through and overwrites the changed .gitignore at 413.",
+      "disposition": "fix",
+      "reason": "fixed in round 30: a changed ignore rule is refused",
+      "decided_at": "2026-12-12T20:11:14Z"
+    },
+    {
+      "id": "IO11Stage",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/instance_io.go:183 — The rename uses a staging name after close without checking that it still identifies the staged file. A replacement can be published as authoritative settings despite successful sync of different bytes."
+    }
+  ],
+  "run": "rrn-84d3d433e4f8452d",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-io-is-bound-to-the-checked-object"
+}
