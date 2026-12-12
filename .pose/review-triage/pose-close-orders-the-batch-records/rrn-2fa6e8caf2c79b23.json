@@ -52,7 +52,10 @@
     {
       "id": "C11Index",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/closeout_plan.go:1183 — A matching generation bypasses an unchanged dirty baseline. index_generation.go:1200 even includes the descriptor before checking files."
+      "text": "pose-mcp/internal/cli/closeout_plan.go:1183 — A matching generation bypasses an unchanged dirty baseline. index_generation.go:1200 even includes the descriptor before checking files.",
+      "disposition": "wait",
+      "reason": "the published generation is verified against its digests before it is admitted, and the baseline bypass covers only files that generation names; checking the baseline first needs index_generation to expose its file list before the descriptor",
+      "decided_at": "2026-12-12T20:11:13Z"
     },
     {
       "id": "C11Lease",
