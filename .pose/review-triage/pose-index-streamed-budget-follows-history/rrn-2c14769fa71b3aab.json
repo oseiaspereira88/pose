@@ -52,7 +52,10 @@
     {
       "id": "ISB12TraceGap",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/index_recorded_digests_test.go:102 — The improved trace exercises the decision helper with a literal bypass and checks flag state on an empty repository. It still stays green if the populated production collector stops forwarding the bypass."
+      "text": "pose-mcp/internal/cli/index_recorded_digests_test.go:102 — The improved trace exercises the decision helper with a literal bypass and checks flag state on an empty repository. It still stays green if the populated production collector stops forwarding the bypass.",
+      "disposition": "fix",
+      "reason": "a test that drives the populated collector with the bypass is small and closes the trace gap",
+      "decided_at": "2026-12-12T00:18:57Z"
     }
   ],
   "run": "rrn-2c14769fa71b3aab",
