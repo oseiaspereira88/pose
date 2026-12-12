@@ -1,0 +1,256 @@
+{
+  "run": {
+    "run_id": "rrn-524666881dc99b46",
+    "proof_id": "rrp-8912620a22c96fb5b8ec9d3ee0a8d00da05e19ee485a9a4b200a933939330673"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-4ba8b1f5c8bd2f87",
+  "bundle_id": "rvb-e0f598ec3e7e0b67",
+  "bundle_digest": "sha256:e0f598ec3e7e0b6779357834e8e21e2a41b0e41c92c22bf2f0b1426c4019478e",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-12c6da4cc07c081e",
+      "rationale": "Absent declarations default to 1. Sequential tests leave concurrent stability unproved. No limits accepted."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Pin13"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "Root13"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Advice13"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Authority13"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Root13"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "Root13"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Pin13"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "finding",
+      "evidence": "Authority13"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-12c6da4cc07c081e",
+      "rationale": "D1 limits new literals and D2 centralizes longest-prefix mapping for split index destinations. D3 retains the race."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Scaffold parity and skills link tests cover layout-specific references. Demo parsing is tracked separately."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Advice13"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Authority13"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability",
+      "rationale": "The attributed callers, guards and tests address R1-R4. Migration rollout remains separate."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Root13"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-12c6da4cc07c081e",
+      "rationale": "A shrinking baseline and prefix table avoid per-reader branches. A constant misses index exceptions. Concurrent migration requires operation-local state."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-instance-path-resolver --strict",
+      "rationale": "46 attributed commits."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/multi-repo-agent-context-integration",
+      "rationale": "Three unobserved HTTP consumers outside this change."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability",
+      "rationale": "244 results, zero findings."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited zero with one uncovered marker and two unreadable older specs."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-12c6da4cc07c081e",
+      "rationale": "Checked D1-D3."
+    },
+    {
+      "id": "assess-discover",
+      "component": "examples",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component examples",
+      "rationale": "Checked demo scope."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked engine scope."
+    },
+    {
+      "id": "suggest-review",
+      "component": "examples",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path examples",
+      "rationale": "No mapped domain."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Go backend."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed suite."
+    },
+    {
+      "id": "validate",
+      "component": "examples",
+      "disposition": "not-used",
+      "rationale": "No check declared in the matrix."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed engine build."
+    }
+  ],
+  "evidence_refs": [
+    "Advice13",
+    "Authority13",
+    "Pin13",
+    "Root13",
+    "delegated-run:rrn-524666881dc99b46",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "reachability:pose-mcp/go/spec-surface-reachability",
+    "structure:design-12c6da4cc07c081e"
+  ],
+  "findings": [
+    {
+      "id": "Root13",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/mcpserver/server.go:2186",
+      "action": "Regression in 576a405f2. A registered root with a non-directory .pose makes Lstat return a PathError containing the absolute root. instance_layout.go:269 wraps it and lines 2192-2194 return it to MCP clients, violating agent-project-context R1. Strip filesystem paths and test both response branches.",
+      "disposition": "open"
+    },
+    {
+      "id": "Pin13",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/instance_layout.go:259",
+      "action": "Make refresh conditional atomically and test both interleavings.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "disputes J8: R12-N1 persists. A reference can load no pin, then overwrite a selected layout 1 pin at line 238 with its expiring memo. After 250 ms a declaration of 99 routes the running request through layout 2 at lines 296-299. No layout 2 publication is needed. Ordinary refresh at line 152 can also overwrite a newer pin.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Authority13",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/mcpserver/server.go:2199",
+      "action": "Stop before digesting a refused authority and test a supported parent with a layout 99 child.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R12-N2 remains for qualified tasks. artifact_ref.go:150-181 retains the identity on failed admission. agent_project_context.go:79-90,131-134,171-173 then reads the refused authority's policies into the context revision, violating R3.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Advice13",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/mcpserver/server.go:2194",
+      "action": "Regression in 576a405f2. A duplicate layout_version or zero triggers update-engine and layout-unsupported even though upgrading cannot repair malformed JSON or an invalid version. Distinguish invalid and unreadable declarations from newer layouts and test the remediation codes.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:e0f598ec3e7e0b6779357834e8e21e2a41b0e41c92c22bf2f0b1426c4019478e",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-524666881dc99b46",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-12T16:52:26Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-e0f598ec3e7e0b67",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "UCtc6d4jxDgONBXsPO7pZRPPFJ0FpUoEuZ18tkdwTeZ3T4DefvGSt0oBc0oR2nb61rWmqoxYZGK0GO86PUFnAA=="
+  },
+  "attested_at": "2026-12-12T16:52:26Z",
+  "path": ".pose/review-attestations/rva-4ba8b1f5c8bd2f87.json"
+}
