@@ -57,7 +57,10 @@
     {
       "id": "N12Update",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/update_layout.go:53 — The admission checks omit different-version worktrees and resident MCP processes required by ADR lines 144-146. A ready build can proceed with active old readers."
+      "text": "pose-mcp/internal/cli/update_layout.go:53 — The admission checks omit different-version worktrees and resident MCP processes required by ADR lines 144-146. A ready build can proceed with active old readers.",
+      "disposition": "wait",
+      "reason": "admission of other worktrees and resident MCP processes needs a process registry the engine does not have; a precondition of enabling apply in the rollout",
+      "decided_at": "2026-12-12T11:09:08Z"
     },
     {
       "id": "N12History",
