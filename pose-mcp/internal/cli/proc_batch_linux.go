@@ -3,6 +3,7 @@
 package cli
 
 import (
+	"errors"
 	"os"
 	"os/exec"
 	"strconv"
@@ -22,19 +23,26 @@ func bindChildLifetime(cmd *exec.Cmd) {
 // procStat reads the fields after the command name of /proc/<pid>/stat:
 // [0] state, [1] ppid, [2] pgrp, ..., [19] starttime.
 func procStat(pid int) []string {
+	f, _ := procStatErr(pid)
+	return f
+}
+
+// procStatErr is procStat, and whether the process is known gone: only a
+// stat file that does not exist says so (batch round 30, Registry5).
+func procStatErr(pid int) ([]string, bool) {
 	raw, err := os.ReadFile("/proc/" + strconv.Itoa(pid) + "/stat")
 	if err != nil {
-		return nil
+		return nil, errors.Is(err, os.ErrNotExist) || errors.Is(err, syscall.ESRCH)
 	}
 	end := strings.LastIndex(string(raw), ")")
 	if end < 0 {
-		return nil
+		return nil, false
 	}
 	fields := strings.Fields(string(raw[end+1:]))
 	if len(fields) < 20 {
-		return nil
+		return nil, false
 	}
-	return fields
+	return fields, false
 }
 
 // processStartTime identifies one life of pid, so a reused pid is not taken
@@ -49,8 +57,13 @@ func processStartTime(pid int) string {
 // processAlive reports whether pid runs (a zombie has ended) and, when start
 // is known, is the life recorded.
 func processAlive(pid int, start string) bool {
-	f := procStat(pid)
-	if f == nil || f[0] == "Z" || f[0] == "X" {
+	f, gone := procStatErr(pid)
+	if f == nil {
+		// Data that cannot be read is not death (batch round 30,
+		// Registry5).
+		return !gone
+	}
+	if f[0] == "Z" || f[0] == "X" {
 		return false
 	}
 	return start == "" || f[19] == start
@@ -92,12 +105,39 @@ func processDescendants(pid int) []int {
 	return out
 }
 
-// killProcessAndGroup kills pid and the process group it leads or belongs to.
-func killProcessAndGroup(pid int) {
-	if f := procStat(pid); f != nil {
-		if g, err := strconv.Atoi(f[2]); err == nil && g > 1 {
-			_ = syscall.Kill(-g, syscall.SIGKILL)
+// killOwnedProcess kills pid when it is still the life start names, and
+// its process group only when every member of the group is owned (batch
+// round 30, Kill5).
+func killOwnedProcess(pid int, start string, owned map[int]bool) {
+	f := procStat(pid)
+	if f == nil || start == "" || f[19] != start {
+		return
+	}
+	if g, err := strconv.Atoi(f[2]); err == nil && g > 1 && owned[g] && groupOwned(g, owned) {
+		_ = syscall.Kill(-g, syscall.SIGKILL)
+	}
+	if again := procStat(pid); again != nil && again[19] == start {
+		_ = syscall.Kill(pid, syscall.SIGKILL)
+	}
+}
+
+// groupOwned reports whether every process in group g is owned; a /proc
+// that cannot be listed owns nothing.
+func groupOwned(g int, owned map[int]bool) bool {
+	entries, err := os.ReadDir("/proc")
+	if err != nil {
+		return false
+	}
+	want := strconv.Itoa(g)
+	for _, e := range entries {
+		p, err := strconv.Atoi(e.Name())
+		if err != nil {
+			continue
+		}
+		if f := procStat(p); f != nil && f[2] == want && !owned[p] {
+			return false
 		}
 	}
-	_ = syscall.Kill(pid, syscall.SIGKILL)
+	return true
 }
+

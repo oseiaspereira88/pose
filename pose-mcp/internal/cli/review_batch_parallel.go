@@ -112,12 +112,26 @@ func dispatchGroupsInParallel(root, wt string, b *reviewBatch, jobs []batchGroup
 	defer stopSignals()
 	// Closed before stopSignals cancels ctx on return: an ordinary end of
 	// the pass is never taken for a signal.
+	// The children are recorded where the next run and finish look for
+	// them; a pass that cannot record them dispatches nothing (batch round
+	// 30, Registry5).
+	childDir, err := batchChildrenDir(root)
+	if err != nil {
+		return false, fmt.Errorf("the batch cannot record its children, so it dispatches nothing: %w", err)
+	}
 	ended := make(chan struct{})
-	defer close(ended)
-	childDir, _ := batchChildrenDir(root)
+	watched := make(chan struct{})
 	batchChildren.reset(childDir)
-	defer batchChildren.reset("")
+	// The signal watcher is joined before the registry is reset and the
+	// lock released: a stop under way finishes recording survivors first
+	// (batch round 30, Join5).
+	defer func() {
+		close(ended)
+		<-watched
+		batchChildren.reset("")
+	}()
 	go func() {
+		defer close(watched)
 		select {
 		case <-ended:
 		case <-ctx.Done():
@@ -298,10 +312,16 @@ func (r *batchChildRegistry) start(cmd *exec.Cmd) error {
 	if err := cmd.Start(); err != nil {
 		return err
 	}
-	r.cmds[cmd] = make(chan struct{})
+	// A child that cannot be recorded is stopped before it does any work
+	// the next run could not see (batch round 30, Registry5).
 	if r.dir != "" {
-		_ = writeBatchChildRecord(r.dir, cmd.Process.Pid)
+		if err := writeBatchChildRecord(r.dir, cmd.Process.Pid); err != nil {
+			_ = killProcessGroup(cmd)
+			_ = cmd.Wait()
+			return fmt.Errorf("the child could not be recorded, so it was stopped: %w", err)
+		}
 	}
+	r.cmds[cmd] = make(chan struct{})
 	return nil
 }
 
@@ -344,9 +364,18 @@ func (r *batchChildRegistry) stopAll() {
 			// run does not settle over it (batch round 28,
 			// Round3Ownership).
 			descendants := processDescendants(cmd.Process.Pid)
-			_ = killProcessGroup(cmd)
+			starts := map[int]string{}
+			owned := map[int]bool{cmd.Process.Pid: true}
 			for _, pid := range descendants {
-				killProcessAndGroup(pid)
+				starts[pid] = processStartTime(pid)
+				owned[pid] = true
+			}
+			_ = killProcessGroup(cmd)
+			// Only a process still the life the snapshot read is signalled,
+			// and its group only when every member of it is owned (batch
+			// round 30, Kill5).
+			for _, pid := range descendants {
+				killOwnedProcess(pid, starts[pid], owned)
 			}
 			<-ended
 			r.recordSurvivors(descendants)
@@ -428,10 +457,11 @@ func liveBatchChildren(root string) ([]int, error) {
 		if err != nil {
 			return nil, err
 		}
+		// A record that cannot be read is no proof its child ended: the
+		// run refuses until it is looked at (batch round 30, Registry5).
 		var rec batchChildRecord
-		if json.Unmarshal(raw, &rec) != nil || rec.PID <= 0 {
-			_ = os.Remove(path)
-			continue
+		if json.Unmarshal(raw, &rec) != nil || rec.PID <= 0 || e.Name() != strconv.Itoa(rec.PID)+".json" {
+			return nil, fmt.Errorf("the child record %s cannot be read; check that process and remove the record", path)
 		}
 		if processAlive(rec.PID, rec.Start) {
 			live = append(live, rec.PID)

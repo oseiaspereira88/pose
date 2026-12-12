@@ -2623,6 +2623,18 @@ func finishReviewBatch(root string, abandon bool) (*reviewBatch, error) {
 	if b.State == batchPreparing && !abandon {
 		return b, errPreparing(b)
 	}
+	// A child an earlier run left running still owns the worktree: finish,
+	// abandon included, changes nothing until it ends (batch round 30,
+	// Finish5).
+	if live, err := liveBatchChildren(root); err != nil {
+		return b, fmt.Errorf("the children an earlier run started cannot be checked, so the batch is left as it is: %w", err)
+	} else if len(live) > 0 {
+		pids := make([]string, len(live))
+		for i, pid := range live {
+			pids[i] = strconv.Itoa(pid)
+		}
+		return b, fmt.Errorf("a child an earlier batch run started is still running (pid %s); the batch is left as it is until it ends", strings.Join(pids, ", "))
+	}
 	// A preparation that stopped holds nothing worth keeping, whatever its
 	// worktree holds: abandoning it removes the worktree, uncommitted seals
 	// included, and its branch (batch round 26, a preparation stopped by a
