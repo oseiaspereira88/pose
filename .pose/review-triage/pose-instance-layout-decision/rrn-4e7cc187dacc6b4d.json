@@ -12,7 +12,10 @@
     {
       "id": "L12Moves",
       "severity": "low",
-      "text": ".pose/reports/2026-12-04-instance-layout-inventory.md:63 — The inventory skips relocations/ between releases and reports. The subject already has 18 journal files there and instance_layout.go:46 maps them to project/relocations."
+      "text": ".pose/reports/2026-12-04-instance-layout-inventory.md:63 — The inventory skips relocations/ between releases and reports. The subject already has 18 journal files there and instance_layout.go:46 maps them to project/relocations.",
+      "disposition": "wait",
+      "reason": "adding relocations/ to the inventory needs the journal family mapping that the migrator finalizes; after the migrator lands the report is regenerated",
+      "decided_at": "2026-12-12T10:59:50Z"
     },
     {
       "id": "L12Index",
