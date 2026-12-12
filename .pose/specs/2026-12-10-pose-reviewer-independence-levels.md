@@ -109,6 +109,7 @@ Comparing against every implementing session (ADR alternative, rejected).
 - created: pose-mcp/internal/pose/reviewer_levels_floor_test.go
 - created: pose-mcp/internal/cli/reviewer_independence_round30_test.go
 - modified: pose-mcp/internal/pose/delegated_review_adoption.go
+- created: pose-mcp/internal/cli/reviewer_independence_round31_test.go
 
 ### Delivery targets
 - capability:reviewer-independence-levels module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/reviewer_levels.go
@@ -192,5 +193,6 @@ TestReviewBriefIsRenderedFromTheBundleDeterministically requires the floor line 
 - 2026-12-12: Round 28 N507: handoff routing keeps the predecessor's accepted opt-in as its floor without revalidating it against a default that rose; the default still leads the preference. N508: a plan whose floor is above session is routed by level whether or not delegated proof is adopted.
 - 2026-12-12: Round 30 N701: an empty --independence given to pose review batch run is refused as no level, not run with the default. N702: retiring delegated review removes a declared reviewer_floor, which the policy refuses without delegated review, so adopt delegated-review --off works for floored policies. N704/N708: where the plan declares a floor, a same-model candidate is selected for the session level only when the seal records its execution digest and the agent captures its session, in automatic routing and for a named agent, so a reviewer verification would refuse is never dispatched. N706: a --independence weaker than the project's default is a usage error refused before availability, never a missing agent that opens a maintainer request. Tests TestAWeakerIndependenceIsRefusedBeforeAvailability, TestRetiringDelegatedReviewRemovesTheFloor, the N704/N708 cases of TestTheSessionTierRoutesAnAvailableAgentBeforeWaiting (whose same-model agent now captures its session under a seal with its digest) and the N701 case in review_batch_test.go; a mutation fails each.
 - 2026-12-12: Round 31 N805: the adoption paragraph in both languages and scaffold copies says a run at the plan's reviewer floor is required (another vendor or model by default, a session where reviewer_floor declares it) and that a disabled decision is the other way to same-actor-separate-execution; TestDocsDoNotMandateAnotherVendor catches both former formulations and reads locales/pt-BR/AGENTS.md (mutations: FAIL).
+- 2026-12-12: Round 31 N804: handoffAgentCheck applies sessionLevelUnprovable at a session floor, as a named dispatch does, so a same-model agent without session capture or a seal without its execution digest is refused before the handoff is planned. Test TestAHandoffRefusesAnUnprovableSessionLevel (mutation: FAIL).
 
 ### Follow-ups

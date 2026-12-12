@@ -155,12 +155,25 @@ func handoffAgentReachesFloor(store posemodel.Store, prior posemodel.ReviewRun, 
 	if err != nil {
 		return err
 	}
-	_, floor, err := handoffRoutingBounds(store.Root, bundle.Payload.Plan, prior.Independence)
+	return handoffAgentCheck(store.Root, bundle.Payload.Plan, impl, policy, prior.Independence, agent)
+}
+
+// handoffAgentCheck refuses agent for a handoff of plan when it cannot reach
+// the floor, or reaches only a session level the run could not prove.
+func handoffAgentCheck(root string, plan posemodel.ReviewBundlePlan, impl posemodel.ReviewBundleImplementation, policy posemodel.DelegationPolicy, accepted, agent string) error {
+	_, floor, err := handoffRoutingBounds(root, plan, accepted)
 	if err != nil {
 		return err
 	}
 	if candidate, ok := policy.Agents[agent]; ok && !posemodel.AgentReachesLevel(floor, impl.Vendor, impl.Model, candidate.Vendor, candidate.Model) {
 		return errors.New(tr("agent "+agent+" cannot reach the independence level "+floor+" this review requires", "o agente "+agent+" não alcança o nível de independência "+floor+" que esta revisão exige"))
+	} else if ok && floor == posemodel.ReviewerLevelSession {
+		// A session level the run could not prove is refused before the
+		// handoff is planned, as for a named dispatch (batch round 31,
+		// N804).
+		if why := sessionLevelUnprovable(plan, impl, candidate); why != "" {
+			return errors.New("agent " + agent + ": " + why)
+		}
 	}
 	return nil
 }
