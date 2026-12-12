@@ -28,7 +28,10 @@
     {
       "id": "C46",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/delegate.go:967 — Grouped cancellation passes a nonnil last, suppressing JSON. Lines 686-691 then emit only scope and exit 130."
+      "text": "pose-mcp/internal/cli/delegate.go:967 — Grouped cancellation passes a nonnil last, suppressing JSON. Lines 686-691 then emit only scope and exit 130.",
+      "disposition": "wait",
+      "reason": "emitting JSON on grouped cancellation needs the group loop to return its partial results; cost of changing the group driver's return path",
+      "decided_at": "2026-12-12T11:09:11Z"
     },
     {
       "id": "D46",
