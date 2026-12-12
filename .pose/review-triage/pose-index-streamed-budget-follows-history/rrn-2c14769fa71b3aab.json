@@ -1,0 +1,46 @@
+{
+  "batch": "20261211T223600-4f85e18a",
+  "follow_ups": [
+    {
+      "id": "ISB12LegacyCut",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2338 — A failed legacy read stops the comparison, leaves later commits unread and preserves the published digest. The index now records an unverified warning. The complete-reread claim in L2 still fails on this path.",
+      "disposition": "fix",
+      "reason": "contradicts the complete-reread claim of L2: the code or the limit is corrected before the close",
+      "decided_at": "2026-12-12T00:18:22Z"
+    },
+    {
+      "id": "ISB12SplitCap",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/index_batched_reads.go:111 — Waste admission can stop halving with fitting descendants below the shared ceiling. A model of the recursion with 64 15-MiB patches sends 52 to individual fallback with about 1.26 GiB of modeled payload and rejected prefixes."
+    },
+    {
+      "id": "ISB12PrefetchBudget",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:590 — Completed but discarded prefetch still consumes the streamed allowance. A baseline with 32 MiB left cannot absorb 60 MiB of unused patch bodies, even though each unused batch fits its ceiling."
+    },
+    {
+      "id": "ISB12EndpointInputs",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2223 — (cites limit L3) L3 explicitly accepts endpoint observation for out-of-root rendering inputs. Host stat plus the final guard detects persistent changes; an input changed and restored between probes remains outside that guarantee."
+    },
+    {
+      "id": "ISB12RetainedBodies",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index_batched_reads.go:140 — Successful siblings can retain more than 64 MiB of copied patch bodies before the collector hashes them. Two roughly 60-MiB halves can coexist."
+    },
+    {
+      "id": "ISB12DriftOwner",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index.go:63 — The shared reset and drain can lose a warning or attribute it to another invocation, despite mutex protection."
+    },
+    {
+      "id": "ISB12TraceGap",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index_recorded_digests_test.go:102 — The improved trace exercises the decision helper with a literal bypass and checks flag state on an empty repository. It still stays green if the populated production collector stops forwarding the bypass."
+    }
+  ],
+  "run": "rrn-2c14769fa71b3aab",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-index-streamed-budget-follows-history"
+}
