@@ -67,6 +67,7 @@ O que não está nos requisitos abaixo.
 - created: pose-mcp/internal/cli/install_declared_name_test.go
 - modified: pose-mcp/internal/cli/onboarding.go
 - modified: pose-mcp/internal/pose/instance_cache_round28_test.go
+- modified: pose-mcp/internal/pose/testdata/pose_path_literals.json
 
 ### Delivery targets
 - capability:fresh-install-declares-instance-layout module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/install.go
@@ -115,6 +116,7 @@ Instalação nova com um binário de prontidão (`-ldflags -X ...layoutV2Readine
 - 2026-12-11 (rodada 27, Scaffold10Summary, Scaffold10Inventory, Scaffold10Derived, Scaffold10TestName): no layout 2 a declaração antecipada publica a identidade e o resumo não dizia, porque a escrita seguinte a encontrava feita; agora a linha sai quando a declaração a publica. A spec de onboarding é nomeada pelo caminho do layout ativo (.pose/project/specs/). O teste de install pronto confere todas as entradas do layout 1 que o layout 2 guarda em outro lugar (LayoutV1Names), não sete, e falha se o preparo ou o install sobre conteúdo legado falhar. O classificador de regeneração derivada normaliza o caminho uma vez. O teste de staging tem nome e comentário que dizem o que ele confere (classifica, não remove). As mutações do resumo e do destino reprovam.
 - 2026-12-11: Round 28 Scaffold11NameFallback: the install takes the declaration's name only when it is a usable display name; the id stem no longer replaces the name recovered from the instance's docs.
 - 2026-12-12: Round 28 Scaffold11SharedCache: LayoutV1Names leaves out entries both layouts keep at one path. Scaffold11FixtureErrors: the ready-install fixture checks the declaration, Lstat errors and setup. Scaffold11LockDiagnosis: install waits only on ErrLockHeld. Scaffold11DoctorPolicyHint: the hint names the active layout's policy file. Scaffold11FreshnessText: D-batch counts other instance content as established.
+- 2026-12-12: Scaffold11DoctorPolicyHint freed one literal in doctor.go; the ratchet requires the baseline to follow.
 
 ## 7. Final Report
 
