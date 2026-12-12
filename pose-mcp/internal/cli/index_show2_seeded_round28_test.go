@@ -1,0 +1,127 @@
+package cli
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	posemodel "github.com/harne8/pose-mcp/internal/pose"
+)
+
+// Batch round 28, N1206: both no-reuse commands, on a seeded publication
+// that recorded a show/2 set. A show/2 digest that differs from the fresh
+// show/2 rendering keeps its identity and is reported as drift; a show/2
+// set whose patch can no longer be streamed keeps its identity and is
+// reported as unverified.
+func TestTheNoReuseCommandsKeepASeededShow2Set(t *testing.T) {
+	root, _ := installFreshInstance(t)
+	withCommitIdentity(t, root)
+	if code, out := runPose(t, root, "new-spec", "alpha"); code != 0 {
+		t.Fatalf("new-spec: %d %s", code, out)
+	}
+	matches, _ := filepath.Glob(filepath.Join(posemodel.InstancePath(root, "specs"), "*alpha*"))
+	if len(matches) != 1 {
+		t.Fatalf("spec not found: %v", matches)
+	}
+	specPath := matches[0]
+	if info, _ := os.Stat(specPath); info != nil && info.IsDir() {
+		specPath = filepath.Join(specPath, "spec.md")
+	}
+	raw, _ := os.ReadFile(specPath)
+	if err := os.WriteFile(specPath, []byte(strings.Replace(string(raw), "### Artifacts\n", "### Artifacts\n- created: src/alpha.txt\n", 1)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	os.MkdirAll(filepath.Join(root, "src"), 0o755)
+	os.WriteFile(filepath.Join(root, "src", "alpha.txt"), []byte("one\n"), 0o644)
+	// pose check reads the change sets where the delivery policy is on.
+	policy := posemodel.InstancePath(root, "policy/delivery.json")
+	os.MkdirAll(filepath.Dir(policy), 0o755)
+	if err := os.WriteFile(policy, []byte(fmt.Sprintf(`{"schema_version":%d,"enabled":true,"adopted_at":"2026-01-01"}`, posemodel.DeliveryIntegritySchemaVersion)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	groupGit(t, root, "add", "-A")
+	groupGit(t, root, "commit", "-q", "-m", "alpha", "-m", "POSE-Spec: alpha")
+	if code, out := runPose(t, root, "index"); code != 0 {
+		t.Fatalf("index: %d %s", code, out)
+	}
+	if _, set := renderingGitEnv(); set {
+		t.Skip("the test environment sets a Git variable")
+	}
+	// Seed: the published alpha set becomes a show/2 record whose digest is
+	// not the fresh show/2 rendering, republished as a valid generation.
+	seededDigest := "sha256:" + strings.Repeat("5a", 32)
+	store := posemodel.Store{Root: root}
+	view := store.ReadIndexGeneration()
+	if view.Status != posemodel.IndexGenerationCurrent {
+		t.Fatalf("the generation is %s: %s", view.Status, view.Reason)
+	}
+	var graph map[string]any
+	if err := json.Unmarshal(view.Files["delivery-integrity.json"], &graph); err != nil {
+		t.Fatal(err)
+	}
+	seededID := ""
+	for _, item := range graph["change_sets"].([]any) {
+		set := item.(map[string]any)
+		if set["spec"] == "alpha" {
+			set["diff_rendering"], set["diff_digest"] = "show/2", seededDigest
+			seededID, _ = set["id"].(string)
+		}
+	}
+	if seededID == "" {
+		t.Skip("the index published no trailer set for alpha")
+	}
+	reseeded, _ := json.MarshalIndent(graph, "", "  ")
+	outputs := map[string][]byte{}
+	for name, body := range view.Files {
+		outputs[name] = body
+	}
+	outputs["delivery-integrity.json"] = append(reseeded, '\n')
+	if _, err := store.PublishIndexGeneration(outputs, view.Descriptor.Inputs); err != nil {
+		t.Fatal(err)
+	}
+	groupGit(t, root, "add", "-A")
+	groupGit(t, root, "commit", "-q", "-m", "seeded show/2 publication")
+	alpha := func() (string, string) {
+		for _, set := range publishedChangeSetsUnconditionalIn(nil, root) {
+			if set.Spec == "alpha" {
+				return set.ID, set.DiffDigest
+			}
+		}
+		return "", ""
+	}
+	// The identity is the one the recorded digest names: the first
+	// no-reuse run settles it, and every later run keeps it.
+	stable := ""
+	for _, cmd := range [][]string{{"index", "--no-reuse"}, {"check", "--no-reuse"}} {
+		code, out := runPose(t, root, cmd...)
+		id, digest := alpha()
+		if stable == "" {
+			stable = id
+		}
+		if id != stable || digest != seededDigest {
+			t.Fatalf("N1206: pose %v re-identified the seeded show/2 set: %s %s (%d %.1500s)", cmd, id, digest, code, out)
+		}
+		if !strings.Contains(out, "show/2") {
+			t.Fatalf("N1206: pose %v did not report the show/2 drift: %d %.1500s", cmd, code, out)
+		}
+	}
+	// A failed stream: the commit's blob goes, the show/2 re-rendering
+	// cannot finish, and the recorded identity still stands.
+	blob, err := gitOutputBounded(root, 4096, "rev-parse", "HEAD~1:src/alpha.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := strings.TrimSpace(string(blob))
+	if err := os.Remove(filepath.Join(root, ".git", "objects", id[:2], id[2:])); err != nil {
+		t.Skipf("the blob is not loose: %v", err)
+	}
+	for _, cmd := range [][]string{{"index", "--no-reuse"}, {"check", "--no-reuse"}} {
+		code, out := runPose(t, root, cmd...)
+		if id, digest := alpha(); id != stable || digest != seededDigest {
+			t.Fatalf("N1206: pose %v re-identified the seeded show/2 set after a failed stream: %s %s (%d %.1500s)", cmd, id, digest, code, out)
+		}
+	}
+}

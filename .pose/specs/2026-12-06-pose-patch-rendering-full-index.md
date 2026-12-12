@@ -60,9 +60,14 @@ O que não está nos requisitos abaixo.
 - created: pose-mcp/internal/cli/patch_reuse_state_test.go
 - created: pose-mcp/internal/cli/legacy_trailer_repeat_test.go
 - created: pose-mcp/internal/cli/patch_record_selection_test.go
+- created: pose-mcp/internal/cli/index_show2_seeded_round28_test.go
 
 ### Delivery targets
 - capability:patch-rendering-full-index module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/artifact_integrity.go
+
+### Accepted limits
+- L1: R2 e R4 valem a partir de c9d7ab339 (2026-12-08), que faz uma publicação ilegível parar o índice. Antes dele, o commit 2fca8f699 (2026-12-07) re-derivou como `show/3` 538 conjuntos `show/2`; nos grafos verificados pelo Git, 526 listas ordenadas inalteradas têm identidade de substituição, 484 delas de specs hoje `done`. Essas identidades ficam. Aceito porque restaurar as antigas re-identificaria essas specs uma segunda vez, depois de os fechamentos gravarem as atuais, e o motor atual recusa a publicação que causou a troca (revisão em lote, rodada 28, N1202; follow-up de N11Recovery).
+- L2: Onde a guarda recusa o reuso (um driver de diff como `diff.default.binary`, atributos fora do commit, um clone promisor), a decisão 5 da ADR prevalece sobre a 2 para conjuntos `show/3`: o conjunto é lido de novo e, se os bytes mudarem, publica a identidade nova. Um conjunto `show/2` mantém a identidade e o digest gravados, pela decisão 3. Aceito porque um digest `show/3` que a releitura não confirma não pode ser mantido como prova, e a preservação da R2 vale onde o reuso é seguro (revisão em lote, rodada 28, N1208).
 
 ## 4. Tasks
 
@@ -82,7 +87,7 @@ Testes das duas renderizações e do reuso pela renderização gravada; mediçã
 ### Requirement trace
 - R1 [satisfied] test:TestPublishedShow2SetsKeepTheirRendering
 - R2 [satisfied] test:TestPublishedShow2SetsKeepTheirRendering test:TestAnUnreadablePublicationStopsTheIndex
-- R3 [satisfied] test:TestPublishedShow2SetsKeepTheirRendering
+- R3 [satisfied] test:TestPublishedShow2SetsKeepTheirRendering test:TestTheNoReuseCommandsKeepASeededShow2Set
 - R5 [satisfied] report:.pose/reports/2026-12-06-patch-rendering-identity-measure.md test:TestArtifactCheckKeepsThePublishedIdentityAndTheCurrentMaterial
 - R4 [satisfied] report:.pose/reports/2026-12-06-patch-rendering-identity-measure.md
 
@@ -114,6 +119,7 @@ A renderização show/3, o reuso pela renderização gravada e a reverificação
 - 2026-12-11 (rodada 26, rejulgamento por mérito): Patch10MeasureRecipe a receita faz checkout do commit medido e cada execução parte do índice publicado, com as três versões guardadas para comparar. Os demais follow-ups da rodada 26 desta spec são carregados de rodadas anteriores e já têm disposição: Patch10PublicationRecovery e Patch10ExternalBinding (L2/L3), Patch10DriftScope (dono da fila de avisos por operação, junto de ISB10Drift), Patch10LegacyFanout e Patch10LegacyCoverage (vão para a mesma spec de fan-out legado).
 - 2026-12-11 (rodada 27, N11DuplicateTrailers, N11RecordSelection): a comparação show/2 transmitia uma vez um commit cuja mensagem repete o trailer da spec, enquanto o caminho por spec que gravou o digest o transmite uma vez por repetição; agora segue a multiplicidade. Com vários registros publicados que casam, o reaproveitamento ficava com o último e a adoção de identidade com o primeiro, sem validar a sintaxe do digest; agora ambos tomam o primeiro registro com digest sha256 bem formado, e a adoção não pula para um registro posterior quando o primeiro é recusado. O fixture de R7Parity usava digests malformados que o índice nunca reaproveitaria. TestTheLegacyComparisonKeepsARepeatedTrailer e TestBothConsumersTakeTheSameRecord; as mutações reprovam.
 - 2026-12-12: Round 28 N1201: both consumers take the first valid show/2 record of a spec's commits, else the first valid one, so --no-reuse still replays a show/2 record that follows a show/3 one.
+- 2026-12-12: Round 28 N1206: a seeded show/2 publication through pose index --no-reuse and pose check --no-reuse keeps its digest and identity, reports the drift, and still keeps them after a failed patch stream; dropping the show/2 branch fails the test. N1202: L1 records the identities re-derived on 2026-12-07. N1208: L2 states that a refused guard reads a show/3 set fresh (ADR decision 5 over 2).
 
 ### Follow-ups
 - [covered: pose-index-legacy-patch-reads-are-bounded] Diagnostics belong to the operation that produced them (rounds 10 N6, 14, 26 Patch10DriftScope, 27 N11Drift): R3 there. (owner:@pose-maintainers crit:low review:2027-01-31)
