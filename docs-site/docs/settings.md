@@ -4,7 +4,7 @@
 
 **Doc type:** Reference &nbsp;·&nbsp; **Applies to:** POSE 7.x (current stable)
 
-Project settings live in `.pose/policy/settings.json` and are validated against the engine's registry. Read and change them with `pose settings`:
+Project settings live in `.pose/policy/settings.json` (`.pose/governance/policy/settings.json` in layout 2) and are validated against the engine's registry. Read and change them with `pose settings`:
 
 ```bash
 pose settings                          # every key, its value and where it comes from
@@ -24,7 +24,7 @@ An unknown key or an invalid value is reported by `pose check`; a command that r
 | [`gates.mode`](#gatesmode) | `full` | full runs every gate per spec; deferred lets in-progress specs wait for a batch review and closeout |
 | [`housekeeping.unowned_retention_hours`](#housekeepingunowned_retention_hours) | `72` | how many hours a directory the engine left under TMPDIR without an owner file stays before pose cleanup collects it |
 | [`machine.jobs`](#machinejobs) | `auto` | how much of the machine pose validate uses: auto keeps half the cores (at most 8), all uses every core the memory allows and falls back to at most 4, and never below 1, when no memory budget can be established, a number fixes it (pose check also takes a number); --jobs and POSE_CHECK_WORKERS still win |
-| [`review.batch_group_max_members`](#reviewbatch_group_max_members) | `6` | the most specs one review group holds, in pose review groups and in both kinds of review.batch_grouping; a group's members are reviewed one after another in one session, so the largest group sets how long a batch round takes |
+| [`review.batch_group_max_members`](#reviewbatch_group_max_members) | `6` | the most specs one review group holds, in pose review groups and in both kinds of review.batch_grouping; a group's members are reviewed one after another, in one session unless a continuation is refused or the agent changes, so the largest group sets how long a batch round takes |
 | [`review.batch_grouping`](#reviewbatch_grouping) | `auto` | in a batch review, how the waiting specs are grouped: accumulation reviews what accumulated up to the ceiling, in groups of at most review.batch_group_max_members in order; auto takes the groups of pose review groups, judged by the agent |
 | [`review.batch_parallel_groups`](#reviewbatch_parallel_groups) | `1` | how many groups pose review batch run dispatches at once, or groups for one per group of the batch; conclusions, record commits and closes still happen one group at a time, in group order; --parallel lowers it for one run, never above it |
 | [`review.deferred_mode`](#reviewdeferred_mode) | `auto` | in deferred mode, how the waiting specs are reviewed: batch at the batch head (pose delegate review --batch-head), per-spec at each spec's own head, or auto: the engine proposes one and the agent asks the person to accept it before dispatching |
@@ -121,7 +121,7 @@ When to change: `all` on a dedicated machine with memory to spare; a small numbe
 
 Values: an integer, at least 1.
 
-The most specs one review group holds, in `pose review groups` and in both kinds of `review.batch_grouping`. A group's members are reviewed one after another in one session.
+The most specs one review group holds, in `pose review groups` and in both kinds of `review.batch_grouping`. A group's members are reviewed one after another, in one session as long as each continuation is accepted; a refused continuation or a changed agent opens another session (see Review groups in POSE.md).
 
 Interactions: with `review.batch_parallel_groups`, smaller groups finish a round sooner when there are workers to run them. An unreadable value is the default.
 

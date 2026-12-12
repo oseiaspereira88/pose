@@ -16,7 +16,7 @@ func SettingsReferencePage() string {
 	b.WriteString("<!-- Generated from the engine's settings registry by `go generate ./internal/pose`; edit pose-mcp/internal/pose/settings.go, not this page. -->\n\n")
 	b.WriteString("# Settings\n\n")
 	b.WriteString("**Doc type:** Reference &nbsp;·&nbsp; **Applies to:** POSE 7.x (current stable)\n\n")
-	b.WriteString("Project settings live in `.pose/policy/settings.json` and are validated against the engine's registry. Read and change them with `pose settings`:\n\n")
+	b.WriteString("Project settings live in `.pose/policy/settings.json` (`.pose/governance/policy/settings.json` in layout 2) and are validated against the engine's registry. Read and change them with `pose settings`:\n\n")
 	b.WriteString("```bash\npose settings                          # every key, its value and where it comes from\npose settings get <key>\npose settings set <key> <value>        # preview\npose settings set <key> <value> --apply\npose settings unset <key> --apply      # back to the default\n```\n\n")
 	b.WriteString("An unknown key or an invalid value is reported by `pose check`; a command that reads an invalid value uses the default and says so.\n\n")
 	b.WriteString("| Key | Default | Summary |\n|---|---|---|\n")

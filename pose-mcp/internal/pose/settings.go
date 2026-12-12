@@ -222,10 +222,10 @@ When to change: raise it when the reviewer's usage limits allow several sessions
 	},
 	{
 		Key: SettingReviewBatchGroupMaxMembers, Kind: SettingKindInt, Default: "6", Min: 1,
-		DescriptionEN: "the most specs one review group holds, in pose review groups and in both kinds of review.batch_grouping; a group's members are reviewed one after another in one session, so the largest group sets how long a batch round takes",
+		DescriptionEN: "the most specs one review group holds, in pose review groups and in both kinds of review.batch_grouping; a group's members are reviewed one after another, in one session unless a continuation is refused or the agent changes, so the largest group sets how long a batch round takes",
 		Reference: `Values: an integer, at least 1.
 
-The most specs one review group holds, in ` + "`" + `pose review groups` + "`" + ` and in both kinds of ` + "`" + `review.batch_grouping` + "`" + `. A group's members are reviewed one after another in one session.
+The most specs one review group holds, in ` + "`" + `pose review groups` + "`" + ` and in both kinds of ` + "`" + `review.batch_grouping` + "`" + `. A group's members are reviewed one after another, in one session as long as each continuation is accepted; a refused continuation or a changed agent opens another session (see Review groups in POSE.md).
 
 Interactions: with ` + "`" + `review.batch_parallel_groups` + "`" + `, smaller groups finish a round sooner when there are workers to run them. An unreadable value is the default.
 

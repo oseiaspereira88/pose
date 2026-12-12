@@ -96,3 +96,4 @@ A página `docs-site/docs/settings.md`, gerada do registro, com uma seção por 
 - 2026-12-11: spec aberta a pedido do usuário, depois da pergunta sobre o paralelismo acima do número de grupos mostrar que o comportamento das settings só se lia no código.
 - 2026-12-11: Reference text per key, the generated page, its drift test and the pointers committed with pose commit.
 - 2026-12-11: The settings page declared current-only in public/claims.json; its release-line banner failed the claims test.
+- 2026-12-12: Round 29 S6 and S7.
