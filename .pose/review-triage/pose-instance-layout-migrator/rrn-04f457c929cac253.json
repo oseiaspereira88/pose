@@ -17,7 +17,10 @@
     {
       "id": "N11StandalonePreviewBound",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/layout_migration.go:141 — The read-only preview loads the entire standalone file into memory before running the journal size preflight at lines 360–364. Very large inputs can exhaust memory before the later preflight refuses them."
+      "text": "pose-mcp/internal/pose/layout_migration.go:141 — The read-only preview loads the entire standalone file into memory before running the journal size preflight at lines 360–364. Very large inputs can exhaust memory before the later preflight refuses them.",
+      "disposition": "fix",
+      "reason": "unbounded read: fixed in 40fb2a1dd, the standalone file is read under the relocation bound",
+      "decided_at": "2026-12-12T00:18:22Z"
     },
     {
       "id": "N11DigestFlagValue",
