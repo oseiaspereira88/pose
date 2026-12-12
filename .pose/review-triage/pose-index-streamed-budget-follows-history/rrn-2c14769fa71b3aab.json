@@ -36,7 +36,10 @@
     {
       "id": "ISB12RetainedBodies",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/index_batched_reads.go:140 — Successful siblings can retain more than 64 MiB of copied patch bodies before the collector hashes them. Two roughly 60-MiB halves can coexist."
+      "text": "pose-mcp/internal/cli/index_batched_reads.go:140 — Successful siblings can retain more than 64 MiB of copied patch bodies before the collector hashes them. Two roughly 60-MiB halves can coexist.",
+      "disposition": "wait",
+      "reason": "bounding sibling retention means hashing each half as it streams; it rewrites the collector that ISB12SplitCap reworks, so it waits for that change",
+      "decided_at": "2026-12-12T00:18:57Z"
     },
     {
       "id": "ISB12DriftOwner",
