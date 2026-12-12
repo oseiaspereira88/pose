@@ -68,7 +68,10 @@
     {
       "id": "M13Journal",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/layout_migration.go:1221 — With another move planned, preview opens even a conflicting relocations FIFO or linked directory via relocation_journal.go:647. Only absence skips the read."
+      "text": "pose-mcp/internal/pose/layout_migration.go:1221 — With another move planned, preview opens even a conflicting relocations FIFO or linked directory via relocation_journal.go:647. Only absence skips the read.",
+      "disposition": "wait",
+      "reason": "preview opens a conflicting relocations FIFO or linked directory; a typed open of the journal is the preview reader change shared with M13Open",
+      "decided_at": "2026-12-12T20:11:19Z"
     },
     {
       "id": "M13Empty",
