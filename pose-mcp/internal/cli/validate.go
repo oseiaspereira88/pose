@@ -2074,31 +2074,54 @@ func foreignProjectEnv(root string, getenv func(string) string) []string {
 	if v := getenv("POSE_PROJECT_ROOT"); v != "" && !sameCLIProjectRoot(v, root) {
 		out = append(out, "POSE_PROJECT_ROOT points to "+strconv.Quote(v)+", not to this project"+fix)
 	}
-	this := ""
+	// Both directions of the binding are checked, as the resolver checks
+	// them: the ids the roots map binds to this root, and where it maps this
+	// project's id (batch round 31, Binding).
+	here := []string{}
 	roots, err := posemodel.ParseRootsJSON(getenv("POSE_PROJECT_ROOTS"))
 	if err != nil {
 		out = append(out, "POSE_PROJECT_ROOTS does not read: "+err.Error()+fix)
 	} else if len(roots) > 0 {
 		for id, path := range roots {
 			if sameCLIProjectRoot(path, root) {
-				this = id
+				here = append(here, id)
 			}
 		}
-		if this == "" {
+		sort.Strings(here)
+		switch len(here) {
+		case 0:
 			out = append(out, "POSE_PROJECT_ROOTS names no root at this project"+fix)
+		case 1:
+		default:
+			out = append(out, "POSE_PROJECT_ROOTS binds this project to more than one id ("+strings.Join(here, ", ")+")"+fix)
 		}
+	}
+	declared := ""
+	if id, ok, err := posemodel.ReadProjectFile(root); err == nil && ok {
+		declared = id
+	}
+	if declared != "" && len(here) == 1 && here[0] != declared {
+		out = append(out, "POSE_PROJECT_ROOTS binds this project to "+strconv.Quote(here[0])+", and .pose/project.json declares "+declared+fix)
 	}
 	// The default project ID is compared with what .pose/project.json
 	// declares, with or without a roots map, as the resolver does; a map
 	// alias does not stand in for the declaration (batch round 30, N2).
-	if id := getenv("POSE_DEFAULT_PROJECT_ID"); id != "" {
-		want := this
-		if declared, ok, err := posemodel.ReadProjectFile(root); err == nil && ok && declared != "" {
-			want = declared
-		}
-		if want != "" && id != want {
-			out = append(out, "POSE_DEFAULT_PROJECT_ID is "+strconv.Quote(id)+", and this project is "+want+fix)
-		}
+	envID := getenv("POSE_DEFAULT_PROJECT_ID")
+	want := declared
+	if want == "" && len(here) == 1 {
+		want = here[0]
+	}
+	if envID != "" && want != "" && envID != want {
+		out = append(out, "POSE_DEFAULT_PROJECT_ID is "+strconv.Quote(envID)+", and this project is "+want+fix)
+	}
+	// This project's id mapped to another root is a binding the resolver
+	// refuses, whatever binds this root.
+	self := want
+	if self == "" {
+		self = envID
+	}
+	if path, ok := roots[self]; ok && self != "" && !sameCLIProjectRoot(path, root) {
+		out = append(out, "POSE_PROJECT_ROOTS maps "+self+", this project's id, to "+strconv.Quote(path)+fix)
 	}
 	return out
 }

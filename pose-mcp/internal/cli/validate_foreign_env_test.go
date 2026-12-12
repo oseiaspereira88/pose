@@ -92,7 +92,7 @@ func TestTheDefaultProjectIDIsComparedWithTheDeclaration(t *testing.T) {
 	if got := foreignProjectEnv(root, env(map[string]string{"POSE_DEFAULT_PROJECT_ID": "other"})); len(got) != 1 || !strings.Contains(got[0], "this project is declared") {
 		t.Fatalf("N2: a foreign default ID without a roots map: %v", got)
 	}
-	if got := foreignProjectEnv(root, env(map[string]string{"POSE_PROJECT_ROOTS": `{"alias":"` + filepath.ToSlash(root) + `"}`, "POSE_DEFAULT_PROJECT_ID": "alias"})); len(got) != 1 || !strings.Contains(got[0], "this project is declared") {
+	if got := foreignProjectEnv(root, env(map[string]string{"POSE_PROJECT_ROOTS": `{"alias":"` + filepath.ToSlash(root) + `"}`, "POSE_DEFAULT_PROJECT_ID": "alias"})); len(got) == 0 || !strings.Contains(strings.Join(got, "|"), "this project is declared") {
 		t.Fatalf("N2: a map alias overrode the declaration: %v", got)
 	}
 	if got := foreignProjectEnv(root, env(map[string]string{"POSE_DEFAULT_PROJECT_ID": "declared"})); len(got) != 0 {
@@ -101,5 +101,27 @@ func TestTheDefaultProjectIDIsComparedWithTheDeclaration(t *testing.T) {
 	got := foreignProjectEnv(root, env(map[string]string{"POSE_PROJECT_ROOT": "/elsewhere\nerror: forged"}))
 	if len(got) != 1 || strings.Contains(got[0], "\n") {
 		t.Fatalf("N11: a raw environment value reached the hint: %q", got)
+	}
+}
+
+// Batch round 31, Binding: both directions of a binding are checked, as the
+// resolver checks them: this project's id mapped elsewhere, and this root
+// bound to another id than the declared one, or to more than one.
+func TestBothDirectionsOfTheBindingAreChecked(t *testing.T) {
+	root, other := t.TempDir(), t.TempDir()
+	writeCloseoutCLIFile(t, root, ".pose/project.json", `{"schema_version":1,"project_id":"local"}`+"\n")
+	env := func(vars map[string]string) func(string) string { return func(k string) string { return vars[k] } }
+	r, o := filepath.ToSlash(root), filepath.ToSlash(other)
+	got := foreignProjectEnv(root, env(map[string]string{"POSE_PROJECT_ROOTS": `{"local":"` + o + `","alias":"` + r + `"}`}))
+	flat := strings.Join(got, "|")
+	if !strings.Contains(flat, `maps local, this project's id, to`) || !strings.Contains(flat, `binds this project to "alias"`) {
+		t.Fatalf("Binding: a foreign binding was missed: %v", got)
+	}
+	got = foreignProjectEnv(root, env(map[string]string{"POSE_PROJECT_ROOTS": `{"local":"` + r + `","alias":"` + r + `"}`}))
+	if !strings.Contains(strings.Join(got, "|"), "more than one id (alias, local)") {
+		t.Fatalf("Binding: an ambiguous binding was missed: %v", got)
+	}
+	if got := foreignProjectEnv(root, env(map[string]string{"POSE_PROJECT_ROOTS": `{"local":"` + r + `","there":"` + o + `"}`})); len(got) != 0 {
+		t.Fatalf("Binding: a consistent binding was named: %v", got)
 	}
 }
