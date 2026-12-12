@@ -60,7 +60,10 @@
     {
       "id": "G47",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/review_groups.go:249 — Repeated singleton scoring can take cubic work on dense slug affinity."
+      "text": "pose-mcp/internal/pose/review_groups.go:249 — Repeated singleton scoring can take cubic work on dense slug affinity.",
+      "disposition": "wait",
+      "reason": "measured shape: batches hold about thirty specs and groups at most review.batch_group_max_members, so the cubic term stays under a millisecond; it waits until batches reach hundreds of specs",
+      "decided_at": "2026-12-12T20:11:12Z"
     },
     {
       "id": "U47",
