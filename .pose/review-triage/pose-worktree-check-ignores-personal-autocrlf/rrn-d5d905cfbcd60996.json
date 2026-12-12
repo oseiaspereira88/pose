@@ -41,7 +41,10 @@
     {
       "id": "N6",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/stream_equals_bounds_test.go:57 — The descendant fixtures leave 30-second sleeps running after the comparison returns."
+      "text": "pose-mcp/internal/pose/stream_equals_bounds_test.go:57 — The descendant fixtures leave 30-second sleeps running after the comparison returns.",
+      "disposition": "wait",
+      "reason": "stopping the descendant sleeps needs the fixtures to kill their process group at cleanup; done with N4's process group helper",
+      "decided_at": "2026-12-12T11:09:12Z"
     },
     {
       "id": "N7",
