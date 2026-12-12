@@ -16,8 +16,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"unicode/utf8"
 	"time"
+	"unicode/utf8"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
@@ -469,7 +469,11 @@ func commitRecordsUnder(dir, subject, slug string, of ...posemodel.ReviewRun) (s
 	// groups' records are committed in their own group's turn, so the
 	// record commits follow the group order (batch round 27, parallel N3).
 	if len(of) > 0 {
-		records = recordsOfRuns(dir, records, of)
+		var unresolved []string
+		records, unresolved = recordsOfRunsChecked(dir, records, of)
+		if len(unresolved) > 0 {
+			return "", fmt.Errorf("the run that owns %s cannot be told: it is not a regular file of at most 4 MiB that can be read; move it out of the worktree or commit it by hand, then run again", boundedRecordList(unresolved))
+		}
 	}
 	return commitPaths(dir, records, subject, slug)
 }
@@ -479,6 +483,31 @@ func commitRecordsUnder(dir, subject, slug string, of ...posemodel.ReviewRun) (s
 // attempt's result); an attempt's directory goes whole when one of its
 // files does.
 func recordsOfRuns(dir string, records []string, runs []posemodel.ReviewRun) []string {
+	kept, _ := recordsOfRunsChecked(dir, records, runs)
+	return kept
+}
+
+// boundedRecordList names at most five records, escaped.
+func boundedRecordList(records []string) string {
+	shown := []string{}
+	for i, r := range records {
+		if i == 5 {
+			shown = append(shown, fmt.Sprintf("and %d more", len(records)-5))
+			break
+		}
+		shown = append(shown, escapeFindingText(r))
+	}
+	return strings.Join(shown, ", ")
+}
+
+// recordsOfRunsChecked is recordsOfRuns with the records whose owner cannot
+// be told: a name that names no run and a content that cannot be read as a
+// bounded regular file, opened without following a link (batch round 28,
+// Round3BoundedRead).
+func recordsOfRunsChecked(dir string, records []string, runs []posemodel.ReviewRun) ([]string, []string) {
+	const recordLimit = 4 << 20
+	unresolved := []string{}
+	seen := map[string]bool{}
 	names := []string{}
 	for _, r := range runs {
 		// A resume's records include its continuation, named by the run
@@ -495,8 +524,22 @@ func recordsOfRuns(dir string, records []string, runs []posemodel.ReviewRun) []s
 				return true
 			}
 		}
-		raw, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(p)))
-		if err != nil || len(raw) > 4<<20 {
+		path := filepath.Join(dir, filepath.FromSlash(p))
+		info, err := os.Lstat(path)
+		if errors.Is(err, fs.ErrNotExist) {
+			return false
+		}
+		var raw []byte
+		if err == nil && info.Mode().IsRegular() {
+			raw, err = posemodel.ReadRegularFileBounded(path, info, recordLimit)
+		} else if err == nil {
+			err = fmt.Errorf("not a regular file")
+		}
+		if err != nil {
+			if !seen[p] {
+				seen[p] = true
+				unresolved = append(unresolved, p)
+			}
 			return false
 		}
 		for _, r := range runs {
@@ -527,7 +570,7 @@ func recordsOfRuns(dir string, records []string, runs []posemodel.ReviewRun) []s
 			out = append(out, p)
 		}
 	}
-	return out
+	return out, unresolved
 }
 
 func cmdReviewBatch(root string, args []string, stdout, stderr io.Writer) int {

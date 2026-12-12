@@ -348,3 +348,22 @@ func TestAFailedIntermediateSaveIsReported(t *testing.T) {
 		t.Fatal("N6: a group started after the batch record could not be saved")
 	}
 }
+
+// Batch round 28, Round3CeilingDiagnostic: --parallel above a ceiling that
+// is the fallback for an invalid setting names the setting's problem.
+func TestAFallbackCeilingNamesTheSettingProblem(t *testing.T) {
+	root := newGitRepo(t)
+	t.Cleanup(func() { reviewBatchParallel = 0 })
+	dir := filepath.Join(root, ".pose", "policy")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "settings.json"), []byte(`{"schema_version":1,"values":{"review.batch_parallel_groups":"many"}}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	reviewBatchParallel = 3
+	_, err := batchParallelism(root, 5)
+	if err == nil || !strings.Contains(err.Error(), "fallback because") {
+		t.Fatalf("Round3CeilingDiagnostic: the setting problem is missing: %v", err)
+	}
+}

@@ -67,6 +67,12 @@ func batchParallelism(root string, groups int) (int, error) {
 func batchParallelismOf(root string, groups int) (int, string, error) {
 	ceiling, problem := posemodel.ReviewBatchParallelGroups(root, groups)
 	n, err := batchParallelismWithin(ceiling)
+	// A ceiling of one that is the fallback for an unusable setting is
+	// named as that, not as a configured ceiling (batch round 28,
+	// Round3CeilingDiagnostic).
+	if err != nil && problem != "" {
+		err = fmt.Errorf("%w; the ceiling is the fallback because %s", err, problem)
+	}
 	return n, problem, err
 }
 

@@ -56,6 +56,33 @@ func TestAMembersRecordsAreItsRunsOnly(t *testing.T) {
 	}
 }
 
+// Batch round 28, Round3BoundedRead: a record named by no run that is a
+// link or larger than the bound is reported as unresolved, never read
+// whole nor left out silently.
+func TestARecordWhoseOwnerCannotBeToldIsReported(t *testing.T) {
+	dir := t.TempDir()
+	runs := filepath.Join(dir, ".pose", "review-runs")
+	if err := os.MkdirAll(runs, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	outside := filepath.Join(t.TempDir(), "secret.json")
+	if err := os.WriteFile(outside, []byte(`{"run_id":"rrn-aaaaaaaaaaaaaaaa"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(outside, filepath.Join(runs, "linked.json")); err != nil {
+		t.Fatal(err)
+	}
+	big := make([]byte, 4<<20+1)
+	if err := os.WriteFile(filepath.Join(runs, "big.json"), big, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	records := []string{".pose/review-runs/big.json", ".pose/review-runs/linked.json"}
+	kept, unresolved := recordsOfRunsChecked(dir, records, []posemodel.ReviewRun{{RunID: "rrn-aaaaaaaaaaaaaaaa"}})
+	if len(kept) != 0 || !slices.Equal(unresolved, records) {
+		t.Fatalf("Round3BoundedRead: kept %v, unresolved %v", kept, unresolved)
+	}
+}
+
 // N3: the member's commit holds its run's records and leaves another
 // group's for that group's commit.
 func TestAMembersRecordCommitLeavesTheOtherGroups(t *testing.T) {
