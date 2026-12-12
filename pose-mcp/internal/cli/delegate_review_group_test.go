@@ -437,6 +437,22 @@ func TestOnlyARefusedContinuationIsRetried(t *testing.T) {
 			t.Errorf("G45-TypedExpiry: %q got no fresh retry", text)
 		}
 	}
+	// Batch round 30, X47 and Y47: the session must be what expired, in
+	// either order, and an expiry beside another error is a failure.
+	for i, tc := range []struct {
+		events []posemodel.DelegationEvent
+		retry  bool
+	}{
+		{[]posemodel.DelegationEvent{{Kind: posemodel.DelegationEventError, Text: "Unknown session"}}, true},
+		{[]posemodel.DelegationEvent{{Kind: posemodel.DelegationEventError, Text: "session id abc-123 has expired"}}, true},
+		{[]posemodel.DelegationEvent{{Kind: posemodel.DelegationEventError, Text: "Session setup failed: model not found"}}, false},
+		{[]posemodel.DelegationEvent{{Kind: posemodel.DelegationEventError, Text: "Session expired"}, {Kind: posemodel.DelegationEventError, Text: "authentication failed"}}, false},
+	} {
+		run := withEvents(posemodel.ReviewRun{RunID: fmt.Sprintf("x%d", i), Status: posemodel.ReviewRunFailed, ExitCode: 1, Thread: &posemodel.ReviewThread{Mode: posemodel.ReviewThreadContinued}}, tc.events...)
+		if got := continuationRefused(store, run); got != tc.retry {
+			t.Errorf("X47/Y47: %+v retried=%v, want %v", tc.events, got, tc.retry)
+		}
+	}
 	noEvents := refused
 	noEvents.EventsDigest = ""
 	for name, run := range map[string]posemodel.ReviewRun{"no answer": silent, "provider error": providerError, "no events": noEvents} {

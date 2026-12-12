@@ -633,9 +633,13 @@ and the command for each. A review group, `pose delegate review --group <name> <
 its members in order in one process. From the second member on, each round
 continues the session of the member before it when the agent is the same and
 that session can be resumed; otherwise it opens a new session and the run
-says why. A continuation the agent refuses (it launched, exited non-zero and
-drafted nothing) is reviewed once more in a new session, as a new attempt
-within the adapter's ceiling; the refused run stays recorded and reported.
+says why. A continuation the agent refuses (it launched, exited non-zero, drafted
+nothing and answered with a message), or whose provider says the continued
+session itself expired or is unknown, is reviewed once more in a new
+session, as a new attempt within the adapter's ceiling; the refused run
+stays recorded and reported. A run that answered nothing, or whose events
+hold any other provider error or a usage limit, is a failure and is not
+retried.
 
 In the deferred gate mode, specs that waited are reviewed as a batch at the
 batch head: `pose delegate review <scope> --batch-head` (or

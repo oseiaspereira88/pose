@@ -223,6 +223,7 @@ Teste de ponta a ponta com o agente falso de rodadas (sessão e resume), teste d
 - 2026-12-12: Round 28 G45-CancelJSON, G45-OperandDisplay, G45-PreparationContext (checks before and after routing; routing and planning themselves still take no context), G45-CommandReference (group syntax and pose review groups in the command reference of both manuals, their shipped copies and the CLI page; the ownership sentence now says a scope's own untouched session may still be resumed by its later round).
 - 2026-12-12: Round 28 G45-JournalBoundary.
 - 2026-12-12: Round 28 G45-ProofIssuance. G45-ReleaseBoundary and G45-LegacyReplay are reclassified as follow-ups on merit (they need a separate dispatching process and a hand-sealed old-engine record).
+- 2026-12-12: Round 30 X47 and Y47: the expiry pattern requires the session, thread or conversation to be what expired or is unknown, in either order, so 'session setup failed: model not found' is a failure; every event is read and any other provider error refuses the retry. Z47: cli.md states the retry conditions. Test cases in TestOnlyARefusedContinuationIsRetried; a mutation that stops at the first expiry fails them.
 
 ## 7. Final Report
 

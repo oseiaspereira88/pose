@@ -1755,7 +1755,10 @@ func containsString(values []string, wanted string) bool {
 
 // continuedSessionExpired matches a provider error saying the session a
 // continuation resumed no longer exists: expired, unknown or not found.
-var continuedSessionExpired = regexp.MustCompile(`(?i)\b(session|thread|conversation)\b[^.\n]{0,80}\b(expired|not found|no longer (exists|available)|does not exist|unknown)\b|\bno (conversation|session|thread) found\b`)
+// The session must be what expired: "session <id> not found" or "unknown
+// session", never another noun after it, as in "session setup failed: model
+// not found" (batch round 30, X47 and Y47).
+var continuedSessionExpired = regexp.MustCompile(`(?i)\b(session|thread|conversation)(\s+(id|identifier))?(\s+["'\x60]?[\w-]+["'\x60]?)?:?\s+(has\s+|is\s+)?(expired|not found|no longer (exists|available)|does not exist|unknown)\b|\b(unknown|expired|invalid)\s+(session|thread|conversation)\b|\bno (conversation|session|thread) found\b`)
 
 // continuationRefused reports whether run is a continued session the agent
 // refused: it launched, exited non-zero, drafted nothing, and records no
@@ -1797,24 +1800,26 @@ func continuationRefused(store posemodel.Store, run posemodel.ReviewRun) bool {
 	if len(events) == 0 {
 		return strings.TrimSpace(run.Output) != ""
 	}
-	answered := false
+	answered, expired := false, false
 	for _, e := range events {
 		switch e.Kind {
 		case posemodel.DelegationEventError:
 			// The provider saying the continued session is gone is the
 			// expiry a fresh session answers, not a provider failure (batch
-			// round 28, G45-TypedExpiry).
-			if continuedSessionExpired.MatchString(e.Text) {
-				return true
+			// round 28, G45-TypedExpiry). Every event is read: any other
+			// error is a failure, whichever comes first (batch round 30,
+			// X47).
+			if !continuedSessionExpired.MatchString(e.Text) {
+				return false
 			}
-			return false
+			expired = true
 		case posemodel.DelegationEventUsageLimit:
 			return false
 		case posemodel.DelegationEventMessage, posemodel.DelegationEventFinal:
 			answered = answered || strings.TrimSpace(e.Text) != ""
 		}
 	}
-	return answered
+	return expired || answered
 }
 
 // noteEarlyResume says, on stderr, that a resume starts before the reset the
