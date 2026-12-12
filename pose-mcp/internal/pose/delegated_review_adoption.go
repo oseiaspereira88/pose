@@ -62,12 +62,21 @@ func delegatedReviewCatalogEntry() CatalogEntry {
 			return []string{"set delegated_review=true", "set delegated_review_adopted_at=" + date}
 		},
 		Retire: func(docs PolicyDocs) []string {
-			if value, exists := docs.Review["delegated_review"].(bool); exists && !value {
+			_, floored := docs.Review["reviewer_floor"]
+			if value, exists := docs.Review["delegated_review"].(bool); exists && !value && !floored {
 				return nil
 			}
 			docs.Review["delegated_review"] = false
 			docs.Review["delegated_review_disabled_at"] = time.Now().UTC().Format(time.DateOnly)
-			return []string{"set delegated_review=false", "record delegated_review_disabled_at"}
+			changes := []string{"set delegated_review=false", "record delegated_review_disabled_at"}
+			// A floor applies only to a delegated review, and the policy
+			// refuses one without it: retiring the capability removes the
+			// floor too (batch round 30, N702).
+			if floored {
+				delete(docs.Review, "reviewer_floor")
+				changes = append(changes, "remove reviewer_floor")
+			}
+			return changes
 		},
 		Adopted: func(docs PolicyDocs) bool { on, _ := docs.Review["delegated_review"].(bool); return on },
 	}

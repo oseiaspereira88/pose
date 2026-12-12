@@ -1107,6 +1107,11 @@ func TestAParallelismAboveTheCeilingIsRefusedBeforeAnyStep(t *testing.T) {
 	if _, doc, _ := runBatch(t, root, "status"); doc.Batch.scope("beta").State != batchApproved {
 		t.Fatalf("N38: the refused run closed beta: %+v", doc.Batch.scope("beta"))
 	}
+	// Batch round 30, N701: an empty --independence given explicitly is no
+	// level, not the default.
+	if code, _, out := runPoseSplit(t, root, "review", "batch", "run", "--agent", "approver", "--independence", ""); code == 0 || !strings.Contains(out, "takes vendor, model or session") {
+		t.Fatalf("N701: an empty --independence ran with the default: %d %s", code, out)
+	}
 	// Batch round 27, N401: a level weaker than the default is refused at
 	// entry, though the run would dispatch no new group.
 	if code, _, out := runPoseSplit(t, root, "review", "batch", "run", "--agent", "approver", "--independence", "session"); code == 0 || !strings.Contains(out, "weaker than the project's default vendor") {

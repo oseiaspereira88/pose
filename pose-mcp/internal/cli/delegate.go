@@ -372,6 +372,17 @@ func namedAttempt(attempts []posemodel.DelegationAttempt, f delegateFlags) (pose
 // achieves; auto (or no flag) routes among the agents that can run the
 // purpose. The returned warnings go to stderr.
 func routeDelegateAgent(store posemodel.Store, kind, ref, notes string, f delegateFlags, now time.Time) (string, *posemodel.DelegationRoutingRecord, string, int, error) {
+	// A --independence weaker than the project's default is a usage error,
+	// refused before availability is read: never a missing agent that
+	// opens a maintainer request (batch round 30, N706).
+	if f.independence != "" {
+		if def, err := posemodel.ReviewerIndependenceDefault(store.Root); err != nil {
+			return "", nil, "", 2, err
+		} else if posemodel.ReviewerLevelBelow(f.independence, def) {
+			_, _, werr := reviewRoutingBounds(store.Root, posemodel.ReviewBundlePlan{}, f.independence)
+			return "", nil, "", 2, werr
+		}
+	}
 	readers, found, err := store.LoadReviewersPolicyFor(kind)
 	if err != nil {
 		return "", nil, "", 1, err
@@ -464,6 +475,10 @@ func namedAgentReachesFloor(root string, plan posemodel.ReviewBundlePlan, optIn 
 	}
 	if candidate, ok := policy.Agents[name]; ok && !posemodel.AgentReachesLevel(floor, impl.Vendor, impl.Model, candidate.Vendor, candidate.Model) {
 		return errors.New(tr("agent "+name+" cannot reach the independence level "+floor+" this review requires", "o agente "+name+" não alcança o nível de independência "+floor+" que esta revisão exige"))
+	} else if ok && floor == posemodel.ReviewerLevelSession {
+		if why := sessionLevelUnprovable(plan, impl, candidate); why != "" {
+			return errors.New("agent " + name + ": " + why)
+		}
 	}
 	return nil
 }

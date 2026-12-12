@@ -213,9 +213,9 @@ func TestTheSessionTierRoutesAnAvailableAgentBeforeWaiting(t *testing.T) {
 	plan := posemodel.ReviewBundlePlan{ReviewerFloor: posemodel.ReviewerLevelSession}
 	policy := posemodel.DelegationPolicy{SchemaVersion: 2, Agents: map[string]posemodel.DelegationAgent{
 		"codex": {Vendor: "openai", Model: "gpt"},
-		"twin":  {Vendor: "anthropic", Model: "opus"},
+		"twin":  {Vendor: "anthropic", Model: "opus", Session: &posemodel.ReviewerSession{}},
 	}}
-	impl := posemodel.ReviewBundleImplementation{Vendor: "anthropic", Model: "opus", Source: posemodel.ImplementationDetected}
+	impl := posemodel.ReviewBundleImplementation{Vendor: "anthropic", Model: "opus", ExecutionDigest: "sha256:" + strings.Repeat("a", 64), Source: posemodel.ImplementationDetected}
 	now := time.Now()
 	avail := map[string]posemodel.DelegationAvailability{
 		"codex": {State: posemodel.DelegationAgentLimited, LimitedUntil: now.Add(10 * time.Minute).Format(time.RFC3339Nano)},
@@ -224,6 +224,22 @@ func TestTheSessionTierRoutesAnAvailableAgentBeforeWaiting(t *testing.T) {
 	agent, record, err := routeByIndependence(plan, impl, policy, []string{"codex", "twin"}, posemodel.ImplementationFromBundle, avail, now, posemodel.ReviewerLevelVendor, posemodel.ReviewerLevelSession)
 	if err != nil || agent != "twin" || record.Step == posemodel.DelegationStepWait {
 		t.Fatalf("N31: an available same-model agent was hidden behind a wait: %s %+v %v", agent, record, err)
+	}
+	// Batch round 30, N704 and N708: the session level is selected only
+	// where it can be proved: a seal with its execution digest and an agent
+	// that captures its session.
+	unsealed := impl
+	unsealed.ExecutionDigest = ""
+	if agent, record, err := routeByIndependence(plan, unsealed, policy, []string{"codex", "twin"}, posemodel.ImplementationFromBundle, avail, now, posemodel.ReviewerLevelVendor, posemodel.ReviewerLevelSession); err == nil && agent == "twin" && record.Step != posemodel.DelegationStepWait {
+		t.Fatal("N704: a same-model agent was routed for a seal with no execution digest")
+	}
+	uncaptured := policy
+	uncaptured.Agents = map[string]posemodel.DelegationAgent{"codex": policy.Agents["codex"], "twin": {Vendor: "anthropic", Model: "opus"}}
+	if agent, record, err := routeByIndependence(plan, impl, uncaptured, []string{"codex", "twin"}, posemodel.ImplementationFromBundle, avail, now, posemodel.ReviewerLevelVendor, posemodel.ReviewerLevelSession); err == nil && agent == "twin" && record.Step != posemodel.DelegationStepWait {
+		t.Fatal("N708: a same-model agent that captures no session was routed")
+	}
+	if err := namedAgentReachesFloor(t.TempDir(), plan, "", unsealed, policy, "twin"); err == nil {
+		t.Fatal("N708: a named same-model agent passed for an unprovable session level")
 	}
 }
 

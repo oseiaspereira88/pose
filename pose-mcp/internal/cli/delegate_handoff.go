@@ -440,6 +440,30 @@ func reviewRoutingBounds(root string, plan posemodel.ReviewBundlePlan, optIn str
 	return floor, floor, nil
 }
 
+// sessionLevelUnprovable says why a candidate that reaches only the session
+// level could not prove it, "" otherwise: verification proves that level
+// from the sealing session and the reviewer's session, so a seal without
+// its execution digest, or an agent that captures no session, is never
+// selected for it where the plan declares a floor (batch round 30, N704
+// and N708).
+func sessionLevelUnprovable(plan posemodel.ReviewBundlePlan, impl posemodel.ReviewBundleImplementation, candidate posemodel.DelegationAgent) string {
+	// Only a declared floor is verified by level; a legacy plan's session
+	// fallback is not (reviewerLevelShortfall).
+	if plan.ReviewerFloor == "" {
+		return ""
+	}
+	if posemodel.AgentReachesLevel(posemodel.ReviewerLevelModel, impl.Vendor, impl.Model, candidate.Vendor, candidate.Model) {
+		return ""
+	}
+	if impl.ExecutionDigest == "" {
+		return "the session level is not provable: the bundle records no sealing session; seal it again from the implementing session"
+	}
+	if candidate.Session == nil {
+		return "the session level is not provable: the agent captures no reviewer session"
+	}
+	return ""
+}
+
 // withoutWaitStep is policy with the wait step removed from its fallback.
 func withoutWaitStep(policy posemodel.DelegationPolicy) posemodel.DelegationPolicy {
 	routing := posemodel.DelegationRouting{}
@@ -476,6 +500,10 @@ func routeByIndependence(plan posemodel.ReviewBundlePlan, impl posemodel.ReviewB
 			if !posemodel.AgentReachesLevel(level, impl.Vendor, impl.Model, candidate.Vendor, candidate.Model) {
 				a := tier[name]
 				a.State, a.Detail = posemodel.DelegationAgentIneligible, "cannot reach the independence level "+level
+				tier[name] = a
+			} else if why := sessionLevelUnprovable(plan, impl, candidate); why != "" {
+				a := tier[name]
+				a.State, a.Detail = posemodel.DelegationAgentIneligible, why
 				tier[name] = a
 			}
 		}

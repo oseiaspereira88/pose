@@ -709,10 +709,13 @@ func cmdReviewBatch(root string, args []string, stdout, stderr io.Writer) int {
 		case "prepare":
 			b, err = prepareReviewBatch(root, strings.TrimPrefix(opts["--trailer"], "spec:"), opts["--lead"], flags["--supersede-interrupted"], stderr)
 		case "run":
-			reviewBatchIndependence = opts["--independence"]
+			independence, given := opts["--independence"]
+			reviewBatchIndependence = independence
 			// An unknown level is refused before the run does anything, as
-			// pose delegate review refuses it (batch round 26, N38).
-			if reviewBatchIndependence != "" && !posemodel.ValidReviewerLevel(reviewBatchIndependence) {
+			// pose delegate review refuses it (batch round 26, N38); an
+			// empty value given explicitly is no level either (batch round
+			// 30, N701).
+			if given && !posemodel.ValidReviewerLevel(reviewBatchIndependence) {
 				render(stdout, stderr).Failure("pose review batch run: --independence takes vendor, model or session")
 				return 2
 			}
