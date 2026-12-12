@@ -1,0 +1,21 @@
+{
+  "batch": "20261211T223600-4f85e18a",
+  "follow_ups": [
+    {
+      "id": "N606",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_unengaged_test.go:82 — The recovery fixture permits four calls including the recovered run and never asserts that its run ID consumed the first retry slot. It can pass if batch recovery bypasses the instant comparison or skips the recovered refusal.",
+      "disposition": "fix",
+      "reason": "small and within the spec: corrected now",
+      "decided_at": "2026-12-12T00:19:43Z"
+    },
+    {
+      "id": "N607",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delegation_events_incomplete_test.go:14 — The syntax-error regression checks only the encoder's marker. Removing the batch consumer's error-event rejection still leaves this test and the ordinary shell/no-shell batch fixture green."
+    }
+  ],
+  "run": "rrn-61a88d9132b54442",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-retries-an-unengaged-run"
+}
