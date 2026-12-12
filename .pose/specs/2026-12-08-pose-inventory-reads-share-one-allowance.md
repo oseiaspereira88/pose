@@ -75,7 +75,7 @@ O que não está nos requisitos abaixo.
 
 - [x] R1: os leitores de JSON do inventário (runs, testemunhas, tentativas, recibos, continuações, proveniência, reservas órfãs) recebem `reviewInventoryBudget` da operação, criado por `WithReviewInventory` em `WithReviewOperationView`, no planejamento e na execução do despacho; continuação e proveniência deixam os 32 MiB próprios. A varredura do ledger cobra os transcripts do mesmo `transcriptBudget` de operação das leituras de escopo (`operationTranscriptBudget`), uma vez por transcript (N710). A resolução da relocação usada nessas leituras não calcula hash (`contentBound` falso), então não há leitura de conteúdo antes da admissão (N704). O replay cobra a listagem de diretório que retém (N18).
 - [x] R2: o orçamento guarda o memo do que leu; um registro já lido e inalterado (mesmo arquivo, tamanho, mtime e modo) volta do memo sem nova cobrança, e o memo só guarda o que foi cobrado.
-- [x] R3: todo leitor que esgota o orçamento reporta `errReviewLedgerBudget`, o mesmo sentinela, já que todos passam por `reviewInventoryBudget.read`.
+- [x] R3: os leitores de JSON do inventário que esgotam o orçamento reportam `errReviewLedgerBudget`, o mesmo sentinela, porque passam por `reviewInventoryBudget.read`. O replay da closure de leitura não passa por esse leitor: ele cobra a mesma franquia pelo callback de admissão (`take`) e, desde a rodada 28 (N904), reporta o esgotamento como `ErrReadClosureAllowanceSpent` em `Verify`, distinto de uma mudança do insumo (revisão em lote, rodada 28, N909).
 - [x] R4: `TestTheSweepSharesTheOperationTranscriptBudget` e `TestAReplayedDirectoryListingIsCharged` cobrem N710 e N18 (o primeiro reprova sem o orçamento compartilhado). `TestASecondInventoryReaderOfTheOperationIsNotChargedAgain` põe o orçamento no consumo de uma leitura: dois leitores da operação não acham nada faltando e o total não passa do limite; com o memo desligado o primeiro já estoura (mutação).
 
 ## 5. Decisions
@@ -89,7 +89,7 @@ Teste com orçamento reduzido sobre um ledger sintético: soma das leituras ≤ 
 ### Requirement trace
 - R1 [satisfied] test:TestTheSweepSharesTheOperationTranscriptBudget test:TestJSONAndTranscriptReadsShareOneAllowance test:TestAReplayDrawsFromTheOperationAllowance test:TestAStandaloneLedgerReadMakesOneAllowance
 - R2 [satisfied] test:TestASecondInventoryReaderOfTheOperationIsNotChargedAgain test:TestTheReadViewServesASecondReadFromTheMemo test:TestAReplayedDirectoryListingIsCharged
-- R3 [satisfied] test:TestASecondInventoryReaderOfTheOperationIsNotChargedAgain test:TestTheExhaustionMessageStatesTheSharedAllowance
+- R3 [satisfied] test:TestASecondInventoryReaderOfTheOperationIsNotChargedAgain test:TestTheExhaustionMessageStatesTheSharedAllowance test:TestOneAllowanceBoundsTheMixedReadTotal
 - R4 [satisfied] test:TestASecondInventoryReaderOfTheOperationIsNotChargedAgain test:TestJSONAndTranscriptReadsShareOneAllowance
 
 ## 7. Final Report
@@ -116,6 +116,7 @@ Ainda não implementada.
 - 2026-12-11 (rodada 27, N806): já resolvido na rodada 26 (N704): sem identidade de arquivo estável (não-Unix), metadados iguais não reaproveitam a leitura memorizada; o arquivo é relido e cobrado, que é a invalidação conservadora pedida.
 - 2026-12-12: Round 28 N903: an unchanged file replays at the exact allowance; growth is told by the descriptor size after the read. N904: Verify returns ErrReadClosureAllowanceSpent apart from ErrReadClosureChanged and check counts it separately. N910: directory listings are admitted a batch at a time. N901/N902: the transcript ledger is keyed by resolved object and identity, and a verified object is not read again in the operation. N908: the confirmation repeats every read without charging a stable object twice.
 - 2026-12-12: Round 28 N906: a memo hit binds the memoized bytes to the consuming view's capture. N907: without device and inode, two OS stats are compared by os.SameFile; a copied stat never matches. N905: a reduced-allowance mixed operation of JSON, transcript and replay reads is admitted once per object and stops exactly at the unique bytes.
+- 2026-12-12: Round 28 N909: the JSON readers report errReviewLedgerBudget through reviewInventoryBudget.read; the replay charges the same allowance through its admission callback and reports ErrReadClosureAllowanceSpent; the trace cites the mixed allowance test.
 
 ### Follow-ups
 
