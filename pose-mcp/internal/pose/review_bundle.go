@@ -28,9 +28,9 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"unicode/utf8"
 	"time"
 	"unicode"
+	"unicode/utf8"
 )
 
 const ReviewBundleSchemaVersion = 1
