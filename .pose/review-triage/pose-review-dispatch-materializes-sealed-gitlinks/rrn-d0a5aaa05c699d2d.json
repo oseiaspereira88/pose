@@ -52,7 +52,10 @@
     {
       "id": "GL17-N7",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:441 — For paths with control characters the new fallback embeds Go quoting and explanatory text in the fetch command. It is neither a valid single argument nor safe shell quoting."
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:441 — For paths with control characters the new fallback embeds Go quoting and explanatory text in the fetch command. It is neither a valid single argument nor safe shell quoting.",
+      "disposition": "wait",
+      "reason": "a shell-safe form for paths with control characters needs an ANSI-C quoting helper; rare paths, after the remedy text is redesigned",
+      "decided_at": "2026-12-12T11:09:10Z"
     },
     {
       "id": "GL17-N8",
