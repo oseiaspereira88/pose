@@ -17,11 +17,11 @@ Deliver a production feature with clear scope, incremental implementation, and d
 2. Map affected modules and read relevant local instructions.
 3. Map impacted modules and run `pose assess discover --if-stale [--component <dir>]` to inspect metrics, LOCs, and debts of the module before editing.
 4. Search `.pose/knowledge/` for relevant handoffs, notes, and decision logs; cite each consulted artifact in the spec as `knowledge:<slug>`. That exact form is what `pose knowledge-usage` counts — prose naming a file is invisible to it, so an artifact everyone reads can still look unused and expire on TTL.
-5. Review or create the spec in its authority project. Keep requirements at the source spec and use qualified references for coordinator composition.
+5. Review or create the spec in its authority project; before creating one, run `pose suggest --changes` and follow its level: `reuse:<slug>` takes that spec's trailer and an execution-log entry, `closed:<slug>` takes no new spec and none of its trailer, `spec` or any judgment question answered yes opens one. Keep requirements at the source spec and use qualified references for coordinator composition.
 6. Declare exact source-tree actions under `### Artifacts`; keep declaration separate from Git-observed evidence.
 7. Plan small, reversible delivery increments.
 8. Implement incrementally and validate each meaningful step.
-9. Commit changes in the repository that owns the spec, with a `POSE-Spec: <slug>` trailer in the commit message (e.g. `POSE-Spec: <slug>`) to attribute file modifications to the spec's declared `### Artifacts`. Before opening a new spec, run `pose suggest --changes` and follow its level: `reuse:<slug>` takes that spec's trailer and an execution-log entry, `closed:<slug>` takes no new spec and none of its trailer, `spec` or any judgment question answered yes opens one.
+9. Commit changes in the repository that owns the spec, with a `POSE-Spec: <slug>` trailer in the commit message (e.g. `POSE-Spec: <slug>`) to attribute file modifications to the spec's declared `### Artifacts`.
 10. Run `pose artifact-check --spec <slug> --strict` against the attributed change set.
 11. When the spec declares `delivers`, run validation to a structured result and require `pose surface-check --spec <slug> --strict`; build/unit alone never prove composition or reachability.
 12. Run applicable deterministic checks: test, lint, typecheck, and build.

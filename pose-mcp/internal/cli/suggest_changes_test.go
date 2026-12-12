@@ -94,3 +94,40 @@ func TestCheckAuditsSpecTrailersSinceTheTag(t *testing.T) {
 		t.Fatalf("closed trailer: %d %s", errs, out)
 	}
 }
+
+// Batch round 28, preflight-after-spec-creation: the feature workflow and
+// skill, in the source, the translations and the scaffold, put the preflight
+// at the decision to create a spec, before any implementation step.
+func TestThePreflightComesAtTheSpecCreationDecision(t *testing.T) {
+	for _, rel := range []string{
+		".pose/workflows/feature.md", ".agents/skills/pose-feature/SKILL.md",
+		"locales/pt-BR/.pose/workflows/feature.md", "locales/pt-BR/.agents/skills/pose-feature/SKILL.md",
+		"pose-mcp/internal/scaffold/dist/.pose/workflows/feature.md", "pose-mcp/internal/scaffold/dist/.agents/skills/pose-feature/SKILL.md",
+		"pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/workflows/feature.md", "pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-feature/SKILL.md",
+	} {
+		raw, err := os.ReadFile(filepath.Join("..", "..", "..", filepath.FromSlash(rel)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		text := string(raw)
+		preflight := strings.Index(text, "pose suggest --changes")
+		create := strings.Index(text, "pose new-spec <slug>")
+		if create < 0 {
+			create = strings.Index(text, "criar a spec")
+		}
+		if create < 0 {
+			create = strings.Index(text, "create the spec")
+		}
+		implement := strings.Index(text, "POSE-Spec: <slug>")
+		if preflight < 0 || create < 0 || implement < 0 || preflight > implement || abs(preflight-create) > 600 {
+			t.Fatalf("%s: the preflight (%d) is not at the creation decision (%d), before the implementation (%d)", rel, preflight, create, implement)
+		}
+	}
+}
+
+func abs(n int) int {
+	if n < 0 {
+		return -n
+	}
+	return n
+}

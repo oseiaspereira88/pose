@@ -647,7 +647,7 @@ func cmdSuggestChanges(root, changeRange string, jsonOut bool, stdout, stderr io
 	if changeRange != "" {
 		source = "commits " + changeRange
 	}
-	need, err := posepkg.Store{Root: root}.SpecNeedFor(source, paths)
+	need, err := posepkg.Store{Root: root}.SpecNeedForRange(source, changeRange, paths)
 	if err != nil {
 		r.Failure("pose suggest --changes: " + err.Error())
 		return 1
@@ -684,6 +684,11 @@ func cmdSuggestChanges(root, changeRange string, jsonOut bool, stdout, stderr io
 		level += ":" + need.Spec
 	}
 	r.ContractLine("suggest.changes.level=" + level)
+	// Ownership measured without a spec whose declarations could not be read
+	// may miss an owner (batch round 28, malformed-claims-ignored).
+	for _, why := range need.Incomplete {
+		r.Hint(cliText(locale, "ownership evidence is incomplete: ", "a evidência de dono está incompleta: ") + escapeFindingText(why))
+	}
 	switch need.Level {
 	case posepkg.SpecNeedSpec:
 		r.Hint(cliText(locale, "a contract surface is touched: the change needs a spec", "uma superfície de contrato foi tocada: a mudança precisa de spec"))

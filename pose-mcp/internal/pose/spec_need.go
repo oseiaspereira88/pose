@@ -4,10 +4,12 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"path"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 )
 
@@ -49,6 +51,9 @@ type SpecNeed struct {
 	// spec: the declarations measure who owns a path, not whether the
 	// change adds a requirement.
 	Questions []string `json:"questions,omitempty"`
+	// Incomplete names the specs whose declarations could not be read: the
+	// ownership measured without them may be missing an owner.
+	Incomplete []string `json:"incomplete,omitempty"`
 }
 
 // SpecNeedQuestions are the judgment questions no declaration answers.
@@ -79,7 +84,9 @@ func ChangedPaths(root, rangeSpec string) ([]string, error) {
 		return out, nil
 	}
 	if rangeSpec == "" {
-		out, err := run("diff", "--name-only", "-z", "HEAD")
+		// Both endpoints of a rename are paths the change touches (batch
+		// round 28, rename-source-omitted).
+		out, err := run("diff", "--no-renames", "--name-only", "-z", "HEAD")
 		if err != nil {
 			return nil, err
 		}
@@ -92,7 +99,10 @@ func ChangedPaths(root, rangeSpec string) ([]string, error) {
 		if strings.HasPrefix(rangeSpec, "-") {
 			return nil, fmt.Errorf("pose: %q is not a revision range", rangeSpec)
 		}
-		out, err := run("log", "--no-merges", "--format=", "--name-only", "-z", rangeSpec, "--")
+		// A merge's paths are its change against its first parent, and a
+		// rename names both endpoints (batch round 28, merge-commits-omitted,
+		// rename-source-omitted).
+		out, err := run("log", "--format=", "--name-only", "-z", "--no-renames", "--diff-merges=first-parent", rangeSpec, "--")
 		if err != nil {
 			return nil, err
 		}
@@ -157,23 +167,89 @@ func matchGlobSegments(glob, name []string) bool {
 // glob it matches, or else a provider the integration detectors find in its
 // content. "" when it is none.
 func (s Store) ContractSurfaceOf(globs []string, rel string) string {
+	return s.contractSurfaceOf(globs, rel, nil)
+}
+
+// contractSurfaceOf is ContractSurfaceOf over the file in the checkout and
+// the historical versions given: a provider deleted or changed in the range
+// is still one (batch round 28, provider-version-mismatch).
+func (s Store) contractSurfaceOf(globs []string, rel string, history [][]byte) string {
 	for _, glob := range globs {
 		if MatchSurfaceGlob(glob, rel) {
 			return "declared:" + glob
 		}
 	}
-	if isIntegrationTestFile(rel) {
+	if isIntegrationTestFile(rel) || !assessmentPathEligible(rel) {
 		return ""
 	}
-	abs := filepath.Join(s.Root, filepath.FromSlash(rel))
-	info, err := os.Lstat(abs)
-	if err != nil || !info.Mode().IsRegular() || info.Size() > 1<<20 {
+	materials := append([][]byte{}, history...)
+	if raw, ok := s.readConfinedProvider(rel); ok {
+		materials = append(materials, raw)
+	}
+	protocols := map[string]bool{}
+	for _, raw := range materials {
+		if len(raw) > maxAssessmentFileSize || hasGeneratedAssessmentHeader(raw) {
+			continue
+		}
+		for _, p := range providerProtocols(filepath.Join(s.Root, filepath.FromSlash(rel)), rel, raw) {
+			protocols[p] = true
+		}
+	}
+	if len(protocols) == 0 {
 		return ""
 	}
-	raw, err := os.ReadFile(abs)
+	names := make([]string, 0, len(protocols))
+	for p := range protocols {
+		names = append(names, p)
+	}
+	sort.Strings(names)
+	return "provider:" + names[0]
+}
+
+// assessmentPathEligible applies the assessment scan's directory rules to a
+// relative path.
+func assessmentPathEligible(rel string) bool {
+	parts := strings.Split(rel, "/")
+	for _, dir := range parts[:len(parts)-1] {
+		if shouldSkipAssessmentDir(dir) {
+			return false
+		}
+	}
+	return true
+}
+
+// readConfinedProvider reads rel inside the project root only, every
+// ancestor included, within the assessment's file bound (batch round 28,
+// provider-reads-outside-root).
+func (s Store) readConfinedProvider(rel string) ([]byte, bool) {
+	root, err := os.OpenRoot(s.Root)
 	if err != nil {
-		return ""
+		return nil, false
 	}
+	defer root.Close()
+	native := filepath.FromSlash(rel)
+	info, err := root.Lstat(native)
+	if err != nil || !info.Mode().IsRegular() || info.Size() > maxAssessmentFileSize {
+		return nil, false
+	}
+	f, err := root.OpenFile(native, os.O_RDONLY|openNonBlockFlag, 0)
+	if err != nil {
+		return nil, false
+	}
+	defer f.Close()
+	opened, err := f.Stat()
+	if err != nil || !opened.Mode().IsRegular() || !os.SameFile(info, opened) {
+		return nil, false
+	}
+	raw, err := io.ReadAll(io.LimitReader(f, maxAssessmentFileSize+1))
+	if err != nil || len(raw) > maxAssessmentFileSize {
+		return nil, false
+	}
+	return raw, true
+}
+
+// providerProtocols runs the integration detectors over one file's content.
+func providerProtocols(abs, rel string, raw []byte) []string {
 	file := assessmentFile{RelPath: rel, AbsPath: abs, Ext: strings.ToLower(filepath.Ext(rel)), Content: string(raw)}
 	observations := map[string]*integrationObservation{}
 	protoProviderObservation(file, observations)
@@ -187,17 +263,51 @@ func (s Store) ContractSurfaceOf(globs []string, rel string) string {
 			protocols = append(protocols, o.Protocol)
 		}
 	}
-	if len(protocols) == 0 {
-		return ""
+	return protocols
+}
+
+// rangeVersions reads, without touching the checkout, the versions of rel at
+// the range's boundaries: the commits it starts from and the ones it reaches.
+func rangeVersions(root, rangeSpec, rel string) [][]byte {
+	if rangeSpec == "" {
+		return nil
 	}
-	sort.Strings(protocols)
-	return "provider:" + protocols[0]
+	out, err := RawHistoryGit(root, "rev-parse", rangeSpec).Output()
+	if err != nil {
+		return nil
+	}
+	var versions [][]byte
+	for _, line := range strings.Fields(string(out)) {
+		rev := strings.TrimPrefix(line, "^")
+		if len(rev) < 7 || strings.HasPrefix(rev, "-") {
+			continue
+		}
+		size, err := RawHistoryGit(root, "cat-file", "-s", rev+":"+rel).Output()
+		if err != nil {
+			continue
+		}
+		if n, err := strconv.ParseInt(strings.TrimSpace(string(size)), 10, 64); err != nil || n > maxAssessmentFileSize {
+			continue
+		}
+		raw, err := RawHistoryGit(root, "cat-file", "blob", rev+":"+rel).Output()
+		if err == nil {
+			versions = append(versions, raw)
+		}
+	}
+	return versions
 }
 
 // SpecNeedFor measures the paths: which in-progress and closed specs declare
 // each one in ### Artifacts, which are contract surfaces, and the level that
 // follows (spec pose-spec-need-is-measured R2).
 func (s Store) SpecNeedFor(source string, paths []string) (SpecNeed, error) {
+	return s.SpecNeedForRange(source, "", paths)
+}
+
+// SpecNeedForRange is SpecNeedFor over a commit range: a path's provider
+// status is read from its versions at the range's boundaries as well as
+// from the checkout.
+func (s Store) SpecNeedForRange(source, rangeSpec string, paths []string) (SpecNeed, error) {
 	globs, err := s.ContractSurfaceGlobs()
 	if err != nil {
 		return SpecNeed{}, err
@@ -211,18 +321,30 @@ func (s Store) SpecNeedFor(source string, paths []string) (SpecNeed, error) {
 		return SpecNeed{}, err
 	}
 	declared := map[string]map[string]string{} // path -> slug -> status
+	incomplete := []string{}
 	for _, sp := range specs {
 		if sp.Status != "in-progress" && sp.Status != "done" {
 			continue
 		}
+		// A spec whose body or declarations cannot be read makes the
+		// ownership evidence incomplete, and that is said (batch round 28,
+		// malformed-claims-ignored).
 		if sp.Body == "" {
 			full, err := s.GetSpec(sp.Slug)
 			if err != nil || full == nil {
+				why := "the spec cannot be read"
+				if err != nil {
+					why += ": " + err.Error()
+				}
+				incomplete = append(incomplete, sp.Slug+": "+why)
 				continue
 			}
 			sp = *full
 		}
-		claims, _, _ := ParseArtifactClaims(sp, policy)
+		claims, _, cerr := ParseArtifactClaims(sp, policy)
+		if cerr != nil {
+			incomplete = append(incomplete, sp.Slug+": its ### Artifacts cannot be read: "+cerr.Error())
+		}
 		for _, c := range claims {
 			for _, p := range []string{c.Path, c.OldPath, c.NewPath} {
 				if p == "" {
@@ -238,7 +360,7 @@ func (s Store) SpecNeedFor(source string, paths []string) (SpecNeed, error) {
 	need := SpecNeed{Source: source, Paths: []SpecNeedPath{}}
 	inProgress, closed, contract := map[string]bool{}, map[string]bool{}, false
 	for _, p := range paths {
-		entry := SpecNeedPath{Path: p, Contract: s.ContractSurfaceOf(globs, p)}
+		entry := SpecNeedPath{Path: p, Contract: s.contractSurfaceOf(globs, p, rangeVersions(s.Root, rangeSpec, p))}
 		for slug, status := range declared[p] {
 			if status == "done" {
 				entry.Closed = append(entry.Closed, slug)
@@ -281,6 +403,8 @@ func (s Store) SpecNeedFor(source string, paths []string) (SpecNeed, error) {
 	if need.Level != SpecNeedSpec {
 		need.Questions = SpecNeedQuestions
 	}
+	sort.Strings(incomplete)
+	need.Incomplete = incomplete
 	return need, nil
 }
 
@@ -341,12 +465,27 @@ func (s Store) SpecTrailerAudit() (untrailed, closed []TrailerAuditCommit, base 
 	git := func(args ...string) ([]byte, error) {
 		return RawHistoryGit(s.Root, append([]string{"-c", "core.quotePath=false"}, args...)...).Output()
 	}
-	tag, terr := git("describe", "--tags", "--abbrev=0", "HEAD")
+	// The baseline is the nearest release tag, not any reachable tag; a
+	// repository with no release tag has no baseline, and a history that
+	// cannot be read is an error (batch round 28, wrong-release-boundary).
+	tag, terr := git("describe", "--tags", "--abbrev=0", "--match", "v[0-9]*", "--exclude", "*-*", "HEAD")
 	if terr != nil {
+		listed, lerr := git("tag", "--list", "v[0-9]*", "--merged", "HEAD")
+		if lerr != nil {
+			return nil, nil, "", fmt.Errorf("pose: the release tags cannot be read: %w", gitStderr(lerr))
+		}
+		for _, name := range strings.Fields(string(listed)) {
+			if releaseTagName(name) {
+				return nil, nil, "", fmt.Errorf("pose: the last release tag cannot be resolved: %w", gitStderr(terr))
+			}
+		}
 		return nil, nil, "", nil
 	}
 	base = strings.TrimSpace(string(tag))
-	out, err := git("log", "--no-merges", "--format=%x1e%H%x1f%cI%x1f%s%x1f%B%x1f", "--name-only", base+"..HEAD", "--")
+	// Paths are NUL records, kept byte for byte; a merge is read against its
+	// first parent and a rename names both endpoints (batch round 28,
+	// audit-path-quoting, merge-commits-omitted, rename-source-omitted).
+	out, err := git("log", "-z", "--no-renames", "--diff-merges=first-parent", "--format=%x1e%H%x1f%cI%x1f%s%x1f%B%x1f", "--name-only", base+"..HEAD", "--")
 	if err != nil {
 		return nil, nil, base, fmt.Errorf("pose: commits since %s: %w", base, gitStderr(err))
 	}
@@ -361,21 +500,21 @@ func (s Store) SpecTrailerAudit() (untrailed, closed []TrailerAuditCommit, base 
 			continue
 		}
 		c := commit{TrailerAuditCommit: TrailerAuditCommit{Commit: parts[0], Date: parts[1], Subject: parts[2]}}
-		parts = parts[1:]
-		for _, line := range strings.Split(parts[2], "\n") {
+		for _, line := range strings.Split(parts[3], "\n") {
 			if slug, ok := strings.CutPrefix(strings.TrimSpace(line), "POSE-Spec:"); ok && strings.TrimSpace(slug) != "" {
 				c.specs = append(c.specs, strings.TrimSpace(slug))
 			}
 		}
-		for _, p := range strings.Split(parts[3], "\n") {
-			if p = strings.TrimSpace(p); p != "" {
+		names := strings.TrimPrefix(strings.TrimPrefix(parts[4], "\x00"), "\n")
+		for _, p := range strings.Split(names, "\x00") {
+			if p != "" {
 				c.Paths = append(c.Paths, p)
 			}
 		}
 		commits = append(commits, c)
 	}
 	specPath := map[string]string{}
-	if specs, lerr := s.ListSpecs("done", ""); lerr == nil {
+	if specs, lerr := s.ListSpecs("", ""); lerr == nil {
 		for _, sp := range specs {
 			rel := sp.Path
 			if filepath.IsAbs(rel) {
@@ -417,12 +556,15 @@ func (s Store) SpecTrailerAudit() (untrailed, closed []TrailerAuditCommit, base 
 			continue
 		}
 		for _, slug := range c.specs {
-			rel := specPath[slug]
-			if rel == "" {
-				continue
+			// The spec is resolved at the commit's parent, whatever its
+			// layout and wherever it lives there: a spec relocated or
+			// removed since is still judged (batch round 28,
+			// closed-status-from-checkout).
+			done, derr := s.specDoneAtParent(git, c.Commit, slug, specPath[slug])
+			if derr != nil {
+				return nil, nil, base, derr
 			}
-			parent, perr := git("show", c.Commit+"^:"+rel)
-			if perr != nil || !specTextIsDone(parent) {
+			if !done {
 				continue
 			}
 			found := c.TrailerAuditCommit
@@ -431,6 +573,90 @@ func (s Store) SpecTrailerAudit() (untrailed, closed []TrailerAuditCommit, base 
 		}
 	}
 	return untrailed, closed, base, nil
+}
+
+// releaseTagName reports a release tag: v, then digits and dots, with no
+// pre-release suffix.
+func releaseTagName(name string) bool {
+	rest, ok := strings.CutPrefix(name, "v")
+	if !ok || rest == "" || strings.Contains(rest, "-") {
+		return false
+	}
+	for _, r := range rest {
+		if (r < '0' || r > '9') && r != '.' {
+			return false
+		}
+	}
+	return true
+}
+
+// specDoneAtParent reports whether spec slug was done in commit's parent:
+// the path it has now, or any single-file or split layout of the slug in the
+// parent's specs directory. A root commit has no parent; a history read that
+// fails is an error.
+func (s Store) specDoneAtParent(git func(...string) ([]byte, error), commit, slug, current string) (bool, error) {
+	parent := commit + "^"
+	if _, err := git("rev-parse", "--verify", "-q", parent+"^{commit}"); err != nil {
+		return false, nil
+	}
+	specsDir := filepath.ToSlash(InstanceRel(s.Root, "specs"))
+	listing, err := git("ls-tree", "-r", "--name-only", "-z", parent, "--", specsDir)
+	if err != nil {
+		return false, fmt.Errorf("pose: the specs of %s cannot be listed: %w", parent, gitStderr(err))
+	}
+	candidates := []string{}
+	if current != "" {
+		candidates = append(candidates, current)
+	}
+	for _, p := range strings.Split(string(listing), "\x00") {
+		if p == "" || p == current {
+			continue
+		}
+		base, dir := path.Base(p), path.Base(path.Dir(p))
+		single := base == slug+".md" || strings.HasSuffix(base, "-"+slug+".md")
+		split := (dir == slug || strings.HasSuffix(dir, "-"+slug)) && (base == "spec.md" || strings.EqualFold(base, "STATUS.md"))
+		if single || split {
+			candidates = append(candidates, p)
+		}
+	}
+	for _, rel := range candidates {
+		if path.Ext(rel) == "" {
+			rel = path.Join(rel, "spec.md")
+		}
+		raw, err := git("show", parent+":"+rel)
+		if err != nil {
+			continue
+		}
+		if strings.EqualFold(path.Base(rel), "STATUS.md") {
+			if strings.Contains(strings.ToLower(string(raw)), "done") {
+				return true, nil
+			}
+			continue
+		}
+		if specTextSlug(raw, slug) && specTextIsDone(raw) {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+// specTextSlug reports whether a spec's frontmatter names slug, or names no
+// slug at all.
+func specTextSlug(raw []byte, slug string) bool {
+	text := strings.ReplaceAll(string(raw), "\r\n", "\n")
+	if !strings.HasPrefix(text, "---\n") {
+		return false
+	}
+	end := strings.Index(text[4:], "\n---")
+	if end < 0 {
+		return false
+	}
+	for _, line := range strings.Split(text[4:4+end], "\n") {
+		if v, ok := strings.CutPrefix(line, "slug:"); ok {
+			return strings.TrimSpace(v) == slug
+		}
+	}
+	return true
 }
 
 // specTextIsDone reads status: done from a spec's frontmatter.

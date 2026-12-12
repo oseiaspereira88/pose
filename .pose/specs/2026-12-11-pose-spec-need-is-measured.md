@@ -83,6 +83,7 @@ R1 entrega já o texto do manual. R2 a R4 estendem `pose suggest` e `pose check`
 - modified: locales/pt-BR/.pose/workflows/bugfix.md
 - modified: locales/pt-BR/.pose/workflows/feature.md
 - modified: locales/pt-BR/.pose/workflows/refactor.md
+- created: pose-mcp/internal/pose/spec_need_round28_test.go
 
 ### Delivery targets
 - capability:spec-need-criteria module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/suggest.go
@@ -124,3 +125,4 @@ R1: os testes de paridade EN/pt-BR e de cópia distribuída. R2 a R4: fixtures c
 - 2026-12-11: spec aberta a pedido do usuário, depois de revisar a proposta inicial. A revisão trocou a classificação pela descrição da demanda (que não se verifica) pela medição dos caminhos tocados, separou o que é julgamento (pergunta) do que é fato (nível), tornou advisory o aviso de contrato para não induzir specs cosméticas, e acrescentou a regra de que o trailer de uma spec fechada não entra em commit posterior.
 - 2026-12-11: R2–R5 implementados. Medição no histórico real: desde v7.4.1 nenhum commit toca as superfícies declaradas sem trailer, e 136 commits anteriores à regra carregam o trailer de spec já fechada (D5); depois da isenção de saídas derivadas, nenhum a partir da adoção. Mutações do nível, dos detectores proto e MCP, dos não rastreados, da isenção, da leitura do pai, do `**`, da recusa de opção como intervalo, das perguntas e da severidade do erro reprovam os testes.
 - 2026-12-11: suggest --changes, the trailer audit in check and work.contract_surfaces committed.
+- 2026-12-12: Round 28 merge-commits-omitted and rename-source-omitted: paths come from --no-renames and first-parent merge diffs. provider-version-mismatch: a range path is also judged on its versions at the range boundaries, with the assessment's 4 MiB bound, generated-file and directory rules. provider-reads-outside-root: checkout reads go through os.OpenRoot. wrong-release-boundary: the baseline is the nearest v* release tag, and a failed history read is an error. audit-path-quoting: paths are NUL records kept byte for byte. closed-status-from-checkout: a trailer's spec is resolved at the commit's parent in any layout. malformed-claims-ignored: unreadable declarations are reported as incomplete ownership evidence. preflight-after-spec-creation: the preflight sits at the creation decision in the feature workflow and skill, sources, translations and scaffold.

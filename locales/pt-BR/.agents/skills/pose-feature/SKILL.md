@@ -33,7 +33,7 @@ siga direto para a leitura abaixo — o artefato é aditivo, nunca bloqueante.
    pose context --task <referência-tipificada-ou-qualificada> --json
    ```
    Reutilize a spec canônica quando houver resolução; pare diante de ambiguidade, metadado não suportado ou `transfer-in-progress`. Não infira tarefa externa por slug simples ou caminho semelhante. Para criar nova autoridade em outro projeto, informe o `xref:<projeto>/spec:<slug>` exato e o `context_revision` atual; o destino precisa de vínculo explícito em `POSE_PROJECT_ROOTS`. Mantenha os requisitos na spec de autoridade e use referências qualificadas para compor o coordenador.
-2. Identificar slug curto e verificar/criar spec:
+2. Identificar slug curto e verificar/criar spec. Antes de abrir uma spec nova, rode `pose suggest --changes` e siga o nível: `reuse:<slug>` usa o trailer dessa spec e um registro no execution log, `closed:<slug>` dispensa spec nova e o trailer dela, `spec` ou qualquer pergunta de julgamento respondida com sim abre uma.
    ```bash
    pose new-spec <slug>  # cria localmente
    pose new-spec-qualified <slug> --task <xref> --expect-context <digest>  # cria pela autoridade qualificada
@@ -48,7 +48,7 @@ siga direto para a leitura abaixo — o artefato é aditivo, nunca bloqueante.
    ```
 5. Preencher seções `Intent → Requirements → Technical Plan → Tasks` da spec de autoridade antes de codar.
 6. Quando uma decisão, aprovação, informação, operação externa ou aceite pertence de fato a outra pessoa, registre com `pose action open` em vez de parar a sessão ou escondê-la num follow-up — mas somente quando uma resposta diferente mudaria materialmente execução, escopo, autoridade, aceitação de risco, closeout ou publicação e nenhuma autorização já dada a cobre. Dê alvos e as fases que ela restringe (`--effect closeout:block` quando não impede a implementação), continue o que ela não restringe e apresente as solicitações abertas juntas com `pose state --attention`. Uma escolha cosmética ou reversível que você pode fazer dentro do escopo autorizado não é solicitação.
-7. Implementar incrementalmente, comitar no repositório que possui a spec de autoridade com o trailer `POSE-Spec: <slug>` na mensagem do commit (ex: `POSE-Spec: <slug>`) e validar cada passo: Antes de abrir uma spec nova, rode `pose suggest --changes` e siga o nível: `reuse:<slug>` usa o trailer dessa spec e um registro no execution log, `closed:<slug>` dispensa spec nova e o trailer dela, `spec` ou qualquer pergunta de julgamento respondida com sim abre uma.
+7. Implementar incrementalmente, comitar no repositório que possui a spec de autoridade com o trailer `POSE-Spec: <slug>` na mensagem do commit (ex: `POSE-Spec: <slug>`) e validar cada passo:
    ```bash
    pose validate --strict --module <path-afetado> --report
    ```
