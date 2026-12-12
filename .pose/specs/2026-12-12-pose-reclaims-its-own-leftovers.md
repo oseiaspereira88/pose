@@ -10,7 +10,7 @@ priority: 2
 components: pose-mcp
 task_type: feature
 surface: minimal
-delivers:
+delivers: capability:engine-reclaims-its-own-leftovers
 ---
 
 # Spec: O POSE recolhe o que ele mesmo deixa no disco
@@ -82,10 +82,21 @@ R6 sozinho resolve a maior parte do acúmulo desta máquina e não muda nenhum c
 - modified: pose-mcp/internal/pose/activity.go
 - modified: pose-mcp/internal/pose/activity_delivery.go
 
+### Delivery targets
+- capability:engine-reclaims-its-own-leftovers module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
+
 ## 6. Validation
 
 ### Strategy
 Cada requisito tem um teste que reprova antes da mudança: uma entrada viva, retomável ou fora do formato do motor nunca é removida, e uma sobra provada é. R6 tem um guarda que reprova um pacote que deixe runtimes no TMPDIR comum.
+
+### Requirement trace
+- R1 [satisfied] test:TestLeftoversAreJudgedByOwnerOrRetention test:TestRemoveLeftoverIsConfined
+- R2 [satisfied] test:TestCleanupListsThenApplies
+- R3 [satisfied] test:TestAutoCollectFollowsTheSetting test:TestTheBatchFlowCollectsLeftoversAsTheSettingAllows
+- R4 [satisfied] test:TestDoctorWarnsAboutLeftovers
+- R5 [satisfied] test:TestRuntimeOwnerNamesThisProcess test:TestLeftoversAreJudgedByOwnerOrRetention
+- R6 [satisfied] test:TestIsolateGivesTheSuiteAPrivateTempDir
 
 ## 7. Final Report
 
@@ -100,3 +111,4 @@ Cada requisito tem um teste que reprova antes da mudança: uma entrada viva, ret
 - 2026-12-12: testgit.Isolate, which every package that runs Git already calls from TestMain, now points TMPDIR at a directory of its own and removes it at the end, read-only directories included; the pose processes the tests start inherit it. Full suite green with -timeout 30m.
 - 2026-12-12: Review and task runtimes record their owner; pose cleanup lists the engine's leftovers by family, collects a dead owner's directory or an unowned one past housekeeping.unowned_retention_hours, removes only with --apply and prunes dangling worktree registrations; pose doctor warns under housekeeping.leftovers. R3 (automatic collection in batch finish) waits for the proposed ADR.
 - 2026-12-12: R3 after the operator accepted option 2 of the ADR: housekeeping.auto_cleanup (proven by default, retention, off) decides what a finish that ends the batch, and a prepare that finds the previous one finished, collect under TMPDIR; each removal is reported in the batch result and recorded as housekeeping.leftover.collected.
+- 2026-12-12: Round 30 did not seal the scope: no requirement trace, and the delivery root had no declaration.
