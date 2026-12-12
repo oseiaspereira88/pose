@@ -418,11 +418,14 @@ func (state *governanceReadViewGitState) capture(files Files, ctx context.Contex
 		state.op.refundRecord(metadataCost)
 	}
 	if limit <= 0 {
-		state.mu.Unlock()
 		if speculative {
+			// The refund completes before the state lock admits the next
+			// capture (batch round 28, Round9CaptureRefundOrder).
 			giveBack()
+			state.mu.Unlock()
 			return nil, errGovernanceStreamReadLimit
 		}
+		state.mu.Unlock()
 		state.markUnknownForRoot(root, producer, "read view exceeded its Git input byte budget")
 		return nil, errGovernanceReadViewBudget
 	}
@@ -442,11 +445,12 @@ func (state *governanceReadViewGitState) capture(files Files, ctx context.Contex
 			memoKey = key
 			if hit, found := memo.get(key); found {
 				if int64(len(hit)) > limit || !admit(int64(len(hit))) {
-					state.mu.Unlock()
 					if speculative {
 						giveBack()
+						state.mu.Unlock()
 						return nil, errGovernanceStreamReadLimit
 					}
+					state.mu.Unlock()
 					state.markUnknownForRoot(root, producer, "Git command output exceeded the read-view input byte budget")
 					return nil, errGovernanceReadViewBudget
 				}
@@ -457,9 +461,18 @@ func (state *governanceReadViewGitState) capture(files Files, ctx context.Contex
 	if !memoized {
 		stdout, stderr, runErr = runGovernanceGitCommandOutputAdmittedContext(ctx, files, root, args, limit, admit)
 		if speculative && (errors.Is(runErr, errGovernanceStreamReadLimit) || errors.Is(runErr, errGovernanceReadViewBudget)) {
-			state.mu.Unlock()
 			giveBack()
+			state.mu.Unlock()
 			return nil, errGovernanceStreamReadLimit
+		}
+		// A speculative read that failed otherwise leaves no observation
+		// and gives back all it took, stderr included: the charge never
+		// outlives what the caller could count (batch round 28,
+		// Round9CaptureStderr).
+		if speculative && runErr != nil {
+			giveBack()
+			state.mu.Unlock()
+			return nil, runErr
 		}
 		// A cut at a limit the shared budget lowered is the budget's, not
 		// the read's own limit: the view becomes unknown, as before the

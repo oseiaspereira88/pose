@@ -290,3 +290,25 @@ func TestACaptureCutByTheSharedBudgetIsTheBudgets(t *testing.T) {
 		t.Fatalf("a capture cut by the shared budget: %v", err)
 	}
 }
+
+// Batch round 28, Round9CaptureStderr: a speculative capture that fails
+// otherwise than by a limit leaves no observation and gives back all it was
+// charged, the bytes it captured on stderr included.
+func TestAFailedSpeculativeCaptureGivesBackItsCharge(t *testing.T) {
+	root, _ := streamTestRepo(t)
+	base, view := (Store{Root: root}).beginGovernanceReadView()
+	store := base.withGovernanceReadView(view, "speculative-failure")
+	view.operation.budgetMu.Lock()
+	before := view.operation.inputBytes
+	view.operation.budgetMu.Unlock()
+	args := []string{"cat-file", "-p", strings.Repeat("0", 40)}
+	if _, err := CaptureGovernanceRawHistoryGitContextIn(store.fsys(), WithSpeculativeRead(context.Background()), root, "speculative-failure", 1<<20, args...); err == nil {
+		t.Fatal("fixture: the read did not fail")
+	}
+	view.operation.budgetMu.Lock()
+	after := view.operation.inputBytes
+	view.operation.budgetMu.Unlock()
+	if after != before {
+		t.Fatalf("Round9CaptureStderr: a failed speculative capture kept %d bytes charged", after-before)
+	}
+}
