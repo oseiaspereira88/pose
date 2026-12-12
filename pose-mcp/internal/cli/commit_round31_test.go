@@ -43,3 +43,42 @@ func TestAFixLaneCommitTakesTheEndOfOptions(t *testing.T) {
 		t.Fatalf("N20: the dash path was not committed: %q", out)
 	}
 }
+
+// Batch round 31, N8: a split spec's claims and log go to the section files
+// that hold them, which the commit stages; the directory is never read as a
+// file.
+func TestPoseCommitEditsASplitSpecsSections(t *testing.T) {
+	root, git := suggestChangesRepo(t)
+	withCommitIdentity(t, root)
+	dir := filepath.Join(root, ".pose/specs/2026-12-01-delta")
+	os.MkdirAll(dir, 0o755)
+	os.WriteFile(filepath.Join(dir, "intent.md"), []byte("# Spec: delta\n\nIntent.\n"), 0o644)
+	os.WriteFile(filepath.Join(dir, "tasks.md"), []byte("### Artifacts\n- modified: lib/a.go\n"), 0o644)
+	os.WriteFile(filepath.Join(dir, "final-report.md"), []byte("## Final Report\n\nNone yet.\n"), 0o644)
+	os.WriteFile(filepath.Join(dir, "STATUS.md"), []byte("in-progress\n"), 0o644)
+	git("add", "-A")
+	git("commit", "-q", "-m", "shape", "-m", "POSE-Spec: delta")
+	os.WriteFile(filepath.Join(root, "lib/new.go"), []byte("package lib\n"), 0o644)
+	var code int
+	var said string
+	inDir(t, root, func() {
+		code, said = runPose(t, root, "commit", "--spec", "delta", "-m", "feat: new", "--log", "added new", "lib/new.go")
+	})
+	if code != 0 {
+		t.Fatalf("N8: a split spec was refused: %d %s", code, said)
+	}
+	tasks, _ := os.ReadFile(filepath.Join(dir, "tasks.md"))
+	report, _ := os.ReadFile(filepath.Join(dir, "final-report.md"))
+	if !strings.Contains(string(tasks), "- created: lib/new.go\n") || !strings.Contains(string(report), "### Execution log\n- ") {
+		t.Fatalf("N8: tasks %q, report %q", tasks, report)
+	}
+	out, _ := exec.Command("git", "-C", root, "show", "--name-only", "--format=", "HEAD").Output()
+	for _, want := range []string{"lib/new.go", ".pose/specs/2026-12-01-delta/tasks.md", ".pose/specs/2026-12-01-delta/final-report.md"} {
+		if !strings.Contains(string(out), want) {
+			t.Fatalf("N8: the commit lacks %s: %q", want, out)
+		}
+	}
+	if st, _ := exec.Command("git", "-C", root, "status", "--porcelain").Output(); len(st) != 0 {
+		t.Fatalf("N8: the commit left changes: %q", st)
+	}
+}

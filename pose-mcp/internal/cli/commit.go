@@ -139,44 +139,80 @@ func commitUnderSpec(root, slug, message, logText string, trailers, rels []strin
 		}
 		return gitCommitPaths(root, rels, body, r, fail)
 	}
-	specRel, err := repoRelative(root, spec.Path)
-	if err != nil {
-		return fail(err.Error())
+	// A split spec is a directory of section files: the claims go to the
+	// file holding ### Artifacts and the log to the one holding ### Execution
+	// log, each staged as itself (batch round 31, N8).
+	type specFile struct {
+		rel, text string
+		raw       []byte
+		crlf      bool
 	}
-	raw, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(specRel)))
-	if err != nil {
-		return fail(err.Error())
+	var files []*specFile
+	paths := []string{spec.Path}
+	if info, err := os.Stat(spec.Path); err == nil && info.IsDir() {
+		paths = posemodel.SplitSpecSectionFiles(spec.Path)
+		if len(paths) == 0 {
+			return fail("split spec " + slug + " has no section file to edit")
+		}
 	}
-	// A spec written with CRLF endings is edited in LF and written back
-	// with its own endings (batch round 30, N12).
-	text := string(raw)
-	crlf := strings.Contains(text, "\r\n")
-	if crlf {
-		text = strings.ReplaceAll(text, "\r\n", "\n")
+	for _, p := range paths {
+		rel, err := repoRelative(root, p)
+		if err != nil {
+			return fail(err.Error())
+		}
+		raw, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel)))
+		if err != nil {
+			return fail(err.Error())
+		}
+		// A spec written with CRLF endings is edited in LF and written back
+		// with its own endings (batch round 30, N12). A leading newline lets
+		// a section file open with its heading.
+		text := string(raw)
+		crlf := strings.Contains(text, "\r\n")
+		if crlf {
+			text = strings.ReplaceAll(text, "\r\n", "\n")
+		}
+		files = append(files, &specFile{rel: rel, raw: raw, text: "\n" + text, crlf: crlf})
+	}
+	holding := func(heading string) *specFile {
+		for _, f := range files {
+			if strings.Contains(f.text, "\n"+heading+"\n") {
+				return f
+			}
+		}
+		return nil
+	}
+	specRels := map[string]bool{}
+	for _, f := range files {
+		specRels[f.rel] = true
 	}
 	claims := []string{}
 	for _, rel := range rels {
-		if rel == specRel {
+		if specRels[rel] {
 			continue
 		}
 		claims = append(claims, commitClaim(root, rel))
 	}
 	// A spec with no ### Artifacts section cannot record the claims; the
 	// input is refused before anything changes (F12).
-	if len(claims) > 0 && !strings.Contains(text, "\n### Artifacts\n") {
+	artifacts := holding("### Artifacts")
+	if len(claims) > 0 && artifacts == nil {
 		return fail("spec " + slug + " has no ### Artifacts section to declare " + strings.Join(rels, ", ") + " in; add the section, then commit again")
 	}
-	text, declared := declareArtifacts(text, claims)
+	var declared []string
+	if artifacts != nil {
+		artifacts.text, declared = declareArtifacts(artifacts.text, claims)
+	}
 	// The edited spec is read back as the artifact reader reads it: every
-	// claim this commit declares must come back as itself, and the
-	// section must still parse (a none declaration, a name the reader
-	// does not take, a claim landing outside the section), or nothing
-	// changes (batch round 30, N11, N13 and N14).
-	// Only the claims this commit adds are read back: a path the section
-	// already names keeps its own action, so a second edit to a file
-	// created under the spec stays created (batch round 31, N14).
+	// claim this commit adds must come back as itself, and the section must
+	// still parse (a none declaration, a name the reader does not take, a
+	// claim landing outside the section), or nothing changes (batch round
+	// 30, N11, N13 and N14). Only the claims this commit adds are read back:
+	// a path the section already names keeps its own action, so a second
+	// edit to a file created under the spec stays created (batch round 31,
+	// N14).
 	if len(declared) > 0 {
-		parsed, _, perr := posemodel.ParseArtifactClaims(posemodel.Spec{Slug: slug, Body: text}, posemodel.ArtifactPolicy{})
+		parsed, _, perr := posemodel.ParseArtifactClaims(posemodel.Spec{Slug: slug, Body: artifacts.text}, posemodel.ArtifactPolicy{})
 		if perr != nil {
 			return fail("the claims for " + strings.Join(rels, ", ") + " would not read back from spec " + slug + ": " + perr.Error() + "; nothing was changed")
 		}
@@ -195,9 +231,30 @@ func commitUnderSpec(root, slug, message, logText string, trailers, rels []strin
 		if !commitLogDated.MatchString(entry) {
 			entry = time.Now().Format("2006-01-02") + ": " + entry
 		}
-		text = appendExecutionLog(text, entry)
+		logFile := holding("### Execution log")
+		if logFile == nil {
+			// A split spec without the section gets it in its last
+			// section file but the status.
+			logFile = files[len(files)-1]
+			for i := len(files) - 1; i >= 0; i-- {
+				if filepath.Base(files[i].rel) != "STATUS.md" {
+					logFile = files[i]
+					break
+				}
+			}
+		}
+		logFile.text = appendExecutionLog(logFile.text, entry)
 	}
-	all := append(append([]string{}, rels...), specRel)
+	all := append([]string{}, rels...)
+	for _, f := range files {
+		f.text = strings.TrimPrefix(f.text, "\n")
+		if f.crlf {
+			f.text = strings.ReplaceAll(f.text, "\n", "\r\n")
+		}
+		if len(files) == 1 || f.text != string(f.raw) {
+			all = append(all, f.rel)
+		}
+	}
 	// The paths are checked by Git before the spec changes (F06): a path
 	// Git cannot add leaves the spec and the index as they were.
 	if out, err := posemodel.RawGit(append([]string{"-C", root, "--literal-pathspecs", "add", "--dry-run", "-A", "--"}, all...)...).CombinedOutput(); err != nil {
@@ -208,24 +265,36 @@ func commitUnderSpec(root, slug, message, logText string, trailers, rels []strin
 	for _, p := range strings.Split(string(staged), "\x00") {
 		stagedBefore[p] = true
 	}
-	specPath := filepath.Join(root, filepath.FromSlash(specRel))
-	if crlf {
-		text = strings.ReplaceAll(text, "\n", "\r\n")
+	var written []*specFile
+	restore := func() {
+		for _, f := range written {
+			specPath := filepath.Join(root, filepath.FromSlash(f.rel))
+			if current, err := os.ReadFile(specPath); err == nil && string(current) == f.text {
+				_ = os.WriteFile(specPath, f.raw, 0o644)
+			}
+		}
 	}
-	if text != string(raw) {
+	for _, f := range files {
+		if f.text == string(f.raw) {
+			continue
+		}
 		// Published only over the bytes read: a commit or a lifecycle
 		// transition that changed the spec meanwhile is not overwritten
 		// (F18).
+		specPath := filepath.Join(root, filepath.FromSlash(f.rel))
 		info, err := os.Stat(specPath)
 		if err != nil {
+			restore()
 			return fail(err.Error())
 		}
-		if err := posemodel.PublishFile(specPath, []byte(text), info.Mode().Perm(), posemodel.PublishAuthoritative, posemodel.ExpectBytes(raw, true)); err != nil {
+		if err := posemodel.PublishFile(specPath, []byte(f.text), info.Mode().Perm(), posemodel.PublishAuthoritative, posemodel.ExpectBytes(f.raw, true)); err != nil {
+			restore()
 			if errors.Is(err, posemodel.ErrPublishConflict) {
 				return fail("spec " + slug + " changed while it was updated; nothing was committed, run the command again")
 			}
 			return fail(err.Error())
 		}
+		written = append(written, f)
 	}
 	body := strings.TrimRight(message, "\n") + "\n\nPOSE-Spec: " + slug + "\n"
 	for _, t := range trailers {
@@ -235,11 +304,7 @@ func commitUnderSpec(root, slug, message, logText string, trailers, rels []strin
 	if code != 0 {
 		// A failed commit gives back the spec it read and unstages what it
 		// staged (F06).
-		if text != string(raw) {
-			if current, err := os.ReadFile(specPath); err == nil && string(current) == text {
-				_ = os.WriteFile(specPath, raw, 0o644)
-			}
-		}
+		restore()
 		unstage := []string{}
 		for _, p := range all {
 			if !stagedBefore[p] {

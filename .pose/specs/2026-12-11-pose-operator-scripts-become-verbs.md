@@ -76,6 +76,7 @@ Verbos finos sobre os comandos existentes. O R3 lê o registro do lote uma vez e
 - created: pose-mcp/internal/cli/commit_claims_round30_test.go
 - created: pose-mcp/internal/cli/commit_claims_round31_test.go
 - created: pose-mcp/internal/cli/commit_round31_test.go
+- modified: pose-mcp/internal/pose/spec.go
 
 ### Delivery targets
 - capability:review-batch-triage-file module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
@@ -134,3 +135,4 @@ Os verbos `pose publish`, `pose commit` e `pose fixes start|commit|publish`, a t
 - 2026-12-12: Round 30 N11/N13/N14: after declaring, pose commit reads the spec back with the artifact reader; a section that no longer parses (a none declaration beside a file claim) or a claim that does not come back as itself (a pattern-like name, a claim outside the section) refuses before anything changes, and the section ends where the reader ends it, at a heading of any level. N12: a CRLF spec is edited in LF and written back with its own endings. N20: a triage reason that is not valid UTF-8 is refused, with its line number in a file. N21: a triage file that cannot be read answers --json with a JSON document. F05's test now expects the refusal of a pattern-like name. Tests TestPoseCommitDeclaresClaimsTheReaderReads, TestATriageFileIsReadAsWrittenAndAnswersJSON, TestPoseCommitRefusesBeforeItChangesAnything; a mutation fails each (the parse-error layer and the per-claim layer each refuse N14 alone).
 - 2026-12-12: Round 31 N14: a second edit to a file created under the spec keeps its created claim; only the claims declareArtifacts adds are read back. Test TestASecondEditKeepsTheCreatedClaim (mutation: FAIL).
 - 2026-12-12: Round 31 N17 and N20: appendExecutionLog ends an empty section at a heading at body offset zero, and pose commit and pose fixes commit share parseCommitArgs, so a path after -- may start with a dash in the lane too. Tests TestAnEmptyExecutionLogTakesTheEntry and TestAFixLaneCommitTakesTheEndOfOptions (mutations: FAIL).
+- 2026-12-12: Round 31 N8: a split spec's claims go to the section file holding ### Artifacts and its log to the one holding ### Execution log (else the last section but STATUS.md); each edited section is published over its read bytes, staged, and restored on a failed commit. Test TestPoseCommitEditsASplitSpecsSections (mutation: FAIL).

@@ -772,3 +772,10 @@ func SpecSlugForPath(path string) string {
 	}
 	return specFilenameSlug(strings.TrimSuffix(filepath.Base(path), ".md"))
 }
+
+// SplitSpecSectionFiles are the section files of the split spec at dir, in
+// reading order (spec pose-operator-scripts-become-verbs R2: pose commit edits
+// them, not the directory).
+func SplitSpecSectionFiles(dir string) []string {
+	return splitSpecFiles(NativeFiles(), dir)
+}
