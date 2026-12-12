@@ -44,7 +44,10 @@
     {
       "id": "N12ReadRace",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/layout_migration.go:216 — After WalkDir checks a regular file at 168-201, os.Open follows a substituted link or can block on a substituted FIFO. This also affects the enabled preview."
+      "text": "pose-mcp/internal/pose/layout_migration.go:216 — After WalkDir checks a regular file at 168-201, os.Open follows a substituted link or can block on a substituted FIFO. This also affects the enabled preview.",
+      "disposition": "wait",
+      "reason": "opening without following during the walk needs the descriptor reads of the instance-io work; depends on pose-instance-io-is-bound-to-the-checked-object",
+      "decided_at": "2026-12-12T11:09:08Z"
     },
     {
       "id": "N12Retry",
