@@ -1,0 +1,153 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-8a80552791",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-operator-scripts-become-verbs",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:963bb1c0aacd7ab682ffff14182839777129d48e665ea45f69950254b7e42c1e",
+    "wire_bytes": 36874,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:89611bd315842b88b52248113d8100f7afa1a8e6360070cc5a07970a91876b0d",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.2-sol"
+    },
+    "config_digest": "sha256:90adc3e4bfb18eed7ead2303c6c03017474557e3ac45e5de9df7f0a75af91021",
+    "command_template_digest": "sha256:ce057c35456cc9725c22011cb9961ee4e9451fb036484ff223cc7e2daacdc922",
+    "argv_digest": "sha256:8679e9ded8cb04f8c35f1df42de6538881f67eacd80aac5c23a4ce377896e303",
+    "executable_digest": "sha256:2df5872e22d0da48d1a4bcc4791ce30ae7e00f9b9214b2dd261ba6d9baae590b",
+    "template_version": "review-brief/22",
+    "wire_digest": "sha256:963bb1c0aacd7ab682ffff14182839777129d48e665ea45f69950254b7e42c1e",
+    "notes_digest": "sha256:11d96ed8a380f81ae5a7dce45ef4673a35fea469f1ac2d3693045c073cac9e06",
+    "raw_transcript_digest": "sha256:a0c7e9ed538cc20faf09f8a703ac5419c8e9aaf854806852489389776540330a",
+    "raw_output_digest": "sha256:83368a58f779f620544ccf65a31cf9149a14bfe327845dbfda88b78ace36cc16",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:3edc1d3c51defe698f00ce50b1fe89b818a247a0955e5fc8fa3c95966a79a505",
+  "tree_digest": "sha256:88ec9bc7ea438d0d060ba98b02d139746a2172361d6b3ec7552fca2562fe5219",
+  "brief_notes": "Convergence rule (from the project's review policy, not from the implementer):\n- A finding is disposed `blocker` only when it is high, or medium and breaks a stated requirement (cite its R-id) or a public contract (name it); every other finding, low ones always, is a `follow-up` with `action`, `owner` and `review_by`.\n- From round 10 on, a review only confirms (this is round 1).\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-8a805527914f7fe0fc895819c2a5967465e9bf6179f24d8b9b8428e5bbf339fc",
+  "reason": "batch review 20261211T223600-4f85e18a",
+  "schema_version": 1,
+  "run_id": "rrn-2c5d2ed03873639e",
+  "scope": "spec:pose-operator-scripts-become-verbs",
+  "bundle_id": "rvb-05807da0a4cabd20",
+  "bundle_digest": "sha256:05807da0a4cabd208fc1fabad1916011d2f9e9448480e6cfd1f4d408cfc00bd2",
+  "sealed_commit": "827f684e48e285af74202b66f378d9b737f4cce7",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "827f684e48e285af74202b66f378d9b737f4cce7",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:918fbf2824859c033a59cc67641a9517786f398648944f466b089b64d346d8b7",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.2-sol",
+  "started_at": "2026-12-11T22:59:45.247914469Z",
+  "ended_at": "2026-12-11T23:12:37.605097447Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:00eb2d03292c3a62aaff742e900291cbc661a4a471669dd7709cf2776e00f0be",
+  "transcript_path": ".pose/review-runs/rrn-2c5d2ed03873639e.transcript",
+  "output": "decision: changes-requested\n\nThe primary blockers are publication without explicit consent, a batch-lock gap during fix-lane publication, and a push that can send a different revision from the one the gates checked.\n\nI reviewed bundle `rvb-05807da0a4cabd20` and change set `cs-1a6dd44e03b1`. The focused Go tests passed for publication, commit, fix lanes, file triage, dependency waits, reindexing and stale index consumption. The strict artifact check passed for the eight attributed commits, with 19 claims, 23 observed paths and repository-wide warnings. The strict surface check found one target and zero findings. I used sealed validation evidence for `pose validate`. The matrix declares no check for `docs-site`. I made no repository changes and recorded no attestation.\n\nI applied the POSE review workflow and the Go, security, documentation, delivery-evidence and knowledge-governance rules. The recurrence check flagged no recurring keys. The tech-debt assessment reported two unreadable legacy spec files outside the subject. For the low-severity lane-name follow-up, I assigned the repository’s governance owner and set January 31, 2027 as the review date.\n\n## Findings\n\n- **F01 · high** — R1 and R8. Publication pushes automatically, and the new verbs begin mutating before displaying a plan. Show each plan before mutation and require explicit consent for the resolved push target. [publish.go:157](/var/tmp/pose-work-go/pose-review-run-8a80552791/worktree/pose-mcp/internal/cli/publish.go:157)\n- **F02 · high** — R8 and D5. Fix-lane publication releases the batch lock before checking state and fast-forwarding. Hold the shared lock through the protected publication operation. [fixes.go:241](/var/tmp/pose-work-go/pose-review-run-8a80552791/worktree/pose-mcp/internal/cli/fixes.go:241)\n- **F03 · high** — R1. Build and validation read the working tree, then push resolves the current `HEAD`. Bind the checks and push to the same clean snapshot, accounting for the generated index commit. [publish.go:157](/var/tmp/pose-work-go/pose-review-run-8a80552791/worktree/pose-mcp/internal/cli/publish.go:157)\n- **F04 · medium** — R2, R7 and D2. A `POSE-Spec` line in the free-form commit message is counted by POSE’s whole-message scanner, including on the closed-spec path. Validate the final message using the attribution grammar. [commit.go:99](/var/tmp/pose-work-go/pose-review-run-8a80552791/worktree/pose-mcp/internal/cli/commit.go:99)\n- **F05 · medium** — R2 and D2. Git pathspecs can select more files than the literal arguments used to create artifact claims. Resolve the exact affected files before claiming and committing them. [commit.go:146](/var/tmp/pose-work-go/pose-review-run-8a80552791/worktree/pose-mcp/internal/cli/commit.go:146)\n- **F06 · medium** — R2. A failed `git add` or commit leaves the spec edited, and retrying can duplicate the log entry. Preserve the original spec and staging state on failure. [commit.go:133](/var/tmp/pose-work-go/pose-review-run-8a80552791/worktree/pose-mcp/internal/cli/commit.go:133)\n- **F07 · medium** — R6. Start trusts an existing sibling path without checking its worktree or branch and reports success for a dirty lane that lacks newly fetched upstream commits. Verify lane identity and report a blocked update as a failure. [fixes.go:131](/var/tmp/pose-work-go/pose-review-run-8a80552791/worktree/pose-mcp/internal/cli/fixes.go:131)\n- **F08 · medium** — R4. The batch preflight skips supported local `spec:\u003cslug\u003e` dependencies. The batch can attempt close over an open dependency and then block finish. Share the canonical dependency resolver with close. [review_batch.go:2816](/var/tmp/pose-work-go/pose-review-run-8a80552791/worktree/pose-mcp/internal/cli/review_batch.go:2816)\n- **F09 · medium** — R3. File triage checks wait reasons before recovering committed decisions, and repeated rows can silently overwrite a decision. Recover authoritative state before validating one decision per follow-up. [review_batch_triage.go:330](/var/tmp/pose-work-go/pose-review-run-8a80552791/worktree/pose-mcp/internal/cli/review_batch_triage.go:330)\n- **F10 · medium** — R3. File triage reads unbounded input and can write a record the existing 4 MiB reader refuses. Enforce input and prospective record limits before the first commit. [review_batch_triage.go:385](/var/tmp/pose-work-go/pose-review-run-8a80552791/worktree/pose-mcp/internal/cli/review_batch_triage.go:385)\n- **F11 · medium** — R1. Publish captures all child output and limits only the number of printed lines. Retain a byte-bounded, sanitized tail so large output cannot suppress the failure diagnostic. [publish.go:21](/var/tmp/pose-work-go/pose-review-run-8a80552791/worktree/pose-mcp/internal/cli/publish.go:21)\n- **F12 · medium** — D2. Artifact declaration silently does nothing on a spec without an `Artifacts` section. Create the section or reject the input before mutation. [commit.go:210](/var/tmp/pose-work-go/pose-review-run-8a80552791/worktree/pose-mcp/internal/cli/commit.go:210)\n- **F13 · medium** — R1 and D3. An error inspecting the engine source is treated as absence, so publication can skip the build and use the installed binary. Skip only on confirmed absence. [publish.go:90](/var/tmp/pose-work-go/pose-review-run-8a80552791/worktree/pose-mcp/internal/cli/publish.go:90)\n- **F14 · medium** — Publication can write a closed-spec trailer on an index commit before the strict check runs. Check attribution eligibility before regenerating and committing the index. [publish.go:142](/var/tmp/pose-work-go/pose-review-run-8a80552791/worktree/pose-mcp/internal/cli/publish.go:142)\n- **F15 · medium** — R2. A multiline `--log` argument can introduce independent Markdown headings or entries. Encode it as one execution-log entry or reject unsupported input before mutation. [commit.go:259](/var/tmp/pose-work-go/pose-review-run-8a80552791/worktree/pose-mcp/internal/cli/commit.go:259)\n- **F16 · medium** — R1. The index commit can include pre-existing edits and untracked files in the index directory. Establish a clean boundary and commit the current index run’s outputs. [publish.go:139](/var/tmp/pose-work-go/pose-review-run-8a80552791/worktree/pose-mcp/internal/cli/publish.go:139)\n- **F17 · low** — The lane-name check admits invalid Git branch names, so start fetches before rejecting the name. Validate the full branch ref before fetching. [fixes.go:46](/var/tmp/pose-work-go/pose-review-run-8a80552791/worktree/pose-mcp/internal/cli/fixes.go:46)\n- **F18 · medium** — R2 and R7. An uncoordinated spec rewrite can lose a concurrent log entry or restore stale lifecycle content. Coordinate with the existing lifecycle lock and detect concurrent edits. [commit.go:133](/var/tmp/pose-work-go/pose-review-run-8a80552791/worktree/pose-mcp/internal/cli/commit.go:133)\n\n## Criteria\n\n| Criterion | Result | Evidence |\n| --- | --- | --- |\n| assumption-integrity | Failed | F03. The subject files match the batch head. Publication leaves working-tree and `HEAD` alignment unverified. |\n| backend-concurrency | Failed | F02 and F18. Batch exclusion and lifecycle coordination are incomplete. |\n| backend-contracts | Failed | F04, F05 and F10. Commit attribution and triage readback can differ from what the commands accept. |\n| backend-input-errors | Failed | F09, F10 and F13. Conflicting decisions, oversized records and source-inspection errors can pass preflight. |\n| backend-integration-impact | Passed | `assess integrate --no-persist` and sealed `integration:pose-mcp/go/cli-mcp-operation-results-integration`. The focused fixtures exercised the local Git remote and batch close. The three HTTP consumer warnings concern routes outside the subject. |\n| backend-observability | Failed | F11. The line limit leaves child capture and diagnostic bytes unbounded. |\n| compatibility | Failed | F08. Batch preflight skips the existing `spec:\u003cslug\u003e` form. Existing CLI routes and the MCP surface remain composed. |\n| correctness | Failed | F03, F06 and F07. The focused fixtures passed. Publication snapshot identity, failed commit recovery and stale-lane handling remain defective. |\n| cross-component-integration | Passed | The local bare-remote and batch fixtures passed. Sealed `integration:pose-mcp/go/cli-mcp-operation-results-integration` covers existing CLI/MCP consumers. |\n| design-causality | Passed | D1–D5 and `assess design`. The native verbs reuse existing gates and Git operations. The stale-generation test supports D4 by showing that changing a spec after indexing makes an index consumer unknown. F02 identifies a defect in D5’s implementation. The assessment reported no structural deltas. |\n| documentation | Failed | F01. The CLI reference lists the push, and the new command entries agree with the distributed manuals. The operator still has no documented consent step to follow. |\n| milestone-exit-gate-pose-operating-knowledge-scripts-become-verbs | Failed | F01. The three native verbs are reachable. Publication fails the roadmap’s explicit consent control. |\n| operability | Failed | F06, F07 and F11. Failed commits leave edited state, stale lane starts can report success, and failure output can be unbounded. |\n| requirements | Failed | F01–F10, F12–F16 and F18. R1–R4 and R6–R8 have incomplete behavior. The focused reindex and stale-generation tests support the R5 decision. |\n| scope | Passed | The attributed CLI, documentation and scaffold changes fall within R1–R8 and D1–D5. The later batch commit left those entries and the spec unchanged. |\n| security | Failed | F01, F03, F04 and F14. Consent, publication snapshot identity and closed-spec attribution are insufficiently enforced. |\n| solution-proportionality | Passed | An explicit CLI wrapper over the existing commands and batch record is sufficient. A hook would move the publication decision out of the operator’s command. Revisit per-close reindexing when a close can consume a generation from before the preceding transition. |\n\n```pose-draft\n{\n  \"schema\": \"pose.review.draft/v1\",\n  \"decision\": \"changes-requested\",\n  \"findings\": [\n    {\"id\":\"F01\",\"severity\":\"high\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/publish.go\",\"line\":157,\"summary\":\"R1 and R8: publish pushes automatically and reports steps after they run. Commit, fix-lane operations and file triage also begin mutating before showing a plan. Show each plan before mutation and require the consent mandated by the spec for the resolved push target.\"},\n    {\"id\":\"F02\",\"severity\":\"high\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/fixes.go\",\"line\":241,\"summary\":\"R8 and D5: the batch lock is released before both the batch-state read and the fast-forward. A batch can start in that interval or while publication validates and pushes. Hold the shared lock from the state check through the protected publication operation.\"},\n    {\"id\":\"F03\",\"severity\":\"high\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/publish.go\",\"line\":157,\"summary\":\"R1: build and validation consume the current working tree, but push resolves the moving HEAD afterward. Uncommitted input or a concurrent ref change can make the checked inputs differ from the commit sent. Bind build, validation, check and push to the same clean publication snapshot, allowing for the known generated index commit.\"},\n    {\"id\":\"F04\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/commit.go\",\"line\":99,\"summary\":\"R2, R7 and D2: the free-form message is copied into the commit verbatim. POSE scans the whole body for POSE-Spec lines, so the message can produce an extra attribution or attach a closed spec in the plain-commit branch. Validate the final message using the same attribution grammar.\"},\n    {\"id\":\"F05\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/commit.go\",\"line\":146,\"summary\":\"R2 and D2: Git interprets the supplied paths as pathspecs, while artifact claims are based on the argument strings. A wildcard can select multiple files and a directory selects its descendants, yielding a commit whose actual files are missing from the declared artifacts. Enforce literal file paths or enumerate the exact affected files before claiming and committing them.\"},\n    {\"id\":\"F06\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/commit.go\",\"line\":133,\"summary\":\"R2: the spec is edited before Git validates the paths and completes the commit. A failed add or commit leaves the claims and log in the worktree, and a retry can duplicate the log entry. Prepare the edit and preserve the original worktree and staging state on failure.\"},\n    {\"id\":\"F07\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/fixes.go\",\"line\":131,\"summary\":\"R6: start trusts an existing sibling path without verifying its registered worktree or branch, and returns success for a dirty lane even when the fetch brought in upstream commits the lane lacks. Verify the lane identity before Git mutations and fail with actionable guidance when an update is blocked.\"},\n    {\"id\":\"F08\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/review_batch.go\",\"line\":2816,\"summary\":\"R4: the colon filter skips supported local spec:\u003cslug\u003e dependencies that the canonical close gate recognizes. An approval then attempts close and can block normal batch finish. Share canonical local dependency resolution between the batch preflight and close.\"},\n    {\"id\":\"F09\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/review_batch_triage.go\",\"line\":330,\"summary\":\"R3 and the existing per-follow-up triage reason contract: wait reasons are checked before committed triage is adopted, then repeated scope/follow-up rows overwrite one another. Validate a unique decision per key against the recovered authoritative batch state before writing, including after interrupted saves.\"},\n    {\"id\":\"F10\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/review_batch_triage.go\",\"line\":385,\"summary\":\"R3 and the persisted triage record contract: file input is read without a byte limit and generated records can exceed the existing 4 MiB reader limit. Bound file admission and validate every prospective record against the reader limit before any commit.\"},\n    {\"id\":\"F11\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/publish.go\",\"line\":21,\"summary\":\"R1: publish captures the full child output in memory and only limits the number of printed lines. A large output can exhaust memory before the failed step is identified or emit an oversized diagnostic. Retain a byte-bounded, sanitized tail.\"},\n    {\"id\":\"F12\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/commit.go\",\"line\":210,\"summary\":\"The public pose commit --spec artifact declaration contract in D2 silently does nothing when the spec lacks an Artifacts section. Create the section using the spec grammar or reject the input before mutation.\"},\n    {\"id\":\"F13\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/publish.go\",\"line\":90,\"summary\":\"R1 and D3: every engine-source stat error is treated as source absence. If the source exists but cannot be inspected, publication skips the build and uses the installed binary. Skip only on confirmed absence and report other errors as a build failure.\"},\n    {\"id\":\"F14\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/publish.go\",\"line\":142,\"summary\":\"The closed-spec POSE-Spec trailer contract also applies to index commits. Publish can create a closed-spec trailer before the strict check runs because lint accepts valid done specs. Check whether index-commit attribution is permitted before regenerating and committing the index.\"},\n    {\"id\":\"F15\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/commit.go\",\"line\":259,\"summary\":\"R2: a multiline --log is interpolated directly into the Markdown. Continuation lines can become separate headings or entries and change the section structure. Encode the text as one execution-log entry or reject unsupported multiline input before mutation.\"},\n    {\"id\":\"F16\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/publish.go\",\"line\":139,\"summary\":\"R1: the index commit stages and commits the entire index directory. Pre-existing tracked edits or untracked files there are attributed to the selected spec alongside regenerated outputs. Establish a clean boundary and commit only the outputs of this index run.\"},\n    {\"id\":\"F17\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/fixes.go\",\"line\":46,\"summary\":\"The lane-name check admits names that Git rejects as branch refs. Start fetches before Git discovers the invalid name and gives a generic branch error.\",\"action\":\"Validate the full Git branch ref before fetching and add a fixture for an invalid lane name.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n    {\"id\":\"F18\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/commit.go\",\"line\":133,\"summary\":\"R2 and R7: the open-spec check, read and rewrite are uncoordinated. A concurrent commit or lifecycle transition can change the spec after it is read, causing the rewrite to lose a log entry or restore stale lifecycle content. Coordinate the write with the existing spec lifecycle lock and detect concurrent edits.\"}\n  ],\n  \"criteria\": [\n    {\"id\":\"assumption-integrity\",\"disposition\":\"finding\",\"evidence\":\"F03\"},\n    {\"id\":\"backend-concurrency\",\"disposition\":\"finding\",\"evidence\":\"F02\"},\n    {\"id\":\"backend-contracts\",\"disposition\":\"finding\",\"evidence\":\"F05\"},\n    {\"id\":\"backend-input-errors\",\"disposition\":\"finding\",\"evidence\":\"F10\"},\n    {\"id\":\"backend-integration-impact\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/cli-mcp-operation-results-integration\"},\n    {\"id\":\"backend-observability\",\"disposition\":\"finding\",\"evidence\":\"F11\"},\n    {\"id\":\"compatibility\",\"disposition\":\"finding\",\"evidence\":\"F08\"},\n    {\"id\":\"correctness\",\"disposition\":\"finding\",\"evidence\":\"F06\"},\n    {\"id\":\"cross-component-integration\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/cli-mcp-operation-results-integration\"},\n    {\"id\":\"design-causality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-1f12dda6958d36ec\",\"rationale\":\"D1–D3 move the manual sequence into CLI orchestration over the existing gate and Git operations. D4 retains each reindex because closes change the spec bytes the next close reads. D5 relies on worktree isolation and batch exclusion, whose lock implementation fails in F02. The design observation had no structural deltas.\"},\n    {\"id\":\"documentation\",\"disposition\":\"finding\",\"evidence\":\"F01\"},\n    {\"id\":\"milestone-exit-gate-pose-operating-knowledge-scripts-become-verbs\",\"disposition\":\"finding\",\"evidence\":\"F01\"},\n    {\"id\":\"operability\",\"disposition\":\"finding\",\"evidence\":\"F07\"},\n    {\"id\":\"requirements\",\"disposition\":\"finding\",\"evidence\":\"F09\"},\n    {\"id\":\"scope\",\"disposition\":\"passed\",\"evidence\":\"structure:design-1f12dda6958d36ec\",\"rationale\":\"I compared the attributed CLI, docs and scaffold edits to R1–R8 and D1–D5 and found them within the approved feature scope. The batch head has identical subject files.\"},\n    {\"id\":\"security\",\"disposition\":\"finding\",\"evidence\":\"F01\"},\n    {\"id\":\"solution-proportionality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-1f12dda6958d36ec\",\"rationale\":\"I compared the CLI wrappers with a hook and with a separate orchestration engine. Existing commands and the existing batch record are sufficient. D4 supports keeping per-close reindexing until a close no longer needs a refreshed generation. D5 needs the existing exclusion lock to cover the operation.\"}\n  ],\n  \"tools\": [\n    {\"id\":\"artifact-check\",\"disposition\":\"passed\",\"evidence\":\"command:pose artifact-check --spec pose-operator-scripts-become-verbs --strict\"},\n    {\"id\":\"assess-design\",\"disposition\":\"passed\",\"evidence\":\"structure:design-1f12dda6958d36ec\"},\n    {\"id\":\"assess-discover\",\"component\":\"docs-site\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess discover --no-persist --component docs-site\"},\n    {\"id\":\"assess-discover\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess discover --no-persist --component pose-mcp\"},\n    {\"id\":\"assess-integrate\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/cli-mcp-operation-results-integration\"},\n    {\"id\":\"assess-tech-debt\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess tech-debt --no-persist\"},\n    {\"id\":\"closeout-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires the completed and recorded review.\"},\n    {\"id\":\"review-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires the completed and recorded review.\"},\n    {\"id\":\"suggest-review\",\"component\":\"docs-site\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path docs-site\"},\n    {\"id\":\"suggest-review\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path pose-mcp\"},\n    {\"id\":\"surface-check\",\"disposition\":\"passed\",\"evidence\":\"reachability:pose-mcp/go/delivery-reachability\"},\n    {\"id\":\"validate\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\"},\n    {\"id\":\"validate\",\"component\":\"docs-site\",\"disposition\":\"not-used\",\"rationale\":\"The validation matrix declares no check for docs-site.\"},\n    {\"id\":\"validate\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test-cli-0\"}\n  ]\n}\n```",
+  "policy_digest": "sha256:934c24471e4c92fa5bbc46566929c2f4f655a29f4425236b1f658700f3483861",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:f32b80791bff1d074708f4bfebbfc53cde958e987094a334ad706abc358b7827",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 1,
+  "brief_round": {
+    "number": 1
+  },
+  "group": "review-20261211-ce8177a3bd5a43d0"
+}
