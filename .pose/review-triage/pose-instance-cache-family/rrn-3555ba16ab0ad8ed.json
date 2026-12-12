@@ -12,7 +12,10 @@
     {
       "id": "Cache13TrackingBound",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/instance_layout.go:370 — The tracking probe buffers the entire matching Git index listing and uses a background context even though it needs only a yes-or-no result. Large pre-existing tracked caches increase memory use, and a stalled Git query blocks the caller."
+      "text": "pose-mcp/internal/pose/instance_layout.go:370 — The tracking probe buffers the entire matching Git index listing and uses a background context even though it needs only a yes-or-no result. Large pre-existing tracked caches increase memory use, and a stalled Git query blocks the caller.",
+      "disposition": "fix",
+      "reason": "a bounded yes-or-no tracking probe with the caller's context is a small change",
+      "decided_at": "2026-12-12T00:18:57Z"
     },
     {
       "id": "Cache13LockInventory",
