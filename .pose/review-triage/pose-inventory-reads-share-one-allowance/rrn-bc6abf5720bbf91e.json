@@ -1,0 +1,51 @@
+{
+  "batch": "20261212T090416-e5ab53ab",
+  "follow_ups": [
+    {
+      "id": "N1003",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:2519 — The lookup and publication at 2515-2526 are separate. Parallel scopes can both miss and hash the same object through distinct viewScopedValue cells despite one charge at 3205.",
+      "disposition": "wait",
+      "reason": "a single-flight cell per object needs the lookup and publication under one lock; cost of a cache restructure, bounded by the one charge already made",
+      "decided_at": "2026-12-12T11:09:08Z"
+    },
+    {
+      "id": "N1004",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:2635 — Transcript admission at 3200 is detached from the opened object. Native standalone verification has no observed witness at 2607 and the stream allows 256 MiB plus one regardless of the admitted size. Replacement or growth can exceed R1."
+    },
+    {
+      "id": "N1005",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:3168 — On Windows inventoryFileID always fails. Transcript reuse and replay confirmation therefore always miss, and frozen JSON stats cannot match os.SameFile at review_inventory_budget.go:205. Exact unique-byte budgets fail on repeated inputs."
+    },
+    {
+      "id": "N1006",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/read_closure.go:709 — ErrReadClosureAllowanceSpent is independent of errReviewLedgerBudget (review_attempt_ledger.go:149). Verify distinguishes a miss but errors.Is cannot recognize the common R3 cause."
+    },
+    {
+      "id": "N1007",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/read_closure.go:602 — With zero remaining each new directory still returns up to 1024 entries before line 608 refuses the batch without debit. Repeated misses leave aggregate listing I/O unbounded by the allowance."
+    },
+    {
+      "id": "N1008",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/read_closure.go:670 — Stable Git and git-stream observations at 670 and 681 charge the full output again during ConfirmationOf. A closure containing just one nonempty Git result fails confirmation at exact fit."
+    },
+    {
+      "id": "N1009",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_inventory_mixed_test.go:40 — disputes J10: A shared balance cannot prove R4 while concurrent transcript misses read twice and refused directory batches go uncharged. This helper test checks errors and balance without actual scope plus sweep or full findings equality."
+    },
+    {
+      "id": "N1010",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/read_closure.go:284 — Replay tracks paid files only in the first replayer for confirmation. A ledger JSON file captured in the closure at 141 is charged here and paid again by the sweep through review_inventory_budget.go:170 because neither consults the other's memo."
+    }
+  ],
+  "run": "rrn-bc6abf5720bbf91e",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-inventory-reads-share-one-allowance"
+}
