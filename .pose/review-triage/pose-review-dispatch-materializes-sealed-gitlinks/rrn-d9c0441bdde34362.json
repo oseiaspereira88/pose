@@ -12,7 +12,10 @@
     {
       "id": "GL16-N2",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:99 — Baseline hashing still walks and reads the entire filesystem without checking the setup context. A cancelled tree listing is discarded at line 92 and the walk still starts. Checkout bundle repreparation also runs off the setup clock at review_dispatch.go:1259."
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:99 — Baseline hashing still walks and reads the entire filesystem without checking the setup context. A cancelled tree listing is discarded at line 92 and the walk still starts. Checkout bundle repreparation also runs off the setup clock at review_dispatch.go:1259.",
+      "disposition": "wait",
+      "reason": "threading the setup context through baseline hashing and bundle repreparation touches every snapshot reader; it is planned as one change with GL16-N3 and GL16-N4 so the readers share one cancellation and bound model",
+      "decided_at": "2026-12-12T00:19:44Z"
     },
     {
       "id": "GL16-N3",
