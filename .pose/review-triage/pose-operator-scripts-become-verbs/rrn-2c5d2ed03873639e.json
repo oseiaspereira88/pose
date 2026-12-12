@@ -1,0 +1,16 @@
+{
+  "batch": "20261211T223600-4f85e18a",
+  "follow_ups": [
+    {
+      "id": "F17",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/fixes.go:46 — The lane-name check admits names that Git rejects as branch refs. Start fetches before Git discovers the invalid name and gives a generic branch error.",
+      "disposition": "fix",
+      "reason": "the lane name is checked with git check-ref-format before fetching, small",
+      "decided_at": "2026-12-12T00:19:26Z"
+    }
+  ],
+  "run": "rrn-2c5d2ed03873639e",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-operator-scripts-become-verbs"
+}
