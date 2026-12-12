@@ -72,11 +72,21 @@ func declaredProjectName(files Files, root string) string {
 	return strings.TrimPrefix(id, "proj.")
 }
 
-// DeclaredProjectNameIn is declaredProjectName for a caller outside the
-// package: the install reconciles the name with a declaration another
-// install wrote while it waited (batch round 26, N9WinningName).
-func DeclaredProjectNameIn(files Files, root string) string {
-	return declaredProjectName(files, root)
+// DeclaredDisplayNameIn is the name a valid .pose/project.json gives the
+// project when it is plain text on one line, and empty otherwise: never the
+// id stem, so a caller that recovered a name elsewhere keeps it (batch round
+// 28, Scaffold11NameFallback).
+func DeclaredDisplayNameIn(files Files, root string) string {
+	if _, ok, err := ReadProjectFileIn(files, root); !ok || err != nil {
+		return ""
+	}
+	var doc ProjectFile
+	if raw, err := files.ReadFile(projectFilePath(root)); err == nil && json.Unmarshal(raw, &doc) == nil {
+		if name := strings.TrimSpace(doc.Name); plainProjectName.MatchString(name) {
+			return name
+		}
+	}
+	return ""
 }
 
 var plainProjectName = regexp.MustCompile(`^[\p{L}\p{N}][\p{L}\p{N} .-]*$`)

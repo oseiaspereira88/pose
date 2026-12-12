@@ -189,7 +189,10 @@ func cmdInstallIn(files posemodel.Files, args []string, stdout, stderr io.Writer
 		// The name the docs carry is the winning declaration's too, unless
 		// the operator named the project.
 		if !explicitProjectName {
-			if declared := posemodel.DeclaredProjectNameIn(files, target); declared != "" && declared != projectName {
+			// Only a usable display name replaces the name recovered from
+			// the instance's own docs; the id stem never does (batch round
+			// 28, Scaffold11NameFallback).
+			if declared := posemodel.DeclaredDisplayNameIn(files, target); declared != "" && declared != projectName {
 				projectName = declared
 				log("project name: %s (declared by the instance)", "nome do projeto: %s (declarado pela instância)", projectName)
 			}

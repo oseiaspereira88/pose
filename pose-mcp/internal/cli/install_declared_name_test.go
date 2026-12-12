@@ -28,3 +28,27 @@ func TestInstallTakesTheDeclaredProjectName(t *testing.T) {
 		t.Fatalf("the docs do not carry the declared name:\n%s", strings.SplitN(string(agents), "\n", 2)[0])
 	}
 }
+
+// Batch round 28, Scaffold11NameFallback: a name the install accepted and
+// stored, which is no plain display name for the declaration, survives a
+// forced reinstall without --project-name: the id stem never replaces the
+// name recovered from the instance's docs.
+func TestAReinstallKeepsTheRecoveredName(t *testing.T) {
+	repo := newGitRepo(t)
+	var out, errB bytes.Buffer
+	if code := cmdInstall([]string{repo, "--skip-mcp", "--project-name", "Data_Platform"}, &out, &errB); code != 0 {
+		t.Fatalf("install: %d %s", code, errB.String())
+	}
+	out.Reset()
+	errB.Reset()
+	if code := cmdInstall([]string{repo, "--skip-mcp", "--force"}, &out, &errB); code != 0 {
+		t.Fatalf("reinstall: %d %s", code, errB.String())
+	}
+	agents, err := os.ReadFile(filepath.Join(repo, "AGENTS.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if first := strings.SplitN(string(agents), "\n", 2)[0]; !strings.Contains(first, "Data_Platform") {
+		t.Fatalf("Scaffold11NameFallback: the reinstall replaced the recovered name: %s", first)
+	}
+}
