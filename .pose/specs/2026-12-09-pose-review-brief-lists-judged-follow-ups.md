@@ -56,6 +56,7 @@ Reclassificar automaticamente um achado repetido na conclusão.
 - created: pose-mcp/internal/pose/judged_follow_ups_reason_test.go
 - created: pose-mcp/internal/pose/judged_follow_ups_round28_test.go
 - created: pose-mcp/internal/pose/judged_follow_ups_round30_test.go
+- created: pose-mcp/internal/pose/judged_follow_ups_round31_test.go
 
 ### Delivery targets
 - capability:review-brief-judged-follow-ups module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/review_brief.go
@@ -92,6 +93,7 @@ O plano e o bundle selam os follow-ups abertos que dizem por que esperam (`Parse
 - 2026-12-11 (rodada 27, N5-ReasonCapacity): a reserva fixa de 120 bytes de cabeça descartava razões que cabiam ao lado de uma cabeça menor; a cabeça mínima passa a 32 bytes (TestAReasonThatFitsBesideAShortHeadIsListed; voltar a 120 reprova). Quando nenhum follow-up é listado, o brief dizia que a spec não registra nenhum, falso se todos tinham razão longa demais; o brief /22 diz que nenhum está listado como julgado e que um item fora da lista pode ser reportado. /21 continua como renderizava; o digest de /22 foi gravado.
 - 2026-12-12: Round 28 N6MarkerContext: a wait marker counts only at the start of a clause (after . ; : , — – - or an opening parenthesis, or as 'It waits'), so 'the worker waits for a lease' is no reason. N6ReasonBoundary: the head is normalized before the reason is measured, and review-brief/23 says an unlisted open follow-up may be reported even when others are listed. N6CanonicalIDs: scope members are deduplicated by canonical spec identity.
 - 2026-12-12: Round 30 N8Worker: after a comma only an explicit cause (because/porque) is a deferral, so a coordinated verb of the item is not. N8Missing: 'this follow-up', 'the item' and their Portuguese forms open a reason clause as its subject. N8Empty: only the reason's own clause counts for words, not the next sentence. Test TestAJudgedReasonIsTheItemsOwnClause; a mutation fails each.
+- 2026-12-12: Round 31 N9Parenthesis and N9Subject: after a comma or an opening parenthesis only a named subject (it, this, the follow-up, o item) makes a wait marker a reason, and the determiner is found after the noun is stripped. Test TestAJudgedReasonNamesTheFollowUp; the round 30 case now names its subject (mutations: FAIL).
 
 ### Follow-ups
 - [open] Classify in the conclusion a finding whose summary repeats a judged follow-up without `disputes <id>:` (spec pose-review-brief-lists-judged-follow-ups, non-goal): waits because the brief rule is the first step and round 22 is briefed with /18; measure how often round 23 re-raises before adding engine-side matching (owner:@pose-maintainers crit:low review:2027-01-31)

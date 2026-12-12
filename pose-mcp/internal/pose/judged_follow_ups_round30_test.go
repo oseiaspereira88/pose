@@ -10,9 +10,9 @@ func TestAJudgedReasonIsTheItemsOwnClause(t *testing.T) {
 		"- [open] Verify the worker acquires a lease, waits for a signal, then exits\n" +
 		"- [open] Repair cache. This follow-up waits because the schema is frozen\n" +
 		"- [open] Fix retries: waits because. See issue 23.\n" +
-		"- [open] Bound the lock, waits because it is held for milliseconds\n"
+		"- [open] Bound the lock, it waits because it is held for milliseconds\n"
 	got := ParseJudgedFollowUps(body)
-	want := []string{"Repair cache. This follow-up waits because the schema is frozen", "Bound the lock, waits because it is held for milliseconds"}
+	want := []string{"Repair cache. This follow-up waits because the schema is frozen", "Bound the lock, it waits because it is held for milliseconds"}
 	if len(got) != len(want) {
 		t.Fatalf("read %+v", got)
 	}

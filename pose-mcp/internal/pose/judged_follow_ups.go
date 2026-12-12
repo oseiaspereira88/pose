@@ -62,13 +62,6 @@ func ParseJudgedFollowUps(body string) []ReviewJudgedFollowUp {
 			if !judgedReasonClauseStart(text[:at[0]]) {
 				continue
 			}
-			// After a comma the marker may be one of the item's own
-			// coordinated verbs ("acquires a lease, waits for a signal,
-			// then exits"): only an explicit cause is a deferral there
-			// (batch round 30, N8Worker).
-			if strings.HasSuffix(strings.TrimRightFunc(text[:at[0]], unicode.IsSpace), ",") && !judgedCauseRE.MatchString(text[at[0]:at[1]]) {
-				continue
-			}
 			loc = at
 			break
 		}
@@ -159,32 +152,56 @@ func boundJudgedText(text string, reason int) (string, bool) {
 }
 
 // judgedReasonClauseStart tells whether a wait marker after before opens a
-// clause: before is empty, ends with a clause boundary (. ; : , — – - or
-// an opening parenthesis), or ends with "it"/"this" opening a sentence.
+// clause about the follow-up: before is empty, ends with a sentence or
+// clause boundary (. ; : — – -), or ends with the follow-up named as the
+// subject ("it", "this", "the follow-up"). After a comma or an opening
+// parenthesis the marker may be one of the item's own verbs ("verify the
+// worker connects, waits because the queue is empty, then exits"; "startup
+// (waits for a lease)"), so only a named subject makes it a reason there
+// (batch round 30, N8Worker; batch round 31, N9Parenthesis).
 func judgedReasonClauseStart(before string) bool {
 	trimmed := strings.TrimRightFunc(before, unicode.IsSpace)
 	if trimmed == "" {
 		return true
 	}
-	for _, end := range []string{".", ";", ":", ",", "—", "–", "-", "("} {
+	for _, end := range []string{".", ";", ":", "—", "–", "-"} {
 		if strings.HasSuffix(trimmed, end) {
 			return true
 		}
 	}
 	// "It waits because" and "this waits for": the follow-up is the
 	// subject, after a sentence boundary or at the start.
+	// A word opening a parenthesis is read without it: "(this waits for"
+	// names the subject as "this waits for" does.
 	fields := strings.Fields(trimmed)
+	for i := range fields {
+		fields[i] = strings.TrimLeft(fields[i], "(")
+	}
 	last := strings.ToLower(fields[len(fields)-1])
 	if last == "it" || last == "this" || last == "isto" || last == "isso" {
-		return len(fields) == 1 || judgedReasonClauseStart(strings.TrimSuffix(trimmed, fields[len(fields)-1]))
+		return judgedSubjectClauseStart(strings.TrimSuffix(trimmed, fields[len(fields)-1]))
 	}
 	// "This follow-up waits because" and "o item espera porque": the
 	// follow-up named as the subject (batch round 30, N8Missing).
 	if len(fields) >= 2 && judgedSubjectNouns[last] && judgedSubjectDeterminers[strings.ToLower(fields[len(fields)-2])] {
-		rest := strings.TrimRightFunc(trimmed[:strings.LastIndex(trimmed, fields[len(fields)-2])], unicode.IsSpace)
-		return rest == "" || judgedReasonClauseStart(rest)
+		// The noun is stripped before the determiner is located, so the
+		// "o" of "o follow-up" is not found inside "follow-up" (batch round
+		// 31, N9Subject).
+		withoutNoun := strings.TrimRightFunc(strings.TrimSuffix(trimmed, fields[len(fields)-1]), unicode.IsSpace)
+		return judgedSubjectClauseStart(strings.TrimSuffix(withoutNoun, fields[len(fields)-2]))
 	}
 	return false
+}
+
+// judgedSubjectClauseStart tells whether a named subject opens a clause:
+// what judgedReasonClauseStart takes, or a comma or an opening parenthesis,
+// since the subject itself ties the reason to the follow-up.
+func judgedSubjectClauseStart(before string) bool {
+	trimmed := strings.TrimRightFunc(before, unicode.IsSpace)
+	if strings.HasSuffix(trimmed, ",") || strings.HasSuffix(trimmed, "(") {
+		return true
+	}
+	return judgedReasonClauseStart(before)
 }
 
 // judgedSubjectNouns and judgedSubjectDeterminers name the follow-up
@@ -192,7 +209,6 @@ func judgedReasonClauseStart(before string) bool {
 var (
 	judgedSubjectNouns        = map[string]bool{"follow-up": true, "followup": true, "item": true}
 	judgedSubjectDeterminers  = map[string]bool{"this": true, "the": true, "este": true, "esse": true, "o": true}
-	judgedCauseRE             = regexp.MustCompile(`(?i)because|porque`)
 	judgedReasonSentenceEndRE = regexp.MustCompile(`[.;!?](\s|$)`)
 )
 
