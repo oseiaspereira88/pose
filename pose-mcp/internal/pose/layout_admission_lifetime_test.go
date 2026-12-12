@@ -35,3 +35,30 @@ func TestAdmissionIsHeldPerOperation(t *testing.T) {
 		t.Fatalf("Round9AdmissionLifetime: the admitted operation now reads layout %d", got)
 	}
 }
+
+// Batch round 28, Resolver11FreshReferenceResult: a warm, unpinned memo of a
+// referenced root takes what the reference admitted, so the reads after it
+// resolve through the fresh layout and not the cached one.
+func TestAReferenceRefreshesAWarmUnpinnedLayout(t *testing.T) {
+	root := t.TempDir()
+	project := filepath.Join(root, ".pose", "project.json")
+	if err := os.MkdirAll(filepath.Dir(project), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(project, []byte(`{"layout_version":1}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	defer ForgetInstanceLayoutVersion(root)
+	if got := InstanceLayoutVersion(root); got != LayoutVersion1 {
+		t.Fatalf("fixture: layout %d", got)
+	}
+	if err := os.WriteFile(project, []byte(`{"layout_version":2}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := CheckReferencedInstanceLayoutVersion(root); err != nil {
+		t.Fatal(err)
+	}
+	if got := InstanceLayoutVersion(root); got != LayoutVersion2 {
+		t.Fatalf("Resolver11FreshReferenceResult: a read after the reference resolved layout %d", got)
+	}
+}

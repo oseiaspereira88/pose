@@ -242,8 +242,19 @@ func CheckInstanceLayoutVersion(root string) error {
 func CheckReferencedInstanceLayoutVersion(root string) error {
 	// Read fresh for this operation even where another admitted the root:
 	// an earlier admission does not answer for this one (batch round 26,
-	// Round9ReferencedAdmission). A pinned memo is left alone.
-	return layoutVersionSupported(freshLayoutVersion(root).version)
+	// Round9ReferencedAdmission). A pinned memo is left alone. An unpinned
+	// one takes the fresh result, so the reads that follow the reference
+	// resolve through the layout it admitted, not a cached one (round 28,
+	// Resolver11FreshReferenceResult).
+	memo := freshLayoutVersion(root)
+	if err := layoutVersionSupported(memo.version); err != nil {
+		return err
+	}
+	key := filepath.Clean(root)
+	if v, ok := layoutVersions.Load(key); !ok || !v.(layoutVersionMemo).pinned {
+		layoutVersions.Store(key, memo)
+	}
+	return nil
 }
 
 func layoutVersionSupported(v int) error {
