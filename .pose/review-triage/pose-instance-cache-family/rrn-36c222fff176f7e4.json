@@ -20,7 +20,10 @@
     {
       "id": "Migration15",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/layout_migration.go:283 — disputes J6: The readiness build publishes layout 2 in update_layout_test.go:83-89. Inventory omits a tracked root report and the next policy load rejects its path."
+      "text": "pose-mcp/internal/pose/layout_migration.go:283 — disputes J6: The readiness build publishes layout 2 in update_layout_test.go:83-89. Inventory omits a tracked root report and the next policy load rejects its path.",
+      "disposition": "wait",
+      "reason": "readiness builds publish layout 2 while inventory omits a tracked root report; readiness stays off in this build, so it waits for the readiness switch",
+      "decided_at": "2026-12-12T20:11:18Z"
     },
     {
       "id": "View15",
