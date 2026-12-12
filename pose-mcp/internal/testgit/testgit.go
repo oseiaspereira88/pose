@@ -58,9 +58,22 @@ func Isolate() (func(), error) {
 		_ = os.RemoveAll(dir)
 		return func() {}, err
 	}
+	previous, had := os.LookupEnv("GIT_CONFIG_GLOBAL")
 	if err := os.Setenv("GIT_CONFIG_GLOBAL", path); err != nil {
 		_ = os.RemoveAll(dir)
 		return func() {}, err
 	}
-	return func() { _ = os.RemoveAll(dir) }, nil
+	// The cleanup gives back the configuration it replaced, so nothing
+	// after it points at the removed file (batch round 28,
+	// N5-ConfigCleanup).
+	return func() {
+		if os.Getenv("GIT_CONFIG_GLOBAL") == path {
+			if had {
+				_ = os.Setenv("GIT_CONFIG_GLOBAL", previous)
+			} else {
+				_ = os.Unsetenv("GIT_CONFIG_GLOBAL")
+			}
+		}
+		_ = os.RemoveAll(dir)
+	}, nil
 }

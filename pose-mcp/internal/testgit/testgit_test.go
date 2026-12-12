@@ -105,3 +105,21 @@ func TestIsolationCoversEveryRepositoryLocalVariable(t *testing.T) {
 		}
 	}
 }
+
+// Batch round 28, N5-ConfigCleanup: the cleanup gives back the global
+// configuration it replaced instead of leaving it on the removed file.
+func TestIsolateCleanupRestoresTheGlobalConfig(t *testing.T) {
+	prior := filepath.Join(t.TempDir(), "prior-gitconfig")
+	t.Setenv("GIT_CONFIG_GLOBAL", prior)
+	cleanup, err := Isolate()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if os.Getenv("GIT_CONFIG_GLOBAL") == prior {
+		t.Fatal("Isolate did not set its own configuration")
+	}
+	cleanup()
+	if got := os.Getenv("GIT_CONFIG_GLOBAL"); got != prior {
+		t.Fatalf("N5-ConfigCleanup: GIT_CONFIG_GLOBAL is %q after the cleanup, want %q", got, prior)
+	}
+}
