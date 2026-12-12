@@ -1,6 +1,7 @@
 package pose
 
 import (
+	"os/exec"
 	"strings"
 	"testing"
 )
@@ -99,5 +100,31 @@ func TestTheJournalDoesNotOverrideTheLedgerAndReportsItsReadError(t *testing.T) 
 	}
 	if n != 2 || !strings.Contains(text, "relocation journal cannot be read") {
 		t.Fatalf("JournalGraphDiagnostics: an unreadable journal was not reported: %d %s", n, text)
+	}
+}
+
+// Batch round 28, GraphJournalAuthority and GraphMoveIntegrity: the graph
+// resolves only through committed journal records whose file destination
+// still has the recorded digest.
+func TestTheGraphResolvesOnlyThroughCommittedIntactMoves(t *testing.T) {
+	root := relocationRepo(t)
+	writeRelocated(t, root, "moved/lib.go", "package lib\n")
+	if _, err := (Store{Root: root}).RecordRelocation("src/lib.go", "moved/lib.go", "m"); err != nil {
+		t.Fatal(err)
+	}
+	if got := LoadRelocationsIn(NativeFiles(), root); len(got) != 0 {
+		t.Fatalf("GraphJournalAuthority: an uncommitted record is authority: %+v", got)
+	}
+	for _, args := range [][]string{{"add", "-A"}, {"-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "move"}} {
+		if out, err := exec.Command("git", append([]string{"-C", root}, args...)...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+	}
+	if got := LoadRelocationsIn(NativeFiles(), root); len(got) != 1 || got[0].To != "moved/lib.go" {
+		t.Fatalf("a committed intact move was not kept: %+v", got)
+	}
+	writeRelocated(t, root, "moved/lib.go", "package other\n")
+	if got := LoadRelocationsIn(NativeFiles(), root); len(got) != 0 {
+		t.Fatalf("GraphMoveIntegrity: a destination with another digest was accepted: %+v", got)
 	}
 }

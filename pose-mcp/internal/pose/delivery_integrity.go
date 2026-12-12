@@ -370,10 +370,63 @@ const relocationJournalUnreadable = -1
 // entry whose schema is relocationJournalUnreadable and whose From says why.
 func LoadRelocationsIn(files Files, root string) []RelocationEntry {
 	entries, err := Store{Root: root, FS: files}.ReadRelocations()
+	if err == nil {
+		entries, err = authoritativeRelocations(files, root, entries)
+	}
 	if err != nil {
 		return []RelocationEntry{{SchemaVersion: relocationJournalUnreadable, From: err.Error()}}
 	}
 	return entries
+}
+
+// authoritativeRelocations keeps the journal records the graph may resolve
+// through: each record committed to Git (an untracked file in the worktree
+// is no authority), a file move whose present destination still has the
+// digest the move recorded, and no destination two records give divergent
+// digests or kinds (batch round 28, GraphJournalAuthority and
+// GraphMoveIntegrity).
+func authoritativeRelocations(files Files, root string, entries []RelocationEntry) ([]RelocationEntry, error) {
+	if len(entries) == 0 {
+		return entries, nil
+	}
+	dir, err := filepath.Rel(root, InstancePath(root, "relocations"))
+	if err != nil {
+		return nil, err
+	}
+	out, err := RawHistoryGit(root, "ls-files", "-z", "--", filepath.ToSlash(dir)).Output()
+	if err != nil {
+		return nil, fmt.Errorf("pose: which relocation records are committed cannot be read: %w", err)
+	}
+	committed := map[string]bool{}
+	for _, p := range strings.Split(string(out), "\x00") {
+		if p != "" {
+			committed[filepath.Base(p)] = true
+		}
+	}
+	byDestination := map[string][]RelocationEntry{}
+	for _, e := range entries {
+		byDestination[e.To] = append(byDestination[e.To], e)
+	}
+	kept := []RelocationEntry{}
+	for _, e := range entries {
+		if !committed[relocationEntryName(e)] && !committed[legacyRelocationEntryName(e)] {
+			continue
+		}
+		divergent := false
+		for _, other := range byDestination[e.To] {
+			divergent = divergent || other.Digest != e.Digest || other.Kind != e.Kind
+		}
+		if divergent {
+			continue
+		}
+		if e.Kind == "" {
+			if digest, err := digestConfined(files, root, e.To); err == nil && digest != e.Digest {
+				continue
+			}
+		}
+		kept = append(kept, e)
+	}
+	return kept, nil
 }
 
 // relocationIndex is the journal read once for a graph: each source's

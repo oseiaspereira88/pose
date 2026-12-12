@@ -64,6 +64,7 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/cli/artifact_integrity.go
 - modified: pose-mcp/internal/cli/surface_check.go
 - created: pose-mcp/internal/pose/relocation_journal_open_unix_test.go
+- modified: pose-mcp/internal/pose/layout_migration_bounds_test.go
 
 ### Delivery targets
 - capability:instance-relocation-journal module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/relocation_journal.go
@@ -114,6 +115,7 @@ As mutações de N1, N2, N3, N4 e N8 reprovam.
 - 2026-12-11 (R4): o arquivamento de conhecimento (b0442dec0) gravou as realocações, mas a checagem de existência do contrato de entrega não lia o diário, e sete specs fechadas que declaram handoffs e decision-logs arquivados reprovaram o check --strict. Agora o grafo de entrega segue a cadeia do diário até um destino rastreado (aresta relocated-to); um movimento não gravado, ambíguo ou um diário ilegível continuam sendo artefato ausente. TestADeclaredArtifactTheEngineMovedExistsWhereTheJournalSays; as mutações reprovam.
 - 2026-12-11: Round 28 JournalObjectBinding: journal and relocation reads open without following a final link or waiting on a FIFO, and refuse an object other than the one checked.
 - 2026-12-11: Round 28 ReleaseLedgerBypass, ReleaseRollbackDataLoss, GraphLayoutAndRename, GraphDanglingEdge, GraphRepeatedScan, JournalGraphDiagnostics: one journal index per graph with directory moves and layout-2 endpoints, renamed claims resolve, destinations are nodes, an unreadable journal is reported, a ledger-refused fragment is not cleared by a move, and a rollback keeps what it cannot restore.
+- 2026-12-11: Round 28 GraphJournalAuthority, GraphMoveIntegrity, MigrationCapacityPreflight: only committed records whose destination keeps its digest resolve, divergent records for one destination resolve nothing, and the migration preflight refuses a plan the journal cannot take.
 
 ## 7. Final Report
 

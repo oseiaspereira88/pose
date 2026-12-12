@@ -1199,6 +1199,13 @@ func preflightLayoutRecords(root, journal string, moves []LayoutMove) error {
 		}
 		existing = append(existing, entries...)
 	}
+	// The journal takes every record the plan writes before the first move:
+	// a journal that would pass its ceiling is refused here, not after a
+	// file moved (batch round 28, MigrationCapacityPreflight). The writer
+	// keeps two slots below the reader's ceiling, as it does per record.
+	if len(existing)+len(moves)+2 > relocationJournalMaxEntries {
+		return fmt.Errorf("pose: the relocation journal holds %d entries and the migration writes %d more, past its ceiling of %d; archive or compact the journal first", len(existing), len(moves), relocationJournalMaxEntries)
+	}
 	commit, err := relocationCommit(root)
 	if err != nil {
 		return err

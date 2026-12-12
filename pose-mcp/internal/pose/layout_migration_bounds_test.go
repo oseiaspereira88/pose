@@ -46,3 +46,20 @@ func TestAStandaloneFilePastTheBoundIsNotRead(t *testing.T) {
 		t.Fatalf("N11StandalonePreviewBound: a file past the bound was fingerprinted: %v", err)
 	}
 }
+
+// Batch round 28, MigrationCapacityPreflight: a migration whose records
+// would pass the journal's ceiling is refused before any move.
+func TestTheMigrationReservesItsJournalRecords(t *testing.T) {
+	root := relocationRepo(t)
+	saved := relocationJournalMaxEntries
+	t.Cleanup(func() { relocationJournalMaxEntries = saved })
+	relocationJournalMaxEntries = 3
+	moves := []LayoutMove{{From: "a", To: "b", Dir: true}, {From: "c", To: "d", Dir: true}}
+	if err := preflightLayoutRecords(root, filepath.Join(root, ".pose", "relocations"), moves); err == nil || !strings.Contains(err.Error(), "past its ceiling") {
+		t.Fatalf("MigrationCapacityPreflight: the preflight passed a journal that cannot take the plan: %v", err)
+	}
+	relocationJournalMaxEntries = 100
+	if err := preflightLayoutRecords(root, filepath.Join(root, ".pose", "relocations"), moves); err != nil && strings.Contains(err.Error(), "past its ceiling") {
+		t.Fatalf("a journal with room was refused: %v", err)
+	}
+}
