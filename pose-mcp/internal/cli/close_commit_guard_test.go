@@ -24,7 +24,7 @@ func TestACommitRecoveryOfADoneScopeTakesTheWriteGuard(t *testing.T) {
 		t.Fatalf("beta is not done: %+v %v", plan, err)
 	}
 	ran := false
-	hook := &closeCommitHook{before: func(string) { ran = true }, after: func(string, *posemodel.OperationResult) {}}
+	hook := &closeCommitHook{before: func(string) error { ran = true; return nil }, after: func(string, *posemodel.OperationResult) {}}
 	_ = posemodel.WithGovernanceWriteGuard("test.hold", []posemodel.Store{store}, func([]posemodel.Store) error {
 		applyClosePlanWith(wt, store, "spec:beta", "apply", "", "", false, hook)
 		return nil

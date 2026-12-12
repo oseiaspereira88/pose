@@ -264,7 +264,32 @@ func TestAStoppedTransitionStopsForExplicitRecovery(t *testing.T) {
 	if gitLogLine(t, root, "HEAD", "%H") != afterRecords {
 		t.Fatal("N701: a commit adopted the stopped close's directories")
 	}
-	if _, ok := loadCloseCommitMarker(root, "spec:bundle"); ok {
+	if _, ok, _ := loadCloseCommitMarker(root, "spec:bundle"); ok {
 		t.Fatal("N701: the marker outlived the stop")
+	}
+}
+
+// Batch round 28, Close9MarkerFailure: a marker that cannot be read is not
+// an absent one, and a --commit close that cannot establish its recovery
+// stops before the transition.
+func TestAnUnreadableMarkerStopsTheCloseBeforeTheTransition(t *testing.T) {
+	root := reviewBundleCLIFixture(t)
+	withCommitIdentity(t, root)
+	path, err := closeCommitMarkerPath(root, "spec:bundle")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte("{torn"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	code, out := runPose(t, root, "close", "spec:bundle", "--apply", "--reviewer", "agent:closeout-reviewer", "--commit")
+	if code == 0 || !strings.Contains(out, "cannot be read") {
+		t.Fatalf("Close9MarkerFailure: an unreadable marker did not stop the close: %d %s", code, out)
+	}
+	if closeTransitionUnpublished(root, "spec:bundle") {
+		t.Fatal("Close9MarkerFailure: the spec transitioned without a recoverable marker")
 	}
 }

@@ -146,7 +146,7 @@ func cmdClosePlan(root string, args []string, stdout, stderr io.Writer) int {
 	// stands: no other governed writer runs between, and a stale plan
 	// changes no history (batch round 24, N502 and N505).
 	recordsCommit, recordsCount := "", 0
-	hook := &closeCommitHook{before: func(string) {}, after: func(string, *posemodel.OperationResult) {}}
+	hook := &closeCommitHook{before: func(string) error { return nil }, after: func(string, *posemodel.OperationResult) {}}
 	if commitRecords != "" {
 		hook.records = func(r string, guarded posemodel.Store) (string, error) {
 			commit, records, err := commitReviewRecords(guarded, r, ref, commitRecords)
@@ -165,28 +165,38 @@ func cmdClosePlan(root string, args []string, stdout, stderr io.Writer) int {
 	var baselineErr error
 	commitNote, commitFailed := "", false
 	if commitClose {
-		hook.before = func(r string) {
+		hook.before = func(r string) error {
 			now, err := dirtyContentsErr(r)
 			if err != nil {
 				// A state before that cannot be read cannot tell the
-				// close's changes from anyone's: nothing is committed
-				// (batch round 27, N807).
+				// close's changes from anyone's: nothing runs (batch round
+				// 27, N807; round 28, Close9MarkerFailure).
 				baselineErr = err
-				return
+				return fmt.Errorf("the state before the close cannot be read: %w", err)
 			}
 			head, _ := batchGit(r, "rev-parse", "HEAD")
-			if m, ok := loadCloseCommitMarker(r, ref); ok && (m.Head == "" || m.Head == head) {
+			m, ok, err := loadCloseCommitMarker(r, ref)
+			if err != nil {
+				// An unreadable marker is not an absent one: the close it
+				// belongs to may have left outputs (Close9MarkerFailure).
+				baselineErr = err
+				return fmt.Errorf("the close commit marker cannot be read: %w", err)
+			}
+			if ok && (m.Head == "" || m.Head == head) {
 				marker = m
 				baseline = marker.invocationBaseline(now)
-				return
+				return nil
 			}
 			marker = closeCommitMarker{Ref: ref, DirtyBefore: now, Head: head}
 			baseline = now
 			if err := saveCloseCommitMarker(r, marker); err != nil {
 				// Without its marker a stopped close cannot be resumed
-				// safely: the operation is told (N802).
+				// safely: the close stops before the transition (N802,
+				// Close9MarkerFailure).
 				baselineErr = fmt.Errorf("the close commit marker could not be saved: %w", err)
+				return baselineErr
 			}
+			return nil
 		}
 		hook.after = func(r string, result *posemodel.OperationResult) {
 			result.NextAction = resumeKeepsCommit(result.NextAction, ref)
@@ -434,7 +444,10 @@ func applyClosePlan(root string, store posemodel.Store, ref, mode, digest, revie
 type closeCommitHook struct {
 	// records commits the review records first, inside the guard.
 	records func(root string, guarded posemodel.Store) (string, error)
-	before  func(root string)
+	// before reads the state the commit is measured against; an error
+	// stops the close before any step runs (batch round 28,
+	// Close9MarkerFailure).
+	before func(root string) error
 	after   func(root string, result *posemodel.OperationResult)
 }
 
@@ -444,13 +457,17 @@ func applyClosePlanWith(root string, store posemodel.Store, ref, mode, digest, r
 	// even over a scope already done (batch round 26, close-orders N701).
 	readOnly := hook == nil
 	if hook == nil {
-		hook = &closeCommitHook{before: func(string) {}, after: func(string, *posemodel.OperationResult) {}}
+		hook = &closeCommitHook{before: func(string) error { return nil }, after: func(string, *posemodel.OperationResult) {}}
 	}
 	// Completed scopes are verification-only. A valid terminal read can return
 	// before taking a writer lease because this path executes no operation step
 	// and publishes no checkpoint or lifecycle transition.
 	if plan, err := store.PlanCloseout(ref); err == nil && plan.LifecycleDone && readOnly {
-		hook.before(root)
+		if err := hook.before(root); err != nil {
+			result := posemodel.NewOperationResult("close."+mode, ref)
+			result.Fail(posemodel.OutcomeFailed, "", "commit-baseline", err.Error()+"; nothing was run")
+			return result
+		}
 		result := applyClosePlanGuarded(root, store, ref, mode, digest, reviewer, skipEvidence)
 		hook.after(root, &result)
 		return result
@@ -487,7 +504,12 @@ func applyClosePlanWith(root string, store posemodel.Store, ref, mode, digest, r
 			}
 		}
 		recordsEffects := result.Effects
-		hook.before(guarded.Root)
+		if err := hook.before(guarded.Root); err != nil {
+			result = posemodel.NewOperationResult("close."+mode, ref)
+			result.Effects = recordsEffects
+			result.Fail(posemodel.OutcomeFailed, "", "commit-baseline", err.Error()+"; the spec was not transitioned")
+			return nil
+		}
 		result = applyClosePlanGuarded(guarded.Root, guarded, ref, mode, digest, reviewer, skipEvidence)
 		result.Effects = append(recordsEffects, result.Effects...)
 		hook.after(guarded.Root, &result)
@@ -1134,20 +1156,26 @@ func closeCommitMarkerPath(root, ref string) (string, error) {
 	return filepath.Join(d, "pose-close-commit", name+".json"), nil
 }
 
-func loadCloseCommitMarker(root, ref string) (closeCommitMarker, bool) {
+func loadCloseCommitMarker(root, ref string) (closeCommitMarker, bool, error) {
 	path, err := closeCommitMarkerPath(root, ref)
 	if err != nil {
-		return closeCommitMarker{}, false
+		return closeCommitMarker{}, false, err
 	}
 	raw, err := os.ReadFile(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return closeCommitMarker{}, false, nil
+	}
 	if err != nil {
-		return closeCommitMarker{}, false
+		return closeCommitMarker{}, false, err
 	}
 	var m closeCommitMarker
-	if json.Unmarshal(raw, &m) != nil || m.Ref != ref {
-		return closeCommitMarker{}, false
+	if err := json.Unmarshal(raw, &m); err != nil {
+		return closeCommitMarker{}, false, fmt.Errorf("%s does not read as a close commit marker: %w", path, err)
 	}
-	return m, true
+	if m.Ref != ref {
+		return closeCommitMarker{}, false, fmt.Errorf("%s names %s, not %s", path, m.Ref, ref)
+	}
+	return m, true, nil
 }
 
 // removeCloseCommitMarker removes ref's marker; an absent one is no error.
@@ -1174,7 +1202,31 @@ func saveCloseCommitMarker(root string, m closeCommitMarker) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(path, raw, 0o644)
+	// Published whole: a reader sees the old marker or the new one, never
+	// a torn write (Close9MarkerFailure).
+	tmp, err := os.CreateTemp(filepath.Dir(path), ".marker-*")
+	if err != nil {
+		return err
+	}
+	if _, err := tmp.Write(raw); err != nil {
+		tmp.Close()
+		os.Remove(tmp.Name())
+		return err
+	}
+	if err := tmp.Sync(); err != nil {
+		tmp.Close()
+		os.Remove(tmp.Name())
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		os.Remove(tmp.Name())
+		return err
+	}
+	if err := os.Rename(tmp.Name(), path); err != nil {
+		os.Remove(tmp.Name())
+		return err
+	}
+	return nil
 }
 
 // settleCloseCommitMarker keeps the marker while the close can still go on
