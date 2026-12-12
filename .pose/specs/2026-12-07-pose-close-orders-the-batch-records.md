@@ -71,6 +71,7 @@ O que não está nos requisitos abaixo.
 - created: pose-mcp/internal/cli/close_commit_guard_test.go
 - created: pose-mcp/internal/cli/review_batch_close_rerun_test.go
 - created: pose-mcp/internal/cli/close_commit_record_names_test.go
+- created: pose-mcp/internal/cli/close_commit_staged_test.go
 
 ### Delivery targets
 - capability:close-orders-batch-records module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/closeout_plan.go
@@ -127,6 +128,7 @@ A recusa que nomeia os registros de revisão, `--commit-records` e `--commit`.
 - 2026-12-11: Round 28 Close9InputAuthority: a checkpoint-named attestation whose bytes match is exempt only when the engine's own mechanical attestation of a sealed bundle of the scope reproduces it; any other approval is committed first.
 - 2026-12-11: Round 28 N701 (runs-and-closes) and Close9CrashOwnership: a --commit that finds a transition a stopped invocation made without recording outputs commits nothing, names what is left and retires the marker. D2 records it with Close9InputAuthority.
 - 2026-12-11: Round 28 Close9MarkerFailure: the commit baseline hook returns an error that stops the close before any step; the marker is published atomically, and an unreadable marker is an error, not an absence.
+- 2026-12-11: Round 28 Close9StagedObservation: the initial staged inventory error stops commitPaths before any add or reset, and a failed cleanup is reported.
 
 ### Follow-ups
 - [open] R1: The clean-worktree gate exempts fresh bundle and attestation files before consulting the worktree-backed verifier (batch review round 14, F01). It waits because the exemption and the worktree-backed verifier are one design question (which fresh outputs the close owns), not a local fix. (owner:@pose-maintainers crit:low review:2027-01-31)

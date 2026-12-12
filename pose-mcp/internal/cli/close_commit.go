@@ -159,12 +159,17 @@ func commitPaths(root string, paths []string, subject, slug string) (string, err
 	}
 	// What was staged before the call stays staged if the call fails
 	// (close-orders N10).
+	// The staged state is observed before anything is added or reset: an
+	// observation that fails stops the call with the index untouched (batch
+	// round 28, Close9StagedObservation).
 	stagedBefore := map[string]bool{}
-	if out, err := git(append([]string{"diff", "--cached", "--name-only", "-z", "--relative", "--"}, paths...)...).Output(); err == nil {
-		for _, p := range strings.Split(string(out), "\x00") {
-			if p != "" {
-				stagedBefore[p] = true
-			}
+	out, err := git(append([]string{"diff", "--cached", "--name-only", "-z", "--relative", "--"}, paths...)...).Output()
+	if err != nil {
+		return "", fmt.Errorf("the staged paths cannot be read, and nothing was staged: git diff --cached: %w", err)
+	}
+	for _, p := range strings.Split(string(out), "\x00") {
+		if p != "" {
+			stagedBefore[p] = true
 		}
 	}
 	// A path staged with content other than the working tree's would lose
@@ -181,7 +186,8 @@ func commitPaths(root string, paths []string, subject, slug string) (string, err
 			}
 		}
 	}
-	unstage := func() {
+	// unstage restores what the call staged, and says when it could not.
+	unstage := func() string {
 		fresh := []string{}
 		for _, p := range paths {
 			if !stagedBefore[p] {
@@ -189,18 +195,21 @@ func commitPaths(root string, paths []string, subject, slug string) (string, err
 			}
 		}
 		if len(fresh) > 0 {
-			_ = git(append([]string{"reset", "-q", "--"}, fresh...)...).Run()
+			if out, err := git(append([]string{"reset", "-q", "--"}, fresh...)...).CombinedOutput(); err != nil {
+				return fmt.Sprintf("; the paths it staged could not be unstaged (%v: %s): check `git status`", err, strings.TrimSpace(string(out)))
+			}
 		}
+		return ""
 	}
 	add := append([]string{"add", "-A", "--"}, paths...)
 	if out, err := git(add...).CombinedOutput(); err != nil {
-		unstage()
-		return "", fmt.Errorf("git add: %v: %s", err, strings.TrimSpace(string(out)))
+		cleanup := unstage()
+		return "", fmt.Errorf("git add: %v: %s%s", err, strings.TrimSpace(string(out)), cleanup)
 	}
 	commit := append([]string{"commit", "-q", "-m", subject, "-m", "POSE-Spec: " + slug, "--"}, paths...)
 	if out, err := git(commit...).CombinedOutput(); err != nil {
-		unstage()
-		return "", fmt.Errorf("git commit: %v: %s", err, strings.TrimSpace(string(out)))
+		cleanup := unstage()
+		return "", fmt.Errorf("git commit: %v: %s%s", err, strings.TrimSpace(string(out)), cleanup)
 	}
 	head, err := posemodel.RawHistoryGit(root, "rev-parse", "HEAD").Output()
 	if err != nil {
