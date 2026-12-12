@@ -48,6 +48,8 @@ Use the validated origin's local submodule and stage a standalone detached check
 - modified: docs-site/docs/cli.md
 - modified: pose-mcp/internal/cli/artifact_integrity.go
 - created: pose-mcp/internal/cli/index_partial_clone_test.go
+- modified: pose-mcp/internal/pose/review_dispatch_gitlinks.go
+- created: pose-mcp/internal/pose/review_dispatch_gitlinks_round28_test.go
 
 - created: .pose/specs/2026-11-20-pose-review-dispatch-materializes-sealed-gitlinks.md
 - created: .pose/adr/2026-11-20-materialize-review-gitlinks-from-the-sealed-local-origin.md
@@ -115,6 +117,7 @@ Run the CLI regression against the parent first. It must reach sealing and fail 
 - 2026-12-11 (rodada 27, GL15-IndexFixture/LaunchFixture/InventoryFixture/Remedy): o clone parcial passa por pose index (recusa com remédio, geração preservada); o teste de setup expirado afirma que o adaptador não produziu saída; um arquivo de controle que cresce entre stat e leitura é cobrado pelos bytes lidos (readControlFile substituível em teste); init e checkout de um gitlink dizem que os objetos estão presentes e que o diretório de runtime é o que corrigir. Mutações reprovam.
 - 2026-12-11 (rodada 27, GL15-SetupClock): a verificação do checkout, a da materialização e o baseline rodam suas leituras Git no contexto do setup (snapshotGitContext, WorktreeDivergenceForContext, gitMaterializedChangesForInContext, materializedBytesMatch, dispatchDiskSnapshotContext); as funções antigas passam context.Background(). Uma leitura ainda em curso quando o relógio acaba é morta, e a falha diz que o setup terminou (setupFailure). TestTheVerificationStopsAGitReadAtTheSetupClock com um git lento no PATH; a mutação reprova.
 - 2026-12-11: Round 28 GL16-N1: the materialization verifier passes the setup context to the child's recursive worktree check.
+- 2026-12-12: Round 28 GL16-N7 and GL16-N8.
 
 ## 7. Final Report
 

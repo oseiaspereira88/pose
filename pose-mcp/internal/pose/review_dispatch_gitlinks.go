@@ -109,7 +109,7 @@ func reviewGitlinkRecord(record []byte) (pin, path string, size int64, err error
 	if fields[0] != "160000" {
 		size, err := strconv.ParseInt(fields[3], 10, 64)
 		if fields[1] != "blob" || err != nil || size < 0 {
-			return "", "", 0, fmt.Errorf("sealed tree blob size unavailable")
+			return "", "", 0, errGitlinkBlobSizeUnavailable
 		}
 		return "", path, size, nil
 	}
@@ -149,6 +149,12 @@ func (s *reviewGitlinkSetup) checkout(origin, worktree, path, pin, within string
 			continue
 		}
 		nestedPin, nestedPath, size, err := reviewGitlinkRecord(record)
+		if errors.Is(err, errGitlinkBlobSizeUnavailable) {
+			// A blob whose size Git cannot give is a blob not present
+			// locally: the same remedy as the tree and transfer exits
+			// (batch round 28, GL16-N7).
+			return fmt.Errorf("inspect local tree for sealed gitlink %q: %w; %s", path, err, gitlinkLocalObjectRemedy(path))
+		}
 		if err != nil {
 			return fmt.Errorf("inspect local tree for sealed gitlink %q: %w", path, err)
 		}
@@ -418,8 +424,24 @@ func gitlinkRuntimeRemedy() string {
 	return "the pin's objects are present locally; the dispatch's runtime directory (under TMPDIR) could not take the private store or the checkout: free space or fix its permissions, then dispatch again"
 }
 
+// errGitlinkBlobSizeUnavailable is a tree record whose blob size Git could
+// not give: the blob is not in the local repository.
+var errGitlinkBlobSizeUnavailable = errors.New("sealed tree blob size unavailable")
+
 func gitlinkLocalObjectRemedy(path string) string {
-	return fmt.Sprintf("make the sealed pin present locally: in the origin, `git -C %q fetch` (or check the pin out once) so the commit, its tree and its nested pins are in that repository, then dispatch again", path)
+	return fmt.Sprintf("make the sealed pin present locally: in the origin, `git -C %s fetch` (or check the pin out once) so the commit, its tree and its nested pins are in that repository, then dispatch again", gitlinkShellArg(path))
+}
+
+// gitlinkShellArg quotes a path as one POSIX shell word, so a copied command
+// means what it shows whatever the path holds; a control character is shown
+// escaped, since a terminal would act on it (batch round 28, GL16-N8).
+func gitlinkShellArg(path string) string {
+	for _, r := range path {
+		if r < 0x20 || r == 0x7f {
+			return strconv.Quote(path) + " (holds a control character: type the path by hand)"
+		}
+	}
+	return "'" + strings.ReplaceAll(path, "'", `'\''`) + "'"
 }
 
 // reviewGitlinkStoreEntries is the most entries one private store holds:
