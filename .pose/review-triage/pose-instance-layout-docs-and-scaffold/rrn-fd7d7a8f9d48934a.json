@@ -20,7 +20,10 @@
     {
       "id": "S13Journey",
       "severity": "low",
-      "text": "tests/journeys/install-and-upgrade.sh:106 — Layout 2 stores attestations under evidence. The legacy git add misses them. Lines 172 and 193-194 also check only legacy output and paths."
+      "text": "tests/journeys/install-and-upgrade.sh:106 — Layout 2 stores attestations under evidence. The legacy git add misses them. Lines 172 and 193-194 also check only legacy output and paths.",
+      "disposition": "wait",
+      "reason": "the journey script checks legacy paths only; layout 2 journeys run when readiness is on, so the script is updated with the switch",
+      "decided_at": "2026-12-12T20:11:18Z"
     },
     {
       "id": "S13Fixture",
