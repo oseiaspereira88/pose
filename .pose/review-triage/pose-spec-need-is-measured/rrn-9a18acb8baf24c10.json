@@ -12,7 +12,10 @@
     {
       "id": "N12",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/spec_need.go:359 — GetSpec relists the catalogue per owner on the uncached CLI Store (spec.go:181,348). This makes even an empty preflight quadratic."
+      "text": "pose-mcp/internal/pose/spec_need.go:359 — GetSpec relists the catalogue per owner on the uncached CLI Store (spec.go:181,348). This makes even an empty preflight quadratic.",
+      "disposition": "wait",
+      "reason": "caching the catalogue on the CLI store requires a cached store in the CLI path; depends on the catalogue cache owned by the store work",
+      "decided_at": "2026-12-12T11:09:11Z"
     },
     {
       "id": "N13",
