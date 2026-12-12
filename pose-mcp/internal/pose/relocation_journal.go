@@ -401,6 +401,13 @@ func instanceLockDir(root string) (string, error) {
 		}
 		return dir, nil
 	}
+	// A project inside a Git work tree whose Git lookup failed is refused,
+	// not sent to .pose/.locks: a writer there and one holding the
+	// common-directory lock would both enter (batch round 28,
+	// Cache13LockSplit).
+	if inside := enclosingGitEntry(root); inside != "" {
+		return "", fmt.Errorf("pose: %s is in a Git work tree (%s) but Git could not resolve its common directory; the writer lock is not taken elsewhere", root, inside)
+	}
 	// Outside Git the locks live beside the instance, never in the cache,
 	// which may be deleted at any time: a lock deleted with it would let a
 	// second writer in (batch round 20, CacheFallbackLock).
@@ -902,4 +909,33 @@ func recordFileRelocationIn(dir, root, from, to, operation string) error {
 	}
 	_, err = publishRelocationEntry(root, dir, RelocationEntry{SchemaVersion: relocationEntrySchema, From: from, To: to, Digest: digest, Operation: operation, At: at, Commit: commit})
 	return err
+}
+
+// enclosingGitEntry names the .git entry of root or of its nearest ancestor
+// that has a repository one, "" when none does.
+func enclosingGitEntry(root string) string {
+	dir, err := filepath.Abs(root)
+	if err != nil {
+		return ""
+	}
+	for {
+		// A .git file (a worktree's or submodule's gitdir link) or a .git
+		// directory holding HEAD; an empty .git directory is no repository.
+		candidate := filepath.Join(dir, ".git")
+		if info, err := os.Lstat(candidate); err == nil {
+			if info.Mode().IsRegular() {
+				return candidate
+			}
+			if info.IsDir() {
+				if _, err := os.Lstat(filepath.Join(candidate, "HEAD")); err == nil {
+					return candidate
+				}
+			}
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			return ""
+		}
+		dir = parent
+	}
 }
