@@ -1,0 +1,46 @@
+{
+  "batch": "20261211T223600-4f85e18a",
+  "follow_ups": [
+    {
+      "id": "Autocrlf13StderrCount",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:504 — The error calls the retained prefix length the number of bytes Git wrote. headBuffer discards excess after 4096 bytes, so longer output is reported as exactly 4096.",
+      "disposition": "fix",
+      "reason": "small and within the spec: corrected now",
+      "decided_at": "2026-12-12T00:19:45Z"
+    },
+    {
+      "id": "Autocrlf13InputFixture",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/worktree_autocrlf_test.go:42 — The exact autocrlf=input R1 fixture reuses the committing tree and its negative assertion can pass on status alone. The hardened linked-checkout fixture covers autocrlf=true."
+    },
+    {
+      "id": "Autocrlf13FixtureIsolation",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/worktree_autocrlf_test.go:179 — The fixtures disable system config but leave the separate system attributes source enabled. The main input and true fixtures also leave default user attributes exposed."
+    },
+    {
+      "id": "Autocrlf13FixtureHead",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/worktree_autocrlf_test.go:140 — The new committed-attributes fixture discards the HEAD lookup error and can fail later with a secondary worktree error."
+    },
+    {
+      "id": "Autocrlf13Exit141",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:573 — An explicit exit 141 after differing output is indistinguishable here from the expected closed-pipe exit and is returned as divergence."
+    },
+    {
+      "id": "Autocrlf13AmbientPolicy",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:465 — The personal and system attribute files are pinned, but local info/attributes and configured filters can still affect projected bytes."
+    },
+    {
+      "id": "Autocrlf13NestedStatus",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:361 — Nested ambient status can mark a gitlink changed before its files get the pinned materialization comparison."
+    }
+  ],
+  "run": "rrn-dc741182ba19d847",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-worktree-check-ignores-personal-autocrlf"
+}
