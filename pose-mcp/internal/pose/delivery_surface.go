@@ -252,9 +252,6 @@ func ParseDeliveryTargets(spec Spec) ([]DeliveryTarget, bool, error) {
 		if inSection && strings.HasPrefix(line, "##") {
 			break
 		}
-		if inSection && isOtherMarkdownListItem(line) {
-			return nil, found, fmt.Errorf("pose: spec %s has malformed delivery target %q: a target is a `- ` list item", spec.Slug, line)
-		}
 		if !inSection || !strings.HasPrefix(line, "- ") {
 			continue
 		}

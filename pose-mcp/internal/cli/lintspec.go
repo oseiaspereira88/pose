@@ -871,6 +871,14 @@ func lintOneSpecWith(r *cliout.Renderer, fields bool, specPath string, requiredO
 			traceFailures++
 		}
 	}
+	// A list line the readers skip declares nothing: lint names it, as a
+	// warning, so a spec that held one before still seals (spec
+	// pose-engine-diagnoses-operating-pitfalls R8; batch round 31, Grammar
+	// and Lists).
+	for _, item := range posepkg.UnreadListItems(text) {
+		section, line, _ := strings.Cut(item, "\x00")
+		lint.finding(cliout.StateWarning, "list-item", fmt.Sprintf(cliText(locale, "%s: %q is not read as a declaration: write it as a `- ` item, or move it out of the section", "%s: %q não é lido como declaração: escreva-o como item `- `, ou tire-o da seção"), section, line))
+	}
 	if root := lintProjectRoot(specPath); root != "" {
 		// The targets are checked by the code pose index runs, whatever the
 		// delivery policy says, so an unknown profile, module or entrypoint is

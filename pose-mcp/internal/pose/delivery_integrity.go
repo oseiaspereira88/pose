@@ -288,11 +288,9 @@ func ParseArtifactClaims(spec Spec, policy ArtifactPolicy) ([]ArtifactClaim, boo
 		if inSection && isArtifactSectionBoundary(line) {
 			break
 		}
-		// A list item written with * or + is a claim Markdown shows and no
-		// reader takes: it is malformed, not skipped (batch round 30, N9).
-		if inSection && isOtherMarkdownListItem(line) {
-			return nil, found, fmt.Errorf("pose: spec %s has malformed artifact claim %q: a claim is a `- ` list item", spec.Slug, line)
-		}
+		// A list item written another way (*, +, a tab, a number) is no
+		// claim: the reader skips it, and lint warns about it, so a spec
+		// that held one before still reads (batch round 31, Grammar).
 		if !inSection || !strings.HasPrefix(line, "- ") {
 			continue
 		}
@@ -1057,5 +1055,40 @@ func layoutV1Optional(p string) string {
 // isOtherMarkdownListItem is a Markdown bullet list item written with * or
 // +, which the claim and target sections do not take.
 func isOtherMarkdownListItem(line string) bool {
-	return strings.HasPrefix(line, "* ") || strings.HasPrefix(line, "+ ")
+	return otherMarkdownListItemRE.MatchString(line)
+}
+
+// otherMarkdownListItemRE is a Markdown list item that is not a "- " one: a
+// * or + bullet, any bullet followed by a tab, or an ordered item (batch
+// round 31, Lists).
+var otherMarkdownListItemRE = regexp.MustCompile(`^([*+][ \t]|-\t|[0-9]{1,9}[.)][ \t])`)
+
+// UnreadListItems are the list lines under ### Artifacts and ### Delivery
+// targets of body that the readers skip: written with another marker than
+// "- ", they declare nothing (spec pose-engine-diagnoses-operating-pitfalls
+// R8; batch round 31, Grammar and Lists). Each is "<section>\x00<line>".
+func UnreadListItems(body string) []string {
+	var out []string
+	section, inFence := "", false
+	for _, raw := range strings.Split(strings.ReplaceAll(body, "\r\n", "\n"), "\n") {
+		line := strings.TrimSpace(raw)
+		if strings.HasPrefix(line, "```") {
+			inFence = !inFence
+			continue
+		}
+		if inFence {
+			continue
+		}
+		switch {
+		case line == "### Artifacts" || line == "### Delivery targets":
+			section = line
+			continue
+		case section == "### Artifacts" && isArtifactSectionBoundary(line), section == "### Delivery targets" && strings.HasPrefix(line, "##"):
+			section = ""
+		}
+		if section != "" && isOtherMarkdownListItem(line) {
+			out = append(out, section+"\x00"+line)
+		}
+	}
+	return out
 }
