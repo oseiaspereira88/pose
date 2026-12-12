@@ -1,8 +1,8 @@
 ---
 slug: pose-worktree-check-ignores-personal-autocrlf
-status: in-progress
+status: done
 created_at: 2026-12-03
-completed_at:
+completed_at: 2026-12-12
 supersedes:
 depends_on:
 remediates:
