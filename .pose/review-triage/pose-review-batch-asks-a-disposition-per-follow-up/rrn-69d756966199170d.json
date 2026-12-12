@@ -1,0 +1,31 @@
+{
+  "batch": "20261211T223600-4f85e18a",
+  "follow_ups": [
+    {
+      "id": "Triage10MixedFix",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch.go:923 — After recording one fix and abandoning with a sibling still undecided, prepare takes the fixes branch before carrying any undecided findings. It skips the member, so status, triage and finish cannot account for the sibling (R1/R5). This branch predates the latest carry fix.",
+      "disposition": "fix",
+      "reason": "breaks R1/R5: fixed in f422f8509, prepare carries undecided siblings beside the fix",
+      "decided_at": "2026-12-12T00:18:23Z"
+    },
+    {
+      "id": "Triage10Reason",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_triage.go:132 — The wait check rejects any match for phrases like 'not a blocker', even when the reason also names a concrete dependency or scheduled rollout. The workflow promises to refuse reasons that only restate classification."
+    },
+    {
+      "id": "Triage10Docs",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:52 — The CLI reference says prepare skips approved scopes and run closes each approval immediately (lines 52-53), and says triage is for approved scopes (line 54). Runtime carries approvals with undecided findings, holds close for triage, and accepts follow-ups of scopes with changes requested."
+    },
+    {
+      "id": "Triage10Context",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:1127 — Carried triage uses the attested action in place of the finding summary and omits the location. Normal triage shows the summary and location (review_batch.go:1898-1905 in the batch checkout). An action such as 'rename it' leaves status and run without the original detail needed to make a decision."
+    }
+  ],
+  "run": "rrn-69d756966199170d",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-asks-a-disposition-per-follow-up"
+}
