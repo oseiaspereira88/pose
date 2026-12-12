@@ -2,8 +2,11 @@ package cli
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"regexp"
 	"sort"
 	"strings"
@@ -24,16 +27,57 @@ var reviewRecordDirs = []string{
 // relative to its directory: a path under a ledger that no producer names
 // is not a record (batch round 27, N805).
 var reviewRecordNames = map[string]*regexp.Regexp{
-	"review-runs/":                    regexp.MustCompile(`^rrn-[0-9a-f]+\.(json|events\.ndjson|transcript)$`),
-	"review-run-ledger/":              regexp.MustCompile(`^rrn-[0-9a-f]+\.json$`),
-	"review-run-proofs/":              regexp.MustCompile(`^rrn-[0-9a-f]+/rrp-[0-9a-f]+\.json$`),
-	"review-attempts/":                regexp.MustCompile(`^[0-9a-f]+/[0-9]{6}(\.result)?\.json$`),
-	"review-conclusions/":             regexp.MustCompile(`^rrn-[0-9a-f]+\.json$`),
-	"review-continuations/":           regexp.MustCompile(`^rrn-[0-9a-f]+(\.result)?\.json$`),
-	"review-attestations/":            regexp.MustCompile(`^rva-[0-9a-f]+\.json$`),
-	"review-bundles/":                 regexp.MustCompile(`^rvb-[0-9a-f]+\.json$`),
-	"review-attribution-supplements/": regexp.MustCompile(`^ras-[0-9a-f]+\.json$`),
-	"review-triage/":                  regexp.MustCompile(`^[a-z0-9][a-z0-9-]*/rrn-[0-9a-f]+\.json$`),
+	// The identifier lengths are the ones the producers emit: 16 hex digits
+	// of a digest, a proof's full 64 (batch round 28,
+	// Close9RecordAdmission).
+	"review-runs/":                    regexp.MustCompile(`^rrn-[0-9a-f]{16}\.(json|events\.ndjson|transcript)$`),
+	"review-run-ledger/":              regexp.MustCompile(`^rrn-[0-9a-f]{16}\.json$`),
+	"review-run-proofs/":              regexp.MustCompile(`^rrn-[0-9a-f]{16}/rrp-[0-9a-f]{64}\.json$`),
+	"review-attempts/":                regexp.MustCompile(`^[0-9a-f]{24}/[0-9]{6}(\.result)?\.json$`),
+	"review-conclusions/":             regexp.MustCompile(`^rrn-[0-9a-f]{16}\.json$`),
+	"review-continuations/":           regexp.MustCompile(`^rrn-[0-9a-f]{16}(\.result)?\.json$`),
+	"review-attestations/":            regexp.MustCompile(`^rva-[0-9a-f]{16}\.json$`),
+	"review-bundles/":                 regexp.MustCompile(`^rvb-[0-9a-f]{16}\.json$`),
+	"review-attribution-supplements/": regexp.MustCompile(`^ras-[0-9a-f]{16}\.json$`),
+	"review-triage/":                  regexp.MustCompile(`^[a-z0-9][a-z0-9-]*/rrn-[0-9a-f]{16}\.json$`),
+}
+
+// reviewRecordIDFields names, for the records whose file name is their
+// identifier, the field that must hold it.
+var reviewRecordIDFields = map[string]string{
+	"rva-": "attestation_id", "rvb-": "bundle_id", "ras-": "supplement_id",
+}
+
+// isReviewRecordFile reports whether the file at a project-relative path
+// meets a review record's contract: a regular file, never a link, within
+// the read bound and not empty; a JSON record decodes as one object, and a
+// record named by its identifier holds that identifier (batch round 28,
+// Close9RecordAdmission).
+func isReviewRecordFile(root, path string) bool {
+	full := filepath.Join(root, filepath.FromSlash(path))
+	info, err := os.Lstat(full)
+	if err != nil || !info.Mode().IsRegular() || info.Size() == 0 || info.Size() > 64<<20 {
+		return false
+	}
+	if !strings.HasSuffix(path, ".json") {
+		return true
+	}
+	raw, err := os.ReadFile(full)
+	if err != nil {
+		return false
+	}
+	var doc map[string]any
+	if json.Unmarshal(raw, &doc) != nil || len(doc) == 0 {
+		return false
+	}
+	stem := strings.TrimSuffix(filepath.Base(path), ".json")
+	for prefix, field := range reviewRecordIDFields {
+		if strings.HasPrefix(stem, prefix) {
+			id, _ := doc[field].(string)
+			return id == stem
+		}
+	}
+	return true
 }
 
 // isReviewRecordPath reports whether a project-relative path is a review
@@ -94,7 +138,7 @@ func worktreeChanges(root string) ([]string, error) {
 func splitReviewRecords(root string, paths []string) (records, others []string) {
 	candidates := []string{}
 	for _, path := range paths {
-		if isReviewRecordPath(root, path) {
+		if isReviewRecordPath(root, path) && isReviewRecordFile(root, path) {
 			candidates = append(candidates, path)
 		} else {
 			others = append(others, path)
@@ -247,7 +291,7 @@ func commitReviewRecords(store posemodel.Store, root, ref, slug string) (string,
 		seen[p] = true
 	}
 	for _, p := range changes {
-		if !seen[p] && isReviewRecordPath(root, p) {
+		if !seen[p] && isReviewRecordPath(root, p) && isReviewRecordFile(root, p) {
 			seen[p] = true
 			records = append(records, p)
 		}

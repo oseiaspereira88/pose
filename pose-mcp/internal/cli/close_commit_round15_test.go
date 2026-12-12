@@ -90,7 +90,7 @@ func TestNoRecordIsCommittedForAnUnknownSpec(t *testing.T) {
 	if err := os.MkdirAll(filepath.Dir(record), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(record, []byte("{}\n"), 0o644); err != nil {
+	if err := os.WriteFile(record, []byte(`{"run_id":"rrn-0123456789abcdef"}`+"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	before := fixtureGit(t, root, "rev-parse", "HEAD")

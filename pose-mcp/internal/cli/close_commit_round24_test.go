@@ -14,11 +14,11 @@ import (
 func TestAStaleDigestCommitsNoRecordsAndAFailedCloseCommitIsCompleted(t *testing.T) {
 	root := reviewBundleCLIFixture(t)
 	withCommitIdentity(t, root)
-	record := filepath.Join(root, ".pose/review-run-proofs/rrn-0123456789abcdef/rrp-00ff.json")
+	record := filepath.Join(root, ".pose/review-run-proofs/rrn-0123456789abcdef/rrp-abababababababababababababababababababababababababababababababab.json")
 	if err := os.MkdirAll(filepath.Dir(record), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(record, []byte("proof\n"), 0o644); err != nil {
+	if err := os.WriteFile(record, []byte(`{"proof_id":"proof"}`+"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	before := gitLogLine(t, root, "HEAD", "%H")

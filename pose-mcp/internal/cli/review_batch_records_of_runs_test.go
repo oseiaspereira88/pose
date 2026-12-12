@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
@@ -64,7 +65,8 @@ func TestAMembersRecordCommitLeavesTheOtherGroups(t *testing.T) {
 		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(full, []byte("{}\n"), 0o644); err != nil {
+		run := strings.TrimSuffix(filepath.Base(p), ".json")
+		if err := os.WriteFile(full, []byte(`{"run_id":"`+run+`"}`+"\n"), 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}

@@ -35,11 +35,11 @@ func gitLogLine(t *testing.T, root, rev, format string) string {
 func TestCloseCommitsTheReviewRecordsThenTheCloseout(t *testing.T) {
 	root := reviewBundleCLIFixture(t)
 	withCommitIdentity(t, root)
-	record := filepath.Join(root, ".pose/review-run-proofs/rrn-0123456789abcdef/rrp-00ff.json")
+	record := filepath.Join(root, ".pose/review-run-proofs/rrn-0123456789abcdef/rrp-abababababababababababababababababababababababababababababababab.json")
 	if err := os.MkdirAll(filepath.Dir(record), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(record, []byte("proof\n"), 0o644); err != nil {
+	if err := os.WriteFile(record, []byte(`{"proof_id":"proof"}`+"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	code, out := runPose(t, root, "close", "spec:bundle", "--apply", "--reviewer", "agent:closeout-reviewer")
@@ -72,7 +72,7 @@ func TestCloseCommitsTheReviewRecordsThenTheCloseout(t *testing.T) {
 	}
 	if files := gitLogLine(t, root, "HEAD~1", "%H"); files != "" {
 		changed, _ := exec.Command("git", "-C", root, "show", "--name-only", "--format=", files).Output()
-		if strings.TrimSpace(string(changed)) != ".pose/review-run-proofs/rrn-0123456789abcdef/rrp-00ff.json" {
+		if strings.TrimSpace(string(changed)) != ".pose/review-run-proofs/rrn-0123456789abcdef/rrp-abababababababababababababababababababababababababababababababab.json" {
 			t.Fatalf("R2: the records commit holds more than the records: %s", changed)
 		}
 	}
@@ -164,11 +164,11 @@ func TestAFailedCloseoutCommitFailsTheCall(t *testing.T) {
 func TestARecordInHistoryIsNotCommittedAsANewOne(t *testing.T) {
 	root := reviewBundleCLIFixture(t)
 	withCommitIdentity(t, root)
-	record := filepath.Join(root, ".pose/review-run-proofs/rrn-0123456789abcdef/rrp-00ff.json")
+	record := filepath.Join(root, ".pose/review-run-proofs/rrn-0123456789abcdef/rrp-abababababababababababababababababababababababababababababababab.json")
 	if err := os.MkdirAll(filepath.Dir(record), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(record, []byte("proof\n"), 0o644); err != nil {
+	if err := os.WriteFile(record, []byte(`{"proof_id":"proof"}`+"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if out, err := exec.Command("git", "-C", root, "add", "-A").CombinedOutput(); err != nil {
@@ -186,10 +186,10 @@ func TestARecordInHistoryIsNotCommittedAsANewOne(t *testing.T) {
 			t.Fatal(err)
 		}
 		code, out := runPose(t, root, "close", "spec:bundle", "--apply", "--reviewer", "agent:closeout-reviewer", "--commit-records", "batch")
-		if code == 0 || gitLogLine(t, root, "HEAD", "%H") != before || !strings.Contains(out, "rrp-00ff.json") {
+		if code == 0 || gitLogLine(t, root, "HEAD", "%H") != before || !strings.Contains(out, "rrp-abababababababababababababababababababababababababababababababab.json") {
 			t.Fatalf("a change to a record in history was committed as a record: %d %s", code, out)
 		}
-		if err := os.WriteFile(record, []byte("proof\n"), 0o644); err != nil {
+		if err := os.WriteFile(record, []byte(`{"proof_id":"proof"}`+"\n"), 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -200,12 +200,16 @@ func TestARecordInHistoryIsNotCommittedAsANewOne(t *testing.T) {
 func TestTheRecordsCommitTakesTheExemptRecords(t *testing.T) {
 	root := reviewBundleCLIFixture(t)
 	withCommitIdentity(t, root)
-	for _, name := range []string{".pose/review-run-proofs/rrn-0123456789abcdef/rrp-00ff.json", ".pose/review-bundles/rvb-0123456789abcdef.json"} {
+	for _, name := range []string{".pose/review-run-proofs/rrn-0123456789abcdef/rrp-abababababababababababababababababababababababababababababababab.json", ".pose/review-bundles/rvb-0123456789abcdef.json"} {
 		path := filepath.Join(root, name)
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(path, []byte("{}\n"), 0o644); err != nil {
+		content := `{"proof_id":"proof"}` + "\n"
+		if strings.Contains(name, "rvb-") {
+			content = `{"bundle_id":"rvb-0123456789abcdef"}` + "\n"
+		}
+		if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -227,11 +231,11 @@ func TestTheRecordsCommitTakesTheExemptRecords(t *testing.T) {
 func TestAStoppedTransitionStopsForExplicitRecovery(t *testing.T) {
 	root := reviewBundleCLIFixture(t)
 	withCommitIdentity(t, root)
-	record := filepath.Join(root, ".pose/review-run-proofs/rrn-0123456789abcdef/rrp-00ff.json")
+	record := filepath.Join(root, ".pose/review-run-proofs/rrn-0123456789abcdef/rrp-abababababababababababababababababababababababababababababababab.json")
 	if err := os.MkdirAll(filepath.Dir(record), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(record, []byte("proof\n"), 0o644); err != nil {
+	if err := os.WriteFile(record, []byte(`{"proof_id":"proof"}`+"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	head := gitLogLine(t, root, "HEAD", "%H")

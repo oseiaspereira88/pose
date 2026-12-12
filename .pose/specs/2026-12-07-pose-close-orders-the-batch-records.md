@@ -72,6 +72,7 @@ O que não está nos requisitos abaixo.
 - created: pose-mcp/internal/cli/review_batch_close_rerun_test.go
 - created: pose-mcp/internal/cli/close_commit_record_names_test.go
 - created: pose-mcp/internal/cli/close_commit_staged_test.go
+- modified: pose-mcp/internal/cli/review_batch_records_of_runs_test.go
 
 ### Delivery targets
 - capability:close-orders-batch-records module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/closeout_plan.go
@@ -131,6 +132,7 @@ A recusa que nomeia os registros de revisão, `--commit-records` e `--commit`.
 - 2026-12-11: Round 28 Close9StagedObservation: the initial staged inventory error stops commitPaths before any add or reset, and a failed cleanup is reported.
 - 2026-12-11: Round 28 Close9FileObservation: a baseline that cannot read a dirty file fails closed, and an output whose content is unreadable or past the bound is left, not committed.
 - 2026-12-11: Round 28 Close9PartialPublication: commitCloseout confirms publication from the repository; a subset without the spec's transition, or no qualifying path at all, is not committed.
+- 2026-12-11: Round 28 Close9RecordAdmission: identifier lengths are the producers', and a record must be a regular, non-empty file whose JSON is one object holding the identifier its name gives.
 
 ### Follow-ups
 - [open] R1: The clean-worktree gate exempts fresh bundle and attestation files before consulting the worktree-backed verifier (batch review round 14, F01). It waits because the exemption and the worktree-backed verifier are one design question (which fresh outputs the close owns), not a local fix. (owner:@pose-maintainers crit:low review:2027-01-31)
