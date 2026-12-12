@@ -36,7 +36,10 @@
     {
       "id": "N1007",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/read_closure.go:602 — With zero remaining each new directory still returns up to 1024 entries before line 608 refuses the batch without debit. Repeated misses leave aggregate listing I/O unbounded by the allowance."
+      "text": "pose-mcp/internal/pose/read_closure.go:602 — With zero remaining each new directory still returns up to 1024 entries before line 608 refuses the batch without debit. Repeated misses leave aggregate listing I/O unbounded by the allowance.",
+      "disposition": "wait",
+      "reason": "charging refused directory batches requires the listing to debit before it reads; cost of a read-closure change planned with N1010",
+      "decided_at": "2026-12-12T11:09:09Z"
     },
     {
       "id": "N1008",
