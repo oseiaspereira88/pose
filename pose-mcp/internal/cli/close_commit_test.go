@@ -380,10 +380,10 @@ func TestAnUnownedEvidenceOutputKeepsTheRecordsCommit(t *testing.T) {
 	if err := os.WriteFile(record, []byte(`{"proof_id":"proof"}`+"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	writeCloseoutCLIFile(t, root, ".pose/indexes/hand-edited.json", "{}\n")
+	writeCloseoutCLIFile(t, root, ".pose/indexes/releases.json", "{\"hand\":\"edited\"}\n")
 	head := gitLogLine(t, root, "HEAD", "%H")
 	code, out := runPose(t, root, "close", "spec:bundle", "--apply", "--reviewer", "agent:closeout-reviewer", "--commit-records", "batch")
-	if code == 0 || !strings.Contains(out, "hand-edited.json") || gitLogLine(t, root, "HEAD", "%H") != head {
+	if code == 0 || !strings.Contains(out, "releases.json") || gitLogLine(t, root, "HEAD", "%H") != head {
 		t.Fatalf("Close9OtherDirty: an unowned evidence output did not keep the records commit: %d %s", code, out)
 	}
 }

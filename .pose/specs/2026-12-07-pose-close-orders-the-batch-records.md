@@ -135,6 +135,7 @@ A recusa que nomeia os registros de revisão, `--commit-records` e `--commit`.
 - 2026-12-11: Round 28 Close9RecordAdmission: identifier lengths are the producers', and a record must be a regular, non-empty file whose JSON is one object holding the identifier its name gives.
 - 2026-12-11: Round 28 Close9ResumeHead: a marker bound to the head before this command's records commit follows that commit, so the outputs an earlier invocation recorded stay the close's.
 - 2026-12-11: Round 28 Close9OtherDirty: validation results and flat generated indexes the engine's blocking list omits keep --commit-records unless this close recorded them or they belong to the verified index generation.
+- 2026-12-11: Round 28 Close9OtherDirty: the test edits a flat generated index the blocking list omits; it fails without the inventory.
 
 ### Follow-ups
 - [open] R1: The clean-worktree gate exempts fresh bundle and attestation files before consulting the worktree-backed verifier (batch review round 14, F01). It waits because the exemption and the worktree-backed verifier are one design question (which fresh outputs the close owns), not a local fix. (owner:@pose-maintainers crit:low review:2027-01-31)
