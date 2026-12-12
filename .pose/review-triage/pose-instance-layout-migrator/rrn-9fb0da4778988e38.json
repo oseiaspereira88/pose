@@ -20,7 +20,10 @@
     {
       "id": "M13Temp",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/layout_migration.go:589 — A crash before declaration rename leaves .pose/.project.json.*.tmp. Reconciliation at 914 rejects it on retry."
+      "text": "pose-mcp/internal/pose/layout_migration.go:589 — A crash before declaration rename leaves .pose/.project.json.*.tmp. Reconciliation at 914 rejects it on retry.",
+      "disposition": "wait",
+      "reason": "a declaration temporary left by a crash is rejected on retry; reconciliation that collects only its own temporaries is needed before apply is enabled, inert while apply is refused",
+      "decided_at": "2026-12-12T20:11:19Z"
     },
     {
       "id": "M13Glob",
