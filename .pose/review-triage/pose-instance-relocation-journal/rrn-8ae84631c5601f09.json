@@ -44,7 +44,10 @@
     {
       "id": "SpecFormatInterruptedMove",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/spec_format.go:300 — The rename is visible before recording begins. If the process is interrupted in that gap, the next format run can see the new format and skip the item, leaving historical references with no journal entry. The error rollback covers returned errors only."
+      "text": "pose-mcp/internal/cli/spec_format.go:300 — The rename is visible before recording begins. If the process is interrupted in that gap, the next format run can see the new format and skip the item, leaving historical references with no journal entry. The error rollback covers returned errors only.",
+      "disposition": "wait",
+      "reason": "closing the window needs the journal record written before the rename and confirmed after it, a two-phase change of the journal format; the window is a process killed between two calls, and the next delivery check reports the unrecorded reference",
+      "decided_at": "2026-12-12T00:19:26Z"
     },
     {
       "id": "BacklogRemainder",
