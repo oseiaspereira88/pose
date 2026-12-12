@@ -20,7 +20,10 @@
     {
       "id": "FinalLink",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/instance_io.go:118 — A final link substituted after Lstat can still reach the original inode. Root.OpenFile retries the link (Go os/root_unix.go:90-93), SameFile passes and a linked cache ignore rule can be accepted."
+      "text": "pose-mcp/internal/pose/instance_io.go:118 — A final link substituted after Lstat can still reach the original inode. Root.OpenFile retries the link (Go os/root_unix.go:90-93), SameFile passes and a linked cache ignore rule can be accepted.",
+      "disposition": "wait",
+      "reason": "refusing a retried final link needs O_NOFOLLOW opens that os.Root does not expose; requires the same openat port as Fallback",
+      "decided_at": "2026-12-12T10:59:50Z"
     },
     {
       "id": "Mode",
