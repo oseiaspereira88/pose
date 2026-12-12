@@ -1,0 +1,16 @@
+{
+  "batch": "20261212T155417-74bddff1",
+  "follow_ups": [
+    {
+      "id": "N906",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:2382 — The stash recovery commands interpolate the worktree path without shell quoting. A repository path with spaces breaks both commands.",
+      "disposition": "fix",
+      "reason": "fixed in round 30: the stash commands quote the worktree",
+      "decided_at": "2026-12-12T20:11:17Z"
+    }
+  ],
+  "run": "rrn-b9f3eebfd003a00d",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-runs-and-closes"
+}

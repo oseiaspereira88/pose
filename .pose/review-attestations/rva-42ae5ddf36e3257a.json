@@ -1,0 +1,282 @@
+{
+  "run": {
+    "run_id": "rrn-9fc3d66b75a95384",
+    "proof_id": "rrp-b11383f0de70eaeb7a85d271e43db162a9d5bc6710b822dd13def2fbc853537e"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-42ae5ddf36e3257a",
+  "bundle_id": "rvb-e4f0ead17d682ea4",
+  "bundle_digest": "sha256:e4f0ead17d682ea4c20509a27b7a3a969c7cd10de59b65bd1e77d3d9f2202d17",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Origin14"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Drift14"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/index-generation-integrity-integration",
+      "rationale": "Optional diff_rendering and descriptor verification retain old file readers."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/read-view-streamed-object-digests-integration",
+      "rationale": "Typed local limits and bounded stderr distinguish individual failures."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Audit14"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Drift14"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/help-lists-every-command-integration",
+      "rationale": "Checked additive CLI flags, optional JSON field and legacy identity handling. No MCP signature changed."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Audit14"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-85469454ae21bec0",
+      "rationale": "The observed 64 MiB local cut explains the false global failure. D1 removes repeat work and D2 limits individual buffers. D3 requires governed inputs."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Help14"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Drift14"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Split14"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-85469454ae21bec0",
+      "rationale": "Compared the 15 entries with the spec. Changes cover patch collection, generation reads, bypass flags and their tests."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Audit14"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-85469454ae21bec0",
+      "rationale": "A typed limit alone leaves repeated history reads. D1 uses existing generation authority without a new store. Prefix reuse is justified only if charged and replayable, otherwise reread smaller groups."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-index-streamed-budget-follows-history --strict",
+      "rationale": "Strict exit zero, 16 claims and 20 observed including indexes and co-attributed spec."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-85469454ae21bec0",
+      "rationale": "Exited zero."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Exited zero."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "70 contracts, three gaps outside patch collection."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited zero but scan incomplete, two unreadable sources and one uncovered item."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Exited zero."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/index-streams-each-commit-once-integration",
+      "rationale": "Exited zero."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed result per rule n."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/read-view-streamed-object-digests-integration",
+      "rationale": "Sealed result per rule n."
+    }
+  ],
+  "evidence_refs": [
+    "Audit14",
+    "Drift14",
+    "Help14",
+    "Origin14",
+    "Split14",
+    "delegated-run:rrn-9fc3d66b75a95384",
+    "integration:pose-mcp/go/help-lists-every-command-integration",
+    "integration:pose-mcp/go/index-generation-integrity-integration",
+    "integration:pose-mcp/go/read-view-streamed-object-digests-integration",
+    "structure:design-85469454ae21bec0"
+  ],
+  "findings": [
+    {
+      "id": "Origin14",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:481",
+      "action": "R13-History131 persists. Fresh sets receive show/3 even when reuse is unsafe. Pinned show on e3853ed9a yielded 1388 bytes with diff.default.binary=true and 4126 without. Removing it between runs permits reuse at 2375 while --no-reuse changes the ID. Bind publication to safe rendering.",
+      "disposition": "open"
+    },
+    {
+      "id": "Audit14",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/index_batched_reads.go:135",
+      "action": "bd2d34ef5 consumes refunded, unaudited bytes. With two 40 MiB patches the cut speculative read loses its entire charge and observation at governance_read_view_stream.go:164-167. The first patch enters the hash at artifact_integrity.go:651 and only the second is retried. This bypasses R1 and R2. Charge and record retained prefixes or reread them.",
+      "disposition": "open"
+    },
+    {
+      "id": "Split14",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/index_batched_reads.go:111",
+      "action": "Consume smaller groups before continuing recursion.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R4 remains partial. With 64 patches of 15 MiB, eight cuts retain 32 patches and leave less than one patch of admission. Fitting groups of four go to singles.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Budget14",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:646",
+      "action": "Reserve the individual baseline.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "A 129 MiB patch fails individually after a 40 MiB sibling was prefetched. The skipped sibling remains charged and can exhaust 32 MiB of sequential slack.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Memory14",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/index_batched_reads.go:138",
+      "action": "Hash and release each recovered group.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Two salvaged 60 MiB prefixes can coexist in the map before hashing despite D2's 64 MiB rationale.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Drift14",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/index.go:63",
+      "action": "Keep warnings on the operation.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Concurrent check and index can erase or emit each other's warnings through the global drain at check.go:307,321.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Help14",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/help_catalog.go:694",
+      "action": "Explain legacy retention in both flags.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Both --no-reuse descriptions promise replacement of published digests although show/2 keeps its digest even after drift or failure (artifact_integrity.go:2384).",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Legacy14",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2402",
+      "action": "L2 allows stopping a failed show/2 comparison because the identity remains and index reports it unverified.",
+      "disposition": "within-limit",
+      "rationale": "L2 allows stopping a failed show/2 comparison because the identity remains and index reports it unverified.",
+      "limit": "L2"
+    },
+    {
+      "id": "Inputs14",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:983",
+      "action": "L3 accepts external changes restored between guard samples because only endpoint stability is checked.",
+      "disposition": "within-limit",
+      "rationale": "L3 accepts external changes restored between guard samples because only endpoint stability is checked.",
+      "limit": "L3"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:e4f0ead17d682ea4c20509a27b7a3a969c7cd10de59b65bd1e77d3d9f2202d17",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-9fc3d66b75a95384",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-12T16:49:40Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-e4f0ead17d682ea4",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "YV0z4lFvREoWr0cbOcuIQZr+2WkZXZCtJkA4D7t8PxxAmRE/IIABRv6w5Df8x2Ko+8cCu0MiZUG+w9nGNbIoCg=="
+  },
+  "attested_at": "2026-12-12T16:49:40Z",
+  "path": ".pose/review-attestations/rva-42ae5ddf36e3257a.json"
+}

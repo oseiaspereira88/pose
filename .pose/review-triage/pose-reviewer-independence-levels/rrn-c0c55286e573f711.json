@@ -1,0 +1,16 @@
+{
+  "batch": "20261212T155417-74bddff1",
+  "follow_ups": [
+    {
+      "id": "N710",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/reviewer_levels_test.go:70 — The R4 test supplies synthetic digests directly to the helper. No adversarial fixture exercises session capture through signed approval against the seal as planned in section 6.",
+      "disposition": "wait",
+      "reason": "test-coverage only: the R4 helper is tested with synthetic digests; an adversarial fixture through signed approval needs a signed-approval test harness the batch fixtures lack",
+      "decided_at": "2026-12-12T20:11:17Z"
+    }
+  ],
+  "run": "rrn-c0c55286e573f711",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-reviewer-independence-levels"
+}

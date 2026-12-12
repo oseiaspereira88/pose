@@ -1,0 +1,24 @@
+{
+  "batch": "20261212T155417-74bddff1",
+  "follow_ups": [
+    {
+      "id": "Read5",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:467 — splitReviewRecords reads and decodes JSON up to 64 MiB at close_commit.go:59-69 before the 4 MiB ownership check. Bound the initial read on the commit path.",
+      "disposition": "wait",
+      "reason": "the 64 MiB decode before the 4 MiB ownership check reads only records the batch worktree holds; bounding the first read is part of the splitter change Transcript5 needs",
+      "decided_at": "2026-12-12T20:11:16Z"
+    },
+    {
+      "id": "Docs5",
+      "severity": "low",
+      "text": "POSE.md:932 — The manual describes preparing all groups and using subprocesses unconditionally. Default serial execution prepares and runs each in process at review_batch.go:1879-1905. Qualify the parallel-only behavior in both languages and scaffold copies.",
+      "disposition": "wait",
+      "reason": "the manual describes the parallel path; qualifying serial in-process execution in both languages of the four manual copies is a documentation change to make with the next parallel behaviour change",
+      "decided_at": "2026-12-12T20:11:16Z"
+    }
+  ],
+  "run": "rrn-6204d85643c82bda",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-runs-groups-in-parallel"
+}

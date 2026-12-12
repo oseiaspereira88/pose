@@ -1,0 +1,128 @@
+{
+  "batch": "20261212T155417-74bddff1",
+  "follow_ups": [
+    {
+      "id": "Y47",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/delegate.go:1807 — Unknown session alone misses both alternatives and prevents R3 fallback.",
+      "disposition": "fix",
+      "reason": "fixed in round 30 with X47: 'unknown session' in either order now qualifies for the fresh session, test TestOnlyARefusedContinuationIsRetried",
+      "decided_at": "2026-12-12T20:11:11Z"
+    },
+    {
+      "id": "A47",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/delegate.go:1798 — Plain authentication diagnostics and message-only failures at 1814 qualify for retry.",
+      "disposition": "wait",
+      "reason": "plain adapters have no typed error channel, so telling an authentication diagnostic from an answer needs per-adapter patterns; the retry is capped at one fresh session, which bounds the cost until adapters declare an error format",
+      "decided_at": "2026-12-12T20:11:11Z"
+    },
+    {
+      "id": "B47",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:965 — After planning with two slots, another attempt can take one. Admission discards the count at review_attempt_ledger.go:392 and continuation can consume the last slot. L8 concerns a different session.",
+      "disposition": "wait",
+      "reason": "the attempt ceiling is enforced again under the ledger lock at admission, so it is never exceeded; the plan only overestimates the free slots and the continuation is then refused with its reason, which costs a launch, not a wrong record",
+      "decided_at": "2026-12-12T20:11:11Z"
+    },
+    {
+      "id": "C47",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate.go:968 — Grouped empty dispatch cancellation suppresses JSON because last is set. Line 687 emits only scope and exit.",
+      "disposition": "wait",
+      "reason": "the exit code and stderr already report a grouped dispatch cancelled before any member started; a JSON document for a member-less group needs its own result shape, a schema change kept for the dispatch result revision",
+      "decided_at": "2026-12-12T20:11:12Z"
+    },
+    {
+      "id": "D47",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate.go:795 — Routing and planning at 882 can delay cancellation despite launch guards.",
+      "disposition": "wait",
+      "reason": "cancellation is honoured before every launch; the delay is the routing and planning time of one member, seconds, and removing it needs the context threaded through routing, which is not worth that cost now",
+      "decided_at": "2026-12-12T20:11:12Z"
+    },
+    {
+      "id": "F47",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_group_release_combined_test.go:40 — Direct helper invocation skips checkout collision handling.",
+      "disposition": "wait",
+      "reason": "test-only: the checkout collision is covered by the dispatch tests; driving it through the combined-release helper adds a fixture with no known defect behind it",
+      "decided_at": "2026-12-12T20:11:12Z"
+    },
+    {
+      "id": "T47",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate_review_group_signed_test.go:71 — Early beta follows alpha. Legacy same-scope grouped replay remains uncovered.",
+      "disposition": "wait",
+      "reason": "test-only: the legacy same-scope grouped replay predates signed groups and is not produced any more; covering it needs a legacy fixture of a retired format",
+      "decided_at": "2026-12-12T20:11:12Z"
+    },
+    {
+      "id": "G47",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_groups.go:249 — Repeated singleton scoring can take cubic work on dense slug affinity.",
+      "disposition": "wait",
+      "reason": "measured shape: batches hold about thirty specs and groups at most review.batch_group_max_members, so the cubic term stays under a millisecond; it waits until batches reach hundreds of specs",
+      "decided_at": "2026-12-12T20:11:12Z"
+    },
+    {
+      "id": "U47",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/module_discovery.go:318 — abc5b1327 includes unrelated formatting.",
+      "disposition": "wait",
+      "reason": "the commit is published and history is not rewritten; the change is gofmt formatting only, with no behavior",
+      "decided_at": "2026-12-12T20:11:12Z"
+    },
+    {
+      "id": "Z47",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:629 — The stated retry conditions omit silent and typed failure exclusions.",
+      "disposition": "fix",
+      "reason": "fixed in round 30: cli.md lists the typed-expiry case and says a silent run or any other provider error is not retried",
+      "decided_at": "2026-12-12T20:11:12Z"
+    },
+    {
+      "id": "L47a",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_rounds.go:468 — (cites limit L1) Global loss blocks planning because missing witnesses cannot reliably be scoped.",
+      "disposition": "wait",
+      "reason": "inside accepted limit L1: a global witness loss stops planning on purpose, since the missing witnesses cannot be scoped to one member",
+      "decided_at": "2026-12-12T20:11:12Z"
+    },
+    {
+      "id": "L47b",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:2895 — (cites limit L2) Separate temporary roots create independent checkout exclusions.",
+      "disposition": "wait",
+      "reason": "inside accepted limit L2: separate temporary roots are separate checkouts by design, and the limit records why their exclusions are independent",
+      "decided_at": "2026-12-12T20:11:12Z"
+    },
+    {
+      "id": "L47c",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_rounds.go:1177 — (cites limit L3) Ambiguous failures without provenance count as launched to avoid unsafe reuse.",
+      "disposition": "wait",
+      "reason": "inside accepted limit L3: an ambiguous failure without provenance counts as launched so that it is never reused unsafely, at the price of one attempt slot",
+      "decided_at": "2026-12-12T20:11:12Z"
+    },
+    {
+      "id": "L47d",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_run_provenance.go:560 — (cites limit L4) Older readers omit grouped brief bytes and need compatible verification on rollback.",
+      "disposition": "wait",
+      "reason": "inside accepted limit L4: an older reader omits the grouped brief bytes, and a rollback verifies with the compatible reader the limit names",
+      "decided_at": "2026-12-12T20:11:12Z"
+    },
+    {
+      "id": "L47e",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_rounds.go:1081 — (cites limit L8) An external ordinary continuation after history observation escapes the serial check outside single-owner use.",
+      "disposition": "wait",
+      "reason": "inside accepted limit L8: an ordinary continuation started outside the engine after history was read escapes the serial check, which only holds for single-owner use",
+      "decided_at": "2026-12-12T20:11:12Z"
+    }
+  ],
+  "run": "rrn-c10d1ae3939c0be4",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-groups-share-a-session"
+}

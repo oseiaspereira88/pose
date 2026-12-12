@@ -1,0 +1,32 @@
+{
+  "batch": "20261212T155417-74bddff1",
+  "follow_ups": [
+    {
+      "id": "M13",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/spec_need.go:514 — The full release log, bodies and paths are buffered and copied.",
+      "disposition": "wait",
+      "reason": "the release log is buffered whole; streaming it is part of the audit reader rewrite of M8 and M10",
+      "decided_at": "2026-12-12T20:11:17Z"
+    },
+    {
+      "id": "M14",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/spec_need.go:359 — GetSpec relists the catalogue per spec on the uncached CLI store, even for zero changes.",
+      "disposition": "wait",
+      "reason": "GetSpec relists the catalogue for each spec without a body on the uncached CLI store; passing the listed bodies is a catalogue API change, a cost on large catalogues only",
+      "decided_at": "2026-12-12T20:11:17Z"
+    },
+    {
+      "id": "M15",
+      "severity": "low",
+      "text": ".pose/workflows/feature.md:20 — The workflow always opens a spec for spec despite D6 candidates and requires a trailer at step 9 even after closed or none.",
+      "disposition": "wait",
+      "reason": "the feature workflow opens a spec for spec-level work; following D6 candidates and the closed/none outcomes in its steps is a workflow text change to make with the workflow's next revision",
+      "decided_at": "2026-12-12T20:11:18Z"
+    }
+  ],
+  "run": "rrn-691ae03bb726bddd",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-spec-need-is-measured"
+}

@@ -1,0 +1,285 @@
+{
+  "run": {
+    "run_id": "rrn-f4247300a0f77280",
+    "proof_id": "rrp-498264e3d56c46f9c5bf49385b94a24d9094dc08ee60b328c6e272ba895c6fe1"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-74768afcb66ea55c",
+  "bundle_id": "rvb-cc20a47de9b6064b",
+  "bundle_digest": "sha256:cc20a47de9b6064b475f4c40681a6622708b0dfc7caa470e3dc00d918b57717e",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N4"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N6"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N8"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N4"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N11"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N8"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N4"
+    },
+    {
+      "id": "milestone-exit-gate-pose-operating-knowledge-engine-knows-it",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N5"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N9"
+    },
+    {
+      "id": "scope",
+      "disposition": "finding",
+      "evidence": "N8"
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N5"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "N8"
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-engine-diagnoses-operating-pitfalls --strict",
+      "rationale": "Ran the listed read-only check."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-de31c5ae265a4e53",
+      "rationale": "Ran the listed read-only check."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Ran the listed read-only check."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "70 contracts checked. Three HTTP gaps outside the patch."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited zero. Two unrelated specs unreadable and one uncovered marker. No new debt marker in this diff."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review and recorded attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review and recorded attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Ran the listed read-only check."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability",
+      "rationale": "Ran the listed read-only check."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed pose-mcp validation per rule (n)."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Sealed pose-mcp validation per rule (n)."
+    }
+  ],
+  "evidence_refs": [
+    "N1",
+    "N11",
+    "N2",
+    "N3",
+    "N4",
+    "N5",
+    "N6",
+    "N8",
+    "N9",
+    "delegated-run:rrn-f4247300a0f77280"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/delivery_surface.go:909",
+      "action": "R2 skips an empty Delivery targets heading. ParseDeliveryTargets sets found even with zero entries, while the seal checks target count at line 572. Test zero targets with an in-root claim.",
+      "disposition": "open"
+    },
+    {
+      "id": "N2",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:2088",
+      "action": "R3 misses a foreign default ID without a matching roots map. Compare independently with project.json as artifact_ref.go:686 does. A map alias must not override that declaration.",
+      "disposition": "open"
+    },
+    {
+      "id": "N3",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/settings_cmd.go:131",
+      "action": "R6 advises waiting only after UpdateProjectSettings at line 118. Warn before publishing on direct apply and preserve preview and JSON reporting.",
+      "disposition": "open"
+    },
+    {
+      "id": "N4",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/settings_cmd.go:131",
+      "action": "R6 covers every engine policy edit. D6 overlooks identity.go:160,288 writing actions.json through principal_keys.go:302. Share the pre-write warning and update D6.",
+      "disposition": "open"
+    },
+    {
+      "id": "N5",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:2106",
+      "action": "R5/D1 inserts results_path verbatim into a suggested shell command. Spaces split a valid path and shell syntax can change the command. Quote it as one operand in both locales.",
+      "disposition": "open"
+    },
+    {
+      "id": "N6",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/settings_cmd.go:131",
+      "action": "R6 silently ignores batch lookup failures. review_batch.go:280-286 reads unbounded files and stops at the first malformed record, hiding later open batches. A FIFO can stall settings. Bound regular-file reads and report uncertain state.",
+      "disposition": "open"
+    },
+    {
+      "id": "N7",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/lintspec.go:894",
+      "action": "Qualify the seal outcome and test a pre-adoption spec.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "The seal can warn for pre-adoption specs at delivery_surface.go:574-576. The unconditional refusal text overstates the consequence.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N8",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/lintspec.go:581",
+      "action": "Plain lint-spec now returns 1 at lines 1051-1052 for malformed accepted limits. This changes the CLI exit contract outside R1-R8 and skips the advisory period required by Intent and roadmap Risk controls. Keep plain lint advisory and retain readiness enforcement.",
+      "disposition": "open"
+    },
+    {
+      "id": "N9",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/lint_section_bullets_test.go:17",
+      "action": "R8 tests only dash bullets. Both parsers skip Markdown list items beginning with * or + at delivery_integrity.go:290 and delivery_surface.go:244. Diagnose these invalid list lines in both sections and add negative cases.",
+      "disposition": "open"
+    },
+    {
+      "id": "N10",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/lintspec.go:895",
+      "action": "Use boundedLintDiagnostic on claim text and test control characters and long paths.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Three claims can still contain arbitrarily long text and terminal controls allowed by delivery_integrity.go:244. The renderer emits these words directly. Bound and escape each displayed path.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N11",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:2073",
+      "action": "Name the variables without their raw values and test multiline input.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "The new hints echo raw environment values here and at line 2089. Newlines can add apparent diagnostics and absolute roots can expose private paths in captured stderr.",
+      "review_by": "2027-01-15"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:cc20a47de9b6064b475f4c40681a6622708b0dfc7caa470e3dc00d918b57717e",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-f4247300a0f77280",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-12T16:46:56Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-cc20a47de9b6064b",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "NnxEo6R8FIpGb/7SIgzBP6MjbHco7Hov+BP71hBujbg8UBeCPqEYOmO1Eh2065x8cixZxjBObIJE3o3N2Ko9Cg=="
+  },
+  "attested_at": "2026-12-12T16:46:56Z",
+  "path": ".pose/review-attestations/rva-74768afcb66ea55c.json"
+}

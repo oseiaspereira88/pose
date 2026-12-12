@@ -1,0 +1,72 @@
+{
+  "batch": "20261212T155417-74bddff1",
+  "follow_ups": [
+    {
+      "id": "G18F1",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:959 — The origin recheck calls a background guard at 1793. Both it and the initial probe at 859 precede the shared deadline at 1178.",
+      "disposition": "wait",
+      "reason": "the origin recheck and the initial probe run before the shared deadline; moving them under it changes the dispatch timing structure, to do with G18F2 to G18F4",
+      "decided_at": "2026-12-12T20:11:20Z"
+    },
+    {
+      "id": "G18F2",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:99 — Baseline ignores a cancelled listing at 92 and hashes at 137 without cancellation. File reads at 427 and bundle preparation at review_dispatch.go:1259 can also outlast setup.",
+      "disposition": "wait",
+      "reason": "the baseline ignores a cancelled listing and hashes without cancellation; threading the dispatch context through snapshot integrity is the change shared with G18F1",
+      "decided_at": "2026-12-12T20:11:20Z"
+    },
+    {
+      "id": "G18F3",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:192 — Status requests all untracked paths with unbounded Output and no process group. Conversion stdout held by descendants can wait for the separate timer at 525.",
+      "disposition": "wait",
+      "reason": "status lists untracked paths unbounded and without a process group; bounding it needs the process-group runner snapshot integrity does not use yet",
+      "decided_at": "2026-12-12T20:11:20Z"
+    },
+    {
+      "id": "G18F4",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:304 — Store enumeration precedes the inventory timer. The check at 371 cannot stop a final read at 387 or observe caller cancellation.",
+      "disposition": "wait",
+      "reason": "store enumeration precedes the inventory timer and cannot see cancellation; the inventory takes the shared context with G18F2",
+      "decided_at": "2026-12-12T20:11:20Z"
+    },
+    {
+      "id": "G18F5",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:829 — Root history on legacy Git can reject unrelated partial modules. git_snapshot_integrity.go:1148 loads whole directories before counting and 1175 lists the entire index under a 4 MiB cap even without children. Probes at 1121 and 1221 lack group handling.",
+      "disposition": "wait",
+      "reason": "legacy Git root history can reject unrelated partial modules and loads whole directories; bounded listing of modules is a snapshot reader rework",
+      "decided_at": "2026-12-12T20:11:20Z"
+    },
+    {
+      "id": "G18F6",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:318 — Private index and packs are omitted and large controls compared by size and mtime at 384. Same-user mutations can escape comparison before recursive verification at review_dispatch.go:1702.",
+      "disposition": "wait",
+      "reason": "private index and packs are not compared and large controls compare size and mtime; hashing them costs a full read per dispatch, a trade-off for the reviewer containment work",
+      "decided_at": "2026-12-12T20:11:20Z"
+    },
+    {
+      "id": "G18F7",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:441 — Control-character paths put Go quoting and explanatory text inside the fetch command, producing invalid shell syntax.",
+      "disposition": "fix",
+      "reason": "fixed in round 30",
+      "decided_at": "2026-12-12T20:11:18Z"
+    },
+    {
+      "id": "G18F8",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:231 — Nested failures at 142,156,180 and 231 suggest fetching from the child-relative path although the command starts in the origin.",
+      "disposition": "wait",
+      "reason": "nested failures suggest a child-relative path for a command started in the origin; naming the path from the origin needs the nesting chain passed to the remedy",
+      "decided_at": "2026-12-12T20:11:20Z"
+    }
+  ],
+  "run": "rrn-f1db23ea8b8d3342",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-dispatch-materializes-sealed-gitlinks"
+}

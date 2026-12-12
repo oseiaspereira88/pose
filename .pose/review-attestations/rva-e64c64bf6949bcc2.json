@@ -1,0 +1,252 @@
+{
+  "run": {
+    "run_id": "rrn-c82e786ac9e8f87f",
+    "proof_id": "rrp-52c5072332328950fe15266062fa9529c3e39017e579b9f41c879631b7fc5f6d"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-e64c64bf6949bcc2",
+  "bundle_id": "rvb-45ea1e61ab84ba64",
+  "bundle_digest": "sha256:45ea1e61ab84ba6417ccf43b100141a8065b0b0ff350e8a11358c6813784cb85",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N803"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-1",
+      "rationale": "The pass counter and failure map change only during serial preparation and settlement outside worker dispatch at review_batch.go:1823-1865."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N801"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N805"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N806"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N802"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N801"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N804"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-2f73d088e205d9cd",
+      "rationale": "D1 uses normalized tool activity to distinguish brief-only replies. D2 bounds cost by recording two returned IDs per member. The loop at 1819-1925 repeats only on progress. The estimated recovery rate assumes independent failures, which remains unverified."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N803",
+      "rationale": "The spec log claims plain streams are excluded, but completed runs bypass the nudge guard."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N802"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N803"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-2f73d088e205d9cd",
+      "rationale": "The retry paths, event checks and tests implement the declared capability without changing reviewer routing."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-output-redaction-diagnostics-integration",
+      "rationale": "Checked delegation_events.go:512-538,581-601 for bounded reads, digest binding, redaction and constant error text. No new approval authority."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-2f73d088e205d9cd",
+      "rationale": "A local retry loop would lose recovery history. Persisting IDs and reusing group passes suffices while the budget is per member. A shared quota would require different accounting."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-batch-retries-an-unengaged-run --strict",
+      "rationale": "Checked attribution."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-2f73d088e205d9cd",
+      "rationale": "Compared D1 and D2 with the implementation."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked the Go component."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration",
+      "rationale": "Checked adapter boundaries."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited zero with incomplete coverage of two unrelated specs. No markers in the eight files."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected applicable rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability",
+      "rationale": "Checked declared entrypoint."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build passed."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-1",
+      "rationale": "Sealed CLI tests passed."
+    }
+  ],
+  "evidence_refs": [
+    "N801",
+    "N802",
+    "N803",
+    "N804",
+    "N805",
+    "N806",
+    "delegated-run:rrn-c82e786ac9e8f87f",
+    "integration:pose-mcp/go/delegated-output-redaction-diagnostics-integration",
+    "structure:design-2f73d088e205d9cd",
+    "unit:pose-mcp/go/test-cli-1"
+  ],
+  "findings": [
+    {
+      "id": "N801",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1716",
+      "action": "Public pose review batch run exit-status contract. A failed dispatch reporting no member can leave a completed ledger run. On another member's retry pass, recovery empties pending and skips deletion at 1815. Line 1938 reports a stale failure. Clear that group's failure when recovery confirms execution.",
+      "disposition": "open"
+    },
+    {
+      "id": "N802",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1703",
+      "action": "Public pose review batch run exit-status contract. Recovering an interrupted run on a retry pass causes both callers at 1846 and 1892 to return success even with another group's outstanding preflight failure. Reconcile the recovered group and return groupFailed().",
+      "disposition": "open"
+    },
+    {
+      "id": "N803",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:141",
+      "action": "R2. Plain adapters can use tools and supply output.txt. review_dispatch.go:1569,1650 passes it to delegation_events.go:116, producing a final-only stream that passes this check. Require a tool-observable format before retrying a completed refusal.",
+      "disposition": "open"
+    },
+    {
+      "id": "N804",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:2222",
+      "action": "R1. Missing issuer or store failure exits review_conclude.go:54-60 without a conclusion. Any nonzero exit can spend both retries on a tool-free run. Require a decoded ReviewConclusionRefused and preserve operational errors.",
+      "disposition": "open"
+    },
+    {
+      "id": "N805",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/delegation_events.go:200",
+      "action": "R2. A numeric top-level type on an event containing a command_execution item becomes an empty string and passes line 254. The decoder drops it, so a later refusal looks tool-free. Reject missing, empty or non-string discriminators before dispatching by type.",
+      "disposition": "open"
+    },
+    {
+      "id": "N806",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/delegation_events.go:297",
+      "action": "R2. A Codex item.completed for web_search without a matching start passes shape validation but emits nothing. A subsequent refused message can trigger two more launches despite completed tool work. Preserve completion-only tool evidence as for item.started at 292-295.",
+      "disposition": "open"
+    },
+    {
+      "id": "N807",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_unengaged_test.go:109",
+      "action": "Assert exactly three calls including recovery.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The recovered ID already occupies slot one at line 102, yet the count accepts four launches. A redundant dispatch can pass the regression.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:45ea1e61ab84ba6417ccf43b100141a8065b0b0ff350e8a11358c6813784cb85",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-c82e786ac9e8f87f",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-12T17:01:31Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-45ea1e61ab84ba64",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "zMOzGM7uGg8Pe3sdZ7PM0LXLijhmnaoragVa375uYdtJxbs9ybnSS59lWrZMwru2u2dj0SQ5Sei8PX05P/S0AQ=="
+  },
+  "attested_at": "2026-12-12T17:01:31Z",
+  "path": ".pose/review-attestations/rva-e64c64bf6949bcc2.json"
+}

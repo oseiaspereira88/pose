@@ -1,0 +1,32 @@
+{
+  "batch": "20261212T155417-74bddff1",
+  "follow_ups": [
+    {
+      "id": "J12Recovery",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/spec_format.go:300 — An interruption before line 307 leaves a converted item unrecorded and the next run skips it.",
+      "disposition": "wait",
+      "reason": "an interruption between a spec-format move and its record leaves the file at its new path, which the next run reads as already converted; recording before moving needs an intent record the journal does not have, the same design question as the release prepare",
+      "decided_at": "2026-12-12T20:11:14Z"
+    },
+    {
+      "id": "J12Cost",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:416 — Equivalent records repeat comparisons and file hashes. Cycles repeat to the journal size and inherited hops scan all directories.",
+      "disposition": "wait",
+      "reason": "efficiency only: equivalent records repeat a bounded hash each, and chains are capped at the journal size; caching digests per graph build is worth it only past journals far larger than any instance holds",
+      "decided_at": "2026-12-12T20:11:14Z"
+    },
+    {
+      "id": "J12Operation",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:130 — Schema 2 accepts a blank operation on write and read despite R1.",
+      "disposition": "fix",
+      "reason": "fixed in round 30: schema 2 entries require an operation",
+      "decided_at": "2026-12-12T20:11:14Z"
+    }
+  ],
+  "run": "rrn-7ac6d925649a44f3",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-relocation-journal"
+}

@@ -1,0 +1,24 @@
+{
+  "batch": "20261212T155417-74bddff1",
+  "follow_ups": [
+    {
+      "id": "Pin13",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/instance_layout.go:259 — disputes J8: R12-N1 persists. A reference can load no pin, then overwrite a selected layout 1 pin at line 238 with its expiring memo. After 250 ms a declaration of 99 routes the running request through layout 2 at lines 296-299. No layout 2 publication is needed. Ordinary refresh at line 152 can also overwrite a newer pin.",
+      "disposition": "fix",
+      "reason": "fixed in round 30: refreshes and references never replace a pin an admission stored meanwhile (storeUnpinnedLayoutVersion), test TestALateRefreshKeepsAnAdmissionsPin",
+      "decided_at": "2026-12-12T20:11:11Z"
+    },
+    {
+      "id": "Authority13",
+      "severity": "medium",
+      "text": "pose-mcp/internal/mcpserver/server.go:2199 — R12-N2 remains for qualified tasks. artifact_ref.go:150-181 retains the identity on failed admission. agent_project_context.go:79-90,131-134,171-173 then reads the refused authority's policies into the context revision, violating R3.",
+      "disposition": "fix",
+      "reason": "fixed in round 30: a refused authority adds neither its Git revision nor its policies to the context, test TestMCPContextLeavesARefusedAuthorityUnread",
+      "decided_at": "2026-12-12T20:11:11Z"
+    }
+  ],
+  "run": "rrn-524666881dc99b46",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-path-resolver"
+}

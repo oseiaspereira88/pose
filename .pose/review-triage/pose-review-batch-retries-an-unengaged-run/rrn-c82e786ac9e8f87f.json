@@ -1,0 +1,16 @@
+{
+  "batch": "20261212T155417-74bddff1",
+  "follow_ups": [
+    {
+      "id": "N807",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_unengaged_test.go:109 — The recovered ID already occupies slot one at line 102, yet the count accepts four launches. A redundant dispatch can pass the regression.",
+      "disposition": "wait",
+      "reason": "test-coverage only: the recovered-run test counts four launches where three suffice; tightening it needs the slot accounting of the recovered id, which N801's reconciliation changes",
+      "decided_at": "2026-12-12T20:11:16Z"
+    }
+  ],
+  "run": "rrn-c82e786ac9e8f87f",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-retries-an-unengaged-run"
+}

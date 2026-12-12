@@ -1,0 +1,233 @@
+{
+  "run": {
+    "run_id": "rrn-447a74aa0a0b0d44",
+    "proof_id": "rrp-1bb1572f79f8aa838b0144bdd915ddb34f90f71dca0c604695734b0546854030"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-4bfca08e12f1e295",
+  "bundle_id": "rvb-2a3ed2461b997ac5",
+  "bundle_digest": "sha256:2a3ed2461b997ac51ac9a246c32495fafc2d688bad4f2aa6b9840d8bef5585f9",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Lookahead11"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration",
+      "rationale": "Capture refunds precede unlock and budget updates are locked."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Lookahead11"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Refund11"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration",
+      "rationale": "Local failures retain spec context at artifact_integrity.go:951."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/index-generation-integrity-integration",
+      "rationale": "Checked CLI, MCP and serialized change sets. No schema or flag changes."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Lookahead11"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "finding",
+      "evidence": "Refund11",
+      "rationale": "D2 refunds cuts because sizes are unknown. Its premise fails when the consumer uses refunded bytes."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Parity11"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Lookahead11"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Parity11"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-4bb2a96530f2a9c3",
+      "rationale": "The collector, read view and tests implement the declared allowance work."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Refund11"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-4bb2a96530f2a9c3",
+      "rationale": "D2 reuses existing accounting. Discarding cut output is sufficient without a new reservation API unless complete prefixes must survive."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-index-batched-reads-keep-the-individual-allowance --strict",
+      "rationale": "Strict check exited zero with 11 claims and 16 observed paths."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-4bb2a96530f2a9c3",
+      "rationale": "Checked the scoped change."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked the scoped change."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration",
+      "rationale": "Three unmatched HTTP routes outside this change."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited zero with one uncovered marker and two unreadable unrelated specs. Coverage is incomplete."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Checked the scoped change."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability",
+      "rationale": "244 results and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed component result."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Sealed component result."
+    }
+  ],
+  "evidence_refs": [
+    "Lookahead11",
+    "Parity11",
+    "Refund11",
+    "delegated-run:rrn-447a74aa0a0b0d44",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/governance-read-view-integration",
+    "integration:pose-mcp/go/index-generation-integrity-integration",
+    "integration:pose-mcp/go/typed-diagnostics-integration",
+    "structure:design-4bb2a96530f2a9c3"
+  ],
+  "findings": [
+    {
+      "id": "Lookahead11",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:928",
+      "action": "disputes J2: regression in the latest fix a68a35b4, which introduced ordinary captures at 318–325 for every missing list before any patch runs. After a refunded prefetch, 30 later 3 MiB lists exceed both D3's 64 MiB margin and 80 MiB remaining. The view becomes unknown at governance_read_view_git.go:481–488. Sequential resolution at 409–431 stops on A's first oversized patch and leaves room for B. Gate fallback lists on preceding patch success.",
+      "disposition": "open"
+    },
+    {
+      "id": "Legacy11a",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:910",
+      "action": "Check path viability before legacy verification and test bypass.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "disputes J1: bypassed show/2 verification streams before the first path check (2377–2378, 2401). Six 100 MiB patches for a spec with an unreadable first list can spend 600 MiB outside the waste counter and starve later specs.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Parity11",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/index_path_failure_publication_test.go:26",
+      "action": "Compare gaps and published sets in batched and sequential runs with identical reduced budgets.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "disputes J3: both runs use NativeFiles and change only a local list limit. Neither exercises shared exhaustion. Independent reduced views can compare the same failure and subsequent publication today without a refund API.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Refund11",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/governance_read_view_stream.go:165",
+      "action": "The speculative refund drops the entire charge and observation although the sealed caller retains complete patches at index_batched_reads.go:134–139,180–183. A cut after a complete patch and the next marker feeds that patch into the published digest at artifact_integrity.go:648–652 for free. Repeated cuts bypass the stream ceiling and final audit. Discard refunded bytes or charge and audit every retained prefix.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:2a3ed2461b997ac51ac9a246c32495fafc2d688bad4f2aa6b9840d8bef5585f9",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-447a74aa0a0b0d44",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-12T16:48:45Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-2a3ed2461b997ac5",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "yJxFUDl5iqLkCVompbAMdQwfOI3X5J1FkDrtRHN2lpLHV4B9y4c6Xl4r7U+HzgsBYlypfUdOGK7jR8E/uBj4Aw=="
+  },
+  "attested_at": "2026-12-12T16:48:45Z",
+  "path": ".pose/review-attestations/rva-4bfca08e12f1e295.json"
+}

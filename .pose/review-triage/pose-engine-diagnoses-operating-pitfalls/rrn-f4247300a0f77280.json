@@ -1,0 +1,32 @@
+{
+  "batch": "20261212T155417-74bddff1",
+  "follow_ups": [
+    {
+      "id": "N7",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/lintspec.go:894 — The seal can warn for pre-adoption specs at delivery_surface.go:574-576. The unconditional refusal text overstates the consequence.",
+      "disposition": "fix",
+      "reason": "fixed in round 30: the warning names the pre-adoption exception",
+      "decided_at": "2026-12-12T20:11:13Z"
+    },
+    {
+      "id": "N10",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/lintspec.go:895 — Three claims can still contain arbitrarily long text and terminal controls allowed by delivery_integrity.go:244. The renderer emits these words directly. Bound and escape each displayed path.",
+      "disposition": "fix",
+      "reason": "fixed in round 30: claims shown in the warning are bounded and quoted",
+      "decided_at": "2026-12-12T20:11:13Z"
+    },
+    {
+      "id": "N11",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validate.go:2073 — The new hints echo raw environment values here and at line 2089. Newlines can add apparent diagnostics and absolute roots can expose private paths in captured stderr.",
+      "disposition": "fix",
+      "reason": "fixed in round 30: environment values are quoted in the hints",
+      "decided_at": "2026-12-12T20:11:13Z"
+    }
+  ],
+  "run": "rrn-f4247300a0f77280",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-engine-diagnoses-operating-pitfalls"
+}

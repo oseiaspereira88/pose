@@ -1,0 +1,88 @@
+{
+  "batch": "20261212T155417-74bddff1",
+  "follow_ups": [
+    {
+      "id": "Range14",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2349 — The ID check trusts recorded endpoints. Keeping this scope's commits and digest but setting resolved_base to resolved_head and recomputing the ID passes it. Artifact-check copies cs-e18f84916a0e at 2339 while index derives cs-c56fdde37008 at 468, violating R5.",
+      "disposition": "wait",
+      "reason": "the scope ID check trusts recorded endpoints; recomputing the endpoints from the commits listed needs history reads in verification, a cost to weigh with Reads14",
+      "decided_at": "2026-12-12T20:11:19Z"
+    },
+    {
+      "id": "Origin14",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2375 — A show/3 digest produced with diff.default.binary=true survives removal of the setting. On 9963d6139 the binary and normal hashes start 3a997cfb and 2202a016. Reuse then passes, outside L2, while bypass recomputes.",
+      "disposition": "wait",
+      "reason": "a show/3 digest made under diff.default.binary keeps after the setting goes; binding rendering settings into the digest is a new digest version, a migration",
+      "decided_at": "2026-12-12T20:11:20Z"
+    },
+    {
+      "id": "External14",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2275 — External file and immediate parent can both appear and disappear between host samples. Collection also ends before publication. L2 covers refusals only.",
+      "disposition": "wait",
+      "reason": "external files can change and restore between host samples; continuous observation is outside what a sampling guard proves, recorded as the guard's limit",
+      "decided_at": "2026-12-12T20:11:20Z"
+    },
+    {
+      "id": "Queue14",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2412 — Index and check share a destructively drained warning list across roots and retries.",
+      "disposition": "wait",
+      "reason": "index and check share a drained warning list; scoping warnings per run is the change Drift14 waits on",
+      "decided_at": "2026-12-12T20:11:20Z"
+    },
+    {
+      "id": "Reads14",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2398 — Each legacy spec scans all trailers and streams shared commits again against the same budget.",
+      "disposition": "wait",
+      "reason": "each legacy spec rescans trailers and restreams shared commits; sharing the scan across specs is a reuse of the batched reads, a performance change for Phase B",
+      "decided_at": "2026-12-12T20:11:20Z"
+    },
+    {
+      "id": "Test14",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index_show2_seeded_round28_test.go:130 — The failed stream case passes on an early abort that leaves the old publication untouched.",
+      "disposition": "wait",
+      "reason": "test-coverage only: the failed stream case passes on an early abort; forcing the abort after publication needs a fault point in the stream helper",
+      "decided_at": "2026-12-12T20:11:20Z"
+    },
+    {
+      "id": "Docs14",
+      "severity": "low",
+      "text": ".pose/adr/2026-12-06-patch-rendering-full-index.md:35 — Decision 5 excludes both versions even though line 2384 retains show/2 after failed verification.",
+      "disposition": "wait",
+      "reason": "the ADR's decision 5 omits that show/2 stays after a failed verification; the ADR text is corrected with Legacy14's decision",
+      "decided_at": "2026-12-12T20:11:20Z"
+    },
+    {
+      "id": "Cause14",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2442 — The warning asserts abbreviation growth for every mismatch including driver changes.",
+      "disposition": "wait",
+      "reason": "the warning names abbreviation growth for every mismatch; telling driver changes apart needs the rendering setting digest Origin14 waits on",
+      "decided_at": "2026-12-12T20:11:20Z"
+    },
+    {
+      "id": "History14",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2006 — (cites limit L1) L1 retains the 538 pre-guard replacements to avoid another migration. 526 remained at 2968c2f and 525 at batch HEAD with unchanged lists.",
+      "disposition": "wait",
+      "reason": "L1 keeps the pre-guard replacements to avoid another migration; replacing them is that migration, declined in L1",
+      "decided_at": "2026-12-12T20:11:20Z"
+    },
+    {
+      "id": "Unsafe14",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2377 — (cites limit L2) L2 explicitly allows fresh show/3 bytes on guard refusal and preserves the legacy digest even on mismatch.",
+      "disposition": "wait",
+      "reason": "L2 keeps fresh show/3 bytes on a guard refusal and the legacy digest on mismatch; tightening it is the decision Legacy14 waits on",
+      "decided_at": "2026-12-12T20:11:20Z"
+    }
+  ],
+  "run": "rrn-426aaa7d007a0657",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-patch-rendering-full-index"
+}

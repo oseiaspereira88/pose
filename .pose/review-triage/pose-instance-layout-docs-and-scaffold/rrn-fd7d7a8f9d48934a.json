@@ -1,0 +1,88 @@
+{
+  "batch": "20261212T155417-74bddff1",
+  "follow_ups": [
+    {
+      "id": "S13Switch",
+      "severity": "medium",
+      "text": ".pose/specs/2026-12-02-pose-instance-layout-docs-and-scaffold.md:76 — (cites limit L1) L1 covers default layout 1 and deferred R1, R2 and R4 because reader readiness remains off and roadmap lines 36-44 retain the switch gate.",
+      "disposition": "wait",
+      "reason": "L1 keeps layout 1 the default while readers are not ready; the deferred requirements close with the readiness switch on the roadmap",
+      "decided_at": "2026-12-12T20:11:18Z"
+    },
+    {
+      "id": "S13Name",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/install.go:202 — A forced waiter can keep the basename read before locking when the winner declares Data_Platform. The display filter rejects it and line 376 uses the stale name.",
+      "disposition": "wait",
+      "reason": "a forced waiter keeps a basename read before the lock; rereading the declaration under the lock is part of the waiter rework S13Admission asks",
+      "decided_at": "2026-12-12T20:11:18Z"
+    },
+    {
+      "id": "S13Journey",
+      "severity": "low",
+      "text": "tests/journeys/install-and-upgrade.sh:106 — Layout 2 stores attestations under evidence. The legacy git add misses them. Lines 172 and 193-194 also check only legacy output and paths.",
+      "disposition": "wait",
+      "reason": "the journey script checks legacy paths only; layout 2 journeys run when readiness is on, so the script is updated with the switch",
+      "decided_at": "2026-12-12T20:11:18Z"
+    },
+    {
+      "id": "S13Fixture",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/install_layout_ready_test.go:146 — The legacy assertion accepts null, {} and version 3.",
+      "disposition": "wait",
+      "reason": "test-coverage only: the legacy assertion accepts null, {} and version 3; tightening it to absent-or-1 is a fixture change for the next install test revision",
+      "decided_at": "2026-12-12T20:11:18Z"
+    },
+    {
+      "id": "S13Wait",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/install_layout_ready_test.go:81 — Fatalf can trigger cleanup while the second installer runs.",
+      "disposition": "wait",
+      "reason": "test-coverage only: a Fatalf can clean up while the second installer runs; waiting on the child before failing is a harness change for the concurrency tests",
+      "decided_at": "2026-12-12T20:11:18Z"
+    },
+    {
+      "id": "S13Exit",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/install_declared_name_test.go:22 — A failure after writing the heading passes unnoticed.",
+      "disposition": "wait",
+      "reason": "test-coverage only: the declared-name test does not check the exit after the heading; it is checked with the S13Fixture revision",
+      "decided_at": "2026-12-12T20:11:18Z"
+    },
+    {
+      "id": "S13Staging",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/install_round20_test.go:29 — An early install failure also preserves the fixture.",
+      "disposition": "wait",
+      "reason": "test-coverage only: an early install failure keeps the fixture; the staging test asserts the step that failed with the S13Fixture revision",
+      "decided_at": "2026-12-12T20:11:19Z"
+    },
+    {
+      "id": "S13Report",
+      "severity": "low",
+      "text": ".pose/specs/2026-12-02-pose-instance-layout-docs-and-scaffold.md:124 — Only layout 2 declares early. Layout 1 writes after machinery at install.go:337. Line 139 also describes residue removal despite retention at install.go:249.",
+      "disposition": "wait",
+      "reason": "the spec's report describes layout 1 declaration timing and residue removal loosely; the text is corrected in the spec's closing report revision",
+      "decided_at": "2026-12-12T20:11:19Z"
+    },
+    {
+      "id": "S13Lock",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:356 — Non-Git installers with distinct TMPDIR values take different locks for one target. A failed Git lookup also switches lock locations.",
+      "disposition": "wait",
+      "reason": "installers without Git and with distinct TMPDIR take different locks; a target-derived lock location is the common-lock change shared with Lock15",
+      "decided_at": "2026-12-12T20:11:19Z"
+    },
+    {
+      "id": "S13Admission",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/install.go:185 — A waiter discards the layout admitted at line 102. If the declaration changes to version 99 during the wait, ReadProjectFileIn checks only schema and ID, so machinery can run on an unsupported layout.",
+      "disposition": "wait",
+      "reason": "a waiter discards the layout admitted before waiting; readmitting the declaration's version after the wait is the waiter rework shared with S13Name",
+      "decided_at": "2026-12-12T20:11:19Z"
+    }
+  ],
+  "run": "rrn-fd7d7a8f9d48934a",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-layout-docs-and-scaffold"
+}

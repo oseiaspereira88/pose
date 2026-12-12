@@ -1,0 +1,64 @@
+{
+  "batch": "20261212T155417-74bddff1",
+  "follow_ups": [
+    {
+      "id": "Split14",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/index_batched_reads.go:111 — R4 remains partial. With 64 patches of 15 MiB, eight cuts retain 32 patches and leave less than one patch of admission. Fitting groups of four go to singles.",
+      "disposition": "wait",
+      "reason": "the split halves stop at eight cuts and fall to singles; a size-aware packing of groups is a rework of R4's splitting to plan with the batched-read budget",
+      "decided_at": "2026-12-12T20:11:18Z"
+    },
+    {
+      "id": "Budget14",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:646 — A 129 MiB patch fails individually after a 40 MiB sibling was prefetched. The skipped sibling remains charged and can exhaust 32 MiB of sequential slack.",
+      "disposition": "wait",
+      "reason": "a skipped sibling stays charged against the sequential slack; refunding it needs the per-patch charge ledger the budget does not keep yet",
+      "decided_at": "2026-12-12T20:11:18Z"
+    },
+    {
+      "id": "Memory14",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index_batched_reads.go:138 — Two salvaged 60 MiB prefixes can coexist in the map before hashing despite D2's 64 MiB rationale.",
+      "disposition": "wait",
+      "reason": "the peak is two near-cap patches, about 128 MiB, on rare histories, within the memory budget machine.jobs already reserves per worker; hashing each patch as it arrives needs the collector restructured",
+      "decided_at": "2026-12-12T20:11:12Z"
+    },
+    {
+      "id": "Drift14",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index.go:63 — Concurrent check and index can erase or emit each other's warnings through the global drain at check.go:307,321.",
+      "disposition": "wait",
+      "reason": "check and index run concurrently in one process only inside the MCP server and the warnings are advisory; a per-operation drain needs the warning sink threaded through both commands",
+      "decided_at": "2026-12-12T20:11:12Z"
+    },
+    {
+      "id": "Help14",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/help_catalog.go:694 — Both --no-reuse descriptions promise replacement of published digests although show/2 keeps its digest even after drift or failure (artifact_integrity.go:2384).",
+      "disposition": "fix",
+      "reason": "fixed in round 30: the --no-reuse help of check and index says a legacy show/2 set keeps its identity and digest and is only verified",
+      "decided_at": "2026-12-12T20:11:12Z"
+    },
+    {
+      "id": "Legacy14",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2402 — (cites limit L2) L2 allows stopping a failed show/2 comparison because the identity remains and index reports it unverified.",
+      "disposition": "wait",
+      "reason": "inside accepted limit L2: a failed show/2 comparison stops while the identity stays, and index reports the set unverified",
+      "decided_at": "2026-12-12T20:11:12Z"
+    },
+    {
+      "id": "Inputs14",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:983 — (cites limit L3) L3 accepts external changes restored between guard samples because only endpoint stability is checked.",
+      "disposition": "wait",
+      "reason": "inside accepted limit L3: only endpoint stability of the external inputs is checked, and a change restored between guard samples is the case that limit accepts",
+      "decided_at": "2026-12-12T20:11:12Z"
+    }
+  ],
+  "run": "rrn-9fc3d66b75a95384",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-index-streamed-budget-follows-history"
+}
