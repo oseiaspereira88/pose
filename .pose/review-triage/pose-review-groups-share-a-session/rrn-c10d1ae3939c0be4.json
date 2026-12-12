@@ -100,7 +100,10 @@
     {
       "id": "L47c",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_rounds.go:1177 — (cites limit L3) Ambiguous failures without provenance count as launched to avoid unsafe reuse."
+      "text": "pose-mcp/internal/pose/review_rounds.go:1177 — (cites limit L3) Ambiguous failures without provenance count as launched to avoid unsafe reuse.",
+      "disposition": "wait",
+      "reason": "inside accepted limit L3: an ambiguous failure without provenance counts as launched so that it is never reused unsafely, at the price of one attempt slot",
+      "decided_at": "2026-12-12T20:11:12Z"
     },
     {
       "id": "L47d",
