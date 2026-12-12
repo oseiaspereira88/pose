@@ -12,7 +12,10 @@
     {
       "id": "M13Replay",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/layout_migration.go:869 — Preflight accepts a matching prior non-self move at 1261. Its journal file counts at 110 but disappears from the final fingerprint, so every retry fails."
+      "text": "pose-mcp/internal/pose/layout_migration.go:869 — Preflight accepts a matching prior non-self move at 1261. Its journal file counts at 110 but disappears from the final fingerprint, so every retry fails.",
+      "disposition": "wait",
+      "reason": "a matching prior non-self move leaves the final fingerprint; counting it consistently needs the fingerprint to read the journal, inert while apply is refused",
+      "decided_at": "2026-12-12T20:11:19Z"
     },
     {
       "id": "M13Temp",
