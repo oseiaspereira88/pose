@@ -12,7 +12,10 @@
     {
       "id": "Origin14",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/artifact_integrity.go:2375 — A show/3 digest produced with diff.default.binary=true survives removal of the setting. On 9963d6139 the binary and normal hashes start 3a997cfb and 2202a016. Reuse then passes, outside L2, while bypass recomputes."
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2375 — A show/3 digest produced with diff.default.binary=true survives removal of the setting. On 9963d6139 the binary and normal hashes start 3a997cfb and 2202a016. Reuse then passes, outside L2, while bypass recomputes.",
+      "disposition": "wait",
+      "reason": "a show/3 digest made under diff.default.binary keeps after the setting goes; binding rendering settings into the digest is a new digest version, a migration",
+      "decided_at": "2026-12-12T20:11:20Z"
     },
     {
       "id": "External14",
