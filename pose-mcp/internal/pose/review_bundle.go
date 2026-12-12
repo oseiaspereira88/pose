@@ -3708,7 +3708,10 @@ func (s Store) computeReviewVerification(scope string) (ReviewBundleVerification
 					why = "child scopes block it: " + boundedCarryReason(strings.Join(children, "; "))
 				case bundle == nil || att == nil:
 					why = "no approved earlier bundle with its attestation was found"
-				case att.Decision != "approved":
+				// A gate-permitted approval with reservations is an approval
+				// here too, as the attestation gate admits it (batch round
+				// 30, C47).
+				case !carryableDecision(*bundle, *att):
 					why = "the latest attestation of bundle " + bundle.BundleID + " is " + att.Decision
 				case !s.approvalCarriesHere(*bundle, prepared):
 					why = "this scope's own commits, sections, plan or change sets moved since bundle " + bundle.BundleID
@@ -5123,6 +5126,15 @@ func (s Store) approvalCarriesHere(approved, prepared ReviewBundle) bool {
 	if out, err := git("rev-parse", "--is-shallow-repository"); err != nil || strings.TrimSpace(string(out)) != "false" {
 		return false
 	}
+	// The anchor is advisory provenance the bundle digest leaves out, so it
+	// is authenticated by the record's own history: it must precede the
+	// commit that first landed the approved bundle's record, so a record
+	// edited to move its anchor past a later edit still has that edit in
+	// the walk; a bundle with no landed record carries nothing (batch round
+	// 30, C45).
+	if !s.approvalAnchorPrecedesRecord(git, approved.BundleID, head) {
+		return false
+	}
 	// No commit since the approval belongs to the scope, whatever path it
 	// touched: a rename or a path the attribution does not hold is still the
 	// scope's change (RC-01).
@@ -5139,6 +5151,56 @@ func (s Store) approvalCarriesHere(approved, prepared ReviewBundle) bool {
 	// any line of history (no simplification), names another spec.
 	// Every subject path of both bundles is walked, both sides of a rename
 	// included: the blob attribution leaves renames out (Carry2Renames).
+	paths := carryWalkPaths(approved, prepared)
+	touched, err := git(append([]string{"log", "--full-history", "--no-renames", "--format=%H%x00%B%x00", head + "..HEAD", "--"}, paths...)...)
+	if err != nil {
+		return false
+	}
+	for _, c := range splitCarryCommits(touched) {
+		if !c.namesAnotherKnown(ref.Slug, known) {
+			return false
+		}
+	}
+	return true
+}
+
+// approvalAnchorPrecedesRecord reports whether head is an ancestor of the
+// oldest commit in HEAD's history that added the bundle's record.
+func (s Store) approvalAnchorPrecedesRecord(git func(...string) ([]byte, error), bundleID, head string) bool {
+	if !strings.HasPrefix(bundleID, "rvb-") || len(bundleID) != 20 || strings.ContainsAny(bundleID, "/\\.") {
+		return false
+	}
+	dir, err := ensureReviewArtifactDirIn(s.fsys(), s.Root, filepath.ToSlash(filepath.Join(".pose", "review-bundles")), false)
+	if err != nil {
+		return false
+	}
+	rel, err := filepath.Rel(s.Root, filepath.Join(dir, bundleID+".json"))
+	if err != nil || strings.HasPrefix(rel, "..") {
+		return false
+	}
+	out, err := git("log", "--full-history", "--diff-filter=A", "--format=%H", "HEAD", "--", filepath.ToSlash(rel))
+	if err != nil {
+		return false
+	}
+	added := strings.Fields(string(out))
+	if len(added) == 0 {
+		return false
+	}
+	_, err = git("merge-base", "--is-ancestor", head, added[len(added)-1])
+	return err == nil
+}
+
+// carryableDecision is the attestation gate's approval: approved, or
+// approved with reservations where the bundle's sealed gates allow it.
+func carryableDecision(bundle ReviewBundle, att ReviewAttestation) bool {
+	return att.Decision == "approved" || (att.Decision == "approved-with-reservations" && bundle.Payload.SealedGates().AllowApprovedWithReservations)
+}
+
+// carryWalkPaths is every subject path of both bundles, both sides of a
+// rename included: the blob attribution leaves renames out (Carry2Renames),
+// and a rename's source is where an untrailed recreation lands (batch round
+// 30, C41 and C42).
+func carryWalkPaths(approved, prepared ReviewBundle) []string {
 	seen := map[string]bool{}
 	paths := []string{}
 	add := func(p string) {
@@ -5153,19 +5215,11 @@ func (s Store) approvalCarriesHere(approved, prepared ReviewBundle) bool {
 		}
 		for _, e := range b.Payload.Subject.Entries {
 			add(e.Path)
+			add(e.OldPath)
 			add(e.NewPath)
 		}
 	}
-	touched, err := git(append([]string{"log", "--full-history", "--no-renames", "--format=%H%x00%B%x00", head + "..HEAD", "--"}, paths...)...)
-	if err != nil {
-		return false
-	}
-	for _, c := range splitCarryCommits(touched) {
-		if !c.namesAnotherKnown(ref.Slug, known) {
-			return false
-		}
-	}
-	return true
+	return paths
 }
 
 // approvalCarryHistoryTimeout and approvalCarryHistoryMaxBytes bound the

@@ -1076,6 +1076,12 @@ func (s Store) runApprovalCarries(run ReviewRun) bool {
 			found = true
 			break
 		}
+		// A newer seal of today's content governs it, attested or not:
+		// verification stops the carry there, and the proof path does too
+		// (batch round 30, C49).
+		if b.BundleDigest == prepared.BundleDigest {
+			return false
+		}
 		atts, err := s.ReadReviewAttestations(b.BundleID)
 		if err != nil || len(atts.Coverage.LossesFor(b.BundleID)) > 0 || len(atts.Attestations) > 0 {
 			return false

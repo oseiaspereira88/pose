@@ -1961,6 +1961,10 @@ func verifyBundleMaterializationContext(ctx context.Context, root string, bundle
 // sealed, with the sealed bytes: the persisted inputs of a review whose
 // worktree files moved since.
 func verifyBundleAtCommit(root string, bundle ReviewBundle, commit string) error {
+	return verifyBundleAtCommitIn(NativeFiles(), root, bundle, commit)
+}
+
+func verifyBundleAtCommitIn(files Files, root string, bundle ReviewBundle, commit string) error {
 	if !isGitRevision(commit) {
 		return fmt.Errorf("the run names no sealed commit to verify its inputs at")
 	}
@@ -1971,7 +1975,7 @@ func verifyBundleAtCommit(root string, bundle ReviewBundle, commit string) error
 	ctx, cancel := context.WithTimeout(context.Background(), approvalCarryHistoryTimeout)
 	defer cancel()
 	capture := func(limit int64, args ...string) ([]byte, error) {
-		return CaptureGovernanceRawHistoryGitContextIn(NativeFiles(), ctx, root, "review-inputs-at-commit", limit, args...)
+		return CaptureGovernanceRawHistoryGitContextIn(files, ctx, root, "review-inputs-at-commit", limit, args...)
 	}
 	treeEntry := func(path string) (string, string, error) {
 		out, err := capture(1<<20, "ls-tree", "-z", "--full-tree", commit, "--", path)
@@ -2426,7 +2430,24 @@ func (s Store) reviewRunGoverns(run ReviewRun, carried bool) (string, ReviewBund
 	material := batchMaterialBundle(s.Root, bundle, run.SealedCommit, run.CheckoutBasis, run.BatchTouched)
 	verify := verifyBundleMaterialization
 	if carried {
-		verify = func(root string, b ReviewBundle) error { return verifyBundleAtCommit(root, b, run.SealedCommit) }
+		// The sealed commit's objects are the inputs; the live checkout is
+		// still verified against current HEAD's records, so a local mode
+		// change Git does not report (core.fileMode=false) is not hidden
+		// behind the carry (batch round 30, C43). The reads go through the
+		// store's operation capture (C46).
+		verify = func(root string, b ReviewBundle) error {
+			if err := verifyBundleAtCommitIn(s.fsys(), root, b, run.SealedCommit); err != nil {
+				return err
+			}
+			head, err := ReadGitHead(root)
+			if err != nil {
+				return err
+			}
+			if mismatch := sourceMaterializationDiffers(root, head, b.Payload.Subject.Entries); mismatch != "" {
+				return fmt.Errorf("the checkout differs from HEAD at %s", mismatch)
+			}
+			return nil
+		}
 	}
 	if err := verify(s.Root, material); err != nil {
 		return "persisted review inputs no longer materialize: " + err.Error(), ReviewBundle{}
