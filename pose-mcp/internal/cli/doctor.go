@@ -417,8 +417,10 @@ func runDoctorDiagnostics(locale cliLocale) (root string, findings []doctorFindi
 		if len(missing) == len(ap.GovernedRoots) {
 			add("policy.artifact-roots", "warn",
 				fmt.Sprintf(text("artifact policy governed_roots do not exist in this project: %s", "governed_roots da política de artefatos não existem neste projeto: %s"), strings.Join(missing, ", ")),
-				text("check .pose/policy/artifacts.json — governed_roots may have been inherited from a contaminated pose-mcp v1.2.0 template (github.com/oseiaspereira88/pose issue #17); replace with this project's own source directories",
-					".pose/policy/artifacts.json — governed_roots podem ter vindo de um template pose-mcp v1.2.0 contaminado (issue #17); substitua pelos diretórios reais deste projeto"))
+				// The hint names the policy file of the active layout (batch
+				// round 28, Scaffold11DoctorPolicyHint).
+				text("check "+posemodel.InstanceRel(root, "policy/artifacts.json")+" — governed_roots may have been inherited from a contaminated pose-mcp v1.2.0 template (github.com/oseiaspereira88/pose issue #17); replace with this project's own source directories",
+					posemodel.InstanceRel(root, "policy/artifacts.json")+" — governed_roots podem ter vindo de um template pose-mcp v1.2.0 contaminado (issue #17); substitua pelos diretórios reais deste projeto"))
 		} else {
 			add("policy.artifact-roots", "ok", text("artifact policy governed_roots resolve in this project", "governed_roots da política de artefatos resolvem neste projeto"), "")
 		}

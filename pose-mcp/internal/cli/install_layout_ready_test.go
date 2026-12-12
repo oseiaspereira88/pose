@@ -104,6 +104,9 @@ func TestAReadyEngineInstallsLayoutTwo(t *testing.T) {
 		for _, name := range posemodel.LayoutV1Names() {
 			if _, err := os.Lstat(filepath.Join(repo, ".pose", filepath.FromSlash(name))); err == nil {
 				t.Fatalf("%s: the layout-1 path .pose/%s was created", mode, name)
+			} else if !os.IsNotExist(err) {
+				// Only absence is absence (batch round 28, Scaffold11FixtureErrors).
+				t.Fatalf("%s: .pose/%s cannot be inspected: %v", mode, name, err)
 			}
 		}
 	}
@@ -127,22 +130,36 @@ func TestAReadyEngineInstallsLayoutTwo(t *testing.T) {
 	if out, err := install.CombinedOutput(); err != nil {
 		t.Fatalf("the install over layout-1 content failed: %v\n%s", err, out)
 	}
-	if raw, err := os.ReadFile(filepath.Join(legacy, ".pose", "project.json")); err == nil {
-		var doc struct {
-			LayoutVersion int `json:"layout_version"`
-		}
-		if json.Unmarshal(raw, &doc) == nil && doc.LayoutVersion == 2 {
-			t.Fatalf("a .pose/ with layout-1 content was declared layout 2: %s", raw)
-		}
+	// The declaration the install wrote is read and parsed: a missing,
+	// unreadable or malformed one fails the test (batch round 28,
+	// Scaffold11FixtureErrors).
+	raw, err := os.ReadFile(filepath.Join(legacy, ".pose", "project.json"))
+	if err != nil {
+		t.Fatalf("the install over layout-1 content left no readable project declaration: %v", err)
+	}
+	var doc struct {
+		LayoutVersion int `json:"layout_version"`
+	}
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		t.Fatalf("the project declaration is malformed: %v %s", err, raw)
+	}
+	if doc.LayoutVersion == 2 {
+		t.Fatalf("a .pose/ with layout-1 content was declared layout 2: %s", raw)
 	}
 	if _, err := os.Stat(filepath.Join(legacy, ".pose", "specs", "2026-01-01-legacy-work.md")); err != nil {
 		t.Fatalf("the legacy spec moved or vanished: %v", err)
 	}
 	// F2: a truncated project file stops the install before it writes.
 	truncated := t.TempDir()
-	exec.Command("git", "-C", truncated, "init", "-q").Run()
-	os.MkdirAll(filepath.Join(truncated, ".pose"), 0o755)
-	os.WriteFile(filepath.Join(truncated, ".pose", "project.json"), []byte(`{"schema_vers`), 0o644)
+	if out, err := exec.Command("git", "-C", truncated, "init", "-q").CombinedOutput(); err != nil {
+		t.Fatalf("git init: %v %s", err, out)
+	}
+	if err := os.MkdirAll(filepath.Join(truncated, ".pose"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(truncated, ".pose", "project.json"), []byte(`{"schema_vers`), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	install = exec.Command(bin, "install", truncated, "--skip-mcp")
 	install.Env = env
 	if out, err := install.CombinedOutput(); err == nil {

@@ -575,7 +575,12 @@ func OtherLayoutSpelling(p string) string {
 // elsewhere, sorted: what a layout-2 instance never holds at its old path.
 func LayoutV1Names() []string {
 	names := make([]string, 0, len(layoutV2Map))
-	for name := range layoutV2Map {
+	for name, to := range layoutV2Map {
+		// An entry both layouts keep at one path, the shared cache, is no
+		// layout-1 leftover (batch round 28, Scaffold11SharedCache).
+		if name == to {
+			continue
+		}
 		names = append(names, name)
 	}
 	sort.Strings(names)

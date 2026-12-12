@@ -330,6 +330,10 @@ func lockInstanceFile(root, name string) (func(), error) {
 // writes nothing under .pose/: the lock lives in the common Git directory,
 // or, outside a repository, in the system's temporary directory under a name
 // derived from the project's path.
+// ErrLockHeld is a lock another writer holds past the wait: the one lock
+// failure waiting can remedy (batch round 28, Scaffold11LockDiagnosis).
+var ErrLockHeld = errors.New("is held by another writer")
+
 func LockInstall(root string) (func(), error) {
 	if out, err := RawHistoryGit(root, "rev-parse", "--path-format=absolute", "--git-common-dir").Output(); err == nil {
 		dir := filepath.Join(strings.TrimSpace(string(out)), "pose-locks")
@@ -395,7 +399,7 @@ func lockFileAt(path, name string) (func(), error) {
 		}
 		if time.Now().After(deadline) {
 			file.Close()
-			return nil, fmt.Errorf("pose: %s is held by another writer", name)
+			return nil, fmt.Errorf("pose: %s %w", name, ErrLockHeld)
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
@@ -450,7 +454,7 @@ func lockInstanceDir(lock string, deadline time.Time) (func(), error) {
 			return nil, fmt.Errorf("pose: the lock %s could not be taken: %w", lock, err)
 		}
 		if time.Now().After(deadline) {
-			return nil, fmt.Errorf("pose: the lock is held by another writer; if none runs, remove %s", lock)
+			return nil, fmt.Errorf("pose: the lock %w; if none runs, remove %s", ErrLockHeld, lock)
 		}
 		time.Sleep(20 * time.Millisecond)
 	}

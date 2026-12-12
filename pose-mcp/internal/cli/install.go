@@ -169,7 +169,14 @@ func cmdInstallIn(files posemodel.Files, args []string, stdout, stderr io.Writer
 	if posemodel.IsNativeFiles(files) {
 		release, err := posemodel.LockInstall(target)
 		if err != nil {
-			render(stdout, stderr).Failure("pose install: another install of this project is running (" + err.Error() + "); wait for it, then install again")
+			// Only a lock another install holds is waited for; a lock that
+			// cannot be opened or inspected is reported as itself (batch
+			// round 28, Scaffold11LockDiagnosis).
+			if errors.Is(err, posemodel.ErrLockHeld) {
+				render(stdout, stderr).Failure("pose install: another install of this project is running (" + err.Error() + "); wait for it, then install again")
+			} else {
+				render(stdout, stderr).Failure("pose install: the install lock cannot be taken: " + err.Error() + "; waiting will not help: fix the lock's directory or permissions, then install again")
+			}
 			return 1
 		}
 		defer release()

@@ -1,6 +1,7 @@
 package pose
 
 import (
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -44,3 +45,17 @@ func TestTheLockDirectoryIsNoUnknownEntry(t *testing.T) {
 	}
 }
 
+// Batch round 28, Scaffold11LockDiagnosis: a lock that cannot be opened is
+// not reported as held by another writer; LayoutV1Names leaves out the
+// shared cache (Scaffold11SharedCache).
+func TestALockThatCannotBeOpenedIsNotHeld(t *testing.T) {
+	_, err := lockFileAt(filepath.Join(t.TempDir(), "missing", "install.lock"), "install.lock")
+	if err == nil || errors.Is(err, ErrLockHeld) {
+		t.Fatalf("Scaffold11LockDiagnosis: %v", err)
+	}
+	for _, name := range LayoutV1Names() {
+		if name == "cache" {
+			t.Fatal("Scaffold11SharedCache: the shared cache is listed as a layout-1 leftover")
+		}
+	}
+}
