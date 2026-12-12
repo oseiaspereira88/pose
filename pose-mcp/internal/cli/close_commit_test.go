@@ -366,3 +366,24 @@ func TestTheRecordsCommitCarriesTheCloseMarker(t *testing.T) {
 		t.Fatalf("Close9ResumeHead: the marker did not follow the records commit: head %s (want %s), outputs %v", m.Head, after, m.Outputs)
 	}
 }
+
+// Batch round 28, Close9OtherDirty: a flat index edited before the close,
+// which the engine's blocking list leaves out as a close output, still
+// keeps the records commit when this close did not produce it.
+func TestAnUnownedEvidenceOutputKeepsTheRecordsCommit(t *testing.T) {
+	root := reviewBundleCLIFixture(t)
+	withCommitIdentity(t, root)
+	record := filepath.Join(root, ".pose/review-run-proofs/rrn-0123456789abcdef/rrp-"+strings.Repeat("ab", 32)+".json")
+	if err := os.MkdirAll(filepath.Dir(record), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(record, []byte(`{"proof_id":"proof"}`+"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	writeCloseoutCLIFile(t, root, ".pose/indexes/hand-edited.json", "{}\n")
+	head := gitLogLine(t, root, "HEAD", "%H")
+	code, out := runPose(t, root, "close", "spec:bundle", "--apply", "--reviewer", "agent:closeout-reviewer", "--commit-records", "batch")
+	if code == 0 || !strings.Contains(out, "hand-edited.json") || gitLogLine(t, root, "HEAD", "%H") != head {
+		t.Fatalf("Close9OtherDirty: an unowned evidence output did not keep the records commit: %d %s", code, out)
+	}
+}
