@@ -28,7 +28,10 @@
     {
       "id": "N12IgnorePattern",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/layout_migration.go:1116 — /[.]pose/review-runs/ matches the legacy directory in Git but fails this prefix filter. No rewrite or refusal protects the moved evidence/review-runs files. Git ls-files -ci with this exclude matched 2900 paths."
+      "text": "pose-mcp/internal/pose/layout_migration.go:1116 — /[.]pose/review-runs/ matches the legacy directory in Git but fails this prefix filter. No rewrite or refusal protects the moved evidence/review-runs files. Git ls-files -ci with this exclude matched 2900 paths.",
+      "disposition": "wait",
+      "reason": "matching ignore rules as Git does needs a gitignore matcher instead of the prefix filter; the cost is justified once apply is enabled in the rollout",
+      "decided_at": "2026-12-12T11:09:08Z"
     },
     {
       "id": "N12Destination",
