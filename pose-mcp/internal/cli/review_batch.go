@@ -143,6 +143,19 @@ func runMadeNoToolCall(store posemodel.Store, run posemodel.ReviewRun) bool {
 	if err != nil || len(events) == 0 {
 		return false
 	}
+	// Only a stream that records tool calls can show none were made: a
+	// plain adapter's stream holds the final answer alone, whatever tools
+	// the reviewer used, so it is never read as tool-free. A structured
+	// stream records its turns (batch round 30, N803).
+	structured := false
+	for _, e := range events {
+		if e.Kind == posemodel.DelegationEventTurn {
+			structured = true
+		}
+	}
+	if !structured {
+		return false
+	}
 	for _, e := range events {
 		// An error, among them an event the stream held that could not be
 		// read, is no evidence that no tool ran (batch round 27, N501).
@@ -2351,14 +2364,19 @@ func settleScopeRun(wt string, b *reviewBatch, s *reviewBatchScope, group, note,
 		}
 		var c posemodel.ReviewConclusion
 		reason := lastLine(strings.TrimSpace(errOut))
+		refused := false
 		if json.Unmarshal([]byte(out), &c) == nil && c.State != "" {
 			reason = c.State + ": " + strings.Join(c.Reasons, "; ")
+			refused = c.State == posemodel.ReviewConclusionRefused
 		}
 		// A reviewer that answered from the brief alone, without one tool
 		// call, did not review: the member is dispatched again in a new
 		// session, a bounded number of times (round 22: 13 of 37 runs ended
 		// so, a vendor-side refusal with no reasoning, not a judgment).
-		if len(s.Unengaged) < batchUnengagedRetries && runMadeNoToolCall(cliGovernedStore(wt), *run) {
+		// Only a recorded refusal is retried: a conclude that failed to run
+		// (no issuer, a store error) is an operational error to fix, not a
+		// reviewer that did not engage (batch round 30, N804).
+		if refused && len(s.Unengaged) < batchUnengagedRetries && runMadeNoToolCall(cliGovernedStore(wt), *run) {
 			s.Unengaged = append(s.Unengaged, run.RunID)
 			s.State, s.Run = batchNotStarted, ""
 			s.Reason = fmt.Sprintf("run %s answered without a tool call (%s); dispatched again (%d of %d)", run.RunID, reason, len(s.Unengaged), batchUnengagedRetries)

@@ -15,11 +15,19 @@ import (
 // dispatched again.
 func TestAnUnengagedRunIsDispatchedAgain(t *testing.T) {
 	for _, tc := range []struct {
-		name    string
-		tool    bool
-		broken  bool
-		retries int
-	}{{"no tool call", false, false, batchUnengagedRetries}, {"a tool call", true, false, 0}, {"an unreadable event", false, true, 0}} {
+		name     string
+		tool     bool
+		broken   bool
+		retries  int
+		noIssuer bool
+		plain    bool
+	}{{"no tool call", false, false, batchUnengagedRetries, false, false}, {"a tool call", true, false, 0, false, false}, {"an unreadable event", false, true, 0, false, false},
+		// Batch round 30, N804: a conclude that fails for want of an
+		// issuer recorded no refusal, and is not retried.
+		{"no conclusion issuer", false, false, 0, true, false},
+		// Batch round 30, N803: a plain adapter's stream records no tool
+		// calls, so it shows nothing about them, and is not retried.
+		{"a plain stream", false, false, 0, false, true}} {
 		t.Run(tc.name, func(t *testing.T) {
 			root := batchInstance(t, "")
 			counter := filepath.Join(t.TempDir(), "count")
@@ -36,8 +44,16 @@ func TestAnUnengagedRunIsDispatchedAgain(t *testing.T) {
 			lines = append(lines, `{"type":"item.completed","item":{"id":"i2","type":"agent_message","text":"I cannot complete this review."}}`, `{"type":"turn.completed","usage":{"input_tokens":1,"cached_input_tokens":0,"output_tokens":1,"reasoning_output_tokens":0}}`)
 			script := `n=$(cat '` + counter + `' 2>/dev/null || echo 0); echo $((n+1)) > '` + counter + `'; cat >/dev/null; printf '%s\n' '` + strings.Join(lines, `' '`) + `'`
 			argv, _ := json.Marshal([]string{"sh", "-c", script, "x"})
-			refuser := `"refuser": {"vendor": "anthropic", "model": "review-model", "executor": "agent:reviewer", "timeout": "30s", "events": "codex-jsonl", "commands": {"read": ` + string(argv) + `}}`
-			writeDelegation(t, root, strings.Replace(delegationPolicy(approvingBatchAgent("approver", "")+",\n"+refuser), `"purposes"`, `"provenance": {"trust": "executor-attested"}, "conclusions": {"issuer": "fixture-executor"}, "purposes"`, 1))
+			events := "codex-jsonl"
+			if tc.plain {
+				events = "plain"
+			}
+			refuser := `"refuser": {"vendor": "anthropic", "model": "review-model", "executor": "agent:reviewer", "timeout": "30s", "events": "` + events + `", "commands": {"read": ` + string(argv) + `}}`
+			conclusions := `"conclusions": {"issuer": "fixture-executor"}, `
+			if tc.noIssuer {
+				conclusions = ""
+			}
+			writeDelegation(t, root, strings.Replace(delegationPolicy(approvingBatchAgent("approver", "")+",\n"+refuser), `"purposes"`, `"provenance": {"trust": "executor-attested"}, `+conclusions+`"purposes"`, 1))
 			groupGit(t, root, "add", "-A")
 			groupGit(t, root, "commit", "-q", "-m", "refusing agent", "-m", "POSE-Spec: batchspec")
 			if code, _, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model"); code != 0 {

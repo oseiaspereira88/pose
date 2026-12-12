@@ -197,7 +197,14 @@ func delegationEventShapeReadable(e map[string]any) bool {
 		_, ok := v.(string)
 		return ok
 	}
-	switch str(e["type"]) {
+	// The discriminator is a non-empty string: a number or an absent type
+	// would read as "" and hide the item it carries from the normalizer
+	// (batch round 30, N805).
+	discriminator, ok := e["type"].(string)
+	if !ok || discriminator == "" {
+		return false
+	}
+	switch discriminator {
 	case "item.started", "item.completed", "item.updated":
 		item, ok := e["item"].(map[string]any)
 		if !ok {
@@ -273,9 +280,13 @@ func jsonLines(transcript []byte, each func(map[string]any)) {
 // classifies.
 func codexEvents(transcript []byte, field func(any) string) []DelegationEvent {
 	var out []DelegationEvent
+	startedCalls := map[string]bool{}
 	jsonLines(transcript, func(e map[string]any) {
 		item, _ := e["item"].(map[string]any)
 		itemType, _ := item["type"].(string)
+		if str(e["type"]) == "item.started" && callID(item["id"]) != "" {
+			startedCalls[callID(item["id"])] = true
+		}
 		switch str(e["type"]) {
 		case "turn.started":
 			out = append(out, DelegationEvent{Kind: DelegationEventTurn})
@@ -305,6 +316,14 @@ func codexEvents(transcript []byte, field func(any) string) []DelegationEvent {
 				out = append(out, DelegationEvent{Kind: DelegationEventToolOutput, Tool: "mcp:" + str(item["server"]) + "/" + str(item["tool"]), Call: callID(item["id"]), tail: true})
 			case "command_execution":
 				out = append(out, DelegationEvent{Kind: DelegationEventToolOutput, Tool: "shell", ExitCode: exitCodeOf(item["exit_code"]), Text: field(item["aggregated_output"]), tail: true, Call: callID(item["id"])})
+			case "reasoning", "":
+			default:
+				// A tool item seen only completed, its start not in the
+				// stream, is still work the reviewer did (batch round 30,
+				// N806); one also seen started is counted once by its call.
+				if !startedCalls[callID(item["id"])] || callID(item["id"]) == "" {
+					out = append(out, DelegationEvent{Kind: DelegationEventToolCall, Tool: itemType, Call: callID(item["id"])})
+				}
 			case "file_change":
 				paths := []string{}
 				changes, _ := item["changes"].([]any)
