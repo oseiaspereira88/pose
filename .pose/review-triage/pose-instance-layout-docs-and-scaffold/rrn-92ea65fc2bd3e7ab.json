@@ -20,7 +20,10 @@
     {
       "id": "S12Journey",
       "severity": "low",
-      "text": "tests/journeys/install-and-upgrade.sh:106 — The onboarding commit stages only .pose/review-attestations, absent on layout 2 where evidence/review-attestations holds the record. Lines 172 and 193-194 also miss layout-2 review output and writes."
+      "text": "tests/journeys/install-and-upgrade.sh:106 — The onboarding commit stages only .pose/review-attestations, absent on layout 2 where evidence/review-attestations holds the record. Lines 172 and 193-194 also miss layout-2 review output and writes.",
+      "disposition": "wait",
+      "reason": "staging layout 2 paths in the journey requires the journey to run under layout 2, which waits for the rollout",
+      "decided_at": "2026-12-12T11:09:07Z"
     },
     {
       "id": "S12Exit",
