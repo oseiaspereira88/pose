@@ -1,0 +1,648 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-0eea627b69",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-instance-layout-docs-and-scaffold",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:2f0aa5e80ea7a05b759c47973cd6b1ccc8d205ed368bd612204c49dfd4d2acac",
+    "wire_bytes": 51701,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:dee5bf75b7bcbf441787023ed4c8e05883e26e8a7f5cf6365c4f5f0b49a7b85d",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.3-astra"
+    },
+    "config_digest": "sha256:8923a1a8ba64cb93b85aaa581ba7d0dd8d94af724deda0b6b1b00667b51228ba",
+    "command_template_digest": "sha256:22b702a726909ca70b6124496ae2255773f3db3008e51c35f0687131367af8d7",
+    "argv_digest": "sha256:b0313b0ed1cf1ce520dff61c9ca40a03889a3946d83415db18ffea423858cf72",
+    "executable_digest": "sha256:f9b71b1aa583ce0044f5b064997068db96696706e1922eff0dd071e25d9e6004",
+    "template_version": "review-brief/23",
+    "wire_digest": "sha256:2f0aa5e80ea7a05b759c47973cd6b1ccc8d205ed368bd612204c49dfd4d2acac",
+    "notes_digest": "sha256:806ae446571311f93bbee48b859cd7493abbfd398a0777b44844d1443d9b735e",
+    "raw_transcript_digest": "sha256:d92d2dac2a9e1a8f1b77da0a03348ee51dafe7f364565043d027cdd7e6ccdf88",
+    "raw_output_digest": "sha256:e5ac05f52b95e624f9725120d7c35d7ed467e0f251ebb2bd00cee9fba6eca4f7",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:4ea9cbd02ee869a0c82f9255c574f1b76850cc531073f86483e503bb8819dc51",
+  "tree_digest": "sha256:4b1190eea8ac6114eb7c913f24ebabb383ab9fa8a24361b65f7014b6e0191a85",
+  "brief_notes": "Convergence rule (from the project's review policy, not from the implementer):\n- This is a confirmation round (round 12; the policy confirms from round 10 on), and this rule replaces the ordinary one: state what became of each blocker of the previous round, and dispose as `blocker` only a high finding or a regression of the latest fixes, of any severity but low (say which change introduced it). Every other finding, and one raised and deferred before, is a `follow-up` with `action`, `owner` and `review_by`.\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-0eea627b69bd93ffa8143d82b905020ff58d467488056d6e10675965e863c520",
+  "reason": "batch review 20261212T090416-e5ab53ab",
+  "schema_version": 1,
+  "run_id": "rrn-92ea65fc2bd3e7ab",
+  "scope": "spec:pose-instance-layout-docs-and-scaffold",
+  "bundle_id": "rvb-a4f114bd43303e07",
+  "bundle_digest": "sha256:a4f114bd43303e0795160a1388d7f63c7eaae7bc58427014fa4f98ca8343f6b8",
+  "sealed_commit": "66a5453e6b5e740eb63cda2493e5f6bfa6cb6d55",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "3fea9f2daa6d5ae4008150ebdd986f3e4900577c",
+      "specs": [
+        "pose-spec-need-is-measured"
+      ],
+      "subject": "fix(pose): spec need keeps Git's explanation and matches globstars in bounded work"
+    },
+    {
+      "commit": "ccdfb76309bd9cc0121b4d22ef5404956833dea5",
+      "specs": [
+        "pose-spec-need-is-measured"
+      ],
+      "subject": "chore(pose): index pose-spec-need-is-measured"
+    },
+    {
+      "commit": "ac13324d310d0961a7279aafb24b0475be865e9f",
+      "subject": "chore(pose): the secondary reviewer runs gpt-6.3-astra"
+    },
+    {
+      "commit": "8fbae3001f8f56bed2864ffef049d4dddcac01e3",
+      "specs": [
+        "pose-worktree-check-ignores-personal-autocrlf"
+      ],
+      "subject": "fix(pose): the conversion count is every stderr byte, an explained 141 is a failure, and the fixtures isolate every ambi"
+    },
+    {
+      "commit": "a127c304de7f4a46d78df1b8191bbcbfcd8da524",
+      "specs": [
+        "test-git-ignores-an-inherited-repository"
+      ],
+      "subject": "fix(pose): the isolation guard reads syntax, and the Isolate cleanup restores the global config"
+    },
+    {
+      "commit": "12082b5c0ea9d2e10c2dfb26fc45ad8d74b52383",
+      "specs": [
+        "pose-review-dispatch-materializes-sealed-gitlinks"
+      ],
+      "subject": "fix(pose): an unavailable blob size carries the local-object remedy, and the remedy command is one shell word"
+    },
+    {
+      "commit": "a73d1f0c580bb38cab1d59ff89f4abb2c27fabae",
+      "specs": [
+        "pose-spec-need-is-measured"
+      ],
+      "subject": "test(pose): the trailer audit fixtures fix their commit dates"
+    },
+    {
+      "commit": "3fc2f40d9536b51a020011eb0c73aab8b3e1f874",
+      "specs": [
+        "pose-review-batch-retries-an-unengaged-run"
+      ],
+      "subject": "test(pose): the unengaged fixtures pin the recovered run's slot and the consumer's error-event rule"
+    },
+    {
+      "commit": "a9807517fce600857d0c5090ef5ed8acd379c1a3",
+      "specs": [
+        "pose-review-batch-runs-and-closes"
+      ],
+      "subject": "fix(pose): a stashed close leftover is named by its commit with how to read and restore it"
+    },
+    {
+      "commit": "0d9c7e913091f3369661820d59604c95ff8bc086",
+      "specs": [
+        "pose-review-groups-share-a-session"
+      ],
+      "subject": "fix(pose): a cancelled dispatch says so under --json, operands are escaped, preparation honours the interruption, and th"
+    },
+    {
+      "commit": "0fde7cec65ebde4c9c0c1eaf27a9fe2a0e596186",
+      "specs": [
+        "pose-review-batch-parallelism-follows-its-groups"
+      ],
+      "subject": "test(pose): a batch run with groups dispatches every group at the production call site"
+    },
+    {
+      "commit": "3b3002fb6cb87c5a0f1f955962a6406f5f440691",
+      "specs": [
+        "pose-review-dispatch-materializes-sealed-gitlinks"
+      ],
+      "subject": "docs(pose): drop the duplicate gitlinks artifact claim"
+    },
+    {
+      "commit": "e48e85e57d60563b43c94e888dff2ccf693c35ca",
+      "specs": [
+        "test-git-ignores-an-inherited-repository"
+      ],
+      "subject": "docs(pose): drop the duplicate coverage_test artifact claim"
+    },
+    {
+      "commit": "131e49904c891b6abada4ea33b1e4883657fbdd1",
+      "specs": [
+        "pose-review-groups-share-a-session"
+      ],
+      "subject": "fix(pose): an escalation cancelled during its lookup and preparation opens nothing"
+    },
+    {
+      "commit": "c6a8b471b315ad81fecdf79ce01fe6ace285ed70",
+      "specs": [
+        "pose-review-groups-share-a-session"
+      ],
+      "subject": "chore(pose): index pose-review-groups-share-a-session"
+    },
+    {
+      "commit": "501f0785e0cbc5906afff2ba6be20052df9bb61b",
+      "specs": [
+        "pose-review-groups-share-a-session"
+      ],
+      "subject": "chore(pose): index pose-review-groups-share-a-session"
+    },
+    {
+      "commit": "7ab735e12200565d33d96550b8f947bffd4296e7",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "docs(pose): draft the spec for reclaiming the engine's own leftovers"
+    },
+    {
+      "commit": "3cfb81b9eddf834771d544d9781f1140c2a95cd6",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "063ae2495b01e629bc0a7b4d2253b1c0276cdeb3",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "66a5453e6b5e740eb63cda2493e5f6bfa6cb6d55",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:0d1504a02ff2e68c9b0a20d6aadf6fa753540abd020419125de2ea2143d4a471",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.3-astra",
+  "started_at": "2026-12-12T09:28:40.595626518Z",
+  "ended_at": "2026-12-12T09:44:41.84427664Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:73589af6a734bbf6d5a794410d404b53582554fa202ffb29c696ebf2d7a3a1f5",
+  "transcript_path": ".pose/review-runs/rrn-92ea65fc2bd3e7ab.transcript",
+  "output": "decision: approved\n\nRound 11’s blocker is fixed for sequential reinstalls. A concurrent forced reinstall can still replace the heading with the directory name. The stored ID and layout remain intact. I classified this as low severity. L1 covers the delayed rollout only.\n\nI applied the Go, security, documentation and delivery-evidence rules to bundle `rvb-a4f114bd43303e07`, plan `6309c6bb60be6b5499d7050861f8fc75f271def43381741e2846416b83c6d2db`.\n\nStrict attribution passed on retry with warnings. Surface returned 244 results and zero findings. Integration reported three unrelated HTTP consumer gaps. Two unrelated specs were unreadable to the debt scan. I used sealed validation and checked the journey’s shell syntax. The ready upgrade remains unverified.\n\nThe draft checker accepted the conclusion. No repository changes or attestation were made.\n\n```pose-draft\n{\n  \"schema\": \"pose.review.draft/v1\",\n  \"decision\": \"approved\",\n  \"prior_findings\": [\n    {\"id\":\"R1-ready-install-test-incomplete\",\"status\":\"fixed\",\"evidence\":\"install_layout_ready_test.go:104-150 covers inventory and legacy install.\"},\n    {\"id\":\"R2-N2\",\"status\":\"fixed\",\"evidence\":\"install_layout_ready_test.go:104-150 covers inventory and legacy install.\"},\n    {\"id\":\"R3-ScaffoldReadyCoverage\",\"status\":\"fixed\",\"evidence\":\"install_layout_ready_test.go:104-150 covers inventory and legacy install.\"},\n    {\"id\":\"R4-Scaffold4ReadyTest\",\"status\":\"fixed\",\"evidence\":\"install_layout_ready_test.go:104-150 covers inventory and legacy install.\"},\n    {\"id\":\"R5-Scaffold5Ready\",\"status\":\"fixed\",\"evidence\":\"install_layout_ready_test.go:104-150 covers inventory and legacy install.\"},\n    {\"id\":\"R6-Round6Ready\",\"status\":\"fixed\",\"evidence\":\"install_layout_ready_test.go:104-150 covers inventory and legacy install.\"},\n    {\"id\":\"R7-Scaffold7-ready\",\"status\":\"fixed\",\"evidence\":\"install_layout_ready_test.go:104-150 covers inventory and legacy install.\"},\n    {\"id\":\"R9-N9ReadyInventory\",\"status\":\"fixed\",\"evidence\":\"install_layout_ready_test.go:104-150 covers inventory and legacy install.\"},\n    {\"id\":\"R10-Scaffold10Inventory\",\"status\":\"fixed\",\"evidence\":\"install_layout_ready_test.go:104-150 covers inventory and legacy install.\"},\n    {\"id\":\"R1-upgrade-journey-checks-legacy-paths\",\"status\":\"not-fixed\",\"evidence\":\"install-and-upgrade.sh:172,193-194 uses layout 1.\"},\n    {\"id\":\"R2-N3\",\"status\":\"not-fixed\",\"evidence\":\"install-and-upgrade.sh:172,193-194 uses layout 1.\"},\n    {\"id\":\"R3-ScaffoldUpgradeCoverage\",\"status\":\"not-fixed\",\"evidence\":\"install-and-upgrade.sh:172,193-194 uses layout 1.\"},\n    {\"id\":\"R4-Scaffold4UpgradeTest\",\"status\":\"not-fixed\",\"evidence\":\"install-and-upgrade.sh:172,193-194 uses layout 1.\"},\n    {\"id\":\"R5-Scaffold5Journey\",\"status\":\"not-fixed\",\"evidence\":\"install-and-upgrade.sh:172,193-194 uses layout 1.\"},\n    {\"id\":\"R6-Round6Journey\",\"status\":\"not-fixed\",\"evidence\":\"install-and-upgrade.sh:172,193-194 uses layout 1.\"},\n    {\"id\":\"R7-Scaffold7-journey\",\"status\":\"not-fixed\",\"evidence\":\"install-and-upgrade.sh:172,193-194 uses layout 1.\"},\n    {\"id\":\"R9-N9UpgradeJourney\",\"status\":\"not-fixed\",\"evidence\":\"install-and-upgrade.sh:172,193-194 uses layout 1.\"},\n    {\"id\":\"R10-Scaffold10Journey\",\"status\":\"not-fixed\",\"evidence\":\"install-and-upgrade.sh:172,193-194 uses layout 1.\"},\n    {\"id\":\"R6-Round6Rollout\",\"status\":\"not-fixed\",\"evidence\":\"Spec:76,98-101 and layout_migration.go:40 retain L1.\"},\n    {\"id\":\"R7-Scaffold7-rollout\",\"status\":\"not-fixed\",\"evidence\":\"Spec:76,98-101 and layout_migration.go:40 retain L1.\"},\n    {\"id\":\"R8-Rollout-Limit\",\"status\":\"not-fixed\",\"evidence\":\"Spec:76,98-101 and layout_migration.go:40 retain L1.\"},\n    {\"id\":\"R9-N9Rollout\",\"status\":\"not-fixed\",\"evidence\":\"Spec:76,98-101 and layout_migration.go:40 retain L1.\"},\n    {\"id\":\"R10-Scaffold10Rollout\",\"status\":\"not-fixed\",\"evidence\":\"Spec:76,98-101 and layout_migration.go:40 retain L1.\"},\n    {\"id\":\"R11-Scaffold11Rollout\",\"status\":\"not-fixed\",\"evidence\":\"Spec:76,98-101 and layout_migration.go:40 retain L1.\"},\n    {\"id\":\"R11-Scaffold11NameFallback\",\"status\":\"fixed\",\"evidence\":\"install.go:202 and install_declared_name_test.go:36-54 preserve recovered Data_Platform on sequential force.\"},\n    {\"id\":\"R11-Scaffold11SharedCache\",\"status\":\"fixed\",\"evidence\":\"instance_layout.go:590-596 skips unchanged entries.\"},\n    {\"id\":\"R11-Scaffold11FixtureErrors\",\"status\":\"partial\",\"evidence\":\"install_layout_ready_test.go:107-164 checks I/O and syntax but accepts null or layout 3.\"},\n    {\"id\":\"R11-Scaffold11FreshnessText\",\"status\":\"fixed\",\"evidence\":\"Spec:84 includes non-staging content, matching install.go:249-255.\"},\n    {\"id\":\"R11-Scaffold11DoctorPolicyHint\",\"status\":\"fixed\",\"evidence\":\"doctor.go:422-423 resolves both locales with InstanceRel.\"},\n    {\"id\":\"R11-Scaffold11LockDiagnosis\",\"status\":\"fixed\",\"evidence\":\"install.go:175-179 distinguishes ErrLockHeld from open failures.\"}\n  ],\n  \"findings\": [\n    {\n      \"id\":\"S12Name\",\n      \"severity\":\"low\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/cli/install.go\",\n      \"line\":202,\n      \"summary\":\"A forced installer that reads no AGENTS.md at 129 before waiting on the lock retains the basename when the winner publishes Data_Platform. The display filter returns empty and line 376 substitutes the stale name despite the winning ID.\",\n      \"action\":\"Recover the heading under lock when the display name is unusable and test staggered installs.\",\n      \"owner\":\"@pose-maintainers\",\n      \"review_by\":\"2027-01-31\"\n    },\n    {\n      \"id\":\"S12Fixture\",\n      \"severity\":\"low\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/cli/install_layout_ready_test.go\",\n      \"line\":146,\n      \"summary\":\"Rejecting only version 2 lets null, an empty object or version 3 pass as a legacy declaration.\",\n      \"action\":\"Validate the identity and require effective version 1.\",\n      \"owner\":\"@pose-maintainers\",\n      \"review_by\":\"2027-01-31\"\n    },\n    {\n      \"id\":\"S12Journey\",\n      \"severity\":\"low\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"tests/journeys/install-and-upgrade.sh\",\n      \"line\":106,\n      \"summary\":\"The onboarding commit stages only .pose/review-attestations, absent on layout 2 where evidence/review-attestations holds the record. Lines 172 and 193-194 also miss layout-2 review output and writes.\",\n      \"action\":\"Resolve the active paths and exercise both journeys with the ready binary.\",\n      \"owner\":\"@pose-maintainers\",\n      \"review_by\":\"2027-01-31\"\n    },\n    {\n      \"id\":\"S12Exit\",\n      \"severity\":\"low\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/cli/install_declared_name_test.go\",\n      \"line\":22,\n      \"summary\":\"The declared-name test ignores the install exit and can pass after a failure following the heading write.\",\n      \"action\":\"Require zero exit and show stderr on failure.\",\n      \"owner\":\"@pose-maintainers\",\n      \"review_by\":\"2027-01-31\"\n    },\n    {\n      \"id\":\"S12Rollout\",\n      \"severity\":\"medium\",\n      \"disposition\":\"follow-up\",\n      \"file\":\".pose/specs/2026-12-02-pose-instance-layout-docs-and-scaffold.md\",\n      \"line\":76,\n      \"limit\":\"L1\",\n      \"summary\":\"L1 allows standard installs and manuals to stay on layout 1 while readiness is off. R1, R2 and R4 remain assigned to layout-switched at roadmap lines 36-43.\"\n    },\n    {\n      \"id\":\"S12Wait\",\n      \"severity\":\"low\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/cli/install_layout_ready_test.go\",\n      \"line\":81,\n      \"summary\":\"On the first concurrent failure Fatalf can start temp cleanup while the other installer is still running.\",\n      \"action\":\"Collect both exits before failing.\",\n      \"owner\":\"@pose-maintainers\",\n      \"review_by\":\"2027-01-31\"\n    },\n    {\n      \"id\":\"S12Staging\",\n      \"severity\":\"low\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/cli/install_round20_test.go\",\n      \"line\":29,\n      \"summary\":\"An early install failure leaves the fixture untouched and passes the staging preservation test.\",\n      \"action\":\"Assert successful exit before checking the file.\",\n      \"owner\":\"@pose-maintainers\",\n      \"review_by\":\"2027-01-31\"\n    },\n    {\n      \"id\":\"S12Report\",\n      \"severity\":\"low\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/cli/install.go\",\n      \"line\":291,\n      \"summary\":\"The spec report at line 124 promises early declaration for every fresh install. Only layout 2 takes that path. Layout 1 delivers machinery first and uses the ordinary write at project_file.go:184.\",\n      \"action\":\"Qualify the timing and exclusive publication guarantees in D1, D-batch and the report.\",\n      \"owner\":\"@pose-maintainers\",\n      \"review_by\":\"2027-01-31\"\n    }\n  ],\n  \"sweep\":\"Traced the scoped commits across declaration, staging, locking, name recovery, native paths, Git classifications, doctor, onboarding, cache inventory, tests, upgrade and roadmap. Checked the round-11 fixes separately.\",\n  \"criteria\": [\n    {\n      \"id\":\"assumption-integrity\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"structure:design-0bc78f42ba8489fe\",\n      \"rationale\":\"Verified the shared readiness flag and explicit L1 deferral. Standard journey success cannot establish ready upgrade behavior.\"\n    },\n    {\"id\":\"backend-concurrency\",\"disposition\":\"finding\",\"evidence\":\"S12Name\"},\n    {\"id\":\"backend-contracts\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/fresh-install-health-integration\"},\n    {\n      \"id\":\"backend-input-errors\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"integration:pose-mcp/go/strict-json-readers-require-the-end-integration\",\n      \"rationale\":\"Inspected declaration admission and the truncated input case.\"\n    },\n    {\"id\":\"backend-integration-impact\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/install-and-upgrade-journeys-integration\"},\n    {\n      \"id\":\"backend-observability\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"integration:pose-mcp/go/typed-diagnostics-integration\",\n      \"rationale\":\"Doctor resolves the policy hint and install separates lock contention from open errors.\"\n    },\n    {\n      \"id\":\"compatibility\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"integration:pose-mcp/go/install-and-upgrade-journeys-integration\",\n      \"rationale\":\"Absent layout still means 1. The ready build declares 2 early and existing identities are retained. No MCP schema change.\"\n    },\n    {\"id\":\"correctness\",\"disposition\":\"finding\",\"evidence\":\"S12Fixture\"},\n    {\"id\":\"cross-component-integration\",\"disposition\":\"finding\",\"evidence\":\"S12Journey\"},\n    {\n      \"id\":\"design-causality\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"structure:design-0bc78f42ba8489fe\",\n      \"rationale\":\"D1 binds the first scaffold write to the declared layout. D2 corrects appended matrix paths and D3 checks active Git spelling before granting exceptions.\"\n    },\n    {\"id\":\"documentation\",\"disposition\":\"finding\",\"evidence\":\"S12Report\"},\n    {\n      \"id\":\"operability\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"integration:pose-mcp/go/fresh-install-health-integration\",\n      \"rationale\":\"Reviewed lock remedies, retained staging warnings and localized doctor paths. They identify the affected resource and next step.\"\n    },\n    {\n      \"id\":\"requirements\",\n      \"disposition\":\"finding\",\n      \"evidence\":\"S12Rollout\",\n      \"rationale\":\"R3 has ready-build coverage in TestAReadyEngineInstallsLayoutTwo. L1 reserves R1, R2 and R4 for cutover.\"\n    },\n    {\n      \"id\":\"scope\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"structure:design-0bc78f42ba8489fe\",\n      \"rationale\":\"The declared artifacts cover the installer, path consumers and roadmap. D-batch reserves migration and manual changes for the switch.\"\n    },\n    {\n      \"id\":\"security\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration\",\n      \"rationale\":\"Checked linked-directory refusal, umask, exclusive publication and active transfer-lock matching. Unknown staging files are retained.\"\n    },\n    {\n      \"id\":\"solution-proportionality\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"structure:design-0bc78f42ba8489fe\",\n      \"rationale\":\"Changing only the installer would leave appended index paths wrong. The existing resolver and lock suffice without a second scaffold unless layouts require different file contents.\"\n    }\n  ],\n  \"tools\": [\n    {\n      \"id\":\"artifact-check\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"command:pose artifact-check --spec pose-instance-layout-docs-and-scaffold --strict\",\n      \"rationale\":\"Checked attribution.\"\n    },\n    {\n      \"id\":\"assess-design\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"structure:design-0bc78f42ba8489fe\",\n      \"rationale\":\"Checked design scope.\"\n    },\n    {\n      \"id\":\"assess-discover\",\n      \"component\":\"pose-mcp\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"command:pose assess discover --no-persist --component pose-mcp\",\n      \"rationale\":\"Checked component boundaries.\"\n    },\n    {\n      \"id\":\"assess-discover\",\n      \"component\":\"tests\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"command:pose assess discover --no-persist --component tests\",\n      \"rationale\":\"Checked component boundaries.\"\n    },\n    {\n      \"id\":\"assess-integrate\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"integration:pose-mcp/go/install-and-upgrade-journeys-integration\",\n      \"rationale\":\"Checked integration.\"\n    },\n    {\n      \"id\":\"assess-tech-debt\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"command:pose assess tech-debt --no-persist\",\n      \"rationale\":\"No new markers in scoped additions.\"\n    },\n    {\"id\":\"closeout-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires recorded review.\"},\n    {\"id\":\"review-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires recorded review.\"},\n    {\n      \"id\":\"suggest-review\",\n      \"component\":\"pose-mcp\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"command:pose suggest review --path pose-mcp\",\n      \"rationale\":\"Selected review rules.\"\n    },\n    {\n      \"id\":\"suggest-review\",\n      \"component\":\"tests\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"command:pose suggest review --path tests\",\n      \"rationale\":\"Selected review rules.\"\n    },\n    {\n      \"id\":\"surface-check\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"integration:pose-mcp/go/fresh-install-health-integration\",\n      \"rationale\":\"Checked delivery surface.\"\n    },\n    {\n      \"id\":\"validate\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"build:pose-mcp/go/build\",\n      \"rationale\":\"Sealed build.\"\n    },\n    {\n      \"id\":\"validate\",\n      \"component\":\"pose-mcp\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"unit:pose-mcp/go/test\",\n      \"rationale\":\"Sealed unit suite.\"\n    },\n    {\n      \"id\":\"validate\",\n      \"component\":\"tests\",\n      \"disposition\":\"not-used\",\n      \"rationale\":\"No matrix producer for tests.\"\n    }\n  ]\n}\n```",
+  "policy_digest": "sha256:627b823109df78c5529dce4b60522d6777ee0bcdf631420b657bad8eb49e4cce",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:13ce1253d02ec431d5be7da589a7a633c09aabd7810aae42c4449dbb41451357",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 12,
+  "brief_round": {
+    "number": 12,
+    "prior_run_id": "rrn-39d0403e7a761b5a",
+    "prior_bundle_id": "rvb-cc6e15caf1cfe7a5",
+    "prior_head": "b9e9486ab3dad5cddde3b6f028e4e589b3f77200",
+    "prior_draft_digest": "sha256:017fbd56d314ff0dcb710c24bf1a10918c488a02b5dd6eb727a8575e026aeefc",
+    "open": [
+      {
+        "id": "R1-ready-install-test-incomplete",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/install_layout_ready_test.go",
+        "line": 55,
+        "summary": "The R3 test only checks seven specific legacy paths. It also discards the legacy fixture setup and install errors, so the nonempty case can pass even if the intended install path was never reached.",
+        "carried": "partial",
+        "source": "rrn-cdcca291b560ebd3",
+        "origin": "ready-install-test-incomplete"
+      },
+      {
+        "id": "R1-upgrade-journey-checks-legacy-paths",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "tests/journeys/install-and-upgrade.sh",
+        "line": 192,
+        "summary": "The second-update assertion examines only layout-1 specs and actions. In layout 2 it can miss changes in project/specs or execution/actions. The sealed install-and-upgrade run covers the standard binary.",
+        "carried": "not-fixed",
+        "source": "rrn-cdcca291b560ebd3",
+        "origin": "upgrade-journey-checks-legacy-paths"
+      },
+      {
+        "id": "R2-N2",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/install_layout_ready_test.go",
+        "line": 55,
+        "summary": "The ready-install test checks only seven legacy paths. Its legacy fixture setup and install exit are discarded at lines 65–70, so the test can miss a failed legacy install.",
+        "carried": "partial",
+        "source": "rrn-331de4e110caf422",
+        "origin": "N2"
+      },
+      {
+        "id": "R2-N3",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "tests/journeys/install-and-upgrade.sh",
+        "line": 192,
+        "summary": "Second-update checks watch only legacy spec and action paths. Lines 170 and 191 also match only the legacy configuration-review message. The sealed upgrade journey uses a standard build.",
+        "carried": "not-fixed",
+        "source": "rrn-331de4e110caf422",
+        "origin": "N3"
+      },
+      {
+        "id": "R3-ScaffoldReadyCoverage",
+        "round": 3,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/install_layout_ready_test.go",
+        "line": 85,
+        "summary": "R3 fixture checks only seven paths and discards legacy setup and exit errors.",
+        "carried": "partial",
+        "source": "rrn-9881515e347ff378",
+        "origin": "ScaffoldReadyCoverage"
+      },
+      {
+        "id": "R3-ScaffoldUpgradeCoverage",
+        "round": 3,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "tests/journeys/install-and-upgrade.sh",
+        "line": 194,
+        "summary": "Second update checks only layout-1 spec/action locations and legacy configuration-review output.",
+        "carried": "not-fixed",
+        "source": "rrn-9881515e347ff378",
+        "origin": "ScaffoldUpgradeCoverage"
+      },
+      {
+        "id": "R4-Scaffold4ReadyTest",
+        "round": 4,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/install_layout_ready_test.go",
+        "line": 85,
+        "summary": "Assert the actual legacy directory inventory and check legacy fixture setup, install exit and declaration read.",
+        "carried": "partial",
+        "source": "rrn-cdb356c37b2f607d",
+        "origin": "Scaffold4ReadyTest"
+      },
+      {
+        "id": "R4-Scaffold4UpgradeTest",
+        "round": 4,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "tests/journeys/install-and-upgrade.sh",
+        "line": 194,
+        "summary": "Check second-update effects in both layouts and cover upgrade under ready binary.",
+        "carried": "not-fixed",
+        "source": "rrn-cdb356c37b2f607d",
+        "origin": "Scaffold4UpgradeTest"
+      },
+      {
+        "id": "R5-Scaffold5Ready",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/install_layout_ready_test.go",
+        "line": 85,
+        "summary": "Ready-install checks a subset of legacy paths; legacy fixture and install outcome are unchecked.",
+        "carried": "partial",
+        "source": "rrn-bb1ec040e787ba79",
+        "origin": "Scaffold5Ready"
+      },
+      {
+        "id": "R5-Scaffold5Journey",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "tests/journeys/install-and-upgrade.sh",
+        "line": 194,
+        "summary": "Second-update checks only legacy spec/action paths and message; ready upgrade coverage is absent.",
+        "carried": "not-fixed",
+        "source": "rrn-bb1ec040e787ba79",
+        "origin": "Scaffold5Journey"
+      },
+      {
+        "id": "R6-Round6Rollout",
+        "round": 6,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": ".pose/specs/2026-12-02-pose-instance-layout-docs-and-scaffold.md",
+        "line": 60,
+        "summary": "L1 expressly defers R1/R2/R4 and standard layout-2 installation; milestone exit does not yet hold.",
+        "carried": "not-fixed",
+        "source": "rrn-2836b3f608cdb2ff",
+        "origin": "Round6Rollout"
+      },
+      {
+        "id": "R6-Round6Ready",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/install_layout_ready_test.go",
+        "line": 85,
+        "summary": "Legacy inventory incomplete and fixture/install errors unchecked.",
+        "carried": "partial",
+        "source": "rrn-2836b3f608cdb2ff",
+        "origin": "Round6Ready"
+      },
+      {
+        "id": "R6-Round6Journey",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "tests/journeys/install-and-upgrade.sh",
+        "line": 194,
+        "summary": "Second update checks only legacy paths.",
+        "carried": "not-fixed",
+        "source": "rrn-2836b3f608cdb2ff",
+        "origin": "Round6Journey"
+      },
+      {
+        "id": "R7-Scaffold7-ready",
+        "round": 7,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/install_layout_ready_test.go",
+        "line": 93,
+        "summary": "Seven legacy paths; lines 103–109 ignore setup, install and read errors.",
+        "carried": "partial",
+        "source": "rrn-ed169425eae0b10f",
+        "origin": "Scaffold7-ready"
+      },
+      {
+        "id": "R7-Scaffold7-journey",
+        "round": 7,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "tests/journeys/install-and-upgrade.sh",
+        "line": 193,
+        "summary": "Only legacy paths and output are checked on second update.",
+        "carried": "not-fixed",
+        "source": "rrn-ed169425eae0b10f",
+        "origin": "Scaffold7-journey"
+      },
+      {
+        "id": "R7-Scaffold7-rollout",
+        "round": 7,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": ".pose/specs/2026-12-02-pose-instance-layout-docs-and-scaffold.md",
+        "line": 60,
+        "summary": "L1 explicitly defers standard readiness and R1/R2/R4 until switch; milestone exit not met.",
+        "carried": "not-fixed",
+        "source": "rrn-ed169425eae0b10f",
+        "origin": "Scaffold7-rollout"
+      },
+      {
+        "id": "R8-Rollout-Limit",
+        "round": 8,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": ".pose/specs/2026-12-02-pose-instance-layout-docs-and-scaffold.md",
+        "line": 60,
+        "summary": "R1/R2/R4 and standard fresh layout 2 remain deferred; L1 expressly permits this transitional state and keeps the milestone open.",
+        "carried": "not-fixed",
+        "source": "rrn-5b395beb7a9c72e2",
+        "origin": "Rollout-Limit"
+      },
+      {
+        "id": "R9-N9ReadyInventory",
+        "round": 9,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/install_layout_ready_test.go",
+        "line": 93,
+        "summary": "R3 negative inventory covers only seven old paths and the legacy fixture/install/read errors are unchecked; sealed successful tests are weaker than the full requirement.",
+        "carried": "partial",
+        "source": "rrn-d6735e7b8ed22d95",
+        "origin": "N9ReadyInventory"
+      },
+      {
+        "id": "R9-N9UpgradeJourney",
+        "round": 9,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "tests/journeys/install-and-upgrade.sh",
+        "line": 194,
+        "summary": "Second update relies on layout-1 paths and configuration-review message (also line 172); sealed journey uses standard binary.",
+        "carried": "not-fixed",
+        "source": "rrn-d6735e7b8ed22d95",
+        "origin": "N9UpgradeJourney"
+      },
+      {
+        "id": "R9-N9Rollout",
+        "round": 9,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": ".pose/specs/2026-12-02-pose-instance-layout-docs-and-scaffold.md",
+        "line": 72,
+        "summary": "Standard binary still uses layout 1; R1/R2/R4 are deferred and the fresh layout-2/documentation rollout is not complete. This is precisely L1, which keeps layout-switched open until those requirements are met.",
+        "carried": "not-fixed",
+        "source": "rrn-d6735e7b8ed22d95",
+        "origin": "N9Rollout"
+      },
+      {
+        "id": "R10-Scaffold10Inventory",
+        "round": 10,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/install_layout_ready_test.go",
+        "line": 93,
+        "summary": "R3 checks seven legacy paths, not the full legacy inventory; legacy setup and install errors are ignored at 103-109.",
+        "carried": "partial",
+        "source": "rrn-b9c0ddd081a1e461",
+        "origin": "Scaffold10Inventory"
+      },
+      {
+        "id": "R10-Scaffold10Journey",
+        "round": 10,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "tests/journeys/install-and-upgrade.sh",
+        "line": 194,
+        "summary": "Second-update assertions still monitor only layout-1 specs/actions and configuration-review output; sealed journey is standard binary.",
+        "carried": "not-fixed",
+        "source": "rrn-b9c0ddd081a1e461",
+        "origin": "Scaffold10Journey"
+      },
+      {
+        "id": "R10-Scaffold10Rollout",
+        "round": 10,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": ".pose/specs/2026-12-02-pose-instance-layout-docs-and-scaffold.md",
+        "line": 72,
+        "summary": "R1/R2/R4 and standard-binary layout 2 remain deferred; this is within L1 because readiness remains disabled and layout-switched retains the rollout gate.",
+        "carried": "not-fixed",
+        "source": "rrn-b9c0ddd081a1e461",
+        "origin": "Scaffold10Rollout"
+      },
+      {
+        "id": "R11-Scaffold11NameFallback",
+        "round": 11,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/install.go",
+        "line": 192,
+        "summary": "Regression introduced by 4a9a01ee9. Install accepts and stores an explicit name such as Data_Platform. On forced reinstall without --project-name, plainProjectName rejects that stored name and the new locked lookup returns the ID stem. It overrides the name recovered from AGENTS.md and rewrites the generated headings while project.json still records the original name. Preserve the recovered name when the declaration has no usable display name.",
+        "source": "rrn-39d0403e7a761b5a",
+        "origin": "Scaffold11NameFallback"
+      },
+      {
+        "id": "R11-Scaffold11SharedCache",
+        "round": 11,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/instance_layout.go",
+        "line": 533,
+        "summary": "LayoutV1Names includes the shared cache entry, whose old and new paths are both .pose/cache. The ready-install test treats that valid layout-2 path as a legacy leak, so an installer that legitimately initializes its cache would fail the test.",
+        "source": "rrn-39d0403e7a761b5a",
+        "origin": "Scaffold11SharedCache"
+      },
+      {
+        "id": "R11-Scaffold11FixtureErrors",
+        "round": 11,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/install_layout_ready_test.go",
+        "line": 130,
+        "summary": "The legacy fixture now verifies setup and install exit but can still pass with a missing, unreadable, or malformed project declaration. The negative inventory also accepts all Lstat errors, and the truncated fixture ignores setup errors at lines 143–145.",
+        "source": "rrn-39d0403e7a761b5a",
+        "origin": "Scaffold11FixtureErrors"
+      },
+      {
+        "id": "R11-Scaffold11FreshnessText",
+        "round": 11,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/specs/2026-12-02-pose-instance-layout-docs-and-scaffold.md",
+        "line": 82,
+        "summary": "D-batch defines freshness by absence of project.json and schema-version. The installer and the legacy fixture also treat any non-staging instance content as established. A repository containing an old spec but neither marker therefore follows the opposite path from the documented rule.",
+        "source": "rrn-39d0403e7a761b5a",
+        "origin": "Scaffold11FreshnessText"
+      },
+      {
+        "id": "R11-Scaffold11DoctorPolicyHint",
+        "round": 11,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/doctor.go",
+        "line": 417,
+        "summary": "Doctor checks artifact-policy roots through the active layout, but its repair hint still directs layout-2 operators to .pose/policy/artifacts.json. The file is under .pose/governance/policy/ in that layout.",
+        "source": "rrn-39d0403e7a761b5a",
+        "origin": "Scaffold11DoctorPolicyHint"
+      },
+      {
+        "id": "R11-Scaffold11LockDiagnosis",
+        "round": 11,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/install.go",
+        "line": 172,
+        "summary": "Install describes every lock acquisition error as another install running. The lock can also fail because the lock file cannot be opened or inspected, and waiting will not remedy that.",
+        "source": "rrn-39d0403e7a761b5a",
+        "origin": "Scaffold11LockDiagnosis"
+      },
+      {
+        "id": "R11-Scaffold11Rollout",
+        "round": 11,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": ".pose/specs/2026-12-02-pose-instance-layout-docs-and-scaffold.md",
+        "line": 74,
+        "summary": "The default binary still installs layout 1, the upgrade journey checks layout-1 paths, and R1, R2 and R4 await the switch. This falls within L1 because the same readiness gate still guards the cutover, and layout-switched retains the fresh-install and documentation exit requirements.",
+        "source": "rrn-39d0403e7a761b5a",
+        "origin": "Scaffold11Rollout"
+      }
+    ]
+  },
+  "thread": {
+    "round": 12,
+    "mode": "new",
+    "from": "rrn-39d0403e7a761b5a",
+    "reason": "review group review-20261212-0fd84e20e1f4076a: a member run on its own opens its own session"
+  },
+  "group": "review-20261212-0fd84e20e1f4076a"
+}
