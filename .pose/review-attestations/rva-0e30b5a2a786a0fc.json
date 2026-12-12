@@ -1,0 +1,316 @@
+{
+  "run": {
+    "run_id": "rrn-d9c0441bdde34362",
+    "proof_id": "rrp-c8506ebf255c5c2b2d8738c77c8f100710a56fe5782deac963e424b3f8232e64"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-0e30b5a2a786a0fc",
+  "bundle_id": "rvb-7ca84b04c937b850",
+  "bundle_digest": "sha256:7ca84b04c937b850110a0cd9b6a3dfd235ccecdea134b23404fd830439a66537",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-a5752ebddb4aded1",
+      "rationale": "The local pin, stable checkout and preserved index generation have fixture evidence. The legacy-trusted adapter assumption is explicit at review_adapter_containment.go:128; confinement of the verifier is unresolved and no accepted limit is sealed."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "GL16-N1"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Existing CLI and MCP result contracts remain usable. Dispatch deliberately raises its Git prerequisite; docs-site/docs/cli.md:175,601 explains the difference from index."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "GL16-N7"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-dispatch-snapshot-integrity-integration",
+      "rationale": "The native dispatch regression exercises the sealed subject, materializer and adapter. The read-only integration assessment found three HTTP consumer observations outside this scope."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "GL16-N7"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-dispatch-snapshot-integrity-integration",
+      "rationale": "The review and index commands and result formats are preserved. The operational Git floor is explicitly documented for dispatch at docs-site/docs/cli.md:601."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "GL16-N2"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-dispatch-snapshot-integrity-integration",
+      "rationale": "The CLI fixture crosses bundle sealing, Git checkout and adapter execution, and verifies source preservation and cleanup."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-a5752ebddb4aded1",
+      "rationale": "The sealed parent worktree leaves gitlinks empty. The ADR uses the sealed local tree pins to fill them and gives each child private Git administration, which preserves origin state and makes the marker stable.",
+      "mappings": [
+        {
+          "delta": "SD-6fae28db",
+          "basis": "R1",
+          "disposition": "mapped",
+          "rationale": "The ADR defines sealed-tree pin selection and local-only transfer to solve the empty gitlink checkout. Its stable marker and cleanup design implement R2 and support R3."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "The CLI reference, English and Portuguese manuals and scaffold copies describe local nested pins and the dispatch Git floor. The ADR states the clean origin prerequisite."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "GL16-N8"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "GL16-N1"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-a5752ebddb4aded1",
+      "rationale": "The sealed 24-path subject is limited to local materialization, integrity and cleanup, the no-fetch guard and its index impact, documentation and targeted tests."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "GL16-N6"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-a5752ebddb4aded1",
+      "rationale": "Private shallow transfer is sufficient for the pinned snapshot. Recursive submodule update adds remote inputs, shared worktree registration shares administration, and omitting verification leaves the pin unwitnessed. No general submodule manager is introduced. A requirement to accept untrusted adapters or inspect full child history would invalidate this choice."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-dispatch-materializes-sealed-gitlinks --strict",
+      "rationale": "Exited 0. Reconciled cs-f23ac1a8b520 and also reported repository-wide provenance warnings."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-a5752ebddb4aded1",
+      "rationale": "Observed the sealed ADR delta across all 24 subject entries."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Read-only discovery completed."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Read-only discovery completed."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-dispatch-snapshot-integrity-integration",
+      "rationale": "The read-only command evaluated 70 contracts. Three HTTP consumer gaps are outside the change. The citation covers the changed dispatch boundary."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "The command exited successfully and reported two unreadable specs outside this scope."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires a completed review and its recorded attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires a completed review and its recorded attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Resolved review rule selection."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Resolved review rule selection."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-dispatch-snapshot-integrity-integration",
+      "rationale": "Strict check exited 0 with one target and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "The passing sealed engine build answers this gate."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "The sealed plan declares no validation producer for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "The passing sealed engine build answers the pose-mcp gate."
+    }
+  ],
+  "evidence_refs": [
+    "GL16-N1",
+    "GL16-N2",
+    "GL16-N6",
+    "GL16-N7",
+    "GL16-N8",
+    "delegated-run:rrn-d9c0441bdde34362",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/git-dispatch-snapshot-integrity-integration",
+    "structure:design-a5752ebddb4aded1"
+  ],
+  "findings": [
+    {
+      "id": "GL16-N1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:1926",
+      "action": "Pass the setup context through the recursive child check and exercise cancellation inside a populated child.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The context-aware materialization verifier checks each child HEAD on the setup clock, then calls the background-context verifier for the child's full recursive check. A slow child can keep setup running after cancellation. The latest correction, 1783d771a, added the context-aware wrapper but left this call on the old clock.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "GL16-N2",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:99",
+      "action": "Return cancellation before walking, check it during traversal and streaming reads, and carry setup context through checkout repreparation.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Baseline hashing still walks and reads the entire filesystem without checking the setup context. A cancelled tree listing is discarded at line 92 and the walk still starts. Checkout bundle repreparation also runs off the setup clock at review_dispatch.go:1259.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "GL16-N3",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/git_snapshot_integrity.go:192",
+      "action": "Run setup verification under bounded capture and process-group and pipe teardown, and test a conversion that leaves a child holding a pipe.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Setup snapshot reads use unbounded stdout capture and direct-child cancellation. The conversion reader at line 537 can also wait on an inherited pipe after the Git parent exits. The new timing fixture uses a single process, leaving the existing process-tree and pipe gap untested.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "GL16-N4",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch_gitlinks.go:298",
+      "action": "Carry the setup context into the inventory and enforce its bound across directory and file reads.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Private control inventory reads the top directory before starting its own timer and uses no setup context. Its elapsed bound is checked only between entries, so the final file read can outlive either clock.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "GL16-N5",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:802",
+      "action": "Scope the legacy index guard to actual readers and apply bounded directory enumeration.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Legacy Git index collection checks nested repositories that root history does not consume. An unrelated partial module can refuse an otherwise complete root index. The legacy scanner also enumerates a full directory before enforcing its entry budget at git_snapshot_integrity.go:1117.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "GL16-N6",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch_gitlinks.go:312",
+      "action": "Use a verifier whose inputs are authenticated and whose Git helpers run under containment.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Post-run comparison covers selected private Git controls. It detects ordinary config changes, but the comparison omits some verifier inputs and uses size and mtime for large control files at line 377. Legacy-trusted adapters share the engine's user authority.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "GL16-N7",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch_gitlinks.go:153",
+      "action": "Return the local-object remedy when the listing cannot provide a blob size.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "A tree listing with an unavailable blob size takes the record-parse error path and omits the local-object remedy. The adjacent tree and transfer exits carry the remedy.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "GL16-N8",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch_gitlinks.go:422",
+      "action": "Display safely shell-quoted paths or describe the action without generating a shell command.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The displayed fetch command uses Go string quoting for a shell argument. Valid Git paths containing shell metacharacters can be interpreted differently when the command is copied into a shell.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:7ca84b04c937b850110a0cd9b6a3dfd235ccecdea134b23404fd830439a66537",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-d9c0441bdde34362",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-12T00:08:58Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-7ca84b04c937b850",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "YfkXXCrAFAPd8M7RXxiEwgsIeCXivqnJRDTZeKCnKmQBpOowwC8BMt/3NxtyYFdbPykxd9TFLtm9TXBd4GwQAQ=="
+  },
+  "attested_at": "2026-12-12T00:08:58Z",
+  "path": ".pose/review-attestations/rva-0e30b5a2a786a0fc.json"
+}
