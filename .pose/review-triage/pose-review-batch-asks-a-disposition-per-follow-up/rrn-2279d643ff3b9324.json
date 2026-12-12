@@ -12,7 +12,10 @@
     {
       "id": "Read11",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch_triage.go:248 — Recovery silently treats unreadable or malformed records like absence at 246-258 and review_batch.go:1228-1239,1283. Operators cannot diagnose missing decisions."
+      "text": "pose-mcp/internal/cli/review_batch_triage.go:248 — Recovery silently treats unreadable or malformed records like absence at 246-258 and review_batch.go:1228-1239,1283. Operators cannot diagnose missing decisions.",
+      "disposition": "wait",
+      "reason": "reporting unreadable decision records needs a lost-records channel in the batch status; cost of a status schema addition",
+      "decided_at": "2026-12-12T11:09:10Z"
     },
     {
       "id": "Legacy11",
