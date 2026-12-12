@@ -1,0 +1,298 @@
+{
+  "run": {
+    "run_id": "rrn-37808cb2d60eebeb",
+    "proof_id": "rrp-d68f9659eb3c755822c3d70981e5ffdc49226540d06a03c61bb0a0e6267b3be6"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-82ee9dee18cf0557",
+  "bundle_id": "rvb-025833baa466606a",
+  "bundle_digest": "sha256:025833baa466606a8b03364ce59d07df36e4610aeaeb2c0a8bdb3d121a86fe94",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "J13Snapshot"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "J13Replace"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Schema 1 and legacy filenames remain readable at relocation_journal.go:136,791. Schema 2 explicitly requires operation and commit."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "J13Directory"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "J13Inherited"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "J13Reason"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Checked legacy decoding and CLI and MCP call boundaries. The journal adds no mandatory caller arguments or changes to sealed records."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "J13Snapshot"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-19660ece0669c7e6",
+      "rationale": "ADR instance-layout-by-purpose section 4 and D1-D5 address sealed path drift with immutable per-move files and lookup on absence. Index generation includes relocations at 942-955."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "J13Output"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "J13Reason"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "J13Inherited"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-19660ece0669c7e6",
+      "rationale": "The 22 claims cover R1 writers, R2 readers, R3 conflicts and R4 indexing, including the delivery graph consumer identified in the execution log."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "J13Output"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-19660ece0669c7e6",
+      "rationale": "One file per move avoids rewriting seals and merge contention in a single log. Layout aliases alone would suffice only for deterministic moves, excluding archives. No new service or database is needed."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-instance-relocation-journal --strict",
+      "rationale": "Exit 0, cs-39318154777f, 22 claims and 31 observed paths."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-19660ece0669c7e6",
+      "rationale": "Observed all 22 entries."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Confirmed Go component."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Three HTTP consumer gaps outside this change."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exit 0, incomplete on two unrelated specs. No added production markers in scope."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected backend Go, security and documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "Strict check found zero surface findings across 244 results."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed batch build."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed module tests."
+    }
+  ],
+  "evidence_refs": [
+    "J13Directory",
+    "J13Inherited",
+    "J13Output",
+    "J13Reason",
+    "J13Replace",
+    "J13Snapshot",
+    "delegated-run:rrn-37808cb2d60eebeb",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/delivery-integration",
+    "structure:design-19660ece0669c7e6"
+  ],
+  "findings": [
+    {
+      "id": "J13Snapshot",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/delivery_integrity.go:447",
+      "action": "Require the exact regular blob and digest in the selected commit at the terminal path.",
+      "disposition": "open"
+    },
+    {
+      "id": "J13Inherited",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/delivery_integrity.go:537",
+      "action": "Verify the carried digest and regular file bound at the actual endpoint, including inherited hops.",
+      "disposition": "open"
+    },
+    {
+      "id": "J13Fork",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/delivery_integrity.go:427",
+      "action": "Build source conflicts from the committed records before considering local differences. Fail closed on missing records.",
+      "disposition": "open"
+    },
+    {
+      "id": "J13Fallback",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/delivery_integrity.go:484",
+      "action": "Mark rejected sources as terminal refusals before directory lookup.",
+      "disposition": "open"
+    },
+    {
+      "id": "J13Output",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/delivery_surface.go:177",
+      "action": "Authorize the destination by results policy or a trusted migration record before allowing replacement.",
+      "disposition": "open"
+    },
+    {
+      "id": "J13Replace",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/spec_format.go:320",
+      "action": "Use confined atomic no-replace operations in both directions and preserve both copies on collision.",
+      "disposition": "open"
+    },
+    {
+      "id": "J13Recovery",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/spec_format.go:327",
+      "action": "Persist a recoverable intent before moving and reconcile it on retry.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Interruption after rename and before journal publication leaves a converted spec that a retry can skip.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "J13Cost",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/delivery_integrity.go:441",
+      "action": "Group once, cache endpoint checks and bound traversals with a visited set and the resolver hop cap.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Equivalent records still incur quadratic comparisons and repeated hashes. Cycles run to the index size and inherited hops scan every directory.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "J13Directory",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal.go:733",
+      "action": "Open a checked directory without blocking and reject non-directories. Add a Unix regression test.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "A FIFO at the journal directory path passes the existence and confinement checks at 700-706. NativeFiles.Open uses blocking os.Open (operation_files.go:104), so the listing can hang before the entry bounds apply.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "J13Publication",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal.go:608",
+      "action": "Bind publication and undo to a confined directory handle and verify identity before removal.",
+      "disposition": "open"
+    },
+    {
+      "id": "J13GitBounds",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/delivery_integrity.go:413",
+      "action": "Limit enumeration to direct children and cap Git output.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "3fd551d0e collects recursive ls-tree and diff output in memory without a byte limit. Nested tracked files under one ignored directory evade the top-level journal count.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "J13Reason",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/delivery_integrity.go:450",
+      "action": "Retain a bounded refusal reason and report the failed hop.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Digest mismatch and read errors become an untrusted bit. Line 710 advises committing the missing artifact even when the real problem is changed destination content.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:025833baa466606a8b03364ce59d07df36e4610aeaeb2c0a8bdb3d121a86fe94",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-37808cb2d60eebeb",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-12T22:42:10Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-025833baa466606a",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "X8t8rn3O/QrREaLi2qR7LDNYpKvRIBnVuWNRxGKu4vjkLu1pj0PmcplGy8qh85j508l+F1zGcTY663km8pOuDw=="
+  },
+  "attested_at": "2026-12-12T22:42:10Z",
+  "path": ".pose/review-attestations/rva-82ee9dee18cf0557.json"
+}
