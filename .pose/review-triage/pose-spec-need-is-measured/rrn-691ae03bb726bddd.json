@@ -12,7 +12,10 @@
     {
       "id": "M14",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/spec_need.go:359 — GetSpec relists the catalogue per spec on the uncached CLI store, even for zero changes."
+      "text": "pose-mcp/internal/pose/spec_need.go:359 — GetSpec relists the catalogue per spec on the uncached CLI store, even for zero changes.",
+      "disposition": "wait",
+      "reason": "GetSpec relists the catalogue for each spec without a body on the uncached CLI store; passing the listed bodies is a catalogue API change, a cost on large catalogues only",
+      "decided_at": "2026-12-12T20:11:17Z"
     },
     {
       "id": "M15",
