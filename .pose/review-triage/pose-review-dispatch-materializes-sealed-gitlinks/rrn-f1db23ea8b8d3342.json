@@ -36,7 +36,10 @@
     {
       "id": "G18F5",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/artifact_integrity.go:829 — Root history on legacy Git can reject unrelated partial modules. git_snapshot_integrity.go:1148 loads whole directories before counting and 1175 lists the entire index under a 4 MiB cap even without children. Probes at 1121 and 1221 lack group handling."
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:829 — Root history on legacy Git can reject unrelated partial modules. git_snapshot_integrity.go:1148 loads whole directories before counting and 1175 lists the entire index under a 4 MiB cap even without children. Probes at 1121 and 1221 lack group handling.",
+      "disposition": "wait",
+      "reason": "legacy Git root history can reject unrelated partial modules and loads whole directories; bounded listing of modules is a snapshot reader rework",
+      "decided_at": "2026-12-12T20:11:20Z"
     },
     {
       "id": "G18F6",
