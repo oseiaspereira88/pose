@@ -1,0 +1,61 @@
+{
+  "batch": "20261212T090416-e5ab53ab",
+  "follow_ups": [
+    {
+      "id": "External13",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2271 — Host stat samples can miss creation and removal of both an outside parent and attributes file. The final collection sample also precedes publication. L2 only covers refusal."
+    },
+    {
+      "id": "Origin13",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2365 — A show/3 digest produced under diff.default.binary=true becomes reusable when that setting is removed. Only current safety is checked. On 9963d6139 binary and default hashes start 3a997cfb and 2202a016. Ordinary and bypassed reads then disagree with the guard allowing reuse, outside L2."
+    },
+    {
+      "id": "Queue13",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2402 — Index and check drain one global queue. Concurrent roots or retries can exchange or lose warnings."
+    },
+    {
+      "id": "Reads13",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2388 — Each legacy spec scans all entries and streams shared commits again. At 4435434dc 4474 memberships cover 4084 commits."
+    },
+    {
+      "id": "Test13",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index_show2_seeded_round28_test.go:122 — The failed stream loop ignores status and warnings. The first index result defines stability at line 102, masking an initial ID change."
+    },
+    {
+      "id": "Tuple13",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2339 — The seeded fixture changes the digest without updating the ID. Artifact-check copies that stale ID while index derives another at line 468. Generation verification alone accepts this inconsistent tuple, breaking R5.",
+      "disposition": "fix",
+      "reason": "an inconsistent identity tuple is accepted, breaking R5: corrected before the close",
+      "decided_at": "2026-12-12T10:58:27Z"
+    },
+    {
+      "id": "Docs13",
+      "severity": "low",
+      "text": ".pose/adr/2026-12-06-patch-rendering-full-index.md:35 — Decision 5 excludes both renderings from reuse but the legacy branch retains the digest even after failed verification."
+    },
+    {
+      "id": "Cause13",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2432 — Every mismatch is attributed to abbreviation growth even when a driver changed the bytes."
+    },
+    {
+      "id": "History13",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2006 — (cites limit L1) L1 covers the 538 historical replacements at 2fca8f699, including 526 ordered lists still unchanged at HEAD. Retention avoids a second migration."
+    },
+    {
+      "id": "Unsafe13",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2367 — (cites limit L2) L2 explicitly allows fresh show/3 identities when the guard refuses reuse and keeps legacy digests. The binary driver probe confirms why."
+    }
+  ],
+  "run": "rrn-e411e5d1d15760ba",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-patch-rendering-full-index"
+}
