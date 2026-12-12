@@ -1608,13 +1608,40 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 	wt := b.Worktree
 	// An explicit parallelism above the ceiling is refused before the run
 	// closes, resumes or dispatches anything (batch round 26, F06).
-	parallel, parallelProblem, err := batchParallelismOf(root, len(b.Groups))
+	// A done group needs no worker: a ceiling that follows the groups counts
+	// the ones still to do, so a resumed run does not split a fresh group
+	// to fill a worker the done one held (batch round 30, G32).
+	undone := 0
+	for _, g := range b.Groups {
+		if !g.Done {
+			undone++
+		}
+	}
+	parallel, parallelProblem, err := batchParallelismOf(root, max(undone, 1))
 	if err != nil {
 		return b, err
 	}
 	// The groups no member started are fitted to the workers this run
-	// resolves, not to the ceiling the prepare read (batch round 28, F1).
-	refitFreshGroups(b, parallel)
+	// resolves, not to the ceiling the prepare read (batch round 28, F1). A
+	// group an earlier run was dispatching, or whose members have a run in
+	// the ledger since the batch opened, keeps its identity: a crash between
+	// dispatch and settlement leaves its members sealed with no run, and
+	// renaming it would hide that run from recovery (batch round 30, G31).
+	// A ledger that cannot be read refits nothing.
+	if runs, lerr := batchLedger(wt); lerr == nil {
+		started := map[string]bool{}
+		for _, name := range b.Running {
+			started[name] = true
+		}
+		for _, g := range b.Groups {
+			for _, m := range g.Members {
+				if run := latestRunOf(runs, "spec:"+m, g.Name); run != nil && !instantAfter(b.CreatedAt, run.StartedAt) {
+					started[g.Name] = true
+				}
+			}
+		}
+		refitFreshGroups(b, parallel, started)
+	}
 	// Groups a run left under way are not under way any more: this run holds
 	// the batch lock that run held. A child a forced exit left running still
 	// is: the run refuses until it ends, never settling over live work
@@ -3370,8 +3397,15 @@ func fitBatchGroups(root string, groups []reviewBatchGroup) []reviewBatchGroup {
 // that formed it: the split chosen leaves both parts linked when the group's
 // links allow it (batch round 28, F2), else it keeps the members' order.
 func splitGroupsToFit(groups []reviewBatchGroup, workers int) []reviewBatchGroup {
+	return splitGroupsToFitOf(groups, workers, workers)
+}
+
+// splitGroupsToFitOf splits groups until they are target, and names the
+// workers the run has in the reason: a target below them leaves room for
+// groups already under way (batch round 30, G33).
+func splitGroupsToFitOf(groups []reviewBatchGroup, target, workers int) []reviewBatchGroup {
 	out := append([]reviewBatchGroup(nil), groups...)
-	for len(out) < workers {
+	for len(out) < target {
 		largest := -1
 		for i, g := range out {
 			if len(g.Members) > 1 && (largest < 0 || len(g.Members) > len(out[largest].Members)) {
@@ -3493,9 +3527,9 @@ func edgesWithin(edges [][2]string, members []string) [][2]string {
 // fresh are joined back, then the fresh groups are split until the groups
 // still to do fill the workers. A started group keeps its identity (batch
 // round 28, F1).
-func refitFreshGroups(b *reviewBatch, workers int) {
+func refitFreshGroups(b *reviewBatch, workers int, started map[string]bool) {
 	fresh := func(g reviewBatchGroup) bool {
-		if g.Done {
+		if g.Done || started[g.Name] {
 			return false
 		}
 		for _, m := range g.Members {
@@ -3540,7 +3574,7 @@ func refitFreshGroups(b *reviewBatch, workers int) {
 			todo++
 		}
 	}
-	fitted := splitGroupsToFit(pending, max(workers-todo, len(pending)))
+	fitted := splitGroupsToFitOf(pending, max(workers-todo, len(pending)), workers)
 	b.Groups = append(kept, fitted...)
 	for _, g := range fitted {
 		for _, m := range g.Members {

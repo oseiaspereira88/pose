@@ -134,11 +134,11 @@ func TestARunFitsTheFreshGroupsToItsWorkers(t *testing.T) {
 	if len(b.Groups) != 4 {
 		t.Fatalf("fixture: the prepare split gave %d groups", len(b.Groups))
 	}
-	refitFreshGroups(b, 1)
+	refitFreshGroups(b, 1, nil)
 	if len(b.Groups) != 1 || b.Groups[0].Name != "g" || len(b.Groups[0].Members) != 4 || b.scope("d").Group != "g" {
 		t.Fatalf("F1: one worker still dispatches the prepare's split: %+v", b.Groups)
 	}
-	refitFreshGroups(b, 2)
+	refitFreshGroups(b, 2, nil)
 	if len(b.Groups) != 2 {
 		t.Fatalf("F1: two workers were not filled: %+v", b.Groups)
 	}
@@ -147,7 +147,7 @@ func TestARunFitsTheFreshGroupsToItsWorkers(t *testing.T) {
 	b = batch()
 	started := b.Groups[0]
 	b.scope(started.Members[0]).Run = "rrn-0123456789abcdef"
-	refitFreshGroups(b, 1)
+	refitFreshGroups(b, 1, nil)
 	found := false
 	for _, g := range b.Groups {
 		if g.Name == started.Name && len(g.Members) == len(started.Members) {
