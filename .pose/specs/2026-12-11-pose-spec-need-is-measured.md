@@ -85,6 +85,7 @@ R1 entrega já o texto do manual. R2 a R4 estendem `pose suggest` e `pose check`
 - modified: locales/pt-BR/.pose/workflows/refactor.md
 - created: pose-mcp/internal/pose/spec_need_round28_test.go
 - created: pose-mcp/internal/pose/spec_need_round28b_test.go
+- created: pose-mcp/internal/pose/spec_need_round30_test.go
 
 ### Delivery targets
 - capability:spec-need-criteria module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/suggest.go
@@ -130,3 +131,4 @@ R1: os testes de paridade EN/pt-BR e de cópia distribuída. R2 a R4: fixtures c
 - 2026-12-12: Round 28 git-error-missing-detail: gitStderr reads exec.ExitError's Stderr field. glob-match-work: the globstar matcher memoizes failed suffix states. The mutations (no stderr, no memo) fail the new tests (the second does not finish).
 - 2026-12-12: Round 28 trailer-date-fixtures: suggestChangesRepo dates its commits after the rule's adoption, and a pre-adoption commit is counted in one warning.
 - 2026-12-12: Round 29 N14.
+- 2026-12-12: Round 30 M4: a tag the release glob takes that is no release name is excluded by name, so the nearest validated release is the trailer audit's baseline. M6: a spec at a parent is named as the catalogue names it, a flat file or a folder whose dateless name is the slug, never one that only ends with it, and a folder's spec.md takes precedence over its STATUS.md. M7: the frontmatter is read with SplitFrontmatter, comments cleaned. M9: claims and changed paths are compared in the layout-1 spelling, so .pose/project/specs/a.md matches a .pose/specs/a.md claim. M12: a spec file the catalogue could not read is listed as incomplete evidence, never an unqualified none. Tests TestTheTrailerAuditReadsSpecsAsTheCatalogue, TestAClaimMatchesItsPathInEitherLayout, TestAnUnreadableSpecMakesTheMeasureIncomplete and TestTheAuditBaselineIsTheNearestRelease; a mutation fails each.

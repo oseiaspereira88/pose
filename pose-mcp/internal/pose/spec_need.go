@@ -347,7 +347,10 @@ func (s Store) SpecNeedForRange(source, rangeSpec string, paths []string) (SpecN
 		return SpecNeed{}, err
 	}
 	declared := map[string]map[string]string{} // path -> slug -> status
-	incomplete := []string{}
+	// A spec file the catalogue could not read is not listed: its claims
+	// are unknown, and that is said, never taken for no owner (batch round
+	// 30, M12).
+	incomplete := s.unlistedSpecEntries(specs)
 	for _, sp := range specs {
 		if sp.Status != "in-progress" && sp.Status != "done" {
 			continue
@@ -376,6 +379,11 @@ func (s Store) SpecNeedForRange(source, rangeSpec string, paths []string) (SpecN
 				if p == "" {
 					continue
 				}
+				// A claim and a changed path are compared in one spelling
+				// of the instance's layout: .pose/specs/a.md and
+				// .pose/project/specs/a.md are one file (batch round 30,
+				// M9).
+				p = LayoutV1Path(p)
 				if declared[p] == nil {
 					declared[p] = map[string]string{}
 				}
@@ -387,7 +395,7 @@ func (s Store) SpecNeedForRange(source, rangeSpec string, paths []string) (SpecN
 	inProgress, closed, contract := map[string]bool{}, map[string]bool{}, false
 	for _, p := range paths {
 		entry := SpecNeedPath{Path: p, Contract: s.contractSurfaceOf(globs, p, rangeVersions(s.Root, rangeSpec, p))}
-		for slug, status := range declared[p] {
+		for slug, status := range declared[LayoutV1Path(p)] {
 			if status == "done" {
 				entry.Closed = append(entry.Closed, slug)
 				closed[slug] = true
@@ -432,6 +440,39 @@ func (s Store) SpecNeedForRange(source, rangeSpec string, paths []string) (SpecN
 	sort.Strings(incomplete)
 	need.Incomplete = incomplete
 	return need, nil
+}
+
+// unlistedSpecEntries names the spec artifacts in the specs directory the
+// catalogue did not list: a file or folder it could not read.
+func (s Store) unlistedSpecEntries(listed []Spec) []string {
+	paths := map[string]bool{}
+	for _, sp := range listed {
+		paths[filepath.Clean(sp.Path)] = true
+	}
+	entries, err := s.fsys().ReadDir(s.specsDir())
+	if err != nil {
+		return []string{"the specs directory cannot be listed: " + err.Error()}
+	}
+	out := []string{}
+	for _, e := range entries {
+		entry := filepath.Join(s.specsDir(), e.Name())
+		switch {
+		case e.IsDir():
+			spec := filepath.Join(entry, "spec.md")
+			if _, err := s.fsys().Lstat(spec); err == nil {
+				if !paths[spec] && !paths[entry] {
+					out = append(out, e.Name()+": the spec cannot be read")
+				}
+			} else if len(splitSpecFiles(s.fsys(), entry)) > 0 && !paths[entry] {
+				out = append(out, e.Name()+": the spec cannot be read")
+			}
+		case strings.HasSuffix(e.Name(), ".md") && !strings.EqualFold(e.Name(), "README.md"):
+			if !paths[entry] {
+				out = append(out, e.Name()+": the spec cannot be read")
+			}
+		}
+	}
+	return out
 }
 
 // SettingKindGlobs is a JSON array of path globs.
@@ -494,18 +535,28 @@ func (s Store) SpecTrailerAudit() (untrailed, closed []TrailerAuditCommit, base 
 	// The baseline is the nearest release tag, not any reachable tag; a
 	// repository with no release tag has no baseline, and a history that
 	// cannot be read is an error (batch round 28, wrong-release-boundary).
-	tag, terr := git("describe", "--tags", "--abbrev=0", "--match", "v[0-9]*", "--exclude", "*-*", "HEAD")
-	if terr != nil {
-		listed, lerr := git("tag", "--list", "v[0-9]*", "--merged", "HEAD")
-		if lerr != nil {
-			return nil, nil, "", fmt.Errorf("pose: the release tags cannot be read: %w", gitStderr(lerr))
+	// A tag the glob takes that is no release name (v2preview) is excluded
+	// by name, so the nearest validated release is the baseline and the
+	// commits after it stay audited (batch round 30, M4).
+	listed, lerr := git("tag", "--list", "v[0-9]*", "--merged", "HEAD")
+	if lerr != nil {
+		return nil, nil, "", fmt.Errorf("pose: the release tags cannot be read: %w", gitStderr(lerr))
+	}
+	describe := []string{"describe", "--tags", "--abbrev=0", "--match", "v[0-9]*", "--exclude", "*-*"}
+	releases := 0
+	for _, name := range strings.Fields(string(listed)) {
+		if releaseTagName(name) {
+			releases++
+		} else {
+			describe = append(describe, "--exclude", name)
 		}
-		for _, name := range strings.Fields(string(listed)) {
-			if releaseTagName(name) {
-				return nil, nil, "", fmt.Errorf("pose: the last release tag cannot be resolved: %w", gitStderr(terr))
-			}
-		}
+	}
+	if releases == 0 {
 		return nil, nil, "", nil
+	}
+	tag, terr := git(append(describe, "HEAD")...)
+	if terr != nil {
+		return nil, nil, "", fmt.Errorf("pose: the last release tag cannot be resolved: %w", gitStderr(terr))
 	}
 	base = strings.TrimSpace(string(tag))
 	// Paths are NUL records, kept byte for byte; a merge is read against its
@@ -634,13 +685,24 @@ func (s Store) specDoneAtParent(git func(...string) ([]byte, error), commit, slu
 	if current != "" {
 		candidates = append(candidates, current)
 	}
+	// A spec is named as the catalogue names it: a flat file or a
+	// directory whose name, without its date, is the slug, never one that
+	// only ends with it (other-alpha is not alpha); a directory's spec.md
+	// takes precedence over its STATUS.md (batch round 30, M6).
+	listed := map[string]bool{}
+	for _, p := range strings.Split(string(listing), "\x00") {
+		listed[p] = p != ""
+	}
 	for _, p := range strings.Split(string(listing), "\x00") {
 		if p == "" || p == current {
 			continue
 		}
-		base, dir := path.Base(p), path.Base(path.Dir(p))
-		single := base == slug+".md" || strings.HasSuffix(base, "-"+slug+".md")
-		split := (dir == slug || strings.HasSuffix(dir, "-"+slug)) && (base == "spec.md" || strings.EqualFold(base, "STATUS.md"))
+		base, dirPath := path.Base(p), path.Dir(p)
+		dir := path.Base(dirPath)
+		inSpecsDir := dirPath == specsDir
+		single := inSpecsDir && path.Ext(base) == ".md" && specFilenameSlug(strings.TrimSuffix(base, ".md")) == slug
+		folder := path.Dir(dirPath) == specsDir && specFilenameSlug(dir) == slug
+		split := folder && (base == "spec.md" || strings.EqualFold(base, "STATUS.md") && !listed[path.Join(dirPath, "spec.md")])
 		if single || split {
 			candidates = append(candidates, p)
 		}
@@ -666,41 +728,32 @@ func (s Store) specDoneAtParent(git func(...string) ([]byte, error), commit, slu
 	return false, nil
 }
 
+// specFrontmatter reads a spec's terminated frontmatter as the catalogue
+// does: comments and quotes cleaned (batch round 30, M7).
+func specFrontmatter(raw []byte) (map[string]string, bool) {
+	text := strings.ReplaceAll(string(raw), "\r\n", "\n")
+	if !strings.HasPrefix(text, "---\n") || !strings.Contains(text[4:], "\n---") && !strings.HasPrefix(text[4:], "---") {
+		return nil, false
+	}
+	fm, _ := SplitFrontmatter(text)
+	return fm, true
+}
+
 // specTextSlug reports whether a spec's frontmatter names slug, or names no
 // slug at all.
 func specTextSlug(raw []byte, slug string) bool {
-	text := strings.ReplaceAll(string(raw), "\r\n", "\n")
-	if !strings.HasPrefix(text, "---\n") {
+	fm, ok := specFrontmatter(raw)
+	if !ok {
 		return false
 	}
-	end := strings.Index(text[4:], "\n---")
-	if end < 0 {
-		return false
-	}
-	for _, line := range strings.Split(text[4:4+end], "\n") {
-		if v, ok := strings.CutPrefix(line, "slug:"); ok {
-			return strings.TrimSpace(v) == slug
-		}
-	}
-	return true
+	declared, has := fm["slug"]
+	return !has || declared == "" || declared == slug
 }
 
 // specTextIsDone reads status: done from a spec's frontmatter.
 func specTextIsDone(raw []byte) bool {
-	text := strings.ReplaceAll(string(raw), "\r\n", "\n")
-	if !strings.HasPrefix(text, "---\n") {
-		return false
-	}
-	end := strings.Index(text[4:], "\n---")
-	if end < 0 {
-		return false
-	}
-	for _, line := range strings.Split(text[4:4+end], "\n") {
-		if v, ok := strings.CutPrefix(line, "status:"); ok {
-			return strings.TrimSpace(v) == "done"
-		}
-	}
-	return false
+	fm, ok := specFrontmatter(raw)
+	return ok && fm["status"] == "done"
 }
 
 // SpecTrailerRuleAdoptedAt is the day the closed-trailer rule was adopted
