@@ -44,7 +44,10 @@
     {
       "id": "G18F6",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:318 — Private index and packs are omitted and large controls compared by size and mtime at 384. Same-user mutations can escape comparison before recursive verification at review_dispatch.go:1702."
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:318 — Private index and packs are omitted and large controls compared by size and mtime at 384. Same-user mutations can escape comparison before recursive verification at review_dispatch.go:1702.",
+      "disposition": "wait",
+      "reason": "private index and packs are not compared and large controls compare size and mtime; hashing them costs a full read per dispatch, a trade-off for the reviewer containment work",
+      "decided_at": "2026-12-12T20:11:20Z"
     },
     {
       "id": "G18F7",
