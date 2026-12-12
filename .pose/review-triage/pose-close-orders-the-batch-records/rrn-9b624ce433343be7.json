@@ -12,7 +12,10 @@
     {
       "id": "Close9GitDiagnostics",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/close_commit.go:201 — Git add and commit collect unbounded subprocess output and return it verbatim in the error. The batch output limit runs after this collection, so a noisy hook can make the close retain and repeat arbitrarily large diagnostics."
+      "text": "pose-mcp/internal/cli/close_commit.go:201 — Git add and commit collect unbounded subprocess output and return it verbatim in the error. The batch output limit runs after this collection, so a noisy hook can make the close retain and repeat arbitrarily large diagnostics.",
+      "disposition": "fix",
+      "reason": "bounding the captured git output is a small change in close_commit.go",
+      "decided_at": "2026-12-12T00:18:57Z"
     }
   ],
   "run": "rrn-9b624ce433343be7",
