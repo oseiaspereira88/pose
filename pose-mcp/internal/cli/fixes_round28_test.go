@@ -1,0 +1,52 @@
+package cli
+
+import (
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// Batch round 28, F07: start verifies that an existing path is the lane's
+// registered worktree before any Git change, and a dirty lane that lacks
+// upstream commits is a failure, not a success.
+func TestFixesStartVerifiesTheLane(t *testing.T) {
+	root, git := suggestChangesRepo(t)
+	withCommitIdentity(t, root)
+	remote := filepath.Join(t.TempDir(), "remote.git")
+	if out, err := exec.Command("git", "init", "-q", "--bare", remote).CombinedOutput(); err != nil {
+		t.Fatal(err, string(out))
+	}
+	git("remote", "add", "origin", remote)
+	git("push", "-q", "origin", "main")
+	// A plain directory where the lane would be.
+	lane := fixesLanePath(root, "stray")
+	if err := os.MkdirAll(lane, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	var lines publishLines
+	if code := fixesStart(root, "stray", "origin", &lines); code == 0 || !strings.Contains(strings.Join(lines.lines, "\n"), "not a registered worktree") {
+		t.Fatalf("F07: a stray directory was taken for the lane: %d %v", code, lines.lines)
+	}
+	// A real lane, dirty, while the remote moves on.
+	if code := fixesStart(root, "fixes", "origin", &publishLines{}); code != 0 {
+		t.Fatal("start")
+	}
+	real := fixesLanePath(root, "fixes")
+	os.WriteFile(filepath.Join(real, "lib/wip.go"), []byte("package lib\n"), 0o644)
+	other := filepath.Join(t.TempDir(), "other")
+	if out, err := exec.Command("git", "clone", "-q", "-b", "main", remote, other).CombinedOutput(); err != nil {
+		t.Fatal(err, string(out))
+	}
+	os.WriteFile(filepath.Join(other, "lib/up.go"), []byte("package lib\n"), 0o644)
+	for _, args := range [][]string{{"add", "-A"}, {"-c", "user.name=o", "-c", "user.email=o@o", "commit", "-qm", "upstream"}, {"push", "-q", "origin", "HEAD:main"}} {
+		if out, err := exec.Command("git", append([]string{"-C", other}, args...)...).CombinedOutput(); err != nil {
+			t.Fatal(args, err, string(out))
+		}
+	}
+	var behind publishLines
+	if code := fixesStart(root, "fixes", "origin", &behind); code == 0 || !strings.Contains(strings.Join(behind.lines, "\n"), "lacks 1 commit") {
+		t.Fatalf("F07: a dirty lane behind the remote was reported up to date: %d %v", code, behind.lines)
+	}
+}

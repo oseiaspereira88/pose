@@ -2,6 +2,7 @@ package cli
 
 import (
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -128,6 +129,12 @@ func fixesStart(root, name, remote string, r interface {
 			return fail(err.Error())
 		}
 	}
+	// An existing path is the lane only when Git registers it as a
+	// worktree of this repository on the lane's branch; nothing is changed
+	// in anything else (batch round 28, F07).
+	if err := verifyFixesLane(main, lane, branch); err != nil {
+		return fail(err.Error())
+	}
 	if dirty, err := fixesGit(lane, "status", "--porcelain"); err != nil {
 		return fail(err.Error())
 	} else if dirty == "" {
@@ -136,11 +143,50 @@ func fixesStart(root, name, remote string, r interface {
 			return fail("the lane does not take " + remote + "/main cleanly: " + err.Error())
 		}
 	} else {
-		r.ContractLine("fixes.update=skipped (the lane has uncommitted changes)")
+		// A dirty lane that lacks upstream commits is not up to date: that
+		// is a failure, not a success (F07).
+		behind, err := fixesGit(lane, "rev-list", "--count", "HEAD.."+remote+"/main")
+		if err != nil {
+			return fail(err.Error())
+		}
+		if strings.TrimSpace(behind) != "0" {
+			return fail("the lane has uncommitted changes and lacks " + strings.TrimSpace(behind) + " commit(s) of " + remote + "/main: commit or set the changes aside, then start again")
+		}
+		r.ContractLine("fixes.update=skipped (the lane has uncommitted changes and is up to date)")
 	}
 	r.ContractLine("fixes.worktree=" + lane)
 	r.ContractLine("fixes.branch=" + branch)
 	return 0
+}
+
+// verifyFixesLane checks that lane is a worktree Git registers for main's
+// repository, checked out on branch.
+func verifyFixesLane(main, lane, branch string) error {
+	list, err := fixesGit(main, "worktree", "list", "--porcelain")
+	if err != nil {
+		return err
+	}
+	want, err := filepath.EvalSymlinks(lane)
+	if err != nil {
+		return err
+	}
+	current := ""
+	for _, line := range strings.Split(list, "\n") {
+		if p, ok := strings.CutPrefix(line, "worktree "); ok {
+			current = p
+			if resolved, err := filepath.EvalSymlinks(p); err == nil {
+				current = resolved
+			}
+			continue
+		}
+		if b, ok := strings.CutPrefix(line, "branch "); ok && current == want {
+			if b != "refs/heads/"+branch {
+				return fmt.Errorf("%s is a worktree on %s, not the lane branch %s", lane, strings.TrimPrefix(b, "refs/heads/"), branch)
+			}
+			return nil
+		}
+	}
+	return fmt.Errorf("%s exists but is not a registered worktree on %s: move it aside, then start again", lane, branch)
 }
 
 // laneOf says which lane root is, "" when it is not one.

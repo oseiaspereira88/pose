@@ -69,6 +69,7 @@ Verbos finos sobre os comandos existentes. O R3 lê o registro do lote uma vez e
 - modified: pose-mcp/internal/cli/help_catalog.go
 - created: pose-mcp/internal/cli/commit_round28_test.go
 - created: pose-mcp/internal/cli/publish_round28_test.go
+- created: pose-mcp/internal/cli/fixes_round28_test.go
 
 ### Delivery targets
 - capability:review-batch-triage-file module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
@@ -117,3 +118,4 @@ Os verbos `pose publish`, `pose commit` e `pose fixes start|commit|publish`, a t
 - 2026-12-11: Round 28 F01-F03: the plan is said before the first step (--dry-run only says it); a dirty tree or a moved HEAD is refused and the checked commit is pushed; fixes publish holds the batch lock through the push.
 - 2026-12-12: Round 28 F04: a POSE-Spec line in the message is refused. F05: paths are literal pathspecs and a directory is refused. F06: Git checks the paths before the spec changes; a failed commit restores the spec and unstages what it staged. F12: a spec with no ### Artifacts section is refused. F15: --log takes one line. F18: the spec is published only over the bytes read.
 - 2026-12-12: Round 28 F11: a step keeps a 64 KiB sanitized tail of its output. F13: only a confirmed absence of the engine source skips the build. F14: a closed spec is refused before the index is regenerated. F16: the index commit takes only paths of the generation it produced, the names the index generates and its removals.
+- 2026-12-12: Round 28 F07: an existing lane path must be a worktree Git registers on the lane branch before any Git change; a dirty lane that lacks upstream commits is reported as a failure.
