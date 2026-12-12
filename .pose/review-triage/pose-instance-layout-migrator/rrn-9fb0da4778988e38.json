@@ -28,7 +28,10 @@
     {
       "id": "M13Glob",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/layout_migration.go:1116 — /[.]pose/review-runs/ bypasses the prefix filter. Git matched 2999 tracked legacy files and the moved directory loses coverage."
+      "text": "pose-mcp/internal/pose/layout_migration.go:1116 — /[.]pose/review-runs/ bypasses the prefix filter. Git matched 2999 tracked legacy files and the moved directory loses coverage.",
+      "disposition": "wait",
+      "reason": "a bracketed review-runs pattern escapes the prefix filter; evaluating ignore patterns with Git's matcher is needed with Glob15, inert while apply is refused",
+      "decided_at": "2026-12-12T20:11:19Z"
     },
     {
       "id": "M13Rename",
