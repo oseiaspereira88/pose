@@ -52,6 +52,8 @@ func TestAKeptValidationSeedsTheCarryOfADescendant(t *testing.T) {
 	ahead := commit("e")
 	keepValidationForCarry(root, validationRunResult{Mode: "strict", GitHead: ahead, Outcome: "pass"})
 	carryCacheGit(t, root, "reset", "-q", "--hard", "HEAD~1")
+	// The seed is published where the delivery policy records results.
+	writeCloseoutCLIFile(t, root, ".pose/policy/delivery.json", `{"schema_version":1,"enabled":true,"results_path":".pose/results/v.json"}`+"\n")
 	if got := seedValidationCarry(root, ".pose/results/v.json", "strict"); got != second {
 		t.Fatalf("seeded %q, want the nearest ancestor %q", got, second)
 	}

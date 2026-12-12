@@ -2144,21 +2144,57 @@ func validationCarryCacheDir(root string) (string, error) {
 	return filepath.Join(strings.TrimSpace(string(out)), "pose-validations"), nil
 }
 
-// keepValidationForCarry stores run under its head and mode, keeping the
-// newest few; a failure to keep it changes nothing about the run.
-func keepValidationForCarry(root string, run validationRunResult) {
-	if !safeGitRevRE.MatchString(run.GitHead) || run.Mode == "" || strings.ContainsAny(run.Mode, `/\.`) {
-		return
-	}
+// validationCarryCacheName is a kept run's file name: a full commit id and
+// a mode. Nothing else in the cache directory is the cache's (batch round
+// 30, N3 and N4).
+var validationCarryCacheName = regexp.MustCompile(`^([0-9a-f]{40}|[0-9a-f]{64})-([a-z0-9][a-z0-9_-]*)\.json$`)
+
+// validationCarryCacheMaxBytes bounds a kept run read back.
+const validationCarryCacheMaxBytes = 64 << 20
+
+// openValidationCarryCache opens the cache directory as a root, creating
+// it when asked; a directory that is a link is not the cache.
+func openValidationCarryCache(root string, create bool) (*os.Root, error) {
 	dir, err := validationCarryCacheDir(root)
-	if err != nil || os.MkdirAll(dir, 0o755) != nil {
+	if err != nil {
+		return nil, err
+	}
+	if create {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			return nil, err
+		}
+	}
+	if info, err := os.Lstat(dir); err != nil || !info.IsDir() {
+		return nil, fmt.Errorf("the validation cache is not a directory")
+	}
+	return os.OpenRoot(dir)
+}
+
+// keepValidationForCarry stores run under its head and mode, keeping the
+// newest few; a failure to keep it changes nothing about the run. The entry
+// is published whole, never through a link, and only the cache's own
+// regular entries are pruned (batch round 30, N2 and N4).
+func keepValidationForCarry(root string, run validationRunResult) {
+	name := run.GitHead + "-" + run.Mode + ".json"
+	if !validationCarryCacheName.MatchString(name) {
 		return
 	}
-	if writeValidationJSON(filepath.Join(dir, run.GitHead+"-"+run.Mode+".json"), run) != nil {
+	cache, err := openValidationCarryCache(root, true)
+	if err != nil {
 		return
 	}
-	entries, err := os.ReadDir(dir)
-	if err != nil || len(entries) <= validationCarryCacheKeep {
+	defer cache.Close()
+	payload, err := marshalValidationJSON(run)
+	if err != nil || posemodel.PublishIn(cache, name, payload, 0o644) != nil {
+		return
+	}
+	dir, err := cache.Open(".")
+	if err != nil {
+		return
+	}
+	entries, err := dir.ReadDir(-1)
+	dir.Close()
+	if err != nil {
 		return
 	}
 	type aged struct {
@@ -2167,35 +2203,81 @@ func keepValidationForCarry(root string, run validationRunResult) {
 	}
 	files := []aged{}
 	for _, e := range entries {
-		if info, err := e.Info(); err == nil && strings.HasSuffix(e.Name(), ".json") {
+		if !validationCarryCacheName.MatchString(e.Name()) {
+			continue
+		}
+		if info, err := cache.Lstat(e.Name()); err == nil && info.Mode().IsRegular() {
 			files = append(files, aged{e.Name(), info.ModTime()})
 		}
 	}
-	sort.Slice(files, func(i, j int) bool { return files[i].mod.After(files[j].mod) })
-	for _, f := range files[min(len(files), validationCarryCacheKeep):] {
-		_ = os.Remove(filepath.Join(dir, f.name))
+	if len(files) <= validationCarryCacheKeep {
+		return
 	}
+	sort.Slice(files, func(i, j int) bool { return files[i].mod.After(files[j].mod) })
+	for _, f := range files[validationCarryCacheKeep:] {
+		_ = cache.Remove(f.name)
+	}
+}
+
+// readKeptValidation reads a kept run, bounded, from a regular entry, and
+// only when it records the head and mode its name gives (batch round 30,
+// N3 and N4).
+func readKeptValidation(cache *os.Root, head, mode string) (validationRunResult, bool) {
+	var run validationRunResult
+	name := head + "-" + mode + ".json"
+	info, err := cache.Lstat(name)
+	if err != nil || !info.Mode().IsRegular() || info.Size() > validationCarryCacheMaxBytes {
+		return run, false
+	}
+	f, err := cache.OpenFile(name, os.O_RDONLY|syscall.O_NONBLOCK, 0)
+	if err != nil {
+		return run, false
+	}
+	defer f.Close()
+	if opened, err := f.Stat(); err != nil || !os.SameFile(opened, info) {
+		return run, false
+	}
+	raw, err := io.ReadAll(io.LimitReader(f, validationCarryCacheMaxBytes+1))
+	if err != nil || len(raw) > validationCarryCacheMaxBytes || json.Unmarshal(raw, &run) != nil {
+		return run, false
+	}
+	return run, run.GitHead == head && run.Mode == mode
 }
 
 // seedValidationCarry copies into root's results path the kept run, in
 // mode, whose head is the nearest ancestor of root's HEAD (or HEAD itself),
 // so `pose validate --carry` carries what changed nothing since. It answers
-// the head it seeded, "" when no kept run applies.
+// the head it seeded, "" when no kept run applies. The seed is published
+// as validate publishes its results: the policy is read again under the
+// governance guard and the file replaced whole, never through a link
+// (batch round 30, N1); a results path outside the administrative records
+// is not seeded, since the seed would make the material unclean before the
+// validation reads it (N6).
 func seedValidationCarry(root, resultsPath, mode string) string {
-	dir, err := validationCarryCacheDir(root)
+	if !posemodel.IsAdministrativePathAt(root, resultsPath) {
+		return ""
+	}
+	cache, err := openValidationCarryCache(root, false)
 	if err != nil {
 		return ""
 	}
-	entries, err := os.ReadDir(dir)
+	defer cache.Close()
+	dir, err := cache.Open(".")
+	if err != nil {
+		return ""
+	}
+	entries, err := dir.ReadDir(-1)
+	dir.Close()
 	if err != nil {
 		return ""
 	}
 	best, bestDistance := "", -1
 	for _, e := range entries {
-		head, ok := strings.CutSuffix(e.Name(), "-"+mode+".json")
-		if !ok || !safeGitRevRE.MatchString(head) {
+		m := validationCarryCacheName.FindStringSubmatch(e.Name())
+		if m == nil || m[2] != mode {
 			continue
 		}
+		head := m[1]
 		if posemodel.RawHistoryGit(root, "merge-base", "--is-ancestor", head, "HEAD").Run() != nil {
 			continue
 		}
@@ -2214,12 +2296,11 @@ func seedValidationCarry(root, resultsPath, mode string) string {
 	if best == "" {
 		return ""
 	}
-	raw, err := os.ReadFile(filepath.Join(dir, best+"-"+mode+".json"))
-	if err != nil {
+	run, ok := readKeptValidation(cache, best, mode)
+	if !ok {
 		return ""
 	}
-	target := filepath.Join(root, filepath.FromSlash(resultsPath))
-	if os.MkdirAll(filepath.Dir(target), 0o755) != nil || os.WriteFile(target, raw, 0o644) != nil {
+	if publishCanonicalValidationJSON(root, resultsPath, normalizeValidationOutputPath(resultsPath), run) != nil {
 		return ""
 	}
 	return best

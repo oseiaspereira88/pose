@@ -49,6 +49,7 @@ Selos simultâneos: o guard de escrita de governança admite um selo por projeto
 - modified: pose-mcp/internal/cli/review_batch_test.go
 - created: pose-mcp/internal/cli/validate_carry_cache_test.go
 - created: .pose/starts/pose-review-batch-prepare-reuses-and-parallelizes.json
+- created: pose-mcp/internal/cli/validate_carry_cache_round30_unix_test.go
 
 ### Delivery targets
 - capability:review-batch-prepare-reuse module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_batch.go
@@ -84,3 +85,4 @@ O cache de validações inteiras no diretório Git comum e a semente do carry no
 - 2026-12-11: Validation cache with carry seeding, a single index, in-process seals; tests and mutations.
 - 2026-12-12: Round 29 SealComment.
 - 2026-12-12: Round 29 CarrySignal: the hint promised a carry validate may refuse; the prepare test now reads carry.used from the batch results.
+- 2026-12-12: Round 30 N1: the seed is published as validate publishes its results, the delivery policy read again under the governance guard and the file replaced whole, never written through a link. N2: a kept run is published whole into the cache through PublishIn, so concurrent writers never mix JSON. N3: a cache entry is named by a full commit id and a mode, and its payload must record that head and mode. N4: the cache is opened as a root; an entry is read only when it is a regular file, bounded, without blocking on a FIFO, and only names the cache owns are pruned. N6: a results path outside the administrative records is not seeded, since the seed would make the material unclean before the validation reads it. The seed test now writes the delivery policy it publishes under. Test TestTheCarryCacheAndSeedStayInTheirFiles; a mutation fails N1, N3, N4 pruning and N6 (the regular-file check of N4 is a second layer under the non-blocking open, whose mutation survives alone).
