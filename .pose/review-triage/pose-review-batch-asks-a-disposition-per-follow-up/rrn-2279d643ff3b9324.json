@@ -1,0 +1,41 @@
+{
+  "batch": "20261212T090416-e5ab53ab",
+  "follow_ups": [
+    {
+      "id": "List11",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:864 — R4. With all reviews and decisions complete, an approval waiting on a dependency hides the correction list for a changes-requested dependency. Run cannot close it until corrected (2268), yet finish permits this state (2574)."
+    },
+    {
+      "id": "Read11",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_triage.go:248 — Recovery silently treats unreadable or malformed records like absence at 246-258 and review_batch.go:1228-1239,1283. Operators cannot diagnose missing decisions."
+    },
+    {
+      "id": "Legacy11",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_finish_round22_test.go:43 — The legacy public fixture checks finish only, leaving status and run guidance untested."
+    },
+    {
+      "id": "Skip11",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_triage_carry_test.go:38 — The regression test skips if prepare drops F1 or skips the approval, exactly the regression it should catch.",
+      "disposition": "fix",
+      "reason": "small and within the spec: the test fails instead of skipping",
+      "decided_at": "2026-12-12T10:58:27Z"
+    },
+    {
+      "id": "Wait11",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_triage.go:138 — The keyword exception accepts 'not a blocker under pose-policy' with no cause and rejects 'not a blocker, the vendor ships the patch Friday'. No adversarial corpus case covers this gate."
+    },
+    {
+      "id": "Docs11",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:52 — Lines 52-53 say decided approvals are skipped and run closes after decisions. Prepare tries to close all-wait approvals before validation (review_batch.go:998-1004), and a fix prevents close (review_batch_triage.go:94-97)."
+    }
+  ],
+  "run": "rrn-2279d643ff3b9324",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-asks-a-disposition-per-follow-up"
+}
