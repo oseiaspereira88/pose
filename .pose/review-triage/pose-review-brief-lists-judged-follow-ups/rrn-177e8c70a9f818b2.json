@@ -1,0 +1,16 @@
+{
+  "batch": "20261212T155417-74bddff1",
+  "follow_ups": [
+    {
+      "id": "N8Cost",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:168 — Each rejected marker splits the entire prefix before bounding. Repeating 'worker waits for x ' 5000 times creates 49,995,000 cumulative field slots for 95 KB. Pronoun chains also recurse.",
+      "disposition": "wait",
+      "reason": "the cumulative splitting needs thousands of repeated rejected markers in one follow-up of a spec the maintainers write; bounding the prefix before splitting is a parser rewrite to make with the next change to the marker scan",
+      "decided_at": "2026-12-12T20:11:17Z"
+    }
+  ],
+  "run": "rrn-177e8c70a9f818b2",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-brief-lists-judged-follow-ups"
+}
