@@ -81,7 +81,11 @@ type leftoverFamily struct {
 // TMPDIR: os.MkdirTemp appends a decimal number to a pattern, and a review
 // runtime named after its attempt carries ten hex digits.
 var leftoverFamilies = []leftoverFamily{
-	{"review-runtime", reviewRuntimeNameRE},
+	// Only the two forms the engine generates: os.MkdirTemp's decimal
+	// suffix and an attempt's ten hex digits; a recorded name of any other
+	// form is no proof the directory is the engine's (batch round 31,
+	// Names).
+	{"review-runtime", regexp.MustCompile(`^pose-review-run-([0-9]{1,20}|[0-9a-f]{10})$`)},
 	{"task-runtime", regexp.MustCompile(`^pose-task-run-[0-9]{1,20}$`)},
 	{"index-scratch", regexp.MustCompile(`^pose-index-[0-9]{1,20}$`)},
 	{"extension-catalog-scratch", regexp.MustCompile(`^pose-extension-catalog-[0-9]{1,20}$`)},

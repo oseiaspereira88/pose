@@ -81,6 +81,7 @@ R6 sozinho resolve a maior parte do acúmulo desta máquina e não muda nenhum c
 - created: pose-mcp/internal/cli/review_batch_cleanup_test.go
 - modified: pose-mcp/internal/pose/activity.go
 - modified: pose-mcp/internal/pose/activity_delivery.go
+- created: pose-mcp/internal/pose/housekeeping_names_round31_test.go
 
 ### Delivery targets
 - capability:engine-reclaims-its-own-leftovers module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
@@ -112,3 +113,4 @@ Cada requisito tem um teste que reprova antes da mudança: uma entrada viva, ret
 - 2026-12-12: Review and task runtimes record their owner; pose cleanup lists the engine's leftovers by family, collects a dead owner's directory or an unowned one past housekeeping.unowned_retention_hours, removes only with --apply and prunes dangling worktree registrations; pose doctor warns under housekeeping.leftovers. R3 (automatic collection in batch finish) waits for the proposed ADR.
 - 2026-12-12: R3 after the operator accepted option 2 of the ADR: housekeeping.auto_cleanup (proven by default, retention, off) decides what a finish that ends the batch, and a prepare that finds the previous one finished, collect under TMPDIR; each removal is reported in the batch result and recorded as housekeeping.leftover.collected.
 - 2026-12-12: Round 30 did not seal the scope: no requirement trace, and the delivery root had no declaration.
+- 2026-12-12: Round 31 Names: the review-runtime leftover family is a MkdirTemp decimal suffix or an attempt's ten hex digits, so pose-review-run-backup and long alphanumeric suffixes are never collected. Test TestRetentionTakesOnlyGeneratedReviewRuntimeNames (mutation: FAIL).
