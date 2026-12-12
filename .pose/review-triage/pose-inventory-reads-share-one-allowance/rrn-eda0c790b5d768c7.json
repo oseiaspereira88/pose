@@ -36,7 +36,10 @@
     {
       "id": "N1107",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/read_closure.go:602 — Each new directory can yield 1024 entries at zero balance before 608 refuses without charging. Repeated misses escape the aggregate bound."
+      "text": "pose-mcp/internal/pose/read_closure.go:602 — Each new directory can yield 1024 entries at zero balance before 608 refuses without charging. Repeated misses escape the aggregate bound.",
+      "disposition": "wait",
+      "reason": "a new directory listing at zero balance is refused at the next charge, so the aggregate stays bounded by one listing of at most 1024 entries per directory visited; charging listings up front needs a directory charge unit the allowance does not have",
+      "decided_at": "2026-12-12T20:11:15Z"
     },
     {
       "id": "N1108",
