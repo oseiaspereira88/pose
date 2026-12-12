@@ -36,7 +36,10 @@
     {
       "id": "Reads14",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/artifact_integrity.go:2398 — Each legacy spec scans all trailers and streams shared commits again against the same budget."
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2398 — Each legacy spec scans all trailers and streams shared commits again against the same budget.",
+      "disposition": "wait",
+      "reason": "each legacy spec rescans trailers and restreams shared commits; sharing the scan across specs is a reuse of the batched reads, a performance change for Phase B",
+      "decided_at": "2026-12-12T20:11:20Z"
     },
     {
       "id": "Test14",
