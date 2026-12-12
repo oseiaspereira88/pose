@@ -15,6 +15,8 @@ func TestAnEmptyPlanDigestIsRefused(t *testing.T) {
 		{"migrate", "layout", "--apply", "--plan-digest", ""},
 		{"migrate", "layout", "--apply", "--plan-digest", "", "--plan-digest", "sha256:x"},
 		{"migrate", "layout", "--dry-run", "--plan-digest", ""},
+		// Batch round 28, N11DigestFlagValue: an option token is no digest.
+		{"migrate", "layout", "--apply", "--plan-digest", "--dry-run"},
 	} {
 		if code, _, _ := runPoseSplit(t, root, args...); code != 2 {
 			t.Fatalf("%q was not refused as usage: %d", args, code)

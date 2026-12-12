@@ -86,7 +86,8 @@ func cmdMigrateLayout(root string, args []string, stdout, stderr io.Writer, usag
 			// pose-instance-layout-migrator, N10).
 			// An empty digest is a digest given: repeated or on a preview it
 			// is refused like any other (batch round 26, N9Args).
-			if i+1 >= len(args) || digestGiven || strings.TrimSpace(args[i+1]) == "" {
+			// An option token is no digest (batch round 28, N11DigestFlagValue).
+			if i+1 >= len(args) || digestGiven || strings.TrimSpace(args[i+1]) == "" || strings.HasPrefix(args[i+1], "-") {
 				return usageError(stderr, usage)
 			}
 			digest, digestGiven = args[i+1], true

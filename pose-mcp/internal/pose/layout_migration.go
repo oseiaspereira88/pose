@@ -536,6 +536,12 @@ func PendingLayoutMigration(root string) (string, error) {
 	if err := json.Unmarshal(raw, &progress); err != nil {
 		return "", fmt.Errorf("pose: the migration checkpoint is not valid: %w", err)
 	}
+	// The checkpoint is validated as the apply validates it: a preview never
+	// says it would resume one the apply refuses (batch round 28,
+	// N11PendingUpdatePreview).
+	if err := validateLayoutProgress(progress, progress.PlanDigest); err != nil {
+		return "", fmt.Errorf("pose: the migration checkpoint is not valid: %w", err)
+	}
 	return progress.PlanDigest, nil
 }
 

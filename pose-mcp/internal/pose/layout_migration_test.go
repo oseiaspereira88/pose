@@ -177,8 +177,10 @@ func TestLayoutMigrationRefusesWhatThePreviewDidNotApprove(t *testing.T) {
 	forged.Plan.Moves = append([]LayoutMove(nil), plan.Moves...)
 	forged.Plan.Moves[0].To = ".pose/somewhere-else"
 	writeJSONFile(t, layoutProgressPath(root), forged)
-	if pending, err := PendingLayoutMigration(root); err != nil || pending != plan.Digest {
-		t.Fatalf("an interrupted migration is not reported as pending: %q %v", pending, err)
+	// A forged checkpoint is not pending: the preview never says it would
+	// resume what the apply refuses (batch round 28, N11PendingUpdatePreview).
+	if pending, err := PendingLayoutMigration(root); err == nil {
+		t.Fatalf("a forged checkpoint is reported as pending: %q", pending)
 	}
 	if _, err := store.ApplyLayoutMigration(plan.Digest); err == nil || !strings.Contains(err.Error(), "cannot be resumed") {
 		t.Fatalf("a forged checkpoint was resumed: %v", err)
@@ -803,5 +805,18 @@ func TestAConflictingJournalRecordStopsTheMigrationFirst(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(plan.Moves[0].From))); err != nil {
 		t.Fatalf("N4: the migration moved %s before finding the conflict", plan.Moves[0].From)
+	}
+}
+
+// Batch round 28, N11PendingUpdatePreview: a checkpoint the apply would
+// refuse is not reported as one a preview would resume.
+func TestAnInvalidCheckpointIsNotPending(t *testing.T) {
+	root := layoutFixture(t)
+	os.MkdirAll(filepath.Join(root, ".pose", "migrations"), 0o755)
+	if err := os.WriteFile(layoutProgressPath(root), []byte(`{"schema_version":1,"plan_digest":"sha256:x"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if digest, err := PendingLayoutMigration(root); err == nil {
+		t.Fatalf("N11PendingUpdatePreview: an invalid checkpoint is pending: %q", digest)
 	}
 }
