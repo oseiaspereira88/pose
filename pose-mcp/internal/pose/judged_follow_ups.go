@@ -59,10 +59,18 @@ func ParseJudgedFollowUps(body string) []ReviewJudgedFollowUp {
 		// ("the worker waits for a lease"; batch round 28, N6MarkerContext).
 		var loc []int
 		for _, at := range judgedFollowUpReasonRE.FindAllStringIndex(text, -1) {
-			if judgedReasonClauseStart(text[:at[0]]) {
-				loc = at
-				break
+			if !judgedReasonClauseStart(text[:at[0]]) {
+				continue
 			}
+			// After a comma the marker may be one of the item's own
+			// coordinated verbs ("acquires a lease, waits for a signal,
+			// then exits"): only an explicit cause is a deferral there
+			// (batch round 30, N8Worker).
+			if strings.HasSuffix(strings.TrimRightFunc(text[:at[0]], unicode.IsSpace), ",") && !judgedCauseRE.MatchString(text[at[0]:at[1]]) {
+				continue
+			}
+			loc = at
+			break
 		}
 		// A marker with no explanation after it is no reason: the item is
 		// not judged (batch round 24, N2Empty).
@@ -170,12 +178,32 @@ func judgedReasonClauseStart(before string) bool {
 	if last == "it" || last == "this" || last == "isto" || last == "isso" {
 		return len(fields) == 1 || judgedReasonClauseStart(strings.TrimSuffix(trimmed, fields[len(fields)-1]))
 	}
+	// "This follow-up waits because" and "o item espera porque": the
+	// follow-up named as the subject (batch round 30, N8Missing).
+	if len(fields) >= 2 && judgedSubjectNouns[last] && judgedSubjectDeterminers[strings.ToLower(fields[len(fields)-2])] {
+		rest := strings.TrimRightFunc(trimmed[:strings.LastIndex(trimmed, fields[len(fields)-2])], unicode.IsSpace)
+		return rest == "" || judgedReasonClauseStart(rest)
+	}
 	return false
 }
+
+// judgedSubjectNouns and judgedSubjectDeterminers name the follow-up
+// itself as a reason's subject.
+var (
+	judgedSubjectNouns        = map[string]bool{"follow-up": true, "followup": true, "item": true}
+	judgedSubjectDeterminers  = map[string]bool{"this": true, "the": true, "este": true, "esse": true, "o": true}
+	judgedCauseRE             = regexp.MustCompile(`(?i)because|porque`)
+	judgedReasonSentenceEndRE = regexp.MustCompile(`[.;!?](\s|$)`)
+)
 
 // judgedFollowUpReasonHasWords reports whether the text after a wait marker
 // explains it: at least one letter or digit before the end.
 func judgedFollowUpReasonHasWords(rest string) bool {
+	// Only the reason's own clause counts: letters of the next sentence
+	// are no explanation (batch round 30, N8Empty).
+	if end := judgedReasonSentenceEndRE.FindStringIndex(rest); end != nil {
+		rest = rest[:end[0]]
+	}
 	for _, r := range rest {
 		if unicode.IsLetter(r) || unicode.IsDigit(r) {
 			return true
