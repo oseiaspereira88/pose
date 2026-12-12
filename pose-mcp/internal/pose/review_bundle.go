@@ -2020,6 +2020,17 @@ func (s Store) sealReviewBundle(ref string, identity *ReviewBundleImplementation
 	return bundle, err
 }
 
+// GoverningSealedReviewBundle is the sealed bundle that governs the content
+// of a prepared one, the bundle a seal would hand back, or nil when none
+// does (batch round 31, N801).
+func (s Store) GoverningSealedReviewBundle(prepared ReviewBundle) (*ReviewBundle, error) {
+	sealed, err := s.ListReviewBundles(prepared.Payload.Scope.Ref)
+	if err != nil {
+		return nil, err
+	}
+	return governingSealedBundle(sealed, prepared), nil
+}
+
 func (s Store) sealReviewBundleOnce(ref string, identity *ReviewBundleImplementation, declared bool, warning string, now time.Time) (ReviewBundle, error) {
 	bundle, err := s.PrepareReviewBundle(ref)
 	if err != nil {

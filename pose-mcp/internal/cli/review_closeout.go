@@ -624,6 +624,15 @@ func cmdReviewBundle(root string, args []string, stdout, stderr io.Writer) int {
 			// bundle's implementation (batch round 24, F7).
 			if policy, _, _, perr := (posemodel.Store{Root: root}).LoadDelegationPolicy(); perr == nil {
 				impl := bundle.Payload.Implementation
+				// A read-only explain prepares the bundle without an identity:
+				// the sealed bundle that governs its content holds the
+				// implementation the levels are reached against (batch round
+				// 31, N801).
+				if impl == nil && !seal {
+					if governing, gerr := store.GoverningSealedReviewBundle(bundle); gerr == nil && governing != nil {
+						impl = governing.Payload.Implementation
+					}
+				}
 				names := make([]string, 0, len(policy.Agents))
 				for name := range policy.Agents {
 					names = append(names, name)

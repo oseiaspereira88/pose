@@ -194,6 +194,16 @@ func TestTheLevelsReportTheEffectiveFloorAndEachAgent(t *testing.T) {
 	if !strings.Contains(out, "review_bundle.reviewer_level.other=") {
 		t.Fatalf("bundle --explain omits the level each agent reaches: %d\n%s", code, out)
 	}
+	// Batch round 31, N801: once the content is sealed with its
+	// implementation, a read-only explain reports the level each agent
+	// actually reaches against it, not unknown.
+	if code, out := runPose(t, root, "review", "bundle", "spec:alpha", "--seal", "--lead", "anthropic/opus"); code != 0 {
+		t.Fatalf("seal: %d\n%s", code, out)
+	}
+	code, out = runPose(t, root, "review", "bundle", "spec:alpha", "--explain")
+	if !strings.Contains(out, "review_bundle.reviewer_level.other=vendor") {
+		t.Fatalf("N801: a known seal's level is not reported: %d\n%s", code, out)
+	}
 }
 
 // Batch round 26, N37: an explicit --independence binds a dispatch where
