@@ -1,0 +1,290 @@
+{
+  "run": {
+    "run_id": "rrn-7ac6d925649a44f3",
+    "proof_id": "rrp-f1fe3ee049598a4ec986c61b7cb55d291e275cc1f97acc730b590bfd67b2c60a"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-7600e5e2c150f500",
+  "bundle_id": "rvb-5db053cc29b87ca6",
+  "bundle_digest": "sha256:5db053cc29b87ca60ee3519058f6b1a07efeffe2f8233805c4afaf93258b076c",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "J12Authority"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "J12Rollback"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "J12Ledger"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "J12Target"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "J12Chain"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "J12Rollback"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "structure:design-694b72985d7850e1",
+      "rationale": "Legacy entry names and schema 1 remain readable at relocation_journal.go:131,705. CLI flags and MCP shapes are unchanged."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "J12Conflict"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-694b72985d7850e1",
+      "rationale": "D1 and D5 let independent moves merge without rewriting sealed records. D2 preserves content through the shared resolver. The graph diverges from that design."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "J12Ledger"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "J12Capacity"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "J12Chain"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-694b72985d7850e1",
+      "rationale": "All 22 entries support journal publication, verification, indexing or their consumers under R1-R4. Attribution matched cs-4a6ad817db9a."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "J12Output"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "J12Chain"
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-instance-relocation-journal --strict",
+      "rationale": "Matched 28 commits."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-694b72985d7850e1",
+      "rationale": "Observed 22 of 22 entries."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "One Go component."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Three unmatched HTTP consumers outside this change."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited zero with two unrelated unreadable specs. No new markers in the scoped diff."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected backend Go review."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "One target, 244 results, zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed module suite covers the scope."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed Go suite for pose-mcp."
+    }
+  ],
+  "evidence_refs": [
+    "J12Authority",
+    "J12Capacity",
+    "J12Chain",
+    "J12Conflict",
+    "J12Ledger",
+    "J12Output",
+    "J12Rollback",
+    "J12Target",
+    "delegated-run:rrn-7ac6d925649a44f3",
+    "structure:design-694b72985d7850e1"
+  ],
+  "findings": [
+    {
+      "id": "J12Ledger",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/delivery_integrity.go:615",
+      "action": "cfce5b099 lets a renamed claim with a pending NewPath pass on a tracked archive without a manifest. Route every pending existence path through the owner and digest checks in release_archive.go:149.",
+      "disposition": "open"
+    },
+    {
+      "id": "J12Target",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/delivery_integrity.go:423",
+      "action": "e97471a95 retains file moves on digest errors. A tracked symlink or oversized final target passes at 487. Require a successful bounded regular file check at the final destination.",
+      "disposition": "open"
+    },
+    {
+      "id": "J12Chain",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/delivery_integrity.go:454",
+      "action": "The graph drops digest and kind. With absent B, A to B carrying X and B to C carrying Y resolve to tracked C matching Y. Enforce the first digest across hops as relocation_journal.go:843 does.",
+      "disposition": "open"
+    },
+    {
+      "id": "J12Authority",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/delivery_integrity.go:396",
+      "action": "e97471a95 matches index basenames to worktree records. A staged record or indexed nested namesake can authorize a move absent from the selected commit. Read exact journal paths and target bytes from that commit.",
+      "disposition": "open"
+    },
+    {
+      "id": "J12Conflict",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/delivery_integrity.go:406",
+      "action": "Regression in e97471a95. An untracked divergent entry can suppress a committed move. Filtering changed destinations before comparing sources also hides a committed fork. Select authoritative entries, then check source conflicts before content.",
+      "disposition": "open"
+    },
+    {
+      "id": "J12Capacity",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:1231",
+      "action": "Regression in e97471a95. Three ignored names plus two new records at limit five pass preflight but need six slots during publication after rename. Empty limit three wrongly refuses two moves. Count listed names, new records and one temporary slot.",
+      "disposition": "open"
+    },
+    {
+      "id": "J12Rollback",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/release_lifecycle.go:331",
+      "action": "Regression in cfce5b099. One failed restore skips retraction for all restored siblings. The message assumes records even before publication. Associate undo callbacks with fragments and report only actual leftovers.",
+      "disposition": "open"
+    },
+    {
+      "id": "J12Output",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/delivery_surface.go:169",
+      "action": "In layout 1 an absent results file lets a worktree move redirect validation to an unrelated regular file outside cache. closeout_plan.go:734 uses that path and validate_results.go:262 publishes with ExpectAny. Require an authorized results destination before replacement.",
+      "disposition": "open"
+    },
+    {
+      "id": "J12Overwrite",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/spec_format.go:300",
+      "action": "spec-format renames before checking confinement or vacancy. A linked destination parent can direct the rename outside the project. Replacing a target then undoing the rename loses its old bytes. Require confined no-replace moves.",
+      "disposition": "open"
+    },
+    {
+      "id": "J12Recovery",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/spec_format.go:300",
+      "action": "Persist move intent and reconcile interrupted conversions on retry.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "An interruption before line 307 leaves a converted item unrecorded and the next run skips it.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "J12Cost",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/delivery_integrity.go:416",
+      "action": "Group once, cache target checks and bound traversal with visited paths.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Equivalent records repeat comparisons and file hashes. Cycles repeat to the journal size and inherited hops scan all directories.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "J12Operation",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal.go:130",
+      "action": "Reject empty operations in new records and test both boundaries.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Schema 2 accepts a blank operation on write and read despite R1.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:5db053cc29b87ca60ee3519058f6b1a07efeffe2f8233805c4afaf93258b076c",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-7ac6d925649a44f3",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-12T16:53:22Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-5db053cc29b87ca6",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "R5C2aFEqaen+/j3wqVpXkw9EpdQDoyCHZe3w6GKmgYnzQaJ1rwvb2dWzm1b3jC6mrjVHEcsEA1QADcrD7CGgBA=="
+  },
+  "attested_at": "2026-12-12T16:53:22Z",
+  "path": ".pose/review-attestations/rva-7600e5e2c150f500.json"
+}
