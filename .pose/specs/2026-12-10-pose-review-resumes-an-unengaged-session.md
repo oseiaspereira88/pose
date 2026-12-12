@@ -107,6 +107,7 @@ resume's input opens with the nudge.
 - 2026-12-11 (rodada 27, N45): uma sessão retomada por limite de uso podia gastar o orçamento de continuação antes de responder; PlanReviewResume devolvia a recusa budget-exhausted, que o batch não classificava, e o batch inteiro parava. A recusa por orçamento gasto passa a selar o membro de novo para uma sessão nova num grupo próprio, como as recusas por continuação entre escopos e por sessão cutucada esgotada; o orçamento gasto é respeitado. TestASpentContinuationBudgetResealsTheMember; tirar a classificação reprova.
 - 2026-12-11 (rodada 27, N42): já resolvido na rodada 26 (N32): sem sessão retomável o motivo diz 'in a session that cannot be resumed', não 'after the nudge'.
 - 2026-12-12: Round 28 N51: the classifiers read the answer the dispatch selected (file or stream final), never a transcript tail. N53: web search and any unknown Codex item are tool evidence. N54: an empty or whitespace-only output file is no answer. N52: a pending nudge refused for a spent budget charges a fresh session and is never recovered as pending again.
+- 2026-12-12: gofmt only.
 
 ### Follow-ups
 - [open] Nudge-R2-Group-Fixture: a recovery fixture in which an unsaved unengaged run is recovered, nudged and refused again, asserting its done group dispatches it once more: waits because the reopen is the same helper the abandoned-run requeue uses and the batch nudge suite covers the dispatch path (batch review round 24, Nudge-R2-Group). (owner:@pose-maintainers crit:low review:2027-01-31)

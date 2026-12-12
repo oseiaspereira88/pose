@@ -11,7 +11,6 @@ package pose
 // time or budget, or failed is recorded as failed, never as a review.
 
 import (
-	"sync/atomic"
 	"bytes"
 	"context"
 	"crypto/sha256"
@@ -30,6 +29,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 	"unicode/utf8"
 )
