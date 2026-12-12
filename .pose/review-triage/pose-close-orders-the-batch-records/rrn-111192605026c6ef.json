@@ -12,7 +12,10 @@
     {
       "id": "Reindex",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/review_batch.go:2348 — At e37bbc1, a replacement generation between the index subprocess and 2348 passes both comparisons. A change after 2362 can enter Git before the post-commit warning at 2370."
+      "text": "pose-mcp/internal/cli/review_batch.go:2348 — At e37bbc1, a replacement generation between the index subprocess and 2348 passes both comparisons. A change after 2362 can enter Git before the post-commit warning at 2370.",
+      "disposition": "wait",
+      "reason": "closing the window between the index subprocess and the commit requires holding the index lock across both; that needs the index lock API the generation spec owns",
+      "decided_at": "2026-12-12T10:59:49Z"
     },
     {
       "id": "Outcome",
