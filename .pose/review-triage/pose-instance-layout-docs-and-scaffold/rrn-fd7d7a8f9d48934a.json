@@ -68,7 +68,10 @@
     {
       "id": "S13Lock",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/relocation_journal.go:356 — Non-Git installers with distinct TMPDIR values take different locks for one target. A failed Git lookup also switches lock locations."
+      "text": "pose-mcp/internal/pose/relocation_journal.go:356 — Non-Git installers with distinct TMPDIR values take different locks for one target. A failed Git lookup also switches lock locations.",
+      "disposition": "wait",
+      "reason": "installers without Git and with distinct TMPDIR take different locks; a target-derived lock location is the common-lock change shared with Lock15",
+      "decided_at": "2026-12-12T20:11:19Z"
     },
     {
       "id": "S13Admission",
