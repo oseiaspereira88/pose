@@ -52,7 +52,10 @@
     {
       "id": "M13Retry",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/update_layout.go:35 — Pending update always recommends the old digest even when the first move discarded its checkpoint at 770-774."
+      "text": "pose-mcp/internal/cli/update_layout.go:35 — Pending update always recommends the old digest even when the first move discarded its checkpoint at 770-774.",
+      "disposition": "wait",
+      "reason": "pending update recommends the old digest after the first move dropped its checkpoint; reading the journal for the live digest is inert while apply is refused",
+      "decided_at": "2026-12-12T20:11:19Z"
     },
     {
       "id": "M13Readers",
