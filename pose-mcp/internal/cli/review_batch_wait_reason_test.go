@@ -27,4 +27,9 @@ func TestAWaitReasonJudgesItsFollowUp(t *testing.T) {
 	if code, doc, _ := runBatch(t, root, "triage", "beta", "F2", "wait", "--reason", "A rename across  packages is its own change"); code == 0 || !strings.Contains(doc.Error, "the one given to beta F1") {
 		t.Fatalf("a reason shared with another follow-up was recorded: %d %s", code, doc.Error)
 	}
+	// Batch round 28, Triage10Reason: a reason that names a concrete
+	// dependency is recorded even when it also says it does not block.
+	if code, _, out := runBatch(t, root, "triage", "beta", "F2", "wait", "--reason", "not a blocker; it depends on pose-instance-layout-switch, which moves the reader first"); code != 0 {
+		t.Fatalf("Triage10Reason: a reason naming its dependency was refused: %s", out)
+	}
 }

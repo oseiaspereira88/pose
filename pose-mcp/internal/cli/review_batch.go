@@ -1246,15 +1246,28 @@ func carryUndecidedApproval(store posemodel.Store, wt, ref string) (reviewBatchS
 	follow := []reviewFollowUp{}
 	undecided := 0
 	scope := reviewBatchScope{State: batchApproved, Run: run, Approved: true, Bundle: v.Attestation.BundleID}
+	// The run's draft gives each follow-up its summary and location, as a
+	// normal triage shows them; the attested action stands in only where the
+	// draft cannot be read (batch round 28, Triage10Context).
+	drafted := map[string]reviewFollowUp{}
+	for _, f := range reviewRunFollowUps(store, v.Attestation.BundleID, run) {
+		drafted[f.ID] = f
+	}
 	for _, f := range v.Attestation.Findings {
-		summary := f.Action
-		if summary == "" {
-			summary = f.Evidence
+		item, ok := drafted[f.ID]
+		if !ok || strings.TrimSpace(item.Summary) == "" {
+			summary := f.Action
+			if summary == "" {
+				summary = f.Evidence
+			}
+			item = reviewFollowUp{ID: f.ID, Severity: f.Severity, Summary: summary}
 		}
-		follow = append(follow, reviewFollowUp{ID: f.ID, Severity: f.Severity, Summary: summary})
+		item.Severity = f.Severity
+		follow = append(follow, item)
 		if _, ok := decided[f.ID]; !ok {
 			undecided++
-			scope.FollowUps = append(scope.FollowUps, strings.TrimSpace(f.ID+" "+f.Severity+" — "+summary))
+			text := triageFollowUps([]reviewFollowUp{item})[0].Text
+			scope.FollowUps = append(scope.FollowUps, strings.TrimSpace(f.ID+" "+f.Severity+" — "+text))
 		}
 	}
 	if undecided == 0 {
