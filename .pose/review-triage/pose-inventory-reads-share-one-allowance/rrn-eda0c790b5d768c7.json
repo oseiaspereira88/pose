@@ -52,7 +52,10 @@
     {
       "id": "N1109",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_inventory_mixed_test.go:40 — disputes J10: Concurrent hashes and refused directory batches can escape the counter. Helper balances cannot prove R4 and the test omits full scope and sweep findings."
+      "text": "pose-mcp/internal/pose/review_inventory_mixed_test.go:40 — disputes J10: Concurrent hashes and refused directory batches can escape the counter. Helper balances cannot prove R4 and the test omits full scope and sweep findings.",
+      "disposition": "wait",
+      "reason": "test-coverage only: the mixed test drives the shared allowance through the real consumers; a full scope-and-sweep run with concurrent hashes needs a deterministic scheduler hook the test harness does not have",
+      "decided_at": "2026-12-12T20:11:15Z"
     },
     {
       "id": "N1110",
