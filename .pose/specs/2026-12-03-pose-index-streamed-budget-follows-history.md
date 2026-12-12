@@ -104,6 +104,7 @@ O `pose index` do pose-dist fecha com o limite novo; a suíte do pacote passa.
 - 2026-12-10 (follow-up R8Help da rodada 24): a ajuda de `pose check --no-reuse`, nas duas línguas, passa a dizer também que todo patch atribuído é lido de novo, sem manter os digests da geração publicada, que é o que `patchDigestReuseDisabled` faz no check.
 - 2026-12-11 (rodada 26, rejulgamento por mérito): ISB10Flags a ajuda de pose index diz que --verify já relê todo patch e não grava, então --no-reuse não acrescenta nada a ele.
 - 2026-12-11 (rodada 27, ISB11Trace/Objects/Legacy): o teste do R3 chamava um wrapper que nenhum caminho de produção usa; agora exercita recordedTrailerPatches, recordedPatchDecisions com o bypass e a ligação das flags (--no-reuse e --verify seguram o bypass, observado por indexAfterFlags). O wrapper morto sai. L5 declara a suposição de mesmo material da renderização legada; L4 já declarava a de objetos disponíveis. A mutação que tira --verify do bypass reprova. Os demais itens da rodada 27 são requisitos de pose-index-legacy-patch-reads-are-bounded.
+- 2026-12-11: Round 28 ISB12VerifyPromise: the --no-reuse help no longer promises a fresh patch comparison under --verify, in both languages.
 
 ## 7. Final Report
 
