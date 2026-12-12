@@ -742,6 +742,19 @@ func applyClosePlanGuarded(root string, store posemodel.Store, ref, mode, digest
 			var bundle posemodel.ReviewBundle
 			bundle, stepErr = store.SealReviewBundle(ref, time.Now())
 			stepRef = bundle.BundleID
+			if bundle.BundleID != "" {
+				// Recorded before the next plan reads its gate, which
+				// admits only the bundle this close sealed (batch round
+				// 28, Close9BundleGate).
+				rel := posemodel.InstanceRel(root, "review-bundles/"+bundle.BundleID+".json")
+				if checkpoint.BundleDigests == nil {
+					checkpoint.BundleDigests = map[string]string{}
+				}
+				checkpoint.BundleDigests[rel] = posemodel.CloseoutAttestationDigest(root, rel)
+				if err := store.WriteCloseoutCheckpoint(checkpoint); err != nil {
+					result.Unconfirmed = append(result.Unconfirmed, posemodel.OperationUncertain{Step: "checkpoint", Reason: "the sealed bundle was not recorded as this close's: " + err.Error()})
+				}
+			}
 			var durability *posemodel.PublishDurabilityError
 			if errors.As(stepErr, &durability) && bundle.BundleID != "" {
 				persisted, loadErr := store.LoadReviewBundle(bundle.BundleID)

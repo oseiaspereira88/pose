@@ -347,6 +347,18 @@ func (s Store) ungeneratedChanges(slug, head string) ([]string, error) {
 			}
 		}
 	}
+	ownBundles := map[string]bool{}
+	if read := s.InspectCloseoutCheckpoint("spec:" + slug); read.State == CheckpointValid && read.Checkpoint != nil {
+		for path, want := range read.Checkpoint.BundleDigests {
+			if want == "" || CloseoutAttestationDigest(s.Root, path) != want {
+				continue
+			}
+			if b, err := s.LoadReviewBundle(strings.TrimSuffix(filepath.Base(path), ".json")); err == nil && b.Payload.Scope.Ref == "spec:"+slug {
+				ownBundles[path] = true
+			}
+		}
+	}
+	bundles := InstanceRel(s.Root, "review-bundles/")
 	attestations := InstanceRel(s.Root, "review-attestations/")
 	dirty := []string{}
 	seen := map[string]bool{}
@@ -371,6 +383,9 @@ func (s Store) ungeneratedChanges(slug, head string) ([]string, error) {
 		// the other layout's spelling of it is not (batch review F8).
 		generated := ResolveInstanceRef(s.Root, LayoutV1Path(path)) == path && closeoutProducedPath(LayoutV1Path(path), slug, LayoutV1Path(policy.ResultsPath), trackedChanges[path])
 		if generated && strings.HasPrefix(path, attestations) && !ownAttestations[path] {
+			generated = false
+		}
+		if generated && strings.HasPrefix(path, bundles) && !ownBundles[path] {
 			generated = false
 		}
 		if generated {
@@ -474,6 +489,11 @@ type CloseoutCheckpoint struct {
 	// wrote: a path the checkpoint names admits only that content (batch
 	// round 20, close-orders N301).
 	AttestationDigests map[string]string `json:"attestation_digests,omitempty"`
+	// BundleDigests are the review bundles this close sealed itself, by
+	// path and bytes: the only uncommitted bundles its clean-tree gate
+	// admits; any other fresh bundle is a review input committed first
+	// (batch round 28, Close9BundleGate).
+	BundleDigests map[string]string `json:"bundle_digests,omitempty"`
 }
 
 // isMechanicalAttestationOf tells whether the attestation record at rel is

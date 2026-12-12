@@ -91,3 +91,28 @@ func TestAnotherScopesCheckpointDoesNotBlockTheGate(t *testing.T) {
 		t.Fatalf("another scope's checkpoint held the gate: %v %v", dirty, err)
 	}
 }
+
+// Batch round 28, Close9BundleGate: a fresh bundle the close did not seal,
+// another scope's or one a checkpoint names without a sealed record of this
+// scope behind it, is a review input committed first, never an output.
+func TestOnlyTheClosesOwnBundlePassesItsGate(t *testing.T) {
+	root := snapshotRepo(t, map[string]string{".pose/README": "x"})
+	rel := ".pose/review-bundles/rvb-0123456789abcdef.json"
+	if err := os.MkdirAll(filepath.Join(root, filepath.Dir(rel)), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, rel), []byte(`{"bundle_id":"rvb-0123456789abcdef"}`+"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	store := Store{Root: root}
+	head := snapshotTestGit(t, root, "rev-parse", "HEAD")
+	if dirty, err := store.ungeneratedChanges("alpha", head); err != nil || !slices.Contains(dirty, rel) {
+		t.Fatalf("Close9BundleGate: a bundle no close sealed passed the gate: %v %v", dirty, err)
+	}
+	if err := store.WriteCloseoutCheckpoint(CloseoutCheckpoint{SchemaVersion: CloseoutCheckpointSchemaVersion, Scope: "spec:alpha", StartedAt: "2026-12-11T00:00:00Z", PlanDigest: "sha256:00", BundleDigests: map[string]string{rel: CloseoutAttestationDigest(root, rel)}}); err != nil {
+		t.Fatal(err)
+	}
+	if dirty, err := store.ungeneratedChanges("alpha", head); err != nil || !slices.Contains(dirty, rel) {
+		t.Fatalf("Close9BundleGate: a checkpoint-named record that is no sealed bundle of the scope passed the gate: %v %v", dirty, err)
+	}
+}
