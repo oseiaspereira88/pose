@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -81,6 +82,29 @@ func commitUnderSpec(root, slug, message, logText string, trailers, rels []strin
 	if posemodel.ValidateSlug(slug) != nil {
 		return fail(fmt.Sprintf("%q is not a spec slug", slug))
 	}
+	// The message never attributes on its own: POSE reads every line that
+	// starts with POSE-Spec:, so one in the free text would add an
+	// attribution or attach a closed spec (batch round 28, F04).
+	for _, line := range strings.Split(message, "\n") {
+		if strings.HasPrefix(strings.ToLower(strings.TrimSpace(line)), "pose-spec:") {
+			return fail("the message holds a POSE-Spec: line; the trailer is written by " + verb + " from --spec, never from the message")
+		}
+	}
+	// One log entry is one line: continuation lines would become headings
+	// or entries of the spec (F15).
+	if strings.ContainsAny(logText, "\r\n") {
+		return fail("--log takes one line: it is one execution-log entry")
+	}
+	// Each path is one file, matched literally: a directory or a pattern
+	// would commit files the claims do not name (F05).
+	for _, rel := range rels {
+		if info, err := os.Lstat(filepath.Join(root, filepath.FromSlash(rel))); err == nil && info.IsDir() {
+			return fail(rel + " is a directory: name each file to commit")
+		}
+		if out, err := posemodel.RawGit("-C", root, "cat-file", "-t", "HEAD:"+rel).Output(); err == nil && strings.TrimSpace(string(out)) == "tree" {
+			return fail(rel + " is a directory in HEAD: name each file to commit")
+		}
+	}
 	for _, t := range trailers {
 		key, value, ok := strings.Cut(t, ":")
 		if !ok || strings.TrimSpace(value) == "" || strings.ContainsAny(t, "\r\n") || !commitTrailerKey.MatchString(key) || strings.EqualFold(key, "POSE-Spec") {
@@ -121,6 +145,11 @@ func commitUnderSpec(root, slug, message, logText string, trailers, rels []strin
 		}
 		claims = append(claims, commitClaim(root, rel))
 	}
+	// A spec with no ### Artifacts section cannot record the claims; the
+	// input is refused before anything changes (F12).
+	if len(claims) > 0 && !strings.Contains(text, "\n### Artifacts\n") {
+		return fail("spec " + slug + " has no ### Artifacts section to declare " + strings.Join(rels, ", ") + " in; add the section, then commit again")
+	}
 	text = declareArtifacts(text, claims)
 	if strings.TrimSpace(logText) != "" {
 		entry := strings.TrimSpace(logText)
@@ -129,8 +158,30 @@ func commitUnderSpec(root, slug, message, logText string, trailers, rels []strin
 		}
 		text = appendExecutionLog(text, entry)
 	}
+	all := append(append([]string{}, rels...), specRel)
+	// The paths are checked by Git before the spec changes (F06): a path
+	// Git cannot add leaves the spec and the index as they were.
+	if out, err := posemodel.RawGit(append([]string{"-C", root, "--literal-pathspecs", "add", "--dry-run", "-A", "--"}, all...)...).CombinedOutput(); err != nil {
+		return fail("git add: " + strings.TrimSpace(string(out)))
+	}
+	staged, _ := posemodel.RawGit("-C", root, "diff", "--cached", "--name-only", "-z").Output()
+	stagedBefore := map[string]bool{}
+	for _, p := range strings.Split(string(staged), "\x00") {
+		stagedBefore[p] = true
+	}
+	specPath := filepath.Join(root, filepath.FromSlash(specRel))
 	if text != string(raw) {
-		if err := os.WriteFile(filepath.Join(root, filepath.FromSlash(specRel)), []byte(text), 0o644); err != nil {
+		// Published only over the bytes read: a commit or a lifecycle
+		// transition that changed the spec meanwhile is not overwritten
+		// (F18).
+		info, err := os.Stat(specPath)
+		if err != nil {
+			return fail(err.Error())
+		}
+		if err := posemodel.PublishFile(specPath, []byte(text), info.Mode().Perm(), posemodel.PublishAuthoritative, posemodel.ExpectBytes(raw, true)); err != nil {
+			if errors.Is(err, posemodel.ErrPublishConflict) {
+				return fail("spec " + slug + " changed while it was updated; nothing was committed, run the command again")
+			}
 			return fail(err.Error())
 		}
 	}
@@ -138,15 +189,34 @@ func commitUnderSpec(root, slug, message, logText string, trailers, rels []strin
 	for _, t := range trailers {
 		body += strings.TrimSpace(t) + "\n"
 	}
-	return gitCommitPaths(root, append(append([]string{}, rels...), specRel), body, r, fail)
+	code := gitCommitPaths(root, all, body, r, fail)
+	if code != 0 {
+		// A failed commit gives back the spec it read and unstages what it
+		// staged (F06).
+		if text != string(raw) {
+			if current, err := os.ReadFile(specPath); err == nil && string(current) == text {
+				_ = os.WriteFile(specPath, raw, 0o644)
+			}
+		}
+		unstage := []string{}
+		for _, p := range all {
+			if !stagedBefore[p] {
+				unstage = append(unstage, p)
+			}
+		}
+		if len(unstage) > 0 {
+			_ = posemodel.RawGit(append([]string{"-C", root, "--literal-pathspecs", "reset", "-q", "--"}, unstage...)...).Run()
+		}
+	}
+	return code
 }
 
 // gitCommitPaths stages and commits exactly the paths with body.
 func gitCommitPaths(root string, all []string, body string, r interface{ ContractLine(string) }, fail func(string) int) int {
-	if out, err := posemodel.RawGit(append([]string{"-C", root, "add", "-A", "--"}, all...)...).CombinedOutput(); err != nil {
+	if out, err := posemodel.RawGit(append([]string{"-C", root, "--literal-pathspecs", "add", "-A", "--"}, all...)...).CombinedOutput(); err != nil {
 		return fail("git add: " + strings.TrimSpace(string(out)))
 	}
-	cmd := posemodel.RawGit(append([]string{"-C", root, "commit", "-q", "-F", "-", "--"}, all...)...)
+	cmd := posemodel.RawGit(append([]string{"-C", root, "--literal-pathspecs", "commit", "-q", "-F", "-", "--"}, all...)...)
 	cmd.Stdin = strings.NewReader(body)
 	if out, err := cmd.CombinedOutput(); err != nil {
 		return fail("git commit: " + strings.TrimSpace(string(out)))

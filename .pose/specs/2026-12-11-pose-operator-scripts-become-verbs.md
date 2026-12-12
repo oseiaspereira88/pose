@@ -67,6 +67,7 @@ Verbos finos sobre os comandos existentes. O R3 lê o registro do lote uma vez e
 - modified: pose-mcp/internal/scaffold/dist/POSE.md
 - modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md
 - modified: pose-mcp/internal/cli/help_catalog.go
+- created: pose-mcp/internal/cli/commit_round28_test.go
 
 ### Delivery targets
 - capability:review-batch-triage-file module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
@@ -113,3 +114,4 @@ Os verbos `pose publish`, `pose commit` e `pose fixes start|commit|publish`, a t
 - 2026-12-11: spec aberta a pedido do usuário, para que os scripts da sessão (verify_push, fixcommit, triagem por arquivo) deixem de ser conhecimento local.
 - 2026-12-11: pose commit, pose publish and pose fixes start|commit|publish committed with pose commit itself; R5 measured and kept (D4).
 - 2026-12-11: Round 28 F01-F03: the plan is said before the first step (--dry-run only says it); a dirty tree or a moved HEAD is refused and the checked commit is pushed; fixes publish holds the batch lock through the push.
+- 2026-12-12: Round 28 F04: a POSE-Spec line in the message is refused. F05: paths are literal pathspecs and a directory is refused. F06: Git checks the paths before the spec changes; a failed commit restores the spec and unstages what it staged. F12: a spec with no ### Artifacts section is refused. F15: --log takes one line. F18: the spec is published only over the bytes read.
