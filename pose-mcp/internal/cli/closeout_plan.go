@@ -257,6 +257,11 @@ func cmdClosePlan(root string, args []string, stdout, stderr io.Writer) int {
 	if recordsCommit != "" && !jsonOutput {
 		out.Field("closeout_plan.records_committed", fmt.Sprintf("%d review record(s) in %s under POSE-Spec: %s", recordsCount, recordsCommit, commitRecords))
 	}
+	// The review records are already in history: what is left to commit is
+	// the closeout's own outputs (batch round 28, Close9QuickstartCount).
+	if recordsCommit != "" && result.Outcome == posemodel.OutcomeCompleted && result.NextAction == closeoutCommitAction {
+		result.NextAction = "commit the closeout (spec, index, results) in one commit with its POSE-Spec trailer; the review records are in " + recordsCommit
+	}
 	if result.Outcome == posemodel.OutcomeBlocked && (result.Step == "" || result.Step == posemodel.CloseoutStepContext) {
 		if hint := recordsCommitHint(store, root, ref); hint != "" {
 			result.NextAction = hint
@@ -855,7 +860,7 @@ func applyClosePlanGuarded(root string, store posemodel.Store, ref, mode, digest
 		return result
 	}
 	result.Outcome = posemodel.OutcomeCompleted
-	result.NextAction = "commit the closeout (spec, index, results, bundle, attestation) in one commit with its POSE-Spec trailer"
+	result.NextAction = closeoutCommitAction
 	data.NextCloses = nextCloses(store, ref)
 	return result
 }

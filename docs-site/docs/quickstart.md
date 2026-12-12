@@ -289,8 +289,8 @@ pose close spec:customer-export --resume --commit-records pose-onboarding
 ```
 
 ```
-closeout_plan.records_committed=1 review record(s) in <commit> under POSE-Spec: pose-onboarding
-closeout_plan.result=closed spec:customer-export; commit the closeout (spec, index, results, bundle, attestation) in one commit with its POSE-Spec trailer
+closeout_plan.records_committed=2 review record(s) in <commit> under POSE-Spec: pose-onboarding
+closeout_plan.result=closed spec:customer-export; commit the closeout (spec, index, results) in one commit with its POSE-Spec trailer; the review records are in <commit>
 ```
 
 That is a governed delivery: an entry gate that refused to start

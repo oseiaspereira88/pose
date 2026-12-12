@@ -190,6 +190,23 @@ func trackedPaths(root string, paths []string) map[string]bool {
 	return out
 }
 
+// closeoutCommitAction is the next action of a completed close whose
+// outputs are all still to commit.
+const closeoutCommitAction = "commit the closeout (spec, index, results, bundle, attestation) in one commit with its POSE-Spec trailer"
+
+// closeGitDiagnosticBytes bounds the Git output a close keeps for its
+// diagnostic: a noisy hook cannot make the close retain or repeat more
+// (batch round 28, Close9GitDiagnostics).
+const closeGitDiagnosticBytes = 8 << 10
+
+// closeGitOutput runs cmd keeping only the tail of its combined output.
+func closeGitOutput(cmd *exec.Cmd) (string, error) {
+	tail := &tailBuffer{capacity: closeGitDiagnosticBytes}
+	cmd.Stdout, cmd.Stderr = tail, tail
+	err := cmd.Run()
+	return strings.TrimSpace(tail.String()), err
+}
+
 // commitPaths commits exactly paths, whatever else the index holds, under
 // one POSE-Spec trailer.
 func commitPaths(root string, paths []string, subject, slug string) (string, error) {
@@ -239,21 +256,21 @@ func commitPaths(root string, paths []string, subject, slug string) (string, err
 			}
 		}
 		if len(fresh) > 0 {
-			if out, err := git(append([]string{"reset", "-q", "--"}, fresh...)...).CombinedOutput(); err != nil {
-				return fmt.Sprintf("; the paths it staged could not be unstaged (%v: %s): check `git status`", err, strings.TrimSpace(string(out)))
+			if out, err := closeGitOutput(git(append([]string{"reset", "-q", "--"}, fresh...)...)); err != nil {
+				return fmt.Sprintf("; the paths it staged could not be unstaged (%v: %s): check `git status`", err, out)
 			}
 		}
 		return ""
 	}
 	add := append([]string{"add", "-A", "--"}, paths...)
-	if out, err := git(add...).CombinedOutput(); err != nil {
+	if out, err := closeGitOutput(git(add...)); err != nil {
 		cleanup := unstage()
-		return "", fmt.Errorf("git add: %v: %s%s", err, strings.TrimSpace(string(out)), cleanup)
+		return "", fmt.Errorf("git add: %v: %s%s", err, out, cleanup)
 	}
 	commit := append([]string{"commit", "-q", "-m", subject, "-m", "POSE-Spec: " + slug, "--"}, paths...)
-	if out, err := git(commit...).CombinedOutput(); err != nil {
+	if out, err := closeGitOutput(git(commit...)); err != nil {
 		cleanup := unstage()
-		return "", fmt.Errorf("git commit: %v: %s%s", err, strings.TrimSpace(string(out)), cleanup)
+		return "", fmt.Errorf("git commit: %v: %s%s", err, out, cleanup)
 	}
 	head, err := posemodel.RawHistoryGit(root, "rev-parse", "HEAD").Output()
 	if err != nil {
