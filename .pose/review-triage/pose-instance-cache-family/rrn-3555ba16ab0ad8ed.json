@@ -36,7 +36,10 @@
     {
       "id": "Cache13ResultsMigration",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/layout_migration.go:265 — disputes J6: the gate keeps ordinary builds from publishing layout 2, but the readiness build applies and publishes it, as exercised by TestUpdateMigratesTheInstanceLayoutWhenThePlanIsUnambiguous. The plan inventories only .pose and can therefore publish the new layout without moving a valid layout-1 repository-root results report that the next policy load rejects."
+      "text": "pose-mcp/internal/pose/layout_migration.go:265 — disputes J6: the gate keeps ordinary builds from publishing layout 2, but the readiness build applies and publishes it, as exercised by TestUpdateMigratesTheInstanceLayoutWhenThePlanIsUnambiguous. The plan inventories only .pose and can therefore publish the new layout without moving a valid layout-1 repository-root results report that the next policy load rejects.",
+      "disposition": "wait",
+      "reason": "depends on the layout-2 switch: the readiness build is the only one that publishes layout 2, and the results family is revisited when the switch ships (limit L1 of pose-instance-layout-docs-and-scaffold)",
+      "decided_at": "2026-12-12T00:18:57Z"
     },
     {
       "id": "Cache13ResultsView",
