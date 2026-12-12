@@ -705,7 +705,7 @@ func UpdateProjectSettings(root string, change func(ProjectSettings) ProjectSett
 			return fmt.Errorf("pose: the settings directory is not inside the project: %w", err)
 		}
 		name := filepath.Base(SettingsPath(root))
-		current, _, present, rerr := ReadRegularIn(dir, name, settingsMaxBytes)
+		current, currentInfo, present, rerr := ReadRegularIn(dir, name, settingsMaxBytes)
 		if rerr != nil {
 			dir.Close()
 			return rerr
@@ -714,16 +714,22 @@ func UpdateProjectSettings(root string, change func(ProjectSettings) ProjectSett
 			dir.Close()
 			continue
 		}
-		// A replacement keeps the file's own permissions: a restrictive
-		// settings file is not widened (batch round 14, N511).
+		// A replacement keeps the file's own permissions, taken from the
+		// descriptor the bytes were read through, not from a later look at
+		// the name: a restrictive settings file is not widened (batch round
+		// 14, N511; batch round 30, IO11Mode).
 		mode := os.FileMode(0o644)
-		if exists {
-			if info, err := dir.Lstat(name); err == nil && info.Mode().IsRegular() {
-				mode = info.Mode().Perm()
-			}
+		if present && currentInfo != nil {
+			mode = currentInfo.Mode().Perm()
 		}
-		err = PublishIn(dir, name, append(data, '\n'), mode)
+		// Published only over the bytes read: an edit made while the new
+		// bytes were staged is read again, never overwritten (batch round
+		// 30, IO11Conflict).
+		err = PublishInExpecting(dir, name, append(data, '\n'), mode, ExpectBytes(raw, exists))
 		dir.Close()
+		if errors.Is(err, ErrPublishConflict) {
+			continue
+		}
 		return err
 	}
 	return fmt.Errorf("pose: %s kept changing while it was updated; try again", SettingsPolicyFile)

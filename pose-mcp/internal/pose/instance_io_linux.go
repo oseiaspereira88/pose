@@ -75,9 +75,15 @@ func openInstanceDirByDescriptor(projectRoot, clean string, create bool) (*os.Ro
 	if err != nil {
 		return nil, true, err
 	}
+	// A failed stat returns no FileInfo: the error is handled before
+	// anything reads it (batch round 30, IO11Stat).
 	info, err := root.Stat(".")
+	if err != nil {
+		root.Close()
+		return nil, true, fmt.Errorf("pose: %s changed while it was opened: %w", clean, err)
+	}
 	st, ok := info.Sys().(*syscall.Stat_t)
-	if err != nil || !ok || st.Dev != held.Dev || st.Ino != held.Ino {
+	if !ok || st.Dev != held.Dev || st.Ino != held.Ino {
 		root.Close()
 		return nil, true, fmt.Errorf("pose: %s changed while it was opened", clean)
 	}

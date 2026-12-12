@@ -317,11 +317,52 @@ func lockRelocationJournal(root string) (func(), error) {
 // or a second writer would lock a new file at the same path (batch round 14
 // of pose-instance-cache-family, N3).
 func lockInstanceFile(root, name string) (func(), error) {
+	dir, err := instanceLockRoot(root)
+	if err != nil {
+		return nil, err
+	}
+	return lockFileIn(dir, name, name)
+}
+
+// instanceLockRoot opens the lock directory instanceLockDir decides, as a
+// handle reached from verified components, and the lock is created and
+// released through that handle: a lock parent replaced after its check
+// cannot redirect the creation or split writers between two objects (batch
+// round 30, IO11Parent).
+func instanceLockRoot(root string) (*os.Root, error) {
 	dir, err := instanceLockDir(root)
 	if err != nil {
 		return nil, err
 	}
-	return lockFileAt(filepath.Join(dir, name), name)
+	// The instance's own lock directory is reached from the project root,
+	// component by component; the common Git directory, wherever Git keeps
+	// it, from its checked parent.
+	if rel, err := filepath.Rel(root, dir); err == nil && filepath.IsLocal(rel) && filepath.Base(dir) == ".locks" {
+		return OpenInstanceDir(root, filepath.ToSlash(rel), true)
+	}
+	parent, err := os.OpenRoot(filepath.Dir(dir))
+	if err != nil {
+		return nil, err
+	}
+	defer parent.Close()
+	base := filepath.Base(dir)
+	checked, err := parent.Lstat(base)
+	if err != nil {
+		return nil, err
+	}
+	if !checked.IsDir() || checked.Mode()&os.ModeSymlink != 0 {
+		return nil, fmt.Errorf("pose: the lock directory %s is not a plain directory", dir)
+	}
+	locks, err := parent.OpenRoot(base)
+	if err != nil {
+		return nil, err
+	}
+	opened, err := locks.Stat(".")
+	if err != nil || !os.SameFile(checked, opened) {
+		locks.Close()
+		return nil, fmt.Errorf("pose: the lock directory %s changed while it was opened", dir)
+	}
+	return locks, nil
 }
 
 // LockInstall serializes the installs of one project, so a concurrent or a
@@ -357,48 +398,69 @@ func LockInstall(root string) (func(), error) {
 }
 
 func lockFileAt(path, name string) (func(), error) {
-	deadline := time.Now().Add(30 * time.Second)
 	// The lock is created and opened through a handle on its directory, so
 	// a replaced parent cannot take the creation elsewhere and every writer
-	// locks the same object; the entry is checked without following it and
-	// the opened descriptor must be that entry (batch review round 10, N8;
-	// batch round 28, IO9SettingsLock).
+	// locks the same object (batch review round 10, N8; batch round 28,
+	// IO9SettingsLock).
 	dir, err := os.OpenRoot(filepath.Dir(path))
 	if err != nil {
 		return nil, err
 	}
-	defer dir.Close()
-	base := filepath.Base(path)
+	return lockFileIn(dir, filepath.Base(path), name)
+}
+
+// betweenLockCheckAndOpen lets a test replace the lock entry after its
+// check and before its opening.
+var betweenLockCheckAndOpen func(dir *os.Root, base string)
+
+// lockFileIn locks base in dir, and owns dir: it is closed when the lock is
+// released or not taken. The file is created exclusively, which never
+// follows a link, and otherwise opened without creating, so a link put in
+// its place cannot make its target exist; the opened descriptor must be the
+// regular entry checked (batch round 30, IO11Create).
+func lockFileIn(dir *os.Root, base, name string) (func(), error) {
+	deadline := time.Now().Add(30 * time.Second)
 	if info, err := dir.Lstat(base); err == nil && !info.Mode().IsRegular() {
+		dir.Close()
 		return nil, fmt.Errorf("pose: the lock %s is not a regular file", name)
 	}
-	file, err := dir.OpenFile(base, os.O_RDWR|os.O_CREATE|openNoFollowFlag, 0o600)
+	if betweenLockCheckAndOpen != nil {
+		betweenLockCheckAndOpen(dir, base)
+	}
+	file, err := dir.OpenFile(base, os.O_RDWR|os.O_CREATE|os.O_EXCL|openNoFollowFlag, 0o600)
+	if errors.Is(err, fs.ErrExist) {
+		file, err = dir.OpenFile(base, os.O_RDWR|openNoFollowFlag, 0)
+	}
 	if err != nil {
+		dir.Close()
 		return nil, err
 	}
 	checked, lerr := dir.Lstat(base)
 	opened, ferr := file.Stat()
 	if lerr != nil || ferr != nil || !checked.Mode().IsRegular() || !os.SameFile(checked, opened) {
 		file.Close()
+		dir.Close()
 		return nil, fmt.Errorf("pose: the lock %s is not a regular file", name)
 	}
 	for {
 		release, err := lockSpecTransferFile(file)
 		if err == nil {
-			return func() { release(); file.Close() }, nil
+			return func() { release(); file.Close(); dir.Close() }, nil
 		}
 		if errors.Is(err, errFileLockUnsupported) {
 			file.Close()
-			return lockInstanceDir(path+".d", deadline)
+			return lockInstanceDirIn(dir, base+".d", deadline)
 		}
 		// Only another holder is waited for; an error waiting cannot clear
 		// is reported as itself (batch round 14, settings N509).
 		if !lockContended(err) {
 			file.Close()
+			dir.Close()
 			return nil, fmt.Errorf("pose: %s cannot be locked: %w", name, err)
 		}
 		if time.Now().After(deadline) {
 			file.Close()
+			dir.Close()
 			return nil, fmt.Errorf("pose: %s %w", name, ErrLockHeld)
 		}
 		time.Sleep(20 * time.Millisecond)
@@ -443,17 +505,31 @@ func instanceLockDir(root string) (string, error) {
 
 // lockInstanceDir is the lock where files cannot be locked.
 func lockInstanceDir(lock string, deadline time.Time) (func(), error) {
+	dir, err := os.OpenRoot(filepath.Dir(lock))
+	if err != nil {
+		return nil, fmt.Errorf("pose: the lock %s could not be taken: %w", lock, err)
+	}
+	return lockInstanceDirIn(dir, filepath.Base(lock), deadline)
+}
+
+// lockInstanceDirIn holds the lock directory name in dir, which it owns: the
+// directory is made and removed through the handle the lock file was
+// checked in, never by a path resolved again (batch round 30, IO11Parent).
+func lockInstanceDirIn(dir *os.Root, name string, deadline time.Time) (func(), error) {
+	lock := filepath.Join(dir.Name(), name)
 	for {
-		err := os.Mkdir(lock, 0o700)
+		err := dir.Mkdir(name, 0o700)
 		if err == nil {
-			return func() { os.Remove(lock) }, nil
+			return func() { dir.Remove(name); dir.Close() }, nil
 		}
 		// Only an existing lock is contention; any other error is returned
 		// as it is (batch round 15, settings N608).
 		if !os.IsExist(err) {
+			dir.Close()
 			return nil, fmt.Errorf("pose: the lock %s could not be taken: %w", lock, err)
 		}
 		if time.Now().After(deadline) {
+			dir.Close()
 			return nil, fmt.Errorf("pose: the lock %w; if none runs, remove %s", ErrLockHeld, lock)
 		}
 		time.Sleep(20 * time.Millisecond)

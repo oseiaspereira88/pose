@@ -10,6 +10,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -96,6 +97,18 @@ func openInstanceDirByName(projectRoot, clean, rel string, create bool) (*os.Roo
 	return cur, nil
 }
 
+// betweenRegularCheckAndOpen and betweenStageAndPublish let a test replace
+// an entry after its check and before its use.
+var (
+	betweenRegularCheckAndOpen func(dir *os.Root, name string)
+	betweenStageAndPublish     func(dir *os.Root, staging string)
+)
+
+// ErrInstanceFileChanged marks an instance file that was not the entry
+// checked when it was opened: a writer acting on it must refuse, not take it
+// for other content (batch round 30, IO11Ignore).
+var ErrInstanceFileChanged = errors.New("pose: an instance file changed while it was opened")
+
 // OpenRegularIn opens name in dir without blocking and without following a
 // link, and returns it with the opened descriptor's stat when it is a regular
 // file of at most limit bytes (R2). exists is false only when there is no
@@ -115,9 +128,12 @@ func OpenRegularIn(dir *os.Root, name string, limit int64) (f *os.File, info os.
 	if !checked.Mode().IsRegular() {
 		return nil, checked, true, fmt.Errorf("pose: %s is not a regular file of at most %d bytes", name, limit)
 	}
+	if betweenRegularCheckAndOpen != nil {
+		betweenRegularCheckAndOpen(dir, name)
+	}
 	f, err = openReviewRootFile(dir, name)
 	if err != nil {
-		return nil, nil, true, fmt.Errorf("pose: %s changed while it was opened: %v", name, err)
+		return nil, nil, true, fmt.Errorf("%w: %s: %v", ErrInstanceFileChanged, name, err)
 	}
 	info, err = f.Stat()
 	if err != nil {
@@ -126,7 +142,7 @@ func OpenRegularIn(dir *os.Root, name string, limit int64) (f *os.File, info os.
 	}
 	if !os.SameFile(checked, info) {
 		f.Close()
-		return nil, info, true, fmt.Errorf("pose: %s changed while it was opened", name)
+		return nil, info, true, fmt.Errorf("%w: %s", ErrInstanceFileChanged, name)
 	}
 	if !info.Mode().IsRegular() || info.Size() > limit {
 		f.Close()
@@ -159,6 +175,20 @@ func ReadRegularIn(dir *os.Root, name string, limit int64) (raw []byte, info os.
 // staging file nor the rename can be redirected out of the directory that
 // was checked (R1).
 func PublishIn(dir *os.Root, name string, data []byte, perm os.FileMode) error {
+	return PublishInExpecting(dir, name, data, perm, PublishExpectation{})
+}
+
+// PublishInExpecting is PublishIn over what the writer read: with
+// ExpectAbsent the file is created only if there is still none (a link of
+// the staged file, refused when the name exists), and with ExpectDigest it
+// replaces only bytes with that digest, compared after staging, so an edit
+// made while the new bytes were written is never overwritten; either
+// refusal is a *PublishConflictError and publishes nothing. The staging
+// name must still be the file staged when it is published, and the
+// directory is synced after, so a published file is durable or the error
+// says it may not be (batch round 30, IO11Conflict, IO11Stage and
+// IO11Sync).
+func PublishInExpecting(dir *os.Root, name string, data []byte, perm os.FileMode, expect PublishExpectation) error {
 	var suffix [8]byte
 	if _, err := rand.Read(suffix[:]); err != nil {
 		return err
@@ -175,16 +205,75 @@ func PublishIn(dir *os.Root, name string, data []byte, perm os.FileMode) error {
 	// the rename publishes them.
 	merr := f.Chmod(perm)
 	serr := f.Sync()
+	staged, ierr := f.Stat()
 	cerr := f.Close()
-	if werr != nil || merr != nil || serr != nil || cerr != nil {
+	if werr != nil || merr != nil || serr != nil || ierr != nil || cerr != nil {
 		dir.Remove(staging)
-		return errors.Join(werr, merr, serr, cerr)
+		return errors.Join(werr, merr, serr, ierr, cerr)
 	}
-	if err := dir.Rename(staging, name); err != nil {
+	if betweenStageAndPublish != nil {
+		betweenStageAndPublish(dir, staging)
+	}
+	if now, err := dir.Lstat(staging); err != nil || !os.SameFile(staged, now) {
+		// The staging name no longer names the bytes synced: whatever is
+		// there is not this write's, and is left alone.
+		return fmt.Errorf("pose: the staging file of %s changed before it was published; nothing was published", name)
+	}
+	switch expect.Mode {
+	case ExpectAbsent:
+		if err := dir.Link(staging, name); err != nil {
+			dir.Remove(staging)
+			if errors.Is(err, fs.ErrExist) {
+				return &PublishConflictError{Path: name, Expected: "absent", Found: "present"}
+			}
+			return err
+		}
 		dir.Remove(staging)
-		return err
+	case ExpectDigest:
+		current, _, present, err := ReadRegularIn(dir, name, int64(len(data))+publishCompareSlack)
+		found := "absent"
+		if present && err == nil {
+			found = digestHex(current)
+		} else if present {
+			found = "unreadable"
+		}
+		if found != expect.Digest {
+			dir.Remove(staging)
+			return &PublishConflictError{Path: name, Expected: expect.Digest, Found: found}
+		}
+		fallthrough
+	default:
+		if err := dir.Rename(staging, name); err != nil {
+			dir.Remove(staging)
+			return err
+		}
+	}
+	if err := syncRootDir(dir); err != nil {
+		return &PublishDurabilityError{Path: name, Err: err}
 	}
 	return nil
+}
+
+// publishCompareSlack bounds the read of the bytes a publication replaces
+// beyond the size of what it writes.
+const publishCompareSlack = 64 << 20
+
+// syncRootDir syncs the directory a handle holds, through the handle.
+func syncRootDir(dir *os.Root) error {
+	if runtime.GOOS == "windows" {
+		return nil
+	}
+	if PublishSyncHook != nil {
+		if err := PublishSyncHook("dir", dir.Name()); err != nil {
+			return err
+		}
+	}
+	d, err := dir.Open(".")
+	if err != nil {
+		return err
+	}
+	defer d.Close()
+	return d.Sync()
 }
 
 // InstanceIONotice receives, once per process, the statement that the

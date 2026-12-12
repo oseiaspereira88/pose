@@ -432,15 +432,24 @@ func OpenInstanceCache(root string) (dir string, handle *os.Root, err error) {
 		}
 	}
 	raw, existing, exists, err := ReadRegularIn(cache, ".gitignore", int64(len(cacheIgnoreRule)))
+	expect := PublishExpectation{}
 	switch {
 	case exists && err == nil && string(raw) == cacheIgnoreRule:
 		return dir, cache, nil
+	case exists && errors.Is(err, ErrInstanceFileChanged):
+		// A file that changed while it was opened is not other content to
+		// replace (batch round 30, IO11Ignore).
+		return "", nil, fmt.Errorf("pose: the instance cache's ignore rule changed while it was read; run again: %w", err)
 	case exists && existing != nil && !existing.Mode().IsRegular():
 		return "", nil, fmt.Errorf("pose: the instance cache's ignore rule is not a regular file")
 	case exists && existing == nil && err != nil:
 		return "", nil, fmt.Errorf("pose: the instance cache's ignore rule cannot be inspected: %w", err)
+	case !exists:
+		expect = ExpectBytes(nil, false)
+	case err == nil:
+		expect = ExpectBytes(raw, true)
 	}
-	if err := PublishIn(cache, ".gitignore", []byte(cacheIgnoreRule), 0o644); err != nil {
+	if err := PublishInExpecting(cache, ".gitignore", []byte(cacheIgnoreRule), 0o644, expect); err != nil {
 		return "", nil, err
 	}
 	return dir, cache, nil
