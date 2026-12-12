@@ -2,12 +2,15 @@ package cli
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
 	"os/exec"
 	"os/signal"
+	"path/filepath"
 	"slices"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -104,7 +107,9 @@ func dispatchGroupsInParallel(root, wt string, b *reviewBatch, jobs []batchGroup
 	// the pass is never taken for a signal.
 	ended := make(chan struct{})
 	defer close(ended)
-	batchChildren.reset()
+	childDir, _ := batchChildrenDir(root)
+	batchChildren.reset(childDir)
+	defer batchChildren.reset("")
 	go func() {
 		select {
 		case <-ended:
@@ -244,6 +249,10 @@ type batchChildRegistry struct {
 	mu      sync.Mutex
 	stopped bool
 	cmds    map[*exec.Cmd]chan struct{}
+	// dir keeps a record of each running child beside the batch lock, so a
+	// later run that finds the lock free still sees children a forced exit
+	// left behind (batch round 28, Round3Ownership).
+	dir string
 }
 
 var batchChildren = &batchChildRegistry{cmds: map[*exec.Cmd]chan struct{}{}}
@@ -260,10 +269,14 @@ func (r *batchChildRegistry) start(cmd *exec.Cmd) error {
 		return errBatchSignalled
 	}
 	setProcessGroup(cmd)
+	bindChildLifetime(cmd)
 	if err := cmd.Start(); err != nil {
 		return err
 	}
 	r.cmds[cmd] = make(chan struct{})
+	if r.dir != "" {
+		_ = writeBatchChildRecord(r.dir, cmd.Process.Pid)
+	}
 	return nil
 }
 
@@ -273,6 +286,9 @@ func (r *batchChildRegistry) done(cmd *exec.Cmd) {
 	if ended, ok := r.cmds[cmd]; ok {
 		close(ended)
 		delete(r.cmds, cmd)
+	}
+	if r.dir != "" && cmd.Process != nil {
+		_ = os.Remove(filepath.Join(r.dir, strconv.Itoa(cmd.Process.Pid)+".json"))
 	}
 }
 
@@ -296,9 +312,110 @@ func (r *batchChildRegistry) stopAll() {
 		case <-ended:
 		case <-deadline:
 			deadline = closedTimeChannel
+			// The child's descendants are read before it is killed: its
+			// adapter runs in a group of its own, and once the child dies
+			// it is reparented out of reach. Each is killed with its group
+			// and its end verified; a survivor stays recorded, so the next
+			// run does not settle over it (batch round 28,
+			// Round3Ownership).
+			descendants := processDescendants(cmd.Process.Pid)
 			_ = killProcessGroup(cmd)
+			for _, pid := range descendants {
+				killProcessAndGroup(pid)
+			}
+			<-ended
+			r.recordSurvivors(descendants)
 		}
 	}
+}
+
+// recordSurvivors waits briefly for killed descendants to end and records
+// the ones still alive beside the batch lock.
+func (r *batchChildRegistry) recordSurvivors(pids []int) {
+	until := time.Now().Add(2 * time.Second)
+	for {
+		alive := []int{}
+		for _, pid := range pids {
+			if processAlive(pid, "") {
+				alive = append(alive, pid)
+			}
+		}
+		if len(alive) == 0 {
+			return
+		}
+		if time.Now().After(until) {
+			if r.dir != "" {
+				for _, pid := range alive {
+					_ = writeBatchChildRecord(r.dir, pid)
+				}
+			}
+			return
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+}
+
+// batchChildRecord is one child process a batch run started, by its pid and
+// the start time that tells this life of the pid from a later one.
+type batchChildRecord struct {
+	PID   int    `json:"pid"`
+	Start string `json:"start,omitempty"`
+}
+
+// batchChildrenDir is where root's batch keeps its child records.
+func batchChildrenDir(root string) (string, error) {
+	d, err := batchGitDir(root)
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(d, "pose-batch-children"), nil
+}
+
+func writeBatchChildRecord(dir string, pid int) error {
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	raw, err := json.Marshal(batchChildRecord{PID: pid, Start: processStartTime(pid)})
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(dir, strconv.Itoa(pid)+".json"), raw, 0o644)
+}
+
+// liveBatchChildren lists the recorded children of root's batch still
+// running, and removes the records of the ended ones.
+func liveBatchChildren(root string) ([]int, error) {
+	dir, err := batchChildrenDir(root)
+	if err != nil {
+		return nil, err
+	}
+	entries, err := os.ReadDir(dir)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	live := []int{}
+	for _, e := range entries {
+		path := filepath.Join(dir, e.Name())
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			return nil, err
+		}
+		var rec batchChildRecord
+		if json.Unmarshal(raw, &rec) != nil || rec.PID <= 0 {
+			_ = os.Remove(path)
+			continue
+		}
+		if processAlive(rec.PID, rec.Start) {
+			live = append(live, rec.PID)
+			continue
+		}
+		_ = os.Remove(path)
+	}
+	sort.Ints(live)
+	return live, nil
 }
 
 // closedTimeChannel is ready at once: after the grace, the remaining
@@ -310,10 +427,11 @@ var closedTimeChannel = func() <-chan time.Time {
 }()
 
 // reset readies the registry for another pass.
-func (r *batchChildRegistry) reset() {
+func (r *batchChildRegistry) reset(dir string) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.stopped = false
+	r.dir = dir
 }
 
 // batchChildStep runs one pose command as its own process in dir.

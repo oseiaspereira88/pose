@@ -1,0 +1,14 @@
+//go:build !linux
+
+package cli
+
+import "os/exec"
+
+// Outside Linux the batch cannot bind a child's lifetime nor walk the
+// process tree: it stops the child's group only, as before, and a recorded
+// child counts as ended (the guardrails ADR documents the limitation).
+func bindChildLifetime(cmd *exec.Cmd)         {}
+func processStartTime(pid int) string         { return "" }
+func processAlive(pid int, start string) bool { return false }
+func processDescendants(pid int) []int        { return nil }
+func killProcessAndGroup(pid int)             {}

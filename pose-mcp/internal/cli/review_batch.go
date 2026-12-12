@@ -1350,7 +1350,18 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 		return b, err
 	}
 	// Groups a run left under way are not under way any more: this run holds
-	// the batch lock that run held.
+	// the batch lock that run held. A child a forced exit left running still
+	// is: the run refuses until it ends, never settling over live work
+	// (batch round 28, Round3Ownership).
+	if live, err := liveBatchChildren(root); err != nil {
+		return b, fmt.Errorf("the children an earlier run started cannot be checked: %w", err)
+	} else if len(live) > 0 {
+		pids := make([]string, len(live))
+		for i, pid := range live {
+			pids[i] = strconv.Itoa(pid)
+		}
+		return b, fmt.Errorf("processes an earlier batch run started are still running (pid %s); wait for them to end or stop them, then run again", strings.Join(pids, ", "))
+	}
 	b.Running = nil
 	progress := render(io.Discard, stderr)
 	if parallelProblem != "" {

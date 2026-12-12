@@ -62,6 +62,12 @@ Paralelizar membros dentro de um grupo (um grupo é uma sessão do agente). Esco
 - modified: pose-mcp/internal/cli/proc_windows.go
 - created: pose-mcp/internal/cli/review_batch_parallel_stop_unix_test.go
 - created: pose-mcp/internal/cli/review_batch_records_of_runs_test.go
+- created: pose-mcp/internal/cli/proc_batch_linux.go
+- created: pose-mcp/internal/cli/proc_batch_other.go
+- created: pose-mcp/internal/cli/review_batch_children_linux_test.go
+- modified: pose-mcp/internal/pose/review_dispatch_unix.go
+- created: pose-mcp/internal/pose/review_dispatch_lifetime_linux.go
+- created: pose-mcp/internal/pose/review_dispatch_lifetime_other.go
 
 ### Delivery targets
 - capability:review-batch-parallel-groups module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
@@ -76,6 +82,7 @@ Paralelizar membros dentro de um grupo (um grupo é uma sessão do agente). Esco
 ## 5. Decisions
 - D1: Segue a ADR `engine-runs-the-review-batch`; os scripts anteriores provaram que despachos simultâneos no mesmo clone são suportados pelo motor (rodadas 4 a 13).
 - D2: O teto vem da configuração, como `work.max_parallel_specs`: a flag não passa dele, para que um projeto com cota curta não seja esgotado por engano.
+- D3 (rodada 28, Round3Ownership): o lote mantém a posse dos filhos até um encerramento verificado. No Linux, cada filho e cada adaptador recebem o sinal de morte do pai, de modo que uma saída forçada do comando os encerra; ao fim da carência, os descendentes do filho são lidos antes de ele morrer e cada um é morto com seu grupo, com o fim verificado. Cada filho em execução fica registrado ao lado do lock do lote (com o instante de início do pid), e um sobrevivente continua registrado: o `run` seguinte recusa enquanto algum registrado estiver vivo, em vez de limpar `Running` e assentar sobre trabalho em curso. Fora do Linux vale o comportamento anterior (grupo do filho), conforme a ADR de guardrails.
 
 ## 6. Validation
 
@@ -109,3 +116,6 @@ O agendador é provado com um despacho substituto que registra início e fim de 
 
 2026-12-10: o guard `TestEngineStartsGitOnlyThroughTheRawReader` reprovou o verify_push. `batchChildStep` inicia um programa que o código não nomeia, e agora está declarado como este binário, um por grupo despachado.
 2026-12-10: implementado a pedido do usuário, que liberou o paralelismo depois da mudança de licença do Codex (limites maiores, sem janela de 5 h). Foram entregues a configuração `review.batch_parallel_groups` (padrão 1) e a flag `--parallel` em `review batch run`, que só reduz o valor. O run prepara todos os grupos antes de despachar, despacha até N em processos `pose` próprios no worktree do lote, porque o despacho em processo muda o diretório de trabalho, e assenta em série na ordem dos grupos depois que os despachos terminam. Assim nenhum commit do lote cai no worktree enquanto um despacho escreve nele. Um limite de uso impede novos grupos de começar, e o registro do lote mostra `parallel` e `running`. O caminho com N = 1 continua o mesmo de antes, despacho em processo e grupo a grupo.
+
+### Execution log
+- 2026-12-11: Round 28 Round3Ownership: parent-death signal for children and adapters, descendant walk before the kill with verified end, child records beside the batch lock, and a run that refuses while a recorded child lives.
