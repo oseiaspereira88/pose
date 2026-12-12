@@ -1,0 +1,314 @@
+{
+  "run": {
+    "run_id": "rrn-eda0c790b5d768c7",
+    "proof_id": "rrp-96f9c4c2511ab1609403748023379086868c9fd9be9578e2478c922f42f536b9"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-c6c5ce6ed3fdc784",
+  "bundle_id": "rvb-f5eed04854b4331f",
+  "bundle_digest": "sha256:f5eed04854b4331f542e8be6ba5cab3807867a5cc92e14b4248eee8eeed88e9a",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N1101"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N1103"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N1106"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N1102"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration",
+      "rationale": "Ledger messages identify the shared limit and cache timings count spent allowances separately."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-attempt-ledger-integration",
+      "rationale": "CLI flags, persisted records and MCP schemas are unchanged. Holds remains available."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N1101"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-99e218b21dfa4ee5",
+      "rationale": "D1 addresses separate reader budgets by sharing the coordinator memo through indexInputsFrom and passing take to replay. This explains the counter placement only."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N1112"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N1106"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N1109"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-99e218b21dfa4ee5",
+      "rationale": "Changes stay within inventory coordination, readers, diagnostics and tests. The amendment permits 2304 MiB."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N1101"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-99e218b21dfa4ee5",
+      "rationale": "A shared counter alone cannot deduplicate R2 reads. Operation-local receipts avoid persistent state and suffice only with verifiable object identity."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-inventory-reads-share-one-allowance --strict",
+      "rationale": "Verified cs-97ac72ffd322."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-99e218b21dfa4ee5",
+      "rationale": "Checked D1."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Confirmed Go component."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration",
+      "rationale": "Three HTTP consumer gaps outside the change."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited zero with two unrelated invalid specs. Scan incomplete."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Applied Go, security and documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/review-assurance-disclosure-reachability",
+      "rationale": "One target and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Sealed module tests."
+    }
+  ],
+  "evidence_refs": [
+    "N1101",
+    "N1102",
+    "N1103",
+    "N1106",
+    "N1109",
+    "N1112",
+    "delegated-run:rrn-eda0c790b5d768c7",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/delegated-attempt-ledger-integration",
+    "integration:pose-mcp/go/typed-diagnostics-integration",
+    "structure:design-99e218b21dfa4ee5"
+  ],
+  "findings": [
+    {
+      "id": "N1101",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:2515",
+      "action": "7b036c711 still lets a scope or sweep accept a stale transcript. An equal-length in-place rewrite with restored mtime preserves the key at 3170 and passes the metadata audit at governance_read_view.go:2294. Bind reuse to an audited content digest.",
+      "disposition": "open"
+    },
+    {
+      "id": "N1102",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_inventory_budget.go:160",
+      "action": "Regression in latest fix 696e86071. The code captures memo hits on the primary view under a synthetic producer. Lstat routes authorized siblings at governance_read_view.go:2619 but capture rejects them at 1346. Route both observations to the same project and producer.",
+      "disposition": "open"
+    },
+    {
+      "id": "N1103",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:2519",
+      "action": "Coalesce concurrent verification per object while preserving consumer audits.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Parallel scopes can both miss at 2515 before publication at 2526. Separate view cells then hash twice for one charge.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N1104",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:2635",
+      "action": "Bind admission to the opened descriptor and bound the stream by admitted bytes.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The stream limit is 256 MiB plus one regardless of the size charged at 3213. Native standalone opens lack an admission witness, so replacement or growth can exceed R1.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N1105",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_inventory_id_other.go:10",
+      "action": "Provide stable platform identity and run exact-fit tests on Windows.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Windows cannot reuse transcript or confirmation keys at review_dispatch.go:3170. Frozen JSON stats also fail os.SameFile at review_inventory_budget.go:205. Exact-fit repeated reads fail.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N1106",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/read_closure.go:709",
+      "action": "Wrap the shared cause and test both classifications.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Replay exhaustion is distinct from a changed input but errors.Is cannot recover errReviewLedgerBudget from this independent error as R3 requires.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N1107",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/read_closure.go:602",
+      "action": "Bound enumeration by available credit before reading batches.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Each new directory can yield 1024 entries at zero balance before 608 refuses without charging. Repeated misses escape the aggregate bound.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N1108",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/read_closure.go:670",
+      "action": "Credit stable Git observations during independent confirmation.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Confirmation repeats Git and streamed Git charges at 670 and 681. One stable nonempty result consumes exact credit on the first pass and fails on the second.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N1109",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_inventory_mixed_test.go:40",
+      "action": "Measure actual mixed reads and compare all findings with an unrestricted control.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "disputes J10: Concurrent hashes and refused directory batches can escape the counter. Helper balances cannot prove R4 and the test omits full scope and sweep findings.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N1110",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/read_closure.go:306",
+      "action": "Share paid identity and content evidence across replay and ledger readers.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Replay shares only take. A JSON file in the closure at 141 costs credit at 542 and again in the sweep at review_inventory_budget.go:170. Exact unique bytes can be refused.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N1111",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/read_closure.go:284",
+      "action": "Reuse the first pass object result after enforcing each limit.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Within one first pass, two file items with different sufficient limits have distinct keys at 154. Both debit the same unchanged file because only confirms is consulted.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N1112",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_ledger_memo.go:99",
+      "action": "Document which evidence is shared and which each consumer verifies.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The comment promises independent verification in each view, but review_dispatch.go:2515 returns a shared verdict before the view cell runs.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:f5eed04854b4331f542e8be6ba5cab3807867a5cc92e14b4248eee8eeed88e9a",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-eda0c790b5d768c7",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-12T16:58:47Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-f5eed04854b4331f",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "M7wyZTtZoQRoN4AWv4wj51SC4uM4Gx4lrN5hFLdU49KflUtH+bbKYicZwLzsbDTtEsgSXXN6YYUdi8uaYu0SDg=="
+  },
+  "attested_at": "2026-12-12T16:58:47Z",
+  "path": ".pose/review-attestations/rva-c6c5ce6ed3fdc784.json"
+}
