@@ -20,7 +20,10 @@
     {
       "id": "N1105",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_inventory_id_other.go:10 — Windows cannot reuse transcript or confirmation keys at review_dispatch.go:3170. Frozen JSON stats also fail os.SameFile at review_inventory_budget.go:205. Exact-fit repeated reads fail."
+      "text": "pose-mcp/internal/pose/review_inventory_id_other.go:10 — Windows cannot reuse transcript or confirmation keys at review_dispatch.go:3170. Frozen JSON stats also fail os.SameFile at review_inventory_budget.go:205. Exact-fit repeated reads fail.",
+      "disposition": "wait",
+      "reason": "on Windows the inventory keys carry no identity, so each read is admitted and charged again, which is conservative: it refuses sooner, never accepts stale bytes; a Windows file-index identity needs a GetFileInformationByHandle path of its own",
+      "decided_at": "2026-12-12T20:11:15Z"
     },
     {
       "id": "N1106",
