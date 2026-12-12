@@ -1212,3 +1212,36 @@ func TestAFinishOverOtherChangesKeepsTheCheckpoints(t *testing.T) {
 		t.Fatal("the untracked checkpoint was kept")
 	}
 }
+
+// A sibling no batch decided comes into the next batch beside the one chosen
+// to fix: status and triage account for it, and the approval still does not
+// close (batch round 28, Triage10MixedFix).
+func TestAFixDecisionCarriesItsUndecidedSiblings(t *testing.T) {
+	f1 := `{"id":"F1","severity":"low","disposition":"follow-up","summary":"bound the read","action":"bound it","owner":"@pose-maintainers","review_by":"2027-01-31"}`
+	f2 := `{"id":"F2","severity":"low","disposition":"follow-up","summary":"name the file","action":"name it","owner":"@pose-maintainers","review_by":"2027-01-31"}`
+	root := batchInstance(t, "", f1, f2)
+	if code, _, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model"); code != 0 {
+		t.Fatalf("prepare: %s", out)
+	}
+	if _, doc, out := runBatch(t, root, "run", "--agent", "approver"); doc.Batch.scope("beta").State != batchApproved {
+		t.Fatalf("the fixture did not approve with follow-ups: %s", out)
+	}
+	if code, _, out := runBatch(t, root, "triage", "beta", "F1", "fix", "--reason", "small and in scope"); code != 0 {
+		t.Fatalf("triage: %d %s", code, out)
+	}
+	if code, doc, out := runBatch(t, root, "finish", "--abandon"); code != 0 || doc.Batch.State != "finished" {
+		t.Fatalf("finish: %d %s", code, out)
+	}
+	code, doc, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model")
+	beta := doc.Batch.scope("beta")
+	if code != 0 || beta == nil {
+		t.Fatalf("the second prepare does not list beta: %d %s", code, out)
+	}
+	open := beta.undecided()
+	if len(open) != 1 || open[0] != "F2" || len(beta.toFix()) != 1 || beta.toFix()[0] != "F1" {
+		t.Fatalf("Triage10MixedFix: the undecided sibling was not carried beside the fix: %+v", beta)
+	}
+	if code, doc, out := runBatch(t, root, "triage", "beta", "F2", "wait", "--reason", "scheduled for the next release"); code != 0 || doc.Batch.scope("beta").State == batchClosed {
+		t.Fatalf("Triage10MixedFix: deciding the sibling closed an approval with a fix owed: %d %s", code, out)
+	}
+}

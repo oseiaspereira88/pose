@@ -137,3 +137,6 @@ Rodada 20 (2026-12-09): corrigidos BT203 e BT204. Um registro de triagem commita
 - [open] Load the outstanding follow-up decisions of approvals prepare closes before closing them (batch round 20, BT206): waits because prepare closes only approvals whose triage was recorded in an earlier batch (owner:@pose-maintainers crit:medium review:2027-01-31)
 - [open] Validate that triage records are published in the instance directory of the batch worktree, refusing ambiguous linked parents (batch round 22, L403): waits with BT205; the worktree is engine-created and owned by the batch (owner:@pose-maintainers crit:low review:2027-01-31)
 - [open] Validate adopted triage against the verified conclusion, severity included, not the cached inventory (batch round 22, L404): waits because adoption already checks schema, batch and the exact id and text inventory, and the severity does not change which decisions are owed (owner:@pose-maintainers crit:low review:2027-01-31)
+
+### Execution log
+- 2026-12-11: Round 28 Triage10MixedFix: prepare carries the undecided siblings beside the follow-ups chosen to fix; the approval does not close before the fix.

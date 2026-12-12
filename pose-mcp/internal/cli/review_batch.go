@@ -964,7 +964,14 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 			scope = *approvedBefore[spec.Slug]
 		case batchApprovalHolds(store, ref):
 			scope.State, scope.Reason = batchSkipped, "already approved: close it (`pose close "+ref+" --apply --commit`) instead of reviewing it again"
-			if fixes := approvalFixes(store, wt, ref); len(fixes) > 0 {
+			fixes := approvalFixes(store, wt, ref)
+			if carried, ok := carryApprovalWithFixes(store, wt, ref, fixes); ok {
+				// The siblings no batch decided come in for triage even when
+				// one was chosen to fix; the chosen fix keeps the approval
+				// from closing (batch round 28, Triage10MixedFix).
+				carried.Slug = spec.Slug
+				scope = carried
+			} else if len(fixes) > 0 {
 				scope.Reason = "a batch decided to fix " + strings.Join(fixes, ", ") + ": commit the correction under its trailer, and the next batch reviews it; it is not closed before"
 			} else if carried, ok := carryUndecidedApproval(store, wt, ref); ok {
 				// The current approval's undecided follow-ups come into this
@@ -1170,6 +1177,42 @@ func carryUndecidedApproval(store posemodel.Store, wt, ref string) (reviewBatchS
 	scope.Triage = triageFollowUps(follow)
 	scope.Reason = fmt.Sprintf("approved by %s; %d follow-up(s) no batch decided: decide each with `pose review batch triage`, and run closes it", run, len(follow))
 	return scope, true
+}
+
+// carryApprovalWithFixes carries the approval's undecided follow-ups when a
+// committed triage chose others to fix: those stay decided as fixes, so the
+// run settles the scope as changes requested and never closes it. It
+// answers false when nothing chosen to fix or nothing undecided remains.
+func carryApprovalWithFixes(store posemodel.Store, wt, ref string, fixes []string) (reviewBatchScope, bool) {
+	if len(fixes) == 0 {
+		return reviewBatchScope{}, false
+	}
+	carried, ok := carryUndecidedApproval(store, wt, ref)
+	if !ok {
+		return reviewBatchScope{}, false
+	}
+	fixed := map[string]bool{}
+	for _, id := range fixes {
+		fixed[id] = true
+	}
+	triage, follow, undecided := []batchFollowUp{}, []string{}, 0
+	for i, f := range carried.Triage {
+		if fixed[f.ID] {
+			f.Disposition = triageFix
+		} else {
+			undecided++
+		}
+		triage = append(triage, f)
+		if i < len(carried.FollowUps) {
+			follow = append(follow, carried.FollowUps[i])
+		}
+	}
+	if undecided == 0 {
+		return reviewBatchScope{}, false
+	}
+	carried.Triage, carried.FollowUps = triage, follow
+	carried.Reason = fmt.Sprintf("approved by %s; a batch chose to fix %s, and %d follow-up(s) no batch decided: decide each with `pose review batch triage`; the approval does not close before the fix", carried.Run, strings.Join(fixes, ", "), undecided)
+	return carried, true
 }
 
 // batchApproval says whether the scope's review bundle carries a current
