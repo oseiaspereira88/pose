@@ -12,6 +12,10 @@ import (
 
 func suggestChangesRepo(t *testing.T) (string, func(args ...string)) {
 	t.Helper()
+	// The commits carry a fixed date after the trailer rule's adoption, so
+	// the audit does not depend on the test machine's clock (batch round
+	// 28, trailer-date-fixtures); a test that needs an earlier date sets it.
+	setCommitDate(t, "2026-12-15T12:00:00Z")
 	root := t.TempDir()
 	git := func(args ...string) {
 		t.Helper()
@@ -122,6 +126,30 @@ func TestThePreflightComesAtTheSpecCreationDecision(t *testing.T) {
 		if preflight < 0 || create < 0 || implement < 0 || preflight > implement || abs(preflight-create) > 600 {
 			t.Fatalf("%s: the preflight (%d) is not at the creation decision (%d), before the implementation (%d)", rel, preflight, create, implement)
 		}
+	}
+}
+
+// setCommitDate fixes the author and committer dates of the commits a test
+// makes from here on.
+func setCommitDate(t *testing.T, date string) {
+	t.Helper()
+	t.Setenv("GIT_AUTHOR_DATE", date)
+	t.Setenv("GIT_COMMITTER_DATE", date)
+}
+
+// Batch round 28, trailer-date-fixtures: a closed spec's trailer on a commit
+// dated before the rule's adoption is counted in one warning, not an error.
+func TestAClosedTrailerBeforeTheRuleIsCounted(t *testing.T) {
+	root, git := suggestChangesRepo(t)
+	setCommitDate(t, "2026-12-03T12:00:00Z")
+	git("tag", "v1.0.0")
+	os.WriteFile(filepath.Join(root, "lib/old.go"), []byte("package lib // earlier\n"), 0o644)
+	git("commit", "-qam", "earlier change", "-m", "POSE-Spec: gamma")
+	var out, errOut bytes.Buffer
+	checker := &nativeChecker{root: root, mode: "strict", stdout: &out, out: render(&out, &errOut)}
+	checker.checkSpecTrailers()
+	if checker.errors != 0 || !strings.Contains(out.String(), "predate the rule") {
+		t.Fatalf("trailer-date-fixtures: %d errors: %s", checker.errors, out.String())
 	}
 }
 
