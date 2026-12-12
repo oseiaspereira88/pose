@@ -1,0 +1,285 @@
+{
+  "run": {
+    "run_id": "rrn-58ee26cd4c2b1668",
+    "proof_id": "rrp-15b0ce9481fb180ba35f1173f99e3a527ea929d13c6a6f55973b053d95a0a79d"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-c51a6517327f98e7",
+  "bundle_id": "rvb-29e98b70959255c1",
+  "bundle_digest": "sha256:29e98b70959255c1c0bfecf121ab96722c15ddd303becf07f3375d7cc3db1d24",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "S2"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Renderer uses a local builder and sorts a copy. No worker lifecycle changes."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/configuration-review-integration",
+      "rationale": "Reference is excluded from JSON and list descriptions are unchanged."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "settingsdoc checks arity and write errors. Preview rejected the invalid enum."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/help-lists-every-command-integration",
+      "rationale": "Verified settings --help through the dispatch engine."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Generator reports usage and file errors on stderr. Drift failure names the regeneration command."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/configuration-review-integration",
+      "rationale": "Compared the registry diff with settings get --json. No reference field, schema, MCP or flag change."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "S1"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Verified both languages, scaffold pointers, CLI link and navigation."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-dbd5c8d6e1a74462",
+      "rationale": "D1 ties the page to the registry and byte comparison catches stale output. D2 supplies installed users a canonical link. Neither ensures prose accuracy."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "S3"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "S5"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "S4"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-dbd5c8d6e1a74462",
+      "rationale": "Attributed changes implement R1-R4 including the current-only banner declaration. No settings behavior changed."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "S2"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-dbd5c8d6e1a74462",
+      "rationale": "A static table would drift. The shared renderer and thin writer suffice without a runtime API. Generating enum prose directly would remove the duplication exposed by S1."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-settings-reference-page --strict",
+      "rationale": "Checked attribution"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/configuration-review-integration",
+      "rationale": "70 contracts, three gaps. No provider or consumer change here."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability",
+      "rationale": "Checked delivery path"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-dbd5c8d6e1a74462",
+      "rationale": "Checked structure"
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Inspected site"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Inspected engine"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited zero with incomplete scan and one uncovered item. Scoped additions contain no debt markers."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Selected documentation rules"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected Go rules"
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "Matrix declares no docs-site check."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build."
+    }
+  ],
+  "evidence_refs": [
+    "S1",
+    "S2",
+    "S3",
+    "S4",
+    "S5",
+    "delegated-run:rrn-58ee26cd4c2b1668",
+    "integration:pose-mcp/go/configuration-review-integration",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/help-lists-every-command-integration",
+    "structure:design-dbd5c8d6e1a74462",
+    "unit:pose-mcp/go/test"
+  ],
+  "findings": [
+    {
+      "id": "S1",
+      "severity": "medium",
+      "evidence": "file:docs-site/docs/settings.md:120",
+      "action": "R1 lists accumulate at lines 68, 120, 122 and 126. The CLI rejects it and accepts accumulation, as line 117 shows. Use the registry constant in the prose.",
+      "disposition": "open"
+    },
+    {
+      "id": "S2",
+      "severity": "medium",
+      "evidence": "file:docs-site/docs/settings.md:17",
+      "action": "R1 gives a universal fallback guarantee. settings get and list fail on invalid stored values (settings_cmd.go 58-62, 157-161), while activityActor silently falls back and can use the Git name. Document the actual reader behavior.",
+      "disposition": "open"
+    },
+    {
+      "id": "S3",
+      "severity": "medium",
+      "evidence": "file:docs-site/docs/settings.md:39",
+      "action": "R1 omits accepted input limits. Pseudonym IDs require 1-64 ASCII letters, digits or ._- (settings.go 37). Lines 52-54 omit the eight-sink cap, unique name syntax, token suffix constraints, URL exclusions and supported kinds (activity_delivery.go 44-118). Line 173 omits the 256 relative slash globs of 256 bytes each and segment restrictions (ParseSurfaceGlobs). Include these validation rules.",
+      "disposition": "open"
+    },
+    {
+      "id": "S4",
+      "severity": "medium",
+      "evidence": "file:docs-site/docs/settings.md:95",
+      "action": "R1 omits the auto memory cap of about one job per 1.5 GiB and the four-job ceiling for unknown or unresolved budgets. With 16 CPUs and 3 GiB auto gives two workers. Document both caps and the single worker override from --verbose (validate.go 403-420, 1535-1537).",
+      "disposition": "open"
+    },
+    {
+      "id": "S5",
+      "severity": "medium",
+      "evidence": "file:docs-site/docs/settings.md:122",
+      "action": "R1 conflates the deferred proposal with batch preparation. DeferredGates limits the accumulation proposal, but review_batch.go 1021-1024 at f71406bc always calls review groups and filters by sealed scopes. Clarify lines 68, 122 and 151 so operators do not rely on an automatic oldest-first batch cap. Auto also considers dependencies and filters common paths (review_groups.go 39-47).",
+      "disposition": "open"
+    },
+    {
+      "id": "S6",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/settings.md:7",
+      "action": "Mention both paths in the generator and help.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The file location omits layout 2, which uses .pose/governance/policy/settings.json as documented in cli.md line 70.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "S7",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/settings.md:109",
+      "action": "Qualify the session reuse statement.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Session reuse is conditional. As POSE.md explains under Review groups, a refused continuation or changed agent can open another session.",
+      "review_by": "2027-01-15"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:29e98b70959255c1c0bfecf121ab96722c15ddd303becf07f3375d7cc3db1d24",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-58ee26cd4c2b1668",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-12T10:43:33Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-29e98b70959255c1",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "pgSDHdF9t68q8v7EFGG25hyLdVf7D5JlIfoSajzO/QFJs1vfHjxTX7xzSe/o6JW06AGfx1mddYc/75wy3uBrDg=="
+  },
+  "attested_at": "2026-12-12T10:43:33Z",
+  "path": ".pose/review-attestations/rva-c51a6517327f98e7.json"
+}
