@@ -1,6 +1,9 @@
 package pose
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 // Spec pose-instance-relocation-journal R4: a declared artifact the engine
 // moved (a knowledge archive) exists where the journal says it went; an
@@ -30,5 +33,71 @@ func TestADeclaredArtifactTheEngineMovedExistsWhereTheJournalSays(t *testing.T) 
 	elsewhere := RelocationEntry{From: from, To: ".pose/knowledge/other.md", Operation: "knowledge-archive"}
 	if n := existence([]RelocationEntry{moved, elsewhere}); n != 1 {
 		t.Fatalf("an ambiguous move was resolved (%d)", n)
+	}
+}
+
+func relocationExistence(t *testing.T, policy ArtifactPolicy, claims []ArtifactClaim, tracked []string, relocations []RelocationEntry) (int, DeliveryIntegrityGraph) {
+	t.Helper()
+	specs := []Spec{{Slug: "alpha", Status: "done"}}
+	graph := BuildDeliveryIntegrityWithJournalIn(nil, specs, claims, nil, tracked, policy, nil, nil, relocations)
+	n := 0
+	for _, f := range graph.Findings {
+		if f.Code == "existence" {
+			n++
+		}
+	}
+	return n, graph
+}
+
+// Batch round 28, GraphLayoutAndRename and GraphDanglingEdge: a renamed
+// claim and a file inside a journaled directory move resolve, a layout-2
+// endpoint is read in the claims' vocabulary, and the destination is a
+// node the graph can traverse and look up.
+func TestTheJournalResolvesRenamesDirectoriesAndLayoutEndpoints(t *testing.T) {
+	renamed := []ArtifactClaim{{Spec: "alpha", Action: "renamed", OldPath: "docs/a.md", NewPath: "docs/b.md"}}
+	if n, _ := relocationExistence(t, ArtifactPolicy{}, renamed, []string{"docs/moved/b.md"}, []RelocationEntry{{From: "docs/b.md", To: "docs/moved/b.md"}}); n != 0 {
+		t.Fatalf("GraphLayoutAndRename: a renamed claim the journal moved was reported missing (%d)", n)
+	}
+	inDir := []ArtifactClaim{{Spec: "alpha", Action: "created", Path: "docs/old/x.md"}}
+	n, graph := relocationExistence(t, ArtifactPolicy{}, inDir, []string{"docs/new/x.md"}, []RelocationEntry{{From: "docs/old", To: "docs/new", Kind: "directory"}})
+	if n != 0 {
+		t.Fatalf("GraphLayoutAndRename: a file of a journaled directory move was reported missing (%d)", n)
+	}
+	found := false
+	for _, node := range graph.Nodes {
+		found = found || node.ID == "artifact:docs/new/x.md"
+	}
+	if !found || len(graph.Reverse["docs/new/x.md"]) == 0 {
+		t.Fatalf("GraphDanglingEdge: the destination is not a node with its owner: %v %v", found, graph.Reverse["docs/new/x.md"])
+	}
+	// A layout-2 instance: the journal records the layout-2 destination,
+	// the graph speaks layout 1.
+	v2 := ArtifactPolicy{LayoutVersion: LayoutVersion2}
+	from := ".pose/reports/old.md"
+	toV2 := ".pose/knowledge/reports/archive/old.md"
+	if LayoutV1Path(toV2) == toV2 {
+		t.Fatal("the fixture needs a destination layout 2 spells differently")
+	}
+	if n, _ := relocationExistence(t, v2, []ArtifactClaim{{Spec: "alpha", Action: "created", Path: from}}, []string{toV2}, []RelocationEntry{{From: from, To: toV2}}); n != 0 {
+		t.Fatalf("GraphLayoutAndRename: a layout-2 journal endpoint was not read in the claims' vocabulary (%d)", n)
+	}
+}
+
+// Batch round 28, ReleaseLedgerBypass and JournalGraphDiagnostics: a
+// pending fragment the release ledger refuses is not cleared by a move, and
+// an unreadable journal is reported.
+func TestTheJournalDoesNotOverrideTheLedgerAndReportsItsReadError(t *testing.T) {
+	fragment := pendingFragmentDir + "alpha.md"
+	claims := []ArtifactClaim{{Spec: "alpha", Action: "created", Path: fragment}}
+	if n, _ := relocationExistence(t, ArtifactPolicy{}, claims, []string{"docs/anywhere.md"}, []RelocationEntry{{From: fragment, To: "docs/anywhere.md"}}); n != 1 {
+		t.Fatalf("ReleaseLedgerBypass: a move cleared a fragment the ledger refused (%d)", n)
+	}
+	n, graph := relocationExistence(t, ArtifactPolicy{}, []ArtifactClaim{{Spec: "alpha", Action: "created", Path: "docs/x.md"}}, []string{"docs/y.md"}, []RelocationEntry{{SchemaVersion: relocationJournalUnreadable, From: "permission denied"}})
+	text := ""
+	for _, f := range graph.Findings {
+		text += f.Message + "\n"
+	}
+	if n != 2 || !strings.Contains(text, "relocation journal cannot be read") {
+		t.Fatalf("JournalGraphDiagnostics: an unreadable journal was not reported: %d %s", n, text)
 	}
 }

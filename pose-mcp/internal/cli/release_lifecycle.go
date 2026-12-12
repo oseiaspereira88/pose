@@ -3,6 +3,7 @@ package cli
 import (
 	"encoding/json"
 	"errors"
+	"io/fs"
 	"fmt"
 	"io"
 	"net/url"
@@ -315,18 +316,25 @@ func cmdReleasePrepare(root string, args []string, stdout, stderr io.Writer) int
 	// 20, N2).
 	var retracts []func() error
 	rollback := func() {
+		// The fragments go back first. One that cannot go back keeps its
+		// archived copy, the archive directory and the journal record of its
+		// move: removing them would destroy the only copy (batch round 28,
+		// ReleaseRollbackDataLoss).
+		paths := make([]string, 0, len(fragments))
+		for _, f := range fragments {
+			paths = append(paths, f.Path)
+		}
+		if unrestored := restoreArchivedFragments(archiveDir, posemodel.InstancePath(root, "changelogs/unreleased"), paths); len(unrestored) > 0 {
+			_ = os.Remove(notesPath)
+			_ = os.RemoveAll(releaseDir)
+			render(io.Discard, stderr).Failure(fmt.Sprintf("pose release: the rollback is incomplete: %d fragment(s) could not go back to the unreleased directory and stay in %s with their journal records: %s; move each back by hand, remove its relocation journal record, then remove %s", len(unrestored), archiveDir, strings.Join(unrestored, "; "), archiveDir))
+			return
+		}
 		// A retraction that fails leaves a record of an undone move: the
 		// rollback says so instead of passing as complete (batch round 22,
 		// N401).
 		if failed := retractRecorded(retracts); len(failed) > 0 {
 			render(io.Discard, stderr).Failure(fmt.Sprintf("pose release: the rollback is incomplete: %d relocation journal entr%s could not be retracted (%s); remove them from the journal before preparing again", len(failed), map[bool]string{true: "y", false: "ies"}[len(failed) == 1], strings.Join(failed, "; ")))
-		}
-		for _, f := range fragments {
-			from := filepath.Join(archiveDir, f.Path)
-			to := filepath.Join(posemodel.InstancePath(root, "changelogs/unreleased"), f.Path)
-			if _, e := os.Stat(from); e == nil {
-				_ = os.Rename(from, to)
-			}
 		}
 		_ = os.Remove(notesPath)
 		_ = os.RemoveAll(archiveDir)
@@ -1030,4 +1038,28 @@ func retractRecorded(retracts []func() error) []string {
 		}
 	}
 	return failed
+}
+
+// restoreArchivedFragments moves each archived fragment back to the
+// unreleased directory, never over an existing file, and names those it
+// could not move back.
+func restoreArchivedFragments(archiveDir, unreleasedDir string, paths []string) []string {
+	var unrestored []string
+	for _, p := range paths {
+		from, to := filepath.Join(archiveDir, p), filepath.Join(unreleasedDir, p)
+		if _, err := os.Lstat(from); errors.Is(err, fs.ErrNotExist) {
+			continue
+		} else if err != nil {
+			unrestored = append(unrestored, p+": "+err.Error())
+			continue
+		}
+		if _, err := os.Lstat(to); err == nil {
+			unrestored = append(unrestored, p+": a file is already at "+to)
+			continue
+		}
+		if err := os.Rename(from, to); err != nil {
+			unrestored = append(unrestored, p+": "+err.Error())
+		}
+	}
+	return unrestored
 }

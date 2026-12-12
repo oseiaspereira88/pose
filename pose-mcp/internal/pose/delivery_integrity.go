@@ -359,32 +359,76 @@ func BuildDeliveryIntegrityWithHistoryIn(files Files, specs []Spec, claims []Art
 	return BuildDeliveryIntegrityWithJournalIn(files, specs, claims, changeSets, tracked, policy, archived, removals, nil)
 }
 
-// LoadRelocationsIn reads the relocation journal at root through files; a
+// relocationJournalUnreadable marks the single entry LoadRelocationsIn
+// returns for a journal it cannot read: the graph reports the journal
+// instead of taking it as empty (batch round 28, JournalGraphDiagnostics).
+const relocationJournalUnreadable = -1
+
+// LoadRelocationsIn reads the relocation journal at root through files. A
 // journal that cannot be read resolves nothing, so a moved artifact is then
-// reported missing, never assumed present.
+// reported missing, never assumed present; the read error comes back as one
+// entry whose schema is relocationJournalUnreadable and whose From says why.
 func LoadRelocationsIn(files Files, root string) []RelocationEntry {
 	entries, err := Store{Root: root, FS: files}.ReadRelocations()
 	if err != nil {
-		return nil
+		return []RelocationEntry{{SchemaVersion: relocationJournalUnreadable, From: err.Error()}}
 	}
 	return entries
+}
+
+// relocationIndex is the journal read once for a graph: each source's
+// destination, the sources moved to two places, and the directory moves
+// (batch round 28, GraphRepeatedScan).
+type relocationIndex struct {
+	bySource  map[string]string
+	ambiguous map[string]bool
+	dirs      []RelocationEntry
+}
+
+func newRelocationIndex(relocations []RelocationEntry, normalize func(string) string) relocationIndex {
+	idx := relocationIndex{bySource: map[string]string{}, ambiguous: map[string]bool{}}
+	for _, e := range relocations {
+		if e.SchemaVersion == relocationJournalUnreadable {
+			continue
+		}
+		from, to := normalize(e.From), normalize(e.To)
+		if e.Kind == "directory" {
+			idx.dirs = append(idx.dirs, RelocationEntry{From: strings.TrimSuffix(from, "/"), To: strings.TrimSuffix(to, "/")})
+		}
+		if have, seen := idx.bySource[from]; seen && have != to {
+			idx.ambiguous[from] = true
+		}
+		idx.bySource[from] = to
+	}
+	return idx
+}
+
+// next is where the journal moved path: its own entry, or the entry of the
+// nearest directory move that contains it.
+func (idx relocationIndex) next(path string) (string, bool) {
+	if to, ok := idx.bySource[path]; ok {
+		return to, !idx.ambiguous[path]
+	}
+	best := RelocationEntry{}
+	for _, d := range idx.dirs {
+		if strings.HasPrefix(path, d.From+"/") && len(d.From) > len(best.From) {
+			best = d
+		}
+	}
+	if best.From == "" || idx.ambiguous[best.From] {
+		return "", false
+	}
+	return best.To + strings.TrimPrefix(path, best.From), true
 }
 
 // relocatedDestination follows path's chain in the journal to a tracked
 // destination. A source the journal moves to two places, or a chain longer
 // than the journal, resolves nothing.
-func relocatedDestination(relocations []RelocationEntry, path string, tracked func(string) bool) (string, bool) {
-	bySource := map[string]string{}
-	ambiguous := map[string]bool{}
-	for _, e := range relocations {
-		if to, seen := bySource[e.From]; seen && to != e.To {
-			ambiguous[e.From] = true
-		}
-		bySource[e.From] = e.To
-	}
-	for hops := 0; hops <= len(relocations); hops++ {
-		to, ok := bySource[path]
-		if !ok || ambiguous[path] {
+func (idx relocationIndex) relocatedDestination(path string, tracked func(string) bool) (string, bool) {
+	limit := len(idx.bySource) + len(idx.dirs)
+	for hops := 0; hops <= limit; hops++ {
+		to, ok := idx.next(path)
+		if !ok {
 			return "", false
 		}
 		if tracked(to) {
@@ -413,6 +457,19 @@ func BuildDeliveryIntegrityWithJournalIn(files Files, specs []Spec, claims []Art
 		// Claims are read in the same vocabulary, so a claim spelled with a
 		// layout-2 path matches the file it names (batch review F14).
 		claims = layoutV1Claims(claims)
+	}
+	// The journal's endpoints are read in the same vocabulary as the claims
+	// and the tracked paths (batch round 28, GraphLayoutAndRename).
+	journalPath := func(p string) string { return filepath.ToSlash(filepath.Clean(p)) }
+	if policy.LayoutVersion >= LayoutVersion2 {
+		journalPath = func(p string) string { return LayoutV1Path(filepath.ToSlash(filepath.Clean(p))) }
+	}
+	relocated := newRelocationIndex(relocations, journalPath)
+	journalUnreadable := ""
+	for _, e := range relocations {
+		if e.SchemaVersion == relocationJournalUnreadable {
+			journalUnreadable = e.From
+		}
 	}
 	graph := DeliveryIntegrityGraph{SchemaVersion: DeliveryIntegritySchemaVersion, Claims: append([]ArtifactClaim{}, claims...), ChangeSets: append([]ChangeSet{}, changeSets...), Reverse: map[string][]string{}, Nodes: []DeliveryIntegrityNode{}, Edges: []DeliveryIntegrityEdge{}, Findings: []DeliveryIntegrityFinding{}}
 	sort.Slice(graph.Claims, func(i, j int) bool { return claimKey(graph.Claims[i]) < claimKey(graph.Claims[j]) })
@@ -463,6 +520,21 @@ func BuildDeliveryIntegrityWithJournalIn(files Files, specs []Spec, claims []Art
 		graph.Nodes = appendNode(graph.Nodes, DeliveryIntegrityNode{ID: "spec:" + r.Spec, Type: "spec"})
 		graph.Edges = append(graph.Edges, DeliveryIntegrityEdge{From: "artifact:" + claim.Path, To: "spec:" + r.Spec, Type: "removed-by"})
 	}
+	// recordRelocation resolves a missing path through the journal and
+	// records the move with a destination node a client can traverse and
+	// look up (batch round 28, GraphDanglingEdge).
+	recordRelocation := func(path string) bool {
+		to, ok := relocated.relocatedDestination(path, func(p string) bool { return trackedSet[p] || normalizedTrackedSet[normalizeSpecPath(p)] })
+		if !ok {
+			return false
+		}
+		graph.Nodes = appendNode(graph.Nodes, DeliveryIntegrityNode{ID: "artifact:" + to, Type: "artifact", Attributes: map[string]string{"path": to}})
+		for _, owner := range graph.Reverse[path] {
+			graph.Reverse[to] = appendUnique(graph.Reverse[to], owner)
+		}
+		graph.Edges = append(graph.Edges, DeliveryIntegrityEdge{From: "artifact:" + path, To: "artifact:" + to, Type: "relocated-to"})
+		return true
+	}
 	for _, claim := range graph.Claims {
 		claimBySpec[claim.Spec] = append(claimBySpec[claim.Spec], claim)
 		if claim.Action == "none" {
@@ -485,6 +557,11 @@ func BuildDeliveryIntegrityWithJournalIn(files Files, specs []Spec, claims []Art
 		}
 		if len(tracked) > 0 && (claim.Action == "created" || claim.Action == "modified" || claim.Action == "renamed") && !trackedSet[existencePath] && !normalizedTrackedSet[normalizeSpecPath(existencePath)] {
 			message := "declared current artifact is not tracked at the selected head"
+			// A renamed artifact the engine moved afterwards is where the
+			// journal says its new path went (GraphLayoutAndRename).
+			if claim.Action == "renamed" && recordRelocation(existencePath) {
+				continue
+			}
 			if claim.Action != "renamed" {
 				// A fragment the spec created and a release then archived
 				// is where the manifest says it went.
@@ -497,9 +574,11 @@ func BuildDeliveryIntegrityWithJournalIn(files Files, specs []Spec, claims []Art
 					message += "; " + note
 				}
 				// A file the engine moved is where its journal entry says
-				// (spec pose-instance-relocation-journal R4).
-				if to, ok := relocatedDestination(relocations, claim.Path, func(p string) bool { return trackedSet[p] || normalizedTrackedSet[normalizeSpecPath(p)] }); ok {
-					graph.Edges = append(graph.Edges, DeliveryIntegrityEdge{From: "artifact:" + claim.Path, To: "artifact:" + to, Type: "relocated-to"})
+				// (spec pose-instance-relocation-journal R4) — unless the
+				// release ledger already refused it: a pending fragment is
+				// resolved by the ledger alone, and a move does not clear a
+				// rejected manifest (batch round 28, ReleaseLedgerBypass).
+				if note == "" && recordRelocation(claim.Path) {
 					continue
 				}
 				// A later spec that removed the file, after this spec's
@@ -514,6 +593,9 @@ func BuildDeliveryIntegrityWithJournalIn(files Files, specs []Spec, claims []Art
 			}
 			graph.Findings = append(graph.Findings, NewDeliveryIntegrityFinding("existence", severity(policy, "existence"), claim.Spec, existencePath, "", message, "correct the exact path or commit the artifact before closeout"))
 		}
+	}
+	if journalUnreadable != "" {
+		graph.Findings = append(graph.Findings, NewDeliveryIntegrityFinding("existence", severity(policy, "existence"), "", "", "", "the relocation journal cannot be read, so no moved artifact resolves through it: "+journalUnreadable, "repair or restore the relocation journal, then check again"))
 	}
 	for _, spec := range specs {
 		graph.Nodes = appendNode(graph.Nodes, DeliveryIntegrityNode{ID: "spec:" + spec.Slug, Type: "spec", Attributes: map[string]string{"status": spec.Status}})

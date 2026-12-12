@@ -2,7 +2,10 @@ package cli
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -16,5 +19,30 @@ func TestAReleaseRollbackReportsAFailedRetraction(t *testing.T) {
 	failed := retractRecorded([]func() error{retract(1, nil), retract(2, errors.New("entry b")), retract(3, nil)})
 	if !reflect.DeepEqual(order, []int{3, 2, 1}) || !reflect.DeepEqual(failed, []string{"entry b"}) {
 		t.Fatalf("N401: order %v, failed %v", order, failed)
+	}
+}
+
+// Batch round 28, ReleaseRollbackDataLoss: a fragment that cannot go back
+// keeps its archived copy, and none is moved over an existing file.
+func TestARollbackKeepsAFragmentItCannotRestore(t *testing.T) {
+	dir := t.TempDir()
+	archive, unreleased := filepath.Join(dir, "archive"), filepath.Join(dir, "unreleased")
+	os.MkdirAll(archive, 0o755)
+	os.MkdirAll(unreleased, 0o755)
+	os.WriteFile(filepath.Join(archive, "a.md"), []byte("a"), 0o644)
+	os.WriteFile(filepath.Join(archive, "b.md"), []byte("b"), 0o644)
+	os.WriteFile(filepath.Join(unreleased, "b.md"), []byte("someone else's"), 0o644)
+	failed := restoreArchivedFragments(archive, unreleased, []string{"a.md", "b.md", "gone.md"})
+	if len(failed) != 1 || !strings.HasPrefix(failed[0], "b.md: ") {
+		t.Fatalf("ReleaseRollbackDataLoss: unrestored %v", failed)
+	}
+	if raw, _ := os.ReadFile(filepath.Join(unreleased, "a.md")); string(raw) != "a" {
+		t.Fatal("a restorable fragment was not restored")
+	}
+	if raw, _ := os.ReadFile(filepath.Join(archive, "b.md")); string(raw) != "b" {
+		t.Fatal("ReleaseRollbackDataLoss: the archived copy of an unrestored fragment is gone")
+	}
+	if raw, _ := os.ReadFile(filepath.Join(unreleased, "b.md")); string(raw) != "someone else's" {
+		t.Fatal("ReleaseRollbackDataLoss: a fragment was moved over an existing file")
 	}
 }
