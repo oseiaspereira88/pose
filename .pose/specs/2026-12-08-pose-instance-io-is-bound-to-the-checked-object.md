@@ -93,7 +93,7 @@ Testes de corrida determinísticos (troca injetada entre verificação e uso) pa
 ## 7. Final Report
 
 ### Delivered scope
-Ainda não implementada.
+Implementada e em revisão: o helper de E/S confinada abre o objeto verificado e age sobre ele, e os consumidores convertidos (settings pela rota nativa e pela read view, verificação de transcript, regra de ignore e handle do cache da instância, cache de veredito e worktree de spec) recusam um diretório trocado entre a verificação e o uso. A rastreabilidade de requisitos acima lista os testes de cada consumidor (revisão em lote, rodada 28, IO9DeliveredScope).
 
 ### Execution log
 - 2026-12-09 (rodada 19): o selo recusou as mudanças em `pose-mcp/` sem alvo de entrega; a spec declara a capacidade `instance-io-bound-to-checked-object`, composta pelo binário `pose`.
@@ -115,3 +115,4 @@ As mutações reprovam.
 - 2026-12-11 (rodada 27, N3): sem identidade nativa (não-Unix) a testemunha é tamanho, tempo e modo (D1); o teste agora faz o outro objeto diferir no tempo nessas plataformas em vez de depender de mtimes distintos por acaso. GOOS=windows go vet passa. N2 (cobertura pelos consumidores) fica registrado: os helpers cobertos são os mesmos que os consumidores chamam.
 - 2026-12-11 (rodada 27, N2): a cobertura pelos consumidores já existe: TestTheVerdictCacheRefusesASwappedDirectory chama cache.save (o consumidor de publicação), e TestConsumersRefuseADirectorySwappedAfterItsCheck exercita settings e transcripts pelos leitores reais; nada a acrescentar.
 - 2026-12-11: Round 28 IO9LinkTraversal, IO9DirectoryOpenBlocks, IO9DisappearingDirectory: on Linux each component opens from its parent's descriptor with O_NOFOLLOW|O_DIRECTORY|O_NONBLOCK; a vanished checked component is a change, not an absence; a regular file is checked by lstat and matched to the opened descriptor. IO9SettingsPublication: settings re-read and publish through the policy directory handle. IO9SettingsLock: the lock is created and opened through a handle on its directory and matched to its entry.
+- 2026-12-12: Round 28 IO9GovernedFixture: settings and transcript swaps also run through the read view, with a replacement body that loads, and assert the swap ran. IO9WorktreeFixture: the first-worktree swap checks its own operations and that it ran. IO9DeliveredScope: the delivered scope describes the converted consumers.

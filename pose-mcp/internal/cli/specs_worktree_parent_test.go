@@ -52,14 +52,24 @@ func TestAParentMadeForTheFirstWorktreeIsStillChecked(t *testing.T) {
 		t.Skipf("the parent already exists: %v", err)
 	}
 	defer func() { betweenSpecWorktreeAddAndCheck = nil }()
+	// The swap must run and succeed, so only the swap fails the command
+	// (batch round 28, IO9WorktreeFixture).
+	swapped := false
 	betweenSpecWorktreeAddAndCheck = func(dir string) {
 		parent := filepath.Dir(dir)
-		os.Rename(parent, parent+".moved")
-		os.MkdirAll(dir, 0o755)
+		if err := os.Rename(parent, parent+".moved"); err != nil {
+			t.Errorf("the swap could not move the parent: %v", err)
+			return
+		}
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Errorf("the swap could not make the replacement: %v", err)
+			return
+		}
+		swapped = true
 	}
 	var out, errOut bytes.Buffer
-	if code := cmdSpecsWorktree(root, []string{"one", "--apply"}, &out, &errOut); code == 0 {
-		t.Fatalf("IO-N5: a parent replaced while Git ran was not reported: %s%s", out.String(), errOut.String())
+	if code := cmdSpecsWorktree(root, []string{"one", "--apply"}, &out, &errOut); code == 0 || !swapped {
+		t.Fatalf("IO-N5: a parent replaced while Git ran was not reported (swapped %v): %s%s", swapped, out.String(), errOut.String())
 	}
 	exec.Command("git", "-C", root, "worktree", "prune").Run()
 }
