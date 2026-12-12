@@ -52,6 +52,7 @@ Limitar o paralelismo pela cota do revisor. O motor já para de despachar ao pri
 - modified: docs-site/docs/cli.md
 - created: pose-mcp/internal/pose/settings_enum_or_int_test.go
 - modified: pose-mcp/internal/cli/validate_machine_jobs_test.go
+- created: pose-mcp/internal/pose/settings_null_round28_test.go
 
 ### Delivery targets
 - capability:review-batch-parallelism-follows-groups module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
@@ -83,3 +84,4 @@ O teste da setting cobre `groups` com 7 grupos, com nenhum grupo, reduzido por `
 - 2026-12-11 (rodada 27, F1): review.batch_parallel_groups era um inteiro JSON, e quem o lia recusava número entre aspas; ao virar enum-ou-inteiro, uma string "3" passava. A leitura de um enum-ou-inteiro aceita string só para as palavras permitidas e número só como número JSON (o escritor já grava assim). TestAnEnumOrIntSettingRefusesAQuotedNumber; a mutação que aceita qualquer string reprova.
 - 2026-12-11: a suíte completa reprovou TestValidateAppliesMachineJobsFromTheProject, que ainda esperava " 2 " aceito como 2; desde F1 (rodada 27) um número dentro de string é recusado e o valor é posto de lado. A expectativa segue a decisão.
 - 2026-12-12: Round 28 GroupsMachineJobsCompatibility: the quoted-number refusal of enum-or-int settings no longer applies to machine.jobs, whose earlier contract read " 2 " as two workers; review.batch_parallel_groups still refuses it. The validate fixture asserts the earlier success again.
+- 2026-12-12: Round 28 GroupsNullDiagnostic: settingText reports JSON null as null instead of letting it decode into an empty string.

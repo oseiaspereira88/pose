@@ -499,6 +499,12 @@ func ParseSettingValue(def SettingDefinition, text string) (json.RawMessage, err
 // settingText is the text form of a stored value, validated.
 func settingText(def SettingDefinition, raw json.RawMessage) (string, error) {
 	var text string
+	// JSON null decodes into a Go string without error: it is reported as
+	// the null it is, never as an empty string the operator stored (batch
+	// round 28, GroupsNullDiagnostic).
+	if string(bytes.TrimSpace(raw)) == "null" {
+		return "", fmt.Errorf("pose: %s in %s is null, not a value of kind %s", def.Key, SettingsPolicyFile, def.Kind)
+	}
 	switch def.Kind {
 	case SettingKindEnum, SettingKindEnumOrPrefixed:
 		if err := json.Unmarshal(raw, &text); err != nil {
