@@ -116,6 +116,7 @@ As mutações de N1, N2, N3, N4 e N8 reprovam.
 - 2026-12-11: Round 28 JournalObjectBinding: journal and relocation reads open without following a final link or waiting on a FIFO, and refuse an object other than the one checked.
 - 2026-12-11: Round 28 ReleaseLedgerBypass, ReleaseRollbackDataLoss, GraphLayoutAndRename, GraphDanglingEdge, GraphRepeatedScan, JournalGraphDiagnostics: one journal index per graph with directory moves and layout-2 endpoints, renamed claims resolve, destinations are nodes, an unreadable journal is reported, a ledger-refused fragment is not cleared by a move, and a rollback keeps what it cannot restore.
 - 2026-12-11: Round 28 GraphJournalAuthority, GraphMoveIntegrity, MigrationCapacityPreflight: only committed records whose destination keeps its digest resolve, divergent records for one destination resolve nothing, and the migration preflight refuses a plan the journal cannot take.
+- 2026-12-11: Import order left unformatted by the rollback-retract fix.
 
 ## 7. Final Report
 
