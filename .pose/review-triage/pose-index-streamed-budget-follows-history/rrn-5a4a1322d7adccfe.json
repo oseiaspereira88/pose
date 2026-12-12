@@ -28,7 +28,10 @@
     {
       "id": "History135",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/index.go:63 — Concurrent index and check can drain each other's warnings at check.go:307 despite locking."
+      "text": "pose-mcp/internal/cli/index.go:63 — Concurrent index and check can drain each other's warnings at check.go:307 despite locking.",
+      "disposition": "wait",
+      "reason": "per-root warning queues need a context object threaded through index and check; the cost belongs to the queue refactor that Queue13 also needs",
+      "decided_at": "2026-12-12T10:59:50Z"
     },
     {
       "id": "History136",
