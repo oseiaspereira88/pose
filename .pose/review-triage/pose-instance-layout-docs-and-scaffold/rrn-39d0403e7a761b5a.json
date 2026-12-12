@@ -28,7 +28,10 @@
     {
       "id": "Scaffold11DoctorPolicyHint",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/doctor.go:417 — Doctor checks artifact-policy roots through the active layout, but its repair hint still directs layout-2 operators to .pose/policy/artifacts.json. The file is under .pose/governance/policy/ in that layout."
+      "text": "pose-mcp/internal/cli/doctor.go:417 — Doctor checks artifact-policy roots through the active layout, but its repair hint still directs layout-2 operators to .pose/policy/artifacts.json. The file is under .pose/governance/policy/ in that layout.",
+      "disposition": "fix",
+      "reason": "the doctor hint names the active layout's artifact policy path, small",
+      "decided_at": "2026-12-12T00:19:25Z"
     },
     {
       "id": "Scaffold11LockDiagnosis",
