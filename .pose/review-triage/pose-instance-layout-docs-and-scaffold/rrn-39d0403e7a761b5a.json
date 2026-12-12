@@ -44,7 +44,10 @@
     {
       "id": "Scaffold11Rollout",
       "severity": "medium",
-      "text": ".pose/specs/2026-12-02-pose-instance-layout-docs-and-scaffold.md:74 — (cites limit L1) The default binary still installs layout 1, the upgrade journey checks layout-1 paths, and R1, R2 and R4 await the switch. This falls within L1 because the same readiness gate still guards the cutover, and layout-switched retains the fresh-install and documentation exit requirements."
+      "text": ".pose/specs/2026-12-02-pose-instance-layout-docs-and-scaffold.md:74 — (cites limit L1) The default binary still installs layout 1, the upgrade journey checks layout-1 paths, and R1, R2 and R4 await the switch. This falls within L1 because the same readiness gate still guards the cutover, and layout-switched retains the fresh-install and documentation exit requirements.",
+      "disposition": "wait",
+      "reason": "depends on the layout-2 switch: limit L1 keeps R1, R2 and R4 for the readiness gate that ships the switch, and the fresh-install exit requirements stay with layout-switched",
+      "decided_at": "2026-12-12T00:19:25Z"
     }
   ],
   "run": "rrn-39d0403e7a761b5a",
