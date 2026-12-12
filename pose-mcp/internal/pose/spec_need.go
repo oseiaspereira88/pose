@@ -3,9 +3,11 @@ package pose
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"path"
 	"path/filepath"
 	"sort"
@@ -116,9 +118,13 @@ func ChangedPaths(root, rangeSpec string) ([]string, error) {
 	return paths, nil
 }
 
+// gitStderr is Git's own explanation of a failed command: exec.ExitError
+// holds it in a field, not a method (batch round 28,
+// git-error-missing-detail).
 func gitStderr(err error) error {
-	if exit, ok := err.(interface{ Stderr() []byte }); ok && len(exit.Stderr()) > 0 {
-		return fmt.Errorf("%s", strings.TrimSpace(string(exit.Stderr())))
+	var exit *exec.ExitError
+	if errors.As(err, &exit) && len(bytes.TrimSpace(exit.Stderr)) > 0 {
+		return fmt.Errorf("%s (%v)", strings.TrimSpace(string(exit.Stderr)), exit)
 	}
 	return err
 }
@@ -142,11 +148,31 @@ func MatchSurfaceGlob(glob, name string) bool {
 	return matchGlobSegments(strings.Split(glob, "/"), strings.Split(name, "/"))
 }
 
+// matchGlobSegments memoizes each (glob, name) suffix pair it settled, so
+// several globstars cost at most len(glob)*len(name) states (batch round
+// 28, glob-match-work).
 func matchGlobSegments(glob, name []string) bool {
+	failed := map[[2]int]bool{}
+	var match func(g, n int) bool
+	match = func(g, n int) bool {
+		if failed[[2]int{g, n}] {
+			return false
+		}
+		ok := matchGlobFrom(glob, name, g, n, match)
+		if !ok {
+			failed[[2]int{g, n}] = true
+		}
+		return ok
+	}
+	return match(0, 0)
+}
+
+func matchGlobFrom(globAll, nameAll []string, g, n int, match func(g, n int) bool) bool {
+	glob, name := globAll[g:], nameAll[n:]
 	for len(glob) > 0 {
 		if glob[0] == "**" {
 			for i := 0; i <= len(name); i++ {
-				if matchGlobSegments(glob[1:], name[i:]) {
+				if match(len(globAll)-len(glob)+1, len(nameAll)-len(name)+i) {
 					return true
 				}
 			}
