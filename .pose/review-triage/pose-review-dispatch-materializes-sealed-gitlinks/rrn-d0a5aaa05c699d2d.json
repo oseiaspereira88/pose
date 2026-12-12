@@ -44,7 +44,10 @@
     {
       "id": "GL17-N6",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:318 — The pre-verification comparison omits the private index and object packs and fingerprints large controls by size and time. Same-user writes to these inputs need not trip the check before review_dispatch.go:1702."
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:318 — The pre-verification comparison omits the private index and object packs and fingerprints large controls by size and time. Same-user writes to these inputs need not trip the check before review_dispatch.go:1702.",
+      "disposition": "wait",
+      "reason": "fingerprinting the private index and packs by content needs hashing large files per check; cost of the hashing on every dispatch",
+      "decided_at": "2026-12-12T11:09:10Z"
     },
     {
       "id": "GL17-N7",
