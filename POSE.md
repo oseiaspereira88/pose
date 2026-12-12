@@ -896,13 +896,15 @@ change the review policy.
 The B17 signed-run-proof barrier stays live: adoption can invalidate an old
 prefix-only approval under current verification without rewriting its record.
 
-An adopted capability requires different-actor review: a verified run from
-another vendor or model. When automatic routing cannot obtain that separation,
-the engine opens a maintainer action request instead of weakening the plan.
-A mandatory-human plan also escalates. Only an explicit disabled decision
-allows new different-actor plans to use same-actor-separate-execution, disclosed
-as `delegated-review-disabled` in the sealed plan, attestation, verification and
-closeout. Legacy omission retains its previous behavior; mandatory-human and a
+An adopted capability requires a verified run at the plan's reviewer floor:
+another vendor or model by default, or a separate session of the same model
+where `reviewer_floor` in `.pose/policy/review.json` sets `session` (see
+**Reviewer independence levels**). When automatic routing cannot reach that
+floor, the engine opens a maintainer action request instead of weakening the
+plan. A mandatory-human plan also escalates. Besides a declared floor, an
+explicit disabled decision lets new different-actor plans use
+same-actor-separate-execution, disclosed as `delegated-review-disabled` in the
+sealed plan, attestation, verification and closeout. Legacy omission retains its previous behavior; mandatory-human and a
 stronger protected baseline remain stronger.
 
 For an agent review of the change that disables an adopted baseline, the

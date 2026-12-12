@@ -891,12 +891,15 @@ mudam implicitamente a policy de review.
 A barreira de prova de run de B17 continua viva: a adoção pode invalidar uma
 aprovação antiga baseada só em prefixo na verificação atual, sem reescrevê-la.
 
-A capacidade adotada exige review different-actor: run verificado de outro
-vendor ou modelo. Se o roteamento automático não conseguir essa separação,
-o motor abre uma action request ao maintainer em vez de enfraquecer o plano.
-Plano mandatory-human também escala. Só uma decisão explicitamente desligada
-permite que planos novos different-actor aceitem same-actor-separate-execution,
-com `delegated-review-disabled` no plano selado, atestação, verificação e
+A capacidade adotada exige um run verificado no piso de revisor do plano:
+outro vendor ou modelo por padrão, ou outra sessão do mesmo modelo quando
+`reviewer_floor` em `.pose/policy/review.json` declara `session` (veja
+**Níveis de independência do revisor**). Se o roteamento automático não
+alcançar esse piso, o motor abre uma action request ao maintainer em vez de
+enfraquecer o plano. Plano mandatory-human também escala. Além de um piso
+declarado, uma decisão explicitamente desligada permite que planos novos
+different-actor aceitem same-actor-separate-execution, com
+`delegated-review-disabled` no plano selado, atestação, verificação e
 closeout. Ausência legada da chave preserva o comportamento anterior;
 mandatory-human e baseline protegida mais forte continuam valendo.
 

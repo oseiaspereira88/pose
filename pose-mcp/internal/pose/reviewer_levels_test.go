@@ -152,8 +152,10 @@ func TestAchievedLevelIsDisclosed(t *testing.T) {
 func TestDocsDoNotMandateAnotherVendor(t *testing.T) {
 	repo, _ := filepath.Abs("../../..")
 	mandatory := regexp.MustCompile(`(?i)\b(another|other|different|outro) vendor (is|é) (required|mandatory|obrigat[óo]rio)|\b(must|deve)\b[^.\n]{0,40}\b(another|outro) vendor\b`)
-	categorical := regexp.MustCompile(`(?i)\bdelega\w* (is )?on,? (a new|every|each) plan requires a different actor|\bdelegated review (always )?requires a different actor`)
-	docs := []string{"POSE.md", "AGENTS.md", "locales/pt-BR/POSE.md",
+	categorical := regexp.MustCompile(`(?i)\bdelega\w* (is )?on,? (a new|every|each) plan requires a different actor|\bdelegated review (always )?requires a different actor|\badopted capability requires\s+different-actor\s+review|\bcapacidade adotada exige\s+review\s+different-actor|\bonly an explicit disabled decision\s+allows|\bs[óo] uma decis[ãa]o explicitamente desligada\s+permite`)
+	// Both languages and every scaffold copy, AGENTS.md included (batch
+	// round 31, N805).
+	docs := []string{"POSE.md", "AGENTS.md", "locales/pt-BR/POSE.md", "locales/pt-BR/AGENTS.md",
 		"pose-mcp/internal/scaffold/dist/POSE.md", "pose-mcp/internal/scaffold/dist/AGENTS.md",
 		"pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md", "pose-mcp/internal/scaffold/dist/locales/pt-BR/AGENTS.md"}
 	for _, pattern := range []string{"docs-site/docs/*.md", ".agents/skills/*/SKILL.md", "locales/pt-BR/.agents/skills/*/SKILL.md", "pose-mcp/internal/scaffold/dist/.agents/skills/*/SKILL.md", "pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/*/SKILL.md"} {
