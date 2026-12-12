@@ -60,7 +60,10 @@
     {
       "id": "M13Readers",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/update_layout.go:53 — Update tests Git cleanliness but omits the different-version worktree and resident MCP exclusions required by ADR 144-146."
+      "text": "pose-mcp/internal/cli/update_layout.go:53 — Update tests Git cleanliness but omits the different-version worktree and resident MCP exclusions required by ADR 144-146.",
+      "disposition": "wait",
+      "reason": "update omits the different-version worktree and resident MCP exclusions of the ADR; those checks need a worktree and MCP registry the engine does not keep, required before the switch",
+      "decided_at": "2026-12-12T20:11:19Z"
     },
     {
       "id": "M13Journal",
