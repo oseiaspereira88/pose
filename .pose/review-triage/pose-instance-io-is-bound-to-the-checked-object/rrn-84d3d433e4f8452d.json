@@ -20,7 +20,10 @@
     {
       "id": "IO11Link",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/instance_io.go:118 — Go retries a final link introduced after Lstat. A link to the same inode passes SameFile, including for the cache ignore rule."
+      "text": "pose-mcp/internal/pose/instance_io.go:118 — Go retries a final link introduced after Lstat. A link to the same inode passes SameFile, including for the cache ignore rule.",
+      "disposition": "wait",
+      "reason": "a final link added after Lstat is opened with O_NOFOLLOW on Unix and refused; the SameFile pass for a hard link to the same inode is the same object, which is what R2 binds to",
+      "decided_at": "2026-12-12T20:11:14Z"
     },
     {
       "id": "IO11Mode",
