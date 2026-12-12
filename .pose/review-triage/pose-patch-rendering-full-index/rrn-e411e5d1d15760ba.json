@@ -12,7 +12,10 @@
     {
       "id": "Origin13",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/artifact_integrity.go:2365 — A show/3 digest produced under diff.default.binary=true becomes reusable when that setting is removed. Only current safety is checked. On 9963d6139 binary and default hashes start 3a997cfb and 2202a016. Ordinary and bypassed reads then disagree with the guard allowing reuse, outside L2."
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2365 — A show/3 digest produced under diff.default.binary=true becomes reusable when that setting is removed. Only current safety is checked. On 9963d6139 binary and default hashes start 3a997cfb and 2202a016. Ordinary and bypassed reads then disagree with the guard allowing reuse, outside L2.",
+      "disposition": "wait",
+      "reason": "recording the binary setting with the digest requires a new field in the reuse record, a contract change for a later generation",
+      "decided_at": "2026-12-12T11:09:09Z"
     },
     {
       "id": "Queue13",
