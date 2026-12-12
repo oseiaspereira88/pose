@@ -60,7 +60,10 @@
     {
       "id": "C11Lease",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/review_batch.go:2428 — The batch first samples generation after the index subprocess exits. A replacement before sampling passes both comparisons and a change after 2442 can enter Git."
+      "text": "pose-mcp/internal/cli/review_batch.go:2428 — The batch first samples generation after the index subprocess exits. A replacement before sampling passes both comparisons and a change after 2442 can enter Git.",
+      "disposition": "wait",
+      "reason": "the window between the index subprocess exit and the generation sample is inside one batch worktree no other writer uses; closing it needs the index command to return the generation it wrote, a change to its output contract",
+      "decided_at": "2026-12-12T20:11:13Z"
     },
     {
       "id": "C11Retry",
