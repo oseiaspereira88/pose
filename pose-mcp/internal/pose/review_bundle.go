@@ -28,6 +28,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 	"time"
 	"unicode"
 )
@@ -3691,7 +3692,30 @@ func (s Store) computeReviewVerification(scope string) (ReviewBundleVerification
 			// semantic sections, plan and change sets are what was approved
 			// (spec pose-review-approval-carries-over-other-scopes-changes R1).
 			if done, doneErr := s.scopeLifecycleDone(scopeRef); doneErr == nil && !done && len(prepared.Blockers) == 0 {
-				if bundle, att, lost, children := s.retainedCompletedReviewWithHistory(scopeRef, scope, policy); len(lost) == 0 && len(children) == 0 && bundle != nil && att != nil && att.Decision == "approved" && s.approvalCarriesHere(*bundle, prepared) && s.retainedApprovalStands(bundle, prepared.Payload.FederatedManifest) {
+				bundle, att, lost, children := s.retainedCompletedReviewWithHistory(scopeRef, scope, policy)
+				// Why the approval was not carried is kept, bounded: an
+				// unreadable approval input is told from a scope change
+				// (batch round 28, Carry2Diagnosis).
+				why := ""
+				switch {
+				case len(lost) > 0:
+					parts := make([]string, 0, len(lost))
+					for _, l := range lost {
+						parts = append(parts, strings.TrimSpace(l.Producer+" "+l.Artifact+": "+l.Detail))
+					}
+					why = "the approval history could not be read: " + boundedCarryReason(strings.Join(parts, "; "))
+				case len(children) > 0:
+					why = "child scopes block it: " + boundedCarryReason(strings.Join(children, "; "))
+				case bundle == nil || att == nil:
+					why = "no approved earlier bundle with its attestation was found"
+				case att.Decision != "approved":
+					why = "the latest attestation of bundle " + bundle.BundleID + " is " + att.Decision
+				case !s.approvalCarriesHere(*bundle, prepared):
+					why = "this scope's own commits, sections, plan or change sets moved since bundle " + bundle.BundleID
+				case !s.retainedApprovalStands(bundle, prepared.Payload.FederatedManifest):
+					why = "the approval of bundle " + bundle.BundleID + " no longer stands"
+				}
+				if why == "" {
 					verification.Bundle, verification.Attestation = bundle, att
 					verification.Fresh, verification.Approved = true, true
 					verification.State = "ready-to-close"
@@ -3700,6 +3724,7 @@ func (s Store) computeReviewVerification(scope string) (ReviewBundleVerification
 					verification.Warnings = uniqueSorted(append(verification.Warnings, "approval of bundle "+bundle.BundleID+" carried: only changes outside this scope's own commits moved since it was sealed"))
 					return verification, nil
 				}
+				verification.Warnings = uniqueSorted(append(verification.Warnings, "approval not carried: "+why))
 			}
 			verification.State = "superseded"
 			verification.Blockers = append(verification.Blockers, "current semantic inputs are not represented by a sealed bundle")
@@ -5027,6 +5052,22 @@ func approvalCarries(approved, prepared ReviewBundle) bool {
 	// the same too (batch round 28, Carry2Inputs).
 	return same(a.Subject.Attribution, p.Subject.Attribution) && same(a.Scope, p.Scope) && same(a.Plan, p.Plan) && same(a.Subject.ChangeSets, p.Subject.ChangeSets) && same(a.Basis, p.Basis) &&
 		same(a.ConsumedInputs, p.ConsumedInputs) && same(a.Gates, p.Gates) && same(a.GoverningContracts, p.GoverningContracts)
+}
+
+// carryReasonMaxBytes bounds the reason a refused carry-over reports.
+const carryReasonMaxBytes = 512
+
+// boundedCarryReason cuts a refusal reason to carryReasonMaxBytes on a rune
+// boundary.
+func boundedCarryReason(text string) string {
+	if len(text) <= carryReasonMaxBytes {
+		return text
+	}
+	cut := carryReasonMaxBytes
+	for cut > 0 && !utf8.RuneStart(text[cut]) {
+		cut--
+	}
+	return text[:cut] + "…"
 }
 
 // approvalCarriesHere is approvalCarries, and every commit since the approved
