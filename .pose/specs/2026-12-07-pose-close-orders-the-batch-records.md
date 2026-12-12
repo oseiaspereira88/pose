@@ -141,6 +141,7 @@ A recusa que nomeia os registros de revisão, `--commit-records` e `--commit`.
 - 2026-12-11: Round 28 Close9ReindexLease: every committed path must belong to the generation the descriptor names, verified against its digests; a replaced generation before or after the commit is reported, and a path of another publication is never swept in.
 - 2026-12-12: The Close9OtherDirty refusal broke the quickstart's close --resume --commit-records: the stopped close had written delivery-validation.json before any commit marker. The evidence and index steps now record their outputs' digests in the checkpoint, and the records commit admits them.
 - 2026-12-12: Round 28 Close9GitDiagnostics: git add, commit and reset keep an 8 KiB tail of their output. Close9QuickstartCount: after --commit-records the close names only the spec, index and results to commit, and the quickstart shows two records.
+- 2026-12-12: Round 29 MarkerCleanup.
 
 ### Follow-ups
 - [open] R1: The clean-worktree gate exempts fresh bundle and attestation files before consulting the worktree-backed verifier (batch review round 14, F01). It waits because the exemption and the worktree-backed verifier are one design question (which fresh outputs the close owns), not a local fix. (owner:@pose-maintainers crit:low review:2027-01-31)

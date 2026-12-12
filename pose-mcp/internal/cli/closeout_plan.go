@@ -239,7 +239,13 @@ func cmdClosePlan(root string, args []string, stdout, stderr io.Writer) int {
 				result.Unconfirmed = append(result.Unconfirmed, posemodel.OperationUncertain{Step: "commit", Reason: "a stopped close transitioned " + ref + " without recording its outputs"})
 				commitNote = "not committed: a stopped close transitioned " + ref + " without recording its outputs, so what it wrote cannot be told from later edits; review " + strings.Join(left, ", ") + " and commit the close's outputs under POSE-Spec: " + strings.TrimPrefix(ref, "spec:") + " yourself, or restore them and rerun the close from the committed base"
 				result.NextAction = commitNote
-				_ = removeCloseCommitMarker(r, ref)
+				// A marker that stays tells the next close a recovery is
+				// pending; the operator is told rather than left with stale
+				// state (batch round 29, MarkerCleanup).
+				if err := removeCloseCommitMarker(r, ref); err != nil {
+					result.Unconfirmed = append(result.Unconfirmed, posemodel.OperationUncertain{Step: "commit-marker", Reason: "the close's commit marker could not be removed: " + err.Error()})
+					result.NextAction += "; then remove the close's commit marker, which could not be removed: " + err.Error()
+				}
 				return
 			}
 			commitNote = commitCloseout(r, ref, baseline, marker.Transitioned, result)
