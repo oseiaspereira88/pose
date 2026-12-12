@@ -12,7 +12,10 @@
     {
       "id": "History133",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/artifact_integrity.go:617 — After splitting a 129 MiB patch and a 40 MiB sibling for one spec, the first fails its 128 MiB individual limit (line 290). The sibling is skipped at line 646 but remains charged. With 32 MiB slack over sequential reads that can invalidate the view."
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:617 — After splitting a 129 MiB patch and a 40 MiB sibling for one spec, the first fails its 128 MiB individual limit (line 290). The sibling is skipped at line 646 but remains charged. With 32 MiB slack over sequential reads that can invalidate the view.",
+      "disposition": "wait",
+      "reason": "refunding a skipped sibling needs a refund operation in the stream budget, which the 32 MiB slack already absorbs; the cost exceeds the gain until a real history hits it",
+      "decided_at": "2026-12-12T10:59:50Z"
     },
     {
       "id": "History134",
