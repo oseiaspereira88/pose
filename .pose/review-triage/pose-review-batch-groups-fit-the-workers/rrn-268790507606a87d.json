@@ -1,0 +1,21 @@
+{
+  "batch": "20261211T223600-4f85e18a",
+  "follow_ups": [
+    {
+      "id": "F3",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/settings.go:813 — An invalid stored member cap silently becomes 6. For example, a quoted numeric cap produces a successful grouping with the fallback even though the settings resolver rejects the value. A settings-file read failure is also suppressed.",
+      "disposition": "fix",
+      "reason": "small and within the spec: corrected now",
+      "decided_at": "2026-12-12T00:19:43Z"
+    },
+    {
+      "id": "F4",
+      "severity": "low",
+      "text": "POSE.md:924 — The operating manual and distributed scaffold omit the new size cap, the numeric prepare-time split and the status reason. The CLI reference also omits the cap in its grouping section."
+    }
+  ],
+  "run": "rrn-268790507606a87d",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-groups-fit-the-workers"
+}
