@@ -4,7 +4,10 @@
     {
       "id": "M13Source",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/layout_migration.go:933 — Resume checks only the final publication digest. Replacing an approved destination ignore rule with its legacy spelling produces the same candidate and overwrites the edit."
+      "text": "pose-mcp/internal/pose/layout_migration.go:933 — Resume checks only the final publication digest. Replacing an approved destination ignore rule with its legacy spelling produces the same candidate and overwrites the edit.",
+      "disposition": "wait",
+      "reason": "resume checks the final publication digest only; binding each approved ignore rule's spelling into the checkpoint changes the checkpoint format, inert while apply is refused",
+      "decided_at": "2026-12-12T20:11:19Z"
     },
     {
       "id": "M13Replay",
