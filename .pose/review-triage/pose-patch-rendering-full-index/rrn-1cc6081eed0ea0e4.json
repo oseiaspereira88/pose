@@ -12,7 +12,10 @@
     {
       "id": "N1203",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/artifact_integrity.go:2237 — The D1 guard samples external attribute locations on the host at both ends and checks only immediate parents. An absent parent and file can appear and disappear between samples, and publication can occur after the last sample."
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2237 — The D1 guard samples external attribute locations on the host at both ends and checks only immediate parents. An absent parent and file can appear and disappear between samples, and publication can occur after the last sample.",
+      "disposition": "wait",
+      "reason": "continuous observation of external attribute locations needs a snapshot per read, the same cost ISB12EndpointInputs defers under L3; --no-reuse recomputes under the current state",
+      "decided_at": "2026-12-12T00:19:26Z"
     },
     {
       "id": "N1204",
