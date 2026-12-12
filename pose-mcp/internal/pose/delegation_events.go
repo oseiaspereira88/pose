@@ -252,9 +252,10 @@ func delegationEventShapeReadable(e map[string]any) bool {
 				if !ok {
 					return false
 				}
-				// A text block whose text is not a string would be dropped
-				// as empty: the stream is incomplete (batch round 30, N73).
-				if kind == "text" && !optionalString(part["text"]) {
+				// A text block whose text is not a string, null or absent
+				// included, would be dropped as empty: the stream is
+				// incomplete (batch round 30, N73; batch round 31, N84).
+				if _, isString := part["text"].(string); kind == "text" && !isString {
 					return false
 				}
 			}

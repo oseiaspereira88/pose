@@ -67,6 +67,7 @@ Recording the reviewer's own explanation of the refusal.
 - created: pose-mcp/internal/pose/task_engagement_round30_test.go
 - modified: pose-mcp/internal/pose/delegation_events_round30_test.go
 - modified: pose-mcp/internal/pose/delegation_task.go
+- created: pose-mcp/internal/pose/delegation_events_n84_round31_test.go
 
 ### Delivery targets
 - capability:review-unengaged-session-resume module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_batch.go
@@ -112,6 +113,7 @@ resume's input opens with the nudge.
 - 2026-12-12: Round 28 N51: the classifiers read the answer the dispatch selected (file or stream final), never a transcript tail. N53: web search and any unknown Codex item are tool evidence. N54: an empty or whitespace-only output file is no answer. N52: a pending nudge refused for a spent budget charges a fresh session and is never recovered as pending again.
 - 2026-12-12: gofmt only.
 - 2026-12-12: Round 30 N71: the unengaged and no-final causes are a review's, never a delegated task's: a task that answers directly completes. N72: only an assistant text block is the reviewer's message; a replayed user prompt is no answer. N73: a text block whose text is not a string makes the stream incomplete. N74: a resume that continued nothing on a superseded bundle charges the pending nudge before resealing, as the preflight refusal does, so past the bound the member fails instead of opening another session (no dedicated test: the window between preflight and resume needs a fixture of its own; the charge is chargeRefusedNudge, which TestARefusedNudgeChargesAFreshSession covers). Tests TestATaskThatAnswersDirectlyCompletes and TestOnlyTheReviewersTextIsAnAnswer; a mutation fails N71, N72 and N73.
+- 2026-12-12: Round 31 N84: delegationEventShapeReadable requires a string text on a text block, so a null or absent text marks the stream incomplete instead of vanishing before a refusal. Test TestATextBlockWithoutTextIsUnreadable (mutation: FAIL).
 
 ### Follow-ups
 - [open] Nudge-R2-Group-Fixture: a recovery fixture in which an unsaved unengaged run is recovered, nudged and refused again, asserting its done group dispatches it once more: waits because the reopen is the same helper the abandoned-run requeue uses and the batch nudge suite covers the dispatch path (batch review round 24, Nudge-R2-Group). (owner:@pose-maintainers crit:low review:2027-01-31)
