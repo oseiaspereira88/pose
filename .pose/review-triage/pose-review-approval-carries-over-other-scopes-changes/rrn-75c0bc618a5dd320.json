@@ -1,0 +1,16 @@
+{
+  "batch": "20261212T090416-e5ab53ab",
+  "follow_ups": [
+    {
+      "id": "N8",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_bundle.go:3714 — The warning attributes every false predicate to scope changes, including shallow or failed Git reads at 5123-5131 and untrailed changes. Return bounded distinct causes so operators can restore history before resealing.",
+      "disposition": "wait",
+      "reason": "distinct causes need the predicate to return a cause list instead of a bool; cost of an API change across the carry and verify paths",
+      "decided_at": "2026-12-12T11:09:09Z"
+    }
+  ],
+  "run": "rrn-75c0bc618a5dd320",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-approval-carries-over-other-scopes-changes"
+}

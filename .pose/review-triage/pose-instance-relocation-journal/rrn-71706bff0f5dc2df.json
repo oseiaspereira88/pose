@@ -1,0 +1,24 @@
+{
+  "batch": "20261212T090416-e5ab53ab",
+  "follow_ups": [
+    {
+      "id": "J11GraphCost",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:416 — A destination group of n equivalent branch records incurs n² comparisons and n hashes of one file. Cycles also run to the journal size and each inherited hop scans every directory.",
+      "disposition": "wait",
+      "reason": "grouping equivalent records needs a digest index over the journal; the cost pays off only past the journal sizes seen so far",
+      "decided_at": "2026-12-12T11:09:08Z"
+    },
+    {
+      "id": "J11FormatRecovery",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/spec_format.go:300 — Interruption after rename and before publication leaves a converted spec without a move record. The next format run can skip it.",
+      "disposition": "wait",
+      "reason": "recording the move before the rename requires a two-phase record in spec format; cost of a journal protocol change beyond this spec",
+      "decided_at": "2026-12-12T11:09:08Z"
+    }
+  ],
+  "run": "rrn-71706bff0f5dc2df",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-relocation-journal"
+}

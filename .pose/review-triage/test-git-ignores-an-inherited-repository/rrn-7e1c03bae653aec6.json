@@ -1,0 +1,16 @@
+{
+  "batch": "20261212T090416-e5ab53ab",
+  "follow_ups": [
+    {
+      "id": "N6-StartupOrder",
+      "severity": "low",
+      "text": "pose-mcp/internal/testgit/coverage_test.go:94 — The guard accepts code := m.Run() followed by testgit.Isolate() because it scans the entire body without checking order. This would leave fixtures exposed during the run. All current hooks run in the correct order.",
+      "disposition": "wait",
+      "reason": "checking order needs the guard to compare statement positions in TestMain; small cost, but every current TestMain is correct and the guard rewrite waits for the next testgit change",
+      "decided_at": "2026-12-12T11:20:45Z"
+    }
+  ],
+  "run": "rrn-7e1c03bae653aec6",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:test-git-ignores-an-inherited-repository"
+}

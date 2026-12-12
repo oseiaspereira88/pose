@@ -1,0 +1,56 @@
+{
+  "batch": "20261212T090416-e5ab53ab",
+  "follow_ups": [
+    {
+      "id": "RecordShape",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/close_commit.go:80 — disputes J6: Guarding writers cannot establish the identity of preexisting files. A run JSON containing only an unrelated property passes, as does the ID-only bundle in close_commit_test.go:209-224 that review_bundle.go:2412 rejects. R2 can publish unrelated bytes before planning.",
+      "disposition": "wait",
+      "reason": "identifying preexisting record files needs a content schema check per record kind; the cost exceeds this spec, and only a same-user writer reaches it",
+      "decided_at": "2026-12-12T10:59:49Z"
+    },
+    {
+      "id": "Reindex",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch.go:2348 — At e37bbc1, a replacement generation between the index subprocess and 2348 passes both comparisons. A change after 2362 can enter Git before the post-commit warning at 2370.",
+      "disposition": "wait",
+      "reason": "closing the window between the index subprocess and the commit requires holding the index lock across both; that needs the index lock API the generation spec owns",
+      "decided_at": "2026-12-12T10:59:49Z"
+    },
+    {
+      "id": "Outcome",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/closeout_plan.go:1095 — disputes J4: Standalone JSON still reports completed after a failed commit because only Unconfirmed and exit status change. Batch recovery cannot correct this response.",
+      "disposition": "fix",
+      "reason": "reports completed after a failed commit, a contract break: corrected before the close",
+      "decided_at": "2026-12-12T10:58:26Z"
+    },
+    {
+      "id": "IndexOwnership",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/closeout_plan.go:1155 — A matching published index bypasses even an unchanged dirty baseline. A valid generation left by an earlier independent index operation can enter the spec commit without this close writing it. index_generation.go:1200 even includes the descriptor before checking any file.",
+      "disposition": "wait",
+      "reason": "telling this close's generation from an earlier one needs a producer stamp in the generation descriptor, a contract change for pose-index-generation follow-up work",
+      "decided_at": "2026-12-12T10:59:49Z"
+    },
+    {
+      "id": "BundleClaim",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/closeout_plan.go:356 — disputes J2: The new gate accepts a valid same-scope external bundle just by adding its digest to an editable checkpoint. No seal step or producing operation is required. R1 refusal is lost even without publication flags.",
+      "disposition": "wait",
+      "reason": "binding the checkpoint to a seal operation requires a signed checkpoint; editing it is a deliberate local act, and the cost belongs to the attestation work",
+      "decided_at": "2026-12-12T10:59:49Z"
+    },
+    {
+      "id": "MarkerCleanup",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/closeout_plan.go:242 — The D2 recovery branch discards marker removal errors, leaving stale state without telling the operator.",
+      "disposition": "fix",
+      "reason": "small and within the spec: the removal error is reported",
+      "decided_at": "2026-12-12T10:58:26Z"
+    }
+  ],
+  "run": "rrn-111192605026c6ef",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-close-orders-the-batch-records"
+}

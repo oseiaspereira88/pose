@@ -1,0 +1,72 @@
+{
+  "batch": "20261212T090416-e5ab53ab",
+  "follow_ups": [
+    {
+      "id": "S12Name",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/install.go:202 — A forced installer that reads no AGENTS.md at 129 before waiting on the lock retains the basename when the winner publishes Data_Platform. The display filter returns empty and line 376 substitutes the stale name despite the winning ID.",
+      "disposition": "wait",
+      "reason": "a forced installer that rereads AGENTS.md after the lock needs the install lock to cover the read; cost of moving the read inside the lock, later",
+      "decided_at": "2026-12-12T11:09:07Z"
+    },
+    {
+      "id": "S12Fixture",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/install_layout_ready_test.go:146 — Rejecting only version 2 lets null, an empty object or version 3 pass as a legacy declaration.",
+      "disposition": "wait",
+      "reason": "rejecting null and other versions in the fixture needs the legacy declaration schema written down; depends on the layout 2 contract",
+      "decided_at": "2026-12-12T11:09:07Z"
+    },
+    {
+      "id": "S12Journey",
+      "severity": "low",
+      "text": "tests/journeys/install-and-upgrade.sh:106 — The onboarding commit stages only .pose/review-attestations, absent on layout 2 where evidence/review-attestations holds the record. Lines 172 and 193-194 also miss layout-2 review output and writes.",
+      "disposition": "wait",
+      "reason": "staging layout 2 paths in the journey requires the journey to run under layout 2, which waits for the rollout",
+      "decided_at": "2026-12-12T11:09:07Z"
+    },
+    {
+      "id": "S12Exit",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/install_declared_name_test.go:22 — The declared-name test ignores the install exit and can pass after a failure following the heading write.",
+      "disposition": "wait",
+      "reason": "asserting the install exit needs the declared-name fixture to stop depending on a partial install; cost of rebuilding the fixture, done with S12Staging",
+      "decided_at": "2026-12-12T11:09:08Z"
+    },
+    {
+      "id": "S12Rollout",
+      "severity": "medium",
+      "text": ".pose/specs/2026-12-02-pose-instance-layout-docs-and-scaffold.md:76 — (cites limit L1) L1 allows standard installs and manuals to stay on layout 1 while readiness is off. R1, R2 and R4 remain assigned to layout-switched at roadmap lines 36-43.",
+      "disposition": "wait",
+      "reason": "within limit L1 the spec declares: layout 1 stays the standard until readiness; switching requires the rollout",
+      "decided_at": "2026-12-12T11:09:07Z"
+    },
+    {
+      "id": "S12Wait",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/install_layout_ready_test.go:81 — On the first concurrent failure Fatalf can start temp cleanup while the other installer is still running.",
+      "disposition": "wait",
+      "reason": "waiting for the second installer before Fatalf needs a join helper in the concurrency test; small cost but it depends on S12Exit's fixture rewrite",
+      "decided_at": "2026-12-12T11:09:08Z"
+    },
+    {
+      "id": "S12Staging",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/install_round20_test.go:29 — An early install failure leaves the fixture untouched and passes the staging preservation test.",
+      "disposition": "wait",
+      "reason": "asserting the install ran before checking preservation requires a fixture that fails visibly; rebuilt together with S12Exit",
+      "decided_at": "2026-12-12T11:09:08Z"
+    },
+    {
+      "id": "S12Report",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/install.go:291 — The spec report at line 124 promises early declaration for every fresh install. Only layout 2 takes that path. Layout 1 delivers machinery first and uses the ordinary write at project_file.go:184.",
+      "disposition": "wait",
+      "reason": "early declaration for layout 1 needs the ordinary write path changed, which the rollout to layout 2 makes moot; until then the report is corrected with it",
+      "decided_at": "2026-12-12T11:09:08Z"
+    }
+  ],
+  "run": "rrn-92ea65fc2bd3e7ab",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-layout-docs-and-scaffold"
+}

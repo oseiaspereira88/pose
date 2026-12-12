@@ -1,0 +1,258 @@
+{
+  "run": {
+    "run_id": "rrn-75c0bc618a5dd320",
+    "proof_id": "rrp-d3ab9af0fbb407dae9231f1440fabfdd6737c8ec328cf2570ec3081f26ff611a"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-f155000ba39f791c",
+  "bundle_id": "rvb-ae196da849e0be21",
+  "bundle_digest": "sha256:ae196da849e0be21e9f5bd99eaa5431d3f4fa74e3a0d209a6467a3f0b51c3b9d",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N5"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N6"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N7"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N4"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N8"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N7"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-71d42a943d1d87fc",
+      "rationale": "D1 compares owned blobs and D2 checks intervening commits, addressing shared-file drift without accepting attribution alone. D3 separates exact matches. The implementation gaps are detailed separately."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Both manuals and scaffold copies agree on ready-to-close and proof retention for eligible in-progress approvals."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N8"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "scope",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N5"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-approval-survives-routine-drift-integration",
+      "rationale": "Reusing retention plus a history check is the smallest sufficient design. Comparing whole patches loses R1 and attribution alone misses R2. Missing trusted history requires refusal."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-approval-carries-over-other-scopes-changes --strict",
+      "rationale": "Retry exited 0 for cs-dc4185fc0aec with 10 claims and 13 observations."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-71d42a943d1d87fc",
+      "rationale": "Read-only check of the declared scope."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Read-only check of the declared scope."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-approval-survives-routine-drift-integration",
+      "rationale": "Three unrelated HTTP consumer gaps."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited 0 with incomplete coverage of two older specs."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Read-only check of the declared scope."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability",
+      "rationale": "Read-only check of the declared scope."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed passing result per rule (n)."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed passing result per rule (n)."
+    }
+  ],
+  "evidence_refs": [
+    "N1",
+    "N2",
+    "N3",
+    "N4",
+    "N5",
+    "N6",
+    "N7",
+    "N8",
+    "delegated-run:rrn-75c0bc618a5dd320",
+    "integration:pose-mcp/go/delegated-approval-survives-routine-drift-integration",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "structure:design-71d42a943d1d87fc"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/review_bundle.go:5155",
+      "action": "R2. Renames store the source in OldPath and leave Path empty (spec_facts.go:691). An untrailed recreation of the old name escapes the walk in a mixed subject. Include OldPath from both bundles and test a non-run approval.",
+      "disposition": "open"
+    },
+    {
+      "id": "N2",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:2008",
+      "action": "R1. A retained rename sends empty entry.Path to ls-tree. Git rejected this empty pathspec in the checkout, so a valid carried run fails. Query entry.OldPath and test both absence and reappearance.",
+      "disposition": "open"
+    },
+    {
+      "id": "N3",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/review_run_provenance.go:841",
+      "action": "R1. Even an exact match can retry any governance failure against old objects. With core.fileMode=false a local executable-bit change passes status, fails sourceMaterializationDiffers (review_dispatch.go:2775), then passes the fallback without any intervening commit. Require eligible drift and check live materialization against current HEAD.",
+      "disposition": "open"
+    },
+    {
+      "id": "N4",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_bundle.go:5086",
+      "action": "R1. CheckoutHead only covers administrative drift (4941). Batch dispatch can advance run.SealedCommit independently (review_dispatch.go:783). An untrailed touch and revert before that batch review can therefore defeat a later legitimate carry. Use the verified run checkout for both walks.",
+      "disposition": "open"
+    },
+    {
+      "id": "N5",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/review_bundle.go:5087",
+      "action": "R2. For approvals without a run, the walk trusts advisory CheckoutHead or Head excluded from the bundle digest (1887-1893). LoadReviewBundle at 2415 accepts a changed checkout ref with the same digest. Moving that field to current HEAD makes both logs empty after an untrailed edit. Authenticate the anchor or decline carry.",
+      "disposition": "open"
+    },
+    {
+      "id": "N6",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:1970",
+      "action": "D4 and the governance read contract. NativeFiles bypasses operation capture (governance_read_view_git.go:122-126), so bounded tree and blob reads escape the generation audit. Pass the store's operation files through to verification.",
+      "disposition": "open"
+    },
+    {
+      "id": "N7",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_bundle.go:3711",
+      "action": "R1. A policy-permitted approved-with-reservations decision passes validation at 4062 but is rejected here after eligible drift. Use the existing approval predicate after sealed gate validation.",
+      "disposition": "open"
+    },
+    {
+      "id": "N8",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_bundle.go:3714",
+      "action": "Distinguish history failures from edits in refusal warnings",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "The warning attributes every false predicate to scope changes, including shallow or failed Git reads at 5123-5131 and untrailed changes. Return bounded distinct causes so operators can restore history before resealing.",
+      "review_by": "2027-01-12"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:ae196da849e0be21e9f5bd99eaa5431d3f4fa74e3a0d209a6467a3f0b51c3b9d",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-75c0bc618a5dd320",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-12T10:40:11Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-ae196da849e0be21",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "Qbh9uorQszWRbqhmIfXrka+WE9WcEuDfh6SKjjMpCuwHjBgxHNxNzBvuBKSfG0GM9vz3UbaGKEXd+VGLNlKcBA=="
+  },
+  "attested_at": "2026-12-12T10:40:11Z",
+  "path": ".pose/review-attestations/rva-f155000ba39f791c.json"
+}

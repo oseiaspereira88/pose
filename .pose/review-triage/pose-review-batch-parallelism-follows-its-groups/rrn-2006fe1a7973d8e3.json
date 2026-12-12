@@ -1,0 +1,16 @@
+{
+  "batch": "20261212T090416-e5ab53ab",
+  "follow_ups": [
+    {
+      "id": "N301",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_parallel_groups_run_test.go:42 — The fixture discards the run exit code and checks only Batch.Parallel. A failed dispatch after the ceiling is recorded can pass. The scheduler probe covers overlap separately.",
+      "disposition": "wait",
+      "reason": "asserting the run exit needs the fixture to stub the reviewer outcome; cost of a reviewer stub, the parallel count is the requirement under test",
+      "decided_at": "2026-12-12T11:09:10Z"
+    }
+  ],
+  "run": "rrn-2006fe1a7973d8e3",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-parallelism-follows-its-groups"
+}

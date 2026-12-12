@@ -1,0 +1,16 @@
+{
+  "batch": "20261212T090416-e5ab53ab",
+  "follow_ups": [
+    {
+      "id": "N4",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:207 — On an invalid cap, review groups --json emits the diagnostic in stdout and exits 1 (review_groups.go:82-96). Preparation reads only stderr on failure, leaving an empty explanation and replacing the default proposal with singletons.",
+      "disposition": "wait",
+      "reason": "reading the JSON diagnostic from stdout requires preparation to parse the groups JSON on failure; cost of a parser path, rare with a valid cap",
+      "decided_at": "2026-12-12T11:09:10Z"
+    }
+  ],
+  "run": "rrn-77ac7b4b47df1e3f",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-groups-fit-the-workers"
+}

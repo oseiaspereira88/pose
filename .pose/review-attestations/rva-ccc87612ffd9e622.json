@@ -1,0 +1,255 @@
+{
+  "run": {
+    "run_id": "rrn-59a97774e4db2250",
+    "proof_id": "rrp-4bc9a124c146a693ad29ae09c154a403739c6e52918ede51424eb5ed0d374a5f"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-ccc87612ffd9e622",
+  "bundle_id": "rvb-444a2d5f00e79506",
+  "bundle_digest": "sha256:444a2d5f00e795064869b2f8b54207f97c53c8f168ba2eb08869d045404fb1bf",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "PolicyCoverage"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "BatchRead"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/machine-channel-integration",
+      "rationale": "Settings JSON adds an optional warning. Validation hints use stderr and the evidence format is unchanged."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "ForeignDefault"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "EmptyTargets"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "BatchRead"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "R1 explicitly requires early refusal. Existing flags, file formats and MCP operations remain intact."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "EmptyTargets"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "finding",
+      "evidence": "PolicyCoverage"
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "PolicyCoverage"
+    },
+    {
+      "id": "milestone-exit-gate-pose-operating-knowledge-engine-knows-it",
+      "disposition": "finding",
+      "evidence": "LateWarning"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "ResultOperand"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "ForeignDefault"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-e42688ee43a5bc0f",
+      "rationale": "The attributed diff covers the specified commands and tests. D2 and D3 reuse existing attribution and parsing without changing approval rules."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "ResultOperand"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-e42688ee43a5bc0f",
+      "rationale": "Local checks reuse existing identity, policy and parsing functions. A manual alone cannot detect live state. A shared policy warning is warranted by the additional writers in identity.go."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-engine-diagnoses-operating-pitfalls --strict",
+      "rationale": "Read-only plan check completed."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-e42688ee43a5bc0f",
+      "rationale": "Read-only plan check completed."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Read-only plan check completed."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Three HTTP consumer gaps are outside this diff."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "The uncovered panic in bounded_cache.go:334 is outside this diff."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completion of this review and its attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completion of this review and its attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Read-only plan check completed."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability",
+      "rationale": "Read-only plan check completed."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed batch result under rule (n)."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed batch result under rule (n)."
+    }
+  ],
+  "evidence_refs": [
+    "BatchRead",
+    "EmptyTargets",
+    "ForeignDefault",
+    "LateWarning",
+    "PolicyCoverage",
+    "ResultOperand",
+    "delegated-run:rrn-59a97774e4db2250",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/machine-channel-integration",
+    "structure:design-e42688ee43a5bc0f"
+  ],
+  "findings": [
+    {
+      "id": "EmptyTargets",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/delivery_surface.go:909",
+      "action": "R2: ParseDeliveryTargets returns found=true for an empty heading. With no delivers and a claim under a delivery root, lint stays silent although the seal counts zero targets. Test the target count, including an empty section.",
+      "disposition": "open"
+    },
+    {
+      "id": "ForeignDefault",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:2082",
+      "action": "R3: The default ID is checked only when a roots map names this checkout. With no map, a default conflicting with .pose/project.json passes silently even though artifact_ref.go rejects it. Compare against the declared identity independently.",
+      "disposition": "open"
+    },
+    {
+      "id": "LateWarning",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/settings_cmd.go:131",
+      "action": "R6: Direct --apply publishes settings at line 118 before checking for a batch. The advice to wait until finish arrives after the change. Check and warn before publishing, preserving preview and JSON behavior.",
+      "disposition": "open"
+    },
+    {
+      "id": "PolicyCoverage",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/settings_cmd.go:131",
+      "action": "R6: D6 assumes only settings edits policy. Identity add and remove also write policy/actions.json (identity.go:160,288 and principal_keys.go:361) without this warning. Cover those apply paths and correct D6.",
+      "disposition": "open"
+    },
+    {
+      "id": "ResultOperand",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:2100",
+      "action": "R5/D1: The suggested command interpolates results_path as shell text. A valid path containing a space becomes two arguments and shell metacharacters can change the command. Render the path as one escaped operand and test it.",
+      "disposition": "open"
+    },
+    {
+      "id": "BatchRead",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/settings_cmd.go:131",
+      "action": "R6: loadOpenBatch reads every preceding JSON record with unbounded os.ReadFile and stops at the first error (review_batch.go:233-239). A malformed earlier record silently hides an open batch, and a FIFO can hang settings after publication. Bound regular-file reads and report indeterminate state.",
+      "disposition": "open"
+    },
+    {
+      "id": "SealSeverity",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/lintspec.go:873",
+      "action": "Qualify the message using the effective severity and test a warning policy.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Lint says sealing always refuses. delivery_surface.go:573-577 can downgrade pre-adoption specs to warning and review_seal_readiness.go only blocks errors or critical findings.",
+      "review_by": "2027-01-12"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:444a2d5f00e795064869b2f8b54207f97c53c8f168ba2eb08869d045404fb1bf",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-59a97774e4db2250",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-12T10:22:07Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-444a2d5f00e79506",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "XcnmyamWTaJ+02d7vExuaJXvxI2pzjsuXnitMzzWxfOISQNmrfqn42RdyqyDQfYXqixx4GbNVTf+wWruVCMkDg=="
+  },
+  "attested_at": "2026-12-12T10:22:07Z",
+  "path": ".pose/review-attestations/rva-ccc87612ffd9e622.json"
+}

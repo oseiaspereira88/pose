@@ -1,0 +1,16 @@
+{
+  "batch": "20261212T090416-e5ab53ab",
+  "follow_ups": [
+    {
+      "id": "Read",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:467 — The 4 MiB matcher bound applies after splitReviewRecords has already read and decoded JSON up to 64 MiB via close_commit.go:59-69. Enforce the bound before that read and test the commit path.",
+      "disposition": "wait",
+      "reason": "bounding before splitReviewRecords requires a bounded reader in close_commit; depends on the RecordShape work in pose-close-orders-the-batch-records",
+      "decided_at": "2026-12-12T11:09:10Z"
+    }
+  ],
+  "run": "rrn-fbcfccf1d454a9ed",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-runs-groups-in-parallel"
+}

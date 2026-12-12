@@ -1,0 +1,40 @@
+{
+  "batch": "20261212T090416-e5ab53ab",
+  "follow_ups": [
+    {
+      "id": "Cache14LockAlias",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:941 — After Git lookup fails, Lstat skips a .git symlink to a valid Git directory. A working Git process locks the common directory while the failed process takes .pose/.locks. Both can enter the same settings or journal write.",
+      "disposition": "fix",
+      "reason": "two writers can still enter, the class of Cache13LockSplit: corrected before the close",
+      "decided_at": "2026-12-12T10:58:26Z"
+    },
+    {
+      "id": "Cache14Glob",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/layout_migration.go:1044 — The glob check rejects .pose/bi[n]/ for a bin-to-cache move before the cache exemption, requiring an unnecessary project ignore edit.",
+      "disposition": "wait",
+      "reason": "ordering the cache exemption before the glob check requires the migration plan rewrite that pose-instance-layout-migrator is doing; done after it lands",
+      "decided_at": "2026-12-12T10:59:50Z"
+    },
+    {
+      "id": "Cache14Migration",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/layout_migration.go:283 — disputes J6: The readiness build publishes layout 2 (update_layout_test.go:31,83-88). Inventory starts inside .pose, so a tracked root report can stay behind and fail the next policy load at delivery_surface.go:189.",
+      "disposition": "wait",
+      "reason": "moving tracked root reports needs the layout 2 rollout, which is still off; until the switch it cannot be reached",
+      "decided_at": "2026-12-12T10:59:50Z"
+    },
+    {
+      "id": "Cache14View",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delivery_surface.go:189 — disputes J7: Declared layout 2 is admitted today (instance_layout.go:31-32,281). A delivery subdirectory linked to governance passes the lexical prefix and the native cache check, leaving canonical results outside delivery.",
+      "disposition": "wait",
+      "reason": "refusing linked delivery subdirectories needs the descriptor-based instance reads of pose-instance-io-is-bound-to-the-checked-object; depends on it",
+      "decided_at": "2026-12-12T10:59:50Z"
+    }
+  ],
+  "run": "rrn-a331087bbe593d96",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-cache-family"
+}

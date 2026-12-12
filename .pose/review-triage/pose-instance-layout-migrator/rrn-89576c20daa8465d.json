@@ -1,0 +1,88 @@
+{
+  "batch": "20261212T090416-e5ab53ab",
+  "follow_ups": [
+    {
+      "id": "N12ResumeSource",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/layout_migration.go:933 — A checkpoint approved with /.pose/evidence/review-runs/ needs no rewrite. Change it to /.pose/review-runs/ while paused. Resume accepts the same final digest and overwrites the edit. It never checks IgnoreSource.",
+      "disposition": "wait",
+      "reason": "checking IgnoreSource on resume requires recording it in the checkpoint, a schema change; apply is disabled until the switch, so no resume runs",
+      "decided_at": "2026-12-12T11:09:08Z"
+    },
+    {
+      "id": "N12JournalReplay",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/layout_migration.go:869 — An existing matching layout-migration record for a non-journal move passes preflight at 1261. The initial journal fingerprint includes it at 110, but final verification excludes it at 869. An unchanged journal then fails after the moves on every retry.",
+      "disposition": "wait",
+      "reason": "excluding matching records consistently needs one fingerprint rule for preflight and final checks; apply is disabled until the rollout",
+      "decided_at": "2026-12-12T11:09:08Z"
+    },
+    {
+      "id": "N12DeclarationTemp",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/layout_migration.go:589 — Termination before the project.json rename leaves .pose/.project.json.*.tmp. The next apply rejects its own residue as unknown at 914-919 before it can publish.",
+      "disposition": "wait",
+      "reason": "recognizing its own temporary residue requires a residue pattern in the unknown-file check; apply stays disabled until the switch",
+      "decided_at": "2026-12-12T11:09:08Z"
+    },
+    {
+      "id": "N12IgnorePattern",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/layout_migration.go:1116 — /[.]pose/review-runs/ matches the legacy directory in Git but fails this prefix filter. No rewrite or refusal protects the moved evidence/review-runs files. Git ls-files -ci with this exclude matched 2900 paths.",
+      "disposition": "wait",
+      "reason": "matching ignore rules as Git does needs a gitignore matcher instead of the prefix filter; the cost is justified once apply is enabled in the rollout",
+      "decided_at": "2026-12-12T11:09:08Z"
+    },
+    {
+      "id": "N12Destination",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/layout_migration.go:788 — A file created after the absence probe at 747 can be replaced by rename. The writer lease excludes only cooperating writers. Verification sees the replacement and cannot recover the lost file.",
+      "disposition": "wait",
+      "reason": "an exclusive rename needs renameat2 RENAME_NOREPLACE with a portable fallback; requires a platform port, and apply is disabled until the switch",
+      "decided_at": "2026-12-12T11:09:08Z"
+    },
+    {
+      "id": "N12ReadRace",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/layout_migration.go:216 — After WalkDir checks a regular file at 168-201, os.Open follows a substituted link or can block on a substituted FIFO. This also affects the enabled preview.",
+      "disposition": "wait",
+      "reason": "opening without following during the walk needs the descriptor reads of the instance-io work; depends on pose-instance-io-is-bound-to-the-checked-object",
+      "decided_at": "2026-12-12T11:09:08Z"
+    },
+    {
+      "id": "N12Retry",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/update_layout.go:35 — A resumed first move can drop its checkpoint and request a new preview at layout_migration.go:770-774. Update still appends the stale resume command.",
+      "disposition": "wait",
+      "reason": "dropping the stale resume hint requires update to read the checkpoint state after the move; apply is disabled until the switch",
+      "decided_at": "2026-12-12T11:09:08Z"
+    },
+    {
+      "id": "N12Update",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/update_layout.go:53 — The admission checks omit different-version worktrees and resident MCP processes required by ADR lines 144-146. A ready build can proceed with active old readers.",
+      "disposition": "wait",
+      "reason": "admission of other worktrees and resident MCP processes needs a process registry the engine does not have; a precondition of enabling apply in the rollout",
+      "decided_at": "2026-12-12T11:09:08Z"
+    },
+    {
+      "id": "N12History",
+      "severity": "medium",
+      "text": ".pose/specs/2026-12-02-pose-instance-layout-migrator.md:180 — disputes J7: disabling apply cannot establish R4. Spec line 86 defines a narrower non-regression result, but the bundle seals no limit. Report lines 29-30 show 444/530 and 44/58, with Harne8 index and check returning 1. ADR lines 151-155 separate rehearsal from activation.",
+      "disposition": "fix",
+      "reason": "R4 is not established while apply is disabled and no limit is sealed: the requirement is limited in the spec before the close",
+      "decided_at": "2026-12-12T10:58:27Z"
+    },
+    {
+      "id": "N12JournalRead",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/layout_migration.go:1221 — With another move planned, preview opens .pose/relocations even after recording a type conflict. Only absence skips this read. relocation_journal.go:645-648 uses native Open, so a FIFO stalls preview and a linked directory is followed.",
+      "disposition": "wait",
+      "reason": "skipping the journal read after a type conflict needs the preview to stop at the first conflict; cost of a preview restructure, with N12ReadRace",
+      "decided_at": "2026-12-12T11:09:08Z"
+    }
+  ],
+  "run": "rrn-89576c20daa8465d",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-layout-migrator"
+}

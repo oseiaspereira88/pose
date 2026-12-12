@@ -1,0 +1,256 @@
+{
+  "run": {
+    "run_id": "rrn-77ac7b4b47df1e3f",
+    "proof_id": "rrp-ba59bd0d8f7ffce5a9eceb73382ccd57b00e399bc3d6475112cc18b0fc133b31"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-7c04285d409e1aee",
+  "bundle_id": "rvb-ba92270cbf63ed75",
+  "bundle_digest": "sha256:ba92270cbf63ed75348f36a77d777649beadb6d33f351fd7560b2a3d1764b2f2",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/machine-channel-integration",
+      "rationale": "Optional edges and split metadata preserve prior JSON fields."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N4"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/machine-channel-integration",
+      "rationale": "Checked the v1 proposal, optional record fields and settings default. Existing invocations and records remain readable."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "finding",
+      "evidence": "N4"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-47c951bb94521d71",
+      "rationale": "Round 26 measured 47 minutes for six members and nine for one. D1 targets the longest serial session and D3 preserves shared context through edges."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Compared the cap, default, ordering and status reason in both manuals, scaffold and CLI reference."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N4"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-47c951bb94521d71",
+      "rationale": "The cap, graph split, refit, tests and manuals implement R1-R3 without changing correlation or introducing parallel review inside a session."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Reviewed slug filtering, bounded names, setting types and diagnostics. No new authority, executable inputs or secrets found."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-47c951bb94521d71",
+      "rationale": "A midpoint alone breaks star graphs and a prepare-only split misses overrides. Edge and origin data support D3 and D4 without a new scheduler. Fixed parallelism and unlinked groups would remove that need."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-batch-groups-fit-the-workers --strict",
+      "rationale": "Verified attribution."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-subject-head-integration",
+      "rationale": "Checked integration."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability",
+      "rationale": "Checked reachability."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-47c951bb94521d71",
+      "rationale": "Checked design."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Inspected docs."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Inspected Go."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Checked markers."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Selected docs rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected Go rules."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed Go build."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "No matrix producer for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed Go build."
+    }
+  ],
+  "evidence_refs": [
+    "N1",
+    "N2",
+    "N3",
+    "N4",
+    "delegated-run:rrn-77ac7b4b47df1e3f",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/machine-channel-integration",
+    "structure:design-47c951bb94521d71",
+    "unit:pose-mcp/go/test-pose-0"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1502",
+      "action": "R2/D4. A crash after dispatch writes the ledger but before settlement leaves sealed scopes with empty Run. Refit can rename g to g-a and g-b before ledger recovery. The group-qualified lookup at 1690 then misses the prior run and can dispatch it again. Protect running and ledger-backed groups before refitting and test restart with a changed worker count.",
+      "disposition": "open"
+    },
+    {
+      "id": "N2",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1496",
+      "action": "R2/D2. With groups mode, one completed group and one fresh multi-member group resolve to two workers. Refit excludes the completed group from todo and splits the fresh group in two. Preserve the groups mode through resolution and skip splitting on resume.",
+      "disposition": "open"
+    },
+    {
+      "id": "N3",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:3428",
+      "action": "R3. With four workers and one unfinished started group, splitting a fresh group uses the remaining budget of three as the reason at 3271. Status and the record say split to fit 3 workers. Pass the resolved run count separately from the remaining target.",
+      "disposition": "open"
+    },
+    {
+      "id": "N4",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:207",
+      "action": "Include a bounded JSON problem in GroupsNote and explain the singleton fallback.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "On an invalid cap, review groups --json emits the diagnostic in stdout and exits 1 (review_groups.go:82-96). Preparation reads only stderr on failure, leaving an empty explanation and replacing the default proposal with singletons.",
+      "review_by": "2027-01-12"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:ba92270cbf63ed75348f36a77d777649beadb6d33f351fd7560b2a3d1764b2f2",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-77ac7b4b47df1e3f",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-12T10:18:44Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-ba92270cbf63ed75",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "iXDRzl49X4oT2QfswM67v0XkxfnvSdpLpLibm/FBTGeCics+8/Qw0/IYcjCLpGehAwCzJOlaW00cnW9ZwyETCg=="
+  },
+  "attested_at": "2026-12-12T10:18:44Z",
+  "path": ".pose/review-attestations/rva-7c04285d409e1aee.json"
+}

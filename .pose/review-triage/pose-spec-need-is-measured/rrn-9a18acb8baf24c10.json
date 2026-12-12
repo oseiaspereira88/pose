@@ -1,0 +1,40 @@
+{
+  "batch": "20261212T090416-e5ab53ab",
+  "follow_ups": [
+    {
+      "id": "N11",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/spec_need.go:514 — The complete log, bodies and path lists are buffered, copied and retained without a limit.",
+      "disposition": "wait",
+      "reason": "bounding the log buffer needs a streamed log reader for spec need; cost of a reader change, bounded by repository size today",
+      "decided_at": "2026-12-12T11:09:11Z"
+    },
+    {
+      "id": "N12",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/spec_need.go:359 — GetSpec relists the catalogue per owner on the uncached CLI Store (spec.go:181,348). This makes even an empty preflight quadratic.",
+      "disposition": "wait",
+      "reason": "caching the catalogue on the CLI store requires a cached store in the CLI path; depends on the catalogue cache owned by the store work",
+      "decided_at": "2026-12-12T11:09:11Z"
+    },
+    {
+      "id": "N13",
+      "severity": "low",
+      "text": ".pose/workflows/feature.md:20 — The preflight says spec always opens a new spec although D6 and suggest.go:695 allow an existing candidate. Later steps mandate a trailer even after closed or none.",
+      "disposition": "wait",
+      "reason": "the feature workflow text depends on the preflight's final wording in suggest; reworded with the next workflow doc update",
+      "decided_at": "2026-12-12T11:09:11Z"
+    },
+    {
+      "id": "N14",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/check.go:1914 — The warning counts trailer entries as commits. Two closed trailers on one earlier commit count twice.",
+      "disposition": "fix",
+      "reason": "small and within the spec: commits are counted, not entries",
+      "decided_at": "2026-12-12T10:58:28Z"
+    }
+  ],
+  "run": "rrn-9a18acb8baf24c10",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-spec-need-is-measured"
+}

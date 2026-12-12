@@ -1,0 +1,231 @@
+{
+  "run": {
+    "run_id": "rrn-49777d55d5fe0f06",
+    "proof_id": "rrp-a12232f34f5485009af3e90300101cddb4f6fec5499a86cbbf536b3e15f30e59"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-b0d3d6b83f720ae2",
+  "bundle_id": "rvb-1d3f117eb1c13c68",
+  "bundle_digest": "sha256:1d3f117eb1c13c684812c011233c6082a7330e39911f176913f873845d638143",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-0d872aa4432f6b66",
+      "rationale": "Verified R1 means trace eligibility for new batch seals. The shared parser checks declarations. Evidence authenticity and eventual closure remain separate checks. No risk exception assumed."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Lookup and filtering finish before runBatchSeals at review_batch.go:1084. No new worker, cancellation point or shared mutation."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/machine-channel-integration",
+      "rationale": "The existing failed state and reason carry the refusal without changing fields or exit semantics."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Lookup errors and trace blockers stop only that candidate at review_batch.go:1067-1075."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/closeout-plan-integration",
+      "rationale": "Preparation calls the function used at closeout_plan.go:222 and passes eligible jobs to the existing sealer."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "The scope reason includes the gate message. Lines 3111-3130 escape controls, cap ten blockers, report omissions and preserve rune boundaries."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Checked CLI output, batch record and MCP boundaries. No new flag, schema or tool. Standalone sealing remains available."
+    },
+    {
+      "id": "correctness",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "The mixed fixture checks refusal without a bundle or group and successful companion sealing."
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "Traced governed spec lookup through the closeout gate into batch groups and the documented CLI state."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-0d872aa4432f6b66",
+      "rationale": "D1 places the shared check before enqueueing at review_batch.go:1072-1077. This avoids spending a review on a trace repair that would invalidate the approval."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "structure:design-0d872aa4432f6b66",
+      "rationale": "Checked cli.md:52 against the reason and finish logic. No template or scaffold format changes."
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "The reason identifies the trace subsection, commit and finish steps and next batch."
+    },
+    {
+      "id": "requirements",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "R1 is exercised by TestABatchDoesNotSealASpecWithoutItsTrace at lines 12-48 using real prepare and separate alpha and beta commits."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-0d872aa4432f6b66",
+      "rationale": "Only batch candidate selection, diagnostics, tests and CLI documentation change under D1."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "SpecLookup retains slug and containment checks in spec.go:204-259. Escaped trace text is data only. No new authority or execution path."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-0d872aa4432f6b66",
+      "rationale": "A heading check misses orphan and malformed entries. Reusing the closeout function avoids a second parser. A broader gate would require changing D1 to cover standalone seals."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-batch-seals-only-closable-specs --strict",
+      "rationale": "Checked claims against attributed changes."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-0d872aa4432f6b66",
+      "rationale": "Examined R1 and D1."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Checked component scope."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked component scope."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/closeout-plan-integration",
+      "rationale": "Checked integration boundaries."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Checked debt markers."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review and recorded attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review and recorded attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Checked applicable rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Checked applicable rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "Checked declared delivery reachability."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed matrix build passed."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "Matrix declares no docs-site producer."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Sealed CLI test shards passed."
+    }
+  ],
+  "evidence_refs": [
+    "delegated-run:rrn-49777d55d5fe0f06",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/closeout-plan-integration",
+    "integration:pose-mcp/go/machine-channel-integration",
+    "integration:pose-mcp/go/spec-surface-integration",
+    "structure:design-0d872aa4432f6b66",
+    "unit:pose-mcp/go/test-cli-0"
+  ],
+  "findings": null,
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:1d3f117eb1c13c684812c011233c6082a7330e39911f176913f873845d638143",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-49777d55d5fe0f06",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-12T10:41:03Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-1d3f117eb1c13c68",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "R4F9+xVCD3IYDNpfMPB1KMObw48+y33g3t/AroVBQIcKewYQiHO7NI3eFSdhgbZSss+bS+FVOxm+uPdqRZRDCQ=="
+  },
+  "attested_at": "2026-12-12T10:41:03Z",
+  "path": ".pose/review-attestations/rva-b0d3d6b83f720ae2.json"
+}

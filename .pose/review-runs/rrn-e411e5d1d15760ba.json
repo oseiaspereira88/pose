@@ -1,0 +1,791 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-9271d109bb",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-patch-rendering-full-index",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:c2c2115e5103b8f7138690d7e4f133baa1d37b4561d7be22aeefb77802a22bfd",
+    "wire_bytes": 58136,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:dee5bf75b7bcbf441787023ed4c8e05883e26e8a7f5cf6365c4f5f0b49a7b85d",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.3-astra"
+    },
+    "config_digest": "sha256:8923a1a8ba64cb93b85aaa581ba7d0dd8d94af724deda0b6b1b00667b51228ba",
+    "command_template_digest": "sha256:22b702a726909ca70b6124496ae2255773f3db3008e51c35f0687131367af8d7",
+    "argv_digest": "sha256:0b10685060ac26fd96e2035e0a13babcf3a769e9c0b275400269d4ad2462ad4e",
+    "executable_digest": "sha256:f9b71b1aa583ce0044f5b064997068db96696706e1922eff0dd071e25d9e6004",
+    "template_version": "review-brief/23",
+    "wire_digest": "sha256:c2c2115e5103b8f7138690d7e4f133baa1d37b4561d7be22aeefb77802a22bfd",
+    "notes_digest": "sha256:32b4b32a2e6d695b6a023fbcb3ce506a8d7644f9aabbf75404b16043cbeba14c",
+    "raw_transcript_digest": "sha256:0ce37ba7ea8a7e26ce5c28a5afcaa3688a1591459050a5697e5e09cfad508297",
+    "raw_output_digest": "sha256:b2e0362560351d984b40a2026aa226903abe1cf835e618ebec225ddbbead40eb",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:285af9846ff604f6e84bca819488d87f24511ea391694946588e9a4108188f58",
+  "tree_digest": "sha256:4b1190eea8ac6114eb7c913f24ebabb383ab9fa8a24361b65f7014b6e0191a85",
+  "brief_notes": "Convergence rule (from the project's review policy, not from the implementer):\n- This is a confirmation round (round 13; the policy confirms from round 10 on), and this rule replaces the ordinary one: state what became of each blocker of the previous round, and dispose as `blocker` only a high finding or a regression of the latest fixes, of any severity but low (say which change introduced it). Every other finding, and one raised and deferred before, is a `follow-up` with `action`, `owner` and `review_by`.\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-9271d109bb08a17b6c3f3bf650ca62bfc86984d3d2f38add2c6ad3834d089148",
+  "reason": "batch review 20261212T090416-e5ab53ab",
+  "schema_version": 1,
+  "run_id": "rrn-e411e5d1d15760ba",
+  "scope": "spec:pose-patch-rendering-full-index",
+  "bundle_id": "rvb-489df016ab3f71ec",
+  "bundle_digest": "sha256:489df016ab3f71ec74fd8722c6b9e25c05a17093373c78d67240e5f22f0606e1",
+  "sealed_commit": "66a5453e6b5e740eb63cda2493e5f6bfa6cb6d55",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "aba3cb77b617cd256a6b0525b1afd6a917e8f9f6",
+      "specs": [
+        "pose-review-approval-carries-over-other-scopes-changes"
+      ],
+      "subject": "fix(pose): a refused carry-over says why, and the manuals state the exception"
+    },
+    {
+      "commit": "fa3639455499ccb12f8ee1eecc76ac12052a0697",
+      "specs": [
+        "pose-operator-scripts-become-verbs"
+      ],
+      "subject": "fix(pose): a lane name Git rejects is refused before the fetch"
+    },
+    {
+      "commit": "199faea38df0690719449129d0b3f67357c9d219",
+      "specs": [
+        "pose-review-batch-seals-only-closable-specs"
+      ],
+      "subject": "fix(pose): the trace refusal cuts on a rune, reads the catalogue once and names a repair that works"
+    },
+    {
+      "commit": "1f3a13a59fa4e8209e94c7040061cbbaf94c81a4",
+      "specs": [
+        "pose-review-batch-asks-a-disposition-per-follow-up"
+      ],
+      "subject": "fix(pose): a wait naming its cause is recorded, carried follow-ups keep their summary and location, and the reference ma"
+    },
+    {
+      "commit": "2b72645c4a6752f35931957376a2af22082dd069",
+      "specs": [
+        "pose-review-batch-groups-fit-the-workers"
+      ],
+      "subject": "fix(pose): an unusable member cap is reported, and the manuals document the cap and the split"
+    },
+    {
+      "commit": "f41a95062ac2f7129e8c3adbf6d16636eca89ebe",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "fix(pose): record ownership reads bounded regular files, and a fallback ceiling names its setting problem"
+    },
+    {
+      "commit": "e4749250e302b002856d4f94e9969144b740cf53",
+      "specs": [
+        "pose-review-batch-parallelism-follows-its-groups"
+      ],
+      "subject": "fix(pose): a stored null setting is reported as null"
+    },
+    {
+      "commit": "c108f08da914bc801bd17bf5de839a0381eac342",
+      "specs": [
+        "pose-review-brief-20-looks-before-it-stops"
+      ],
+      "subject": "docs(pose): the brief template comments name /19 and /20 without calling them current"
+    },
+    {
+      "commit": "9df11008be4617f371b4f72ca2cd9a6e532fa3e4",
+      "specs": [
+        "pose-review-approval-carries-over-other-scopes-changes"
+      ],
+      "subject": "style(pose): gofmt the carry diagnosis imports"
+    },
+    {
+      "commit": "412d5467472bb512bbb95f2456b459e836593d7e",
+      "specs": [
+        "pose-instance-layout-docs-and-scaffold"
+      ],
+      "subject": "chore(pose): lower the path-literal baseline after the doctor hint uses the resolver"
+    },
+    {
+      "commit": "3fea9f2daa6d5ae4008150ebdd986f3e4900577c",
+      "specs": [
+        "pose-spec-need-is-measured"
+      ],
+      "subject": "fix(pose): spec need keeps Git's explanation and matches globstars in bounded work"
+    },
+    {
+      "commit": "ccdfb76309bd9cc0121b4d22ef5404956833dea5",
+      "specs": [
+        "pose-spec-need-is-measured"
+      ],
+      "subject": "chore(pose): index pose-spec-need-is-measured"
+    },
+    {
+      "commit": "ac13324d310d0961a7279aafb24b0475be865e9f",
+      "subject": "chore(pose): the secondary reviewer runs gpt-6.3-astra"
+    },
+    {
+      "commit": "8fbae3001f8f56bed2864ffef049d4dddcac01e3",
+      "specs": [
+        "pose-worktree-check-ignores-personal-autocrlf"
+      ],
+      "subject": "fix(pose): the conversion count is every stderr byte, an explained 141 is a failure, and the fixtures isolate every ambi"
+    },
+    {
+      "commit": "a127c304de7f4a46d78df1b8191bbcbfcd8da524",
+      "specs": [
+        "test-git-ignores-an-inherited-repository"
+      ],
+      "subject": "fix(pose): the isolation guard reads syntax, and the Isolate cleanup restores the global config"
+    },
+    {
+      "commit": "12082b5c0ea9d2e10c2dfb26fc45ad8d74b52383",
+      "specs": [
+        "pose-review-dispatch-materializes-sealed-gitlinks"
+      ],
+      "subject": "fix(pose): an unavailable blob size carries the local-object remedy, and the remedy command is one shell word"
+    },
+    {
+      "commit": "a73d1f0c580bb38cab1d59ff89f4abb2c27fabae",
+      "specs": [
+        "pose-spec-need-is-measured"
+      ],
+      "subject": "test(pose): the trailer audit fixtures fix their commit dates"
+    },
+    {
+      "commit": "3fc2f40d9536b51a020011eb0c73aab8b3e1f874",
+      "specs": [
+        "pose-review-batch-retries-an-unengaged-run"
+      ],
+      "subject": "test(pose): the unengaged fixtures pin the recovered run's slot and the consumer's error-event rule"
+    },
+    {
+      "commit": "a9807517fce600857d0c5090ef5ed8acd379c1a3",
+      "specs": [
+        "pose-review-batch-runs-and-closes"
+      ],
+      "subject": "fix(pose): a stashed close leftover is named by its commit with how to read and restore it"
+    },
+    {
+      "commit": "0d9c7e913091f3369661820d59604c95ff8bc086",
+      "specs": [
+        "pose-review-groups-share-a-session"
+      ],
+      "subject": "fix(pose): a cancelled dispatch says so under --json, operands are escaped, preparation honours the interruption, and th"
+    },
+    {
+      "commit": "0fde7cec65ebde4c9c0c1eaf27a9fe2a0e596186",
+      "specs": [
+        "pose-review-batch-parallelism-follows-its-groups"
+      ],
+      "subject": "test(pose): a batch run with groups dispatches every group at the production call site"
+    },
+    {
+      "commit": "3b3002fb6cb87c5a0f1f955962a6406f5f440691",
+      "specs": [
+        "pose-review-dispatch-materializes-sealed-gitlinks"
+      ],
+      "subject": "docs(pose): drop the duplicate gitlinks artifact claim"
+    },
+    {
+      "commit": "e48e85e57d60563b43c94e888dff2ccf693c35ca",
+      "specs": [
+        "test-git-ignores-an-inherited-repository"
+      ],
+      "subject": "docs(pose): drop the duplicate coverage_test artifact claim"
+    },
+    {
+      "commit": "131e49904c891b6abada4ea33b1e4883657fbdd1",
+      "specs": [
+        "pose-review-groups-share-a-session"
+      ],
+      "subject": "fix(pose): an escalation cancelled during its lookup and preparation opens nothing"
+    },
+    {
+      "commit": "c6a8b471b315ad81fecdf79ce01fe6ace285ed70",
+      "specs": [
+        "pose-review-groups-share-a-session"
+      ],
+      "subject": "chore(pose): index pose-review-groups-share-a-session"
+    },
+    {
+      "commit": "501f0785e0cbc5906afff2ba6be20052df9bb61b",
+      "specs": [
+        "pose-review-groups-share-a-session"
+      ],
+      "subject": "chore(pose): index pose-review-groups-share-a-session"
+    },
+    {
+      "commit": "7ab735e12200565d33d96550b8f947bffd4296e7",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "docs(pose): draft the spec for reclaiming the engine's own leftovers"
+    },
+    {
+      "commit": "3cfb81b9eddf834771d544d9781f1140c2a95cd6",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "063ae2495b01e629bc0a7b4d2253b1c0276cdeb3",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "66a5453e6b5e740eb63cda2493e5f6bfa6cb6d55",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:54c742fbba72e360f542246e9094c2cb50a60be2d17f6762a411b5262aa1c89f",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.3-astra",
+  "started_at": "2026-12-12T10:00:52.554506575Z",
+  "ended_at": "2026-12-12T10:13:17.530301203Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:32b25208f2a226f6b225927af6219702e4fc8be223e2f5b4c759be066001c7c4",
+  "transcript_path": ".pose/review-runs/rrn-e411e5d1d15760ba.transcript",
+  "output": "decision: changes-requested\n\nR12-N1201 is fixed. Both consumers prefer a valid legacy record. Three medium follow-ups remain outside L1 and L2. The confirmation rule keeps them as follow-ups, and the approval preflight refuses all three under the low-only risk policy.\n\nThe most important case is removing a diff driver. An ordinary read can reuse the previous binary rendering while `--no-reuse` computes a different identity. The new seeded test also exposes inconsistent handling of a recorded ID that disagrees with its digest.\n\n## Rules applied during review\n\nI applied the review workflow, backend-go for lifecycle and error handling, security for evidence integrity, documentation-style for the ADR and delivery-evidence for the sealed checks. This Go bugfix changes no UI, deployment or knowledge artifacts. The assessment found three unrelated HTTP consumer gaps and could not read two older specs. Recurrence flagged no keys.\n\nI used sealed bundle `rvb-489df016ab3f71ec` and plan `6f5530414d9fa0e092364eeb22a6d67b80e7605b90f9016f30fb7d0f46ea8bd6`. Validation comes from the sealed matrix. I made no edits or attestation. Strict artifact attribution passed. After two retries for moving refs, surface-check passed with one target, 244 results and zero findings.\n\n```pose-draft\n{\"schema\":\"pose.review.draft/v1\",\"decision\":\"changes-requested\",\"findings\":[{\"id\":\"External13\",\"severity\":\"medium\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/artifact_integrity.go\",\"line\":2271,\"summary\":\"Host stat samples can miss creation and removal of both an outside parent and attributes file. The final collection sample also precedes publication. L2 only covers refusal.\",\"action\":\"Bind external inputs through publication or decline reuse per legacy reads R9.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n{\"id\":\"Origin13\",\"severity\":\"medium\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/artifact_integrity.go\",\"line\":2365,\"summary\":\"A show/3 digest produced under diff.default.binary=true becomes reusable when that setting is removed. Only current safety is checked. On 9963d6139 binary and default hashes start 3a997cfb and 2202a016. Ordinary and bypassed reads then disagree with the guard allowing reuse, outside L2.\",\"action\":\"Track publication eligibility and revalidate an untrusted origin before reuse.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n{\"id\":\"Queue13\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/artifact_integrity.go\",\"line\":2402,\"summary\":\"Index and check drain one global queue. Concurrent roots or retries can exchange or lose warnings.\",\"action\":\"Scope warnings to the successful operation attempt.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n{\"id\":\"Reads13\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/artifact_integrity.go\",\"line\":2388,\"summary\":\"Each legacy spec scans all entries and streams shared commits again. At 4435434dc 4474 memberships cover 4084 commits.\",\"action\":\"Share reads across specs while preserving repetitions.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n{\"id\":\"Test13\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/index_show2_seeded_round28_test.go\",\"line\":122,\"summary\":\"The failed stream loop ignores status and warnings. The first index result defines stability at line 102, masking an initial ID change.\",\"action\":\"Seed a consistent ID and assert it, command outcomes and unverified warnings.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n{\"id\":\"Tuple13\",\"severity\":\"medium\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/artifact_integrity.go\",\"line\":2339,\"summary\":\"The seeded fixture changes the digest without updating the ID. Artifact-check copies that stale ID while index derives another at line 468. Generation verification alone accepts this inconsistent tuple, breaking R5.\",\"action\":\"Verify the derived ID consistently before either consumer accepts a record.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n{\"id\":\"Docs13\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\".pose/adr/2026-12-06-patch-rendering-full-index.md\",\"line\":35,\"summary\":\"Decision 5 excludes both renderings from reuse but the legacy branch retains the digest even after failed verification.\",\"action\":\"State the legacy retention exception and L2 precedence.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n{\"id\":\"Cause13\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/artifact_integrity.go\",\"line\":2432,\"summary\":\"Every mismatch is attributed to abbreviation growth even when a driver changed the bytes.\",\"action\":\"Report the observed mismatch and describe growth as a possible cause.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},\n{\"id\":\"History13\",\"severity\":\"medium\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/artifact_integrity.go\",\"line\":2006,\"summary\":\"L1 covers the 538 historical replacements at 2fca8f699, including 526 ordered lists still unchanged at HEAD. Retention avoids a second migration.\",\"limit\":\"L1\"},\n{\"id\":\"Unsafe13\",\"severity\":\"medium\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/artifact_integrity.go\",\"line\":2367,\"summary\":\"L2 explicitly allows fresh show/3 identities when the guard refuses reuse and keeps legacy digests. The binary driver probe confirms why.\",\"limit\":\"L2\"}],\"prior_findings\":[{\"id\":\"R1-N6\",\"status\":\"not-fixed\",\"evidence\":\"index.go:63-65 drains shared state at artifact_integrity.go:2414.\"},\n{\"id\":\"R2-N5\",\"status\":\"not-fixed\",\"evidence\":\"index.go:63-65 drains shared state at artifact_integrity.go:2414.\"},\n{\"id\":\"R3-N7\",\"status\":\"not-fixed\",\"evidence\":\"index.go:63-65 drains shared state at artifact_integrity.go:2414.\"},\n{\"id\":\"R7-R7DriftScope\",\"status\":\"not-fixed\",\"evidence\":\"index.go:63-65 drains shared state at artifact_integrity.go:2414.\"},\n{\"id\":\"R8-N4\",\"status\":\"not-fixed\",\"evidence\":\"index.go:63-65 drains shared state at artifact_integrity.go:2414.\"},\n{\"id\":\"R10-Patch10DriftScope\",\"status\":\"not-fixed\",\"evidence\":\"index.go:63-65 drains shared state at artifact_integrity.go:2414.\"},\n{\"id\":\"R11-N11Drift\",\"status\":\"not-fixed\",\"evidence\":\"index.go:63-65 drains shared state at artifact_integrity.go:2414.\"},\n{\"id\":\"R12-N1204\",\"status\":\"not-fixed\",\"evidence\":\"index.go:63-65 drains shared state at artifact_integrity.go:2414.\"},\n{\"id\":\"R1-N7\",\"status\":\"not-fixed\",\"evidence\":\"artifact_integrity.go:2368,2388-2391 repeats streams per spec.\"},\n{\"id\":\"R2-N6\",\"status\":\"not-fixed\",\"evidence\":\"artifact_integrity.go:2368,2388-2391 repeats streams per spec.\"},\n{\"id\":\"R3-N8\",\"status\":\"not-fixed\",\"evidence\":\"artifact_integrity.go:2368,2388-2391 repeats streams per spec.\"},\n{\"id\":\"R7-R7LegacyFanout\",\"status\":\"not-fixed\",\"evidence\":\"artifact_integrity.go:2368,2388-2391 repeats streams per spec.\"},\n{\"id\":\"R8-N5\",\"status\":\"not-fixed\",\"evidence\":\"artifact_integrity.go:2368,2388-2391 repeats streams per spec.\"},\n{\"id\":\"R10-Patch10LegacyFanout\",\"status\":\"not-fixed\",\"evidence\":\"artifact_integrity.go:2368,2388-2391 repeats streams per spec.\"},\n{\"id\":\"R11-N11Fanout\",\"status\":\"not-fixed\",\"evidence\":\"artifact_integrity.go:2368,2388-2391 repeats streams per spec.\"},\n{\"id\":\"R12-N1205\",\"status\":\"not-fixed\",\"evidence\":\"artifact_integrity.go:2368,2388-2391 repeats streams per spec.\"},\n{\"id\":\"R1-N9\",\"status\":\"partial\",\"evidence\":\"index_show2_seeded_round28_test.go:121-125 omits warning assertions.\"},\n{\"id\":\"R2-N8\",\"status\":\"partial\",\"evidence\":\"index_show2_seeded_round28_test.go:121-125 omits warning assertions.\"},\n{\"id\":\"R3-N10\",\"status\":\"partial\",\"evidence\":\"index_show2_seeded_round28_test.go:121-125 omits warning assertions.\"},\n{\"id\":\"R7-R7LegacyCoverage\",\"status\":\"partial\",\"evidence\":\"index_show2_seeded_round28_test.go:121-125 omits warning assertions.\"},\n{\"id\":\"R8-N7\",\"status\":\"partial\",\"evidence\":\"index_show2_seeded_round28_test.go:121-125 omits warning assertions.\"},\n{\"id\":\"R10-Patch10LegacyCoverage\",\"status\":\"partial\",\"evidence\":\"index_show2_seeded_round28_test.go:121-125 omits warning assertions.\"},\n{\"id\":\"R11-N11Coverage\",\"status\":\"partial\",\"evidence\":\"index_show2_seeded_round28_test.go:121-125 omits warning assertions.\"},\n{\"id\":\"R12-N1206\",\"status\":\"partial\",\"evidence\":\"index_show2_seeded_round28_test.go:121-125 omits warning assertions.\"},\n{\"id\":\"R2-N1\",\"status\":\"superseded\",\"evidence\":\"L1 retains 526 replacements verified by git show 4435434dc and HEAD.\"},\n{\"id\":\"R10-Patch10PublicationRecovery\",\"status\":\"superseded\",\"evidence\":\"L1 retains 526 replacements verified by git show 4435434dc and HEAD.\"},\n{\"id\":\"R11-N11Recovery\",\"status\":\"superseded\",\"evidence\":\"L1 retains 526 replacements verified by git show 4435434dc and HEAD.\"},\n{\"id\":\"R12-N1202\",\"status\":\"superseded\",\"evidence\":\"L1 retains 526 replacements verified by git show 4435434dc and HEAD.\"},\n{\"id\":\"R3-N5\",\"status\":\"partial\",\"evidence\":\"artifact_integrity.go:983,1224 recheck host samples but miss transient parents.\"},\n{\"id\":\"R7-R7ExternalBinding\",\"status\":\"partial\",\"evidence\":\"artifact_integrity.go:983,1224 recheck host samples but miss transient parents.\"},\n{\"id\":\"R8-N1\",\"status\":\"partial\",\"evidence\":\"artifact_integrity.go:983,1224 recheck host samples but miss transient parents.\"},\n{\"id\":\"R10-Patch10ExternalBinding\",\"status\":\"partial\",\"evidence\":\"artifact_integrity.go:983,1224 recheck host samples but miss transient parents.\"},\n{\"id\":\"R11-N11External\",\"status\":\"partial\",\"evidence\":\"artifact_integrity.go:983,1224 recheck host samples but miss transient parents.\"},\n{\"id\":\"R12-N1203\",\"status\":\"partial\",\"evidence\":\"artifact_integrity.go:983,1224 recheck host samples but miss transient parents.\"},\n{\"id\":\"R12-N1201\",\"status\":\"fixed\",\"evidence\":\"9963d6139 prefers legacy in artifact_integrity.go:1972,2333 and patch_record_selection_test.go:45-62 covers both guard outcomes.\"},\n{\"id\":\"R12-N1208\",\"status\":\"superseded\",\"evidence\":\"artifact_integrity.go:2365-2375 and Git binary driver probes on 9963d6139 confirm the fresh read exception in L2.\"}],\"sweep\":\"Reviewed attributed changes for R1-R5, both selectors, publication recovery, legacy replay, drift reporting, guard transitions, historical graphs, tests and ADR.\",\"criteria\":[{\"id\":\"assumption-integrity\",\"disposition\":\"finding\",\"evidence\":\"Origin13\"},\n{\"id\":\"backend-concurrency\",\"disposition\":\"finding\",\"evidence\":\"Queue13\"},\n{\"id\":\"backend-contracts\",\"disposition\":\"finding\",\"evidence\":\"Tuple13\"},\n{\"id\":\"backend-input-errors\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/index-recovery-integration\",\"rationale\":\"Checked descriptor errors and restoration guidance at artifact_integrity.go:2015-2029.\"},\n{\"id\":\"backend-integration-impact\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/delivery-integration\",\"rationale\":\"Checked generation reads and delivery graph consumers.\"},\n{\"id\":\"backend-observability\",\"disposition\":\"finding\",\"evidence\":\"Cause13\"},\n{\"id\":\"compatibility\",\"disposition\":\"finding\",\"evidence\":\"Tuple13\"},\n{\"id\":\"correctness\",\"disposition\":\"finding\",\"evidence\":\"Origin13\"},\n{\"id\":\"design-causality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-f3538846039facd8\",\"rationale\":\"Full names remove abbreviation growth. Versioned replay retains legacy evidence.\",\"mappings\":[{\"delta\":\"SD-6d3ea549\",\"basis\":\"R1\",\"disposition\":\"mapped\",\"rationale\":\"The ADR specifies full names and preservation of existing identities.\"}]},\n{\"id\":\"documentation\",\"disposition\":\"finding\",\"evidence\":\"Docs13\"},\n{\"id\":\"operability\",\"disposition\":\"finding\",\"evidence\":\"Cause13\"},\n{\"id\":\"requirements\",\"disposition\":\"finding\",\"evidence\":\"Test13\"},\n{\"id\":\"scope\",\"disposition\":\"passed\",\"evidence\":\"structure:design-f3538846039facd8\",\"rationale\":\"The attributed changes cover R1-R5 and D2. Explicit ranges keep their existing path.\"},\n{\"id\":\"security\",\"disposition\":\"finding\",\"evidence\":\"External13\"},\n{\"id\":\"solution-proportionality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-f3538846039facd8\",\"rationale\":\"A flag alone would change legacy IDs. Two renderings suffice without a migration or new command. Revisit when no legacy records remain.\"}],\"tools\":[{\"id\":\"artifact-check\",\"disposition\":\"passed\",\"evidence\":\"command:pose artifact-check --spec pose-patch-rendering-full-index --strict\",\"rationale\":\"Checked attribution.\"},\n{\"id\":\"surface-check\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/spec-surface-integration\",\"rationale\":\"Checked capability reachability.\"},\n{\"id\":\"assess-design\",\"disposition\":\"passed\",\"evidence\":\"structure:design-f3538846039facd8\",\"rationale\":\"Reviewed the ADR delta.\"},\n{\"id\":\"assess-discover\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess discover --no-persist --component pose-mcp\",\"rationale\":\"Inspected component coverage.\"},\n{\"id\":\"assess-integrate\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/delivery-integration\",\"rationale\":\"Three HTTP consumer gaps outside this change.\"},\n{\"id\":\"assess-tech-debt\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess tech-debt --no-persist\",\"rationale\":\"Two older specs unreadable. No new markers in the production diff.\"},\n{\"id\":\"suggest-review\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path pose-mcp\",\"rationale\":\"Selected Go rules.\"},\n{\"id\":\"review-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires completed review.\"},\n{\"id\":\"closeout-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires completed review.\"},\n{\"id\":\"validate\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\",\"rationale\":\"Sealed build and test matrix passed.\"},\n{\"id\":\"validate\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\",\"rationale\":\"Sealed build and test matrix passed.\"}]}\n```",
+  "policy_digest": "sha256:627b823109df78c5529dce4b60522d6777ee0bcdf631420b657bad8eb49e4cce",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:e5c452261c602e9fc55e6d31e4f2e59dcc8c54cbbe4ec0a69447eca0c9d13627",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 13,
+  "brief_round": {
+    "number": 13,
+    "prior_run_id": "rrn-1cc6081eed0ea0e4",
+    "prior_bundle_id": "rvb-41f08b33be71d992",
+    "prior_head": "943865f2db10850494ab748a0b7bd924d432abdc",
+    "prior_draft_digest": "sha256:1a829c9faa92be9b6b2e29e15c08bbf37633a0c38a21d387c2c1ff15b0f64aa8",
+    "broken": "the draft of round 4 (rrn-693dba6f26486727) cannot be read: it carries no pose-draft block; the draft of round 5 (rrn-3b1c22cb6ce76b2a) cannot be read: it carries no pose-draft block; the draft of round 6 (rrn-107fe5532d51202d) cannot be read: it carries no pose-draft block; the draft of round 9 (rrn-b0191d1af290fac4) cannot be read: it carries no pose-draft block",
+    "open": [
+      {
+        "id": "R1-N6",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/index.go",
+        "line": 62,
+        "summary": "The process-wide drift list is drained at index entry and exit and at check.go:298 and :312. Overlapping operations can lose or exchange warnings, including across roots. A retried capture can also leave warnings from an earlier attempt.",
+        "carried": "not-fixed",
+        "source": "rrn-4a2f2a98d13060f5",
+        "origin": "N6"
+      },
+      {
+        "id": "R1-N7",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/artifact_integrity.go",
+        "line": 2058,
+        "summary": "Legacy comparison scans the full trailer order for every matching spec and reruns git show for commits shared across those specs. The batch publication contains 4,566 legacy commit memberships for 4,176 unique commits. Repeated streams spend the shared budget even when the final audit can deduplicate their observation.",
+        "carried": "not-fixed",
+        "source": "rrn-4a2f2a98d13060f5",
+        "origin": "N7"
+      },
+      {
+        "id": "R1-N9",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/index_recorded_digests_test.go",
+        "line": 136,
+        "summary": "The test cited for R3 checks helper output and abbreviated index lines. It never invokes index verification or no-reuse with a published legacy generation, so it passes with the missing and failed comparison paths.",
+        "carried": "not-fixed",
+        "source": "rrn-4a2f2a98d13060f5",
+        "origin": "N9"
+      },
+      {
+        "id": "R2-N1",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/artifact_integrity.go",
+        "line": 1864,
+        "summary": "R2/R4: A descriptor or delivery-index read failure is treated as an empty publication. Between verified generation 4435434dc and 2fca8f699, 538 show/2 trailer sets kept identical ordered commit lists and all 538 changed IDs. At merge 1ab86aa6d the tracked file disagreed with its descriptor and the matching immutable file was absent from the committed tree. Independently rendered show/3 digests matched sample replacements. Distinguish a first publication from damaged published history and require recovery of a trusted baseline before regenerating.",
+        "carried": "partial",
+        "source": "rrn-2713c2ceabfff117",
+        "origin": "N1"
+      },
+      {
+        "id": "R2-N5",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/artifact_integrity.go",
+        "line": 2112,
+        "summary": "The process-wide drift queue can lose or transfer R3 warnings between overlapping operations and retain warnings from a discarded index capture.",
+        "carried": "not-fixed",
+        "source": "rrn-2713c2ceabfff117",
+        "origin": "N5"
+      },
+      {
+        "id": "R2-N6",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/artifact_integrity.go",
+        "line": 2097,
+        "summary": "The legacy reader scans trailer history per spec and re-streams commits shared by multiple legacy sets.",
+        "carried": "not-fixed",
+        "source": "rrn-2713c2ceabfff117",
+        "origin": "N6"
+      },
+      {
+        "id": "R2-N8",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/index_recorded_digests_test.go",
+        "line": 136,
+        "summary": "The R3 test never runs either command against a seeded legacy generation with drift or a failed patch stream.",
+        "carried": "not-fixed",
+        "source": "rrn-2713c2ceabfff117",
+        "origin": "N8"
+      },
+      {
+        "id": "R3-N5",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/artifact_integrity.go",
+        "line": 2100,
+        "summary": "The linked-worktree probe places info/attributes outside the project root. The guard uses host stat for that file and external user/system sources, so a file-state change can affect fresh patch bytes while captured Git path and inventory remain identical. The published hit is then outside the governed read contract that supports D1.",
+        "carried": "partial",
+        "source": "rrn-9dfb10f3162c2fb2",
+        "origin": "N5"
+      },
+      {
+        "id": "R3-N7",
+        "round": 3,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/index.go",
+        "line": 62,
+        "summary": "Index and check reset and drain one global drift list. Overlapping calls can lose or misroute diagnostics across roots, and a discarded capture can contribute warnings to a later attempt.",
+        "carried": "not-fixed",
+        "source": "rrn-9dfb10f3162c2fb2",
+        "origin": "N7"
+      },
+      {
+        "id": "R3-N8",
+        "round": 3,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/artifact_integrity.go",
+        "line": 2138,
+        "summary": "Legacy comparison scans the full trailer order once per spec and streams shared commits repeatedly. The historical 4435434dc publication has 4,474 show/2 memberships for 4,084 unique commits.",
+        "carried": "not-fixed",
+        "source": "rrn-9dfb10f3162c2fb2",
+        "origin": "N8"
+      },
+      {
+        "id": "R3-N10",
+        "round": 3,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/index_recorded_digests_test.go",
+        "line": 136,
+        "summary": "The test cited for R3 checks helper matching and index line formats without running either no-reuse entry point on a seeded show/2 publication with drift or a failed stream.",
+        "carried": "not-fixed",
+        "source": "rrn-9dfb10f3162c2fb2",
+        "origin": "N10"
+      },
+      {
+        "id": "R7-R7DriftScope",
+        "round": 7,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/artifact_integrity.go",
+        "line": 2195,
+        "summary": "Carry-forward R3-N7: the global diagnostic queue can lose or misattribute warnings across overlapping operations or retries.",
+        "carried": "not-fixed",
+        "source": "rrn-f487fbc1e68e3bf5",
+        "origin": "R7DriftScope"
+      },
+      {
+        "id": "R7-R7LegacyFanout",
+        "round": 7,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/artifact_integrity.go",
+        "line": 2180,
+        "summary": "Carry-forward R3-N8: repeated history traversal and patch reads for shared commits consume the bounded stream allowance.",
+        "carried": "not-fixed",
+        "source": "rrn-f487fbc1e68e3bf5",
+        "origin": "R7LegacyFanout"
+      },
+      {
+        "id": "R7-R7LegacyCoverage",
+        "round": 7,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/index_recorded_digests_test.go",
+        "line": 136,
+        "summary": "Carry-forward R3-N10: the R3 test exercises helpers but not either command against an actual legacy publication with drift or failed reads.",
+        "carried": "not-fixed",
+        "source": "rrn-f487fbc1e68e3bf5",
+        "origin": "R7LegacyCoverage"
+      },
+      {
+        "id": "R7-R7ExternalBinding",
+        "round": 7,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/artifact_integrity.go",
+        "line": 2115,
+        "summary": "Carry-forward R3-N5: external attribute source checks still use host Stat rather than the operation's captured inputs, including linked worktree info/attributes. The assumption that recorded and fresh patches agree is not bound to the operation; R2's identity consistency is not established. Bind relevant external input state or conservatively refuse reuse.",
+        "carried": "partial",
+        "source": "rrn-f487fbc1e68e3bf5",
+        "origin": "R7ExternalBinding"
+      },
+      {
+        "id": "R8-N1",
+        "round": 8,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/artifact_integrity.go",
+        "line": 2130,
+        "summary": "R2/D1: external attribute state still is not bound to the operation. The end-of-collection boolean guard at 919 checks only the state at that instant, not state throughout the captured inputs or at publication, and artifact-check has no final guard at all (1082–1104). The previous external-binding finding is only partially fixed. Bind the relevant state to the read/publication or conservatively refuse reuse.",
+        "carried": "partial",
+        "source": "rrn-815ef75b82063ea8",
+        "origin": "N1"
+      },
+      {
+        "id": "R8-N4",
+        "round": 8,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/artifact_integrity.go",
+        "line": 2227,
+        "summary": "Global drift queue still permits overlapping calls and discarded attempts to mix diagnostics.",
+        "carried": "not-fixed",
+        "source": "rrn-815ef75b82063ea8",
+        "origin": "N4"
+      },
+      {
+        "id": "R8-N5",
+        "round": 8,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/artifact_integrity.go",
+        "line": 2212,
+        "summary": "Legacy comparison still walks trailer history per spec and re-streams shared commits.",
+        "carried": "not-fixed",
+        "source": "rrn-815ef75b82063ea8",
+        "origin": "N5"
+      },
+      {
+        "id": "R8-N7",
+        "round": 8,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/index_recorded_digests_test.go",
+        "line": 136,
+        "summary": "R3 coverage is still helper-only for seeded legacy drift and failed reads.",
+        "carried": "not-fixed",
+        "source": "rrn-815ef75b82063ea8",
+        "origin": "N7"
+      },
+      {
+        "id": "R10-Patch10PublicationRecovery",
+        "round": 10,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/artifact_integrity.go",
+        "line": 1950,
+        "summary": "Carry R2-N1: the reader now fails closed on unreadable generations, but the scope's R2/R4 baseline has not been recovered. Git show of the descriptor and delivery-integrity.json at 4435434dc and dafd21a0 confirms both aliases match their descriptor SHA-256, yet 527 unchanged ordered show/2 trailer lists have new show/3 IDs; 487 of those specs are currently done. The earlier 1ab86aa6d mismatch and 2fca8f699 regeneration reproduce the previously documented 538 losses. Reading only the latest valid generation preserves the replacement IDs, not the historical ones.",
+        "carried": "not-fixed",
+        "source": "rrn-c469709f3939e687",
+        "origin": "Patch10PublicationRecovery"
+      },
+      {
+        "id": "R10-Patch10ExternalBinding",
+        "round": 10,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/artifact_integrity.go",
+        "line": 2223,
+        "summary": "Carry R8-N1/R3-N5/R7-R7ExternalBinding: fingerprinting a candidate and its immediate parent helps where the parent exists, but both may be absent at the beginning and end and external inputs are still outside captured reads. Equality of these metadata samples does not establish unchanged state across collection and publication. The native fixture exercises an existing parent, not the operation's full lifecycle.",
+        "carried": "not-fixed",
+        "source": "rrn-c469709f3939e687",
+        "origin": "Patch10ExternalBinding"
+      },
+      {
+        "id": "R10-Patch10DriftScope",
+        "round": 10,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/artifact_integrity.go",
+        "line": 2323,
+        "summary": "Carry the diagnostic-scope findings: a shared queue is reset and drained by index/check; overlapping operations and discarded capture attempts can misattribute or drop warnings.",
+        "carried": "not-fixed",
+        "source": "rrn-c469709f3939e687",
+        "origin": "Patch10DriftScope"
+      },
+      {
+        "id": "R10-Patch10LegacyFanout",
+        "round": 10,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/artifact_integrity.go",
+        "line": 2305,
+        "summary": "Carry the legacy fanout findings: each legacy spec traverses the whole trailer log and streams shared commits repeatedly, consuming the bounded shared read allowance.",
+        "carried": "not-fixed",
+        "source": "rrn-c469709f3939e687",
+        "origin": "Patch10LegacyFanout"
+      },
+      {
+        "id": "R10-Patch10LegacyCoverage",
+        "round": 10,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/index_recorded_digests_test.go",
+        "line": 136,
+        "summary": "Carry the R3 coverage findings: helper tests cover rendering and warning construction; no seeded show/2 publication is exercised through index and check --no-reuse for actual drift and a failed patch stream.",
+        "carried": "not-fixed",
+        "source": "rrn-c469709f3939e687",
+        "origin": "Patch10LegacyCoverage"
+      },
+      {
+        "id": "R11-N11Recovery",
+        "round": 11,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/artifact_integrity.go",
+        "line": 1961,
+        "summary": "Carry R10-Patch10PublicationRecovery: both historical and batch-head descriptor hashes match their graph, yet 527 identical ordered legacy trailer lists now have different show/3 IDs, including 487 done specs. The current valid publication contains zero show/2 sets. Fail-closed reading protects the replacement generation, not the original baseline (R2/R4).",
+        "carried": "not-fixed",
+        "source": "rrn-25f57113c5fe73d9",
+        "origin": "N11Recovery"
+      },
+      {
+        "id": "R11-N11External",
+        "round": 11,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/artifact_integrity.go",
+        "line": 2223,
+        "summary": "Carry R10-Patch10ExternalBinding: outside-root attributes are sampled via host stat and only the immediate parent is fingerprinted; absent parent and file at both samples and the final publication interval remain unbound. D1's reuse assumption is not established throughout the operation.",
+        "carried": "not-fixed",
+        "source": "rrn-25f57113c5fe73d9",
+        "origin": "N11External"
+      },
+      {
+        "id": "R11-N11Drift",
+        "round": 11,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/index.go",
+        "line": 62,
+        "summary": "Carry R10-Patch10DriftScope: process-global drift queue is drained at entry and exit; concurrent roots or discarded attempts may misroute or lose warnings.",
+        "carried": "not-fixed",
+        "source": "rrn-25f57113c5fe73d9",
+        "origin": "N11Drift"
+      },
+      {
+        "id": "R11-N11Fanout",
+        "round": 11,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/artifact_integrity.go",
+        "line": 2312,
+        "summary": "Carry R10-Patch10LegacyFanout: per-spec traversal and shared commit restreaming spend the bounded read allowance repeatedly.",
+        "carried": "not-fixed",
+        "source": "rrn-25f57113c5fe73d9",
+        "origin": "N11Fanout"
+      },
+      {
+        "id": "R11-N11Coverage",
+        "round": 11,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/index_recorded_digests_test.go",
+        "line": 136,
+        "summary": "Carry R10-Patch10LegacyCoverage: cited test only checks helper reuse and abbreviated versus full index lines; helper warning test does not run either command on seeded show/2 drift or read failure.",
+        "carried": "not-fixed",
+        "source": "rrn-25f57113c5fe73d9",
+        "origin": "N11Coverage"
+      },
+      {
+        "id": "R12-N1201",
+        "round": 12,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/artifact_integrity.go",
+        "line": 1936,
+        "summary": "Regression introduced by the latest fix, 1210ee8d1. The first matching show/3 record suppresses a later matching show/2 record for the same ordered commits. Both --no-reuse commands then skip the legacy replay and warning that the previous last-match path could produce. The test covers two valid show/2 records only. Verified Git publications for artifact-claims-stop-at-the-section-end provide a real same-commit pair with this order. The batch head has no duplicate matching lists.",
+        "source": "rrn-1cc6081eed0ea0e4",
+        "origin": "N1201"
+      },
+      {
+        "id": "R12-N1202",
+        "round": 12,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/artifact_integrity.go",
+        "line": 1968,
+        "summary": "The fail-closed reader protects the current publication. Git-verified historical and batch-head graphs show 526 unchanged ordered lists with replacement IDs, including 484 currently done specs. The scope records a decision to keep the replacement IDs, while R2/R4 still promise preservation.",
+        "source": "rrn-1cc6081eed0ea0e4",
+        "origin": "N1202"
+      },
+      {
+        "id": "R12-N1203",
+        "round": 12,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/artifact_integrity.go",
+        "line": 2237,
+        "summary": "The D1 guard samples external attribute locations on the host at both ends and checks only immediate parents. An absent parent and file can appear and disappear between samples, and publication can occur after the last sample.",
+        "source": "rrn-1cc6081eed0ea0e4",
+        "origin": "N1203"
+      },
+      {
+        "id": "R12-N1204",
+        "round": 12,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/index.go",
+        "line": 62,
+        "summary": "Concurrent operations and discarded collection attempts share one drift queue, so warnings may reach the wrong result or be lost.",
+        "source": "rrn-1cc6081eed0ea0e4",
+        "origin": "N1204"
+      },
+      {
+        "id": "R12-N1205",
+        "round": 12,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/artifact_integrity.go",
+        "line": 2342,
+        "summary": "Each legacy comparison scans the complete log and rereads patches for shared commits. The verified historical publication had 4,474 legacy memberships across 4,084 commits, so shared reads spend the operation allowance repeatedly.",
+        "source": "rrn-1cc6081eed0ea0e4",
+        "origin": "N1205"
+      },
+      {
+        "id": "R12-N1206",
+        "round": 12,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/index_recorded_digests_test.go",
+        "line": 152,
+        "summary": "The R3 requirement trace uses helper coverage for abbreviated output, a synthetic mismatch and a constructed warning. Neither no-reuse command has a seeded legacy-generation test for drift and a failed patch stream.",
+        "source": "rrn-1cc6081eed0ea0e4",
+        "origin": "N1206"
+      },
+      {
+        "id": "R12-N1208",
+        "round": 12,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/artifact_integrity.go",
+        "line": 2321,
+        "summary": "A refused guard drops the published show/3 tuple. A fresh patch under diff.default.binary can change bytes for the same ordered commits, and the collector emits the fresh ID. The two git -c diff.default.binary show --full-index probes over the same commit produced different digests. D1 requires both a fresh read when unsafe and preservation of an unchanged published set.",
+        "source": "rrn-1cc6081eed0ea0e4",
+        "origin": "N1208"
+      }
+    ]
+  },
+  "thread": {
+    "round": 13,
+    "mode": "new",
+    "from": "rrn-5a4a1322d7adccfe",
+    "reason": "review group review-20261212-d2e6901c660ec059: routing.rounds is cold-session"
+  },
+  "group": "review-20261212-d2e6901c660ec059"
+}

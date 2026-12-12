@@ -1,8 +1,8 @@
 ---
 slug: pose-instance-layout-decision
-status: in-progress
+status: done
 created_at: 2026-12-02
-completed_at:
+completed_at: 2026-12-12
 supersedes:
 depends_on: 
 remediates:

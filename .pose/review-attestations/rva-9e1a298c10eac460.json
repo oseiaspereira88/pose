@@ -1,0 +1,251 @@
+{
+  "run": {
+    "run_id": "rrn-070e2d83b8121e9b",
+    "proof_id": "rrp-f4f9028296dc7a465a1acc5b320dcef015a26e78c467e18b7d4d4dbf054aa6c1"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-9e1a298c10eac460",
+  "bundle_id": "rvb-64b30885f1a2ac46",
+  "bundle_digest": "sha256:64b30885f1a2ac467b57da6bf1e785111cbc4083d9e2c2735be2943d2c56b6e7",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "CacheKey"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "CacheRace"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "CacheIO"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "CacheKey"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "CacheIO"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "CarrySignal"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "CacheIO"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "SealStop"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-3c452c47ed61bdf8",
+      "rationale": "D1 allows worktree reuse. R2 removes the redundant index pass. D2 shares process state while retaining the per-seal guard at review_bundle.go:1988."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "SealComment"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "CarrySignal"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "CacheRace"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-3c452c47ed61bdf8",
+      "rationale": "The attributed diff at 15f9bc35f covers preparation, validation storage and their tests. The triage change elsewhere in the range is excluded."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "CacheFiles"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-3c452c47ed61bdf8",
+      "rationale": "One index and serial store calls suffice. A worker pool would contend on D2. Reconsider shared storage if worktrees need separate trust domains."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-batch-prepare-reuses-and-parallelizes --strict",
+      "rationale": "Checked attribution."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-3c452c47ed61bdf8",
+      "rationale": "Checked design."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked component."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Checked boundaries."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Checked markers."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the completed review and attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the completed review and attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected review rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability",
+      "rationale": "Checked delivery target."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build under rule (n)."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Sealed CLI tests under rule (n)."
+    }
+  ],
+  "evidence_refs": [
+    "CacheFiles",
+    "CacheIO",
+    "CacheKey",
+    "CacheRace",
+    "CarrySignal",
+    "SealComment",
+    "SealStop",
+    "delegated-run:rrn-070e2d83b8121e9b",
+    "structure:design-3c452c47ed61bdf8"
+  ],
+  "findings": [
+    {
+      "id": "CacheIO",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:2199",
+      "action": "Seeding truncates the canonical results file outside the governance lease and follows links. An in-tree alias can overwrite another file before validation, and interruption can leave incomplete evidence. Recheck policy and use guarded authoritative publication as in validate_results.go:245.",
+      "disposition": "open"
+    },
+    {
+      "id": "CacheRace",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:2134",
+      "action": "R1 shares a filename across worktrees. writeValidationJSON truncates it in place, so simultaneous runs at one head can leave mixed or partial JSON and lose the reusable run. Publish complete entries atomically and coordinate pruning.",
+      "disposition": "open"
+    },
+    {
+      "id": "CacheKey",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:2173",
+      "action": "R1 accepts revision expressions as cache keys. HEAD-strict.json passes both Git checks and returns HEAD, which panics at seeded[:12] in review_batch.go:924. Require a full object ID and match the payload head and mode before seeding.",
+      "disposition": "open"
+    },
+    {
+      "id": "CacheFiles",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:2194",
+      "action": "An unbounded ReadFile follows links and can hang on a FIFO or exhaust memory before fallback. The cache writer also follows links and pruning removes unrelated .json entries (2134–2153). Confine operations to regular owned entries, bound reads and skip invalid candidates.",
+      "disposition": "open"
+    },
+    {
+      "id": "SealStop",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1013",
+      "action": "R3 requires stopping on a missing implementation execution. runBatchSeals finishes all writes at 3059 before the caller inspects the first warning. Handle each result before starting the next seal and test that a fatal first warning prevents a second call.",
+      "disposition": "open"
+    },
+    {
+      "id": "CarrySignal",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:924",
+      "action": "Distinguish seeding from reuse and verify actual carry.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Preparation announces carry before planCarry checks matrix and engine identity. A full fallback still produces the same hint, the only assertion of reuse in the prepare test. Describe seeding accurately and assert Carry.Used and carried checks in the committed result.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "SealComment",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1005",
+      "action": "Describe sequential sealing.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The queue comment says seals run in parallel, contradicting D2 and the sequential loop. Correct the comment.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:64b30885f1a2ac467b57da6bf1e785111cbc4083d9e2c2735be2943d2c56b6e7",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-070e2d83b8121e9b",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-12T10:35:05Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-64b30885f1a2ac46",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "I3V7lpc6hiXytsyaSStG0YMyDincpAtxsl5mx4eglxLks3bCkfKLMapUopevki9u0gjYqwk6p6uv5Y9DZzllDw=="
+  },
+  "attested_at": "2026-12-12T10:35:05Z",
+  "path": ".pose/review-attestations/rva-9e1a298c10eac460.json"
+}

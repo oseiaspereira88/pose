@@ -1,0 +1,32 @@
+{
+  "batch": "20261212T090416-e5ab53ab",
+  "follow_ups": [
+    {
+      "id": "L12Pins",
+      "severity": "low",
+      "text": ".pose/reports/2026-12-04-instance-layout-inventory.py:99 — The generator prints a reminder instead of recording the fresh-install build. The original mixed snapshot remains unreproducible.",
+      "disposition": "wait",
+      "reason": "recording the fresh-install build requires rerunning the inventory against a pinned release; until the next release cut there is no pin to record",
+      "decided_at": "2026-12-12T10:59:50Z"
+    },
+    {
+      "id": "L12Moves",
+      "severity": "low",
+      "text": ".pose/reports/2026-12-04-instance-layout-inventory.md:63 — The inventory skips relocations/ between releases and reports. The subject already has 18 journal files there and instance_layout.go:46 maps them to project/relocations.",
+      "disposition": "wait",
+      "reason": "adding relocations/ to the inventory needs the journal family mapping that the migrator finalizes; after the migrator lands the report is regenerated",
+      "decided_at": "2026-12-12T10:59:50Z"
+    },
+    {
+      "id": "L12Index",
+      "severity": "low",
+      "text": ".pose/knowledge/2026-12-02-handoff-pose-instance-layout-and-migration.md:59 — The handoff calls all remaining index files regenerable. ADR line 75 identifies task-map.json as manually maintained and outside the generation.",
+      "disposition": "wait",
+      "reason": "correcting the handoff needs the task-map ownership decided in the layout rollout; a knowledge update after the switch",
+      "decided_at": "2026-12-12T10:59:51Z"
+    }
+  ],
+  "run": "rrn-4e7cc187dacc6b4d",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-layout-decision"
+}

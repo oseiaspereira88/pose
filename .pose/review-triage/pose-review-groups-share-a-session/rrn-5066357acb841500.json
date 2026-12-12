@@ -1,0 +1,136 @@
+{
+  "batch": "20261212T090416-e5ab53ab",
+  "follow_ups": [
+    {
+      "id": "Y46",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/delegate.go:1807 — Unknown session fails the new matcher. A positive undrafted exit with that sole typed error skips R3 fallback. Recognize explicit prefix forms too.",
+      "disposition": "wait",
+      "reason": "recognizing explicit prefix forms needs a corpus of adapter session errors; collected from real runs before the matcher widens",
+      "decided_at": "2026-12-12T11:09:10Z"
+    },
+    {
+      "id": "A46",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/delegate.go:1798 — Any plain diagnostic or message-only stream at 1814 can still trigger retry, including authentication failure.",
+      "disposition": "wait",
+      "reason": "excluding authentication failures from retry needs typed adapter errors; depends on the adapter error contract",
+      "decided_at": "2026-12-12T11:09:11Z"
+    },
+    {
+      "id": "B46",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_rounds.go:1131 — After planning with two attempts left, a separate failed attempt can take one. Dispatch at review_dispatch.go:965 readmits without reconsidering the thread and can spend the last attempt continuing. L8 concerns the predecessor session.",
+      "disposition": "wait",
+      "reason": "reconsidering the thread at readmission requires replanning inside dispatch; cost of a planning change, bounded by max_runs_per_bundle",
+      "decided_at": "2026-12-12T11:09:11Z"
+    },
+    {
+      "id": "C46",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate.go:967 — Grouped cancellation passes a nonnil last, suppressing JSON. Lines 686-691 then emit only scope and exit 130.",
+      "disposition": "wait",
+      "reason": "emitting JSON on grouped cancellation needs the group loop to return its partial results; cost of changing the group driver's return path",
+      "decided_at": "2026-12-12T11:09:11Z"
+    },
+    {
+      "id": "D46",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate.go:795 — Routing and planning at 882 still lack cancellation inside the calls.",
+      "disposition": "wait",
+      "reason": "cancellation inside routing and planning requires context parameters on both; done with the planner API change B46 needs",
+      "decided_at": "2026-12-12T11:09:11Z"
+    },
+    {
+      "id": "F46",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_group_release_combined_test.go:40 — Direct helper invocation skips the real collision branch.",
+      "disposition": "wait",
+      "reason": "the real collision branch needs a separate dispatching process to stop hard; cost of a subprocess harness",
+      "decided_at": "2026-12-12T11:09:11Z"
+    },
+    {
+      "id": "T46",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate_review_group_signed_test.go:71 — The early beta run continues alpha. Historical same-scope replay remains uncovered.",
+      "disposition": "wait",
+      "reason": "a historical same-scope record needs a hand-sealed old-engine fixture; cost of building and sealing it",
+      "decided_at": "2026-12-12T11:09:11Z"
+    },
+    {
+      "id": "P46",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate_review_group_signed_test.go:80 — Issuance precedes foreign transcript removal.",
+      "disposition": "fix",
+      "reason": "already corrected in 6181ecf40: the proof is issued after the loss",
+      "decided_at": "2026-12-12T10:58:28Z"
+    },
+    {
+      "id": "G46",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_groups.go:249 — Repeated all-pairs scoring can take cubic work for dense slug affinity.",
+      "disposition": "wait",
+      "reason": "a cubic bound needs an incremental affinity matrix; the cost pays off only past the 40 specs per batch seen so far",
+      "decided_at": "2026-12-12T11:09:11Z"
+    },
+    {
+      "id": "U46",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/module_discovery.go:318 — abc5b1327 includes unrelated formatting.",
+      "disposition": "wait",
+      "reason": "the unrelated formatting is already in history; reverting it needs a separate commit with no behavior change, not worth the churn",
+      "decided_at": "2026-12-12T11:09:11Z"
+    },
+    {
+      "id": "L46x1",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_rounds.go:468 — (cites limit L1) Unattributable ledger loss blocks all planning to preserve completeness.",
+      "disposition": "wait",
+      "reason": "within limit L1 the spec declares: unattributable ledger loss blocks planning to keep completeness",
+      "decided_at": "2026-12-12T11:09:11Z"
+    },
+    {
+      "id": "L46x2",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:2891 — (cites limit L2) Exclusion paths differ across process temporary roots.",
+      "disposition": "wait",
+      "reason": "within limit L2 the spec declares: exclusion paths differ across process temporary roots",
+      "decided_at": "2026-12-12T11:09:11Z"
+    },
+    {
+      "id": "L46x3",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_rounds.go:1177 — (cites limit L3) Ambiguous unprovenanced failures count as launched to avoid unsafe reuse.",
+      "disposition": "wait",
+      "reason": "within limit L3 the spec declares: ambiguous unprovenanced failures count as launched",
+      "decided_at": "2026-12-12T11:09:11Z"
+    },
+    {
+      "id": "L46x4",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_run_provenance.go:560 — (cites limit L4) Older readers omit grouped wire bytes so rollback requires compatible verification.",
+      "disposition": "wait",
+      "reason": "within limit L4 the spec declares: rollback requires compatible verification for grouped wire bytes",
+      "decided_at": "2026-12-12T11:09:11Z"
+    },
+    {
+      "id": "L46x8",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_rounds.go:1081 — (cites limit L8) An ordinary continuation after history observation can escape the serial check outside single-owner use.",
+      "disposition": "wait",
+      "reason": "within limit L8 the spec declares: an ordinary continuation outside single-owner use can escape the serial check",
+      "decided_at": "2026-12-12T11:09:11Z"
+    },
+    {
+      "id": "Z46",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:613 — The launch, exit and draft conditions alone do not cause retry. Silent and generic typed failures are excluded.",
+      "disposition": "wait",
+      "reason": "the docs sentence depends on Y46 and A46's retry conditions; reworded after those are decided",
+      "decided_at": "2026-12-12T11:09:11Z"
+    }
+  ],
+  "run": "rrn-5066357acb841500",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-groups-share-a-session"
+}

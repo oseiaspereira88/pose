@@ -1,0 +1,56 @@
+{
+  "batch": "20261212T090416-e5ab53ab",
+  "follow_ups": [
+    {
+      "id": "History132",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/index_batched_reads.go:111 — R4 still skips viable halves. Modeling 64 patches of 15 MiB with rejected prefixes 32 KiB short of the cap batched 12 and sent 52 to singles.",
+      "disposition": "fix",
+      "reason": "R4 still skips viable halves: corrected before the close",
+      "decided_at": "2026-12-12T10:58:26Z"
+    },
+    {
+      "id": "History133",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:617 — After splitting a 129 MiB patch and a 40 MiB sibling for one spec, the first fails its 128 MiB individual limit (line 290). The sibling is skipped at line 646 but remains charged. With 32 MiB slack over sequential reads that can invalidate the view.",
+      "disposition": "wait",
+      "reason": "refunding a skipped sibling needs a refund operation in the stream budget, which the 32 MiB slack already absorbs; the cost exceeds the gain until a real history hits it",
+      "decided_at": "2026-12-12T10:59:50Z"
+    },
+    {
+      "id": "History134",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index_batched_reads.go:140 — Two successful 60 MiB halves coexist before hashing despite D2's 64 MiB rationale.",
+      "disposition": "wait",
+      "reason": "serializing the two halves needs a memory cap per hash, a cost that the 128 MiB individual limit already bounds",
+      "decided_at": "2026-12-12T10:59:50Z"
+    },
+    {
+      "id": "History135",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index.go:63 — Concurrent index and check can drain each other's warnings at check.go:307 despite locking.",
+      "disposition": "wait",
+      "reason": "per-root warning queues need a context object threaded through index and check; the cost belongs to the queue refactor that Queue13 also needs",
+      "decided_at": "2026-12-12T10:59:50Z"
+    },
+    {
+      "id": "History136",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2392 — (cites limit L2) L2 permits stopping show/2 comparison on read failure because identity survives and index.go:65 reports it as unverified.",
+      "disposition": "wait",
+      "reason": "within limit L2 the spec declares: a read failure keeps identity and reports it unverified; changing it requires amending L2",
+      "decided_at": "2026-12-12T10:59:50Z"
+    },
+    {
+      "id": "History137",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2271 — (cites limit L3) L3 accepts external changes restored between the initial stat and the final check at line 983.",
+      "disposition": "wait",
+      "reason": "within limit L3 the spec declares: external changes restored between samples are accepted; closing it requires descriptor-based reads planned with the instance-io work",
+      "decided_at": "2026-12-12T10:59:50Z"
+    }
+  ],
+  "run": "rrn-5a4a1322d7adccfe",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-index-streamed-budget-follows-history"
+}

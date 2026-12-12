@@ -1,0 +1,24 @@
+{
+  "batch": "20261212T090416-e5ab53ab",
+  "follow_ups": [
+    {
+      "id": "CarrySignal",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:924 — Preparation announces carry before planCarry checks matrix and engine identity. A full fallback still produces the same hint, the only assertion of reuse in the prepare test. Describe seeding accurately and assert Carry.Used and carried checks in the committed result.",
+      "disposition": "fix",
+      "reason": "the hint now says the kept validation is offered, and the prepare test reads carry.used from the results",
+      "decided_at": "2026-12-12T11:32:42Z"
+    },
+    {
+      "id": "SealComment",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:1005 — The queue comment says seals run in parallel, contradicting D2 and the sequential loop. Correct the comment.",
+      "disposition": "fix",
+      "reason": "small and within the spec: the comment is corrected now",
+      "decided_at": "2026-12-12T10:58:27Z"
+    }
+  ],
+  "run": "rrn-070e2d83b8121e9b",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-prepare-reuses-and-parallelizes"
+}

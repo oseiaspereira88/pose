@@ -1,0 +1,16 @@
+{
+  "batch": "20261212T090416-e5ab53ab",
+  "follow_ups": [
+    {
+      "id": "N7Cost",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:168 — Each rejected marker splits its entire prefix with strings.Fields before the 1200-byte bound. Repeating 'worker waits for x ' 5000 times allocates about 50 million string slots cumulatively for a 95 KB bullet. Repeated pronouns also recurse at line 171.",
+      "disposition": "wait",
+      "reason": "a bounded scan before strings.Fields needs a tokenizer that stops at 1200 bytes; cost is small but it waits for the brief v-next rewrite",
+      "decided_at": "2026-12-12T11:09:10Z"
+    }
+  ],
+  "run": "rrn-ddf8cea52b8bb600",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-brief-lists-judged-follow-ups"
+}

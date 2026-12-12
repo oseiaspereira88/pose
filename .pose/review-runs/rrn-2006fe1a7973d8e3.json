@@ -1,0 +1,254 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-bc3a74f4fd",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-review-batch-parallelism-follows-its-groups",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:7e031893b6da9a5d7d75b0e6789c759e90236f11f1e8a0e2f514fb4937b3785a",
+    "wire_bytes": 40655,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:dee5bf75b7bcbf441787023ed4c8e05883e26e8a7f5cf6365c4f5f0b49a7b85d",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.3-astra"
+    },
+    "config_digest": "sha256:8923a1a8ba64cb93b85aaa581ba7d0dd8d94af724deda0b6b1b00667b51228ba",
+    "command_template_digest": "sha256:22b702a726909ca70b6124496ae2255773f3db3008e51c35f0687131367af8d7",
+    "argv_digest": "sha256:31ecc1eca728c3c35e3783c4defbaf8a9181ee727d3237f72c63de4620fb842e",
+    "executable_digest": "sha256:f9b71b1aa583ce0044f5b064997068db96696706e1922eff0dd071e25d9e6004",
+    "template_version": "review-brief/23",
+    "wire_digest": "sha256:7e031893b6da9a5d7d75b0e6789c759e90236f11f1e8a0e2f514fb4937b3785a",
+    "notes_digest": "sha256:0ad027c09ba835cef50debaff2f4fa00ae38f9c6a1492c2d5be94053eca625ce",
+    "raw_transcript_digest": "sha256:317131baee71c672529ff36b4e490215ea0197582d4141d6ea28e20a5265eb91",
+    "raw_output_digest": "sha256:6ee7434f52cdae97476288107940cec636b91b520eaffb77831922c1fd0bfc24",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:adf4ec4432d582eacf3624c6bdfeb4836ad771358c429634aaa44139d30e0738",
+  "tree_digest": "sha256:4b1190eea8ac6114eb7c913f24ebabb383ab9fa8a24361b65f7014b6e0191a85",
+  "brief_notes": "Convergence rule (from the project's review policy, not from the implementer):\n- A finding is disposed `blocker` only when it is high, or medium and breaks a stated requirement (cite its R-id) or a public contract (name it); every other finding, low ones always, is a `follow-up` with `action`, `owner` and `review_by`.\n- From round 10 on, a review only confirms (this is round 3).\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-bc3a74f4fd9ba005393283338f5aa40cc2b53a0ad25c3e167a541975b475672c",
+  "reason": "batch review 20261212T090416-e5ab53ab",
+  "schema_version": 1,
+  "run_id": "rrn-2006fe1a7973d8e3",
+  "scope": "spec:pose-review-batch-parallelism-follows-its-groups",
+  "bundle_id": "rvb-f780ab826ae468c6",
+  "bundle_digest": "sha256:f780ab826ae468c6dc40eb21ad507e51ed2aba8a6661de5d8dea4e4969508385",
+  "sealed_commit": "66a5453e6b5e740eb63cda2493e5f6bfa6cb6d55",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "3b3002fb6cb87c5a0f1f955962a6406f5f440691",
+      "specs": [
+        "pose-review-dispatch-materializes-sealed-gitlinks"
+      ],
+      "subject": "docs(pose): drop the duplicate gitlinks artifact claim"
+    },
+    {
+      "commit": "e48e85e57d60563b43c94e888dff2ccf693c35ca",
+      "specs": [
+        "test-git-ignores-an-inherited-repository"
+      ],
+      "subject": "docs(pose): drop the duplicate coverage_test artifact claim"
+    },
+    {
+      "commit": "131e49904c891b6abada4ea33b1e4883657fbdd1",
+      "specs": [
+        "pose-review-groups-share-a-session"
+      ],
+      "subject": "fix(pose): an escalation cancelled during its lookup and preparation opens nothing"
+    },
+    {
+      "commit": "c6a8b471b315ad81fecdf79ce01fe6ace285ed70",
+      "specs": [
+        "pose-review-groups-share-a-session"
+      ],
+      "subject": "chore(pose): index pose-review-groups-share-a-session"
+    },
+    {
+      "commit": "501f0785e0cbc5906afff2ba6be20052df9bb61b",
+      "specs": [
+        "pose-review-groups-share-a-session"
+      ],
+      "subject": "chore(pose): index pose-review-groups-share-a-session"
+    },
+    {
+      "commit": "7ab735e12200565d33d96550b8f947bffd4296e7",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "docs(pose): draft the spec for reclaiming the engine's own leftovers"
+    },
+    {
+      "commit": "3cfb81b9eddf834771d544d9781f1140c2a95cd6",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "063ae2495b01e629bc0a7b4d2253b1c0276cdeb3",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "66a5453e6b5e740eb63cda2493e5f6bfa6cb6d55",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:998d16e1bd8a99f8842e0b50981a73b10e7a104a0da81c2d02e7dc4796b79d82",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.3-astra",
+  "started_at": "2026-12-12T09:48:12.221519948Z",
+  "ended_at": "2026-12-12T10:01:09.815308172Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:3a5b98176689360cebcd773744cda95053964cbc75234f5c61d29e70eb46326d",
+  "transcript_path": ".pose/review-runs/rrn-2006fe1a7973d8e3.transcript",
+  "output": "decision: approved\n\nR1 passes with one low-severity follow-up. Both the `machine.jobs` compatibility regression and the null diagnostic are fixed.\n\n**N301 · Low** — `pose-mcp/internal/cli/review_batch_parallel_groups_run_test.go:42` discards the run exit code and checks only the recorded parallelism. A failed dispatch could therefore pass this test. A separate scheduler test verifies overlap, making this a non-blocking coverage gap.\n\nAll 14 sealed file hashes matched. Strict artifact and surface checks passed. I used sealed test evidence because the read-only sandbox prevented a fresh Go build. The debt scan skipped two unrelated specs. No debt markers appeared in the attributed Go additions.\n\n**Rules applied during review**\n\nMixed Go feature and documentation review under `.pose/workflows/review.md`. Applied backend-go for lifecycle and errors, security for input handling, documentation-style for manual parity, and delivery-evidence for R1.\n\nBundle `rvb-f780ab826ae468c6`  \nPlan `sha256:e4997aadb96a5e5d10817180e6a946cebd015f84026f71fc1ee117d7874fb163`\n\nThe draft checker accepted the conclusion. No repository changes or attestations were made.\n\n```pose-draft\n{\n  \"schema\": \"pose.review.draft/v1\",\n  \"decision\": \"approved\",\n  \"findings\": [\n    {\n      \"id\": \"N301\",\n      \"severity\": \"low\",\n      \"disposition\": \"follow-up\",\n      \"file\": \"pose-mcp/internal/cli/review_batch_parallel_groups_run_test.go\",\n      \"line\": 42,\n      \"summary\": \"The fixture discards the run exit code and checks only Batch.Parallel. A failed dispatch after the ceiling is recorded can pass. The scheduler probe covers overlap separately.\",\n      \"action\": \"Assert successful runs and settlement of both members, and observe concurrent dispatch in the groups case and serial execution with --parallel 1.\",\n      \"owner\": \"pose-mcp maintainers\",\n      \"review_by\": \"2027-01-12\"\n    }\n  ],\n  \"prior_findings\": [\n    {\n      \"id\": \"R2-GroupsMachineJobsCompatibility\",\n      \"status\": \"fixed\",\n      \"evidence\": \"settings.go:136,540-542,989-993 preserves quoted integers for machine.jobs alone. validate_machine_jobs_test.go:25 expects two workers again.\"\n    },\n    {\n      \"id\": \"R2-GroupsNullDiagnostic\",\n      \"status\": \"fixed\",\n      \"evidence\": \"settings.go:505-507 checks null before unmarshalling. settings_null_round28_test.go:11-17 exercises Resolve.\"\n    },\n    {\n      \"id\": \"R2-GroupsRunCoverage\",\n      \"status\": \"partial\",\n      \"evidence\": \"review_batch_parallel_groups_run_test.go:35-53 exercises both settings through run and verifies the production count. Only review_batch_parallel_test.go:74-101 measures overlap. See N301.\"\n    }\n  ],\n  \"sweep\": \"Verified all 14 sealed entry hashes. Traced R1 through settings parsing, legacy jobs, preparation, run, flag bounds, admission, cancellation, settlement, status, regression tests and both scaffold languages.\",\n  \"criteria\": [\n    {\n      \"id\": \"assumption-integrity\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-1a8346f804e1fd1f\",\n      \"rationale\": \"The prepared group count bounds capacity. Eligibility and usage limits can reduce actual overlap. The command test confirms capacity only, leaving the low test risk in N301.\"\n    },\n    {\n      \"id\": \"backend-concurrency\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"unit:pose-mcp/go/test-cli-3\",\n      \"rationale\": \"review_batch_parallel.go:101-215 gates starts, drains results and handles signals. The probe covers eight slots for three jobs.\"\n    },\n    {\n      \"id\": \"backend-contracts\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/configuration-review-integration\",\n      \"rationale\": \"The file accepts groups and positive integers. The internal resolver signature has a matching caller.\"\n    },\n    {\n      \"id\": \"backend-input-errors\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"unit:pose-mcp/go/test-pose-3\",\n      \"rationale\": \"settings.go:458-469,501-560 rejects unknown words, quoted batch numbers, null and nonpositive counts.\"\n    },\n    {\n      \"id\": \"backend-integration-impact\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/validate-concurrent-steps-integration\",\n      \"rationale\": \"MachineJobsIn still trims quoted worker counts for check and validate.\"\n    },\n    {\n      \"id\": \"backend-observability\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"unit:pose-mcp/go/test-pose-0\",\n      \"rationale\": \"Null is identified before decoding. review_batch.go:1518-1519 explains fallback to one.\"\n    },\n    {\n      \"id\": \"compatibility\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"unit:pose-mcp/go/test-cli-0\",\n      \"rationale\": \"Checked numeric defaults, the quoted machine.jobs fixture and flag precedence. The new word is opt-in and no MCP operation changed.\"\n    },\n    {\n      \"id\": \"correctness\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"unit:pose-mcp/go/test-cli-1\",\n      \"rationale\": \"review_batch.go:1496,1823-1849 passes the prepared count through to the scheduler. Separate tests exercise overlap and rejection.\"\n    },\n    {\n      \"id\": \"cross-component-integration\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/distributed-instructions-parity-integration\",\n      \"rationale\": \"Compared the CLI, settings reference and both shipped manual paragraphs against the Go setting.\"\n    },\n    {\n      \"id\": \"design-causality\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-1a8346f804e1fd1f\",\n      \"rationale\": \"D1 resolves the variable batch size at run time. parallel_specs.go:448-450 floors it at one before the existing flag check. No structural deltas were listed.\"\n    },\n    {\n      \"id\": \"documentation\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/distributed-instructions-parity-integration\",\n      \"rationale\": \"POSE.md:928, pt-BR:923 and cli.md:53 agree on groups and lowering. Both scaffold paragraphs match.\"\n    },\n    {\n      \"id\": \"operability\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"unit:pose-mcp/go/test-cli-2\",\n      \"rationale\": \"review_batch_parallel.go:67-86 identifies the ceiling and gives the setting command or a lower flag as remedies.\"\n    },\n    {\n      \"id\": \"requirements\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"unit:pose-mcp/go/test-cli-2\",\n      \"rationale\": \"R1 covers seven groups, zero, lowering and rejection at review_batch_parallel_test.go:148-163. The scheduler probe checks oversized ceilings.\"\n    },\n    {\n      \"id\": \"scope\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-1a8346f804e1fd1f\",\n      \"rationale\": \"The attributed commits implement R1 and D1 with settings compatibility tests and documentation. Quota policy stays unchanged.\"\n    },\n    {\n      \"id\": \"security\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-1a8346f804e1fd1f\",\n      \"rationale\": \"Checked the allowlist, integer bounds, escaped bounded diagnostics and dispatch arguments. The setting supplies capacity only and grants no authority.\"\n    },\n    {\n      \"id\": \"solution-proportionality\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-1a8346f804e1fd1f\",\n      \"rationale\": \"Reusing enum-or-int plus a legacy read flag avoids a second parser. A fixed integer cannot follow changing batches. A new scheduler would need a separate resource or quota requirement.\"\n    }\n  ],\n  \"tools\": [\n    {\n      \"id\": \"artifact-check\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose artifact-check --spec pose-review-batch-parallelism-follows-its-groups --strict\",\n      \"rationale\": \"15 claims and 15 observed paths. Strict check passed with repository warnings.\"\n    },\n    {\n      \"id\": \"assess-design\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-1a8346f804e1fd1f\",\n      \"rationale\": \"Checked D1 and structural observations.\"\n    },\n    {\n      \"id\": \"assess-discover\",\n      \"component\": \"docs-site\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose assess discover --no-persist --component docs-site\",\n      \"rationale\": \"Checked component profile.\"\n    },\n    {\n      \"id\": \"assess-discover\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose assess discover --no-persist --component pose-mcp\",\n      \"rationale\": \"Checked component profile.\"\n    },\n    {\n      \"id\": \"assess-integrate\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/cli-mcp-operation-results-integration\",\n      \"rationale\": \"Three unobserved HTTP consumers are outside this change.\"\n    },\n    {\n      \"id\": \"assess-tech-debt\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose assess tech-debt --no-persist\",\n      \"rationale\": \"Scan exited zero but skipped two unrelated invalid specs. No debt markers in attributed Go additions.\"\n    },\n    {\n      \"id\": \"closeout-check\",\n      \"disposition\": \"deferred\",\n      \"rationale\": \"Requires the recorded review.\"\n    },\n    {\n      \"id\": \"review-check\",\n      \"disposition\": \"deferred\",\n      \"rationale\": \"Requires the recorded review.\"\n    },\n    {\n      \"id\": \"suggest-review\",\n      \"component\": \"docs-site\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose suggest review --path docs-site\",\n      \"rationale\": \"Selected review rules.\"\n    },\n    {\n      \"id\": \"suggest-review\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose suggest review --path pose-mcp\",\n      \"rationale\": \"Selected review rules.\"\n    },\n    {\n      \"id\": \"surface-check\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/spec-surface-integration\",\n      \"rationale\": \"One target, 244 results, zero findings.\"\n    },\n    {\n      \"id\": \"validate\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"build:pose-mcp/go/build\",\n      \"rationale\": \"Sealed build and test results cover the delivery.\"\n    },\n    {\n      \"id\": \"validate\",\n      \"component\": \"docs-site\",\n      \"disposition\": \"not-used\",\n      \"rationale\": \"The matrix declares no docs-site producer.\"\n    },\n    {\n      \"id\": \"validate\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"unit:pose-mcp/go/test-cli-1\",\n      \"rationale\": \"Sealed CLI and domain shards passed.\"\n    }\n  ]\n}\n```",
+  "policy_digest": "sha256:627b823109df78c5529dce4b60522d6777ee0bcdf631420b657bad8eb49e4cce",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:2978c11ccc52cd61643fdb58a26ac713fad2d3b250f3993f7211bfaf7f5a4e60",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 3,
+  "brief_round": {
+    "number": 3,
+    "prior_run_id": "rrn-47cf663e504cf177",
+    "prior_bundle_id": "rvb-de6b3c53d80bfa66",
+    "prior_head": "cab2883a4e5cc2b82d453f908a655efea3cf846a",
+    "prior_draft_digest": "sha256:c3c1b0774362f3f679920e66d50d50c2b09e6586e7a6ee92fce65f02f24cfd72",
+    "open": [
+      {
+        "id": "R2-GroupsMachineJobsCompatibility",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/settings.go",
+        "line": 422,
+        "summary": "The shared enum-or-int read change breaks the .pose/policy/settings.json machine.jobs contract. A previously accepted value such as the JSON string \" 2 \" no longer sets two workers. Without an override, validate falls back to auto and check sizes workers from the CPU count. The updated validate fixture changes the previous success assertion into expected fallback. Preserve machine.jobs read compatibility while restricting quoted numbers for review.batch_parallel_groups.",
+        "source": "rrn-47cf663e504cf177",
+        "origin": "GroupsMachineJobsCompatibility"
+      },
+      {
+        "id": "R2-GroupsNullDiagnostic",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/settings.go",
+        "line": 432,
+        "summary": "JSON null unmarshals into a Go string without error and reaches the enum error with empty text. The settings reader therefore reports that the operator stored an empty JSON string when the value was null. Report the actual invalid JSON type.",
+        "source": "rrn-47cf663e504cf177",
+        "origin": "GroupsNullDiagnostic"
+      },
+      {
+        "id": "R2-GroupsRunCoverage",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/review_batch_parallel_test.go",
+        "line": 148,
+        "summary": "The R1 trace checks the resolver with a hand-supplied group count and the scheduler with hand-supplied numeric limits. The command-level batch run uses a fixed integer setting. A wrong count at the production run call site would leave all these tests green. Add a batch run fixture using groups and verify dispatch overlap with and without --parallel.",
+        "source": "rrn-47cf663e504cf177",
+        "origin": "GroupsRunCoverage"
+      }
+    ]
+  },
+  "thread": {
+    "round": 3,
+    "mode": "new",
+    "from": "rrn-77ac7b4b47df1e3f",
+    "reason": "review group review-20261212-02b8daa72eeac836: routing.rounds is cold-session"
+  },
+  "group": "review-20261212-02b8daa72eeac836"
+}

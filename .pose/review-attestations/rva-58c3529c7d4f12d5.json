@@ -1,0 +1,231 @@
+{
+  "run": {
+    "run_id": "rrn-6d3e4e95e39d65cf",
+    "proof_id": "rrp-892197da55fcbe5ab853c1ef0ee0e4be51c2e3be48a5d27511a8df48cbed803a"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-58c3529c7d4f12d5",
+  "bundle_id": "rvb-d762d40d0543e666",
+  "bundle_digest": "sha256:d762d40d0543e66668dedeffb29f444e187b8e4e83ceb6374f22a4b7b9a53a71",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "PathLookahead10",
+      "rationale": "D3 bounds completed batches. It assumes individual fallbacks would also run sequentially."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration",
+      "rationale": "Refund precedes unlock and command completion joins both writers."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "No public signatures or serialized fields changed."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "PathLookahead10"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "LegacyOrder10"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration",
+      "rationale": "The collector retains per-spec errors and distinguishes shared budget failures."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/index-streams-each-commit-once-integration",
+      "rationale": "Reviewed Git framing, digest order and change-set fields. The 128 MiB individual limit is documented in D3."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "PathLookahead10"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "finding",
+      "evidence": "PathLookahead10",
+      "rationale": "D2 refunds cut reads. The new viability pass bypasses D3 accounting."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Publication10"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "PathLookahead10",
+      "rationale": "Global exhaustion obscures the initial local failure."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Publication10",
+      "rationale": "R4 lacks a sequential comparison in a reduced view."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-d2a2b215384d641e",
+      "rationale": "The attributed changes concern collector budgets, read-view accounting and their tests."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration",
+      "rationale": "Reviewed root routing, raw Git argument boundaries and observation retention. No new authority or secret output was introduced."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "PathLookahead10",
+      "rationale": "A per-commit check before hashing could stop after either failure. Full lookahead requires a proven budget for skipped work."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-index-batched-reads-keep-the-individual-allowance --strict",
+      "rationale": "Retry passed with stable refs and orphan warnings outside scope."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-d2a2b215384d641e",
+      "rationale": "Checked decision basis."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked component scope."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration",
+      "rationale": "Three unobserved HTTP consumers outside scope."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited successfully with incomplete coverage of two unrelated specs."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected Go review rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/index-streams-each-commit-once-integration",
+      "rationale": "Checked delivery reachability."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed matrix result."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Sealed component result."
+    }
+  ],
+  "evidence_refs": [
+    "LegacyOrder10",
+    "PathLookahead10",
+    "Publication10",
+    "delegated-run:rrn-6d3e4e95e39d65cf",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/governance-read-view-integration",
+    "integration:pose-mcp/go/index-streams-each-commit-once-integration",
+    "integration:pose-mcp/go/typed-diagnostics-integration",
+    "structure:design-d2a2b215384d641e"
+  ],
+  "findings": [
+    {
+      "id": "PathLookahead10",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:928",
+      "action": "disputes J2: regression in the latest fix a68a35b4. It added ordinary diff-tree reads for every missing list before testing any patch. If A's first patch exceeds 128 MiB and 30 later lists are 3 MiB each, the 64 MiB prefetch is cut and refunded, then lines 318-325 charge 90 MiB outside its counter. With 80 MiB of capture left this makes the view unknown at governance_read_view_git.go:481-488. Sequential resolution stops at the first patch (409-431), leaving room for B. Gate fallback lists on preceding patch success and test this order.",
+      "disposition": "open"
+    },
+    {
+      "id": "LegacyOrder10",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:910",
+      "action": "Check path viability before legacy verification and test bypass with a failing first list.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "disputes J1: a recorded show/2 set under reuse bypass still streams all legacy patches at lines 2367-2368 and 2391 before path viability. A first-list failure can therefore spend more than 512 MiB across commits outside the waste counter and exhaust another spec's stream budget. The new hook at 938 cannot see these reads.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Publication10",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/index_path_failure_publication_test.go:26",
+      "action": "Run both strategies in fresh reduced-budget views with the same failure and compare gaps, surviving sets and audit status.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "disputes J3: the new R4 trace compares two batched runs without a shared read view, changing only the local limit at line 43. It cannot detect global exhaustion or compare sequential publication after the same failure. That comparison needs no refund API.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:d762d40d0543e66668dedeffb29f444e187b8e4e83ceb6374f22a4b7b9a53a71",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-6d3e4e95e39d65cf",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-12T10:32:28Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-d762d40d0543e666",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "2Ob2lVUzMSDAFBGvUYfUMX9MJNxjzEbUv7sdOvVoaXxKv3YSg8tMVlorCxXVD+lsGI8cTXG675t53CjT9edEBg=="
+  },
+  "attested_at": "2026-12-12T10:32:28Z",
+  "path": ".pose/review-attestations/rva-58c3529c7d4f12d5.json"
+}

@@ -1,0 +1,310 @@
+{
+  "run": {
+    "run_id": "rrn-92ea65fc2bd3e7ab",
+    "proof_id": "rrp-ed72766065e4a6396bbca845c8ab990193c61396f0ee1ad70944301ac34ad621"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-00ba92d5037f5466",
+  "bundle_id": "rvb-a4f114bd43303e07",
+  "bundle_digest": "sha256:a4f114bd43303e0795160a1388d7f63c7eaae7bc58427014fa4f98ca8343f6b8",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-0bc78f42ba8489fe",
+      "rationale": "Verified the shared readiness flag and explicit L1 deferral. Standard journey success cannot establish ready upgrade behavior."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "S12Name"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/fresh-install-health-integration"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/strict-json-readers-require-the-end-integration",
+      "rationale": "Inspected declaration admission and the truncated input case."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/install-and-upgrade-journeys-integration"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration",
+      "rationale": "Doctor resolves the policy hint and install separates lock contention from open errors."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/install-and-upgrade-journeys-integration",
+      "rationale": "Absent layout still means 1. The ready build declares 2 early and existing identities are retained. No MCP schema change."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "S12Fixture"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "finding",
+      "evidence": "S12Journey"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-0bc78f42ba8489fe",
+      "rationale": "D1 binds the first scaffold write to the declared layout. D2 corrects appended matrix paths and D3 checks active Git spelling before granting exceptions."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "S12Report"
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/fresh-install-health-integration",
+      "rationale": "Reviewed lock remedies, retained staging warnings and localized doctor paths. They identify the affected resource and next step."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "S12Rollout",
+      "rationale": "R3 has ready-build coverage in TestAReadyEngineInstallsLayoutTwo. L1 reserves R1, R2 and R4 for cutover."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-0bc78f42ba8489fe",
+      "rationale": "The declared artifacts cover the installer, path consumers and roadmap. D-batch reserves migration and manual changes for the switch."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+      "rationale": "Checked linked-directory refusal, umask, exclusive publication and active transfer-lock matching. Unknown staging files are retained."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-0bc78f42ba8489fe",
+      "rationale": "Changing only the installer would leave appended index paths wrong. The existing resolver and lock suffice without a second scaffold unless layouts require different file contents."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-instance-layout-docs-and-scaffold --strict",
+      "rationale": "Checked attribution."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-0bc78f42ba8489fe",
+      "rationale": "Checked design scope."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked component boundaries."
+    },
+    {
+      "id": "assess-discover",
+      "component": "tests",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component tests",
+      "rationale": "Checked component boundaries."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/install-and-upgrade-journeys-integration",
+      "rationale": "Checked integration."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "No new markers in scoped additions."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected review rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "tests",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path tests",
+      "rationale": "Selected review rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/fresh-install-health-integration",
+      "rationale": "Checked delivery surface."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed unit suite."
+    },
+    {
+      "id": "validate",
+      "component": "tests",
+      "disposition": "not-used",
+      "rationale": "No matrix producer for tests."
+    }
+  ],
+  "evidence_refs": [
+    "S12Fixture",
+    "S12Journey",
+    "S12Name",
+    "S12Report",
+    "S12Rollout",
+    "delegated-run:rrn-92ea65fc2bd3e7ab",
+    "integration:pose-mcp/go/fresh-install-health-integration",
+    "integration:pose-mcp/go/install-and-upgrade-journeys-integration",
+    "integration:pose-mcp/go/strict-json-readers-require-the-end-integration",
+    "integration:pose-mcp/go/typed-diagnostics-integration",
+    "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+    "structure:design-0bc78f42ba8489fe"
+  ],
+  "findings": [
+    {
+      "id": "S12Name",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/install.go:202",
+      "action": "Recover the heading under lock when the display name is unusable and test staggered installs.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "A forced installer that reads no AGENTS.md at 129 before waiting on the lock retains the basename when the winner publishes Data_Platform. The display filter returns empty and line 376 substitutes the stale name despite the winning ID.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "S12Fixture",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/install_layout_ready_test.go:146",
+      "action": "Validate the identity and require effective version 1.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Rejecting only version 2 lets null, an empty object or version 3 pass as a legacy declaration.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "S12Journey",
+      "severity": "low",
+      "evidence": "file:tests/journeys/install-and-upgrade.sh:106",
+      "action": "Resolve the active paths and exercise both journeys with the ready binary.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The onboarding commit stages only .pose/review-attestations, absent on layout 2 where evidence/review-attestations holds the record. Lines 172 and 193-194 also miss layout-2 review output and writes.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "S12Exit",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/install_declared_name_test.go:22",
+      "action": "Require zero exit and show stderr on failure.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The declared-name test ignores the install exit and can pass after a failure following the heading write.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "S12Rollout",
+      "severity": "medium",
+      "evidence": "file:.pose/specs/2026-12-02-pose-instance-layout-docs-and-scaffold.md:76",
+      "action": "L1 allows standard installs and manuals to stay on layout 1 while readiness is off. R1, R2 and R4 remain assigned to layout-switched at roadmap lines 36-43.",
+      "disposition": "within-limit",
+      "rationale": "L1 allows standard installs and manuals to stay on layout 1 while readiness is off. R1, R2 and R4 remain assigned to layout-switched at roadmap lines 36-43.",
+      "limit": "L1"
+    },
+    {
+      "id": "S12Wait",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/install_layout_ready_test.go:81",
+      "action": "Collect both exits before failing.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "On the first concurrent failure Fatalf can start temp cleanup while the other installer is still running.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "S12Staging",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/install_round20_test.go:29",
+      "action": "Assert successful exit before checking the file.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "An early install failure leaves the fixture untouched and passes the staging preservation test.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "S12Report",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/install.go:291",
+      "action": "Qualify the timing and exclusive publication guarantees in D1, D-batch and the report.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The spec report at line 124 promises early declaration for every fresh install. Only layout 2 takes that path. Layout 1 delivers machinery first and uses the ordinary write at project_file.go:184.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:a4f114bd43303e0795160a1388d7f63c7eaae7bc58427014fa4f98ca8343f6b8",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-92ea65fc2bd3e7ab",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-12T10:27:17Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-a4f114bd43303e07",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "A7O+wLwdK0EBv4swOG9G0emtJBkIv0l2CHCrrNOPZAgWQ6IyIZj52AQJ82oNGPTsQtntEFAEy7JZfp6gk7zcBQ=="
+  },
+  "attested_at": "2026-12-12T10:27:17Z",
+  "path": ".pose/review-attestations/rva-00ba92d5037f5466.json"
+}

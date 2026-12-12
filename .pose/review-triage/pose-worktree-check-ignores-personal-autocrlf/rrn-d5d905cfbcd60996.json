@@ -1,0 +1,72 @@
+{
+  "batch": "20261212T090416-e5ab53ab",
+  "follow_ups": [
+    {
+      "id": "N1",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:591 — Silent explicit exit 141 after a mismatch is still treated as a deliberate stop. git_stream_equals_round28_test.go:23 expects this even without a failed write.",
+      "disposition": "wait",
+      "reason": "telling a deliberate exit 141 from a failed write needs the writer's error surfaced to the comparer; cost of a stream API change",
+      "decided_at": "2026-12-12T11:09:12Z"
+    },
+    {
+      "id": "N2",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:487 — Local info/attributes and configured filter drivers can still influence projected bytes despite pinned attribute files.",
+      "disposition": "wait",
+      "reason": "ignoring local info/attributes and filter drivers needs config isolation for the projection; depends on the attribute pinning design",
+      "decided_at": "2026-12-12T11:09:12Z"
+    },
+    {
+      "id": "N3",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:384 — Dirty nested status bypasses conversion reconciliation and can falsely flag a gitlink.",
+      "disposition": "wait",
+      "reason": "reconciling conversion inside dirty nested modules requires a recursive conversion pass; cost of recursion per gitlink on every check",
+      "decided_at": "2026-12-12T11:09:12Z"
+    },
+    {
+      "id": "N4",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:526 — Killing Git and closing pipes bounds the comparison but can leave filter descendants running.",
+      "disposition": "wait",
+      "reason": "killing filter descendants needs process group handling for Git's filters; depends on the process group helper used by dispatch",
+      "decided_at": "2026-12-12T11:09:12Z"
+    },
+    {
+      "id": "N5",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:558 — When a failed command leaves stdout inherited, timeout closes the reader and discards the completed exit status in favor of a pipe error.",
+      "disposition": "wait",
+      "reason": "keeping the exit status after a timeout needs the reader closure ordered after Wait; small, but it depends on N1's stream change",
+      "decided_at": "2026-12-12T11:09:12Z"
+    },
+    {
+      "id": "N6",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/stream_equals_bounds_test.go:57 — The descendant fixtures leave 30-second sleeps running after the comparison returns.",
+      "disposition": "wait",
+      "reason": "stopping the descendant sleeps needs the fixtures to kill their process group at cleanup; done with N4's process group helper",
+      "decided_at": "2026-12-12T11:09:12Z"
+    },
+    {
+      "id": "N7",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/worktree_autocrlf_test.go:63 — The linked input case does not force a stat miss as the true case does at line 125.",
+      "disposition": "wait",
+      "reason": "forcing a stat miss in the linked case needs the same mtime fixture the true case uses; cost of duplicating it, with N8's fixture change",
+      "decided_at": "2026-12-12T11:09:12Z"
+    },
+    {
+      "id": "N8",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/worktree_autocrlf_test.go:183 — The committed eol fixture changes text and endings together, so it cannot detect acceptance of an LF-only rewrite.",
+      "disposition": "wait",
+      "reason": "an LF-only rewrite fixture needs a new committed eol sample; done with N7's fixture change",
+      "decided_at": "2026-12-12T11:09:12Z"
+    }
+  ],
+  "run": "rrn-d5d905cfbcd60996",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-worktree-check-ignores-personal-autocrlf"
+}
