@@ -28,7 +28,10 @@
     {
       "id": "S13Fixture",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/install_layout_ready_test.go:146 — The legacy assertion accepts null, {} and version 3."
+      "text": "pose-mcp/internal/cli/install_layout_ready_test.go:146 — The legacy assertion accepts null, {} and version 3.",
+      "disposition": "wait",
+      "reason": "test-coverage only: the legacy assertion accepts null, {} and version 3; tightening it to absent-or-1 is a fixture change for the next install test revision",
+      "decided_at": "2026-12-12T20:11:18Z"
     },
     {
       "id": "S13Wait",
