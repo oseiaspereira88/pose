@@ -56,3 +56,29 @@ func TestARecordFileMeetsTheRecordContract(t *testing.T) {
 		t.Error("Close9RecordAdmission: a symlink is a record")
 	}
 }
+
+// Batch round 30, C11Capture: a run's transcript and event stream are what
+// the run produced: an empty one is a record, and so is one past 64 MiB
+// within the dispatch's transcript bound; past that bound it is not.
+func TestARunsCaptureIsARecordAtAnySizeTheDispatchWrites(t *testing.T) {
+	root := t.TempDir()
+	for _, rel := range []string{".pose/review-runs/rrn-0123456789abcdef.transcript", ".pose/review-runs/rrn-0123456789abcdef.events.ndjson"} {
+		writeCloseoutCLIFile(t, root, rel, "")
+		if !isReviewRecordFile(root, rel) {
+			t.Errorf("C11Capture: an empty %s is not a record", rel)
+		}
+		full := filepath.Join(root, rel)
+		if err := os.Truncate(full, 65<<20); err != nil {
+			t.Fatal(err)
+		}
+		if !isReviewRecordFile(root, rel) {
+			t.Errorf("C11Capture: a 65 MiB %s is not a record", rel)
+		}
+		if err := os.Truncate(full, reviewCaptureMaxBytes+1); err != nil {
+			t.Fatal(err)
+		}
+		if isReviewRecordFile(root, rel) {
+			t.Errorf("C11Capture: %s past the transcript bound is a record", rel)
+		}
+	}
+}

@@ -560,6 +560,10 @@ var commandHelpCatalog = map[string]CommandHelp{
 			{"--resume", "Re-plan after an interruption and continue without repeating done steps", "Recalcula o plano após uma interrupção e continua sem repetir passos concluídos"},
 			{"--reviewer <id>", "Reviewing execution that records the mechanical attestation", "Execução revisora que registra a attestation mecânica"},
 			{"--expect-context <digest>", "Require the context revision returned by a fresh pose context call", "Exige a revisão de contexto retornada por uma chamada pose context atual"},
+			{"--digest <plan digest>", "Apply only if the plan still has this digest; a stale one changes nothing", "Aplica só se o plano ainda tiver este digest; um digest vencido não muda nada"},
+			{"--skip-evidence", "Do not run validate before the index step; no results file is written or claimed", "Não roda validate antes do passo de índice; nenhum arquivo de resultados é gravado nem reivindicado"},
+			{"--commit-records <slug>", "First, inside the close's guard, commit the uncommitted review records alone under POSE-Spec: <slug> (the batch's spec, never the closed one); any other change refuses", "Antes, dentro da guarda do fechamento, commita só os registros de revisão não commitados sob POSE-Spec: <slug> (a spec do lote, nunca a fechada); qualquer outra mudança recusa"},
+			{"--commit", "After a completed transition, commit what the close wrote under the spec's own trailer; without a transition nothing is committed. Runs after --commit-records", "Depois de uma transição concluída, commita o que o fechamento gravou sob o trailer da própria spec; sem transição nada é commitado. Roda depois de --commit-records"},
 		},
 		Examples: []string{
 			"pose close spec:user-authentication",

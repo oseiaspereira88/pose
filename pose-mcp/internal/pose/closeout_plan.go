@@ -320,6 +320,19 @@ func (s Store) ungeneratedChanges(slug, head string) ([]string, error) {
 		return nil, err
 	}
 	paths = append(paths, hidden...)
+	// A bundle or attestation Git ignores is outside history as much as an
+	// untracked one, and status does not list it: it is inventoried too, so
+	// an approval never counts before it is committed (spec
+	// pose-close-orders-the-batch-records R1; batch round 30, C11Gate).
+	ignored, err := captureGovernanceGit(files, s.Root, producer, "ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--", InstanceRel(s.Root, "review-bundles/"), InstanceRel(s.Root, "review-attestations/"))
+	if err != nil {
+		return nil, err
+	}
+	for _, path := range strings.Split(string(ignored), "\x00") {
+		if path != "" {
+			paths = append(paths, path)
+		}
+	}
 	trackedChanges := map[string]bool{}
 	for _, path := range hidden {
 		trackedChanges[path] = true
@@ -533,13 +546,33 @@ func (s Store) isMechanicalAttestationOf(rel, slug string) bool {
 
 // CloseoutAttestationDigest is the digest a checkpoint binds an attestation
 // record by, or "" when the record cannot be read.
+//
+// rel comes from a checkpoint the worktree can edit: it is read only as a
+// bounded regular file inside root, never through a link out of it, and a
+// FIFO or a device is never opened (batch round 30, C11Read).
 func CloseoutAttestationDigest(root, rel string) string {
-	raw, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel)))
+	local := filepath.FromSlash(rel)
+	if !filepath.IsLocal(local) {
+		return ""
+	}
+	r, err := os.OpenRoot(root)
+	if err != nil {
+		return ""
+	}
+	info, err := r.Lstat(local)
+	r.Close()
+	if err != nil || !info.Mode().IsRegular() {
+		return ""
+	}
+	raw, err := ReadRegularFileBounded(filepath.Join(root, local), info, closeoutRecordMaxBytes)
 	if err != nil {
 		return ""
 	}
 	return sha256Prefixed(raw)
 }
+
+// closeoutRecordMaxBytes bounds a record a checkpoint names.
+const closeoutRecordMaxBytes = 64 << 20
 
 func closeoutCheckpointPath(root, ref string) string {
 	return filepath.Join(InstancePath(root, closeoutCheckpointDir), strings.ReplaceAll(ref, ":", "-")+".json")
@@ -629,6 +662,34 @@ func (s Store) InspectCloseoutCheckpoint(ref string) CloseoutCheckpointRead {
 			return fail(CheckpointCorrupt, fmt.Sprintf("completed step %q is unknown or repeated", id))
 		}
 		seen[id] = true
+	}
+	// The records a checkpoint names are the close's own attestations and
+	// bundles, under their directories: any other path makes it corrupt
+	// before anything reads it (batch round 30, C11Read).
+	recordUnder := func(rel, dir string) bool {
+		prefix := InstanceRel(s.Root, dir)
+		rest, ok := strings.CutPrefix(rel, prefix)
+		return ok && rest != "" && !strings.Contains(rest, "/") && filepath.IsLocal(filepath.FromSlash(rel))
+	}
+	for _, rel := range cp.Attestations {
+		if !recordUnder(rel, "review-attestations/") {
+			return fail(CheckpointCorrupt, fmt.Sprintf("attestation %q is not a record of review-attestations/", rel))
+		}
+	}
+	for rel := range cp.AttestationDigests {
+		if !recordUnder(rel, "review-attestations/") {
+			return fail(CheckpointCorrupt, fmt.Sprintf("attestation %q is not a record of review-attestations/", rel))
+		}
+	}
+	for rel := range cp.BundleDigests {
+		if !recordUnder(rel, "review-bundles/") {
+			return fail(CheckpointCorrupt, fmt.Sprintf("bundle %q is not a record of review-bundles/", rel))
+		}
+	}
+	for rel := range cp.OutputDigests {
+		if !filepath.IsLocal(filepath.FromSlash(rel)) {
+			return fail(CheckpointCorrupt, fmt.Sprintf("output %q is not a path inside the project", rel))
+		}
 	}
 	read.State, read.Checkpoint = CheckpointValid, &cp
 	return read

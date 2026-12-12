@@ -407,3 +407,88 @@ func TestAFailedCloseCommitFailsTheOutcome(t *testing.T) {
 		t.Fatalf("Outcome: a failed close commit left the outcome %q", result.Outcome)
 	}
 }
+
+// Batch round 30, C11Gate: an attestation Git ignores is outside history as
+// much as an untracked one; it keeps the close like any uncommitted
+// approval, and is named.
+func TestAnIgnoredAttestationKeepsTheClose(t *testing.T) {
+	root := reviewBundleCLIFixture(t)
+	withCommitIdentity(t, root)
+	rel := ".pose/review-attestations/rva-0123456789abcdef.json"
+	if err := os.MkdirAll(filepath.Join(root, filepath.Dir(rel)), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, rel), []byte(`{"attestation_id":"rva-0123456789abcdef"}`+"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	exclude := filepath.Join(root, ".git", "info", "exclude")
+	os.MkdirAll(filepath.Dir(exclude), 0o755)
+	if err := os.WriteFile(exclude, []byte(rel+"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if status, _ := exec.Command("git", "-C", root, "status", "--porcelain").Output(); strings.Contains(string(status), "rva-0123456789abcdef") {
+		t.Fatalf("fixture: the attestation is not ignored: %s", status)
+	}
+	code, out := runPose(t, root, "close", "spec:bundle", "--apply", "--reviewer", "agent:closeout-reviewer")
+	if code == 0 || !strings.Contains(out, "rva-0123456789abcdef") {
+		t.Fatalf("C11Gate: an ignored attestation did not keep the close: %d %s", code, out)
+	}
+}
+
+// Batch round 30, C11Report: when the records commit landed and the marker
+// could not follow it, the result carries the commit instead of saying no
+// record was committed.
+func TestARecordsCommitThatLandedIsReportedWhenALaterStepFails(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root writes through a read-only directory")
+	}
+	root := reviewBundleCLIFixture(t)
+	withCommitIdentity(t, root)
+	record := filepath.Join(root, ".pose/review-run-proofs/rrn-0123456789abcdef/rrp-"+strings.Repeat("ab", 32)+".json")
+	if err := os.MkdirAll(filepath.Dir(record), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(record, []byte(`{"proof_id":"proof"}`+"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	head := gitLogLine(t, root, "HEAD", "%H")
+	if err := saveCloseCommitMarker(root, closeCommitMarker{Ref: "spec:bundle", DirtyBefore: map[string]string{}, Head: head, Outputs: map[string]string{}}); err != nil {
+		t.Fatal(err)
+	}
+	path, err := closeCommitMarkerPath(root, "spec:bundle")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(filepath.Dir(path), 0o555); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.Chmod(filepath.Dir(path), 0o755) })
+	code, out := runPose(t, root, "close", "spec:bundle", "--apply", "--commit-records", "batch", "--commit", "--json")
+	after := gitLogLine(t, root, "HEAD", "%H")
+	if after == head {
+		t.Fatalf("fixture: the records were not committed: %d %s", code, out)
+	}
+	if code == 0 || strings.Contains(out, "records-not-committed") || !strings.Contains(out, "records-committed") || !strings.Contains(out, after) {
+		t.Fatalf("C11Report: a landed records commit is not reported: %d %s", code, out)
+	}
+}
+
+// Batch round 30, C11Results: with the evidence step skipped, a dirty
+// results file is not claimed as the close's own output.
+func TestASkippedValidationClaimsNoResults(t *testing.T) {
+	root := batchInstance(t, "")
+	writeCloseoutCLIFile(t, root, ".pose/policy/delivery.json", `{"schema_version":1,"enabled":true,"results_path":".pose/results/delivery-validation.json"}`+"\n")
+	groupGit(t, root, "add", ".pose/policy/delivery.json")
+	groupGit(t, root, "commit", "-q", "-m", "policy")
+	writeCloseoutCLIFile(t, root, ".pose/results/delivery-validation.json", "{}\n")
+	store := cliGovernedStore(root)
+	for _, skipped := range []bool{true, false} {
+		checkpoint := posemodel.CloseoutCheckpoint{SchemaVersion: posemodel.CloseoutCheckpointSchemaVersion, Scope: "spec:alpha", StartedAt: "2026-12-12T00:00:00Z", PlanDigest: "sha256:00"}
+		var result posemodel.OperationResult
+		recordCloseOutputs(store, root, &checkpoint, &result, skipped)
+		_, claimed := checkpoint.OutputDigests[".pose/results/delivery-validation.json"]
+		if claimed == skipped {
+			t.Fatalf("C11Results: evidence skipped=%v, results claimed=%v", skipped, claimed)
+		}
+	}
+}

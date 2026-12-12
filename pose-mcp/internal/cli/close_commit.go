@@ -42,6 +42,10 @@ var reviewRecordNames = map[string]*regexp.Regexp{
 	"review-triage/":                  regexp.MustCompile(`^[a-z0-9][a-z0-9-]*/rrn-[0-9a-f]{16}\.json$`),
 }
 
+// reviewCaptureMaxBytes is the bound the dispatch publishes a transcript
+// under (review_dispatch.go, reviewTranscriptMaxBytes).
+const reviewCaptureMaxBytes = 256 << 20
+
 // reviewRecordIDFields names, for the records whose file name is their
 // identifier, the field that must hold it.
 var reviewRecordIDFields = map[string]string{
@@ -56,11 +60,17 @@ var reviewRecordIDFields = map[string]string{
 func isReviewRecordFile(root, path string) bool {
 	full := filepath.Join(root, filepath.FromSlash(path))
 	info, err := os.Lstat(full)
-	if err != nil || !info.Mode().IsRegular() || info.Size() == 0 || info.Size() > 64<<20 {
+	if err != nil || !info.Mode().IsRegular() {
 		return false
 	}
-	if !strings.HasSuffix(path, ".json") {
-		return true
+	// A run's transcript and event stream are the bytes the run produced:
+	// empty when it printed nothing, and up to the dispatch's own transcript
+	// bound (batch round 30, C11Capture).
+	if strings.HasSuffix(path, ".transcript") || strings.HasSuffix(path, ".events.ndjson") {
+		return info.Size() <= reviewCaptureMaxBytes
+	}
+	if info.Size() == 0 || info.Size() > 64<<20 {
+		return false
 	}
 	raw, err := os.ReadFile(full)
 	if err != nil {

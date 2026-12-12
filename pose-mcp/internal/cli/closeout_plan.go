@@ -519,6 +519,15 @@ func applyClosePlanWith(root string, store posemodel.Store, ref, mode, digest, r
 			commit, rerr := hook.records(guarded.Root, guarded)
 			if rerr != nil {
 				result = posemodel.NewOperationResult("close."+mode, ref)
+				// A commit that landed before a later step failed is in
+				// history: the result says so and carries it (batch round
+				// 30, C11Report).
+				if commit != "" {
+					result.Effects = append(result.Effects, posemodel.OperationEffect{Step: "records", Effect: "records-committed", Ref: commit})
+					result.Fail(posemodel.OutcomeFailed, "records", "records-committed-close-not-run", rerr.Error())
+					result.NextAction = "the review records are in " + commit + "; resume with `pose close " + ref + " --apply --resume`"
+					return nil
+				}
 				result.Fail(posemodel.OutcomeFailed, "", "records-not-committed", rerr.Error())
 				return nil
 			}
@@ -748,7 +757,7 @@ func applyClosePlanGuarded(root string, store posemodel.Store, ref, mode, digest
 			if code := cmdIndexIn(store.FS, root, nil, &buffer, &buffer); code != 0 {
 				stepErr = fmt.Errorf("index exited %d: %s", code, lastLine(buffer.String()))
 			} else {
-				recordCloseOutputs(store, root, &checkpoint, &result)
+				recordCloseOutputs(store, root, &checkpoint, &result, skipEvidence)
 			}
 			next.ID, stepRef = posemodel.CloseoutStepIndex, posemodel.InstanceRel(root, "indexes")
 		case posemodel.CloseoutStepSeal:
@@ -1422,14 +1431,26 @@ func closeoutDigestUnavailable(d string) bool {
 // the evidence outputs now in the worktree with their bytes, so a later
 // invocation of this close owns them even before its commit marker exists
 // (batch round 28, Close9OtherDirty).
-func recordCloseOutputs(store posemodel.Store, root string, checkpoint *posemodel.CloseoutCheckpoint, result *posemodel.OperationResult) {
+//
+// With the evidence step skipped, validate wrote no results: a dirty results
+// file is someone else's and is not claimed (batch round 30, C11Results).
+func recordCloseOutputs(store posemodel.Store, root string, checkpoint *posemodel.CloseoutCheckpoint, result *posemodel.OperationResult, evidenceSkipped bool) {
 	changes, err := worktreeChanges(root)
 	if err != nil {
 		return
 	}
+	resultsPath := ""
+	if policy, err := posemodel.LoadDeliveryPolicy(root); err == nil && policy.ResultsPath != "" {
+		resultsPath = filepath.ToSlash(filepath.Clean(policy.ResultsPath))
+	}
 	for _, p := range changes {
 		if !closeEvidenceOutput(root, p) {
 			continue
+		}
+		if evidenceSkipped && p == resultsPath {
+			if _, own := checkpoint.OutputDigests[p]; !own {
+				continue
+			}
 		}
 		if checkpoint.OutputDigests == nil {
 			checkpoint.OutputDigests = map[string]string{}

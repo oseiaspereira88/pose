@@ -74,6 +74,7 @@ O que não está nos requisitos abaixo.
 - created: pose-mcp/internal/cli/close_commit_staged_test.go
 - modified: pose-mcp/internal/cli/review_batch_records_of_runs_test.go
 - created: pose-mcp/internal/cli/close_commit_round28_test.go
+- created: pose-mcp/internal/pose/closeout_checkpoint_read_round30_unix_test.go
 
 ### Delivery targets
 - capability:close-orders-batch-records module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/closeout_plan.go
@@ -143,6 +144,7 @@ A recusa que nomeia os registros de revisão, `--commit-records` e `--commit`.
 - 2026-12-12: Round 28 Close9GitDiagnostics: git add, commit and reset keep an 8 KiB tail of their output. Close9QuickstartCount: after --commit-records the close names only the spec, index and results to commit, and the quickstart shows two records.
 - 2026-12-12: Round 29 MarkerCleanup.
 - 2026-12-12: Round 29 Outcome: the result's outcome, step and error say the commit failed after the transition; the text still says the spec closed.
+- 2026-12-12: Round 30 C11Gate: an attestation or bundle Git ignores is outside history as much as an untracked one; the close's clean-tree gate inventories it with ls-files --ignored, so an approval counts only once committed (R1). C11Read: the records a checkpoint names must be records of review-attestations/ or review-bundles/ (outputs inside the project), or the checkpoint is corrupt, and they are read only as bounded regular files inside the root, so a FIFO cannot stall planning. C11Capture: a run's transcript and event stream are records when empty and up to the dispatch's 256 MiB transcript bound. C11Report: a records commit that landed before the marker update failed is reported as an effect with the resume command. C11Results: with --skip-evidence the close claims no results file. C11Help: the close help describes --digest, --skip-evidence, --commit-records and --commit with their order. Tests TestAnIgnoredAttestationKeepsTheClose, TestACheckpointNamesOnlyRecordsItCanRead, TestARunsCaptureIsARecordAtAnySizeTheDispatchWrites, TestARecordsCommitThatLandedIsReportedWhenALaterStepFails, TestASkippedValidationClaimsNoResults; a mutation fails each.
 
 ### Follow-ups
 - [open] R1: The clean-worktree gate exempts fresh bundle and attestation files before consulting the worktree-backed verifier (batch review round 14, F01). It waits because the exemption and the worktree-backed verifier are one design question (which fresh outputs the close owns), not a local fix. (owner:@pose-maintainers crit:low review:2027-01-31)
