@@ -52,7 +52,10 @@
     {
       "id": "Autocrlf13NestedStatus",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:361 — Nested ambient status can mark a gitlink changed before its files get the pinned materialization comparison."
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:361 — Nested ambient status can mark a gitlink changed before its files get the pinned materialization comparison.",
+      "disposition": "wait",
+      "reason": "nested gitlinks need the pinned materialization applied recursively; nested submodules are refused by the material checks today, so the case does not arise in a passing run",
+      "decided_at": "2026-12-12T00:19:45Z"
     }
   ],
   "run": "rrn-dc741182ba19d847",
