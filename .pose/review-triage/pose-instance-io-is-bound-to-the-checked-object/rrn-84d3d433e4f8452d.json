@@ -36,7 +36,10 @@
     {
       "id": "IO11Tests",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/instance_io_descriptor_linux_test.go:51 — Ignoring Mkfifo failure lets absence satisfy the FIFO test. Consumer swaps omit settings publication and lock creation."
+      "text": "pose-mcp/internal/pose/instance_io_descriptor_linux_test.go:51 — Ignoring Mkfifo failure lets absence satisfy the FIFO test. Consumer swaps omit settings publication and lock creation.",
+      "disposition": "wait",
+      "reason": "test-quality only: the FIFO case skips when Mkfifo fails, and the consumer swaps of settings publication and lock creation are now covered by instance_io_round30_unix_test.go",
+      "decided_at": "2026-12-12T20:11:14Z"
     },
     {
       "id": "IO11Ignore",
