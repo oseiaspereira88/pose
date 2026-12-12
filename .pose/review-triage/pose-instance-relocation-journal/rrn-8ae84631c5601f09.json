@@ -27,7 +27,10 @@
     {
       "id": "JournalObjectBinding",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/relocation_journal.go:232 — Journal entry reads check type before opening, then check only the opened type. Concurrent replacement can switch which regular file is consumed, and an open can block if the file becomes a FIFO before its type is checked. The destination digest helper also uses a blocking open at line 270."
+      "text": "pose-mcp/internal/pose/relocation_journal.go:232 — Journal entry reads check type before opening, then check only the opened type. Concurrent replacement can switch which regular file is consumed, and an open can block if the file becomes a FIFO before its type is checked. The destination digest helper also uses a blocking open at line 270.",
+      "disposition": "fix",
+      "reason": "check-to-open replacement: fixed in 2631b59af, journal reads open without following or blocking and bind the checked object",
+      "decided_at": "2026-12-12T00:18:23Z"
     },
     {
       "id": "SpecFormatInterruptedMove",
