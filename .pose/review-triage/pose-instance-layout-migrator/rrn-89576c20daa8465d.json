@@ -73,7 +73,10 @@
     {
       "id": "N12JournalRead",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/layout_migration.go:1221 — With another move planned, preview opens .pose/relocations even after recording a type conflict. Only absence skips this read. relocation_journal.go:645-648 uses native Open, so a FIFO stalls preview and a linked directory is followed."
+      "text": "pose-mcp/internal/pose/layout_migration.go:1221 — With another move planned, preview opens .pose/relocations even after recording a type conflict. Only absence skips this read. relocation_journal.go:645-648 uses native Open, so a FIFO stalls preview and a linked directory is followed.",
+      "disposition": "wait",
+      "reason": "skipping the journal read after a type conflict needs the preview to stop at the first conflict; cost of a preview restructure, with N12ReadRace",
+      "decided_at": "2026-12-12T11:09:08Z"
     }
   ],
   "run": "rrn-89576c20daa8465d",
