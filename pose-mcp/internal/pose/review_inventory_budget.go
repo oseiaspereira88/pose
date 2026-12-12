@@ -2,6 +2,7 @@ package pose
 
 import (
 	"io/fs"
+	"os"
 	"sync"
 	"sync/atomic"
 )
@@ -148,10 +149,21 @@ func (b *reviewInventoryBudget) read(files Files, path string, read func() ([]by
 		return nil, err
 	}
 	b.mu.Lock()
-	defer b.mu.Unlock()
 	if m, ok := b.memo[path]; ok && sameInventoryRecord(m.info, info) {
-		return append([]byte(nil), m.raw...), nil
+		raw := append([]byte(nil), m.raw...)
+		b.mu.Unlock()
+		// The memoized bytes are bound to the consuming view's capture as
+		// a content observation of the object its stat names, so its audit
+		// confirms the content this consumer used, not only the stat
+		// (batch round 28, N906).
+		if view, _ := governanceReadViewFromFiles(files); view != nil {
+			if err := view.captureConfined(path, "review-inventory-memo", raw, info); err != nil {
+				return nil, err
+			}
+		}
+		return raw, nil
 	}
+	defer b.mu.Unlock()
 	if info.Size() < 0 || info.Size() > b.remaining {
 		return nil, errReviewLedgerBudget
 	}
@@ -185,6 +197,12 @@ func sameInventoryRecord(a, b fs.FileInfo) bool {
 	idB, okB := inventoryFileID(b)
 	if okA && okB {
 		return idA == idB
+	}
+	// Where the platform's stat carries no device and inode, two stats the
+	// operating system produced are still compared by its own file identity
+	// (batch round 28, N907); a stat a read view copied is never matched.
+	if !okA && !okB {
+		return os.SameFile(a, b)
 	}
 	// Without an identity on either side, size, time and mode cannot tell a
 	// replaced file from the memoized one: the file is read again, charged
