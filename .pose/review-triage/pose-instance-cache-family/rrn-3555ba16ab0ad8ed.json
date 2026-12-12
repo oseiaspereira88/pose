@@ -1,0 +1,41 @@
+{
+  "batch": "20261211T223600-4f85e18a",
+  "follow_ups": [
+    {
+      "id": "Cache13LockSplit",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:397 — Any failed Git common-directory probe selects .pose/.locks. In a Git project, a process whose Git lookup fails can enter the writer section while a process with working Git holds the common-directory lock. The journal's process-local mutex cannot coordinate these writers, so their journal conflict scans and publications can overlap.",
+      "disposition": "fix",
+      "reason": "two writers could enter the journal: fixed in 0689ab19f, a failed Git lookup inside a Git tree is refused",
+      "decided_at": "2026-12-12T00:18:22Z"
+    },
+    {
+      "id": "Cache13TrackingBound",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/instance_layout.go:370 — The tracking probe buffers the entire matching Git index listing and uses a background context even though it needs only a yes-or-no result. Large pre-existing tracked caches increase memory use, and a stalled Git query blocks the caller."
+    },
+    {
+      "id": "Cache13LockInventory",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/layout_migration.go:283 — The new .pose/.locks directory from non-Git settings or journal writes is absent from the migration inventory. Layout preview reports an engine-created directory as unknown, including after the project is put under Git, where update treats unknown entries as blockers."
+    },
+    {
+      "id": "Cache13IgnoreGlob",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/layout_migration.go:1011 — The glob preflight runs before cache destinations are exempted. A rule such as .pose/bi[n]/ matching only the bin-to-cache move still requires a project ignore edit even though the cache publishes its own wildcard."
+    },
+    {
+      "id": "Cache13ResultsMigration",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/layout_migration.go:265 — disputes J6: the gate keeps ordinary builds from publishing layout 2, but the readiness build applies and publishes it, as exercised by TestUpdateMigratesTheInstanceLayoutWhenThePlanIsUnambiguous. The plan inventories only .pose and can therefore publish the new layout without moving a valid layout-1 repository-root results report that the next policy load rejects."
+    },
+    {
+      "id": "Cache13ResultsView",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delivery_surface.go:189 — disputes J7: the publication gate does not gate policy reads. The standard layout admission accepts a declared layout 2 and LoadDeliveryPolicy already takes this branch. The family test checks the lexical prefix, allowing a path under delivery whose resolved target is outside that family and outside cache."
+    }
+  ],
+  "run": "rrn-3555ba16ab0ad8ed",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-cache-family"
+}
