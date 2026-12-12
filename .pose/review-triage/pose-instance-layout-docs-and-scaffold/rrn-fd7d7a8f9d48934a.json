@@ -12,7 +12,10 @@
     {
       "id": "S13Name",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/install.go:202 — A forced waiter can keep the basename read before locking when the winner declares Data_Platform. The display filter rejects it and line 376 uses the stale name."
+      "text": "pose-mcp/internal/cli/install.go:202 — A forced waiter can keep the basename read before locking when the winner declares Data_Platform. The display filter rejects it and line 376 uses the stale name.",
+      "disposition": "wait",
+      "reason": "a forced waiter keeps a basename read before the lock; rereading the declaration under the lock is part of the waiter rework S13Admission asks",
+      "decided_at": "2026-12-12T20:11:18Z"
     },
     {
       "id": "S13Journey",
