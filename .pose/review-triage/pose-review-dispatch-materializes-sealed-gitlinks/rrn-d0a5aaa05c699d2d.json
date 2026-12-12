@@ -60,7 +60,10 @@
     {
       "id": "GL17-N8",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:238 — Nested checkout passes a child-relative path to the remedy at 156 and 231. From the origin, the suggested fetch targets the wrong directory."
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:238 — Nested checkout passes a child-relative path to the remedy at 156 and 231. From the origin, the suggested fetch targets the wrong directory.",
+      "disposition": "wait",
+      "reason": "a remedy relative to the origin needs the nested path joined with its parent; small, but it depends on GL17-N7's remedy redesign",
+      "decided_at": "2026-12-12T11:09:10Z"
     }
   ],
   "run": "rrn-d0a5aaa05c699d2d",
