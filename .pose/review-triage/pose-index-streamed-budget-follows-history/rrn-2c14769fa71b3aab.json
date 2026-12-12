@@ -44,7 +44,10 @@
     {
       "id": "ISB12DriftOwner",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/index.go:63 — The shared reset and drain can lose a warning or attribute it to another invocation, despite mutex protection."
+      "text": "pose-mcp/internal/cli/index.go:63 — The shared reset and drain can lose a warning or attribute it to another invocation, despite mutex protection.",
+      "disposition": "wait",
+      "reason": "per-invocation warning ownership needs the drift report threaded through the collector API instead of a shared sink; done with the collector rework above",
+      "decided_at": "2026-12-12T00:18:57Z"
     },
     {
       "id": "ISB12TraceGap",
