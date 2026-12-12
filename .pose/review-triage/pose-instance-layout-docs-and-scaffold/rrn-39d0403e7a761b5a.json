@@ -1,0 +1,41 @@
+{
+  "batch": "20261211T223600-4f85e18a",
+  "follow_ups": [
+    {
+      "id": "Scaffold11SharedCache",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/instance_layout.go:533 — LayoutV1Names includes the shared cache entry, whose old and new paths are both .pose/cache. The ready-install test treats that valid layout-2 path as a legacy leak, so an installer that legitimately initializes its cache would fail the test.",
+      "disposition": "fix",
+      "reason": "the ready-install test stops counting the shared cache entry as a legacy leak, small",
+      "decided_at": "2026-12-12T00:19:25Z"
+    },
+    {
+      "id": "Scaffold11FixtureErrors",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/install_layout_ready_test.go:130 — The legacy fixture now verifies setup and install exit but can still pass with a missing, unreadable, or malformed project declaration. The negative inventory also accepts all Lstat errors, and the truncated fixture ignores setup errors at lines 143–145."
+    },
+    {
+      "id": "Scaffold11FreshnessText",
+      "severity": "low",
+      "text": ".pose/specs/2026-12-02-pose-instance-layout-docs-and-scaffold.md:82 — D-batch defines freshness by absence of project.json and schema-version. The installer and the legacy fixture also treat any non-staging instance content as established. A repository containing an old spec but neither marker therefore follows the opposite path from the documented rule."
+    },
+    {
+      "id": "Scaffold11DoctorPolicyHint",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/doctor.go:417 — Doctor checks artifact-policy roots through the active layout, but its repair hint still directs layout-2 operators to .pose/policy/artifacts.json. The file is under .pose/governance/policy/ in that layout."
+    },
+    {
+      "id": "Scaffold11LockDiagnosis",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/install.go:172 — Install describes every lock acquisition error as another install running. The lock can also fail because the lock file cannot be opened or inspected, and waiting will not remedy that."
+    },
+    {
+      "id": "Scaffold11Rollout",
+      "severity": "medium",
+      "text": ".pose/specs/2026-12-02-pose-instance-layout-docs-and-scaffold.md:74 — (cites limit L1) The default binary still installs layout 1, the upgrade journey checks layout-1 paths, and R1, R2 and R4 await the switch. This falls within L1 because the same readiness gate still guards the cutover, and layout-switched retains the fresh-install and documentation exit requirements."
+    }
+  ],
+  "run": "rrn-39d0403e7a761b5a",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-layout-docs-and-scaffold"
+}
