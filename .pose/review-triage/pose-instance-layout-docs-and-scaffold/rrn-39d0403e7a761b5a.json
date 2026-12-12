@@ -36,7 +36,10 @@
     {
       "id": "Scaffold11LockDiagnosis",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/install.go:172 — Install describes every lock acquisition error as another install running. The lock can also fail because the lock file cannot be opened or inspected, and waiting will not remedy that."
+      "text": "pose-mcp/internal/cli/install.go:172 — Install describes every lock acquisition error as another install running. The lock can also fail because the lock file cannot be opened or inspected, and waiting will not remedy that.",
+      "disposition": "fix",
+      "reason": "install tells a lock it cannot open from one held by another install, small",
+      "decided_at": "2026-12-12T00:19:25Z"
     },
     {
       "id": "Scaffold11Rollout",
