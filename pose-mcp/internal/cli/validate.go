@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"github.com/harne8/pose-mcp/internal/cli/cliout"
 	"io"
+	"io/fs"
 	"os"
 	"os/exec"
 	"os/signal"
@@ -2181,9 +2182,18 @@ var validationCarryCacheName = regexp.MustCompile(`^([0-9a-f]{40}|[0-9a-f]{64})-
 const validationCarryCacheMaxBytes = 64 << 20
 
 // openValidationCarryCache opens the cache directory as a root, creating
-// it when asked; a directory that is a link is not the cache.
+// it when asked; a directory that is a link is not the cache. The directory
+// opened must be the one checked: OpenRoot follows a link, so a swap between
+// the check and the opening is refused (batch round 31, Dir3). A project
+// below the Git top keeps its runs apart, keyed by its path from the top,
+// which every worktree shares: the relative check ids of sub/ are not those
+// of the repository's top (batch round 31, Root3).
 func openValidationCarryCache(root string, create bool) (*os.Root, error) {
 	dir, err := validationCarryCacheDir(root)
+	if err != nil {
+		return nil, err
+	}
+	prefix, err := posemodel.RawHistoryGit(root, "rev-parse", "--show-prefix").Output()
 	if err != nil {
 		return nil, err
 	}
@@ -2192,11 +2202,65 @@ func openValidationCarryCache(root string, create bool) (*os.Root, error) {
 			return nil, err
 		}
 	}
-	if info, err := os.Lstat(dir); err != nil || !info.IsDir() {
+	cache, err := openCheckedDir(dir, nil, "")
+	if err != nil {
+		return nil, err
+	}
+	sub := strings.TrimSuffix(strings.TrimSpace(string(prefix)), "/")
+	if sub == "" {
+		return cache, nil
+	}
+	sum := sha256.Sum256([]byte(sub))
+	name := "p-" + hex.EncodeToString(sum[:8])
+	if create {
+		if err := cache.Mkdir(name, 0o755); err != nil && !errors.Is(err, fs.ErrExist) {
+			cache.Close()
+			return nil, err
+		}
+	}
+	defer cache.Close()
+	return openCheckedDir(name, cache, name)
+}
+
+// openCheckedDir opens dir (in parent when given) as a root only when it is
+// a directory, not a link, and the directory opened is the one checked.
+func openCheckedDir(dir string, parent *os.Root, name string) (*os.Root, error) {
+	var info fs.FileInfo
+	var err error
+	if parent != nil {
+		info, err = parent.Lstat(name)
+	} else {
+		info, err = os.Lstat(dir)
+	}
+	if err != nil || !info.IsDir() {
 		return nil, fmt.Errorf("the validation cache is not a directory")
 	}
-	return os.OpenRoot(dir)
+	if betweenCacheCheckAndOpen != nil {
+		betweenCacheCheckAndOpen()
+	}
+	var opened *os.Root
+	if parent != nil {
+		opened, err = parent.OpenRoot(name)
+	} else {
+		opened, err = os.OpenRoot(dir)
+	}
+	if err != nil {
+		return nil, err
+	}
+	if now, err := opened.Stat("."); err != nil || !os.SameFile(info, now) {
+		opened.Close()
+		return nil, fmt.Errorf("the validation cache changed while it was opened")
+	}
+	return opened, nil
 }
+
+// betweenCacheCheckAndOpen lets a test act between a cache directory's
+// check and its opening.
+var betweenCacheCheckAndOpen func()
+
+// betweenCarryListAndPrune lets a test act while a keep holds the cache lock,
+// between listing the entries and pruning them.
+var betweenCarryListAndPrune func()
 
 // keepValidationForCarry stores run under its head and mode, keeping the
 // newest few; a failure to keep it changes nothing about the run. The entry
@@ -2212,6 +2276,18 @@ func keepValidationForCarry(root string, run validationRunResult) {
 		return
 	}
 	defer cache.Close()
+	// Publication and retention are one step across the worktrees: a keep
+	// that listed the oldest entry never removes one another keep just
+	// published under that name (batch round 31, Prune3).
+	common, err := validationCarryCacheDir(root)
+	if err != nil {
+		return
+	}
+	release, err := posemodel.LockFileAt(common+".lock", "the validation cache lock")
+	if err != nil {
+		return
+	}
+	defer release()
 	payload, err := marshalValidationJSON(run)
 	if err != nil || posemodel.PublishIn(cache, name, payload, 0o644) != nil {
 		return
@@ -2237,6 +2313,9 @@ func keepValidationForCarry(root string, run validationRunResult) {
 		if info, err := cache.Lstat(e.Name()); err == nil && info.Mode().IsRegular() {
 			files = append(files, aged{e.Name(), info.ModTime()})
 		}
+	}
+	if betweenCarryListAndPrune != nil {
+		betweenCarryListAndPrune()
 	}
 	if len(files) <= validationCarryCacheKeep {
 		return

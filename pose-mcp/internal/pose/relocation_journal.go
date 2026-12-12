@@ -407,6 +407,10 @@ func LockInstall(root string) (func(), error) {
 	return lockFileAt(filepath.Join(os.TempDir(), "pose-install-"+hex.EncodeToString(sum[:8])+".lock"), "install.lock")
 }
 
+// LockFileAt takes the exclusive lock at path, waiting for another holder,
+// as the engine's own locks are taken; the returned function releases it.
+func LockFileAt(path, name string) (func(), error) { return lockFileAt(path, name) }
+
 func lockFileAt(path, name string) (func(), error) {
 	// The lock is created and opened through a handle on its directory, so
 	// a replaced parent cannot take the creation elsewhere and every writer
