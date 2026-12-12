@@ -12,7 +12,10 @@
     {
       "id": "N1104",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_dispatch.go:2635 — The stream limit is 256 MiB plus one regardless of the size charged at 3213. Native standalone opens lack an admission witness, so replacement or growth can exceed R1."
+      "text": "pose-mcp/internal/pose/review_dispatch.go:2635 — The stream limit is 256 MiB plus one regardless of the size charged at 3213. Native standalone opens lack an admission witness, so replacement or growth can exceed R1.",
+      "disposition": "wait",
+      "reason": "the 256 MiB plus one stream limit is the per-transcript bound R1 sets; a standalone open without an admission witness reads at most that bound, and binding each open to its charged size needs the admission witness threaded through native opens",
+      "decided_at": "2026-12-12T20:11:15Z"
     },
     {
       "id": "N1105",
