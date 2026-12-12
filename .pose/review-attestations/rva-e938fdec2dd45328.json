@@ -1,0 +1,398 @@
+{
+  "run": {
+    "run_id": "rrn-9c8a4133d9283ea9",
+    "proof_id": "rrp-8b31f9787ad7142eac04b0ff21c73a3d1a51ad368cb72780ec06c81bbca32de6"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-e938fdec2dd45328",
+  "bundle_id": "rvb-984a7b207abdc9fa",
+  "bundle_digest": "sha256:984a7b207abdc9fa4b7bdac8556862eb9bd8a71e4d223e03f9b16871f0d57a79",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N23"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N4"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N11"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N20"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N11"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N6"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N15"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N8"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "finding",
+      "evidence": "N11"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-00c73cb2eb671074",
+      "rationale": "D1–D5 move repeated ordering and attribution into CLI handlers. One batch load removes repeated reads. D4 records the stale-index failure that justifies per-close regeneration."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N16",
+      "rationale": "docs-site/docs/cli.md:54 promises dependency waits without the external exception."
+    },
+    {
+      "id": "milestone-exit-gate-pose-operating-knowledge-scripts-become-verbs",
+      "disposition": "passed",
+      "evidence": "structure:design-00c73cb2eb671074",
+      "rationale": "cli.go:371–375 and review_batch_triage.go:494 expose publish, commit and file triage without session scripts. This gate concerns availability."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N19"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N5"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-00c73cb2eb671074",
+      "rationale": "The 17 attributed commits implement the R1–R8 verbs, tests and docs. No remote CI or whole-batch orchestrator was added."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N10"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-00c73cb2eb671074",
+      "rationale": "Direct handlers reuse the gate commands and batch machinery. A script alone misses the installed CLI requirement. A separate scheduler would only be justified by broader orchestration."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-operator-scripts-become-verbs --strict"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Three unobserved HTTP consumers outside the CLI change."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-00c73cb2eb671074"
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Command exited zero but two sources were unreadable. Direct inspection found no markers in the changed handlers."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed attestation."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed attestation."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "No matrix check declared for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0"
+    }
+  ],
+  "evidence_refs": [
+    "N10",
+    "N11",
+    "N15",
+    "N16",
+    "N19",
+    "N20",
+    "N23",
+    "N4",
+    "N5",
+    "N6",
+    "N8",
+    "delegated-run:rrn-9c8a4133d9283ea9",
+    "structure:design-00c73cb2eb671074"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/commit.go:181",
+      "action": "R2/R3/R6–R8 require plans before effects. Show paths, lane changes and triage decisions before writes or fetches, keeping JSON valid.",
+      "disposition": "open"
+    },
+    {
+      "id": "N2",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/publish.go:294",
+      "action": "R1/D6 can push an amended index child containing unchecked files, or the original tip after a reset. Verify the generated tree, pin its exact commit before check and require that tip at push.",
+      "disposition": "open"
+    },
+    {
+      "id": "N3",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/commit.go:203",
+      "action": "R2/R7 add overwrites partially staged blobs on hook rejection and closed-lane failures leave edits staged. Preserve exact index entries on both paths and report restoration failures.",
+      "disposition": "open"
+    },
+    {
+      "id": "N4",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/commit.go:114",
+      "action": "R2/R7 allow close between status and byte reads, so done bytes can receive a trailer. Hold the lifecycle lock through commit and use conditional rollback.",
+      "disposition": "open"
+    },
+    {
+      "id": "N5",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_triage.go:370",
+      "action": "R3 allows reuse of A’s wait reason on retry for B after A committed before saveBatch. Reconcile all scopes and changed decisions from committed records before checking uniqueness.",
+      "disposition": "open"
+    },
+    {
+      "id": "N6",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/publish.go:234",
+      "action": "R1 Git hooks and push can exhaust memory or emit unbounded terminal controls in a single line. Apply bounded sanitized capture to Git failures too.",
+      "disposition": "open"
+    },
+    {
+      "id": "N7",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/publish.go:262",
+      "action": "R1 attributes unrelated concurrent deletions under indexes and unverified generated-looking writes to the spec. Check removals against the previous generation and writes against verified output.",
+      "disposition": "open"
+    },
+    {
+      "id": "N8",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/fixes.go:349",
+      "action": "R8 accepts an already-ahead checkout as up to date and pushes its extra commits. Pin the lane tip, require a fast-forward to it and verify equality before publishing.",
+      "disposition": "open"
+    },
+    {
+      "id": "N9",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/publish.go:116",
+      "action": "Current-branch push contract breaks when a same-name tag makes Git return heads/main. Use the full refs/heads/ ref to avoid pushing refs/heads/heads/main.",
+      "disposition": "open"
+    },
+    {
+      "id": "N10",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/publish.go:151",
+      "action": "Dry-run and live plans expose credentials in remote URLs. fixes.go:82 also echoes fetch arguments. Require configured remote names and redact sensitive diagnostics.",
+      "disposition": "open"
+    },
+    {
+      "id": "N11",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/commit.go:300",
+      "action": "R2/D2 emits unparseable claims for bracketed names and lets newlines add Markdown content. Validate round-trip through the artifact reader before staging.",
+      "disposition": "open"
+    },
+    {
+      "id": "N12",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/commit.go:150",
+      "action": "R2/D2 rejects CRLF specs accepted by delivery_integrity.go:272 and can duplicate the log heading. Recognize and preserve the original endings.",
+      "disposition": "open"
+    },
+    {
+      "id": "N13",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/commit.go:285",
+      "action": "R2/D2 inserts claims outside Artifacts after a level-four heading or an immediately adjacent heading. Match the reader boundary at delivery_integrity.go:263.",
+      "disposition": "open"
+    },
+    {
+      "id": "N14",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/commit.go:153",
+      "action": "R2/D2 mixes file claims with a none declaration, rejected by delivery_integrity.go:301. Refuse or migrate the declaration first.",
+      "disposition": "open"
+    },
+    {
+      "id": "N15",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/commit.go:136",
+      "action": "R2/R7 cannot commit under open split specs because ReadFile receives a directory. Resolve and stage the actual section files.",
+      "disposition": "open"
+    },
+    {
+      "id": "N16",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:3163",
+      "action": "R4 ignores resolved external dependencies. An open federated spec still triggers close at 2268 and blocks finish at 2574. Use the close gate’s dependency resolution for both decisions.",
+      "disposition": "open"
+    },
+    {
+      "id": "N17",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/fixes.go:199",
+      "action": "R6–R8 laneOf trusts a branch prefix alone. The primary checkout on pose-fixes/x passes both guards, allowing a merge there before the batch lock. Verify a distinct registered lane before mutation.",
+      "disposition": "open"
+    },
+    {
+      "id": "N18",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/fixes.go:330",
+      "action": "R6/R8 fetch by configured refspec and merge ambiguous remote/main shorthand. A local branch named origin/main can shadow the fetched tip. Explicitly fetch and merge the pinned remote main OID at start and publication.",
+      "disposition": "open"
+    },
+    {
+      "id": "N19",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_triage.go:397",
+      "action": "R3 mutates all returned decisions before size checks and commits. On oversized records or a failed first write, reportBatch renders unsaved decisions as current. Validate on a copy and report durable state on failure.",
+      "disposition": "open"
+    },
+    {
+      "id": "N20",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_triage.go:451",
+      "action": "R3 accepts malformed UTF-8 in a reason. JSON marshaling at 198 silently replaces those bytes, changing the recorded justification. Reject invalid encoding with a line number.",
+      "disposition": "open"
+    },
+    {
+      "id": "N21",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_triage.go:498",
+      "action": "The triage --json contract returns no JSON for missing or malformed files. Route file errors through reportBatch as for semantic failures.",
+      "disposition": "open"
+    },
+    {
+      "id": "N22",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/publish_test.go:62",
+      "action": "R1 validation strategy requires failure coverage for every step. The fixture skips building and injects only validate, lint, index and check failures. Exercise build, failed Git commit and rejected push with stop and diagnostic assertions.",
+      "disposition": "open"
+    },
+    {
+      "id": "N23",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/publish.go:199",
+      "action": "R1/D6 builds and validates a live tree. A tracked edit present during validation and restored before final status passes both snapshot checks. Run gates on an isolated checkout of the pinned commit.",
+      "disposition": "open"
+    },
+    {
+      "id": "N24",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/publish.go:298",
+      "action": "R1/D6 plans only a branch, but push.followTags=true also sends reachable annotated tags. Disable implicit tag pushes or include them in the consented plan.",
+      "disposition": "open"
+    },
+    {
+      "id": "N25",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/commit.go:221",
+      "action": "R2/R7 and R6/R8 capture unrestricted hook and fetch output via CombinedOutput here and fixes.go:80. Bound and sanitize diagnostics on both paths.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:984a7b207abdc9fa4b7bdac8556862eb9bd8a71e4d223e03f9b16871f0d57a79",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-9c8a4133d9283ea9",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-12T16:47:50Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-984a7b207abdc9fa",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "dfFj1CDzDe839cmKb89BWjyhpj8rOBMJ767GgHN1q/tjo5MAh71sRGgze2CRwAv8vJVrb9N9rXjTwlF0gAeQBQ=="
+  },
+  "attested_at": "2026-12-12T16:47:50Z",
+  "path": ".pose/review-attestations/rva-e938fdec2dd45328.json"
+}
