@@ -12,7 +12,10 @@
     {
       "id": "Resolver11ReferenceDiagnostic",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/artifact_ref.go:175 — The referenced-root guard discards the update instruction and returns the same state as a missing project. This carries the unresolved diagnostic from R3-ResolverReferenceDiagnostic, R7-N4 and R8-ReferenceLayoutDiagnostic."
+      "text": "pose-mcp/internal/pose/artifact_ref.go:175 — The referenced-root guard discards the update instruction and returns the same state as a missing project. This carries the unresolved diagnostic from R3-ResolverReferenceDiagnostic, R7-N4 and R8-ReferenceLayoutDiagnostic.",
+      "disposition": "fix",
+      "reason": "the referenced-root guard keeps the update instruction, small",
+      "decided_at": "2026-12-12T00:19:26Z"
     }
   ],
   "run": "rrn-c84dc716bdb0608f",
