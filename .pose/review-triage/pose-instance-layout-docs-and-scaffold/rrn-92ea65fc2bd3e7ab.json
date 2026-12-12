@@ -4,7 +4,10 @@
     {
       "id": "S12Name",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/install.go:202 — A forced installer that reads no AGENTS.md at 129 before waiting on the lock retains the basename when the winner publishes Data_Platform. The display filter returns empty and line 376 substitutes the stale name despite the winning ID."
+      "text": "pose-mcp/internal/cli/install.go:202 — A forced installer that reads no AGENTS.md at 129 before waiting on the lock retains the basename when the winner publishes Data_Platform. The display filter returns empty and line 376 substitutes the stale name despite the winning ID.",
+      "disposition": "wait",
+      "reason": "a forced installer that rereads AGENTS.md after the lock needs the install lock to cover the read; cost of moving the read inside the lock, later",
+      "decided_at": "2026-12-12T11:09:07Z"
     },
     {
       "id": "S12Fixture",
