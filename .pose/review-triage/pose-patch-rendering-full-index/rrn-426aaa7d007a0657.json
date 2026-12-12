@@ -20,7 +20,10 @@
     {
       "id": "External14",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/artifact_integrity.go:2275 — External file and immediate parent can both appear and disappear between host samples. Collection also ends before publication. L2 covers refusals only."
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2275 — External file and immediate parent can both appear and disappear between host samples. Collection also ends before publication. L2 covers refusals only.",
+      "disposition": "wait",
+      "reason": "external files can change and restore between host samples; continuous observation is outside what a sampling guard proves, recorded as the guard's limit",
+      "decided_at": "2026-12-12T20:11:20Z"
     },
     {
       "id": "Queue14",
