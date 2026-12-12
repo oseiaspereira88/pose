@@ -1,0 +1,61 @@
+{
+  "batch": "20261211T223600-4f85e18a",
+  "follow_ups": [
+    {
+      "id": "G45-PlainFailure",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/delegate.go:1763 — G44Refusal is partial. For a plain adapter, an authentication diagnostic or other nonempty output on positive exit still qualifies as refusal. In a structured stream an arbitrary message without an error also qualifies. A failed integrity check can retain that shape (review_dispatch.go:1661). A successful retry changes the reported member exit.",
+      "disposition": "wait",
+      "reason": "a precise refusal classification for plain adapters needs the adapter contract to define a refusal shape; until then the retry only reruns a run that produced no review",
+      "decided_at": "2026-12-12T00:19:44Z"
+    },
+    {
+      "id": "G45-CapacityWindow",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_rounds.go:1131 — The single-attempt case is fixed for an unchanged ledger. An independent attempt on the same bundle can publish after the group plans a continuation. Execution re-admits at review_dispatch.go:965 without revisiting the selected thread, so the group can still spend the last slot on a refused continuation. L8 concerns a different race on the predecessor session."
+    },
+    {
+      "id": "G45-CancelJSON",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate.go:938 — The cancellation-specific branch is text-only. With --json, cancellation after preflight and before a run returns the generic empty run document at delegate.go:944. The group changes only the outer exit to 130."
+    },
+    {
+      "id": "G45-ReleaseBoundary",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_group_release_combined_test.go:40 — The combined test exercises fallback-state mutation and abandoned release using a synthetic dead marker. It invokes the helper directly, so omitting the helper call from the real checkout-collision branch would leave the test green."
+    },
+    {
+      "id": "G45-LegacyReplay",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate_review_group_signed_test.go:71 — The later cross-scope resume refusal is covered at line 119. The earlier beta in the proof replay is created by the current engine as a cross-scope group member, so the test never replays a historical grouped record that continued its own scope without the group brief section."
+    },
+    {
+      "id": "G45-ProofIssuance",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate_review_group_signed_test.go:80 — The test now replays the signed beta proof after the unrelated alpha transcript is removed, but issues the proof before that removal. The issuance boundary from D30 remains untested under the same loss."
+    },
+    {
+      "id": "G45-JournalBoundary",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/escalation_lock_cancel_test.go:22 — The new cancellation fixture exercises contention on the private lock helper. Neither it nor the already-cancelled escalation fixture exercises cancellation during action preparation or journal lookup before CreateExclusive."
+    },
+    {
+      "id": "G45-PreparationContext",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate.go:775 — Routing at line 775 and group dispatch planning at line 859 still run without the group cancellation context. The later guards prevent launch. Preparation can delay the group's interruption."
+    },
+    {
+      "id": "G45-OperandDisplay",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate.go:554 — The cancelled batch-head preflight renders unresolved scope operands directly in text. Control characters can affect the displayed diagnostic. The neighboring preflight failure and group-loop interruption already escape the operands."
+    },
+    {
+      "id": "G45-CommandReference",
+      "severity": "low",
+      "text": "POSE.md:255 — The new operational paragraph covers invocation and fallback. The top-level command reference and shipped counterparts still omit the group syntax and the proposal command. The ownership paragraph also says another process never continues the session. An ordinary later round can still use its own untouched session from the group's first member (review_rounds.go:766-807)."
+    }
+  ],
+  "run": "rrn-5500715616ad7c5c",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-groups-share-a-session"
+}
