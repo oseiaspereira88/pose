@@ -68,7 +68,10 @@
     {
       "id": "C11Retry",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/review_batch.go:2372 — D2 recovery returns exit 1 at closeout_plan.go:282–306. The batch requires zero at 2313 and recommends another run even though the unpublished transition requires manual recovery."
+      "text": "pose-mcp/internal/cli/review_batch.go:2372 — D2 recovery returns exit 1 at closeout_plan.go:282–306. The batch requires zero at 2313 and recommends another run even though the unpublished transition requires manual recovery.",
+      "disposition": "wait",
+      "reason": "the batch reason carries the close's last line, which names the manual D2 recovery; telling a recovery stop from a retryable one needs the close to emit a distinct outcome the batch reads, tracked with the D2 recovery work",
+      "decided_at": "2026-12-12T20:11:13Z"
     },
     {
       "id": "C11Help",
