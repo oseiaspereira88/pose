@@ -1665,10 +1665,6 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 	// A done group needs no worker: a ceiling that follows the groups counts
 	// the ones still to do, so a resumed run does not split a fresh group
 	// to fill a worker the done one held (batch round 30, G32).
-	parallel, parallelProblem, err := batchRunParallelism(root, b)
-	if err != nil {
-		return b, err
-	}
 	// The groups no member started are fitted to the workers this run
 	// resolves, not to the ceiling the prepare read (batch round 28, F1). A
 	// group an earlier run was dispatching, or whose members have a run in
@@ -1682,20 +1678,22 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 	if lerr != nil {
 		return b, lerr
 	}
-	{
-		started := map[string]bool{}
-		for _, name := range b.Running {
-			started[name] = true
-		}
-		for _, g := range b.Groups {
-			for _, m := range g.Members {
-				if run := latestRunOf(runs, "spec:"+m, g.Name); run != nil && !instantAfter(b.CreatedAt, run.StartedAt) {
-					started[g.Name] = true
-				}
+	started := map[string]bool{}
+	for _, name := range b.Running {
+		started[name] = true
+	}
+	for _, g := range b.Groups {
+		for _, m := range g.Members {
+			if run := latestRunOf(runs, "spec:"+m, g.Name); run != nil && !instantAfter(b.CreatedAt, run.StartedAt) {
+				started[g.Name] = true
 			}
 		}
-		refitFreshGroups(b, parallel, started)
 	}
+	parallel, parallelProblem, err := batchRunParallelism(root, b, started)
+	if err != nil {
+		return b, err
+	}
+	refitFreshGroups(b, parallel, started)
 	// Groups a run left under way are not under way any more: this run holds
 	// the batch lock that run held. A child a forced exit left running still
 	// is: the run refuses until it ends, never settling over live work
@@ -2583,18 +2581,23 @@ func closeApproved(wt string, s *reviewBatchScope) {
 // round 31, Fit41); the dispatch is then limited to the groups still to do
 // when the ceiling follows the groups, so a resumed run does not split a
 // fresh group to fill a worker a done one held (batch round 30, G32).
-func batchRunParallelism(root string, b *reviewBatch) (int, string, error) {
-	undone := 0
-	for _, g := range b.Groups {
+func batchRunParallelism(root string, b *reviewBatch, started map[string]bool) (int, string, error) {
+	// The groups are counted as the refit sees them, with every fresh split
+	// family joined back: a ceiling that follows the groups is not the parts
+	// an earlier numeric ceiling split one group into (batch round 31,
+	// Fit42).
+	kept, pending := freshRefitPlan(b, started)
+	groups, undone := len(kept)+len(pending), len(pending)
+	for _, g := range kept {
 		if !g.Done {
 			undone++
 		}
 	}
-	parallel, problem, err := batchParallelismOf(root, max(len(b.Groups), 1))
+	parallel, problem, err := batchParallelismOf(root, max(groups, 1))
 	if err != nil {
 		return 0, problem, err
 	}
-	total, _ := posemodel.ReviewBatchParallelGroups(root, max(len(b.Groups), 1))
+	total, _ := posemodel.ReviewBatchParallelGroups(root, max(groups, 1))
 	if left, _ := posemodel.ReviewBatchParallelGroups(root, max(undone, 1)); left < total {
 		parallel = min(parallel, left)
 	}
@@ -3649,7 +3652,9 @@ func edgesWithin(edges [][2]string, members []string) [][2]string {
 // fresh are joined back, then the fresh groups are split until the groups
 // still to do fill the workers. A started group keeps its identity (batch
 // round 28, F1).
-func refitFreshGroups(b *reviewBatch, workers int, started map[string]bool) {
+// freshRefitPlan splits the groups into those kept as they are and the fresh
+// ones a refit fits again, with every all-fresh split family joined back.
+func freshRefitPlan(b *reviewBatch, started map[string]bool) (kept, pending []reviewBatchGroup) {
 	fresh := func(g reviewBatchGroup) bool {
 		if g.Done || started[g.Name] {
 			return false
@@ -3672,7 +3677,7 @@ func refitFreshGroups(b *reviewBatch, workers int, started map[string]bool) {
 		}
 		allFresh[g.SplitFrom] = allFresh[g.SplitFrom] && fresh(g)
 	}
-	kept, pending := []reviewBatchGroup{}, []reviewBatchGroup{}
+	kept, pending = []reviewBatchGroup{}, []reviewBatchGroup{}
 	joined := map[string]bool{}
 	for _, g := range b.Groups {
 		switch {
@@ -3687,6 +3692,11 @@ func refitFreshGroups(b *reviewBatch, workers int, started map[string]bool) {
 			kept = append(kept, g)
 		}
 	}
+	return kept, pending
+}
+
+func refitFreshGroups(b *reviewBatch, workers int, started map[string]bool) {
+	kept, pending := freshRefitPlan(b, started)
 	if len(pending) == 0 {
 		return
 	}

@@ -19,7 +19,7 @@ func TestARepeatedParallelIsCheckedAgainstTheBatchsGroups(t *testing.T) {
 	}
 	b := &reviewBatch{Groups: []reviewBatchGroup{{Name: "a", Done: true}, {Name: "b", Done: true}, {Name: "c"}}}
 	reviewBatchParallel = 2
-	n, _, err := batchRunParallelism(root, b)
+	n, _, err := batchRunParallelism(root, b, nil)
 	if err != nil {
 		t.Fatalf("Fit41: --parallel 2 on three groups was refused: %v", err)
 	}
@@ -27,7 +27,7 @@ func TestARepeatedParallelIsCheckedAgainstTheBatchsGroups(t *testing.T) {
 		t.Fatalf("Fit41: %d workers for one group left", n)
 	}
 	reviewBatchParallel = 4
-	if _, _, err := batchRunParallelism(root, b); err == nil {
+	if _, _, err := batchRunParallelism(root, b, nil); err == nil {
 		t.Fatal("Fit41: --parallel 4 above three groups was accepted")
 	}
 }
@@ -69,5 +69,32 @@ func TestAFatalSealStopsTheOtherSeals(t *testing.T) {
 	got := runBatchSeals(posemodel.Store{}, "lead", []batchSealJob{{ref: "spec:a"}, {ref: "spec:b"}, {ref: "spec:c"}})
 	if calls != 1 || len(got) != 1 {
 		t.Fatalf("Stop3: %d seals after a fatal first one (%d results)", calls, len(got))
+	}
+}
+
+// Batch round 31, Fit42: a fresh group a numeric ceiling of four split into
+// four parts is one group again once the ceiling follows the groups: the
+// workers are counted after the family rejoins, and it is not split back.
+func TestAFreshSplitFamilyRejoinsWhenTheCeilingFollowsTheGroups(t *testing.T) {
+	root := newGitRepo(t)
+	t.Cleanup(func() { reviewBatchParallel = 0 })
+	if code, out, errOut := runPoseSplit(t, root, "settings", "set", "review.batch_parallel_groups", "groups", "--apply"); code != 0 {
+		t.Fatalf("settings set: %s %s", out, errOut)
+	}
+	members := []string{"a", "b", "c", "d"}
+	edges := [][2]string{{"a", "b"}, {"b", "c"}, {"c", "d"}}
+	b := &reviewBatch{}
+	for i, m := range members {
+		part := splitGroupName("g", string(rune('1'+i)))
+		b.Scopes = append(b.Scopes, reviewBatchScope{Slug: m, State: batchSealed, Group: part})
+		b.Groups = append(b.Groups, reviewBatchGroup{Name: part, Members: []string{m}, SplitFrom: "g", Original: members, OriginalEdges: edges})
+	}
+	n, _, err := batchRunParallelism(root, b, nil)
+	if err != nil || n != 1 {
+		t.Fatalf("Fit42: %d workers (%v) for one rejoined group", n, err)
+	}
+	refitFreshGroups(b, n, nil)
+	if len(b.Groups) != 1 || len(b.Groups[0].Members) != 4 {
+		t.Fatalf("Fit42: the family was split back: %+v", b.Groups)
 	}
 }
