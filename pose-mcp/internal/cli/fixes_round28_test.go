@@ -50,3 +50,16 @@ func TestFixesStartVerifiesTheLane(t *testing.T) {
 		t.Fatalf("F07: a dirty lane behind the remote was reported up to date: %d %v", code, behind.lines)
 	}
 }
+
+// Batch round 28, F08: the batch preflight resolves a typed local
+// dependency as the close gate does, so an approval waiting for spec:<slug>
+// is not closed before it.
+func TestTheBatchPreflightReadsATypedLocalDependency(t *testing.T) {
+	root := t.TempDir()
+	writeCloseoutCLIFile(t, root, ".pose/specs/dep/spec.md", "---\nslug: dep\nstatus: in-progress\ncreated_at: 2026-12-12\n---\n\n# Spec: dep\n")
+	writeCloseoutCLIFile(t, root, ".pose/specs/top/spec.md", "---\nslug: top\nstatus: in-progress\ncreated_at: 2026-12-12\ndepends_on: [spec:dep, other:spec:far]\n---\n\n# Spec: top\n")
+	waits := closeWaitsOn(root, "top")
+	if len(waits) != 1 || !strings.HasPrefix(waits[0], "dep ") {
+		t.Fatalf("F08: the typed local dependency was not read: %v", waits)
+	}
+}

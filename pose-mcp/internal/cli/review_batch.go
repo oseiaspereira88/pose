@@ -3001,15 +3001,30 @@ func closeWaitsOn(wt, slug string) []string {
 	waits := []string{}
 	for _, dep := range sp.DependsOn {
 		dep = strings.TrimSpace(dep)
-		if dep == "" || strings.Contains(dep, ":") {
+		if dep == "" {
 			continue
 		}
-		d, err := store.GetSpec(dep)
+		// A local dependency resolves as the close gate resolves it, typed
+		// spec:<slug> included; another project's, or one that does not
+		// resolve, is left to the close (batch round 28, F08).
+		local, external, unresolved := store.CloseoutMemberTarget(dep)
+		if unresolved != "" {
+			// Without a declared project the member reader cannot qualify
+			// it: a bare or typed local slug is still the local spec.
+			local, external = strings.TrimPrefix(dep, "spec:"), false
+			if posemodel.ValidateSlug(local) != nil {
+				continue
+			}
+		}
+		if external || local == "" {
+			continue
+		}
+		d, err := store.GetSpec(local)
 		if err != nil {
 			continue
 		}
 		if d.Status != "done" {
-			waits = append(waits, dep+" ("+d.Status+")")
+			waits = append(waits, local+" ("+d.Status+")")
 		}
 	}
 	return waits
