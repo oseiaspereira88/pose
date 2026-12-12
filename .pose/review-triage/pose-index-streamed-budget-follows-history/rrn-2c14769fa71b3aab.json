@@ -12,7 +12,10 @@
     {
       "id": "ISB12SplitCap",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/index_batched_reads.go:111 — Waste admission can stop halving with fitting descendants below the shared ceiling. A model of the recursion with 64 15-MiB patches sends 52 to individual fallback with about 1.26 GiB of modeled payload and rejected prefixes."
+      "text": "pose-mcp/internal/cli/index_batched_reads.go:111 — Waste admission can stop halving with fitting descendants below the shared ceiling. A model of the recursion with 64 15-MiB patches sends 52 to individual fallback with about 1.26 GiB of modeled payload and rejected prefixes.",
+      "disposition": "wait",
+      "reason": "reworking the halving admission changes the memory model D2 fixed; it needs a measurement on a history with many large patches first, and Harne8 and pose-dist have none near the ceiling today",
+      "decided_at": "2026-12-12T00:18:57Z"
     },
     {
       "id": "ISB12PrefetchBudget",
