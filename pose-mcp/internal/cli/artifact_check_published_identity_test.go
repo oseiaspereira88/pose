@@ -96,6 +96,9 @@ func TestArtifactCheckAdoptsThePublishedIdentityAsTheIndexDoes(t *testing.T) {
 	legacy := posemodel.ChangeSet{ID: "cs-legacy", Spec: "alpha", Selector: "trailer", Commits: commits, DiffRendering: patchRenderingLegacy, DiffDigest: "sha256:" + strings.Repeat("1", 64)}
 	current := legacy
 	current.ID, current.DiffRendering, current.DiffDigest = "cs-current", patchRenderingVersion, "sha256:"+strings.Repeat("3", 64)
+	pair := []posemodel.ChangeSet{legacy, current}
+	deriveChangeSetIDs(pair)
+	legacy, current = pair[0], pair[1]
 	fresh := func() posemodel.ChangeSet {
 		return posemodel.ChangeSet{ID: "cs-fresh", Spec: "alpha", Selector: "trailer", Commits: commits, DiffRendering: patchRenderingVersion, DiffDigest: "sha256:" + strings.Repeat("f", 64)}
 	}

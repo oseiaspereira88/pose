@@ -89,6 +89,7 @@ func TestRecordedTrailerPatchDigestsReuseOnlyTheSameList(t *testing.T) {
 		{Spec: "delta", Selector: "trailers:delta", Commits: []string{"d1"}, DiffDigest: digest},
 		{Spec: "eps", Selector: "trailers:eps", Commits: []string{"e1"}, DiffDigest: digest, DiffRendering: "show/1"},
 	}
+	deriveChangeSetIDs(recorded)
 	trailers := map[string][]string{"alpha": {"a1", "a2"}, "beta": {"b1", "b2"}, "gamma": {"g1"}, "delta": {"d1"}, "eps": {"e1"}}
 	// The production readers: the list match, then the reuse decision the
 	// collector takes with the bypass it read (batch round 27, ISB11Trace).
@@ -156,6 +157,7 @@ func TestPublishedShow2SetsKeepTheirRendering(t *testing.T) {
 	recorded := []posemodel.ChangeSet{
 		{Spec: "alpha", Selector: "trailers:alpha", Commits: commits[:2], DiffDigest: digest, DiffRendering: patchRenderingLegacy},
 	}
+	deriveChangeSetIDs(recorded)
 	got := recordedTrailerPatches(recorded, trailers)
 	if got["alpha"].rendering != patchRenderingLegacy || len(got["alpha"].digest) != 32 {
 		t.Fatalf("a show/2 set was not reused with its rendering: %+v", got)

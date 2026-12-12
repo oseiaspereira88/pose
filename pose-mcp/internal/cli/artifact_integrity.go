@@ -1966,7 +1966,7 @@ func recordedTrailerPatches(recorded []posemodel.ChangeSet, specTrailers map[str
 		// the first valid show/2 one, else the first valid one (batch round
 		// 27, N11RecordSelection; round 28, N1201).
 		raw, ok := recordedDiffDigest(set)
-		if !same || !ok {
+		if !same || !ok || !changeSetIdentityHolds(set, raw) {
 			continue
 		}
 		if prior, taken := out[set.Spec]; taken && !(prior.rendering != patchRenderingLegacy && set.DiffRendering == patchRenderingLegacy) {
@@ -2326,7 +2326,7 @@ func adoptPublishedIdentity(set *posemodel.ChangeSet, published []posemodel.Chan
 		if p.Spec != spec || p.Selector != set.Selector || !knownPatchRendering(p.DiffRendering) || !slices.Equal(p.Commits, set.Commits) {
 			continue
 		}
-		if _, ok := recordedDiffDigest(*p); !ok {
+		if raw, ok := recordedDiffDigest(*p); !ok || !changeSetIdentityHolds(*p, raw) {
 			continue
 		}
 		if chosen == nil || (chosen.DiffRendering != patchRenderingLegacy && p.DiffRendering == patchRenderingLegacy) {
@@ -2338,6 +2338,16 @@ func adoptPublishedIdentity(set *posemodel.ChangeSet, published []posemodel.Chan
 	}
 	set.ID, set.DiffRendering, set.DiffDigest = chosen.ID, chosen.DiffRendering, chosen.DiffDigest
 	return true
+}
+
+// changeSetIdentityHolds reports whether a recorded set's ID is the one its
+// own spec, resolved range and patch digest derive: a set whose digest was
+// changed without its ID, or the reverse, is not reused, so the index and
+// artifact-check never copy an identity that no longer names its digest
+// (batch round 29, Tuple13).
+func changeSetIdentityHolds(set posemodel.ChangeSet, digest []byte) bool {
+	sum := sha256.Sum256([]byte(set.Spec + "\x00" + set.ResolvedBase + "\x00" + set.ResolvedHead + "\x00" + hex.EncodeToString(digest)))
+	return set.ID == "cs-"+hex.EncodeToString(sum[:6])
 }
 
 // recordedDiffDigest is a recorded set's patch digest, when it is a

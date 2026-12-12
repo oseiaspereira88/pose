@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -66,8 +68,14 @@ func TestTheNoReuseCommandsKeepASeededShow2Set(t *testing.T) {
 	for _, item := range graph["change_sets"].([]any) {
 		set := item.(map[string]any)
 		if set["spec"] == "alpha" {
+			// The seeded record keeps its tuple whole: its id is the one its
+			// own range and the seeded digest derive, as a show/2 engine
+			// wrote it. A digest changed without its id is never reused
+			// (batch round 29, Tuple13).
 			set["diff_rendering"], set["diff_digest"] = "show/2", seededDigest
-			seededID, _ = set["id"].(string)
+			sum := sha256.Sum256([]byte("alpha\x00" + set["resolved_base"].(string) + "\x00" + set["resolved_head"].(string) + "\x00" + strings.Repeat("5a", 32)))
+			seededID = "cs-" + hex.EncodeToString(sum[:6])
+			set["id"] = seededID
 		}
 	}
 	if seededID == "" {
@@ -94,7 +102,7 @@ func TestTheNoReuseCommandsKeepASeededShow2Set(t *testing.T) {
 	}
 	// The identity is the one the recorded digest names: the first
 	// no-reuse run settles it, and every later run keeps it.
-	stable := ""
+	stable := seededID
 	for _, cmd := range [][]string{{"index", "--no-reuse"}, {"check", "--no-reuse"}} {
 		code, out := runPose(t, root, cmd...)
 		id, digest := alpha()
