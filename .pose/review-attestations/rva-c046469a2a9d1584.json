@@ -1,0 +1,201 @@
+{
+  "run": {
+    "run_id": "rrn-c7507a83c57a99b5",
+    "proof_id": "rrp-783e322fd30b8c210ba392ef671abcb65ade63d8d87f2bf5981d4ccab925daa3"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-c046469a2a9d1584",
+  "bundle_id": "rvb-f4b7da34d9c30b63",
+  "bundle_digest": "sha256:f4b7da34d9c30b638f6da213baf4160f0cf36141f5c5daae1cdd4e5d2a425659",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/test-git-isolation-integration",
+      "rationale": "The package hooks mutate the environment before m.Run and clean up after it. The sealed maintenance test covers detached Git writers."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "The diff adds test hooks and changes a helper used exclusively by tests. The public operation results remain compatible."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Isolate uses a fixed selector list and returns OS errors. Both new startup hooks stop before m.Run on setup failure."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/optional-worktree-runtime-integration",
+      "rationale": "The worktree fixture still reaches its Git runtime through the package test setup. Integration assessment found only existing HTTP consumer gaps outside the subject."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/test-git-isolation-integration",
+      "rationale": "Reviewed startup errors and fixture assertions for actionable context without printing inherited environment values."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Reviewed all references to internal/testgit and the five subject paths. Only test startup and fixture configuration change, so existing public CLI, file and MCP contracts are compatible."
+    },
+    {
+      "id": "correctness",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/test-git-isolation-integration",
+      "rationale": "The regression checks core.bare and the temporary bare repository's HEAD. All six current fixture packages clear repository selectors at startup by inspection."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/test-git-isolation-integration",
+      "rationale": "Reviewed the spec validation trace and internal helper comments. The trace names the current checks and the helper documents its startup and cleanup contract. The guard's breadth claim has a low follow-up."
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/test-git-isolation-integration",
+      "rationale": "Reviewed the setup errors and fixture assertions. Failures identify the operation or package and the expected isolation outcome."
+    },
+    {
+      "id": "requirements",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/test-git-isolation-integration",
+      "rationale": "Checked R1 against the actual startup bodies and matched git rev-parse --local-env-vars to the unset list. The sealed matrix runs the regression, variable inventory and package guard."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-4dfca2feb8f48c8d",
+      "rationale": "Reviewed the attributed paths and the design assessment of five files. The bugfix stays within test-only Git isolation and adds no public or dependency change."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/test-git-isolation-integration",
+      "rationale": "Checked the Git selector list and package startup order. Current fixtures clear inherited repository and environment-config selectors before Git runs, and diagnostics avoid inherited values."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" artifact-check --spec test-git-ignores-an-inherited-repository --strict",
+      "rationale": "Strict check passed for change set cs-3c55fc28b686. The six declarations match the spec and five subject paths."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-4dfca2feb8f48c8d",
+      "rationale": "The design assessment observed all five subject files and reported no structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component pose-mcp",
+      "rationale": "The non-persisting assessment identified pose-mcp."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/test-git-isolation-integration",
+      "rationale": "Ran the non-persisting integration assessment. Its three HTTP consumer gaps are outside this test-only scope."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess tech-debt --no-persist",
+      "rationale": "The command completed and noted two unread historical specs outside this scope. Reviewed both new panics as fail-fast test setup paths."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "The tool requires a completed review and recorded attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "The tool requires a completed review and recorded attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path pose-mcp",
+      "rationale": "Selected the Go backend, security and documentation rules."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Satisfied by sealed evidence under rule (n)."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/test-git-isolation-integration",
+      "rationale": "Satisfied by sealed evidence under rule (n)."
+    }
+  ],
+  "evidence_refs": [
+    "delegated-run:rrn-c7507a83c57a99b5",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/optional-worktree-runtime-integration",
+    "integration:pose-mcp/go/test-git-isolation-integration",
+    "structure:design-4dfca2feb8f48c8d",
+    "unit:pose-mcp/go/test"
+  ],
+  "findings": [
+    {
+      "id": "N5-StartupGuard",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/testgit/coverage_test.go:44",
+      "action": "Check actual startup behavior or parse the call sites and add negative cases for a missing hook, a comment-only hook and alternate CommandContext syntax.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The source guard accepts comments and string literals as evidence of a startup call. It accepts its own string literals after deletion of testgit's TestMain and accepts an empty usage hook with Isolate() in a comment. Its Git-command regex also misses CommandContext(context.Background(), \"git\", ...). The current six fixture packages have startup isolation by inspection.",
+      "review_by": "2027-01-11"
+    },
+    {
+      "id": "N5-ConfigCleanup",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/testgit/testgit_test.go:77",
+      "action": "Save and restore GIT_CONFIG_GLOBAL in the regression with test-scoped environment cleanup.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The regression sets GIT_CONFIG_GLOBAL through Isolate and removes its temporary file at test exit, leaving the test process pointing at the deleted file. Later tests can inherit the stale setting when test order changes.",
+      "review_by": "2027-01-11"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:f4b7da34d9c30b638f6da213baf4160f0cf36141f5c5daae1cdd4e5d2a425659",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-c7507a83c57a99b5",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-12T00:11:32Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-f4b7da34d9c30b63",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "s7DELx77fkmSbmxTgs/64LH7IiaHPzPzCQSEp/+MEIIopRTfAQ0KUJfF2ZwApJq4KVrCLrmIABBrcIf1cyvKBw=="
+  },
+  "attested_at": "2026-12-12T00:11:32Z",
+  "path": ".pose/review-attestations/rva-c046469a2a9d1584.json"
+}
