@@ -64,6 +64,7 @@ Cada requisito é um diagnóstico no comando citado, com o texto da causa e da a
 - created: pose-mcp/internal/cli/settings_open_batch_test.go
 - created: pose-mcp/internal/cli/lint_section_bullets_test.go
 - created: .pose/starts/pose-engine-diagnoses-operating-pitfalls.json
+- created: pose-mcp/internal/cli/lint_accepted_limits_open_test.go
 
 ### Delivery targets
 - capability:operating-pitfall-diagnoses module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/doctor.go
@@ -102,5 +103,7 @@ Uma fixture por armadilha, reproduzindo a condição que causou a perda, com o d
 O `prepare` do lote recusa antes de validar quando falta a sessão de implementação; o lint avisa claims numa raiz de entrega sem declaração; o `validate` roda os checks em locale C, nomeia variáveis de projeto de outro projeto e diz quando os resultados não são a evidência do fechamento; o `doctor` avisa diretório temporário pequeno; o `pose settings` avisa lote aberto. R7 e R8 já eram do motor e ganharam rastreabilidade.
 
 ### Execution log
+- 2026-12-12: o lint comum de uma spec aberta recusa um limite aceito que não está escrito como `- L<N>: ...`. Antes, só a checagem de prontidão via isso, e a revisão julgava a spec sem o limite: os limites `L-harne8` e `L-historical` do migrator nunca foram selados (rodada 29, N12History).
 - 2026-12-11: spec aberta a pedido do usuário, a partir das armadilhas levantadas nas rodadas 20 a 26.
 - 2026-12-11: R1 to R6 diagnosed where cheapest, R7 and R8 traced to the engine's existing behaviour, committed with pose commit.
+- 2026-12-12: A limit not written as '- L<N>: ...' in an open spec failed only the readiness check; the review then judged the spec without it (round 29 N12History).

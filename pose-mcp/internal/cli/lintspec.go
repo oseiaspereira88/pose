@@ -562,6 +562,27 @@ func lintOneSpecWith(r *cliout.Renderer, fields bool, specPath string, requiredO
 			field("spec.adjudications.failures", strconv.Itoa(adjudicationFailures))
 		}
 	}
+	// A malformed accepted limit is not sealed: the review then judges the
+	// spec as if the limit did not exist. The plain lint says so too, not
+	// only the readiness check, since specs in progress are the ones a batch
+	// seals (spec pose-engine-diagnoses-operating-pitfalls; batch round 29,
+	// N12History: limits named L-harne8 and L-historical were never sealed).
+	limitFailures := 0
+	terminal := false
+	switch strings.TrimSpace(strings.SplitN(frontmatter["status"], "#", 2)[0]) {
+	case "done", "superseded", "abandoned":
+		// A closed spec's limits were sealed, or not, when it was reviewed;
+		// it takes no edit now.
+		terminal = true
+	}
+	if !readyCheck && !terminal {
+		if _, limitProblems := posepkg.ParseAcceptedLimits(string(raw)); len(limitProblems) > 0 {
+			for _, problem := range limitProblems {
+				lint.finding(cliout.StateError, "limits", problem+" — the review does not see this limit")
+				limitFailures++
+			}
+		}
+	}
 	if readyCheck {
 		failures := 0
 		for _, name := range []string{"Intent", "Requirements", "Technical Plan"} {
@@ -1026,7 +1047,8 @@ func lintOneSpecWith(r *cliout.Renderer, fields bool, specPath string, requiredO
 	field("spec.amendments.failures", strconv.Itoa(amendFailures))
 	emitDesignBasis()
 
-	if requiredMissing > 0 || lifecycle > 0 || ridFailures > 0 || traceFailures > 0 || amendFailures > 0 || designFailures > 0 || lineageFailures > 0 || adjudicationFailures > 0 {
+	field("spec.limits.failures", strconv.Itoa(limitFailures))
+	if requiredMissing > 0 || lifecycle > 0 || ridFailures > 0 || traceFailures > 0 || amendFailures > 0 || designFailures > 0 || lineageFailures > 0 || adjudicationFailures > 0 || limitFailures > 0 {
 		return 1
 	}
 	return 0
