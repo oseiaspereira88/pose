@@ -2349,20 +2349,34 @@ func closeApproved(wt string, s *reviewBatchScope) {
 			s.Reason = "approved; the close stopped before its commit and what it left could not be set aside: " + err.Error() + "; nothing was committed; inspect " + wt
 			return
 		}
+		// The stash is named by its commit, with how to read and restore
+		// it, in every outcome: it may hold an operator's edit (batch round
+		// 28, N704).
+		kept := batchStashNote(wt)
 		if err := requireCleanStep(wt, "the close of spec:"+s.Slug+" again"); err != nil {
-			s.Reason = "approved; " + err.Error()
+			s.Reason = "approved; " + err.Error() + "; " + kept
 			return
 		}
 		code, out, errOut = batchStep(wt, "close", "spec:"+s.Slug, "--apply", "--commit")
 		if code == 0 && strings.Contains(out, "closeout_plan.result=closed") && closeCommitted(out) {
 			_ = os.Remove(marker)
-			s.State, s.Reason = batchClosed, reindexAfterClose(wt, s.Slug)
+			s.State, s.Reason = batchClosed, reindexAfterClose(wt, s.Slug)+"; "+kept
 			return
 		}
-		s.Reason = "approved; the close stopped again after what the first attempt left was stashed: " + lastLine(strings.TrimSpace(out+"\n"+errOut)) + "; `pose review batch run` tries it again"
+		s.Reason = "approved; the close stopped again after " + kept + ": " + lastLine(strings.TrimSpace(out+"\n"+errOut)) + "; `pose review batch run` tries it again"
 		return
 	}
 	s.Reason = "approved; the close stopped: " + lastLine(strings.TrimSpace(out+"\n"+errOut)) + "; `pose review batch run` tries it again"
+}
+
+// batchStashNote names the stash a stopped close's leftovers were just put
+// in, by its commit, with how to read and restore it.
+func batchStashNote(wt string) string {
+	id, err := batchGit(wt, "rev-parse", "--verify", "-q", "stash@{0}")
+	if id = strings.TrimSpace(id); err != nil || id == "" {
+		return "what the first attempt left is set aside in the worktree's stash (`git -C " + wt + " stash list`)"
+	}
+	return "what the first attempt left is in stash " + id + " (read it with `git -C " + wt + " stash show -p --include-untracked " + id + "`, restore it with `git -C " + wt + " stash apply " + id + "`)"
 }
 
 // closeCommitted reports a close output that says it committed under the

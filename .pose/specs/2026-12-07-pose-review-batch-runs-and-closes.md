@@ -58,6 +58,7 @@ Corrigir achados; julgar follow-ups.
 - created: pose-mcp/internal/cli/review_batch_run_followups_test.go
 - created: pose-mcp/internal/cli/review_batch_close_rerun_test.go
 - modified: pose-mcp/internal/cli/close_commit_marker_test.go
+- created: pose-mcp/internal/cli/review_batch_stash_note_test.go
 
 ### Delivery targets
 - capability:review-batch-run module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
@@ -118,6 +119,7 @@ Agente falso que aprova citando a evidência selada do brief, e que atinge o lim
 - 2026-12-11 (rodada 27, N603): já resolvido na rodada 26 (ResetAdvice5): batchNextAction conta um membro não iniciado com reset futuro como pendente e aconselha esperar ou usar --now.
 - 2026-12-12: Round 28 N703: a member stopped at a usage limit with no session to resume is marked usage_limited; the batch stops on it whether or not the reviewer gave a reset, and status advises waiting. The stop predicate is memberStopsBatch.
 - 2026-12-12: Round 28 N702: the checkpoint directory is no longer hidden from the dirty-worktree refusal; a staged or tracked checkpoint, any other file there or a change elsewhere refuses and removes nothing, and only an untracked checkpoint the engine reads as valid for the spec its name gives is removed.
+- 2026-12-12: Round 28 N704: every outcome after the stash names it (batchStashNote).
 
 ### Follow-ups
 - [done] R1/R6: The batch discards the resume exit code (batch review round 14, F04). Feito em 2026-12-08: o código de saída e a mensagem de uma retomada que para antes de continuar o run ficam no motivo do escopo (TestABatchKeepsWhatAFailedResumeSaid cobre a falha do próprio run retomado). (owner:@pose-maintainers crit:low review:2027-01-31)
