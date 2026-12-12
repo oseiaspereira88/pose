@@ -76,7 +76,10 @@
     {
       "id": "M13Empty",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/layout_migration.go:343 — An empty indexes directory contributes no moves or conflicts. Cleanup at 903 only visits move parents, so lateLegacyEntries rejects the original empty directory after other moves."
+      "text": "pose-mcp/internal/pose/layout_migration.go:343 — An empty indexes directory contributes no moves or conflicts. Cleanup at 903 only visits move parents, so lateLegacyEntries rejects the original empty directory after other moves.",
+      "disposition": "wait",
+      "reason": "an empty indexes directory is left and later rejected; cleaning empty legacy directories is needed before apply is enabled, inert while apply is refused",
+      "decided_at": "2026-12-12T20:11:19Z"
     },
     {
       "id": "M13Footer",
