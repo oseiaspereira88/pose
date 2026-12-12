@@ -36,7 +36,10 @@
     {
       "id": "GL17-N5",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/artifact_integrity.go:829 — Root history collection on older Git scans unrelated partial modules and can refuse a complete root. WalkDir at git_snapshot_integrity.go:1148 loads whole directories before counting. Probes at 1121 and 1221 lack process group handling."
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:829 — Root history collection on older Git scans unrelated partial modules and can refuse a complete root. WalkDir at git_snapshot_integrity.go:1148 loads whole directories before counting. Probes at 1121 and 1221 lack process group handling.",
+      "disposition": "wait",
+      "reason": "scoping root history to the root module on older Git requires version detection; the cost serves only Git versions before 2.38",
+      "decided_at": "2026-12-12T11:09:10Z"
     },
     {
       "id": "GL17-N6",
