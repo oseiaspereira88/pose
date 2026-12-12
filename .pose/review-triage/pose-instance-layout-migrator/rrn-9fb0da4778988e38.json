@@ -36,7 +36,10 @@
     {
       "id": "M13Rename",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/layout_migration.go:788 — A file arriving after Lstat at 747 can be replaced by rename despite the lease on governed writers."
+      "text": "pose-mcp/internal/pose/layout_migration.go:788 — A file arriving after Lstat at 747 can be replaced by rename despite the lease on governed writers.",
+      "disposition": "wait",
+      "reason": "a file arriving after the Lstat can be replaced by rename; a no-replace rename is a platform primitive to add before apply is enabled",
+      "decided_at": "2026-12-12T20:11:19Z"
     },
     {
       "id": "M13Open",
