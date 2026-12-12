@@ -12,7 +12,10 @@
     {
       "id": "GraphDanglingEdge",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/delivery_integrity.go:502 — A relocation edge can name a destination absent from Nodes and Reverse, unlike the release-archival projection. Graph clients can receive a destination they cannot traverse or reverse-look up."
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:502 — A relocation edge can name a destination absent from Nodes and Reverse, unlike the release-archival projection. Graph clients can receive a destination they cannot traverse or reverse-look up.",
+      "disposition": "fix",
+      "reason": "done with GraphLayoutAndRename, which rewrites the same relocation projection",
+      "decided_at": "2026-12-12T00:19:26Z"
     },
     {
       "id": "GraphRepeatedScan",
