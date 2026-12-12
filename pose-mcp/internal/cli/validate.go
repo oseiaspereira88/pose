@@ -1192,7 +1192,7 @@ func cmdValidateWithStore(store posemodel.Store, args []string, stdout, stderr i
 			render(stdout, stderr).Failure(cliText(locale, "--carry needs results_path in .pose/policy/delivery.json", "--carry exige results_path em .pose/policy/delivery.json"))
 			return 2
 		case normalizeValidationOutputPath(jsonOut) != canonicalResultsPath:
-			render(stdout, stderr).Failure(fmt.Sprintf(cliText(locale, "--carry writes the canonical result: use --json-out %s", "--carry grava o resultado canônico: use --json-out %s"), canonicalResultsPath))
+			render(stdout, stderr).Failure(fmt.Sprintf(cliText(locale, "--carry writes the canonical result: use --json-out %s", "--carry grava o resultado canônico: use --json-out %s"), shellOperand(canonicalResultsPath)))
 			return 2
 		}
 	}
@@ -2069,14 +2069,16 @@ func resolveOutputPath(root, out string) string {
 func foreignProjectEnv(root string, getenv func(string) string) []string {
 	out := []string{}
 	const fix = "; the checks inherit it: unset it for this run"
+	// The values are the environment's: quoted, so a newline in one cannot
+	// read as another diagnostic (batch round 30, N11).
 	if v := getenv("POSE_PROJECT_ROOT"); v != "" && !sameCLIProjectRoot(v, root) {
-		out = append(out, "POSE_PROJECT_ROOT points to "+v+", not to this project"+fix)
+		out = append(out, "POSE_PROJECT_ROOT points to "+strconv.Quote(v)+", not to this project"+fix)
 	}
+	this := ""
 	roots, err := posemodel.ParseRootsJSON(getenv("POSE_PROJECT_ROOTS"))
 	if err != nil {
 		out = append(out, "POSE_PROJECT_ROOTS does not read: "+err.Error()+fix)
 	} else if len(roots) > 0 {
-		this := ""
 		for id, path := range roots {
 			if sameCLIProjectRoot(path, root) {
 				this = id
@@ -2085,8 +2087,17 @@ func foreignProjectEnv(root string, getenv func(string) string) []string {
 		if this == "" {
 			out = append(out, "POSE_PROJECT_ROOTS names no root at this project"+fix)
 		}
-		if id := getenv("POSE_DEFAULT_PROJECT_ID"); id != "" && this != "" && id != this {
-			out = append(out, "POSE_DEFAULT_PROJECT_ID is "+id+", and this project is "+this+fix)
+	}
+	// The default project ID is compared with what .pose/project.json
+	// declares, with or without a roots map, as the resolver does; a map
+	// alias does not stand in for the declaration (batch round 30, N2).
+	if id := getenv("POSE_DEFAULT_PROJECT_ID"); id != "" {
+		want := this
+		if declared, ok, err := posemodel.ReadProjectFile(root); err == nil && ok && declared != "" {
+			want = declared
+		}
+		if want != "" && id != want {
+			out = append(out, "POSE_DEFAULT_PROJECT_ID is "+strconv.Quote(id)+", and this project is "+want+fix)
 		}
 	}
 	return out
@@ -2104,7 +2115,19 @@ func validationEvidenceHint(resultsPath, jsonOut string, report bool, locale cli
 	}
 	return fmt.Sprintf(cliText(locale,
 		"these results are not the closeout evidence: pose close and the review seal read %s; record it with `pose validate --json-out %s`",
-		"estes resultados não são a evidência do fechamento: o pose close e o selo da revisão leem %s; grave-a com `pose validate --json-out %s`"), resultsPath, resultsPath)
+		"estes resultados não são a evidência do fechamento: o pose close e o selo da revisão leem %s; grave-a com `pose validate --json-out %s`"), resultsPath, shellOperand(resultsPath))
+}
+
+// shellOperand writes a path into a suggested command as one shell operand:
+// as is when it holds only characters no shell splits or expands, quoted
+// otherwise (batch round 30, N5).
+func shellOperand(s string) string {
+	if s != "" && strings.IndexFunc(s, func(r rune) bool {
+		return !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || strings.ContainsRune("._/@%+=:,-", r))
+	}) < 0 {
+		return s
+	}
+	return shellQuote(s)
 }
 
 // validationCarryCacheKeep is how many whole runs the carry cache keeps.

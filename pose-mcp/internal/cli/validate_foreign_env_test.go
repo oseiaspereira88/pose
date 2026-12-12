@@ -2,6 +2,8 @@ package cli
 
 import (
 	"path/filepath"
+
+	posemodel "github.com/harne8/pose-mcp/internal/pose"
 	"strings"
 	"testing"
 )
@@ -19,7 +21,7 @@ func TestValidateNamesProjectVariablesOfAnotherProject(t *testing.T) {
 		t.Fatalf("another project's variables: %v", got)
 	}
 	got = foreignProjectEnv(root, env(map[string]string{"POSE_PROJECT_ROOTS": `{"here":"` + filepath.ToSlash(root) + `"}`, "POSE_DEFAULT_PROJECT_ID": "there"}))
-	if len(got) != 1 || !strings.Contains(got[0], "POSE_DEFAULT_PROJECT_ID is there") {
+	if len(got) != 1 || !strings.Contains(got[0], `POSE_DEFAULT_PROJECT_ID is "there"`) {
 		t.Fatalf("another default project: %v", got)
 	}
 }
@@ -58,5 +60,46 @@ func TestValidationResultsOutsideTheResultsPathAreNamed(t *testing.T) {
 	}
 	if got := validationEvidenceHint("", "other.json", true, localeEN); got != "" {
 		t.Fatalf("no results_path: %q", got)
+	}
+}
+
+// Batch round 30, N5: the suggested command takes results_path as one shell
+// operand, whatever it holds.
+func TestTheSuggestedValidateCommandQuotesItsPath(t *testing.T) {
+	for path, want := range map[string]string{
+		".pose/results/delivery-validation.json": "`pose validate --json-out .pose/results/delivery-validation.json`",
+		"my results/x.json":                      "`pose validate --json-out 'my results/x.json'`",
+		"r$(id)'.json":                           "`pose validate --json-out 'r$(id)'\\''.json'`",
+	} {
+		for _, locale := range []cliLocale{localeEN, localePtBR} {
+			if got := validationEvidenceHint(path, "other.json", false, locale); !strings.Contains(got, want) {
+				t.Errorf("N5: %q gives %q, want %s", path, got, want)
+			}
+		}
+	}
+}
+
+// Batch round 30, N2 and N11: a foreign default ID is named against
+// .pose/project.json without a roots map, and a map alias does not override
+// the declaration; the environment's values are quoted.
+func TestTheDefaultProjectIDIsComparedWithTheDeclaration(t *testing.T) {
+	root := t.TempDir()
+	writeCloseoutCLIFile(t, root, ".pose/project.json", `{"schema_version":1,"project_id":"declared"}`+"\n")
+	if id, ok, err := posemodel.ReadProjectFile(root); err != nil || !ok || id != "declared" {
+		t.Fatalf("fixture: project.json reads %q %v %v", id, ok, err)
+	}
+	env := func(vars map[string]string) func(string) string { return func(k string) string { return vars[k] } }
+	if got := foreignProjectEnv(root, env(map[string]string{"POSE_DEFAULT_PROJECT_ID": "other"})); len(got) != 1 || !strings.Contains(got[0], "this project is declared") {
+		t.Fatalf("N2: a foreign default ID without a roots map: %v", got)
+	}
+	if got := foreignProjectEnv(root, env(map[string]string{"POSE_PROJECT_ROOTS": `{"alias":"` + filepath.ToSlash(root) + `"}`, "POSE_DEFAULT_PROJECT_ID": "alias"})); len(got) != 1 || !strings.Contains(got[0], "this project is declared") {
+		t.Fatalf("N2: a map alias overrode the declaration: %v", got)
+	}
+	if got := foreignProjectEnv(root, env(map[string]string{"POSE_DEFAULT_PROJECT_ID": "declared"})); len(got) != 0 {
+		t.Fatalf("N2: the declared ID was named: %v", got)
+	}
+	got := foreignProjectEnv(root, env(map[string]string{"POSE_PROJECT_ROOT": "/elsewhere\nerror: forged"}))
+	if len(got) != 1 || strings.Contains(got[0], "\n") {
+		t.Fatalf("N11: a raw environment value reached the hint: %q", got)
 	}
 }

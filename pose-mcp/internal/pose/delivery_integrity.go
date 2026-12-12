@@ -287,6 +287,11 @@ func ParseArtifactClaims(spec Spec, policy ArtifactPolicy) ([]ArtifactClaim, boo
 		if inSection && isArtifactSectionBoundary(line) {
 			break
 		}
+		// A list item written with * or + is a claim Markdown shows and no
+		// reader takes: it is malformed, not skipped (batch round 30, N9).
+		if inSection && isOtherMarkdownListItem(line) {
+			return nil, found, fmt.Errorf("pose: spec %s has malformed artifact claim %q: a claim is a `- ` list item", spec.Slug, line)
+		}
 		if !inSection || !strings.HasPrefix(line, "- ") {
 			continue
 		}
@@ -989,4 +994,10 @@ func layoutV1Optional(p string) string {
 		return ""
 	}
 	return LayoutV1Path(p)
+}
+
+// isOtherMarkdownListItem is a Markdown bullet list item written with * or
+// +, which the claim and target sections do not take.
+func isOtherMarkdownListItem(line string) bool {
+	return strings.HasPrefix(line, "* ") || strings.HasPrefix(line, "+ ")
 }

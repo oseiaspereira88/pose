@@ -276,25 +276,47 @@ func loadOpenBatch(root string) (*reviewBatch, error) {
 	if err != nil && !os.IsNotExist(err) {
 		return nil, err
 	}
+	// Every record is looked at: one that does not read hides no open batch
+	// after it, and is reported only when no open batch is found. A record
+	// is read only as a bounded regular file, so a FIFO cannot stall the
+	// lookup (batch round 30, N6).
+	var unreadable error
 	for _, e := range entries {
 		if !strings.HasSuffix(e.Name(), ".json") {
 			continue
 		}
-		raw, err := os.ReadFile(filepath.Join(dir, e.Name()))
+		path := filepath.Join(dir, e.Name())
+		info, err := os.Lstat(path)
+		if err != nil || !info.Mode().IsRegular() {
+			if unreadable == nil {
+				unreadable = fmt.Errorf("%s is not a regular review batch record", e.Name())
+			}
+			continue
+		}
+		raw, err := posemodel.ReadRegularFileBounded(path, info, reviewBatchRecordMaxBytes)
 		if err != nil {
-			return nil, err
+			if unreadable == nil {
+				unreadable = err
+			}
+			continue
 		}
 		var b reviewBatch
 		if err := json.Unmarshal(raw, &b); err != nil || b.Schema != reviewBatchSchema {
-			return nil, fmt.Errorf("%s does not read as a review batch", e.Name())
+			if unreadable == nil {
+				unreadable = fmt.Errorf("%s does not read as a review batch", e.Name())
+			}
+			continue
 		}
 		if b.State == "open" || b.State == batchPreparing {
 			boundGroupNames(&b)
 			return &b, nil
 		}
 	}
-	return nil, nil
+	return nil, unreadable
 }
+
+// reviewBatchRecordMaxBytes bounds a batch record read.
+const reviewBatchRecordMaxBytes = 16 << 20
 
 func saveBatch(root string, b *reviewBatch) error {
 	dir, err := batchGitDir(root)

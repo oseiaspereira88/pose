@@ -241,6 +241,9 @@ func ParseDeliveryTargets(spec Spec) ([]DeliveryTarget, bool, error) {
 		if inSection && strings.HasPrefix(line, "##") {
 			break
 		}
+		if inSection && isOtherMarkdownListItem(line) {
+			return nil, found, fmt.Errorf("pose: spec %s has malformed delivery target %q: a target is a `- ` list item", spec.Slug, line)
+		}
 		if !inSection || !strings.HasPrefix(line, "- ") {
 			continue
 		}
@@ -906,7 +909,9 @@ func UndeclaredDeliveryClaims(spec Spec, policy DeliveryPolicy) []string {
 	if !policy.Enabled || len(spec.Delivers) > 0 {
 		return nil
 	}
-	if targets, found, err := ParseDeliveryTargets(spec); err != nil || found || len(targets) > 0 {
+	// An empty `### Delivery targets` heading declares nothing: the seal
+	// counts targets, not headings (batch round 30, N1).
+	if targets, _, err := ParseDeliveryTargets(spec); err != nil || len(targets) > 0 {
 		return nil
 	}
 	claims, _, err := ParseArtifactClaims(spec, ArtifactPolicy{})

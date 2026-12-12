@@ -577,9 +577,11 @@ func lintOneSpecWith(r *cliout.Renderer, fields bool, specPath string, requiredO
 	}
 	if !readyCheck && !terminal {
 		if _, limitProblems := posepkg.ParseAcceptedLimits(string(raw)); len(limitProblems) > 0 {
+			// Advisory in the plain lint, as every diagnostic that would
+			// change a result accepted today starts (Intent); the readiness
+			// check still refuses it (batch round 30, N8).
 			for _, problem := range limitProblems {
-				lint.finding(cliout.StateError, "limits", problem+" — the review does not see this limit")
-				limitFailures++
+				lint.finding(cliout.StateWarning, "limits", problem+" — the review does not see this limit")
 			}
 		}
 	}
@@ -886,13 +888,7 @@ func lintOneSpecWith(r *cliout.Renderer, fields bool, specPath string, requiredO
 			if full, err := catalog.getSpec(slug); err == nil {
 				if specStatus == "in-progress" {
 					if undeclared := posepkg.UndeclaredDeliveryClaims(*full, deliveryPolicy); len(undeclared) > 0 {
-						shown := undeclared
-						if len(shown) > 3 {
-							shown = append(append([]string{}, shown[:3]...), fmt.Sprintf("%d more", len(undeclared)-3))
-						}
-						lint.finding(cliout.StateWarning, "delivery", fmt.Sprintf(cliText(locale,
-							"claims inside a delivery root with no delivery declaration: %s; the seal refuses this as undeclared-delivery: declare `delivers:` and `### Delivery targets`, or move the claim",
-							"claims numa raiz de entrega sem declaração de entrega: %s; o selo recusa isso como undeclared-delivery: declare `delivers:` e `### Delivery targets`, ou mova a claim"), strings.Join(shown, ", ")))
+						lint.finding(cliout.StateWarning, "delivery", undeclaredDeliveryWarning(undeclared, locale))
 					}
 				}
 				targets, found, parseErr := posepkg.ParseDeliveryTargets(*full)
@@ -1454,4 +1450,28 @@ func (c *lintCatalog) getSpec(slug string) (*posepkg.Spec, error) {
 func (c *lintCatalog) statuses() map[string]string {
 	c.load()
 	return c.statusOf
+}
+
+// undeclaredDeliveryWarning names up to three claims inside a delivery root
+// of a spec that declares no delivery. Each claim is shown bounded and
+// quoted, so a long or control-bearing path cannot shape the output (batch
+// round 30, N10). The seal reports undeclared-delivery at the policy's
+// severity, and only as a warning for a spec created before the policy's
+// adoption (N7).
+func undeclaredDeliveryWarning(undeclared []string, locale cliLocale) string {
+	const maxShown, maxRunes = 3, 160
+	shown := []string{}
+	for i, claim := range undeclared {
+		if i == maxShown {
+			shown = append(shown, fmt.Sprintf("%d more", len(undeclared)-maxShown))
+			break
+		}
+		if r := []rune(claim); len(r) > maxRunes {
+			claim = string(r[:maxRunes]) + "…"
+		}
+		shown = append(shown, strconv.Quote(claim))
+	}
+	return fmt.Sprintf(cliText(locale,
+		"claims inside a delivery root with no delivery declaration: %s; the seal reports this as undeclared-delivery, at the policy's severity (a refusal unless the spec predates the policy's adoption): declare `delivers:` and `### Delivery targets`, or move the claim",
+		"claims numa raiz de entrega sem declaração de entrega: %s; o selo aponta isso como undeclared-delivery, na severidade da policy (uma recusa, a menos que a spec seja anterior à adoção da policy): declare `delivers:` e `### Delivery targets`, ou mova a claim"), strings.Join(shown, ", "))
 }

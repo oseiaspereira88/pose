@@ -25,4 +25,10 @@ func TestClaimsInADeliveryRootWithoutADeclarationAreNamed(t *testing.T) {
 	if got := UndeclaredDeliveryClaims(Spec{Slug: "s", Body: body}, DeliveryPolicy{Roots: policy.Roots}); len(got) != 0 {
 		t.Fatalf("a disabled policy named claims: %v", got)
 	}
+	// Batch round 30, N1: an empty heading declares no target, and the seal
+	// counts targets.
+	empty := body + "\n### Delivery targets\n\n## 4. Validation\n"
+	if got := UndeclaredDeliveryClaims(Spec{Slug: "s", Body: empty}, policy); len(got) != 2 {
+		t.Fatalf("N1: an empty Delivery targets heading hid the claims: %v", got)
+	}
 }

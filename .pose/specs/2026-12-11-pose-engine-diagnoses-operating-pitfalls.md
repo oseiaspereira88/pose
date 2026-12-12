@@ -65,6 +65,8 @@ Cada requisito é um diagnóstico no comando citado, com o texto da causa e da a
 - created: pose-mcp/internal/cli/lint_section_bullets_test.go
 - created: .pose/starts/pose-engine-diagnoses-operating-pitfalls.json
 - created: pose-mcp/internal/cli/lint_accepted_limits_open_test.go
+- created: pose-mcp/internal/cli/review_batch_lookup_round30_unix_test.go
+- modified: pose-mcp/internal/pose/delivery_integrity.go
 
 ### Delivery targets
 - capability:operating-pitfall-diagnoses module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/doctor.go
@@ -79,7 +81,7 @@ Cada requisito é um diagnóstico no comando citado, com o texto da causa e da a
 - D3: R8 já era um erro do lint (`malformed artifact claim`, `malformed delivery target`), sem teste próprio; o teste novo o fixa.
 - D4: R3 não remove as variáveis de projeto do ambiente dos checks, porque uma instância federada (Harne8) as exporta de propósito; o `validate` diz quando elas apontam para outro projeto. O locale C vale para todo check, e o `env` do próprio check vence.
 - D5: R4 usa 4 GiB livres como o mínimo da validação (cache de build, binários de teste e fixtures da suíte Go); a leitura do espaço existe em Linux e macOS, e nas outras plataformas o `doctor` não diz nada.
-- D6: R6 cobre o `pose settings set|unset`, o caminho pelo qual o motor edita a policy; as outras policies são editadas à mão, e o aviso de digest de contrato do lote já existe no `run`.
+- D6: R6 cobre o `pose settings set|unset`, o caminho pelo qual o motor edita a policy; as outras policies são editadas à mão, e o aviso de digest de contrato do lote já existe no `run`. A identidade (`pose identity add|remove`) grava `actions.json`, que fica fora do digest das policies que governam um run (review, reviewers, delegation): não interrompe a retomada e não avisa (rodada 30, N4).
 - D1: Diagnosticar no motor vale mais que documentar: o diagnóstico chega a quem não leu o manual.
 
 ## 6. Validation
@@ -107,3 +109,4 @@ O `prepare` do lote recusa antes de validar quando falta a sessão de implementa
 - 2026-12-11: spec aberta a pedido do usuário, a partir das armadilhas levantadas nas rodadas 20 a 26.
 - 2026-12-11: R1 to R6 diagnosed where cheapest, R7 and R8 traced to the engine's existing behaviour, committed with pose commit.
 - 2026-12-12: A limit not written as '- L<N>: ...' in an open spec failed only the readiness check; the review then judged the spec without it (round 29 N12History).
+- 2026-12-12: Round 30: N1 an empty Delivery targets heading declares nothing, so lint still names claims in a delivery root. N2 POSE_DEFAULT_PROJECT_ID is compared with .pose/project.json with or without a roots map, and a map alias does not override the declaration. N5 the suggested validate command takes results_path as one shell operand. N6 the open-batch lookup reads each record bounded and regular and looks past one that does not read. N7/N10 the undeclared-delivery warning quotes and bounds each claim and says the seal refuses unless the spec predates the policy. N8 a malformed accepted limit is a warning in the plain lint, which keeps its exit, as the Intent's advisory start asks. N9 a * or + list item under Artifacts or Delivery targets is malformed, not skipped. N11 environment values are quoted in the hints. D6 notes that actions.json is outside the run contract (N4). Each fix has a test a mutation fails.
