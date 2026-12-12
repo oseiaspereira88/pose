@@ -42,6 +42,7 @@ Mudar os prazos de vencimento ou de expurgo.
 - modified: pose-mcp/internal/cli/maintenance.go
 - modified: pose-mcp/internal/cli/knowledge_usage.go
 - created: pose-mcp/internal/cli/knowledge_archive_journal_test.go
+- modified: pose-mcp/internal/cli/testdata/direct-print-sites.json
 
 ### Delivery targets
 
@@ -62,5 +63,6 @@ Um repositório de fixture arquiva uma nota vencida, resolve o caminho antigo pe
 - 2026-12-11: o arquivamento de knowledge e de reports registra cada movimento no journal (desfaz o movimento se o registro falha), e o expurgo mantém arquivos que o journal resolve. Achado ao preparar o arquivamento das 18 entradas vencidas do pose-dist.
 
 - 2026-12-11: arquivar as 18 entradas vencidas fez o `knowledge-check --strict` reprovar a citação `knowledge:escalation-validate-native` de uma spec; o check passa a reconhecer os slugs arquivados (R3).
+- 2026-12-12: Round 29 could not seal the spec: b6d0bd158 changed testdata/direct-print-sites.json without a claim.
 
 ### Follow-ups
