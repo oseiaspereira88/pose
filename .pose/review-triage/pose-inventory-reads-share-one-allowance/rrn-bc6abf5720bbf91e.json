@@ -20,7 +20,10 @@
     {
       "id": "N1005",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_dispatch.go:3168 — On Windows inventoryFileID always fails. Transcript reuse and replay confirmation therefore always miss, and frozen JSON stats cannot match os.SameFile at review_inventory_budget.go:205. Exact unique-byte budgets fail on repeated inputs."
+      "text": "pose-mcp/internal/pose/review_dispatch.go:3168 — On Windows inventoryFileID always fails. Transcript reuse and replay confirmation therefore always miss, and frozen JSON stats cannot match os.SameFile at review_inventory_budget.go:205. Exact unique-byte budgets fail on repeated inputs.",
+      "disposition": "wait",
+      "reason": "a Windows file identity needs GetFileInformationByHandle; a platform port whose cost exceeds this spec while Windows reviews are unsupported",
+      "decided_at": "2026-12-12T11:09:09Z"
     },
     {
       "id": "N1006",
