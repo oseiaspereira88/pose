@@ -20,7 +20,10 @@
     {
       "id": "ISB12PrefetchBudget",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/artifact_integrity.go:590 — Completed but discarded prefetch still consumes the streamed allowance. A baseline with 32 MiB left cannot absorb 60 MiB of unused patch bodies, even though each unused batch fits its ceiling."
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:590 — Completed but discarded prefetch still consumes the streamed allowance. A baseline with 32 MiB left cannot absorb 60 MiB of unused patch bodies, even though each unused batch fits its ceiling.",
+      "disposition": "wait",
+      "reason": "returning discarded prefetch to the allowance needs per-batch accounting across the prefetch pipeline; it changes the same collector as ISB12SplitCap and is cheaper done with it",
+      "decided_at": "2026-12-12T00:18:57Z"
     },
     {
       "id": "ISB12EndpointInputs",
