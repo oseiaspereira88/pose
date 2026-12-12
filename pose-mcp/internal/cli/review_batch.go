@@ -147,7 +147,15 @@ func runMadeNoToolCall(store posemodel.Store, run posemodel.ReviewRun) bool {
 	// plain adapter's stream holds the final answer alone, whatever tools
 	// the reviewer used, so it is never read as tool-free. A structured
 	// stream records its turns (batch round 30, N803).
+	// The adapter's configured format is the evidence: a structured
+	// stream that holds only its readable final message, with no turn
+	// event, still records tool calls (batch round 31, N903).
 	structured := false
+	if policy, _, found, perr := store.LoadDelegationPolicy(); perr == nil && found {
+		if agent, ok := policy.Agents[run.Adapter]; ok && agent.Events != "" && agent.Events != posemodel.DelegationEventsPlain {
+			structured = true
+		}
+	}
 	for _, e := range events {
 		if e.Kind == posemodel.DelegationEventTurn {
 			structured = true
