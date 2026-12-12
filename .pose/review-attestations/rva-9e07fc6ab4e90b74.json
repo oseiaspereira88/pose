@@ -1,0 +1,226 @@
+{
+  "run": {
+    "run_id": "rrn-4f09e6e8f0cef1a8",
+    "proof_id": "rrp-f7b3f83e0cc271359c4e0061d99082ff4a8c25f8a3396ec782c650aacbbc076c"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-9e07fc6ab4e90b74",
+  "bundle_id": "rvb-d559c036c7d76aab",
+  "bundle_digest": "sha256:d559c036c7d76aab1d2a5ce37abd036c742663cb7d2ae9d30696175cc85f17f3",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N61"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Context cancellation wins over engagement and continuation claims still serialize resumes."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N62"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N61"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N61"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N64"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N64"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N61"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-b27bc295f1e8f06e",
+      "rationale": "D1 addresses premature refusal by prefixing a targeted instruction. Dispatch verifies the prefix and original digest at review_dispatch.go:1833-1849."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "structure:design-b27bc295f1e8f06e",
+      "rationale": "The spec execution log covers no-final and retry behavior. The batch order and reset instructions at docs-site/docs/cli.md:53 still apply."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N63"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N63"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-b27bc295f1e8f06e",
+      "rationale": "R1 and R2 plus the logged no-final case. judged_follow_ups.go only loses a blank line."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-output-redaction-diagnostics-integration",
+      "rationale": "Reviewed engine-owned nudge text, digest checks, decoded field redaction and cross-scope refusal. No additional authority is granted."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-b27bc295f1e8f06e",
+      "rationale": "Reusing continuation claims and the two-retry counter keeps lineage and bounds. A fresh retry alone loses session context. Separate scheduling would only be justified by independent retry timing."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-resumes-an-unengaged-session --strict",
+      "rationale": "Checked against the sealed component and scope."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-b27bc295f1e8f06e",
+      "rationale": "Checked against the sealed component and scope."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked against the sealed component and scope."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration",
+      "rationale": "70 contracts evaluated. Three HTTP consumer gaps outside this change."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "failed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Incomplete scan due to two unrelated invalid specs. No new markers in the attributed Go diff."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Checked against the sealed component and scope."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "Checked against the sealed component and scope."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed passing matrix result under rule (n)."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Sealed passing matrix result under rule (n)."
+    }
+  ],
+  "evidence_refs": [
+    "N61",
+    "N62",
+    "N63",
+    "N64",
+    "delegated-run:rrn-4f09e6e8f0cef1a8",
+    "integration:pose-mcp/go/delegated-output-redaction-diagnostics-integration",
+    "integration:pose-mcp/go/delegated-run-continuity-integration",
+    "structure:design-b27bc295f1e8f06e"
+  ],
+  "findings": [
+    {
+      "id": "N61",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_continuity.go:350",
+      "action": "R1: selected stays empty without optional provenance (review_run_provenance.go:165-167,192-194). Dispatch still runs and selects the file at review_dispatch.go:1468,1564. Startup plus a file refusal misses unengaged, tool plus file answer becomes no-final, and a file draft with a stream message can be nudged. Pass the selected answer independently of provenance and test dispatch with provenance disabled.",
+      "disposition": "open"
+    },
+    {
+      "id": "N62",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/delegation_events.go:297",
+      "action": "R1: item.completed drops web_search unless item.started was also present. A completed search followed by an agent_message alone is decoded as a tool-free answer. Preserve completed search evidence and test without the start record.",
+      "disposition": "open"
+    },
+    {
+      "id": "N63",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_continuity.go:68",
+      "action": "D2 and R1: ReviewSessionNudged stops at an empty Resumes. A nudged run can return a changes-requested draft and the next round can reuse that session through Thread.From (review_rounds.go:802-809). A tool-free answer then receives a second nudge at lines 552-553. Follow verified same-session continued threads as well as resumes and test a cold round as control.",
+      "disposition": "open"
+    },
+    {
+      "id": "N64",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/delegation_events.go:295",
+      "action": "The normalized delegation event contract (pose-delegation-surface R9) now reports every unknown item.started as a tool_call. A metadata-only item with no answer therefore counts as work at review_run_continuity.go:942-950 and prompts the reviewer to skip the review and send a final. Map known tools explicitly and mark unsupported evidence incomplete.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:d559c036c7d76aab1d2a5ce37abd036c742663cb7d2ae9d30696175cc85f17f3",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-4f09e6e8f0cef1a8",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-12T10:36:49Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-d559c036c7d76aab",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "jZhpaSKT/I7gns/OGbH9+pUgOMVsuZTVF5UatMPBz1b0WiV3IPf2e0p3vjx9V61lthtucd5HTza+NWNpx7eCCA=="
+  },
+  "attested_at": "2026-12-12T10:36:49Z",
+  "path": ".pose/review-attestations/rva-9e07fc6ab4e90b74.json"
+}
