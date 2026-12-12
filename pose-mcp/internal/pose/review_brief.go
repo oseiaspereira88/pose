@@ -27,7 +27,7 @@ const (
 )
 
 var reviewBriefTemplates = map[string]string{
-	ReviewBriefKindReview:       reviewBriefTemplateNoneListed,
+	ReviewBriefKindReview:       reviewBriefTemplateOmissionsNoted,
 	ReviewBriefKindAdjudication: adjudicationBriefTemplateTyped,
 	ReviewBriefKindSmoke:        smokeBriefTemplateTyped,
 }
@@ -157,6 +157,11 @@ const (
 	// which was false when every one had a reason too long to list whole
 	// (batch round 27, N5-ReasonCapacity). /21 stays as it rendered.
 	reviewBriefTemplateNoneListed = "review-brief/22"
+	// reviewBriefTemplateOmissionsNoted is the current template: /22 whose
+	// non-empty judged list also says an open follow-up not listed, one
+	// whose reason was too long to list among them, may be reported (batch
+	// round 28, N6ReasonBoundary). /22 stays as it rendered.
+	reviewBriefTemplateOmissionsNoted = "review-brief/23"
 	// reviewBriefTemplateConclusions asked for the typed conclusion and stated its rules,
 	// without the identifiers of the findings of earlier rounds.
 	// reviewBriefTemplateConclusions (/4) asked for the typed conclusion and stated the rules
@@ -281,7 +286,7 @@ func reviewBriefStatesRules(template string) bool {
 // briefed with before the current one, newest first; a run briefed with one
 // is re-rendered with it to verify and to continue (the brief a run was sent
 // never changes under it).
-var reviewBriefEarlierTemplates = []string{reviewBriefTemplateReviewerLevel, reviewBriefTemplateLooksFirst, reviewBriefTemplateJudgedFollowUps, reviewBriefTemplateRefusalCause, reviewBriefTemplateProducerCoverage, reviewBriefTemplateValidateRefusal, reviewBriefTemplateSealedDraftCheck, reviewBriefTemplateSealedFallback, reviewBriefTemplateSealedEvidence, reviewBriefTemplateSealedValidation, reviewBriefTemplateSealedValidationFirstRound, reviewBriefTemplateAcceptedLimits, reviewBriefTemplateFinishCommands, reviewBriefTemplateEngineTools, reviewBriefTemplateDraftCheck, reviewBriefTemplateAllNotApplicable, reviewBriefTemplateRiskRules, reviewBriefTemplateRoundIDs, reviewBriefTemplateConclusions, reviewBriefTemplateTypedConclusion, reviewBriefTemplateRounds, reviewBriefTemplateFirst}
+var reviewBriefEarlierTemplates = []string{reviewBriefTemplateNoneListed, reviewBriefTemplateReviewerLevel, reviewBriefTemplateLooksFirst, reviewBriefTemplateJudgedFollowUps, reviewBriefTemplateRefusalCause, reviewBriefTemplateProducerCoverage, reviewBriefTemplateValidateRefusal, reviewBriefTemplateSealedDraftCheck, reviewBriefTemplateSealedFallback, reviewBriefTemplateSealedEvidence, reviewBriefTemplateSealedValidation, reviewBriefTemplateSealedValidationFirstRound, reviewBriefTemplateAcceptedLimits, reviewBriefTemplateFinishCommands, reviewBriefTemplateEngineTools, reviewBriefTemplateDraftCheck, reviewBriefTemplateAllNotApplicable, reviewBriefTemplateRiskRules, reviewBriefTemplateRoundIDs, reviewBriefTemplateConclusions, reviewBriefTemplateTypedConclusion, reviewBriefTemplateRounds, reviewBriefTemplateFirst}
 
 // briefEarlierTemplates are, per kind, the templates a run may have been
 // briefed with before the current one, newest first.
@@ -674,6 +679,10 @@ func renderReviewBriefBody(bundle ReviewBundle, kind, template, notes string, sm
 			}
 			line("")
 			line("A finding that repeats one of them was already judged: do not report it again, neither as a blocker nor as a follow-up. If you find its reason incoherent (it misstates the code, the risk or the requirement it cites, or no longer holds at this subject), report a finding that disputes it: open its `summary` with `disputes <id>:` and say why the reason does not hold; it takes its own severity and disposition. A finding none of them covers is reported as usual.")
+			if reviewBriefFromOmissionsNoted(template) {
+				line("")
+				line("Only these are listed as judged: an open follow-up not listed here, including one whose reason was too long to list whole, may be reported.")
+			}
 		}
 		line("")
 	}
@@ -865,5 +874,9 @@ func reviewBriefFromReviewerLevel(template string) bool {
 
 // reviewBriefFromNoneListed reports /22 and the templates that keep its text.
 func reviewBriefFromNoneListed(template string) bool {
-	return template == reviewBriefTemplateNoneListed
+	return template == reviewBriefTemplateNoneListed || reviewBriefFromOmissionsNoted(template)
+}
+
+func reviewBriefFromOmissionsNoted(template string) bool {
+	return template == reviewBriefTemplateOmissionsNoted
 }

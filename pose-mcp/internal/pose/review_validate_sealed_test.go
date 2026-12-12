@@ -14,7 +14,7 @@ func TestTheBriefAnswersValidateWithTheSealedEvidence(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if brief.TemplateVersion != reviewBriefTemplateNoneListed {
+	if brief.TemplateVersion != reviewBriefTemplateOmissionsNoted {
 		t.Fatalf("template %s", brief.TemplateVersion)
 	}
 	for _, want := range []string{

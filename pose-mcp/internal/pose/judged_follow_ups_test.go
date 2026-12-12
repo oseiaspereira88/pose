@@ -103,16 +103,16 @@ func TestTheBriefSaysToLookBeforeStopping(t *testing.T) {
 // follow-up reader does, and a long description never loses its reason.
 func TestJudgedFollowUpsReadLikeTheFollowUpReader(t *testing.T) {
 	long := strings.Repeat("a long description ", 120)
-	body := "## 6. Plan\n### Follow-ups\n- [open] outside the final report waits because it is not there\n\n## 7. Final Report\n### Follow-ups\n" +
-		"<!--\n- [open] commented out waits because it is a comment\n-->\n" +
-		"- [open] wrapped item\n  waits because the reason is on the next line (owner:lead crit:low review:pending)\n" +
-		"- [open] " + long + "waits because the reason comes last\n" +
-		"- [done] closed waits because it is done\n"
+	body := "## 6. Plan\n### Follow-ups\n- [open] outside the final report: waits because it is not there\n\n## 7. Final Report\n### Follow-ups\n" +
+		"<!--\n- [open] commented out: waits because it is a comment\n-->\n" +
+		"- [open] wrapped item;\n  waits because the reason is on the next line (owner:lead crit:low review:pending)\n" +
+		"- [open] " + long + "— waits because the reason comes last\n" +
+		"- [done] closed: waits because it is done\n"
 	got := ParseJudgedFollowUps(body)
 	if len(got) != 2 {
 		t.Fatalf("JParser: %d follow-ups: %+v", len(got), got)
 	}
-	if !strings.Contains(got[0].Text, "wrapped item waits because the reason is on the next line") || strings.Contains(got[0].Text, "owner:") {
+	if !strings.Contains(got[0].Text, "wrapped item; waits because the reason is on the next line") || strings.Contains(got[0].Text, "owner:") {
 		t.Fatalf("JParser: wrapped item %q", got[0].Text)
 	}
 	if !strings.Contains(got[1].Text, "waits because the reason comes last") || len(got[1].Text) > judgedFollowUpMaxText+8 {
@@ -124,8 +124,8 @@ func TestJudgedFollowUpsReadLikeTheFollowUpReader(t *testing.T) {
 // a reason that fits the budget is kept whole beside a long description.
 func TestAJudgedReasonIsPresentAndKeptWhole(t *testing.T) {
 	body := "## 7. Final Report\n\n### Follow-ups\n" +
-		"- [open] Bound the read, and it waits because\n" +
-		"- [open] " + strings.Repeat("long description ", 60) + "waits because " + strings.Repeat("the decisive qualification ", 25) + "END\n"
+		"- [open] Bound the read. It waits because\n" +
+		"- [open] " + strings.Repeat("long description ", 60) + "— waits because " + strings.Repeat("the decisive qualification ", 25) + "END\n"
 	got := ParseJudgedFollowUps(body)
 	if len(got) != 1 {
 		t.Fatalf("a bare marker was read as a judged follow-up: %+v", got)
@@ -138,7 +138,7 @@ func TestAJudgedReasonIsPresentAndKeptWhole(t *testing.T) {
 // Batch round 27, N5-ReasonCapacity: a reason that fits beside a short head
 // is listed whole.
 func TestAReasonThatFitsBesideAShortHeadIsListed(t *testing.T) {
-	head := strings.Repeat("d", 300) + " "
+	head := strings.Repeat("d", 300) + ": "
 	reason := "waits because " + strings.Repeat("r", 1100-len("waits because "))
 	body := "## 7. Final Report\n\n### Follow-ups\n- [open] " + head + reason + " (owner:@x crit:low review:2027-01-31)\n"
 	got := ParseJudgedFollowUps(body)

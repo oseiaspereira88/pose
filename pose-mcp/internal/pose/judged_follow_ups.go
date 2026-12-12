@@ -54,7 +54,16 @@ func ParseJudgedFollowUps(body string) []ReviewJudgedFollowUp {
 		}
 		text, _, _, _, _, _ := ParseFollowupMeta(strings.TrimSpace(parsed[3]))
 		text = strings.TrimSpace(judgedFollowUpOwnershipRE.ReplaceAllString(text, ""))
-		loc := judgedFollowUpReasonRE.FindStringIndex(text)
+		// The marker opens a reason clause attached to the follow-up: at its
+		// start or after a clause boundary, never inside the description
+		// ("the worker waits for a lease"; batch round 28, N6MarkerContext).
+		var loc []int
+		for _, at := range judgedFollowUpReasonRE.FindAllStringIndex(text, -1) {
+			if judgedReasonClauseStart(text[:at[0]]) {
+				loc = at
+				break
+			}
+		}
 		// A marker with no explanation after it is no reason: the item is
 		// not judged (batch round 24, N2Empty).
 		if loc == nil || !judgedFollowUpReasonHasWords(text[loc[1]:]) {
@@ -107,6 +116,16 @@ func boundJudgedText(text string, reason int) (string, bool) {
 	if len(text) <= judgedFollowUpMaxText {
 		return text, true
 	}
+	// The head is normalized before the reason is measured: runs of space
+	// are no part of the item (batch round 28, N6ReasonBoundary).
+	head := strings.Join(strings.Fields(text[:reason]), " ")
+	normalized := text[reason:]
+	if head != "" {
+		normalized = head + " " + normalized
+	}
+	if len(normalized) < len(text) {
+		return boundJudgedText(normalized, len(normalized)-len(text[reason:]))
+	}
 	cut := func(s string, n int) string {
 		if len(s) <= n {
 			return s
@@ -124,11 +143,34 @@ func boundJudgedText(text string, reason int) (string, bool) {
 	if len(why) > judgedFollowUpMaxText-headMin-len(" … ") {
 		return "", false
 	}
-	head := cut(text[:reason], judgedFollowUpMaxText-len(why)-len(" … "))
+	head = cut(text[:reason], judgedFollowUpMaxText-len(why)-len(" … "))
 	if len(head) < reason {
 		head = strings.TrimSpace(head) + " … "
 	}
 	return head + why, true
+}
+
+// judgedReasonClauseStart tells whether a wait marker after before opens a
+// clause: before is empty, ends with a clause boundary (. ; : , — – - or
+// an opening parenthesis), or ends with "it"/"this" opening a sentence.
+func judgedReasonClauseStart(before string) bool {
+	trimmed := strings.TrimRightFunc(before, unicode.IsSpace)
+	if trimmed == "" {
+		return true
+	}
+	for _, end := range []string{".", ";", ":", ",", "—", "–", "-", "("} {
+		if strings.HasSuffix(trimmed, end) {
+			return true
+		}
+	}
+	// "It waits because" and "this waits for": the follow-up is the
+	// subject, after a sentence boundary or at the start.
+	fields := strings.Fields(trimmed)
+	last := strings.ToLower(fields[len(fields)-1])
+	if last == "it" || last == "this" || last == "isto" || last == "isso" {
+		return len(fields) == 1 || judgedReasonClauseStart(strings.TrimSuffix(trimmed, fields[len(fields)-1]))
+	}
+	return false
 }
 
 // judgedFollowUpReasonHasWords reports whether the text after a wait marker

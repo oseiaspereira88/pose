@@ -607,14 +607,19 @@ func (s Store) reviewScopeSpecs(scope ScopeRef) ([]Spec, error) {
 		}
 	}
 	specs := []Spec{}
+	// Members are deduplicated by their canonical identity, not their
+	// spelling: "cache" and "spec:cache" are one spec (batch round 28,
+	// N6CanonicalIDs).
+	canonical := map[string]bool{}
 	for _, raw := range uniqueSorted(slugs) {
 		// Another project's member contributes no local components; its
 		// review lives in its own project and reaches this scope through the
 		// federated manifest.
 		slug, external := s.canonicalMember(raw)
-		if external {
+		if external || canonical[slug] {
 			continue
 		}
+		canonical[slug] = true
 		sp, err := s.GetSpec(slug)
 		if err != nil {
 			return nil, err
