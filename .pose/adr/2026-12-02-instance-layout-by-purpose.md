@@ -184,7 +184,10 @@ deixar de ler o layout 1, com o mesmo migrador da segunda.
 - Durante uma versão de transição, os leitores aceitam as duas versões,
   pelo resolvedor de caminhos (spec `pose-instance-path-resolver`), e os
   escritores gravam só na versão da instância.
-- Um motor que não conhece a `layout_version` recusa com a instrução de
+- Um motor que não conhece a `layout_version` não recusa por ela: ele a
+  ignora (seção 5). Só os comandos que conferem `schema_version` recusam, e
+  os arquivos-barreira fazem uma gravação nos caminhos do layout 1 falhar
+  com um erro comum do sistema de arquivos, não com a instrução de
   atualizar.
 - Projetos federados declaram cada um sua versão.
 

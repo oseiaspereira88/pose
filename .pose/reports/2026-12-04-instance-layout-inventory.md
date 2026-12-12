@@ -2,6 +2,8 @@
 
 Gerado por `python3 -I .pose/reports/2026-12-04-instance-layout-inventory.py <motor> pose-dist=<raiz> harne8=<raiz> fresh=<raiz>`.
 
+Este retrato é de 2026-12-04, com a linha da família de triagem corrigida em 2026-12-11 (a45c52bc5), e foi gerado antes de a receita registrar as revisões do motor, das instâncias e do binário da instalação nova; ele não é reconstruível pela receita. Execuções novas registram as revisões medidas logo abaixo desta linha (revisão em lote, rodada 28, Layout11SnapshotPins).
+
 ## Famílias
 
 | Família | Autoridade | Sigilo | Retenção |

@@ -133,9 +133,11 @@ cada movimento (destino, tipo, fingerprint aprovado e registro no journal).
 A verificação histórica das evidências antigas não roda na publicação: é um
 ensaio anterior e separado em cópias reais, que a adoção numa instância exige
 verde (ADR, seção 5).
-O arquivamento por padrão é um passo do mesmo migrador: as specs `done`
-vão para `project/specs/archive/` na mesma migração, e nenhuma spec migra
-duas vezes.
+O arquivamento por padrão não roda nesta migração: ele é ligado depois da
+virada, no último marco do roadmap, pela spec
+`pose-spec-archive-preserves-reference-history`, cuja R1 arquiva a spec no
+fechamento. O destino e o journal são os do layout 2, então nenhuma spec
+migra duas vezes.
 
 ### 6. Compatibilidade
 

@@ -33,7 +33,7 @@ Proposta do briefing `knowledge:pose-instance-layout-and-migration` (consolidado
 - target_due:
 - specs: pose-instance-layout-migrator, pose-instance-layout-docs-and-scaffold
 
-**Exit gate:** o migrador prevê, aplica em cópias e retoma pelo digest do plano, com o ensaio histórico verde; instalação e scaffold sabem declarar o layout novo atrás da trava de prontidão; a troca dos caminhos nos manuais, templates e skills e o gate de caminhos inexistentes (R1, R2, R4 de `pose-instance-layout-docs-and-scaffold`) ficam para `layout-switched`. A aplicação numa instância real continua recusada.
+**Exit gate:** o migrador prevê, aplica em cópias e retoma pelo digest do plano, com o ensaio histórico verde; instalação e scaffold sabem declarar o layout novo atrás da trava de prontidão; o README da instância, a troca dos caminhos nos manuais, templates e skills e o gate de caminhos inexistentes (R1, R2 e R4 de `pose-instance-layout-docs-and-scaffold`) ficam para `layout-switched`. A aplicação numa instância real continua recusada.
 
 ## Milestone: layout-switched
 - after: layout-tooling
@@ -41,7 +41,7 @@ Proposta do briefing `knowledge:pose-instance-layout-and-migration` (consolidado
 - target_due:
 - specs: pose-instance-layout-switch
 
-**Exit gate:** o motor lê e grava o layout novo em todos os leitores, então a aplicação da migração deixa de ser recusada; instalação nova nasce no layout novo, e manual, templates e skills ficam sem caminhos antigos.
+**Exit gate:** o motor lê e grava o layout novo em todos os leitores, então a aplicação da migração deixa de ser recusada; instalação nova nasce no layout novo com o README da instância, e manual, templates e skills ficam sem caminhos antigos.
 
 ## Milestone: instances-migrated
 - after: layout-switched

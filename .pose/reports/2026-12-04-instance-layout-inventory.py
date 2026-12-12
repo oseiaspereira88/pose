@@ -88,6 +88,15 @@ data = {n: entries(r) for n, r in instances}
 names = sorted(set().union(*[set(d) for d in data.values()]))
 print("# Inventário das instâncias `.pose/` (layout de propósito)\n")
 print("Gerado por `python3 -I .pose/reports/2026-12-04-instance-layout-inventory.py <motor> " + " ".join(f"{n}=<raiz>" for n, _ in instances) + "`.\n")
+# The revisions measured are part of the snapshot: without them the recipe
+# cannot rebuild a baseline (batch round 28, Layout11SnapshotPins).
+def revision(root):
+    try:
+        return subprocess.run(["git", "-C", root, "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
+    except Exception:
+        return "fora do Git ou ilegível"
+pins = [("motor", engine)] + [(n, r) for n, r in instances]
+print("Revisões medidas: " + "; ".join(f"{n} `{revision(r)}`" for n, r in pins) + ". Para a instalação nova, registre também a versão do binário que a criou (`pose version`).\n")
 print("## Famílias\n\n| Família | Autoridade | Sigilo | Retenção |\n|---|---|---|---|")
 for f, (a, s, r) in families.items():
     print(f"| `{f}` | {a} | {s} | {r} |")
