@@ -12,7 +12,10 @@
     {
       "id": "IO9WorktreeFixture",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/specs_worktree_parent_test.go:61 — The first-worktree regression only checks for a nonzero command result. A failure before Git reaches the injected swap can make the test pass, and the callback ignores errors from both filesystem operations."
+      "text": "pose-mcp/internal/cli/specs_worktree_parent_test.go:61 — The first-worktree regression only checks for a nonzero command result. A failure before Git reaches the injected swap can make the test pass, and the callback ignores errors from both filesystem operations.",
+      "disposition": "fix",
+      "reason": "asserting that the injected swap ran and checking the callback errors is a small test change",
+      "decided_at": "2026-12-12T00:18:57Z"
     },
     {
       "id": "IO9DeliveredScope",
