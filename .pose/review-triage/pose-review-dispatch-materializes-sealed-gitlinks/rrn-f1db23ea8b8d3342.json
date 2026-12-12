@@ -4,7 +4,10 @@
     {
       "id": "G18F1",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_dispatch.go:959 — The origin recheck calls a background guard at 1793. Both it and the initial probe at 859 precede the shared deadline at 1178."
+      "text": "pose-mcp/internal/pose/review_dispatch.go:959 — The origin recheck calls a background guard at 1793. Both it and the initial probe at 859 precede the shared deadline at 1178.",
+      "disposition": "wait",
+      "reason": "the origin recheck and the initial probe run before the shared deadline; moving them under it changes the dispatch timing structure, to do with G18F2 to G18F4",
+      "decided_at": "2026-12-12T20:11:20Z"
     },
     {
       "id": "G18F2",
