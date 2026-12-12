@@ -20,7 +20,10 @@
     {
       "id": "N12DeclarationTemp",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/layout_migration.go:589 — Termination before the project.json rename leaves .pose/.project.json.*.tmp. The next apply rejects its own residue as unknown at 914-919 before it can publish."
+      "text": "pose-mcp/internal/pose/layout_migration.go:589 — Termination before the project.json rename leaves .pose/.project.json.*.tmp. The next apply rejects its own residue as unknown at 914-919 before it can publish.",
+      "disposition": "wait",
+      "reason": "recognizing its own temporary residue requires a residue pattern in the unknown-file check; apply stays disabled until the switch",
+      "decided_at": "2026-12-12T11:09:08Z"
     },
     {
       "id": "N12IgnorePattern",
