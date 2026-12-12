@@ -53,6 +53,7 @@ Limitar o paralelismo pela cota do revisor. O motor já para de despachar ao pri
 - created: pose-mcp/internal/pose/settings_enum_or_int_test.go
 - modified: pose-mcp/internal/cli/validate_machine_jobs_test.go
 - created: pose-mcp/internal/pose/settings_null_round28_test.go
+- created: pose-mcp/internal/cli/review_batch_parallel_groups_run_test.go
 
 ### Delivery targets
 - capability:review-batch-parallelism-follows-groups module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
@@ -85,3 +86,4 @@ O teste da setting cobre `groups` com 7 grupos, com nenhum grupo, reduzido por `
 - 2026-12-11: a suíte completa reprovou TestValidateAppliesMachineJobsFromTheProject, que ainda esperava " 2 " aceito como 2; desde F1 (rodada 27) um número dentro de string é recusado e o valor é posto de lado. A expectativa segue a decisão.
 - 2026-12-12: Round 28 GroupsMachineJobsCompatibility: the quoted-number refusal of enum-or-int settings no longer applies to machine.jobs, whose earlier contract read " 2 " as two workers; review.batch_parallel_groups still refuses it. The validate fixture asserts the earlier success again.
 - 2026-12-12: Round 28 GroupsNullDiagnostic: settingText reports JSON null as null instead of letting it decode into an empty string.
+- 2026-12-12: Round 28 GroupsRunCoverage: a command-level run with review.batch_parallel_groups=groups and one member per group records a parallelism equal to its groups, and --parallel 1 lowers it; passing a wrong count at the run's call site fails the test.
