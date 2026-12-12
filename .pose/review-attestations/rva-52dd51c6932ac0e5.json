@@ -1,0 +1,293 @@
+{
+  "run": {
+    "run_id": "rrn-22f4bd2d8f333572",
+    "proof_id": "rrp-85babbe318dc90e0aa2657ebcd6ef51ef9c7813f00d7536d4d688739bec97b0b"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-52dd51c6932ac0e5",
+  "bundle_id": "rvb-d564faf97ecaa30a",
+  "bundle_digest": "sha256:d564faf97ecaa30ade3c994dd72c59716ba0bc93192bf2aea9dd68b39e04f851",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-2bd1a00dfb3818c5",
+      "rationale": "The sealed assessment reproduced with no structural deltas. review_bundle.go:5025 and 5050 verify equal attribution, scope, plan, change-set IDs and causal basis, plus ancestor reachability. Shallow boundaries can hide history even when ancestry succeeds, and exact-match cases skip history. The spec accepts no limits."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Carry2ReadBudget",
+      "rationale": "The historical materialization subprocesses cannot be canceled or bounded by the new history context."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "Carry2Lineage",
+      "rationale": "The existing run proof contract requires complete bundle history and preserves replacement lineage."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Carry2Material",
+      "rationale": "A failed Git read can be accepted as absence."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Carry2Lineage",
+      "rationale": "The proof provider and review verification consumer do not agree on whether bundle history and replacement lineage still hold."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Carry2Diagnosis",
+      "rationale": "The carry-over fallback suppresses the evidence needed to diagnose refusals."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "Carry2Lineage",
+      "rationale": "CLI and file schemas are intact. The current governing-run guarantee is weakened."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Carry2Exact",
+      "rationale": "The normal exact-match verification path still approves an unchanged final tree after path-touch history that R2 says must invalidate approval."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-2bd1a00dfb3818c5",
+      "rationale": "D1 targets shared-file churn by comparing attributed blobs in review_bundle.go:5025. D2 adds a history read at lines 5056–5074 because the committed index may lag. The sealed structural assessment has zero deltas. Findings document the gaps in coverage and placement."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Carry2Manual",
+      "rationale": "The assurance section and the new closeout guidance give conflicting advice."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Carry2Diagnosis",
+      "rationale": "The failure output can send operators to reseal when they need to restore unreadable history."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Carry2Renames",
+      "rationale": "R2 lacks complete evidence for paths a rename left out of blob attribution. R1 is also affected by the wrong snapshot boundary and governance-input handling."
+    },
+    {
+      "id": "scope",
+      "disposition": "finding",
+      "evidence": "Carry2Status",
+      "rationale": "The exception extends beyond the required in-progress lifecycle state."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Carry2Lineage",
+      "rationale": "Signing and policy checks still run, but the approving run may outlive independent authority checks on its bundle."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "Carry2ReadBudget",
+      "rationale": "D1 and D2 can reuse one bounded history observation and the existing governance checks. The new per-path subprocess verifier duplicates materialization logic and loses its failure semantics. A separate historical verifier needs evidence that the shared checks cannot operate on immutable snapshots."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" artifact-check --spec pose-review-approval-carries-over-other-scopes-changes --strict",
+      "rationale": "Reconciled cs-ea188fb98b7b against five declarations and observed 12 paths. The scoped check also reported repository-wide orphan warnings."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-2bd1a00dfb3818c5",
+      "rationale": "Observed the sealed design digest again with zero structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component pose-mcp",
+      "rationale": "Discovered the Go component without persistence."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration",
+      "rationale": "The assessment reported three HTTP consumer gaps outside the changed path. The sealed integration evidence covers the run boundary."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess tech-debt --no-persist",
+      "rationale": "Ran without persistence. The scan reported two unrelated invalid spec inputs and cannot establish repository-wide coverage."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "The review-complete precondition requires the recorded attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "The review-complete precondition requires the recorded attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path pose-mcp",
+      "rationale": "Selected backend-go, security and documentation-style."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-approval-survives-routine-drift-integration",
+      "rationale": "Strict check passed with one composed target, 244 results and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed batch validation supplies the build result."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Sealed module validation supplies the CLI test result."
+    }
+  ],
+  "evidence_refs": [
+    "Carry2Diagnosis",
+    "Carry2Exact",
+    "Carry2Lineage",
+    "Carry2Manual",
+    "Carry2Material",
+    "Carry2ReadBudget",
+    "Carry2Renames",
+    "Carry2Status",
+    "delegated-run:rrn-22f4bd2d8f333572",
+    "structure:design-2bd1a00dfb3818c5"
+  ],
+  "findings": [
+    {
+      "id": "Carry2Renames",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/review_bundle.go:5067",
+      "action": "R2: The path walk uses only blob-attribution entries. The attribution producer drops renames at review_path_attribution.go:65–69. In a mixed subject the omitted old and new paths receive no check for untrailed commits. Require complete subject path coverage or decline carry-over.",
+      "disposition": "open"
+    },
+    {
+      "id": "Carry2Shallow",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/review_bundle.go:5050",
+      "action": "R2: An ancestry test can succeed in a shallow checkout while a merged side branch has a shallow boundary. Both logs can then finish successfully over incomplete history. Require complete raw ancestry before authorizing carry-over, as the existing removal-witness check does at lines 1345–1351.",
+      "disposition": "open"
+    },
+    {
+      "id": "Carry2Exact",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/review_bundle.go:3648",
+      "action": "R2: The history check runs only when no sealed bundle matches current content. A later path touch that leaves the sealed content unchanged, such as a change followed by a revert, can preserve the original matching bundle and its approval. The digest omits checkout revisions and change-set IDs at lines 1880–1892. Apply the post-approval history rule even when the digest matches.",
+      "disposition": "open"
+    },
+    {
+      "id": "Carry2Anchor",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_bundle.go:5037",
+      "action": "R1: The walk starts at the newest attributed change-set head (lines 820–825), which can predate the snapshot the review actually saw, especially in batch dispatch. A path touch already present in the reviewed snapshot can be misclassified as post-review drift. Start from the verified review snapshot.",
+      "disposition": "open"
+    },
+    {
+      "id": "Carry2Lineage",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/review_run_provenance.go:841",
+      "action": "R1: The proof fallback can turn all ordinary governance failures into carry candidates. runApprovalCarries checks neither sealed-bundle history completeness nor replacement lineage, and reviewRunGoverns(true) stops before those checks in review_dispatch.go:2210–2231. The fallback also omits the current federated-manifest comparison used by review verification. Keep these independent authority checks on the proof path.",
+      "disposition": "open"
+    },
+    {
+      "id": "Carry2Inputs",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/review_bundle.go:5025",
+      "action": "R1: The comparison omits consumed input digests, sealed gates and governing contracts. A rule edit can change the text that defines the review while leaving criterion definitions and the computed plan unchanged (lines 1816–1867). The proof path reads consumed inputs at the old commit. Compare the independent governance inputs before carrying approval.",
+      "disposition": "open"
+    },
+    {
+      "id": "Carry2ReadBudget",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:1936",
+      "action": "The documented bounded, operation-consistent governance read contract (POSE.md:393–394) is broken by the new direct Git object reads. Output buffers the entire blob before the size check, and the blob, gitlink and absence subprocesses have no deadline or read-view capture. Use bounded captured reads during verification.",
+      "disposition": "open"
+    },
+    {
+      "id": "Carry2Material",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:1957",
+      "action": "R1: The replacement materialization check treats every error from cat-file -e as proof of absence. A Git or tree read failure therefore passes a removed entry. It also omits checking the old side of a rename, which sourceMaterializationDiffers checks at lines 2627–2632. Verify tree entry type and absence explicitly and refuse unknown observations.",
+      "disposition": "open"
+    },
+    {
+      "id": "Carry2Status",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_bundle.go:3693",
+      "action": "R1 and the spec constraints limit carry-over to in-progress specs. The gate accepts any status except done, and scope projection deliberately excludes status at line 674. The proof predicate repeats the same test at review_run_provenance.go:1043. Require the actual in-progress lifecycle state in both paths.",
+      "disposition": "open"
+    },
+    {
+      "id": "Carry2Trailer",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_bundle.go:5122",
+      "action": "R2: Any nonempty value after POSE-Spec: counts as another spec. The guard never applies the slug validation in spec.go:43 or establishes that the named spec exists. Require a valid, resolvable other spec before using a trailer as positive attribution.",
+      "disposition": "open"
+    },
+    {
+      "id": "Carry2Diagnosis",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_bundle.go:3705",
+      "action": "Verification discards the reason carry-over was refused, including history read failure, missing attestation history and child blockers. The generic reseal message gives no way to distinguish an unreadable approval input from a normal scope change. Preserve a bounded refusal reason.",
+      "disposition": "open"
+    },
+    {
+      "id": "Carry2Manual",
+      "severity": "low",
+      "evidence": "file:POSE.md:1103",
+      "action": "The closeout paragraph now says a carried proof still counts, but the current-assurance paragraph still says stale inputs remove assurance without describing the exception. Align both sections in the English and Brazilian Portuguese manuals and distributed copies.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:d564faf97ecaa30ade3c994dd72c59716ba0bc93192bf2aea9dd68b39e04f851",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-22f4bd2d8f333572",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:7525162c227f15da18cc8525b57d077662aa865ad76097a1197be0b6eb77c1ff",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-12T00:04:49Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-d564faf97ecaa30a",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "l9HMIgt0dOuC3X9MqsPZVIo2esulaXOfhKnDtCOmWx4Iipf9sxHRC85DbUMoDwSZxDYYj3WU+ugx7eGWR6wjAQ=="
+  },
+  "attested_at": "2026-12-12T00:04:49Z",
+  "path": ".pose/review-attestations/rva-52dd51c6932ac0e5.json"
+}
