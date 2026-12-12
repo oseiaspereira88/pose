@@ -2532,11 +2532,14 @@ func closeApproved(wt string, s *reviewBatchScope) {
 // batchStashNote names the stash a stopped close's leftovers were just put
 // in, by its commit, with how to read and restore it.
 func batchStashNote(wt string) string {
+	// The worktree path is one shell operand of each command (batch round
+	// 30, N906).
+	quoted := shellOperand(wt)
 	id, err := batchGit(wt, "rev-parse", "--verify", "-q", "stash@{0}")
 	if id = strings.TrimSpace(id); err != nil || id == "" {
-		return "what the first attempt left is set aside in the worktree's stash (`git -C " + wt + " stash list`)"
+		return "what the first attempt left is set aside in the worktree's stash (`git -C " + quoted + " stash list`)"
 	}
-	return "what the first attempt left is in stash " + id + " (read it with `git -C " + wt + " stash show -p --include-untracked " + id + "`, restore it with `git -C " + wt + " stash apply " + id + "`)"
+	return "what the first attempt left is in stash " + id + " (read it with `git -C " + quoted + " stash show -p --include-untracked " + id + "`, restore it with `git -C " + quoted + " stash apply " + id + "`)"
 }
 
 // closeCommitted reports a close output that says it committed under the
@@ -3179,6 +3182,23 @@ func discardCloseCheckpoints(dir string) error {
 	for _, p := range strings.Split(string(out), "\x00") {
 		if p != "" {
 			untracked[p] = true
+		}
+	}
+	// A name the index or HEAD holds is not an untracked checkpoint, even
+	// when the working tree holds a new file there: a staged deletion of a
+	// tracked checkpoint with a file recreated in its place is a change to
+	// report, never content to remove (batch round 30, N901).
+	staged, err := posemodel.RawHistoryGit(dir, "diff", "--cached", "--name-only", "--no-renames", "-z", "HEAD", "--", checkpoints).Output()
+	if err != nil {
+		return fmt.Errorf("git diff --cached: %w", err)
+	}
+	inHead, err := posemodel.RawHistoryGit(dir, "ls-tree", "-r", "--name-only", "-z", "--full-name", "HEAD", "--", checkpoints).Output()
+	if err != nil {
+		return fmt.Errorf("git ls-tree: %w", err)
+	}
+	for _, p := range strings.Split(string(staged)+"\x00"+string(inHead), "\x00") {
+		if p != "" {
+			delete(untracked, p)
 		}
 	}
 	store := cliGovernedStore(dir)

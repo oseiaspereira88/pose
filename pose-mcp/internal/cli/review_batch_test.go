@@ -1242,6 +1242,21 @@ func TestAFinishOverOtherChangesKeepsTheCheckpoints(t *testing.T) {
 	if _, err := os.Stat(untracked); err == nil {
 		t.Fatal("the engine's own untracked checkpoint was kept")
 	}
+	// Batch round 30, N901: a tracked checkpoint whose deletion is staged,
+	// with a valid one recreated in its place, is a change to report: the
+	// recreated file is not removed.
+	if err := store.WriteCloseoutCheckpoint(posemodel.CloseoutCheckpoint{SchemaVersion: posemodel.CloseoutCheckpointSchemaVersion, Scope: "spec:beta", StartedAt: "2026-12-12T00:00:00Z", PlanDigest: "sha256:" + strings.Repeat("0", 64)}); err != nil {
+		t.Fatal(err)
+	}
+	groupGit(t, wt, "add", "-f", untracked)
+	groupGit(t, wt, "commit", "-q", "-m", "a tracked checkpoint", "-m", "POSE-Spec: batchspec")
+	groupGit(t, wt, "rm", "-q", "--cached", untracked)
+	if err := discardCloseCheckpoints(wt); err == nil {
+		t.Fatal("N901: a staged deletion with a recreated checkpoint was cleaned up")
+	}
+	if _, err := os.Stat(untracked); err != nil {
+		t.Fatalf("N901: the recreated checkpoint was removed: %v", err)
+	}
 }
 
 // A sibling no batch decided comes into the next batch beside the one chosen
