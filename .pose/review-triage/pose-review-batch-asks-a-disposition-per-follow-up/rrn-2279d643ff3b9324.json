@@ -20,7 +20,10 @@
     {
       "id": "Legacy11",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch_finish_round22_test.go:43 — The legacy public fixture checks finish only, leaving status and run guidance untested."
+      "text": "pose-mcp/internal/cli/review_batch_finish_round22_test.go:43 — The legacy public fixture checks finish only, leaving status and run guidance untested.",
+      "disposition": "wait",
+      "reason": "covering status and run for the legacy fixture needs a second fixture state; the cost is low but it waits for the Read11 status change",
+      "decided_at": "2026-12-12T11:09:10Z"
     },
     {
       "id": "Skip11",
