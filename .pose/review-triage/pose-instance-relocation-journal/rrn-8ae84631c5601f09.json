@@ -20,7 +20,10 @@
     {
       "id": "GraphRepeatedScan",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/delivery_integrity.go:377 — Each missing claim rebuilds maps for the entire journal, and cycles repeat until the entry-count limit. Delivery checks can do work proportional to missing claims times journal size."
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:377 — Each missing claim rebuilds maps for the entire journal, and cycles repeat until the entry-count limit. Delivery checks can do work proportional to missing claims times journal size.",
+      "disposition": "fix",
+      "reason": "done with GraphLayoutAndRename: the journal maps are built once per projection",
+      "decided_at": "2026-12-12T00:19:26Z"
     },
     {
       "id": "JournalGraphDiagnostics",
