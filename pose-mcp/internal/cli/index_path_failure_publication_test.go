@@ -1,6 +1,10 @@
 package cli
 
 import (
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -54,5 +58,51 @@ func TestAPathListFailureIsLocalToItsSpec(t *testing.T) {
 		if !reflect.DeepEqual(cut[spec], set) {
 			t.Fatalf("Round9PublicationEvidence: %s published\n%+v\nwith alpha's failure, and\n%+v\nwithout", spec, cut[spec], set)
 		}
+	}
+}
+
+// Batch round 30, Lookahead11: a path list read ahead that the shared budget
+// cannot hold gives its bytes back and is no failure, so the view stays
+// known; a list past its own limit still fails its spec.
+func TestAListReadAheadNeverSpendsTheSharedBudget(t *testing.T) {
+	root := t.TempDir()
+	git := func(args ...string) string {
+		t.Helper()
+		out, err := exec.Command("git", append([]string{"-C", root, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false"}, args...)...).CombinedOutput()
+		if err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+		return strings.TrimSpace(string(out))
+	}
+	git("init", "-q", "-b", "main")
+	for i := 0; i < 300; i++ {
+		name := filepath.Join(root, fmt.Sprintf("a-rather-long-directory-name/file-with-a-long-name-%03d.txt", i))
+		os.MkdirAll(filepath.Dir(name), 0o755)
+		os.WriteFile(name, []byte("x\n"), 0o644)
+	}
+	git("add", "-A")
+	git("commit", "-qm", "many paths")
+	sha := git("rev-parse", "HEAD")
+	restore := posemodel.SetGovernanceReadCeilings(6<<10, 8<<30)
+	err := (posemodel.Store{Root: root}).WithGovernanceReadView("index.delivery-integrity", func(s posemodel.Store) error {
+		if err := trailerPathListViable(s.FS, root, sha, map[string][]byte{}); err != nil {
+			t.Fatalf("Lookahead11: a list the budget could not hold failed its spec: %v", err)
+		}
+		return nil
+	})
+	restore()
+	if err != nil {
+		t.Fatalf("Lookahead11: the read ahead made the view unknown: %v", err)
+	}
+	defer func(old int) { trailerPathListLimit = old }(trailerPathListLimit)
+	trailerPathListLimit = 64
+	err = (posemodel.Store{Root: root}).WithGovernanceReadView("index.delivery-integrity", func(s posemodel.Store) error {
+		if err := trailerPathListViable(s.FS, root, sha, map[string][]byte{}); err == nil {
+			t.Fatal("a list past its own limit was taken as viable")
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
 }

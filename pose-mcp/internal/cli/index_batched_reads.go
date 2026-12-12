@@ -131,10 +131,17 @@ func readBatchedPatches(stream batchedGitStream, chunk []string, patches map[str
 	// goes on from the cut commit. Halving blindly threw the whole prefix
 	// away and spent the allowance on patches near the cap (batch round 29,
 	// History132).
+	//
+	// The cut read was speculative: the read view gave its bytes back and
+	// kept no observation of it, so none of its bytes may reach a digest.
+	// The prefix it proved whole is read again on its own, charged and
+	// audited like any read, and only the cut tail counts as waste (batch
+	// round 30, Refund11 and Audit14).
 	if err != nil && len(chunk) > 1 && errors.Is(err, posemodel.ErrStreamReadLimit) {
-		if kept, keptBytes := salvageBatchedPrefix(buf.Bytes(), chunk, patches); kept > 0 {
+		if kept, keptBytes := countBatchedPrefix(buf.Bytes(), chunk); kept > 0 {
 			buf = bytes.Buffer{}
 			*wasted += streamed - keptBytes
+			readBatchedPatches(stream, chunk[:kept], patches, wasted)
 			readBatchedPatches(stream, chunk[kept:], patches, wasted)
 			return
 		}
@@ -154,12 +161,12 @@ func readBatchedPatches(stream batchedGitStream, chunk []string, patches map[str
 	}
 }
 
-// salvageBatchedPrefix keeps, from the output of a read stopped at its limit,
-// the patches of the requested commits that the next requested commit's
-// marker closes, in the requested order; the last patch printed may be cut
-// and is never kept. It returns how many commits it kept and the bytes their
-// segments took.
-func salvageBatchedPrefix(raw []byte, chunk []string, patches map[string][]byte) (int, int64) {
+// countBatchedPrefix counts, in the output of a read stopped at its limit,
+// the requested commits whose patch the next requested commit's marker
+// closes, in the requested order; the last patch printed may be cut and is
+// never counted. It returns how many commits are whole and the bytes their
+// segments took. Nothing of the output is kept.
+func countBatchedPrefix(raw []byte, chunk []string) (int, int64) {
 	marks := batchedPatchMarker.FindAllSubmatchIndex(raw, -1)
 	if len(marks) < 2 || marks[0][0] != 0 {
 		return 0, 0
@@ -177,9 +184,6 @@ func salvageBatchedPrefix(raw []byte, chunk []string, patches map[string][]byte)
 	}
 	if kept == 0 {
 		return 0, 0
-	}
-	for i := 0; i < kept; i++ {
-		patches[chunk[i]] = append([]byte(nil), raw[marks[i][1]+2:marks[i+1][0]]...)
 	}
 	return kept, int64(marks[kept][0])
 }

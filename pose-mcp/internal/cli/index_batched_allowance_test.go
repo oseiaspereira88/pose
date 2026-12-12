@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"errors"
+	"io"
+	"strings"
 	"testing"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
@@ -112,5 +114,48 @@ func TestAPrefetchCutByTheCeilingLeavesThePerCommitListsTheirBudget(t *testing.T
 		t.Fatalf("R2/R3: the prefetch spent the budget the per-commit lists needed: %v", err)
 	} else if err != nil {
 		t.Fatal(err)
+	}
+}
+
+// Batch round 30, Refund11 and Audit14: a read cut at its limit was
+// speculative, so the read view gave its bytes back and observed nothing;
+// every patch kept must come from a read that completed, never from the cut
+// one.
+func TestNoPatchIsKeptFromACutRead(t *testing.T) {
+	shas := []string{strings.Repeat("a", 40), strings.Repeat("b", 40), strings.Repeat("c", 40)}
+	body := func(sha string) string { return "\x00POSE-COMMIT " + sha + "\x00\n\n" + strings.Repeat(sha[:1], 100) }
+	completed := map[string]string{}
+	cut := 0
+	stream := func(limit int, sink io.Writer, args ...string) error {
+		var out strings.Builder
+		var asked []string
+		for _, a := range args {
+			if len(a) == 40 && strings.Trim(a, "abc") == "" {
+				asked = append(asked, a)
+				out.WriteString(body(a))
+			}
+		}
+		// The fixture's limit lets two patches through and cuts the third.
+		if len(asked) == 3 {
+			cut++
+			_, _ = io.WriteString(sink, out.String()[:2*len(body(shas[0]))+10])
+			return posemodel.ErrStreamReadLimit
+		}
+		for _, a := range asked {
+			completed[a] = body(a)[len("\x00POSE-COMMIT ")+40+3:]
+		}
+		_, _ = io.WriteString(sink, out.String())
+		return nil
+	}
+	patches := map[string][]byte{}
+	wasted := int64(0)
+	readBatchedPatches(stream, shas, patches, &wasted)
+	if cut != 1 || len(patches) != 3 {
+		t.Fatalf("fixture: %d cut reads, %d patches", cut, len(patches))
+	}
+	for sha, patch := range patches {
+		if want, ok := completed[sha]; !ok || string(patch) != want {
+			t.Fatalf("Refund11/Audit14: the patch of %s came from the cut read, not a completed one", sha)
+		}
 	}
 }

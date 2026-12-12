@@ -313,6 +313,11 @@ var trailerPatchesRequested = func(map[string]bool) {}
 // trailerPathListViable reads a commit's path list as the resolver will,
 // when the batched read did not give it, so the resolver's own read finds
 // the same observation.
+//
+// The read is speculative: one the budget cannot hold gives back what it
+// took, leaves no observation and is no failure, so lists read ahead never
+// spend the budget the sequential reads need; that spec's list is read in
+// order by the resolver (batch round 30, Lookahead11).
 func trailerPathListViable(files posemodel.Files, root, sha string, nameStatusOf map[string][]byte) error {
 	nameStatus, prefetched := nameStatusOf[sha]
 	if !prefetched || len(nameStatus) > trailerPathListLimit {
@@ -320,7 +325,10 @@ func trailerPathListViable(files posemodel.Files, root, sha string, nameStatusOf
 		if files == nil {
 			nameStatus, err = gitOutputBounded(root, trailerPathListLimit, "diff-tree", "--root", "--no-commit-id", "--name-status", "-z", "-M", "-r", sha, "--")
 		} else {
-			nameStatus, err = gitOutputBoundedIn(files, root, trailerPathListLimit, "diff-tree", "--root", "--no-commit-id", "--name-status", "-z", "-M", "-r", sha, "--")
+			nameStatus, err = gitOutputBoundedInContext(files, posemodel.WithSpeculativeRead(context.Background()), root, trailerPathListLimit, "diff-tree", "--root", "--no-commit-id", "--name-status", "-z", "-M", "-r", sha, "--")
+			if errors.Is(err, posemodel.ErrSpeculativeBudget) {
+				return nil
+			}
 		}
 		if err != nil {
 			return err

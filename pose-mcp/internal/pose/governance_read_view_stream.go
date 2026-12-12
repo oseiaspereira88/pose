@@ -366,6 +366,11 @@ var errGovernanceStreamReadLimit = errors.New("pose: a streamed Git read exceede
 // failure a smaller read can avoid (spec pose-index-streamed-budget-follows-history).
 var ErrStreamReadLimit = errGovernanceStreamReadLimit
 
+// ErrSpeculativeBudget is a speculative read the shared budget could not
+// hold, as opposed to one cut by its own limit; it is also an
+// ErrStreamReadLimit (batch round 30, Lookahead11).
+var ErrSpeculativeBudget = fmt.Errorf("%w: the shared read budget could not hold it", errGovernanceStreamReadLimit)
+
 func (op *governanceReadViewOperation) refundStreamed(size int64) {
 	if op == nil || size <= 0 {
 		return

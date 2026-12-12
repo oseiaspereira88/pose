@@ -389,7 +389,7 @@ func (state *governanceReadViewGitState) capture(files Files, ctx context.Contex
 	if !state.op.reserveRecord(metadataCost) {
 		state.mu.Unlock()
 		if speculative {
-			return nil, errGovernanceStreamReadLimit
+			return nil, ErrSpeculativeBudget
 		}
 		state.markUnknownForRoot(root, producer, "read view exceeded its shared record or metadata budget while capturing Git")
 		return nil, errGovernanceReadViewBudget
@@ -423,7 +423,7 @@ func (state *governanceReadViewGitState) capture(files Files, ctx context.Contex
 			// capture (batch round 28, Round9CaptureRefundOrder).
 			giveBack()
 			state.mu.Unlock()
-			return nil, errGovernanceStreamReadLimit
+			return nil, ErrSpeculativeBudget
 		}
 		state.mu.Unlock()
 		state.markUnknownForRoot(root, producer, "read view exceeded its Git input byte budget")
@@ -448,7 +448,10 @@ func (state *governanceReadViewGitState) capture(files Files, ctx context.Contex
 					if speculative {
 						giveBack()
 						state.mu.Unlock()
-						return nil, errGovernanceStreamReadLimit
+						if int64(len(hit)) > maxOutputBytes {
+							return nil, errGovernanceStreamReadLimit
+						}
+						return nil, ErrSpeculativeBudget
 					}
 					state.mu.Unlock()
 					state.markUnknownForRoot(root, producer, "Git command output exceeded the read-view input byte budget")
@@ -463,6 +466,11 @@ func (state *governanceReadViewGitState) capture(files Files, ctx context.Contex
 		if speculative && (errors.Is(runErr, errGovernanceStreamReadLimit) || errors.Is(runErr, errGovernanceReadViewBudget)) {
 			giveBack()
 			state.mu.Unlock()
+			// A cut at a limit the shared budget lowered is the budget's,
+			// as for an ordinary read below.
+			if errors.Is(runErr, errGovernanceReadViewBudget) || limit < maxOutputBytes {
+				return nil, ErrSpeculativeBudget
+			}
 			return nil, errGovernanceStreamReadLimit
 		}
 		// A speculative read that failed otherwise leaves no observation
