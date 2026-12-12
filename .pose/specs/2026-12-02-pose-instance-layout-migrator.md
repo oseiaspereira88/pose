@@ -77,6 +77,7 @@ O que não está nos requisitos abaixo.
 - created: pose-mcp/internal/pose/delivery_validation_report_identity_test.go
 - created: pose-mcp/internal/pose/layout_migration_preview_binds_test.go
 - created: pose-mcp/internal/pose/layout_migration_bounds_test.go
+- created: pose-mcp/internal/cli/migrate_dryrun_round30_test.go
 
 ### Delivery targets
 - capability:instance-layout-migrator module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/migrate_dryrun.go
@@ -148,6 +149,7 @@ Os testes são `TestTheFingerprintLeavesOutByPlaceNotByName` e `TestThePreviewLi
 - 2026-12-12: gofmt only; the Digest field alignment was left behind.
 - 2026-12-12: Round 28 N11PendingUpdatePreview: PendingLayoutMigration validates the checkpoint as the apply does. N11DigestFlagValue: --plan-digest refuses an option token. N11Stale*FollowUp: five follow-ups already implemented are marked done. N11HistoricalGateBasis: L2 states R4 as no regression with the measured counts.
 - 2026-12-12: Round 29 N12History: L-harne8 and L-historical become L1 and L2.
+- 2026-12-12: Round 30 M13Footer: while the layout 2 readers are not ready, a clean dry run says this build does not apply the migration yet instead of advising pose migrate layout --apply; LayoutV2ReadersReady exposes the build's readiness. Test TestACleanPreviewDoesNotAdviseARefusedApply; a mutation fails it.
 
 ## 7. Final Report
 

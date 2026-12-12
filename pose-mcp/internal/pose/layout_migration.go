@@ -39,6 +39,10 @@ func layoutNow() string { return time.Now().UTC().Format(time.RFC3339) }
 // them reading paths that no longer exist. The preview works regardless.
 var layoutV2ReadersReady = layoutV2ReadinessOverride == "ready"
 
+// LayoutV2ReadersReady reports whether this build applies the layout
+// migration.
+func LayoutV2ReadersReady() bool { return layoutV2ReadersReady }
+
 // layoutV2ReadinessOverride lets a build made for the readiness dogfood
 // (go build -ldflags "-X .../internal/pose.layoutV2ReadinessOverride=ready")
 // apply the migration to a disposable copy before the readers are ready.

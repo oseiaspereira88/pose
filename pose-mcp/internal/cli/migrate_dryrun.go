@@ -151,6 +151,10 @@ func layoutPreviewNext(plan posemodel.LayoutPlan) string {
 		return "an interrupted migration is pending: resume it with pose migrate layout --apply --plan-digest " + plan.PendingCheckpoint
 	case len(plan.Conflicts) > 0 || len(plan.Unknown) > 0:
 		return "resolve them, then preview again"
+	case !posemodel.LayoutV2ReadersReady():
+		// This build refuses the apply; advising it would send the
+		// operator to a refusal (batch round 30, M13Footer).
+		return "this build does not apply the layout migration yet: its readers of layout 2 are not ready"
 	}
 	return "apply with pose migrate layout --apply --plan-digest " + plan.Digest
 }
