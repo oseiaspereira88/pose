@@ -33,3 +33,20 @@ func TestAWaitReasonJudgesItsFollowUp(t *testing.T) {
 		t.Fatalf("Triage10Reason: a reason naming its dependency was refused: %s", out)
 	}
 }
+
+// Batch round 30, Wait12: a policy name is no dependency, and a scheduled
+// external event is a cause a wait can rest on.
+func TestAWaitReasonNamesARealCause(t *testing.T) {
+	for reason, concrete := range map[string]bool{
+		"not a blocker under pose-policy":                                 false,
+		"not a blocker, the vendor ships the patch Friday":                true,
+		"not a blocker; it depends on pose-instance-layout-switch":        true,
+		"not a blocker; the upstream fix is planned for the next release": true,
+		"low: it neither breaks a requirement nor a contract":             false,
+	} {
+		refused := waitClassificationOnly.MatchString(reason) && !waitConcreteCause.MatchString(reason)
+		if refused == concrete {
+			t.Errorf("Wait12: %q refused=%v, want %v", reason, refused, !concrete)
+		}
+	}
+}

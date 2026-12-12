@@ -109,8 +109,11 @@ func settleApproval(wt string, s *reviewBatchScope) {
 var waitClassificationOnly = regexp.MustCompile(`(?i)convergence rule|not a blocker|(does not|doesn't|neither) breaks? (a |any |the )?(stated )?requirement|requirement nor (a )?contract|only a low|it is (a )?low`)
 
 // waitConcreteCause names a cause a wait can rest on: a dependency, a
-// scheduled rollout, a precondition or the cost of doing it now.
-var waitConcreteCause = regexp.MustCompile(`(?i)\b(depends? on|dependency|waits? (for|on)|until|after (the )?(spec|switch|release|rollout|migration)|rollout|precondition|requires?|needs?|blocked by|cost|spec:? ?[a-z0-9-]{6,}|pose-[a-z0-9-]+)\b`)
+// scheduled rollout or external event, a precondition or the cost of doing
+// it now. A spec slug has at least two words after pose-: `pose-policy` in
+// "not a blocker under pose-policy" names no dependency (batch round 30,
+// Wait12).
+var waitConcreteCause = regexp.MustCompile(`(?i)\b(depends? on|dependency|waits? (for|on)|until|after (the )?(spec|switch|release|rollout|migration)|rollout|precondition|requires?|needs?|blocked by|cost|spec:? ?[a-z0-9-]{6,}|pose(-[a-z0-9]+){2,}|ships?|lands?|scheduled|planned|upstream|(on|by|next) (monday|tuesday|wednesday|thursday|friday|saturday|sunday|week|month|release))\b`)
 
 func normalizedReason(reason string) string {
 	return strings.ToLower(strings.Join(strings.Fields(reason), " "))
@@ -388,6 +391,26 @@ func triageReviewBatchAll(root string, decisions []triageDecision) (*reviewBatch
 	}
 	order := []*reviewBatchScope{}
 	ids := map[*reviewBatchScope][]string{}
+	// A refusal after the decisions are applied reports the durable state:
+	// the decisions of a scope whose record was not committed are undone
+	// (batch round 30, Result12).
+	type prior struct {
+		f                            *batchFollowUp
+		s                            *reviewBatchScope
+		disposition, reason, decided string
+	}
+	priors := []prior{}
+	committed := map[*reviewBatchScope]bool{}
+	undo := func() {
+		for i := len(priors) - 1; i >= 0; i-- {
+			if p := priors[i]; !committed[p.s] {
+				p.f.Disposition, p.f.Reason, p.f.DecidedAt = p.disposition, p.reason, p.decided
+			}
+		}
+	}
+	for _, t := range targets {
+		priors = append(priors, prior{t.f, t.s, t.f.Disposition, t.f.Reason, t.f.DecidedAt})
+	}
 	for n, t := range targets {
 		if _, seen := ids[t.s]; !seen {
 			// The committed decisions were adopted above (triage F03, F09).
@@ -401,17 +424,21 @@ func triageReviewBatchAll(root string, decisions []triageDecision) (*reviewBatch
 	// is written or committed (F10).
 	for _, s := range order {
 		if _, err := triageRecordBytes(b, s); err != nil {
+			undo()
 			return b, err
 		}
 	}
 	for _, s := range order {
 		rel, err := writeTriageRecord(b.Worktree, b, s)
 		if err != nil {
+			undo()
 			return b, err
 		}
 		if _, err := commitPaths(b.Worktree, []string{rel}, "chore(pose): record the triage of spec:"+s.Slug+" follow-up "+strings.Join(ids[s], ", "), b.Trailer); err != nil {
+			undo()
 			return b, err
 		}
+		committed[s] = true
 	}
 	if err := saveBatch(root, b); err != nil {
 		return b, err

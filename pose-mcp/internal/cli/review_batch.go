@@ -1151,8 +1151,12 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 			scope = *approvedBefore[spec.Slug]
 		case batchApprovalHolds(store, ref):
 			scope.State, scope.Reason = batchSkipped, "already approved: close it (`pose close "+ref+" --apply --commit`) instead of reviewing it again"
-			fixes := approvalFixes(store, wt, ref)
-			if carried, ok := carryApprovalWithFixes(store, wt, ref, fixes); ok {
+			fixDecisions := approvalFixDecisions(store, wt, ref)
+			fixes := []string{}
+			for _, f := range fixDecisions {
+				fixes = append(fixes, f.ID)
+			}
+			if carried, ok := carryApprovalWithFixes(store, wt, ref, fixDecisions); ok {
 				// The siblings no batch decided come in for triage even when
 				// one was chosen to fix; the chosen fix keeps the approval
 				// from closing (batch round 28, Triage10MixedFix).
@@ -1293,6 +1297,18 @@ func recordedWaitDecisions(raw []byte, ref, run string) map[string]batchFollowUp
 // committed triage record decided to fix: the correction is owed, and it
 // outlives the batch that decided it (batch round 26, N801).
 func approvalFixes(store posemodel.Store, wt, ref string) []string {
+	var fixes []string
+	for _, f := range approvalFixDecisions(store, wt, ref) {
+		fixes = append(fixes, f.ID)
+	}
+	return fixes
+}
+
+// approvalFixDecisions is each fix a committed triage record of the current
+// approval holds, with its reason and time, so a batch that carries the
+// approval again keeps them in the record it rewrites (batch round 30,
+// Carry12).
+func approvalFixDecisions(store posemodel.Store, wt, ref string) []batchFollowUp {
 	v, err := store.VerifyReviewBundle(ref)
 	if err != nil || v.Attestation == nil || v.Attestation.Run == nil || v.Attestation.Run.RunID == "" {
 		return nil
@@ -1311,10 +1327,10 @@ func approvalFixes(store posemodel.Store, wt, ref string) []string {
 	if json.Unmarshal(raw, &doc) != nil || doc.Schema != reviewTriageSchema || doc.Scope != ref || doc.Run != run {
 		return nil
 	}
-	var fixes []string
+	var fixes []batchFollowUp
 	for _, f := range doc.FollowUps {
 		if f.Disposition == triageFix {
-			fixes = append(fixes, f.ID)
+			fixes = append(fixes, f)
 		}
 	}
 	return fixes
@@ -1403,22 +1419,26 @@ func carryUndecidedApproval(store posemodel.Store, wt, ref string) (reviewBatchS
 // committed triage chose others to fix: those stay decided as fixes, so the
 // run settles the scope as changes requested and never closes it. It
 // answers false when nothing chosen to fix or nothing undecided remains.
-func carryApprovalWithFixes(store posemodel.Store, wt, ref string, fixes []string) (reviewBatchScope, bool) {
-	if len(fixes) == 0 {
+func carryApprovalWithFixes(store posemodel.Store, wt, ref string, decisions []batchFollowUp) (reviewBatchScope, bool) {
+	if len(decisions) == 0 {
 		return reviewBatchScope{}, false
 	}
 	carried, ok := carryUndecidedApproval(store, wt, ref)
 	if !ok {
 		return reviewBatchScope{}, false
 	}
-	fixed := map[string]bool{}
-	for _, id := range fixes {
-		fixed[id] = true
+	fixed := map[string]batchFollowUp{}
+	fixes := []string{}
+	for _, d := range decisions {
+		fixed[d.ID] = d
+		fixes = append(fixes, d.ID)
 	}
 	triage, follow, undecided := []batchFollowUp{}, []string{}, 0
 	for _, f := range carried.Triage {
-		if fixed[f.ID] {
-			f.Disposition = triageFix
+		// The fix keeps its reason and time, as a carried wait does (batch
+		// round 30, Carry12).
+		if d, ok := fixed[f.ID]; ok {
+			f.Disposition, f.Reason, f.DecidedAt = triageFix, d.Reason, d.DecidedAt
 		}
 		// A follow-up decided before (a wait the carry kept) is neither
 		// counted nor listed again (batch round 28, Triage10Carry).

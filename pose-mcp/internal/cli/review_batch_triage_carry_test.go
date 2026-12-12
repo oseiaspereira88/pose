@@ -103,3 +103,80 @@ func TestATriageFileIsBoundedAndDecidesEachFollowUpOnce(t *testing.T) {
 		t.Fatalf("F10: an oversized triage file was read: %v", err)
 	}
 }
+
+// Batch round 30, Result12: a triage refused because its record would
+// exceed the reader's bound reports the durable state, with the follow-up
+// still undecided, not the refused decision.
+func TestARefusedTriageReportsTheDurableState(t *testing.T) {
+	root := batchInstance(t, "",
+		`{"id":"F1","severity":"low","disposition":"follow-up","file":"pose-mcp/beta.go","line":1,"summary":"name the package after its role","action":"rename it","owner":"@pose-maintainers","review_by":"2027-01-31"}`)
+	if code, _, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model"); code != 0 {
+		t.Fatalf("prepare: %s", out)
+	}
+	if _, doc, out := runBatch(t, root, "run", "--agent", "approver"); doc.Batch.scope("beta").State != batchApproved {
+		t.Fatalf("fixture: beta was not approved with its follow-up pending: %s", out)
+	}
+	reason := "waits because " + strings.Repeat("&", triageRecordMaxBytes/5)
+	code, out, errOut := runPoseSplit(t, root, "review", "batch", "triage", "beta", "F1", "wait", "--reason", reason, "--json")
+	if code == 0 {
+		t.Fatalf("an oversized record was accepted: %s", errOut)
+	}
+	var doc batchDoc
+	if err := json.Unmarshal([]byte(out), &doc); err != nil {
+		t.Fatalf("no JSON result: %v\n%s\n%s", err, out, errOut)
+	}
+	for _, f := range doc.Batch.scope("beta").Triage {
+		if f.ID == "F1" && (f.Disposition != "" || f.Reason != "") {
+			t.Fatalf("Result12: the refused decision is reported as current: %+v", f)
+		}
+	}
+}
+
+// Batch round 30, Carry12: a fix decided in an abandoned batch keeps its
+// reason and time when the next batch carries the approval and rewrites the
+// record for another decision.
+func TestACarriedFixKeepsItsReasonAndTime(t *testing.T) {
+	root := batchInstance(t, "",
+		`{"id":"F1","severity":"low","disposition":"follow-up","file":"pose-mcp/beta.go","line":1,"summary":"name the package after its role","action":"rename it","owner":"@pose-maintainers","review_by":"2027-01-31"}`,
+		`{"id":"F2","severity":"low","disposition":"follow-up","file":"pose-mcp/beta.go","line":2,"summary":"document the helper","action":"add a doc comment","owner":"@pose-maintainers","review_by":"2027-01-31"}`)
+	if code, _, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model"); code != 0 {
+		t.Fatalf("prepare: %s", out)
+	}
+	if _, doc, out := runBatch(t, root, "run", "--agent", "approver"); doc.Batch.scope("beta").State != batchApproved {
+		t.Fatalf("fixture: beta was not approved with its follow-ups pending: %s", out)
+	}
+	const reason = "fixed now because the rename is one line inside the scope"
+	if code, _, out := runPoseSplit(t, root, "review", "batch", "triage", "beta", "F1", "fix", "--reason", reason); code != 0 {
+		t.Fatalf("triage F1: %s", out)
+	}
+	if code, _, out := runBatch(t, root, "finish", "--abandon"); code != 0 {
+		t.Fatalf("finish: %s", out)
+	}
+	code, doc, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model")
+	beta := doc.Batch.scope("beta")
+	if code != 0 || beta == nil || len(beta.Triage) != 2 {
+		t.Fatalf("Carry12: the approval with a fix and an undecided follow-up was not carried: %s", out)
+	}
+	if code, _, out := runPoseSplit(t, root, "review", "batch", "triage", "beta", "F2", "wait", "--reason", "waits because the helper is internal and its name says what it does"); code != 0 {
+		t.Fatalf("triage F2: %s", out)
+	}
+	raw, err := os.ReadFile(filepath.Join(doc.Batch.Worktree, filepath.FromSlash(triageRecordRel(doc.Batch.Worktree, "beta", beta.Run))))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var record struct {
+		FollowUps []batchFollowUp `json:"follow_ups"`
+	}
+	if err := json.Unmarshal(raw, &record); err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range record.FollowUps {
+		if f.ID == "F1" {
+			if f.Disposition != triageFix || f.Reason != reason || f.DecidedAt == "" {
+				t.Fatalf("Carry12: the rewritten record lost F1's fix: %+v", f)
+			}
+			return
+		}
+	}
+	t.Fatalf("Carry12: F1 is missing from the rewritten record: %s", raw)
+}
