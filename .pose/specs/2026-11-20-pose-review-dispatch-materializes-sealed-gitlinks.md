@@ -49,6 +49,7 @@ Use the validated origin's local submodule and stage a standalone detached check
 - modified: pose-mcp/internal/cli/artifact_integrity.go
 - created: pose-mcp/internal/cli/index_partial_clone_test.go
 - created: pose-mcp/internal/pose/review_dispatch_gitlinks_round28_test.go
+- created: pose-mcp/internal/pose/review_dispatch_gitlinks_round30_test.go
 
 - created: .pose/specs/2026-11-20-pose-review-dispatch-materializes-sealed-gitlinks.md
 - created: .pose/adr/2026-11-20-materialize-review-gitlinks-from-the-sealed-local-origin.md
@@ -118,6 +119,7 @@ Run the CLI regression against the parent first. It must reach sealing and fail 
 - 2026-12-11: Round 28 GL16-N1: the materialization verifier passes the setup context to the child's recursive worktree check.
 - 2026-12-12: Round 28 GL16-N7 and GL16-N8.
 - 2026-12-12: The created claim already covers the file.
+- 2026-12-12: Round 30 G18F7: a sealed gitlink path holding a control character is named escaped beside the command, which becomes git fetch run in the gitlink, so the command shown is valid shell. Test TestAControlCharacterPathStaysOutOfTheCommand; a mutation fails it.
 
 ## 7. Final Report
 

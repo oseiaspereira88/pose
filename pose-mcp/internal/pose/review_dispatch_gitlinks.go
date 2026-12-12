@@ -429,6 +429,11 @@ func gitlinkRuntimeRemedy() string {
 var errGitlinkBlobSizeUnavailable = errors.New("sealed tree blob size unavailable")
 
 func gitlinkLocalObjectRemedy(path string) string {
+	// A path with a control character is never put inside the command: the
+	// command would not be valid shell (batch round 30, G18F7).
+	if strings.ContainsFunc(path, func(r rune) bool { return r < 0x20 || r == 0x7f }) {
+		return fmt.Sprintf("make the sealed pin present locally: in the origin, enter the gitlink at %s (it holds a control character: type the path by hand) and run `git fetch` (or check the pin out once) so the commit, its tree and its nested pins are in that repository, then dispatch again", strconv.Quote(path))
+	}
 	return fmt.Sprintf("make the sealed pin present locally: in the origin, `git -C %s fetch` (or check the pin out once) so the commit, its tree and its nested pins are in that repository, then dispatch again", gitlinkShellArg(path))
 }
 
