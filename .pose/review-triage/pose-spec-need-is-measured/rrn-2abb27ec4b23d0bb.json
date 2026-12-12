@@ -12,7 +12,10 @@
     {
       "id": "glob-match-work",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/spec_need.go:138 — Each recursive globstar retries every remaining suffix without memoizing states. Valid patterns with multiple globstars and a later non-match can cause combinatorial work in both commands."
+      "text": "pose-mcp/internal/pose/spec_need.go:138 — Each recursive globstar retries every remaining suffix without memoizing states. Valid patterns with multiple globstars and a later non-match can cause combinatorial work in both commands.",
+      "disposition": "fix",
+      "reason": "small and within the spec: corrected now",
+      "decided_at": "2026-12-12T00:19:45Z"
     },
     {
       "id": "trailer-date-fixtures",
