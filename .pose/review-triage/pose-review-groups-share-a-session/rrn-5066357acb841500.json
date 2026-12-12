@@ -36,7 +36,10 @@
     {
       "id": "D46",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/delegate.go:795 — Routing and planning at 882 still lack cancellation inside the calls."
+      "text": "pose-mcp/internal/cli/delegate.go:795 — Routing and planning at 882 still lack cancellation inside the calls.",
+      "disposition": "wait",
+      "reason": "cancellation inside routing and planning requires context parameters on both; done with the planner API change B46 needs",
+      "decided_at": "2026-12-12T11:09:11Z"
     },
     {
       "id": "F46",
