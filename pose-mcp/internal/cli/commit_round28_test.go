@@ -49,7 +49,9 @@ func TestPoseCommitRefusesBeforeItChangesAnything(t *testing.T) {
 	// F05: a name that is a pattern is one literal file.
 	var code int
 	var said string
-	inDir(t, root, func() { code, said = runPose(t, root, "commit", "--spec", "alpha", "-m", "feat: literal", "lib/[ab].go") })
+	inDir(t, root, func() {
+		code, said = runPose(t, root, "commit", "--spec", "alpha", "-m", "feat: literal", "lib/[ab].go")
+	})
 	if code != 0 {
 		t.Fatalf("a literal file named like a pattern: %d %s", code, said)
 	}
