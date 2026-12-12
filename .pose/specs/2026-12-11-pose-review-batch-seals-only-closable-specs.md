@@ -42,7 +42,7 @@ Recusar o selo fora do lote (`pose review bundle --seal`), que serve também a r
 - created: .pose/specs/2026-12-11-pose-review-batch-seals-only-closable-specs.md
 - modified: pose-mcp/internal/cli/review_batch.go
 - created: pose-mcp/internal/cli/review_batch_trace_gate_test.go
-
+- modified: docs-site/docs/cli.md
 
 ### Delivery targets
 - capability:review-batch-closable-seal module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
@@ -70,3 +70,4 @@ Fixture de lote em que a spec beta perde o rastreio: a preparação não a sela 
 ### Execution log
 - 2026-12-11: spec aberta a pedido do usuário, depois de duas aprovações da rodada 25 pararem no close por falta de rastreio.
 - 2026-12-11 (rodada 27, N1/N2): o motivo do escopo não selado copiava os bloqueios do gate de trace sem escapar nem limitar; agora cada um é escapado e cortado em 200 bytes, no máximo dez, com 'and N more'. O teste do R1 passa a afirmar o bloqueio concreto, o reparo ('prepare again'), a ausência do escopo nos grupos e a selagem do companheiro elegível. TestTraceBlockersAreBounded; a mutação reprova.
+- 2026-12-12: Round 28 TraceUTF8: the blocker cut keeps whole runes. TraceCatalogue: prepare reads the spec catalogue once with SpecLookup. TraceReprepare: the repair is to commit, finish this batch and let the next one seal it. TraceDocs: the CLI reference names the trace refusal, the failed state and the repair.

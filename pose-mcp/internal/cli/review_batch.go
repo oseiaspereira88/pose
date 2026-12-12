@@ -16,6 +16,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 	"time"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
@@ -1016,6 +1017,12 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 	}
 	runs, _ := store.ListReviewRuns("")
 	sort.Slice(specs, func(i, j int) bool { return specs[i].Slug < specs[j].Slug })
+	// One catalogue read for every candidate, not one per candidate (batch
+	// round 28, TraceCatalogue).
+	lookupSpec, lookupErr := store.SpecLookup()
+	if lookupErr != nil {
+		lookupSpec = store.GetSpec
+	}
 	sealed := map[string]bool{}
 	toSeal := []batchSealJob{}
 	for _, spec := range specs {
@@ -1057,13 +1064,13 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 			// its approval could not close, and completing the trace after
 			// it would cost another round (spec
 			// pose-review-batch-seals-only-closable-specs R1).
-			full, gerr := store.GetSpec(spec.Slug)
+			full, gerr := lookupSpec(spec.Slug)
 			if gerr != nil {
 				scope.State, scope.Reason = batchFailed, "not sealed: the spec cannot be read: "+gerr.Error()
 				break
 			}
 			if blockers := posemodel.RequirementTraceCloseoutBlockers(full.Body); len(blockers) > 0 {
-				scope.State, scope.Reason = batchFailed, "not sealed: requirement trace incomplete: "+boundTraceBlockers(blockers)+" — declare each under `### Requirement trace` and commit, then prepare again; an approval without it cannot close"
+				scope.State, scope.Reason = batchFailed, "not sealed: requirement trace incomplete: "+boundTraceBlockers(blockers)+" — declare each under `### Requirement trace` and commit; the next batch seals it, once this one is finished (`pose review batch finish`); an approval without it cannot close"
 				break
 			}
 			// Sealed below, with the others, in parallel.
@@ -3110,8 +3117,13 @@ func boundTraceBlockers(blockers []string) string {
 			break
 		}
 		b = escapeFindingText(b)
+		// Cut on a rune boundary (batch round 28, TraceUTF8).
 		if len(b) > width {
-			b = b[:width] + "…"
+			cut := width
+			for cut > 0 && !utf8.RuneStart(b[cut]) {
+				cut--
+			}
+			b = b[:cut] + "…"
 		}
 		shown = append(shown, b)
 	}

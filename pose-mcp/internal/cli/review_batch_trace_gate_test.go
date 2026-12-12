@@ -3,6 +3,7 @@ package cli
 import (
 	"strings"
 	"testing"
+	"unicode/utf8"
 )
 
 // Spec pose-review-batch-seals-only-closable-specs R1: a spec whose
@@ -22,9 +23,10 @@ func TestABatchDoesNotSealASpecWithoutItsTrace(t *testing.T) {
 	if code != 0 || beta == nil || beta.State != batchFailed || beta.Bundle != "" || !strings.Contains(beta.Reason, "requirement trace incomplete") {
 		t.Fatalf("R1: a spec without its trace was sealed or not explained: %d %+v\n%s", code, beta, out)
 	}
-	// Batch round 27, N2: the reason names the gate's own blocker and the repair,
+	// Batch round 27, N2: the reason names the gate's own blocker and the repair
+	// (round 28, TraceReprepare: finish this batch, the next one seals it),
 	// the scope is in no group, and its companion is sealed.
-	if !strings.Contains(beta.Reason, "no `### Requirement trace` subsection") || !strings.Contains(beta.Reason, "prepare again") {
+	if !strings.Contains(beta.Reason, "no `### Requirement trace` subsection") || !strings.Contains(beta.Reason, "pose review batch finish") {
 		t.Fatalf("N2: the reason misses the requirement or the repair: %s", beta.Reason)
 	}
 	for _, g := range doc.Batch.Groups {
@@ -54,5 +56,8 @@ func TestTraceBlockersAreBounded(t *testing.T) {
 	got := boundTraceBlockers(many)
 	if strings.ContainsRune(got, 0x1b) || strings.Contains(got, strings.Repeat("x", 201)) || !strings.Contains(got, "and 12 more") {
 		t.Fatalf("N1: %q", got)
+	} // Batch round 28, TraceUTF8: a cut never splits a rune.
+	if got := boundTraceBlockers([]string{"x" + strings.Repeat("é", 300)}); !utf8.ValidString(got) {
+		t.Fatalf("TraceUTF8: the cut split a rune: %q", got[len(got)-8:])
 	}
 }
