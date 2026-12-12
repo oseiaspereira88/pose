@@ -1,0 +1,66 @@
+{
+  "batch": "20261211T223600-4f85e18a",
+  "follow_ups": [
+    {
+      "id": "N11IgnoreOutputBound",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/layout_migration.go:1062 — The .gitignore input is capped at 1 MiB at line 992, but rewriting a near-limit file can grow it past that bound. Publication writes the oversized candidate at line 906. If interrupted before the declaration is published, the next apply fails to read its own approved output at line 992, breaking R2.",
+      "disposition": "fix",
+      "reason": "breaks R2 on resume: fixed in 40fb2a1dd, a rewrite past 1 MiB is refused before publication",
+      "decided_at": "2026-12-12T00:18:22Z"
+    },
+    {
+      "id": "N11PendingUpdatePreview",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/update_layout.go:25 — The update dry-run branch says it would resume any pending checkpoint with a nonempty digest. PendingLayoutMigration only decodes JSON and returns plan_digest at layout_migration.go:508–512. The real apply rejects invalid checkpoint schema, plan or ordering at lines 629–635."
+    },
+    {
+      "id": "N11StandalonePreviewBound",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/layout_migration.go:141 — The read-only preview loads the entire standalone file into memory before running the journal size preflight at lines 360–364. Very large inputs can exhaust memory before the later preflight refuses them."
+    },
+    {
+      "id": "N11DigestFlagValue",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/migrate_dryrun.go:89 — The digest parser accepts an option token such as --dry-run as the value in `migrate layout --apply --plan-digest --dry-run`. The command enters apply and reports readiness or a plan mismatch instead of a usage error."
+    },
+    {
+      "id": "N11RenameDestinationRace",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/layout_migration.go:755 — Move destination absence is checked separately from os.Rename. The writer lease only coordinates governed writers. A concurrent filesystem change at the destination can be overwritten before any final verification can detect the loss."
+    },
+    {
+      "id": "N11StaleFingerprintFollowUp",
+      "severity": "low",
+      "text": ".pose/specs/2026-12-02-pose-instance-layout-migrator.md:163 — disputes J1: directory fingerprints already stream and hash each regular file at layout_migration.go:187–191. The follow-up says the work must wait for a cost measurement, but it was implemented in 0dacdf145."
+    },
+    {
+      "id": "N11StalePreflightFollowUp",
+      "severity": "low",
+      "text": ".pose/specs/2026-12-02-pose-instance-layout-migrator.md:164 — disputes J2: the proposed second pass already runs before the first move at layout_migration.go:663–689. Journal entries, bounded standalone content and publication candidates are checked there. Remaining output bounds have distinct failure modes."
+    },
+    {
+      "id": "N11StaleCleanlinessFollowUp",
+      "severity": "low",
+      "text": ".pose/specs/2026-12-02-pose-instance-layout-migrator.md:165 — disputes J3: fresh update apply checks the instance and .gitignore inside the migration's writer lease at update_layout.go:74 and :90–96 and layout_migration.go:602–608. The lack of an update-wide lease does not defer that specific check."
+    },
+    {
+      "id": "N11StaleGlobFollowUp",
+      "severity": "low",
+      "text": ".pose/specs/2026-12-02-pose-instance-layout-migrator.md:168 — disputes J5: the anchored example already takes the refusal path. The leading slash is removed and the matching glob is rejected at layout_migration.go:1008–1012 before the first move. The recorded follow-up already allowed refusal."
+    },
+    {
+      "id": "N11StaleExistingRecordFollowUp",
+      "severity": "low",
+      "text": ".pose/specs/2026-12-02-pose-instance-layout-migrator.md:180 — disputes J16: layout_migration.go:1209–1215 already rejects an existing same-pair record from a different operation, and TestThePreviewRefusesARecordOfAnotherOperation passed."
+    },
+    {
+      "id": "N11HistoricalGateBasis",
+      "severity": "medium",
+      "text": ".pose/specs/2026-12-02-pose-instance-layout-migrator.md:174 — disputes J11: application being disabled in normal builds does not defer R4's own evidence obligation. The ADR at lines 147–155 treats the two-copy rehearsal as a prerequisite separate from publication. The rehearsal report at lines 29–30 shows equal counts and Harne8 index/check failures, and this bundle seals no accepted limit for that result."
+    }
+  ],
+  "run": "rrn-04f457c929cac253",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-layout-migrator"
+}
