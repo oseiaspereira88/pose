@@ -17,12 +17,19 @@ func TestAnUnengagedRunIsDispatchedAgain(t *testing.T) {
 	for _, tc := range []struct {
 		name    string
 		tool    bool
+		broken  bool
 		retries int
-	}{{"no tool call", false, batchUnengagedRetries}, {"a tool call", true, 0}} {
+	}{{"no tool call", false, false, batchUnengagedRetries}, {"a tool call", true, false, 0}, {"an unreadable event", false, true, 0}} {
 		t.Run(tc.name, func(t *testing.T) {
 			root := batchInstance(t, "")
 			counter := filepath.Join(t.TempDir(), "count")
 			lines := []string{`{"type":"thread.started","thread_id":"refusing-sess"}`, `{"type":"turn.started"}`}
+			// Batch round 28, N607: an event that does not decode is no
+			// evidence that no tool ran, so the batch consumer does not
+			// dispatch the member again.
+			if tc.broken {
+				lines = append(lines, `{"type":"item.completed","item":{"id":"i1","type":"command_exec`)
+			}
 			if tc.tool {
 				lines = append(lines, `{"type":"item.started","item":{"id":"i1","type":"command_execution","command":"ls","status":"in_progress"}}`, `{"type":"item.completed","item":{"id":"i1","type":"command_execution","command":"ls","aggregated_output":"","exit_code":0,"status":"completed"}}`)
 			}
@@ -69,11 +76,31 @@ func TestARecoveredUnengagedRunIsDispatchedAgain(t *testing.T) {
 		t.Fatal(b, err)
 	}
 	// The run the batch would have started, not saved in its record.
-	runPoseSplit(t, b.Worktree, "delegate", "review", "--group", b.scope("beta").Group, "--batch-head", "--agent", "refuser", "--reason", "recovered", "--json", "spec:beta")
+	_, recoveredOut, _ := runPoseSplit(t, b.Worktree, "delegate", "review", "--group", b.scope("beta").Group, "--batch-head", "--agent", "refuser", "--reason", "recovered", "--json", "spec:beta")
+	var recovered struct {
+		Members []struct {
+			Result struct {
+				Run string `json:"run"`
+			} `json:"result"`
+		} `json:"members"`
+		Run string `json:"run"`
+	}
+	_ = json.Unmarshal([]byte(recoveredOut), &recovered)
+	recoveredRun := recovered.Run
+	if recoveredRun == "" && len(recovered.Members) > 0 {
+		recoveredRun = recovered.Members[0].Result.Run
+	}
+	if recoveredRun == "" {
+		t.Fatalf("the recovered run is not in its document: %s", recoveredOut)
+	}
 	_, doc, out := runBatch(t, root, "run", "--agent", "refuser")
 	s := doc.Batch.scope("beta")
 	if s == nil || s.State != batchFailed || len(s.Unengaged) != batchUnengagedRetries {
 		t.Fatalf("F1: state %+v after %s", s, out[max(0, len(out)-1200):])
+	}
+	// Batch round 28, N606: the recovered refusal took the first retry slot.
+	if !strings.Contains(s.Unengaged[0], recoveredRun) {
+		t.Fatalf("N606: the first retry slot is %q, not the recovered run %s", s.Unengaged[0], recoveredRun)
 	}
 	// The recovered run is dispatched again: at least the retries after it,
 	// and at most one more when the recovery did not count it (it may be
