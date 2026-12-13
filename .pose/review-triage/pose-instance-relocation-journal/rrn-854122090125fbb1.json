@@ -28,7 +28,10 @@
     {
       "id": "N1508",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/relocation_journal.go:609 — A directory swap after SameFile lets publication inspect an empty replacement and link into a held journal containing a conflicting source."
+      "text": "pose-mcp/internal/pose/relocation_journal.go:609 — A directory swap after SameFile lets publication inspect an empty replacement and link into a held journal containing a conflicting source.",
+      "disposition": "wait",
+      "reason": "a directory swap after SameFile needs a concurrent hostile writer; descriptor-relative publication is the platform work of Fallback14",
+      "decided_at": "2026-12-13T12:42:07Z"
     },
     {
       "id": "N1509",
