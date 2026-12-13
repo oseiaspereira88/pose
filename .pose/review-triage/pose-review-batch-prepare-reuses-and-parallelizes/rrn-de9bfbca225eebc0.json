@@ -20,7 +20,10 @@
     {
       "id": "Premise5",
       "severity": "low",
-      "text": ".pose/specs/2026-12-11-pose-review-batch-prepare-reuses-and-parallelizes.md:25 — The stated per-seal process cost is unsupported. Before 15f9bc35f, review_batch.go:270-280 already called Main in process. The direct store call bypasses CLI setup."
+      "text": ".pose/specs/2026-12-11-pose-review-batch-prepare-reuses-and-parallelizes.md:25 — The stated per-seal process cost is unsupported. Before 15f9bc35f, review_batch.go:270-280 already called Main in process. The direct store call bypasses CLI setup.",
+      "disposition": "wait",
+      "reason": "the spec's premise wording is historical context; the delivered behaviour is measured by its tests",
+      "decided_at": "2026-12-13T12:42:09Z"
     }
   ],
   "run": "rrn-de9bfbca225eebc0",
