@@ -20,7 +20,10 @@
     {
       "id": "Memory15",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/index_batched_reads.go:160 — Two completed 60 MiB groups coexist in the map before hashing, exceeding D2's memory rationale."
+      "text": "pose-mcp/internal/cli/index_batched_reads.go:160 — Two completed 60 MiB groups coexist in the map before hashing, exceeding D2's memory rationale.",
+      "disposition": "wait",
+      "reason": "bounding coexisting completed groups needs streaming hashes per group, a memory redesign scheduled with phase B performance",
+      "decided_at": "2026-12-13T02:42:24Z"
     },
     {
       "id": "Drift15",
