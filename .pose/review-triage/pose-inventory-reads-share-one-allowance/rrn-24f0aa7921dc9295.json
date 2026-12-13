@@ -100,7 +100,10 @@
     {
       "id": "N1613",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_inventory_budget.go:207 — Standalone JSON reuse ignores ctime. Equal-length rewrites with restored mtime can leave witness verification at review_attempt_ledger.go:517 using stale bytes without audit."
+      "text": "pose-mcp/internal/pose/review_inventory_budget.go:207 — Standalone JSON reuse ignores ctime. Equal-length rewrites with restored mtime can leave witness verification at review_attempt_ledger.go:517 using stale bytes without audit.",
+      "disposition": "wait",
+      "reason": "waits for the inventory allowance redesign this spec defers, because reuse needs ctime in the witness",
+      "decided_at": "2026-12-13T22:09:28Z"
     },
     {
       "id": "N1614",
