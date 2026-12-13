@@ -36,7 +36,10 @@
     {
       "id": "Retry15",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/index_path_failure_publication_test.go:127 — The test discards the view error and uses different SHAs. Returning the original error without confirmation also passes."
+      "text": "pose-mcp/internal/cli/index_path_failure_publication_test.go:127 — The test discards the view error and uses different SHAs. Returning the original error without confirmation also passes.",
+      "disposition": "wait",
+      "reason": "asserting the confirmed error needs the view error exposed by the collector; planned with the Parity15 seam since both need the same hook",
+      "decided_at": "2026-12-13T17:33:53Z"
     },
     {
       "id": "Audit15",
