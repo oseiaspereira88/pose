@@ -60,7 +60,10 @@
     {
       "id": "Path13",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/relocation_journal.go:485 — 8fe146ef8 returns the procfs name of the original descriptor already closed at instance_io_linux.go:69-74. The two test callers compare a transient alias, so their location assertions can pass for a misplaced lock."
+      "text": "pose-mcp/internal/pose/relocation_journal.go:485 — 8fe146ef8 returns the procfs name of the original descriptor already closed at instance_io_linux.go:69-74. The two test callers compare a transient alias, so their location assertions can pass for a misplaced lock.",
+      "disposition": "fix",
+      "reason": "worth fixing on merit in round 33",
+      "decided_at": "2026-12-13T05:20:23Z"
     },
     {
       "id": "Lock13",
