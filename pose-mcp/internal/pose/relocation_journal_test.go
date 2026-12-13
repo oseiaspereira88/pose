@@ -308,6 +308,18 @@ func TestAResultsMoveOutsideTheInstanceIsNotFollowed(t *testing.T) {
 	if err == nil || policy.ResultsPath == "docs/unrelated.md" {
 		t.Fatalf("J12Output: the results path followed a move out of the instance: %q %v", policy.ResultsPath, err)
 	}
+	// Batch round 31, J13Output: a move to a file of the same name in an
+	// unrelated directory of the instance is not followed either.
+	other := relocationRepo(t)
+	os.MkdirAll(filepath.Join(other, ".pose", "policy"), 0o755)
+	os.WriteFile(filepath.Join(other, ".pose", "policy", "delivery.json"), []byte(`{"schema_version":1,"results_path":".pose/results/delivery-validation.json"}`), 0o644)
+	writeRelocated(t, other, ".pose/fixtures/delivery-validation.json", `{"results":[]}`)
+	if _, err := (Store{Root: other}).RecordRelocation(".pose/results/delivery-validation.json", ".pose/fixtures/delivery-validation.json", "m"); err != nil {
+		t.Fatal(err)
+	}
+	if policy, err := LoadDeliveryPolicyIn(NativeFiles(), other); err == nil || policy.ResultsPath == ".pose/fixtures/delivery-validation.json" {
+		t.Fatalf("J13Output: the results path followed a move to an unrelated instance file: %q %v", policy.ResultsPath, err)
+	}
 }
 
 func TestTheDeliveryResultsPathFollowsTheJournal(t *testing.T) {

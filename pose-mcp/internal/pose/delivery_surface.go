@@ -172,9 +172,13 @@ func LoadDeliveryPolicyIn(files Files, root string) (DeliveryPolicy, error) {
 			// names: a followed move must keep the file's name and stay in
 			// the instance, so no journal entry can send that write to an
 			// unrelated file (batch round 30, J12Output).
+			// The name of the results directory is kept too: a move to a file
+			// of the same name in another directory of the instance, such as
+			// .pose/fixtures/, is not followed (batch round 31, J13Output).
 			if moved != policy.ResultsPath {
 				instance := slashpath.Dir(filepath.ToSlash(InstanceRel(root, "project.json")))
-				if !strings.HasPrefix(moved, instance+"/") || slashpath.Base(moved) != slashpath.Base(filepath.ToSlash(recorded)) {
+				v1 := filepath.ToSlash(recorded)
+				if !strings.HasPrefix(moved, instance+"/") || slashpath.Base(moved) != slashpath.Base(v1) || slashpath.Base(slashpath.Dir(moved)) != slashpath.Base(slashpath.Dir(v1)) {
 					return DeliveryPolicy{}, fmt.Errorf("pose: the delivery results path %s was relocated to %s, which is not a results file of the instance; nothing is written there", recorded, moved)
 				}
 			}
