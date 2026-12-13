@@ -68,7 +68,10 @@
     {
       "id": "Path16",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/relocation_journal.go:584 — Linux dir.Name retains a proc alias closed by instance_io_linux.go:69. Location tests and cleanup advice at 614 can name another object."
+      "text": "pose-mcp/internal/pose/relocation_journal.go:584 — Linux dir.Name retains a proc alias closed by instance_io_linux.go:69. Location tests and cleanup advice at 614 can name another object.",
+      "disposition": "wait",
+      "reason": "waits because the proc alias naming needs the location reporting change of the relocation journal redesign",
+      "decided_at": "2026-12-13T22:09:25Z"
     },
     {
       "id": "Ignore16",
