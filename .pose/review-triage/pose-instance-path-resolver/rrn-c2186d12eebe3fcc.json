@@ -1,0 +1,41 @@
+{
+  "batch": "20261213T094223-15fde87c",
+  "follow_ups": [
+    {
+      "id": "Select16",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/agent_project_context.go:64 — R3. From layout 1, context --project-id B without a task returns a revision and hashes policies at 125-126 even if registered B declares layout 99. StoreFor only selects B.",
+      "disposition": "wait",
+      "reason": "refusing a registered project's newer layout before hashing its policies needs the layout check in StoreFor, part of the cross-project resolver work",
+      "decided_at": "2026-12-13T12:42:06Z"
+    },
+    {
+      "id": "Redirect16",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/artifact_ref.go:257 — R3. A redirect to a newer layout drops the target upgrade diagnostic, leaving JSON with only redirect-target-unavailable-project."
+    },
+    {
+      "id": "Text16",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/artifact_ref.go:180 — R3. Direct refusal sets Diagnostic but cli/project_context.go:179-185 omits it, hiding the upgrade instruction in text."
+    },
+    {
+      "id": "Profile16",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/check.go:179 — R1. In layout 2 with both directories present, --cpu-profile .pose/knowledge/reports/x and --json-out .pose/reports/x compare distinct. JSON publication at 357 maps onto the completed profile via operation_files.go:173 and replaces it."
+    },
+    {
+      "id": "Link16",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/operation_files.go:183 — R1. Native Symlink uses the raw destination while preview resolves it at 1392 and 540. With only .pose/project/specs present on layout 2, preview can create .pose/specs/link but live creation fails for a missing parent."
+    },
+    {
+      "id": "Dot16",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/instance_layout.go:561 — R1. Native ReadFile on .pose/./specs/x maps the unnormalized suffix ./specs/x unchanged on layout 2. ResolveInstanceRef selects .pose/project/specs/x, so the readers disagree even without links."
+    }
+  ],
+  "run": "rrn-c2186d12eebe3fcc",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-path-resolver"
+}
