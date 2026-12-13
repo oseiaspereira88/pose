@@ -1,0 +1,81 @@
+{
+  "batch": "20261213T185840-ae1e1799",
+  "follow_ups": [
+    {
+      "id": "Answer52",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/delegate.go:1875 — Plain authentication output or a message alone at 1896 can trigger a retry and mask failure.",
+      "disposition": "wait",
+      "reason": "waits because telling authentication output from an answer needs the delegate event classifier rework",
+      "decided_at": "2026-12-13T22:18:46Z"
+    },
+    {
+      "id": "Slot52",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_attempt_ledger.go:392 — A competing attempt after review_rounds.go:1131 can leave one slot. Admission discards the count and continuation can consume it."
+    },
+    {
+      "id": "Typed52",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/delegate.go:1835 — The second alternative still accepts Invalid session: model-v2: not found as expiry because punctuation follows the digit-bearing token. This also matched before 0ef6b0aae."
+    },
+    {
+      "id": "Json52",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate.go:998 — Grouped empty cancellation suppresses JSON when last is set. Line 717 leaves scope and exit only."
+    },
+    {
+      "id": "Wait52",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate.go:825 — Routing and planning at 912 can delay cancellation inside both calls."
+    },
+    {
+      "id": "Release52",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_group_release_combined_test.go:40 — Direct helper invocation bypasses checkout contention at review_dispatch.go:1135."
+    },
+    {
+      "id": "Replay52",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate_review_group_signed_test.go:71 — Signed beta follows alpha, leaving legacy same-scope grouped replay uncovered."
+    },
+    {
+      "id": "Cost52",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_groups.go:249 — Global rescoring after every merge can take cubic work for dense slug affinity."
+    },
+    {
+      "id": "Scope52",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/module_discovery.go:318 — Formatting in abc5b1327 serves no group requirement."
+    },
+    {
+      "id": "Ledger52",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_rounds.go:468 — (cites limit L1) Global loss blocks planning because missing witnesses cannot safely be scoped."
+    },
+    {
+      "id": "Root52",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:1132 — (cites limit L2) Different temporary roots yield separate checkout exclusion paths."
+    },
+    {
+      "id": "Launch52",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_rounds.go:1177 — (cites limit L3) Ambiguous failures without provenance count as launched to avoid unsafe reuse."
+    },
+    {
+      "id": "Reader52",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_run_provenance.go:571 — (cites limit L4) Older readers omit grouped brief bytes so rollback requires compatible verification."
+    },
+    {
+      "id": "Window52",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_rounds.go:1081 — (cites limit L8) An ordinary continuation after history observation escapes the check outside single-owner use."
+    }
+  ],
+  "run": "rrn-0e58a44afe7680d6",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-groups-share-a-session"
+}
