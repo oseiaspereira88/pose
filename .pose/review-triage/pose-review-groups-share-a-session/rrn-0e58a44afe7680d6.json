@@ -44,7 +44,10 @@
     {
       "id": "Release52",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/review_group_release_combined_test.go:40 — Direct helper invocation bypasses checkout contention at review_dispatch.go:1135."
+      "text": "pose-mcp/internal/pose/review_group_release_combined_test.go:40 — Direct helper invocation bypasses checkout contention at review_dispatch.go:1135.",
+      "disposition": "wait",
+      "reason": "waits because releasing through the dispatch path belongs to the group release test refactor",
+      "decided_at": "2026-12-13T22:18:47Z"
     },
     {
       "id": "Replay52",
