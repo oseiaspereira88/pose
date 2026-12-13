@@ -3768,6 +3768,12 @@ func (s Store) computeReviewVerification(scope string) (ReviewBundleVerification
 				// unreadable approval input is told from a scope change
 				// (batch round 28, Carry2Diagnosis).
 				why := ""
+				// The carry is judged only once the earlier refusals do not
+				// apply, and says its own reason (batch round 32, Reason6).
+				carried, carryWhy := true, ""
+				if len(lost) == 0 && len(children) == 0 && bundle != nil && att != nil && carryableDecision(*bundle, *att) {
+					carried, carryWhy = s.approvalCarriesHereWhy(*bundle, prepared, s.reviewedCheckoutOf(*bundle, att))
+				}
 				switch {
 				case len(lost) > 0:
 					parts := make([]string, 0, len(lost))
@@ -3784,8 +3790,8 @@ func (s Store) computeReviewVerification(scope string) (ReviewBundleVerification
 				// 30, C47).
 				case !carryableDecision(*bundle, *att):
 					why = "the latest attestation of bundle " + bundle.BundleID + " is " + att.Decision
-				case !s.approvalCarriesHere(*bundle, prepared, s.reviewedCheckoutOf(*bundle, att)):
-					why = "this scope's own commits, sections, plan or change sets moved since bundle " + bundle.BundleID
+				case !carried:
+					why = carryWhy
 				case !s.retainedApprovalStands(bundle, prepared.Payload.FederatedManifest):
 					why = "the approval of bundle " + bundle.BundleID + " no longer stands"
 				}
@@ -5155,8 +5161,18 @@ func boundedCarryReason(text string) string {
 // reviewed content, so an untrailed edit reverted before the review does
 // not block later drift (batch round 31, Batch).
 func (s Store) approvalCarriesHere(approved, prepared ReviewBundle, reviewed string) bool {
+	ok, _ := s.approvalCarriesHereWhy(approved, prepared, reviewed)
+	return ok
+}
+
+// approvalCarriesHereWhy is approvalCarriesHere with why a carry is
+// declined: a history that cannot be read or is shallow, an anchor that
+// does not hold, and a commit of the scope itself or without another
+// spec's trailer are each said as such, not all as the scope's movement
+// (batch round 32, Reason6).
+func (s Store) approvalCarriesHereWhy(approved, prepared ReviewBundle, reviewed string) (bool, string) {
 	if !approvalCarries(approved, prepared) {
-		return false
+		return false, "this scope's attribution, sections, plan, change sets or base moved since bundle " + approved.BundleID
 	}
 	ref, err := ParseScopeRef(approved.Payload.Scope.Ref)
 	// The walk starts at the snapshot the review saw: the sealed checkout
@@ -5168,13 +5184,13 @@ func (s Store) approvalCarriesHere(approved, prepared ReviewBundle, reviewed str
 		head = checkout
 	}
 	if err != nil || ref.Kind != "spec" || !isGitRevision(head) {
-		return false
+		return false, "bundle " + approved.BundleID + " names no spec and commit an approval could be carried from"
 	}
 	// Only a spec in progress carries an approval (batch round 28,
 	// Carry2Status).
 	spec, err := s.GetSpec(ref.Slug)
 	if err != nil || (spec.Status != "in-progress" && spec.Status != "in_progress") {
-		return false
+		return false, "only a spec in progress carries an approval"
 	}
 	// Every other spec a trailer may name, so a trailer counts only when it
 	// names a valid spec that exists (Carry2Trailer).
@@ -5184,7 +5200,7 @@ func (s Store) approvalCarriesHere(approved, prepared ReviewBundle, reviewed str
 			known[sp.Slug] = true
 		}
 	} else {
-		return false
+		return false, "the spec catalogue could not be read: " + boundedCarryReason(err.Error())
 	}
 	// The history is read through the governed capture, bounded in bytes
 	// and time (batch round 27, RC-03).
@@ -5196,12 +5212,12 @@ func (s Store) approvalCarriesHere(approved, prepared ReviewBundle, reviewed str
 	// The approved head is in HEAD's history, so head..HEAD is every commit
 	// since the approval, not a range against an unrelated line (RC-01).
 	if _, err := git("merge-base", "--is-ancestor", head, "HEAD"); err != nil {
-		return false
+		return false, "the approved commit is not in HEAD's history, or the history could not be read"
 	}
 	// A shallow history can answer both reads over an incomplete graph: the
 	// carry-over needs the whole history (Carry2Shallow).
 	if out, err := git("rev-parse", "--is-shallow-repository"); err != nil || strings.TrimSpace(string(out)) != "false" {
-		return false
+		return false, "the history is shallow or could not be read, and a carry-over needs all of it"
 	}
 	// The anchor is advisory provenance the bundle digest leaves out, so it
 	// is authenticated by the record's own history: it must precede the
@@ -5210,24 +5226,24 @@ func (s Store) approvalCarriesHere(approved, prepared ReviewBundle, reviewed str
 	// the walk; a bundle with no landed record carries nothing (batch round
 	// 30, C45).
 	if !s.approvalAnchorPrecedesRecord(git, approved.BundleID, head) {
-		return false
+		return false, "the approved anchor does not precede the commit that landed bundle " + approved.BundleID
 	}
 	// The anchor is also authenticated by content: the snapshot it names
 	// holds exactly what the approved bundle reviewed, so an anchor moved
 	// onto a commit that carries an untrailed edit, even the record's own
 	// first landing, carries nothing (batch round 31, Anchor).
 	if !approvalAnchorHoldsReviewedContent(git, approved, head) {
-		return false
+		return false, "the approved anchor does not hold the content bundle " + approved.BundleID + " reviewed"
 	}
 	if reviewed != "" && reviewed != head && isGitRevision(reviewed) {
 		if _, err := git("merge-base", "--is-ancestor", head, reviewed); err != nil {
-			return false
+			return false, "the reviewed checkout does not descend from the approved anchor"
 		}
 		if _, err := git("merge-base", "--is-ancestor", reviewed, "HEAD"); err != nil {
-			return false
+			return false, "the reviewed checkout is not in HEAD's history"
 		}
 		if !approvalAnchorHoldsReviewedContent(git, approved, reviewed) {
-			return false
+			return false, "the reviewed checkout does not hold the content bundle " + approved.BundleID + " reviewed"
 		}
 		head = reviewed
 	}
@@ -5236,11 +5252,11 @@ func (s Store) approvalCarriesHere(approved, prepared ReviewBundle, reviewed str
 	// scope's change (RC-01).
 	all, err := git("log", "--full-history", "--format=%H%x00%B%x00", head+"..HEAD")
 	if err != nil {
-		return false
+		return false, "the history since the approval could not be read: " + boundedCarryReason(err.Error())
 	}
 	for _, c := range splitCarryCommits(all) {
 		if c.names(ref.Slug) {
-			return false
+			return false, "commit " + c.hash + " of this scope's own trailer changed it since bundle " + approved.BundleID
 		}
 	}
 	// Every commit since the approval that touched an attributed path, on
@@ -5250,14 +5266,14 @@ func (s Store) approvalCarriesHere(approved, prepared ReviewBundle, reviewed str
 	paths := carryWalkPaths(approved, prepared)
 	touched, err := git(append([]string{"log", "--full-history", "--no-renames", "--format=%H%x00%B%x00", head + "..HEAD", "--"}, paths...)...)
 	if err != nil {
-		return false
+		return false, "the history of this scope's paths could not be read: " + boundedCarryReason(err.Error())
 	}
 	for _, c := range splitCarryCommits(touched) {
 		if !c.namesAnotherKnown(ref.Slug, known) {
-			return false
+			return false, "commit " + c.hash + " changed this scope's paths without another spec's trailer"
 		}
 	}
-	return true
+	return true, ""
 }
 
 // reviewedCheckoutOf is the batch-head checkout the run behind att reviewed,
@@ -5399,7 +5415,10 @@ const (
 )
 
 // carryCommit is a commit of a carry-over history read: its trailers.
-type carryCommit struct{ specs []string }
+type carryCommit struct {
+	hash  string
+	specs []string
+}
 
 func splitCarryCommits(out []byte) []carryCommit {
 	fields := strings.Split(string(out), "\x00")
@@ -5408,7 +5427,10 @@ func splitCarryCommits(out []byte) []carryCommit {
 		if strings.TrimSpace(fields[i]) == "" {
 			continue
 		}
-		c := carryCommit{}
+		c := carryCommit{hash: strings.TrimSpace(fields[i])}
+		if len(c.hash) > 12 {
+			c.hash = c.hash[:12]
+		}
 		for _, line := range strings.Split(fields[i+1], "\n") {
 			if slug, ok := strings.CutPrefix(strings.TrimSpace(line), "POSE-Spec:"); ok && strings.TrimSpace(slug) != "" {
 				c.specs = append(c.specs, strings.TrimSpace(slug))
