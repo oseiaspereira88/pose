@@ -12,7 +12,10 @@
     {
       "id": "N1102",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/delegate_handoff.go:497 — Here and at line 518, resealing unchanged content automatically or with the identical declared lead retains the missing digest under review_bundle.go:2059,2255."
+      "text": "pose-mcp/internal/cli/delegate_handoff.go:497 — Here and at line 518, resealing unchanged content automatically or with the identical declared lead retains the missing digest under review_bundle.go:2059,2255.",
+      "disposition": "wait",
+      "reason": "dropping the missing digest on reseal needs the reseal path to derive the session digest, which depends on the handoff provenance work",
+      "decided_at": "2026-12-13T17:51:55Z"
     },
     {
       "id": "N1103",
