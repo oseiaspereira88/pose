@@ -175,11 +175,13 @@ type publishReporter interface {
 // credentials and terminal controls before they show (batch round 34,
 // operator Output7).
 func publishFailureText(step string, code int, out string) string {
-	lines := strings.Split(strings.TrimRight(sanitizeGitDiagnostic(out), "\n"), "\n")
+	// The last lines are chosen before the diagnostic's size cut: a long
+	// log keeps its final error (batch round 35, operator Last8).
+	lines := strings.Split(strings.TrimRight(out, "\n"), "\n")
 	if len(lines) > 12 {
 		lines = lines[len(lines)-12:]
 	}
-	return fmt.Sprintf("pose publish: step %s failed (exit %d); nothing after it ran\n%s", step, code, strings.Join(lines, "\n"))
+	return fmt.Sprintf("pose publish: step %s failed (exit %d); nothing after it ran\n%s", step, code, strings.TrimRight(sanitizeGitDiagnostic(strings.Join(lines, "\n")), "\n"))
 }
 
 func publishSteps(root, slug, remote string, r publishReporter) int {
