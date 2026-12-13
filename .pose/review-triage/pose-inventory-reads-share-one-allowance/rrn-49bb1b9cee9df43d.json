@@ -92,7 +92,10 @@
     {
       "id": "N1214",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/read_closure.go:586 — Confirmation grants free enumeration from a path stat before opening. A replacement between 586 and 587 can supply a different listing without any debit at 608."
+      "text": "pose-mcp/internal/pose/read_closure.go:586 — Confirmation grants free enumeration from a path stat before opening. A replacement between 586 and 587 can supply a different listing without any debit at 608.",
+      "disposition": "fix",
+      "reason": "correct: enumerate from the opened handle, not a prior path stat",
+      "decided_at": "2026-12-13T02:42:26Z"
     }
   ],
   "run": "rrn-49bb1b9cee9df43d",
