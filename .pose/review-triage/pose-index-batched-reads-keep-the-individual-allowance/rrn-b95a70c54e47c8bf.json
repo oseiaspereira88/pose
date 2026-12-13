@@ -1,0 +1,26 @@
+{
+  "batch": "20261213T035242-dfa2629d",
+  "follow_ups": [
+    {
+      "id": "F1302",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:948 — disputes J2: Successful individual lookahead at 328 stays charged outside index_batched_reads.go:240. After a cut prefetch, 26 later 3 MiB lists fit in 80 MiB and consume 78 MiB before A’s first oversized patch fails. B’s 3 MiB list then fails at 430 and makes the view unknown. Sequential resolution stops A at 447.",
+      "disposition": "fix",
+      "reason": "worth fixing on merit in round 33",
+      "decided_at": "2026-12-13T05:20:22Z"
+    },
+    {
+      "id": "F1303",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:930 — disputes J1: Bypassed show/2 verification at 2405 and 2428 precedes path checks. Six 100 MiB legacy patches can exceed the waste margin before a first-list failure without entering batch accounting."
+    },
+    {
+      "id": "F1304",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/index_path_failure_publication_test.go:30 — disputes J3: Both collections use NativeFiles and vary a local limit at 46. Neither compares publication against sequential resolution under the same failure and reduced shared ceilings. R4 can be tested without refunds."
+    }
+  ],
+  "run": "rrn-b95a70c54e47c8bf",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-index-batched-reads-keep-the-individual-allowance"
+}
