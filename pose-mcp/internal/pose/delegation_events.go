@@ -213,8 +213,10 @@ func delegationEventShapeReadable(e map[string]any) bool {
 	// The discriminator is a non-empty string: a number or an absent type
 	// would read as "" and hide the item it carries from the normalizer
 	// (batch round 30, N805).
+	// A padded discriminator would miss every case below and hide the
+	// item it carries (batch round 33, Type11).
 	discriminator, ok := e["type"].(string)
-	if !ok || discriminator == "" {
+	if !ok || discriminator == "" || strings.TrimSpace(discriminator) != discriminator {
 		return false
 	}
 	switch discriminator {
@@ -227,7 +229,7 @@ func delegationEventShapeReadable(e map[string]any) bool {
 		// type would hide a command from the normalizer (batch round 31,
 		// N904).
 		kind, ok := item["type"].(string)
-		if !ok || kind == "" {
+		if !ok || kind == "" || strings.TrimSpace(kind) != kind {
 			return false
 		}
 		// An item type the normalizer does not classify is unreadable
@@ -452,7 +454,9 @@ func claudeEventsWith(transcript []byte, field func(any) string, tools map[strin
 					if text := strings.TrimSpace(field(part["text"])); text != "" {
 						out = append(out, DelegationEvent{Kind: DelegationEventMessage, Text: text})
 					}
-				case "tool_use":
+				case "tool_use", "server_tool_use", "mcp_tool_use":
+					// Server and MCP tool calls are calls too: a run that used
+					// only them engaged (batch round 33, Tools11 and N103).
 					input, _ := part["input"].(map[string]any)
 					tool, text := field(part["name"]), field(input["command"])
 					if tool == "Bash" {

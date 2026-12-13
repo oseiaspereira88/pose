@@ -54,6 +54,7 @@ Trocar de modelo ou de fornecedor depois das novas tentativas.
 - created: pose-mcp/internal/pose/delegation_events_n904_round31_test.go
 - modified: docs-site/docs/cli.md
 - modified: pose-mcp/internal/pose/delegation_events_n84_round31_test.go
+- modified: pose-mcp/internal/pose/delegation_events_round33_test.go
 
 ### Delivery targets
 - capability:review-batch-unengaged-retry module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_batch.go
@@ -101,6 +102,7 @@ O lote devolve o membro cujo run não fez nenhuma chamada de ferramenta e o desp
 - 2026-12-13: Round 32 Shape10 (follow-up triaged fix): a content block's type must be non-empty and unpadded, and a block with a name and an input is read only under a tool call's type, so a tool call can no longer disappear and make a run read as unengaged. Test TestAToolShapedBlockUnderAnotherTypeIsUnreadable (mutations: FAIL).
 - 2026-12-13: Round 32 blocker Stream10 (regression of 9db86ff): the adapter's structured format counts as evidence that no tool ran only when the run's recorded stream decoded at least one event besides the final message taken from the transcript's tail; a codex-jsonl adapter that printed plain text is no longer retried as unengaged, while a bare structured answer still is. TestAnUnengagedRunIsDispatchedAgain gains the plain-text case (mutation: FAIL).
 - 2026-12-13: Round 33 Claude11 (medium, regression of 0e555879b, fixed on merit): the normalizer records the incomplete error event for a structured stream that holds no JSON event at all, so a structured adapter that printed plain text is still no evidence of a run without tools (Stream10), and the batch consumer no longer requires a non-final event: a Claude stream holding only its successful result is read as a structured answer and dispatched again. Case 'a Claude result alone' added to the unengaged test; the Stream10 mutation fails.
+- 2026-12-13: Round 33 follow-ups Tools11 and Type11 (also resumes-an-unengaged-session N103), fixed on merit: Claude server_tool_use and mcp_tool_use blocks emit tool calls like tool_use, so a run that used only them is not taken as unengaged and retried; a top-level or nested event type with surrounding whitespace is not a readable shape. Tests TestServerAndMCPToolUsesAreCalls and TestAPaddedEventTypeIsNotReadable; mutations fail.
 
 ### Follow-ups
 - [open] Route a member that stays unengaged after the retries to another reviewer the policy allows (spec pose-review-batch-retries-an-unengaged-run, non-goal): waits because the routing of pose-reviewer-independence-levels (R3) descends a level only when an agent is unavailable, not when its run stays unengaged; treating the unengaged run as unavailable changes that spec's routing contract and goes there (corrected 2026-12-11: the instance policy does allow another model of the same vendor, so the earlier reason, a same-vendor refusal, was wrong — batch round 26, N403) (owner:@pose-maintainers crit:low review:2027-01-31)

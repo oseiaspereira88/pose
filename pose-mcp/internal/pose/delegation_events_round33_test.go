@@ -21,3 +21,35 @@ func TestOnlyToolWorkAfterAnAnswerMakesItProgress(t *testing.T) {
 		}
 	}
 }
+
+// Batch round 33, Tools11 and N103: a Claude server or MCP tool call is a
+// call, so a run that used only them did not answer without engaging.
+func TestServerAndMCPToolUsesAreCalls(t *testing.T) {
+	for _, kind := range []string{"server_tool_use", "mcp_tool_use"} {
+		stream := `{"type":"system","subtype":"init"}` + "\n" +
+			`{"type":"assistant","message":{"content":[{"type":"` + kind + `","id":"s1","name":"web_search","input":{"query":"x"}}]}}` + "\n" +
+			`{"type":"assistant","message":{"content":[{"type":"text","text":"done"}]}}` + "\n"
+		calls := 0
+		for _, ev := range NormalizeDelegationEvents(DelegationEventsClaudeStreamJSON, []byte(stream), "") {
+			if ev.Kind == DelegationEventToolCall {
+				calls++
+			}
+		}
+		if calls != 1 {
+			t.Errorf("Tools11 %s: %d calls, want 1", kind, calls)
+		}
+	}
+}
+
+// Batch round 33, Type11: a padded discriminator, top-level or nested, is
+// not a readable shape.
+func TestAPaddedEventTypeIsNotReadable(t *testing.T) {
+	for _, e := range []map[string]any{
+		{"type": "item.started ", "item": map[string]any{"type": "command_execution"}},
+		{"type": "item.started", "item": map[string]any{"type": " command_execution"}},
+	} {
+		if delegationEventShapeReadable(e) {
+			t.Errorf("Type11: %v reads as a known shape", e)
+		}
+	}
+}
