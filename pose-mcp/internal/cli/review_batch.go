@@ -359,7 +359,7 @@ func batchGitDir(root string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("git rev-parse --git-common-dir: %w", err)
 	}
-	return filepath.Join(strings.TrimSpace(string(out)), "pose-batches"), nil
+	return filepath.Join(gitOutputLine(out), "pose-batches"), nil
 }
 
 func batchRecordPath(dir, id string) string { return filepath.Join(dir, id+".json") }

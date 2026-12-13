@@ -2172,7 +2172,15 @@ func validationCarryCacheDir(root string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(strings.TrimSpace(string(out)), "pose-validations"), nil
+	return filepath.Join(gitOutputLine(out), "pose-validations"), nil
+}
+
+// gitOutputLine is a one-line Git answer without its line ending only: a
+// path may end in spaces, and trimming them would name a sibling (batch
+// round 33, Common5).
+func gitOutputLine(out []byte) string {
+	line := strings.TrimSuffix(string(out), "\n")
+	return strings.TrimSuffix(line, "\r")
 }
 
 // validationCarryCacheName is a kept run's file name: a full commit id and
