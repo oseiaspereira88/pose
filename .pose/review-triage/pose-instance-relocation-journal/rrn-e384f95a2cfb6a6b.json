@@ -1,0 +1,71 @@
+{
+  "batch": "20261213T185840-ae1e1799",
+  "follow_ups": [
+    {
+      "id": "Chain17",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:540 — Move src/x to docs/x, docs to arch, then arch/x to final, leaving arch/other. The precheck stops at absent arch/x and blocks src/x despite the committed exact hop to final.",
+      "disposition": "wait",
+      "reason": "waits because following a committed hop past an absent intermediate needs the chain search rewrite the journal spec defers",
+      "decided_at": "2026-12-13T22:09:26Z"
+    },
+    {
+      "id": "Pin17",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:458 — HEAD can change between size and blob reads or before 597, mixing revisions and invalidating the size bound. Lines 412-434 infer record bytes from diff cleanliness."
+    },
+    {
+      "id": "Disk17",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:731 — For directory-only moves carried is empty. An unstaged deletion of a committed child leaves it tracked and the graph accepts a missing file."
+    },
+    {
+      "id": "Crash17",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/spec_format.go:316 — Interruption before 323 or between release_lifecycle.go:366 and 393 leaves moves unrecorded. Retry can skip converted items."
+    },
+    {
+      "id": "Open17",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:885 — A FIFO at the journal root blocks native Open before listing limits or diagnostics."
+    },
+    {
+      "id": "List17",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:683 — A directory swap after SameFile hides conflicts from the pathname listing while 738 links in the original directory."
+    },
+    {
+      "id": "Cost17",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:506 — Equivalent moves repeat comparisons and hashes. Ancestor searches and cycles rescan the journal."
+    },
+    {
+      "id": "Git17",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:412 — Recursive ls-tree and diff buffer nested names before the direct-entry filter."
+    },
+    {
+      "id": "Reservation17",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/spec_format.go:512 — If a file replaces the reserved directory and Rename fails, Remove deletes the replacement."
+    },
+    {
+      "id": "Temp17",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:714 — Hex staging suffixes here and in publish_held_dir.go:61 can contain letters. IsPublisherStaging accepts only digits, so index_generation.go:1133 counts interrupted journal writes."
+    },
+    {
+      "id": "Link17",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:738 — The witness at 727 is used for undo only. Replacing tmp after Close publishes a different object under the entry name."
+    },
+    {
+      "id": "Docs17",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/spec_format.go:470 — The helper comment describes linking and unlinking regular files. Lines 484-500 require an exclusive move and refuse that fallback."
+    }
+  ],
+  "run": "rrn-e384f95a2cfb6a6b",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-relocation-journal"
+}
