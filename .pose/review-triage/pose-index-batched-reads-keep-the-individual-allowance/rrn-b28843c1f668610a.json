@@ -44,7 +44,10 @@
     {
       "id": "Audit15",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/artifact_integrity.go:342 — A local 4 MiB cut is exempted from confirmation. After a cut prefetch, governance_read_view_git.go:466-474 refunds the probe without an observation, yet :978 publishes its gap. A transient oversized stderr can thus exclude a spec with nothing for the final audit to replay."
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:342 — A local 4 MiB cut is exempted from confirmation. After a cut prefetch, governance_read_view_git.go:466-474 refunds the probe without an observation, yet :978 publishes its gap. A transient oversized stderr can thus exclude a spec with nothing for the final audit to replay.",
+      "disposition": "wait",
+      "reason": "recording an observation for a refunded local cut needs the audit log to accept refund entries, a schema change to the read view's replay that needs its own spec",
+      "decided_at": "2026-12-13T17:33:53Z"
     }
   ],
   "run": "rrn-b28843c1f668610a",
