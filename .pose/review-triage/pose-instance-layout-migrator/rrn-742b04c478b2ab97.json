@@ -84,7 +84,10 @@
     {
       "id": "M14Pending",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/migrate_dryrun.go:151 — Pending checkpoints still receive apply advice before the readiness check, although apply refuses at layout_migration.go:630."
+      "text": "pose-mcp/internal/cli/migrate_dryrun.go:151 — Pending checkpoints still receive apply advice before the readiness check, although apply refuses at layout_migration.go:630.",
+      "disposition": "wait",
+      "reason": "apply advice shown beside a pending checkpoint is refused by apply itself with the readiness reason, so nothing is applied on it",
+      "decided_at": "2026-12-13T01:05:15Z"
     },
     {
       "id": "M14Project",
