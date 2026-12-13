@@ -1,0 +1,46 @@
+{
+  "batch": "20261213T035242-dfa2629d",
+  "follow_ups": [
+    {
+      "id": "Split16",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/index_batched_reads.go:111 — R4 remains partial. Modeling 64 patches of 15 MiB with cuts 32 KiB short leaves 480 MiB held and 32 commits sent to singles despite fitting quartets.",
+      "disposition": "fix",
+      "reason": "worth fixing on merit in round 33",
+      "decided_at": "2026-12-13T05:20:22Z"
+    },
+    {
+      "id": "Budget16",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:654 — A failed 129 MiB individual patch leaves its skipped 40 MiB sibling charged, exceeding 32 MiB of sequential slack. Successful framing also spends shared bytes."
+    },
+    {
+      "id": "Memory16",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index_batched_reads.go:160 — Two 60 MiB sibling results coexist before hashing despite D2."
+    },
+    {
+      "id": "Drift16",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index.go:63 — Concurrent check and index can drain each other's warnings at check.go:307,321."
+    },
+    {
+      "id": "Legacy16",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2420 — (cites limit L2) L2 permits ending a failed show/2 comparison because the warning and recorded identity survive."
+    },
+    {
+      "id": "Inputs16",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:996 — (cites limit L3) L3 permits restored transient attribute changes to escape endpoint checks."
+    },
+    {
+      "id": "Cause16",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2460 — A changed diff driver can cause a mismatch without the claimed abbreviation growth."
+    }
+  ],
+  "run": "rrn-0006d7e580b0acb7",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-index-streamed-budget-follows-history"
+}
