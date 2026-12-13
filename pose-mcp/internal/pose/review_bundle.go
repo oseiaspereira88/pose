@@ -5235,6 +5235,22 @@ func (s Store) approvalCarriesHereWhy(approved, prepared ReviewBundle, reviewed 
 	if !approvalAnchorHoldsReviewedContent(git, approved, head) {
 		return false, "the approved anchor does not hold the content bundle " + approved.BundleID + " reviewed"
 	}
+	// A checkout anchor no run bound is authenticated by bytes only: an
+	// untrailed edit of the scope's paths and its revert before the
+	// record landed leave the bytes equal and the anchor past both. Such
+	// an anchor is ambiguous, and it carries nothing (batch round 32,
+	// Anchor6).
+	if subject := approved.Payload.Subject.Head; reviewed == "" && head != subject && isGitRevision(subject) {
+		between, err := git(append([]string{"log", "--full-history", "--no-renames", "--format=%H%x00%B%x00", subject + ".." + head, "--"}, carryWalkPaths(approved, prepared)...)...)
+		if err != nil {
+			return false, "the history between the approved change set and its checkout could not be read: " + boundedCarryReason(err.Error())
+		}
+		for _, c := range splitCarryCommits(between) {
+			if !c.namesAnotherKnown(ref.Slug, known) {
+				return false, "the approved checkout follows commit " + c.hash + ", which changed this scope's paths without another spec's trailer; the anchor is ambiguous"
+			}
+		}
+	}
 	if reviewed != "" && reviewed != head && isGitRevision(reviewed) {
 		if _, err := git("merge-base", "--is-ancestor", head, reviewed); err != nil {
 			return false, "the reviewed checkout does not descend from the approved anchor"
