@@ -84,7 +84,10 @@
     {
       "id": "N1511",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/read_closure.go:586 — Confirmation grants credit before open. A replacement at 587 can yield a different unpaid listing."
+      "text": "pose-mcp/internal/pose/read_closure.go:586 — Confirmation grants credit before open. A replacement at 587 can yield a different unpaid listing.",
+      "disposition": "wait",
+      "reason": "granting credit after open needs the confirmation to stat the opened handle; planned with N1502 since both need the handle-based read path",
+      "decided_at": "2026-12-13T17:42:49Z"
     },
     {
       "id": "N1512",
