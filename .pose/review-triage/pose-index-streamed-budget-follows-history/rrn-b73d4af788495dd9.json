@@ -12,7 +12,10 @@
     {
       "id": "Budget17",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/artifact_integrity.go:653 — After a 129 MiB patch fails individually, its skipped 40 MiB sibling remains charged, enough to exhaust 32 MiB of sequential slack."
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:653 — After a 129 MiB patch fails individually, its skipped 40 MiB sibling remains charged, enough to exhaust 32 MiB of sequential slack.",
+      "disposition": "wait",
+      "reason": "releasing a skipped sibling's charge after an individual failure is the same retained-charge bound as N141, planned for Phase B",
+      "decided_at": "2026-12-13T12:42:05Z"
     },
     {
       "id": "Memory17",
