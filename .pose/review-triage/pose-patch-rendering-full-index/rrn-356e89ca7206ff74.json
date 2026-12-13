@@ -36,7 +36,10 @@
     {
       "id": "Reads15",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/artifact_integrity.go:2398 — Each legacy comparison scans all trailers and charges shared patch reads repeatedly against one budget."
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2398 — Each legacy comparison scans all trailers and charges shared patch reads repeatedly against one budget.",
+      "disposition": "wait",
+      "reason": "repeated trailer scans per legacy comparison cost reads only; one trailer index per run is phase B performance work",
+      "decided_at": "2026-12-13T03:09:43Z"
     },
     {
       "id": "Test15",
