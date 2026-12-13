@@ -105,7 +105,10 @@
     {
       "id": "N1514",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_inventory_budget.go:207 — Standalone JSON reuse ignores ctime. An equal-length in-place rewrite with restored mtime between the record read and review_attempt_ledger.go:517 leaves witness verification using old bytes without a final view audit."
+      "text": "pose-mcp/internal/pose/review_inventory_budget.go:207 — Standalone JSON reuse ignores ctime. An equal-length in-place rewrite with restored mtime between the record read and review_attempt_ledger.go:517 leaves witness verification using old bytes without a final view audit.",
+      "disposition": "wait",
+      "reason": "adding ctime to standalone JSON reuse needs the JSON witness key to carry the status-change time, planned with the ledger key change of N1509",
+      "decided_at": "2026-12-13T17:42:49Z"
     }
   ],
   "run": "rrn-b0edf61fffc29cf5",
