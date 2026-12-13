@@ -12,7 +12,10 @@
     {
       "id": "Output",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/maintenance.go:804 — Unreadable journals yield a confirmed resolution message, and line 807 reports PURGED even on removal failure. Distinguish uncertainty and emit success only after deletion."
+      "text": "pose-mcp/internal/cli/maintenance.go:804 — Unreadable journals yield a confirmed resolution message, and line 807 reports PURGED even on removal failure. Distinguish uncertainty and emit success only after deletion.",
+      "disposition": "fix",
+      "reason": "small: report uncertainty on an unreadable journal and PURGED only after removal",
+      "decided_at": "2026-12-13T02:42:26Z"
     },
     {
       "id": "Docs",
