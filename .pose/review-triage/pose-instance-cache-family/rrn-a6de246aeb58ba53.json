@@ -1,0 +1,46 @@
+{
+  "batch": "20261213T145716-9c628812",
+  "follow_ups": [
+    {
+      "id": "Lock19",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:933 — A symlink to a nested project hides the physical parent .git. Failed Git discovery permits a local writer alongside the common lock holder, risking lost updates.",
+      "disposition": "wait",
+      "reason": "resolving the physical parent .git through a symlinked nested project requires the lock discovery rework of pose-instance-io-is-bound-to-the-checked-object, still under review",
+      "decided_at": "2026-12-13T17:42:47Z"
+    },
+    {
+      "id": "Glob19",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/layout_migration.go:1044 — The .pose/bi[n]/ pattern blocks preview before the cache exemption even when only bin moves, requiring a needless project ignore edit."
+    },
+    {
+      "id": "Migration19",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/layout_migration.go:279 — disputes J6: update_layout_test.go:31,83-89 proves readiness publication. Inventory skips tracked root reports that delivery_surface.go:189 then rejects."
+    },
+    {
+      "id": "View19",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delivery_surface.go:189 — disputes J7: instance_layout.go:32,281 admits layout 2 today. A delivery subdirectory linked to governance passes the lexical test and native cache exclusion, placing proof outside delivery."
+    },
+    {
+      "id": "Recreate19",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/layout_migration.go:785 — Deletion after initialization lets MkdirAll recreate cache without its ignore rule. Rename exposes bin to Git before checkpointing."
+    },
+    {
+      "id": "Trace19",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/instance_layout_test.go:28 — The R4 table omits results and line 286 only tests cache rejection. A wrong non-cache mapping passes both tests."
+    },
+    {
+      "id": "Timeout19",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:413 — RawHistoryGit runs with a background context. Stalled Git can block indefinitely before the lock wait begins."
+    }
+  ],
+  "run": "rrn-a6de246aeb58ba53",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-cache-family"
+}
