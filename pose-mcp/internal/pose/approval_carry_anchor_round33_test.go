@@ -1,0 +1,53 @@
+package pose
+
+import (
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// Batch round 33, Anchor7: a checkout anchor no run bound is judged from
+// the scope's own last trailed commit, not from the subject head the
+// digest leaves out: an untrailed edit and its revert before the anchor
+// make it ambiguous even when the subject head names the revert.
+func TestAnUnboundAnchorIsJudgedFromTheScopesOwnCommit(t *testing.T) {
+	root := t.TempDir()
+	git := func(args ...string) string {
+		t.Helper()
+		out, err := exec.Command("git", append([]string{"-C", root, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"}, args...)...).CombinedOutput()
+		if err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+		return strings.TrimSpace(string(out))
+	}
+	write := func(body string) {
+		if err := os.WriteFile(filepath.Join(root, "a.go"), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	capture := func(args ...string) ([]byte, error) {
+		return exec.Command("git", append([]string{"-C", root, "--literal-pathspecs"}, args...)...).Output()
+	}
+	known := map[string]bool{"alpha": true, "other": true}
+	git("init", "-q")
+	write("package a\n")
+	git("add", "-A")
+	git("commit", "-q", "-m", "feat: a", "-m", "POSE-Spec: alpha")
+	if why := unboundAnchorAmbiguity(capture, "alpha", git("rev-parse", "HEAD"), []string{"a.go"}, known); why != "" {
+		t.Fatalf("the scope's own commit is ambiguous: %s", why)
+	}
+	write("package a\n// untrailed\n")
+	git("commit", "-qam", "untrailed")
+	write("package a\n")
+	git("commit", "-qam", "revert")
+	if why := unboundAnchorAmbiguity(capture, "alpha", git("rev-parse", "HEAD"), []string{"a.go"}, known); !strings.Contains(why, "ambiguous") {
+		t.Fatalf("Anchor7: an anchor on the revert of an untrailed edit carried: %q", why)
+	}
+	write("package a\n// other\n")
+	git("commit", "-qam", "feat: other", "-m", "POSE-Spec: other")
+	if why := unboundAnchorAmbiguity(capture, "beta", git("rev-parse", "HEAD"), []string{"a.go"}, map[string]bool{"beta": true}); !strings.Contains(why, "no commit of this scope") {
+		t.Fatalf("Anchor7: a scope with no commit of its own carried: %q", why)
+	}
+}

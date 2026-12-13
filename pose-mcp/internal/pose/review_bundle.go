@@ -5150,6 +5150,32 @@ func boundedCarryReason(text string) string {
 	return text[:cut] + "…"
 }
 
+// unboundAnchorAmbiguity says why a checkout anchor no run bound is
+// ambiguous: the walk starts at the last commit up to it that carries the
+// scope's own trailer and touches its paths, and any commit after that one
+// touching them without another known spec's trailer, or no such start,
+// makes it so (batch round 32 Anchor6, round 33 Anchor7).
+func unboundAnchorAmbiguity(git func(args ...string) ([]byte, error), slug, head string, paths []string, known map[string]bool) string {
+	last, err := git(append([]string{"log", "-1", "--full-history", "--no-renames", "--fixed-strings", "--grep=POSE-Spec: " + slug, "--format=%H", head, "--"}, paths...)...)
+	if err != nil {
+		return "the scope's own history before its checkout could not be read: " + boundedCarryReason(err.Error())
+	}
+	start := strings.TrimSpace(string(last))
+	if !isGitRevision(start) {
+		return "no commit of this scope touches its paths before the approved checkout; the anchor is ambiguous"
+	}
+	between, err := git(append([]string{"log", "--full-history", "--no-renames", "--format=%H%x00%B%x00", start + ".." + head, "--"}, paths...)...)
+	if err != nil {
+		return "the history between the approved change set and its checkout could not be read: " + boundedCarryReason(err.Error())
+	}
+	for _, c := range splitCarryCommits(between) {
+		if !c.namesAnotherKnown(slug, known) {
+			return "the approved checkout follows commit " + c.hash + ", which changed this scope's paths without another spec's trailer; the anchor is ambiguous"
+		}
+	}
+	return ""
+}
+
 // approvalCarriesHere is approvalCarries, and every commit since the approved
 // bundle's head that touched one of the scope's attributed paths names
 // another spec and not this one: a commit of the scope itself, attributed or
@@ -5240,15 +5266,15 @@ func (s Store) approvalCarriesHereWhy(approved, prepared ReviewBundle, reviewed 
 	// record landed leave the bytes equal and the anchor past both. Such
 	// an anchor is ambiguous, and it carries nothing (batch round 32,
 	// Anchor6).
-	if subject := approved.Payload.Subject.Head; reviewed == "" && head != subject && isGitRevision(subject) {
-		between, err := git(append([]string{"log", "--full-history", "--no-renames", "--format=%H%x00%B%x00", subject + ".." + head, "--"}, carryWalkPaths(approved, prepared)...)...)
-		if err != nil {
-			return false, "the history between the approved change set and its checkout could not be read: " + boundedCarryReason(err.Error())
-		}
-		for _, c := range splitCarryCommits(between) {
-			if !c.namesAnotherKnown(ref.Slug, known) {
-				return false, "the approved checkout follows commit " + c.hash + ", which changed this scope's paths without another spec's trailer; the anchor is ambiguous"
-			}
+	//
+	// The start of that walk is bound independently of the subject's head,
+	// which the digest leaves out too: it is the last commit up to the
+	// anchor that carries this scope's own trailer and touches its paths. A
+	// subject head set to the revert itself no longer skips the walk, and
+	// an anchor with no such commit is ambiguous (batch round 33, Anchor7).
+	if reviewed == "" {
+		if why := unboundAnchorAmbiguity(git, ref.Slug, head, carryWalkPaths(approved, prepared), known); why != "" {
+			return false, why
 		}
 	}
 	if reviewed != "" && reviewed != head && isGitRevision(reviewed) {
