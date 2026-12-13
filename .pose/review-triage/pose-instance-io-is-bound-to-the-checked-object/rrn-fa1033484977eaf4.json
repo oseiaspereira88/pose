@@ -84,7 +84,10 @@
     {
       "id": "Parity16",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/writer_publication.go:240 — After Stat failure the path publisher writes, skips sync and returns an ordinary error despite visible data."
+      "text": "pose-mcp/internal/pose/writer_publication.go:240 — After Stat failure the path publisher writes, skips sync and returns an ordinary error despite visible data.",
+      "disposition": "wait",
+      "reason": "waits because aligning the path publisher after a Stat failure needs the writer publication rework",
+      "decided_at": "2026-12-13T22:09:25Z"
     },
     {
       "id": "Mode16",
