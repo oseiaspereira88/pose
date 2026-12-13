@@ -20,7 +20,10 @@
     {
       "id": "Fit83",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch.go:3771 — On a star each candidate of size two through half contains the hub and leaves disconnected leaves for n \u003e= 4. Splitting to singletons takes quartic work."
+      "text": "pose-mcp/internal/cli/review_batch.go:3771 — On a star each candidate of size two through half contains the hub and leaves disconnected leaves for n \u003e= 4. Splitting to singletons takes quartic work.",
+      "disposition": "wait",
+      "reason": "waits because quartic work on a star is a cost for large groups; a cheaper split waits for a measured need",
+      "decided_at": "2026-12-13T22:18:45Z"
     },
     {
       "id": "Fit84",
