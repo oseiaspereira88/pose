@@ -36,7 +36,10 @@
     {
       "id": "Recreate18",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/layout_migration.go:785 — Deletion after cache initialization lets MkdirAll recreate an unignored cache and rename expose bin to Git before checkpointing."
+      "text": "pose-mcp/internal/pose/layout_migration.go:785 — Deletion after cache initialization lets MkdirAll recreate an unignored cache and rename expose bin to Git before checkpointing.",
+      "disposition": "wait",
+      "reason": "a deletion racing cache initialization during migration needs a concurrent writer during an explicit migration command",
+      "decided_at": "2026-12-13T12:42:05Z"
     },
     {
       "id": "Trace18",
