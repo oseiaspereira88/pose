@@ -20,7 +20,10 @@
     {
       "id": "Fit73",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch.go:3771 — On a star, every candidate of size two through half contains the hub and strands the other leaves. Repeating the search to singletons takes quartic work."
+      "text": "pose-mcp/internal/cli/review_batch.go:3771 — On a star, every candidate of size two through half contains the hub and strands the other leaves. Repeating the search to singletons takes quartic work.",
+      "disposition": "wait",
+      "reason": "a better split on stars needs a different partition heuristic; the quartic case needs hundreds of members, so the cost of redesign outweighs it until batches grow",
+      "decided_at": "2026-12-13T17:42:50Z"
     },
     {
       "id": "Fit74",
