@@ -76,6 +76,11 @@ func withSetupAnswers(t *testing.T, answers string) {
 // configuration review existed, with three capabilities off.
 func olderInstance(t *testing.T) string {
 	t.Helper()
+	// An update's final gate states the check's worker count, which
+	// follows the memory available at each run (spec
+	// pose-check-workers-fit-memory); fixed here, a preview and its apply
+	// word the gate alike.
+	t.Setenv("POSE_CHECK_WORKERS", "4")
 	isolateHome(t)
 	repo := freshInstall(t)
 	_ = os.Remove(filepath.Join(repo, ".pose", "policy", "adoption-decisions.json"))

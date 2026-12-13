@@ -55,6 +55,7 @@ Reduzir o que cada escopo retém. Isso é a correção estrutural da Fase B: a s
 - created: .pose/starts/pose-check-workers-fit-memory.json
 - modified: pose-mcp/internal/cli/instance_cache_journey_test.go
 - modified: pose-mcp/internal/cli/update_preview_test.go
+- modified: pose-mcp/internal/cli/setup_test.go
 
 ### Delivery targets
 - capability:check-workers-fit-memory module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/check_parallel.go
@@ -88,6 +89,7 @@ Testes unitários com recursos simulados para cada caso de R1 e R2, mais uma mut
 - 2026-12-13: The start record line had fallen under Delivery targets; lint-spec now passes.
 - 2026-12-13: The cache journey compares three check --json outputs byte for byte; since the worker count follows available memory, two runs reported 12 and 11 workers under the full suite. The test fixes POSE_CHECK_WORKERS so the comparison covers only what the cache could change. Caught by the full suite in verify_push.
 - 2026-12-13: The install final gate states the check's worker count, which follows available memory; under load preview and apply worded it 14 and 13 and the parity test failed intermittently (force-pt, force-stale). The test fixes POSE_CHECK_WORKERS. Not fixed globally in TestMain because the variable outranks machine.jobs, which other tests exercise. Reproduced with 8 concurrent copies (4 of 40 runs failed); after the fix 8 concurrent copies of every update, preview, install, gate and journey test pass 4 times each.
+- 2026-12-13: TestUpdatePreviewPreservesPartialDeliveryAtFailureBoundaries failed in the round 34 prepare for the same cause as the parity test: the final gate states a worker count that follows available memory. The fixed count moves into olderInstance, which every update, setup and install fixture builds on, and the parity test's own setting is removed. Checked by a local sabotage, reverted before this commit: with the default count randomized per call, the whole cli package fails only the unit tests of the count itself.
 
 ### Follow-ups
 
