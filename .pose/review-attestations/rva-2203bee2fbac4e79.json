@@ -1,0 +1,264 @@
+{
+  "run": {
+    "run_id": "rrn-6081d09000dff735",
+    "proof_id": "rrp-dc7f8598ca92ff582d73fbe6f32ed4ae768fc6701770195646f89c94a3f0d8ff",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-2203bee2fbac4e79",
+  "bundle_id": "rvb-ec1e9701e37009f8",
+  "bundle_digest": "sha256:ec1e9701e37009f88aae43d315600644349ceef1c76556d83bf0a82858ce4ce7",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Anchor6",
+      "rationale": "Ancestry and byte equality are checked. Snapshot identity remains unproved and no limit accepts that risk."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "View6"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "No public response schema changes."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "View6"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Batch6"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Reason6"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/mcp-review-attest-integration",
+      "rationale": "Reviewed CLI, MCP and persisted bundle shapes. The new predicate and warning use existing fields."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Child6"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-4919eb3b960b3c5e",
+      "rationale": "D1 isolates scope attribution from shared patch drift. D2 adds history for unindexed touches. D3 preserves exact matches. The remaining D4 failures concern snapshot verification."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Manual6"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Reason6"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Local6"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-4919eb3b960b3c5e",
+      "rationale": "Reviewed attributed commits against R1 and R2. Changes stay within carry, proof verification, tests and manuals."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Anchor6"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-4919eb3b960b3c5e",
+      "rationale": "Attribution alone misses unindexed edits. A bounded walk is justified while history supplies that evidence. An authenticated complete change ledger could replace it. No new service or schema is needed."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-approval-carries-over-other-scopes-changes --strict",
+      "rationale": "Check attributed paths."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-4919eb3b960b3c5e",
+      "rationale": "Inspect design."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Inspect component."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Check consumers."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Inspect markers."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Select rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "Check capability reachability."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed module tests."
+    }
+  ],
+  "evidence_refs": [
+    "Anchor6",
+    "Batch6",
+    "Child6",
+    "Local6",
+    "Manual6",
+    "Reason6",
+    "View6",
+    "delegated-run:rrn-6081d09000dff735",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/mcp-review-attest-integration",
+    "structure:design-4919eb3b960b3c5e"
+  ],
+  "findings": [
+    {
+      "id": "Child6",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:2813",
+      "action": "R1/D4. A pinned child with an assume-unchanged edit passes status. The ordinary recursive check at 1946 rejects it, but fallback accepts it even on the same seal (review_run_provenance.go:1051). Require actual drift and recursively compare materialized bytes and modes.",
+      "disposition": "open"
+    },
+    {
+      "id": "Local6",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/review_bundle.go:3787",
+      "action": "R1. A permitted non-run attestation (3920-3941) skips the only live byte check. An assume-unchanged edit changes the prepared digest at 1240-1278 while status stays clean and both logs can be empty. Check prepared files against HEAD for every carry.",
+      "disposition": "open"
+    },
+    {
+      "id": "Batch6",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_bundle.go:5219",
+      "action": "R1. Batch dispatch accepts a sealed entry matching either base or batch head (review_batch_head.go:134-150). Carry requires both. If alpha changed a shared file before beta sealed the batch-head bytes, beta loses carry on the next eligible edit. Authenticate the selected snapshot per entry.",
+      "disposition": "open"
+    },
+    {
+      "id": "Anchor6",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/review_bundle.go:5328",
+      "action": "R2. Byte equality does not authenticate a non-run checkout. A first record landing after an untrailed edit and revert can be named as CheckoutHead (1896-1900,5358). Later eligible drift then skips both touches despite no exact current match. Bind the reviewed revision or decline ambiguous carry.",
+      "disposition": "open"
+    },
+    {
+      "id": "View6",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:2460",
+      "action": "R1/D4 and the public read_view contract (POSE.md:403). ReadGitHead uses uncaptured background Output (git_snapshot_integrity.go:179-192,770). Line 2880 reopens live paths outside the view after a size check. A concurrent change can mix observations or exceed the limit. Use captured HEAD and bounded file reads.",
+      "disposition": "open"
+    },
+    {
+      "id": "OnlyRename6",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_bundle.go:5116",
+      "action": "R1. A rename-only subject has no blob attribution by construction (review_path_attribution.go:65-85), so an eligible edit to the destination never reaches carryWalkPaths. Prove rename attribution separately and test the entire verification path.",
+      "disposition": "open"
+    },
+    {
+      "id": "Reason6",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_bundle.go:3788",
+      "action": "Small, in scope. Return distinct bounded reasons and recovery steps.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Shallow history, failed Git reads and untrailed edits all blame scope movement.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Manual6",
+      "severity": "low",
+      "evidence": "file:POSE.md:393",
+      "action": "Small, in scope. Qualify all four paragraphs with the exact-match rule.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "The unconditional return to review omits D3 for exact restored content in both languages and scaffold copies.",
+      "review_by": "2027-01-15"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:ec1e9701e37009f88aae43d315600644349ceef1c76556d83bf0a82858ce4ce7",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-6081d09000dff735",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-13T05:10:07Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-ec1e9701e37009f8",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "bVx9vGNeccu1Ybcv6PolLkl7LhUwLiYul7I8yMIj94X+MveiWBJnYDNKz30WNAW+bhphC9p4Km7f9287jj8eBg=="
+  },
+  "attested_at": "2026-12-13T05:10:07Z",
+  "path": ".pose/review-attestations/rva-2203bee2fbac4e79.json"
+}
