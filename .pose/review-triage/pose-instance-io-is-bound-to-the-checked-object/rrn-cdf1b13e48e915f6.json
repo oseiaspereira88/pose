@@ -60,7 +60,10 @@
     {
       "id": "Sync15",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/closeout_verdict_cache.go:433 — A directory sync error reports no record kept after rename made it visible."
+      "text": "pose-mcp/internal/cli/closeout_verdict_cache.go:433 — A directory sync error reports no record kept after rename made it visible.",
+      "disposition": "wait",
+      "reason": "reporting a visible record after a failed directory sync needs the verdict cache to distinguish durability from visibility, a result type change planned with Parity15",
+      "decided_at": "2026-12-13T17:55:17Z"
     },
     {
       "id": "Path15",
