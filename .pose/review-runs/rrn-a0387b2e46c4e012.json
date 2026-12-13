@@ -1,0 +1,531 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-cd3d57b3ac",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-review-approval-carries-over-other-scopes-changes",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:1fe04f845dcbf2fa1a3273febcf1088c26b4458f35a400b0f6aa3d5ac68b132e",
+    "wire_bytes": 48626,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:29f1e62ac39c6a7c3c74dfa9b32eb810ab253a43fc8d49499116076e2339bf9f",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.3-astra"
+    },
+    "config_digest": "sha256:8923a1a8ba64cb93b85aaa581ba7d0dd8d94af724deda0b6b1b00667b51228ba",
+    "command_template_digest": "sha256:22b702a726909ca70b6124496ae2255773f3db3008e51c35f0687131367af8d7",
+    "argv_digest": "sha256:d7be847cc3fba3fefee55292a50c7575e15083b258692610f3b52732b8be72d4",
+    "executable_digest": "sha256:f9b71b1aa583ce0044f5b064997068db96696706e1922eff0dd071e25d9e6004",
+    "template_version": "review-brief/23",
+    "wire_digest": "sha256:1fe04f845dcbf2fa1a3273febcf1088c26b4458f35a400b0f6aa3d5ac68b132e",
+    "notes_digest": "sha256:9ce6e4df65457be2938cfe89555d0fba83bd42fe2010c918f28ced6d6bfd1d70",
+    "raw_transcript_digest": "sha256:18f26ee0d844f2c95cd20b377cc851ff6836a32c33dbab9dc59823d507635d50",
+    "raw_output_digest": "sha256:f50414c3c767f167d9bcd0bfb97ef402eb8c41b92d9c741e814a7b52d2323729",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:752639ea836a6a7c3475ffe0c800b0bf247a80913378284a30d03737b8df6c61",
+  "tree_digest": "sha256:f264435a60b077ff7229a4fe6267078913947e02dabe2f7d79fba94450d18fe4",
+  "brief_notes": "Convergence rule (from the project's review policy, not from the implementer):\n- A finding is disposed `blocker` only when it is high, or medium and breaks a stated requirement (cite its R-id) or a public contract (name it), with the concrete scenario that breaks it; every other finding, low ones always, is a `follow-up` with `action`, `owner` and `review_by`.\n- From round 10 on, a review only confirms (this is round 7).\n- For each `follow-up`, say in its `action` the change you suggest and whether it is small and within this scope: the lead judges every follow-up on its merit and fixes now the ones worth it, whatever their severity.\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-cd3d57b3ac9000eea97ae0f37a65975579f2e4651bf8bee04c31085bafeb45dd",
+  "reason": "batch review 20261213T094223-15fde87c",
+  "schema_version": 1,
+  "run_id": "rrn-a0387b2e46c4e012",
+  "scope": "spec:pose-review-approval-carries-over-other-scopes-changes",
+  "bundle_id": "rvb-516786f8abba4773",
+  "bundle_digest": "sha256:516786f8abba4773680743995d236290034d3cd163672e9549ac4acbbd8224d7",
+  "sealed_commit": "d991b9d912c7b33eba8d0f0c5a922bc77879c8e5",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "89c674fb3ec13d3f39149cb13a7fb93a18d83989",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "fix(pose): a killed run's descendants are bound to the life the scan read"
+    },
+    {
+      "commit": "d59fafa4c76bd574355cd58b27745324f5bb4dd3",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "test(pose): the descendant scan test builds and kills its own group"
+    },
+    {
+      "commit": "6a499e50c0d9f5825a96f5fe28432aa99ecc4029",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "fix(pose): a batch child works only once its pass registered it"
+    },
+    {
+      "commit": "45e816beec78c60570b7d604b75c4d796f37c0d0",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): the results destination check spells no instance literal"
+    },
+    {
+      "commit": "00db8dd68acce069fce5cf80afe132a0b832767d",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "fix(pose): a batch keeps a lost dispatch's review process as its own"
+    },
+    {
+      "commit": "e5500dc64bc35ffd086699514f5f9d473c731449",
+      "specs": [
+        "pose-operator-scripts-become-verbs"
+      ],
+      "subject": "fix(pose): the publish gates run in checkouts of the commits they judge"
+    },
+    {
+      "commit": "efc860c76cce0023cb4efc466f73382e81ec65a0",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "fix(pose): an oversized run record is validated before its commit"
+    },
+    {
+      "commit": "cdf82f4296f9816b7065984d7839f4cc287178df",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "chore(pose): index pose-review-batch-runs-groups-in-parallel"
+    },
+    {
+      "commit": "5626260cca87daac0665318ff3a8624462dfec85",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "chore(pose): index pose-review-batch-runs-groups-in-parallel"
+    },
+    {
+      "commit": "6472dbe30457c49c89175cf47a846538c08b5db5",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "chore(pose): index pose-review-batch-runs-groups-in-parallel"
+    },
+    {
+      "commit": "1ce7b3491e568db73a013e0b763cfe467e024563",
+      "specs": [
+        "pose-operator-scripts-become-verbs"
+      ],
+      "subject": "fix(cli): a rejected commit gives back the exact index entries"
+    },
+    {
+      "commit": "85ceb2bc0c0c673480972fc5b3af10b917217c09",
+      "specs": [
+        "pose-check-workers-fit-memory"
+      ],
+      "subject": "fix(cli): the check's workers fit the available memory"
+    },
+    {
+      "commit": "3e7b09c763e93f25aaf3bd13902af63d8e1cc516",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "b66cd80125eb0fb30c40a9b233c462b3ebc040d3",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "d991b9d912c7b33eba8d0f0c5a922bc77879c8e5",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:70d8f8103742e0a6e851e1a63b11c556ab64a5950f66eecbffb2a6a3d3eeab4b",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.3-astra",
+  "started_at": "2026-12-13T10:08:15.629388894Z",
+  "ended_at": "2026-12-13T10:17:31.468784565Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:ffb98345926fdf124209e9a256fb069b206b9e9e394b5094b27275293cdcff76",
+  "transcript_path": ".pose/review-runs/rrn-a0387b2e46c4e012.transcript",
+  "output": "**Changes requested.** Five blockers remain. Two can preserve an approval that should fail, two reject eligible changes, and one breaks the governance read contract. The draft also records a diagnostic follow-up.\n\nI applied the Go backend, security, documentation and delivery-evidence rules to sealed bundle `rvb-516786f8abba4773`, plan `sha256:164eceff2808780161439d16548860ff42933a2dd125e46977f2b0718ae3f4cc`. Strict artifact and surface checks passed. The debt scan reported incomplete coverage for two unrelated specs. The read-only sandbox blocked Go’s build directory, so the test evidence comes from the sealed results. I made no edits or attestations.\n\n```pose-draft\n{\n  \"schema\": \"pose.review.draft/v1\",\n  \"decision\": \"changes-requested\",\n  \"prior_findings\": [\n    {\"id\":\"R1-RC-02\",\"status\":\"partial\",\"evidence\":\"review_dispatch.go:2476 keeps policy but 2816 misses child modes.\"},\n    {\"id\":\"R2-Carry2Anchor\",\"status\":\"partial\",\"evidence\":\"review_bundle.go:5264 uses the batch head only after both snapshots match.\"},\n    {\"id\":\"R2-Carry2ReadBudget\",\"status\":\"fixed\",\"evidence\":\"review_dispatch.go:1989–2018 bounds sealed tree and blob capture.\"},\n    {\"id\":\"R2-Carry2Diagnosis\",\"status\":\"partial\",\"evidence\":\"review_bundle.go:3783–3787 distinguishes losses and children but loses proof causes.\"},\n    {\"id\":\"R3-N3\",\"status\":\"partial\",\"evidence\":\"review_dispatch.go:2904 checks parent modes but review_run_provenance.go:859 still retries exact matches.\"},\n    {\"id\":\"R3-N5\",\"status\":\"partial\",\"evidence\":\"review_bundle.go:5243 still trusts equal advisory refs.\"},\n    {\"id\":\"R3-N8\",\"status\":\"partial\",\"evidence\":\"review_bundle.go:5289 names the commit only if selection returns an approval.\"},\n    {\"id\":\"R4-C43\",\"status\":\"partial\",\"evidence\":\"review_dispatch.go:2904 checks modes outside children only.\"},\n    {\"id\":\"R4-C45\",\"status\":\"partial\",\"evidence\":\"review_bundle.go:5228 limits record timing but 5243 trusts both refs.\"},\n    {\"id\":\"R4-C48\",\"status\":\"partial\",\"evidence\":\"review_bundle.go:5220 names shallow history but 3787 masks proof failures.\"},\n    {\"id\":\"R5-Live\",\"status\":\"partial\",\"evidence\":\"review_dispatch.go:2918 checks files but 2816 relies on child status.\"},\n    {\"id\":\"R5-Anchor\",\"status\":\"partial\",\"evidence\":\"review_bundle.go:5235 checks bytes but 5243 misses equal moved refs.\"},\n    {\"id\":\"R5-Reads\",\"status\":\"fixed\",\"evidence\":\"review_dispatch.go:2786–2791,2880 capture live ls-tree with deadline and cap.\"},\n    {\"id\":\"R5-Reason\",\"status\":\"partial\",\"evidence\":\"review_closeout.go:2550 discards failed run validation details.\"},\n    {\"id\":\"R5-Manual\",\"status\":\"fixed\",\"evidence\":\"POSE.md:393 and locales/pt-BR/POSE.md:397 include D3 in source and scaffold.\"},\n    {\"id\":\"R6-Child6\",\"status\":\"partial\",\"evidence\":\"review_dispatch.go:2823 checks direct index flags only.\"},\n    {\"id\":\"R6-Local6\",\"status\":\"fixed\",\"evidence\":\"review_bundle.go:5297–5303 compares prepared files for every carry.\"},\n    {\"id\":\"R6-Batch6\",\"status\":\"not-fixed\",\"evidence\":\"review_bundle.go:5235,5261 still require both snapshots.\"},\n    {\"id\":\"R6-Anchor6\",\"status\":\"partial\",\"evidence\":\"review_bundle.go:5243 skips the added walk when both refs move together.\"},\n    {\"id\":\"R6-View6\",\"status\":\"partial\",\"evidence\":\"review_bundle.go:5297 captures HEAD but review_dispatch.go:2463,2911 bypass capture.\"},\n    {\"id\":\"R6-OnlyRename6\",\"status\":\"not-fixed\",\"evidence\":\"review_bundle.go:5122 still rejects empty attribution.\"},\n    {\"id\":\"R6-Reason6\",\"status\":\"partial\",\"evidence\":\"review_bundle.go:3775 needs a candidate discarded at review_closeout.go:2550.\"},\n    {\"id\":\"R6-Manual6\",\"status\":\"fixed\",\"evidence\":\"POSE.md:393 and Portuguese line 397 state the restored-content exception in both copies.\"}\n  ],\n  \"findings\": [\n    {\n      \"id\":\"Anchor7\",\n      \"severity\":\"high\",\n      \"disposition\":\"blocker\",\n      \"file\":\"pose-mcp/internal/pose/review_bundle.go\",\n      \"line\":5243,\n      \"summary\":\"R2. Head and CheckoutHead are both outside the digest (1896–1900). For a non-run approval set both to the revert of an untrailed edit before the record first lands. The bytes match, the between walk is skipped and a later alpha edit carries over both touches. Bind the start independently or decline ambiguity.\"\n    },\n    {\n      \"id\":\"Child7\",\n      \"severity\":\"high\",\n      \"disposition\":\"blocker\",\n      \"file\":\"pose-mcp/internal/pose/review_dispatch.go\",\n      \"line\":2816,\n      \"summary\":\"R1/D4. With core.fileMode=false in a pinned child, chmod of a tracked file passes status and ls-files -v. The recursive check at 1948 rejects it, but review_run_provenance.go:859 retries even on identical content. Verify child modes and bytes recursively and restrict retries to actual subject drift.\"\n    },\n    {\n      \"id\":\"Batch7\",\n      \"severity\":\"medium\",\n      \"disposition\":\"blocker\",\n      \"file\":\"pose-mcp/internal/pose/review_bundle.go\",\n      \"line\":5235,\n      \"summary\":\"R1. Dispatch accepts each entry at either base or batch head (review_batch_head.go:134–150). Requiring all digests at both snapshots here and at 5261 rejects a shared entry changed by alpha between them on the next eligible edit. Authenticate the selected snapshot per entry.\"\n    },\n    {\n      \"id\":\"Rename7\",\n      \"severity\":\"medium\",\n      \"disposition\":\"blocker\",\n      \"file\":\"pose-mcp/internal/pose/review_bundle.go\",\n      \"line\":5122,\n      \"summary\":\"R1. A rename-only subject gets no attribution by construction (review_path_attribution.go:65–85). An eligible alpha edit to the destination fails before either side is walked. Prove the rename from its change set and test through verify.\"\n    },\n    {\n      \"id\":\"View7\",\n      \"severity\":\"medium\",\n      \"disposition\":\"blocker\",\n      \"file\":\"pose-mcp/internal/pose/review_dispatch.go\",\n      \"line\":2911,\n      \"summary\":\"R1/D4 and the public read_view contract (POSE.md:403). A file growing or replaced after Lstat bypasses the byte limit and the operation view via os.ReadFile. The proof also rereads HEAD outside capture at 2463. Use bounded captured file and HEAD observations throughout.\"\n    },\n    {\n      \"id\":\"Reason7\",\n      \"severity\":\"low\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/pose/review_bundle.go\",\n      \"line\":3787,\n      \"summary\":\"For a run-backed approval an untrailed change can invalidate the proof before the diagnostic runs. review_run_provenance.go:1101 drops the cause and review_closeout.go:2550–2566 drops the candidate, so verify reports no earlier approval.\",\n      \"action\":\"Preserve the bounded proof refusal through candidate selection and assert the CLI warning. Small and in scope.\",\n      \"owner\":\"pose-mcp maintainers\",\n      \"review_by\":\"2027-01-15\"\n    }\n  ],\n  \"sweep\":\"Reviewed R1/R2 and D1–D4 across exact, carried and superseded approvals, run and non-run authority, batch snapshots, rename paths, history, policy, children, live reads, diagnostics, tests and both manuals with scaffold copies. No accepted limits.\",\n  \"criteria\":[\n    {\"id\":\"assumption-integrity\",\"disposition\":\"finding\",\"evidence\":\"Anchor7\"},\n    {\"id\":\"backend-concurrency\",\"disposition\":\"finding\",\"evidence\":\"View7\"},\n    {\"id\":\"backend-contracts\",\"disposition\":\"finding\",\"evidence\":\"View7\"},\n    {\"id\":\"backend-input-errors\",\"disposition\":\"finding\",\"evidence\":\"View7\"},\n    {\"id\":\"backend-integration-impact\",\"disposition\":\"finding\",\"evidence\":\"Batch7\"},\n    {\"id\":\"backend-observability\",\"disposition\":\"finding\",\"evidence\":\"Reason7\"},\n    {\"id\":\"compatibility\",\"disposition\":\"finding\",\"evidence\":\"View7\"},\n    {\"id\":\"correctness\",\"disposition\":\"finding\",\"evidence\":\"Child7\"},\n    {\"id\":\"design-causality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-8ddea93ede1807fd\",\"rationale\":\"D1 separates attributed blobs from shared tree drift. D2 checks subsequent ownership and D3 preserves exact seals. These target the documented false supersession.\"},\n    {\"id\":\"documentation\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/distributed-instructions-parity-integration\",\"rationale\":\"English line 393 and Portuguese line 397 and both scaffold copies describe carry and the D3 exception.\"},\n    {\"id\":\"operability\",\"disposition\":\"finding\",\"evidence\":\"Reason7\"},\n    {\"id\":\"requirements\",\"disposition\":\"finding\",\"evidence\":\"Rename7\"},\n    {\"id\":\"scope\",\"disposition\":\"passed\",\"evidence\":\"structure:design-8ddea93ede1807fd\",\"rationale\":\"The attributed changes cover in-progress approval selection, proof verification, tests and manuals within the declared artifacts.\"},\n    {\"id\":\"security\",\"disposition\":\"finding\",\"evidence\":\"Anchor7\"},\n    {\"id\":\"solution-proportionality\",\"disposition\":\"finding\",\"evidence\":\"Child7\",\"rationale\":\"A narrower retry retaining recursive materialization suffices when only shared subject bytes drift. Separate status and flag heuristics lose protection when Git ignores modes.\"}\n  ],\n  \"tools\":[\n    {\"id\":\"artifact-check\",\"disposition\":\"passed\",\"evidence\":\"command:pose artifact-check --spec pose-review-approval-carries-over-other-scopes-changes --strict\",\"rationale\":\"Check claims against attributed commits.\"},\n    {\"id\":\"assess-design\",\"disposition\":\"passed\",\"evidence\":\"structure:design-8ddea93ede1807fd\",\"rationale\":\"Inspect structural scope.\"},\n    {\"id\":\"assess-discover\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess discover --no-persist --component pose-mcp\",\"rationale\":\"Check component coverage.\"},\n    {\"id\":\"assess-integrate\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/delegated-run-provenance-integration\",\"rationale\":\"Check provider boundaries.\"},\n    {\"id\":\"assess-tech-debt\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess tech-debt --no-persist\",\"rationale\":\"Command succeeded with incomplete coverage. Two unrelated specs were unreadable and one marker uncovered.\"},\n    {\"id\":\"closeout-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires completed review.\"},\n    {\"id\":\"review-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires recorded attestation.\"},\n    {\"id\":\"suggest-review\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path pose-mcp\",\"rationale\":\"Select component rules.\"},\n    {\"id\":\"surface-check\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/spec-surface-integration\",\"rationale\":\"Verify declared capability.\"},\n    {\"id\":\"validate\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\",\"rationale\":\"Sealed build under rule (n).\"},\n    {\"id\":\"validate\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test-cli-0\",\"rationale\":\"Sealed module tests under rule (n).\"}\n  ]\n}\n```",
+  "policy_digest": "sha256:8dae37834ffa7e6eba4351a247785d44e43aad1b53c9ada1f9f0ba3c8d53f373",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:62e0f880533cd1de5cd1a55497b5d56a924cdb7eacec601c6d0157e56616e70c",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 7,
+  "brief_round": {
+    "number": 7,
+    "prior_run_id": "rrn-6081d09000dff735",
+    "prior_bundle_id": "rvb-ec1e9701e37009f8",
+    "prior_head": "53340ddde4070e10e85553b03ba4e9eb102d5be5",
+    "prior_draft_digest": "sha256:0e494c3af497b210a5f194a0d354432d74f30befad82f6919bfbbdb213e52458",
+    "open": [
+      {
+        "id": "R1-RC-02",
+        "round": 1,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_run_provenance.go",
+        "line": 838,
+        "summary": "R1: the new proof fallback waives every failure of ReviewRunStillGoverns rather than just the allowed scope drift. ReviewRunRecordStands does not recheck current source materialization or the live dispatch policy baseline (review_dispatch.go:2133-2142, 2242-2266). Those independent authority and integrity checks must continue to hold; limit the fallback to permitted subject changes and add negative regression coverage.",
+        "carried": "partial",
+        "source": "rrn-8e856d12a8f839cc",
+        "origin": "RC-02"
+      },
+      {
+        "id": "R2-Carry2Anchor",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_bundle.go",
+        "line": 5037,
+        "summary": "R1: The walk starts at the newest attributed change-set head (lines 820–825), which can predate the snapshot the review actually saw, especially in batch dispatch. A path touch already present in the reviewed snapshot can be misclassified as post-review drift. Start from the verified review snapshot.",
+        "carried": "partial",
+        "source": "rrn-22f4bd2d8f333572",
+        "origin": "Carry2Anchor"
+      },
+      {
+        "id": "R2-Carry2ReadBudget",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 1936,
+        "summary": "The documented bounded, operation-consistent governance read contract (POSE.md:393–394) is broken by the new direct Git object reads. Output buffers the entire blob before the size check, and the blob, gitlink and absence subprocesses have no deadline or read-view capture. Use bounded captured reads during verification.",
+        "carried": "partial",
+        "source": "rrn-22f4bd2d8f333572",
+        "origin": "Carry2ReadBudget"
+      },
+      {
+        "id": "R2-Carry2Diagnosis",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_bundle.go",
+        "line": 3705,
+        "summary": "Verification discards the reason carry-over was refused, including history read failure, missing attestation history and child blockers. The generic reseal message gives no way to distinguish an unreadable approval input from a normal scope change. Preserve a bounded refusal reason.",
+        "carried": "partial",
+        "source": "rrn-22f4bd2d8f333572",
+        "origin": "Carry2Diagnosis"
+      },
+      {
+        "id": "R3-N3",
+        "round": 3,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_run_provenance.go",
+        "line": 841,
+        "summary": "R1. Even an exact match can retry any governance failure against old objects. With core.fileMode=false a local executable-bit change passes status, fails sourceMaterializationDiffers (review_dispatch.go:2775), then passes the fallback without any intervening commit. Require eligible drift and check live materialization against current HEAD.",
+        "carried": "partial",
+        "source": "rrn-75c0bc618a5dd320",
+        "origin": "N3"
+      },
+      {
+        "id": "R3-N5",
+        "round": 3,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_bundle.go",
+        "line": 5087,
+        "summary": "R2. For approvals without a run, the walk trusts advisory CheckoutHead or Head excluded from the bundle digest (1887-1893). LoadReviewBundle at 2415 accepts a changed checkout ref with the same digest. Moving that field to current HEAD makes both logs empty after an untrailed edit. Authenticate the anchor or decline carry.",
+        "carried": "partial",
+        "source": "rrn-75c0bc618a5dd320",
+        "origin": "N5"
+      },
+      {
+        "id": "R3-N8",
+        "round": 3,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_bundle.go",
+        "line": 3714,
+        "summary": "The warning attributes every false predicate to scope changes, including shallow or failed Git reads at 5123-5131 and untrailed changes. Return bounded distinct causes so operators can restore history before resealing.",
+        "carried": "not-fixed",
+        "source": "rrn-75c0bc618a5dd320",
+        "origin": "N8"
+      },
+      {
+        "id": "R4-C43",
+        "round": 4,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_run_provenance.go",
+        "line": 841,
+        "summary": "R1/D3. Any governance failure can retry against old objects, even for identical content. With core.fileMode=false a local executable-bit mismatch at review_dispatch.go:2775 can disappear. Require actual eligible drift and verify live materialization against current HEAD.",
+        "carried": "partial",
+        "source": "rrn-abb79c4ae0b340b6",
+        "origin": "C43"
+      },
+      {
+        "id": "R4-C45",
+        "round": 4,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_bundle.go",
+        "line": 5087,
+        "summary": "R2. Non-run approvals trust Head and CheckoutHead excluded from the digest at 1887-1893. Moving the advisory checkout to HEAD empties both walks after an untrailed edit. Authenticate the anchor or refuse carry.",
+        "carried": "partial",
+        "source": "rrn-abb79c4ae0b340b6",
+        "origin": "C45"
+      },
+      {
+        "id": "R4-C48",
+        "round": 4,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_bundle.go",
+        "line": 3714,
+        "summary": "Shallow history, Git errors and untrailed edits are reported as own-scope changes. Distinguish bounded causes before recommending resealing.",
+        "carried": "not-fixed",
+        "source": "rrn-abb79c4ae0b340b6",
+        "origin": "C48"
+      },
+      {
+        "id": "R5-Live",
+        "round": 5,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 2450,
+        "summary": "R1/D4. Live verification checks type and mode only (2763, 2790-2809). With assume-unchanged, local regular-file edits can pass status (review_bundle.go:877), change the prepared digest and carry without a committed change. Gitlinks skip recursive verification too. Compare live bytes and children to HEAD.",
+        "carried": "partial",
+        "source": "rrn-c2ff94f7c14128ed",
+        "origin": "Live"
+      },
+      {
+        "id": "R5-Anchor",
+        "round": 5,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_bundle.go",
+        "line": 5189,
+        "summary": "R2. Ancestry allows equality and does not bind the advisory ref to reviewed content. If the first record commit includes an untrailed post-approval edit, moving CheckoutHead to that commit excludes it from both walks. Authenticate the snapshot or decline carry.",
+        "carried": "partial",
+        "source": "rrn-c2ff94f7c14128ed",
+        "origin": "Anchor"
+      },
+      {
+        "id": "R5-Reads",
+        "round": 5,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 2450,
+        "summary": "D4 and the governance read_view contract (POSE.md:403). The live check calls uncaptured git ls-tree via Output at 2780 without a timeout or byte limit. Use bounded operation capture for HEAD and live tree reads.",
+        "carried": "partial",
+        "source": "rrn-c2ff94f7c14128ed",
+        "origin": "Reads"
+      },
+      {
+        "id": "R5-Reason",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_bundle.go",
+        "line": 3717,
+        "summary": "Shallow history, Git failures and untrailed touches all blame scope changes. Return distinct bounded reasons and recovery guidance.",
+        "carried": "not-fixed",
+        "source": "rrn-c2ff94f7c14128ed",
+        "origin": "Reason"
+      },
+      {
+        "id": "R5-Manual",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "POSE.md",
+        "line": 393,
+        "summary": "The unconditional return-to-review rule omits D3 for exact restored content. Qualify it in both languages and scaffold copies.",
+        "carried": "not-fixed",
+        "source": "rrn-c2ff94f7c14128ed",
+        "origin": "Manual"
+      },
+      {
+        "id": "R6-Child6",
+        "round": 6,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 2813,
+        "summary": "R1/D4. A pinned child with an assume-unchanged edit passes status. The ordinary recursive check at 1946 rejects it, but fallback accepts it even on the same seal (review_run_provenance.go:1051). Require actual drift and recursively compare materialized bytes and modes.",
+        "source": "rrn-6081d09000dff735",
+        "origin": "Child6"
+      },
+      {
+        "id": "R6-Local6",
+        "round": 6,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_bundle.go",
+        "line": 3787,
+        "summary": "R1. A permitted non-run attestation (3920-3941) skips the only live byte check. An assume-unchanged edit changes the prepared digest at 1240-1278 while status stays clean and both logs can be empty. Check prepared files against HEAD for every carry.",
+        "source": "rrn-6081d09000dff735",
+        "origin": "Local6"
+      },
+      {
+        "id": "R6-Batch6",
+        "round": 6,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_bundle.go",
+        "line": 5219,
+        "summary": "R1. Batch dispatch accepts a sealed entry matching either base or batch head (review_batch_head.go:134-150). Carry requires both. If alpha changed a shared file before beta sealed the batch-head bytes, beta loses carry on the next eligible edit. Authenticate the selected snapshot per entry.",
+        "source": "rrn-6081d09000dff735",
+        "origin": "Batch6"
+      },
+      {
+        "id": "R6-Anchor6",
+        "round": 6,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_bundle.go",
+        "line": 5328,
+        "summary": "R2. Byte equality does not authenticate a non-run checkout. A first record landing after an untrailed edit and revert can be named as CheckoutHead (1896-1900,5358). Later eligible drift then skips both touches despite no exact current match. Bind the reviewed revision or decline ambiguous carry.",
+        "source": "rrn-6081d09000dff735",
+        "origin": "Anchor6"
+      },
+      {
+        "id": "R6-View6",
+        "round": 6,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 2460,
+        "summary": "R1/D4 and the public read_view contract (POSE.md:403). ReadGitHead uses uncaptured background Output (git_snapshot_integrity.go:179-192,770). Line 2880 reopens live paths outside the view after a size check. A concurrent change can mix observations or exceed the limit. Use captured HEAD and bounded file reads.",
+        "source": "rrn-6081d09000dff735",
+        "origin": "View6"
+      },
+      {
+        "id": "R6-OnlyRename6",
+        "round": 6,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_bundle.go",
+        "line": 5116,
+        "summary": "R1. A rename-only subject has no blob attribution by construction (review_path_attribution.go:65-85), so an eligible edit to the destination never reaches carryWalkPaths. Prove rename attribution separately and test the entire verification path.",
+        "source": "rrn-6081d09000dff735",
+        "origin": "OnlyRename6"
+      },
+      {
+        "id": "R6-Reason6",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_bundle.go",
+        "line": 3788,
+        "summary": "Shallow history, failed Git reads and untrailed edits all blame scope movement.",
+        "source": "rrn-6081d09000dff735",
+        "origin": "Reason6"
+      },
+      {
+        "id": "R6-Manual6",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "POSE.md",
+        "line": 393,
+        "summary": "The unconditional return to review omits D3 for exact restored content in both languages and scaffold copies.",
+        "source": "rrn-6081d09000dff735",
+        "origin": "Manual6"
+      }
+    ]
+  },
+  "thread": {
+    "round": 7,
+    "mode": "new",
+    "from": "rrn-6081d09000dff735",
+    "reason": "review group review-20261213-c3fda9d1667174a1: a member run on its own opens its own session"
+  },
+  "group": "review-20261213-c3fda9d1667174a1"
+}

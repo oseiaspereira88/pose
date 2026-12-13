@@ -1,0 +1,483 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-8f1303f4f2",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-review-convergence-rule-in-the-flow",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:3d0bac04fdfce7803b3758579f090124bbb532eb1679340175d27bbccb0ba2dc",
+    "wire_bytes": 47147,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:29f1e62ac39c6a7c3c74dfa9b32eb810ab253a43fc8d49499116076e2339bf9f",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.3-astra"
+    },
+    "config_digest": "sha256:8923a1a8ba64cb93b85aaa581ba7d0dd8d94af724deda0b6b1b00667b51228ba",
+    "command_template_digest": "sha256:22b702a726909ca70b6124496ae2255773f3db3008e51c35f0687131367af8d7",
+    "argv_digest": "sha256:2bb0b10c3bea53af1bcbe92dd38826d643c634e70e41ff9240e60f5d09cf8402",
+    "executable_digest": "sha256:f9b71b1aa583ce0044f5b064997068db96696706e1922eff0dd071e25d9e6004",
+    "template_version": "review-brief/23",
+    "wire_digest": "sha256:3d0bac04fdfce7803b3758579f090124bbb532eb1679340175d27bbccb0ba2dc",
+    "notes_digest": "sha256:05f23c924b4230fdab3d4aeb3e51526ab0b779ebf25bf12f612af75fa31ee603",
+    "raw_transcript_digest": "sha256:96f8d40c948895cf9a5cc391ac2f4d2520ed4dd8fde0eaa481a2eb9d6b183a0e",
+    "raw_output_digest": "sha256:43b5f1b6a23249ba77c8356d83c734c49e385e9e194db6b5f5c10dad070641ac",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:5a9091feb5c7c56cb7e06105dcf9eb5dda2d0fce07912f6a36e682af5441fee3",
+  "tree_digest": "sha256:f264435a60b077ff7229a4fe6267078913947e02dabe2f7d79fba94450d18fe4",
+  "brief_notes": "Convergence rule (from the project's review policy, not from the implementer):\n- A finding is disposed `blocker` only when it is high, or medium and breaks a stated requirement (cite its R-id) or a public contract (name it), with the concrete scenario that breaks it; every other finding, low ones always, is a `follow-up` with `action`, `owner` and `review_by`.\n- From round 10 on, a review only confirms (this is round 2).\n- For each `follow-up`, say in its `action` the change you suggest and whether it is small and within this scope: the lead judges every follow-up on its merit and fixes now the ones worth it, whatever their severity.\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-8f1303f4f266d34c31b770a8d2a0fb86be03324951bdbc41907d07bd568ba567",
+  "reason": "batch review 20261213T094223-15fde87c",
+  "schema_version": 1,
+  "run_id": "rrn-bdfb1f2c5886858a",
+  "scope": "spec:pose-review-convergence-rule-in-the-flow",
+  "bundle_id": "rvb-f72596fe07da78b9",
+  "bundle_digest": "sha256:f72596fe07da78b9e5b5626b9028e6043a62067614c5ba5438a979b83836d478",
+  "sealed_commit": "d991b9d912c7b33eba8d0f0c5a922bc77879c8e5",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "800ef1d50bc1ca5753d0f5331d5904605b51f80e",
+      "specs": [
+        "pose-operator-scripts-become-verbs"
+      ],
+      "subject": "fix(pose): the lane and publication verbs check before they change anything"
+    },
+    {
+      "commit": "309592f3a11acddb09148e35f8f05af506313f49",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): only a direct journal record is recovered from HEAD, and its size is read first"
+    },
+    {
+      "commit": "84d2005d4695ca5b50cad82820c840082bf80ed1",
+      "specs": [
+        "pose-instance-io-is-bound-to-the-checked-object"
+      ],
+      "subject": "fix(pose): the lock anchor is walked without links, and an exclusive write cut short leaves nothing"
+    },
+    {
+      "commit": "3d675afb300bf0c0ada8451446dac2c639e9b046",
+      "specs": [
+        "pose-review-batch-groups-fit-the-workers"
+      ],
+      "subject": "fix(pose): a split family is recorded once, and a never-started group is fitted again"
+    },
+    {
+      "commit": "2321b4e58a9fd131c528e691903e7e7f8509b4fb",
+      "specs": [
+        "pose-index-batched-reads-keep-the-individual-allowance"
+      ],
+      "subject": "fix(pose): a failed speculative path list is confirmed by an observed read before patches"
+    },
+    {
+      "commit": "8a10e4f0c9fb4538c666e64a61d729f951567350",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): only the names MkdirTemp and an attempt produce are leftovers"
+    },
+    {
+      "commit": "997b9e2d9ca872cd7ced8598456785eec8f582ed",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): a prepare collects only after a finished record, and each removal is its own record"
+    },
+    {
+      "commit": "58479a1f9e532e04fb401b73505bffdf064421a6",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "test(pose): the leftover tests isolate every temporary directory variable"
+    },
+    {
+      "commit": "b6111f92828fb5034df5acc43d6407e169bfdd66",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): where no owner can be read, only the profile's temporary directory is the user's"
+    },
+    {
+      "commit": "f530561885034ffc1b6763251f0e88abd4f6fc7d",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): an unowned leftover's age reads its whole tree"
+    },
+    {
+      "commit": "2c325a747c90791fa3c8db6986c28e941a371266",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): cleanup and the batch forget only the engine's own gone registrations"
+    },
+    {
+      "commit": "4e2f5becb952d22c3f278f23f7b0ea202e603089",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): an owner file proves only its own run, and a run does not start without one"
+    },
+    {
+      "commit": "f6d538166dbf1536611bc12d25a179356f943ba5",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): a removal takes only the object its scan judged"
+    },
+    {
+      "commit": "5870c387ead94061a32265786906f766ac2b0e93",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): a prepare collects leftovers only once it succeeds"
+    },
+    {
+      "commit": "f58d6ac8bd35c5bc046d4e44b6c6b0175f480ce0",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): outside Linux the retention judges a directory with an owner"
+    },
+    {
+      "commit": "90e43c29eacdd6d8d52c9ee68965f02ecb2f0b83",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): a spec-format move is one no-replace step where Linux has it"
+    },
+    {
+      "commit": "ce633bead491ae42848bb578906c50592d8d1a90",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): a relocation undo is bound to the entry its publication created"
+    },
+    {
+      "commit": "b4b245aeea265ca3b7d25dbbefacb55cea507024",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): a results move is followed only to a place the engine keeps results"
+    },
+    {
+      "commit": "9c4e74c354e4ac180ab549e24c83c46727a6237d",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): a relocation chain ends at what HEAD holds"
+    },
+    {
+      "commit": "a8c02b9a6b57f4d77d37c512cbd89af595837223",
+      "specs": [
+        "pose-review-approval-carries-over-other-scopes-changes"
+      ],
+      "subject": "fix(pose): every approval carry holds the prepared files to HEAD's bytes"
+    },
+    {
+      "commit": "f374876b3514fd5f8c02fda89f5ce3760238f055",
+      "specs": [
+        "pose-review-approval-carries-over-other-scopes-changes"
+      ],
+      "subject": "fix(pose): a child hiding an entry from status carries nothing"
+    },
+    {
+      "commit": "d3bf8bed6af1b5dbe7e2bac46f0d47e0091d03c1",
+      "specs": [
+        "pose-review-approval-carries-over-other-scopes-changes"
+      ],
+      "subject": "fix(pose): an anchor past an untrailed touch of the scope carries nothing"
+    },
+    {
+      "commit": "89c674fb3ec13d3f39149cb13a7fb93a18d83989",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "fix(pose): a killed run's descendants are bound to the life the scan read"
+    },
+    {
+      "commit": "d59fafa4c76bd574355cd58b27745324f5bb4dd3",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "test(pose): the descendant scan test builds and kills its own group"
+    },
+    {
+      "commit": "6a499e50c0d9f5825a96f5fe28432aa99ecc4029",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "fix(pose): a batch child works only once its pass registered it"
+    },
+    {
+      "commit": "45e816beec78c60570b7d604b75c4d796f37c0d0",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): the results destination check spells no instance literal"
+    },
+    {
+      "commit": "00db8dd68acce069fce5cf80afe132a0b832767d",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "fix(pose): a batch keeps a lost dispatch's review process as its own"
+    },
+    {
+      "commit": "e5500dc64bc35ffd086699514f5f9d473c731449",
+      "specs": [
+        "pose-operator-scripts-become-verbs"
+      ],
+      "subject": "fix(pose): the publish gates run in checkouts of the commits they judge"
+    },
+    {
+      "commit": "efc860c76cce0023cb4efc466f73382e81ec65a0",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "fix(pose): an oversized run record is validated before its commit"
+    },
+    {
+      "commit": "cdf82f4296f9816b7065984d7839f4cc287178df",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "chore(pose): index pose-review-batch-runs-groups-in-parallel"
+    },
+    {
+      "commit": "5626260cca87daac0665318ff3a8624462dfec85",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "chore(pose): index pose-review-batch-runs-groups-in-parallel"
+    },
+    {
+      "commit": "6472dbe30457c49c89175cf47a846538c08b5db5",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "chore(pose): index pose-review-batch-runs-groups-in-parallel"
+    },
+    {
+      "commit": "1ce7b3491e568db73a013e0b763cfe467e024563",
+      "specs": [
+        "pose-operator-scripts-become-verbs"
+      ],
+      "subject": "fix(cli): a rejected commit gives back the exact index entries"
+    },
+    {
+      "commit": "85ceb2bc0c0c673480972fc5b3af10b917217c09",
+      "specs": [
+        "pose-check-workers-fit-memory"
+      ],
+      "subject": "fix(cli): the check's workers fit the available memory"
+    },
+    {
+      "commit": "3e7b09c763e93f25aaf3bd13902af63d8e1cc516",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "b66cd80125eb0fb30c40a9b233c462b3ebc040d3",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "d991b9d912c7b33eba8d0f0c5a922bc77879c8e5",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:644d887d4b21bd17909e9d96083aa0016f9afa0ea2e018e2d194502edf19c9bc",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.3-astra",
+  "started_at": "2026-12-13T10:17:51.136252772Z",
+  "ended_at": "2026-12-13T10:25:25.462731008Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:673f62eea9d09c953ad456c687e77fa738973ba80747a44ce9040ca9ad748f10",
+  "transcript_path": ".pose/review-runs/rrn-bdfb1f2c5886858a.transcript",
+  "output": "decision: changes-requested\n\nFive medium blockers remain. The clearest failure is N1. Switching to `any` can clear the check while leaving a medium follow-up impossible to accept once confirmation starts. R2 passes. R1, R3 and R4 still have gaps. No risks were accepted.\n\n**Rules applied during review.** I used the mixed Go and documentation workflow in `.pose/workflows/review.md`, checking policy input, reviewer authority, delivery evidence and bilingual guidance. References use subject head `807c8074b`. I used dispatched bundle `rvb-f72596fe07da78b9` for evidence because the live batch explanation returned a different digest.\n\nThe required pre-attestation checks passed. The sandbox refused Go’s temporary build directory, so test conclusions rely on sealed results and source inspection. The working tree stayed clean.\n\n```pose-draft\n{\"schema\":\"pose.review.draft/v1\",\"decision\":\"changes-requested\",\"findings\":[{\"id\":\"N1\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/pose/review_convergence.go\",\"line\":150,\"summary\":\"R1: With blocks=any, confirmation_after_round=10 and only low accepted, check passes. In round 10 line 61 makes a non-regression medium a follow-up that cannot close as accepted risk. Require medium whenever confirmation can activate and suppress the ineffective any remedy at line 165.\"},{\"id\":\"N2\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/review_batch_triage.go\",\"line\":610,\"summary\":\"R3: With all groups done and a lone medium blocker under high, no triage runs. The next action says to fix the blocker without rechecking its disposition. Include the rule and merit reminder for named blockers in both renderings.\"},{\"id\":\"N3\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\".pose/workflows/review.md\",\"line\":28,\"summary\":\"R4: Step 13 in both languages and scaffold copies presents the default without opt-in or the concrete scenario. A bare medium contract claim suffices there but fails skill step 9 and the brief. Align the text and verify blocking and merit clauses across locales. The tests at review_convergence_flow_test.go:118,143 accept the key alone.\"},{\"id\":\"N4\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/review_batch.go\",\"line\":1029,\"summary\":\"R3 and the opt-in constraint: The shipped policy omits convergence and accepts only low. A medium follow-up can legitimately require changes, yet status and fixList call that verdict inconsistent with a rule the project never adopted. Condition the policy claim and recheck instructions on adoption.\"},{\"id\":\"N5\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/check.go\",\"line\":1743,\"summary\":\"R1 requires rejection by both settings and check. With high and only low accepted, settings list still succeeds because only check invokes the contradiction helper. D1 expressly chooses check alone. Reconcile the normative requirement with D1 or implement the missing settings validation.\"}],\"prior_findings\":[{\"id\":\"R1-Flow1\",\"status\":\"partial\",\"evidence\":\"review_batch_triage.go:591,615 cover approved triage and the no-blocker case. Named blockers still bypass rechecking (N2).\"},{\"id\":\"R1-Flow2\",\"status\":\"partial\",\"evidence\":\"Skill step 9 now includes the scenario. Workflow step 13 and the marker tests still diverge (N3).\"},{\"id\":\"R1-Flow3\",\"status\":\"partial\",\"evidence\":\"review_convergence.go:149-166 now requires low for any and removes the original bad remedy. Confirmation still defeats the alternative (N1).\"},{\"id\":\"R1-Flow4\",\"status\":\"fixed\",\"evidence\":\"review_convergence.go:71 explicitly requests the scenario alongside the citation.\"},{\"id\":\"R1-Flow5\",\"status\":\"fixed\",\"evidence\":\"POSE.md:936 and all three copies describe opt-in and the enabled default, matching review_dispatch.go:3415-3423.\"},{\"id\":\"R1-Flow6\",\"status\":\"fixed\",\"evidence\":\"check.go:1735-1744 reports decoding errors. review_convergence_flow_test.go:36-43 exercises numeric blocks.\"}],\"sweep\":\"Reviewed R1-R4 and D1-D4 across policy decoding, risk gates, both brief modes, approved, blocked, unreadable and returned batch members, text and JSON, fixtures and all twelve documentation surfaces.\",\"criteria\":[{\"id\":\"assumption-integrity\",\"disposition\":\"finding\",\"evidence\":\"N5\"},{\"id\":\"backend-concurrency\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/check-workers-integration\",\"rationale\":\"The checker uses its own filesystem view and the status helpers read local data synchronously.\"},{\"id\":\"backend-contracts\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/machine-channel-integration\",\"rationale\":\"The JSON array is optional. Policy and run schemas are unchanged.\"},{\"id\":\"backend-input-errors\",\"disposition\":\"finding\",\"evidence\":\"N1\"},{\"id\":\"backend-integration-impact\",\"disposition\":\"finding\",\"evidence\":\"N4\"},{\"id\":\"backend-observability\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/typed-diagnostics-integration\",\"rationale\":\"check.go:1738 reports decode errors and status identifies affected slugs.\"},{\"id\":\"compatibility\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/review-policy-adoption-integration\",\"rationale\":\"Existing policy files still load and historical notes remain recorded. No CLI flags or MCP schemas changed.\"},{\"id\":\"correctness\",\"disposition\":\"finding\",\"evidence\":\"N1\"},{\"id\":\"design-causality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-4fef8413e7a8496c\",\"rationale\":\"The original low-only risk gate prevented approval with medium follow-ups. D1 checks policy consistency and D3 records guidance with the dispatched brief.\",\"mappings\":[{\"delta\":\"SD-3ff432ad\",\"basis\":\"R4\",\"disposition\":\"mapped\",\"rationale\":\"Skill step 9 teaches reviewers the blocking test.\"},{\"delta\":\"SD-495cdfeb\",\"basis\":\"R4\",\"disposition\":\"mapped\",\"rationale\":\"Workflow step 13 assigns merit decisions to the lead.\"}]},{\"id\":\"documentation\",\"disposition\":\"finding\",\"evidence\":\"N3\"},{\"id\":\"operability\",\"disposition\":\"finding\",\"evidence\":\"N2\"},{\"id\":\"requirements\",\"disposition\":\"finding\",\"evidence\":\"N5\"},{\"id\":\"scope\",\"disposition\":\"passed\",\"evidence\":\"structure:design-4fef8413e7a8496c\",\"rationale\":\"The six attributed commits cover R1-R4 and install fixtures affected by stricter checking.\"},{\"id\":\"security\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/delegated-adapter-containment-integration\",\"rationale\":\"Dispatch bounds the note and leaves reviewer authority intact. The changed lines introduce no credentials or executable input.\"},{\"id\":\"solution-proportionality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-4fef8413e7a8496c\",\"rationale\":\"Reusing the policy, notes and batch state is sufficient. A second settings store would duplicate authority. Revisit if rules must be enforced at attestation.\"}],\"tools\":[{\"id\":\"artifact-check\",\"disposition\":\"passed\",\"evidence\":\"command:pose artifact-check --spec pose-review-convergence-rule-in-the-flow --strict\",\"rationale\":\"Verified scope attribution.\"},{\"id\":\"assess-design\",\"disposition\":\"passed\",\"evidence\":\"structure:design-4fef8413e7a8496c\",\"rationale\":\"Checked governance changes.\"},{\"id\":\"assess-discover\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess discover --no-persist --component pose-mcp\",\"rationale\":\"Inspected the affected module.\"},{\"id\":\"assess-integrate\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/review-bundle-convergence\",\"rationale\":\"Three HTTP consumer gaps concern unchanged endpoints.\"},{\"id\":\"assess-tech-debt\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess tech-debt --no-persist\",\"rationale\":\"Command succeeded. Two unrelated specs were unreadable. No new markers in the attributed diff.\"},{\"id\":\"closeout-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires the completed review and attestation.\"},{\"id\":\"review-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires the completed review and attestation.\"},{\"id\":\"skills-check\",\"disposition\":\"passed\",\"evidence\":\"command:pose skills-check --strict\",\"rationale\":\"All 24 skills passed.\"},{\"id\":\"suggest-review\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path pose-mcp\",\"rationale\":\"Selected module rules.\"},{\"id\":\"surface-check\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/spec-surface-integration\",\"rationale\":\"Checked the capability entry point.\"},{\"id\":\"validate\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\",\"rationale\":\"Sealed build passed under rule n.\"},{\"id\":\"validate\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test\",\"rationale\":\"Sealed module tests passed under rule n.\"}]}\n```",
+  "policy_digest": "sha256:8dae37834ffa7e6eba4351a247785d44e43aad1b53c9ada1f9f0ba3c8d53f373",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:57ad4d5d9da190fdba428d0b3c46d24af8b423ad13b24da9452dff1cd68787f1",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 2,
+  "brief_round": {
+    "number": 2,
+    "prior_run_id": "rrn-398371747e047bdc",
+    "prior_bundle_id": "rvb-fd6dfe568ee128e4",
+    "prior_head": "d823d7347d1c274d7eb1d61541892f1418770370",
+    "prior_draft_digest": "sha256:42e75b38c5812bb094e0ee5be603ec33b6b3d4750fd3762661b6ccf55d0ac09e",
+    "open": [
+      {
+        "id": "R1-Flow1",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/review_batch.go",
+        "line": 936,
+        "summary": "R3: The warning is separate from next_action. With all groups done and no blockers or pending triage, fixList still directs the lead to fix unspecified requested changes. Approved members with pending triage get merit advice alone. Include the policy recheck in both next_action renderings and distinguish inconsistent verdicts from actual fixes.",
+        "source": "rrn-398371747e047bdc",
+        "origin": "Flow1"
+      },
+      {
+        "id": "R1-Flow2",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/review_convergence_flow_test.go",
+        "line": 83,
+        "summary": "R4: The parity test checks tokens and same-language copies, never the review skills or the policy semantics. The pose-review skill at step 9 omits the rule. Include the skills and verify the blocking conditions and merit guidance against a shared source across both locales.",
+        "source": "rrn-398371747e047bdc",
+        "origin": "Flow2"
+      },
+      {
+        "id": "R1-Flow3",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_convergence.go",
+        "line": 158,
+        "summary": "R1: With high and only medium accepted, the error recommends any. That passes check but line 71 still makes every low a follow-up, so a low accepted risk still prevents approval. Reconcile D2 with the actual any brief and recommend only remedies that work.",
+        "source": "rrn-398371747e047bdc",
+        "origin": "Flow3"
+      },
+      {
+        "id": "R1-Flow4",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_convergence.go",
+        "line": 69,
+        "summary": "R2: The high-or-contract note asks for an R-id or contract name but omits the concrete scenario required by R1. A reviewer following the brief can block on a bare citation. Ask for the failing scenario alongside the citation.",
+        "source": "rrn-398371747e047bdc",
+        "origin": "Flow4"
+      },
+      {
+        "id": "R1-Flow5",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "POSE.md",
+        "line": 934,
+        "summary": "R4: The manual promises the rule in every brief. The shipped policy omits convergence and RenderDispatchBrief returns without the note when it is absent. Clarify opt-in and the default within an enabled rule in both languages and scaffold copies.",
+        "source": "rrn-398371747e047bdc",
+        "origin": "Flow5"
+      },
+      {
+        "id": "R1-Flow6",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/check.go",
+        "line": 1733,
+        "summary": "The checker discards policy decoding errors. A numeric convergence.blocks fails typed decoding but the closeout precheck at lines 542–549 reads only enabled and adopted_at, so it cannot supply the promised diagnostic on a fresh project.",
+        "source": "rrn-398371747e047bdc",
+        "origin": "Flow6"
+      }
+    ]
+  },
+  "thread": {
+    "round": 2,
+    "mode": "new",
+    "from": "rrn-a0387b2e46c4e012",
+    "reason": "review group review-20261213-c3fda9d1667174a1: routing.rounds is cold-session"
+  },
+  "group": "review-20261213-c3fda9d1667174a1"
+}
