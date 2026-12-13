@@ -194,24 +194,28 @@ func matchGlobFrom(globAll, nameAll []string, g, n int, match func(g, n int) boo
 // glob it matches, or else a provider the integration detectors find in its
 // content. "" when it is none.
 func (s Store) ContractSurfaceOf(globs []string, rel string) string {
-	return s.contractSurfaceOf(globs, rel, nil)
+	surface, _ := s.contractSurfaceOf(globs, rel, nil)
+	return surface
 }
 
 // contractSurfaceOf is ContractSurfaceOf over the file in the checkout and
 // the historical versions given: a provider deleted or changed in the range
 // is still one (batch round 28, provider-version-mismatch).
-func (s Store) contractSurfaceOf(globs []string, rel string, history [][]byte) string {
+func (s Store) contractSurfaceOf(globs []string, rel string, history [][]byte) (string, []string) {
 	for _, glob := range globs {
 		if MatchSurfaceGlob(glob, rel) {
-			return "declared:" + glob
+			return "declared:" + glob, nil
 		}
 	}
 	if isIntegrationTestFile(rel) || !assessmentPathEligible(rel) {
-		return ""
+		return "", nil
 	}
+	var problems []string
 	materials := append([][]byte{}, history...)
-	if raw, ok := s.readConfinedProvider(rel); ok {
+	if raw, ok, problem := s.readConfinedProvider(rel); ok {
 		materials = append(materials, raw)
+	} else if problem != "" {
+		problems = append(problems, problem)
 	}
 	protocols := map[string]bool{}
 	for _, raw := range materials {
@@ -223,14 +227,14 @@ func (s Store) contractSurfaceOf(globs []string, rel string, history [][]byte) s
 		}
 	}
 	if len(protocols) == 0 {
-		return ""
+		return "", problems
 	}
 	names := make([]string, 0, len(protocols))
 	for p := range protocols {
 		names = append(names, p)
 	}
 	sort.Strings(names)
-	return "provider:" + names[0]
+	return "provider:" + names[0], problems
 }
 
 // assessmentPathEligible applies the assessment scan's directory rules to a
@@ -247,32 +251,49 @@ func assessmentPathEligible(rel string) bool {
 
 // readConfinedProvider reads rel inside the project root only, every
 // ancestor included, within the assessment's file bound (batch round 28,
-// provider-reads-outside-root).
-func (s Store) readConfinedProvider(rel string) ([]byte, bool) {
+// provider-reads-outside-root). A file that is absent, or is no regular
+// file, is no provider; one that exists and cannot be read is a problem
+// said, never dropped as if absent (batch round 34, spec-need Read7).
+func (s Store) readConfinedProvider(rel string) ([]byte, bool, string) {
+	unknown := func(why string) ([]byte, bool, string) {
+		return nil, false, rel + ": " + why + ", so its provider evidence is unknown"
+	}
 	root, err := os.OpenRoot(s.Root)
 	if err != nil {
-		return nil, false
+		return unknown("the project root cannot be opened")
 	}
 	defer root.Close()
 	native := filepath.FromSlash(rel)
 	info, err := root.Lstat(native)
-	if err != nil || !info.Mode().IsRegular() || info.Size() > maxAssessmentFileSize {
-		return nil, false
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, false, ""
+	}
+	if err != nil {
+		return unknown("it cannot be inspected")
+	}
+	if !info.Mode().IsRegular() {
+		return nil, false, ""
+	}
+	if info.Size() > maxAssessmentFileSize {
+		return nil, false, fmt.Sprintf("%s: %d bytes, over the %d-byte assessment bound, so it was not inspected", rel, info.Size(), maxAssessmentFileSize)
 	}
 	f, err := root.OpenFile(native, os.O_RDONLY|openNonBlockFlag, 0)
 	if err != nil {
-		return nil, false
+		return unknown("it cannot be opened")
 	}
 	defer f.Close()
 	opened, err := f.Stat()
 	if err != nil || !opened.Mode().IsRegular() || !os.SameFile(info, opened) {
-		return nil, false
+		return unknown("it changed while it was read")
 	}
 	raw, err := io.ReadAll(io.LimitReader(f, maxAssessmentFileSize+1))
-	if err != nil || len(raw) > maxAssessmentFileSize {
-		return nil, false
+	if err != nil {
+		return unknown("its content cannot be read")
 	}
-	return raw, true
+	if len(raw) > maxAssessmentFileSize {
+		return nil, false, fmt.Sprintf("%s: over the %d-byte assessment bound, so it was not inspected", rel, maxAssessmentFileSize)
+	}
+	return raw, true, ""
 }
 
 // providerProtocols runs the integration detectors over one file's content.
@@ -320,7 +341,14 @@ func rangeVersions(root, rangeSpec, rel string) ([][]byte, []string) {
 	var versions [][]byte
 	var problems []string
 	for _, rev := range revs {
-		if RawHistoryGit(root, "cat-file", "-e", rev+":"+rel).Run() != nil {
+		// Absence is what Git lists as none; a probe that fails is a
+		// problem said (batch round 34, spec-need Read7).
+		listed, err := RawHistoryGit(root, "ls-tree", "-z", "--full-name", rev, "--", rel).Output()
+		if err != nil {
+			problems = append(problems, rel+" at "+rev+": its presence cannot be read, so its provider evidence is unknown")
+			continue
+		}
+		if len(listed) == 0 {
 			continue // absent at this boundary
 		}
 		size, err := RawHistoryGit(root, "cat-file", "-s", rev+":"+rel).Output()
@@ -425,7 +453,9 @@ func (s Store) SpecNeedForRange(source, rangeSpec string, paths []string) (SpecN
 	for _, p := range paths {
 		versions, problems := rangeVersions(s.Root, rangeSpec, p)
 		incomplete = append(incomplete, problems...)
-		entry := SpecNeedPath{Path: p, Contract: s.contractSurfaceOf(globs, p, versions)}
+		surface, unread := s.contractSurfaceOf(globs, p, versions)
+		incomplete = append(incomplete, unread...)
+		entry := SpecNeedPath{Path: p, Contract: surface}
 		for slug, status := range declared[LayoutV1Path(p)] {
 			if status == "done" {
 				entry.Closed = append(entry.Closed, slug)
@@ -695,16 +725,9 @@ func (s Store) SpecTrailerAudit() (untrailed, closed []TrailerAuditCommit, base 
 // releaseTagName reports a release tag: v, then digits and dots, with no
 // pre-release suffix.
 func releaseTagName(name string) bool {
-	rest, ok := strings.CutPrefix(name, "v")
-	if !ok || rest == "" || strings.Contains(rest, "-") {
-		return false
-	}
-	for _, r := range rest {
-		if (r < '0' || r > '9') && r != '.' {
-			return false
-		}
-	}
-	return true
+	// The release lifecycle's own vX.Y.Z, stable only (batch round 34,
+	// spec-need Tag7).
+	return ValidateReleaseVersion(name) == nil && !strings.Contains(name, "-")
 }
 
 // specDoneAtParent reports whether spec slug was done in commit's parent:
