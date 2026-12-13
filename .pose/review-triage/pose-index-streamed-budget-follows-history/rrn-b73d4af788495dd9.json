@@ -1,0 +1,46 @@
+{
+  "batch": "20261213T094223-15fde87c",
+  "follow_ups": [
+    {
+      "id": "Split17",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/index_batched_reads.go:111 — R4 still skips fitting descendants. Eight cuts just under 64 MiB hold 32 of 64 15 MiB patches and waste nearly 32 MiB, leaving less than one patch of admission.",
+      "disposition": "wait",
+      "reason": "admitting fitting descendants of a cut changes the split heuristic; the waste is bounded and the stage-2 restructuring replaces this admission",
+      "decided_at": "2026-12-13T12:42:05Z"
+    },
+    {
+      "id": "Budget17",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:653 — After a 129 MiB patch fails individually, its skipped 40 MiB sibling remains charged, enough to exhaust 32 MiB of sequential slack."
+    },
+    {
+      "id": "Memory17",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index_batched_reads.go:160 — Two 60 MiB groups coexist before hashing despite D2."
+    },
+    {
+      "id": "Drift17",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2487 — Concurrent index and check can drain each other's warnings at index.go:63 and check.go:309."
+    },
+    {
+      "id": "Cause17",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2517 — A changed driver can cause show/2 drift without abbreviation growth."
+    },
+    {
+      "id": "Legacy17",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2407 — (cites limit L2) L2 allows a failed show/2 comparison to stop because the warning and identity survive."
+    },
+    {
+      "id": "Inputs17",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:1005 — (cites limit L3) L3 accepts restored external changes between endpoint samples at 924 and 1005."
+    }
+  ],
+  "run": "rrn-b73d4af788495dd9",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-index-streamed-budget-follows-history"
+}
