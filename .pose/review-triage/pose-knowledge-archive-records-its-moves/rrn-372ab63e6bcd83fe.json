@@ -1,0 +1,36 @@
+{
+  "batch": "20261212T213744-aacd81f7",
+  "follow_ups": [
+    {
+      "id": "Read",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/knowledge_usage.go:111 — The new knowledge-check scan follows archive links and reads whole files, including special files that can block. Require confined bounded regular files before accepting their slugs.",
+      "disposition": "fix",
+      "reason": "correct: the knowledge-check scan reads confined bounded regular files only",
+      "decided_at": "2026-12-13T02:42:26Z"
+    },
+    {
+      "id": "Output",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/maintenance.go:804 — Unreadable journals yield a confirmed resolution message, and line 807 reports PURGED even on removal failure. Distinguish uncertainty and emit success only after deletion."
+    },
+    {
+      "id": "Docs",
+      "severity": "low",
+      "text": ".pose/rules/knowledge-governance.md:44 — The rule and its scaffold still prescribe purge after 180 days except for legal or compliance holds. Document the journal hold and KEPT result."
+    },
+    {
+      "id": "Cost",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/maintenance.go:820 — Each eligible file rereads and parses the entire journal. Build a destination set once per protected purge and retain everything on read failure."
+    },
+    {
+      "id": "Coverage",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/knowledge_archive_journal_test.go:17 — The sole trace fixture covers one successful note and omits report handling, failed recording and unreadable journals."
+    }
+  ],
+  "run": "rrn-372ab63e6bcd83fe",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-knowledge-archive-records-its-moves"
+}
