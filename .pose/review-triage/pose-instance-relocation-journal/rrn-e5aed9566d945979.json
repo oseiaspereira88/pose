@@ -44,7 +44,10 @@
     {
       "id": "N169",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/delivery_integrity.go:412 — Recursive ls-tree and diff buffer nested names before filtering."
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:412 — Recursive ls-tree and diff buffer nested names before filtering.",
+      "disposition": "wait",
+      "reason": "filtering ls-tree and diff by pathspec needs the scope paths passed into delivery integrity's reads, a signature change planned with N164's pinned reader",
+      "decided_at": "2026-12-13T17:55:18Z"
     },
     {
       "id": "N1610",
