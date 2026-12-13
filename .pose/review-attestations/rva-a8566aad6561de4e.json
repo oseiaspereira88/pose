@@ -1,0 +1,241 @@
+{
+  "run": {
+    "run_id": "rrn-b95a70c54e47c8bf",
+    "proof_id": "rrp-5f2cf2bc555ad4356d416c66d1cdd613ad30671ca5948d5f307c4044e6007753",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-a8566aad6561de4e",
+  "bundle_id": "rvb-4881178ee1a8568f",
+  "bundle_digest": "sha256:4881178ee1a8568ffcbe901deb383739f84ea35fff369fbe1fffb251c190182d",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "F1302"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration",
+      "rationale": "Capture refunds precede unlock and stream accounting uses budgetMu. Ceiling overrides are confined to serial tests."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "F1301"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/index-streams-each-commit-once-integration",
+      "rationale": "Git capture, stream and collector remain wired through the read view."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration",
+      "rationale": "Observed errors retain bounded context at artifact_integrity.go:119–122,982."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-outcomes-v2-contract",
+      "rationale": "No CLI, MCP or serialized change-set fields changed."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "F1301"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-575c2dc94ed07072",
+      "rationale": "D2 refunds cut reads because Git sizes are unknown. Re-reading complete prefixes restores audit coverage. D3 does not cover the additional paths identified here."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "F1304"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "F1301"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "F1304"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-575c2dc94ed07072",
+      "rationale": "Changes stay within trailer reads, read-view accounting and targeted tests for R1–R4."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/engine-reads-raw-history-integration",
+      "rationale": "Checked raw Git routing, argv boundaries and discarded prefixes. No new authority or secret exposure found."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-575c2dc94ed07072",
+      "rationale": "A fixed split cannot predict patch sizes. D2 uses existing counters without a new protocol. Where viability is uncertain, sequential fallback is sufficient and avoids speculative lookahead."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-index-batched-reads-keep-the-individual-allowance --strict",
+      "rationale": "Confirmed cs-9ac7288ac9ba and 15 commits."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-575c2dc94ed07072",
+      "rationale": "Checked against the scoped review plan."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked against the scoped review plan."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration",
+      "rationale": "Three unobserved HTTP consumers are outside these Git reads."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited 0 with one uncovered item. Two unrelated invalid August specs made the scan incomplete."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review and attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review and attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Checked against the scoped review plan."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/index-streams-each-commit-once-integration",
+      "rationale": "One target, 244 results, zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed module result under rule (n)."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Sealed module result under rule (n)."
+    }
+  ],
+  "evidence_refs": [
+    "F1301",
+    "F1302",
+    "F1304",
+    "delegated-run:rrn-b95a70c54e47c8bf",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/engine-reads-raw-history-integration",
+    "integration:pose-mcp/go/governance-outcomes-v2-contract",
+    "integration:pose-mcp/go/governance-read-view-integration",
+    "integration:pose-mcp/go/index-streams-each-commit-once-integration",
+    "integration:pose-mcp/go/typed-diagnostics-integration",
+    "structure:design-575c2dc94ed07072"
+  ],
+  "findings": [
+    {
+      "id": "F1301",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:338",
+      "action": "disputes J1: Regression in e4868afc7. A persistent name-status warning now returns nil here. Git stderr fails capture at governance_read_view_git.go:795–800, but show pins diff.renameLimit=1000 and can succeed. Lines 956–959 hash all of A before 974 retries the list. Six 100 MiB patches can spend 600 MiB outside D3’s 512 MiB margin and exhaust B where sequential resolution stops at 430. Confirm the failed list with an observed read before admitting patches.",
+      "disposition": "open"
+    },
+    {
+      "id": "F1302",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:948",
+      "action": "Gate missing lists on preceding patch success. In scope, requires collector restructuring.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "disputes J2: Successful individual lookahead at 328 stays charged outside index_batched_reads.go:240. After a cut prefetch, 26 later 3 MiB lists fit in 80 MiB and consume 78 MiB before A’s first oversized patch fails. B’s 3 MiB list then fails at 430 and makes the view unknown. Sequential resolution stops A at 447.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "F1303",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:930",
+      "action": "Delay legacy verification until path viability. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "disputes J1: Bypassed show/2 verification at 2405 and 2428 precedes path checks. Six 100 MiB legacy patches can exceed the waste margin before a first-list failure without entering batch accounting.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "F1304",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/index_path_failure_publication_test.go:30",
+      "action": "Compare gaps and published sets in separate reduced views with identical failures and a later healthy spec. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "disputes J3: Both collections use NativeFiles and vary a local limit at 46. Neither compares publication against sequential resolution under the same failure and reduced shared ceilings. R4 can be tested without refunds.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:4881178ee1a8568ffcbe901deb383739f84ea35fff369fbe1fffb251c190182d",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-b95a70c54e47c8bf",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-13T04:53:37Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-4881178ee1a8568f",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "Q/8BluUd7/KbMJj1fcvByqzWQA2ZSUhI6dj1l93/CM7BrGCcDHyNSqcLlqQBxkOx+taoyw8SrkY6pcmMj948AA=="
+  },
+  "attested_at": "2026-12-13T04:53:37Z",
+  "path": ".pose/review-attestations/rva-a8566aad6561de4e.json"
+}
