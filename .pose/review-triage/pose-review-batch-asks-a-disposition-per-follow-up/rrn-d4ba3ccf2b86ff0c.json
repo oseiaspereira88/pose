@@ -28,7 +28,10 @@
     {
       "id": "Wait13",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch_triage.go:142 — The classification check accepts 'not  a blocker' with two spaces because it tests raw text before normalization. There is no triage case in the adversarial corpus."
+      "text": "pose-mcp/internal/cli/review_batch_triage.go:142 — The classification check accepts 'not  a blocker' with two spaces because it tests raw text before normalization. There is no triage case in the adversarial corpus.",
+      "disposition": "wait",
+      "reason": "a reason written as 'not  a blocker' with two spaces is accepted unnormalized; it is a looser match of an operator's own wording, never a blocker passed as a wait",
+      "decided_at": "2026-12-13T01:16:29Z"
     },
     {
       "id": "Docs13",
