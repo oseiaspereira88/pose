@@ -12,7 +12,10 @@
     {
       "id": "Split19",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/index_batched_reads.go:111 — R4 remains partial. Eight cuts 32 KiB below 64 MiB leave 0.25 MiB after holding 32 of 64 patches of 15 MiB. Fitting quartets fall to singles."
+      "text": "pose-mcp/internal/cli/index_batched_reads.go:111 — R4 remains partial. Eight cuts 32 KiB below 64 MiB leave 0.25 MiB after holding 32 of 64 patches of 15 MiB. Fitting quartets fall to singles.",
+      "disposition": "wait",
+      "reason": "waits because packing fitting quartets after cuts needs the splitter search beyond the first misfit, as Split18",
+      "decided_at": "2026-12-13T22:09:23Z"
     },
     {
       "id": "Budget19",
