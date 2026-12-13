@@ -12,7 +12,10 @@
     {
       "id": "Read13",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch_triage.go:251 — Recovery silently treats unreadable or malformed records as absent here and at 261 and review_batch.go:1356,1385,1410. Operators cannot distinguish corruption from pending work."
+      "text": "pose-mcp/internal/cli/review_batch_triage.go:251 — Recovery silently treats unreadable or malformed records as absent here and at 261 and review_batch.go:1356,1385,1410. Operators cannot distinguish corruption from pending work.",
+      "disposition": "wait",
+      "reason": "telling corrupt triage records from pending work needs a recovery report format across five readers; today a corrupt record reads as undecided and is decided again",
+      "decided_at": "2026-12-13T01:16:29Z"
     },
     {
       "id": "Legacy13",
