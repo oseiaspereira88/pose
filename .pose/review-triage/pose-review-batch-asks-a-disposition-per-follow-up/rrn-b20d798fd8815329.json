@@ -20,7 +20,10 @@
     {
       "id": "Read16",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch_triage.go:252 — Recovery discards read and decode errors here and at 262. Carry does likewise at review_batch.go:1585,1615,1640. Corruption looks like missing decisions."
+      "text": "pose-mcp/internal/cli/review_batch_triage.go:252 — Recovery discards read and decode errors here and at 262. Carry does likewise at review_batch.go:1585,1615,1640. Corruption looks like missing decisions.",
+      "disposition": "wait",
+      "reason": "reporting decode errors in recovery and carry needs a corruption state in the batch record, a schema addition that needs a versioned record",
+      "decided_at": "2026-12-13T17:42:50Z"
     },
     {
       "id": "Legacy16",
