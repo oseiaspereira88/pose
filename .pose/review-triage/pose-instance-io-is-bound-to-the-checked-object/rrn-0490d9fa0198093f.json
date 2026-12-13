@@ -1,0 +1,56 @@
+{
+  "batch": "20261213T035242-dfa2629d",
+  "follow_ups": [
+    {
+      "id": "Read13",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/instance_io.go:137 — Open errors lose their cause through %v and become ErrInstanceFileChanged. Line 340 also misses failures like ESTALE. Settings can exhaust retries and blame edits.",
+      "disposition": "fix",
+      "reason": "worth fixing on merit in round 33",
+      "decided_at": "2026-12-13T05:20:23Z"
+    },
+    {
+      "id": "Stage13",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/instance_io.go:262 — The staging name can change during the destination read and hash after line 218. Rename can publish a different file."
+    },
+    {
+      "id": "Fallback13",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/instance_io.go:83 — On Darwin or Linux without procfs, Root.OpenRoot can block on a FIFO and retry links before SameFile."
+    },
+    {
+      "id": "Notice13",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/instance_io.go:52 — D1 disclosure is absent on Unix fallback and Windows first writes without an existing file."
+    },
+    {
+      "id": "Final13",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/instance_io.go:135 — Root.OpenFile can retry a substituted link to the checked inode. SameFile passes and instance_layout.go:437 can accept a linked cache ignore file."
+    },
+    {
+      "id": "Tests13",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/instance_io_descriptor_linux_test.go:51 — Failed Mkfifo can leave absence sufficient to pass. Publication swaps bypass UpdateProjectSettings."
+    },
+    {
+      "id": "Sync13",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/closeout_verdict_cache.go:433 — A directory sync failure after rename reports no record kept despite a visible verdict."
+    },
+    {
+      "id": "Path13",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:485 — 8fe146ef8 returns the procfs name of the original descriptor already closed at instance_io_linux.go:69-74. The two test callers compare a transient alias, so their location assertions can pass for a misplaced lock."
+    },
+    {
+      "id": "Lock13",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:437 — The initial lock identity at 428 is discarded. A replacement regular file passes both post-open checks, and the existing-file open lacks O_NONBLOCK."
+    }
+  ],
+  "run": "rrn-0490d9fa0198093f",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-io-is-bound-to-the-checked-object"
+}
