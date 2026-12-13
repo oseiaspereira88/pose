@@ -1,0 +1,458 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-2e02b32481",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-review-batch-groups-fit-the-workers",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:3f7c73c351b3f98fe257cf0e1048a3bae669d0588eaec3e95976b659493598cb",
+    "wire_bytes": 46473,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:29f1e62ac39c6a7c3c74dfa9b32eb810ab253a43fc8d49499116076e2339bf9f",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.3-astra"
+    },
+    "config_digest": "sha256:8923a1a8ba64cb93b85aaa581ba7d0dd8d94af724deda0b6b1b00667b51228ba",
+    "command_template_digest": "sha256:22b702a726909ca70b6124496ae2255773f3db3008e51c35f0687131367af8d7",
+    "argv_digest": "sha256:ab64168bc065aef29691f0467950f205155d5ed4bdcb7bf40aaeb3756b128802",
+    "executable_digest": "sha256:f9b71b1aa583ce0044f5b064997068db96696706e1922eff0dd071e25d9e6004",
+    "template_version": "review-brief/23",
+    "wire_digest": "sha256:3f7c73c351b3f98fe257cf0e1048a3bae669d0588eaec3e95976b659493598cb",
+    "notes_digest": "sha256:5008c6223f7fbfb9f7991c51fc4a3d89e830b4606df3444160da204a153d534b",
+    "raw_transcript_digest": "sha256:3f2fb9e270e050c50a5d2176b8aa739925305b999f9bf9e5e274982af22c7fe4",
+    "raw_output_digest": "sha256:0aa6f0521769aa3ff7c05dcf38df725bb75ae328687f2dbc30214e11093baf23",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:8d37ca306cbcde8440dd3414dd2343cb43dd98597f2ef0ec5b479137d6da6a94",
+  "tree_digest": "sha256:f264435a60b077ff7229a4fe6267078913947e02dabe2f7d79fba94450d18fe4",
+  "brief_notes": "Convergence rule (from the project's review policy, not from the implementer):\n- A finding is disposed `blocker` only when it is high, or medium and breaks a stated requirement (cite its R-id) or a public contract (name it), with the concrete scenario that breaks it; every other finding, low ones always, is a `follow-up` with `action`, `owner` and `review_by`.\n- From round 10 on, a review only confirms (this is round 6).\n- For each `follow-up`, say in its `action` the change you suggest and whether it is small and within this scope: the lead judges every follow-up on its merit and fixes now the ones worth it, whatever their severity.\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-2e02b32481e2026b273a0e4a03782080547adffd7917f504117f40ab8c3ef070",
+  "reason": "batch review 20261213T094223-15fde87c",
+  "schema_version": 1,
+  "run_id": "rrn-a6c1183a7d9c76ac",
+  "scope": "spec:pose-review-batch-groups-fit-the-workers",
+  "bundle_id": "rvb-9db108de6d3a3679",
+  "bundle_digest": "sha256:9db108de6d3a3679e0d180f959841753a11a31aa30c92cf6f942c7fc23d8cc01",
+  "sealed_commit": "d991b9d912c7b33eba8d0f0c5a922bc77879c8e5",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "2321b4e58a9fd131c528e691903e7e7f8509b4fb",
+      "specs": [
+        "pose-index-batched-reads-keep-the-individual-allowance"
+      ],
+      "subject": "fix(pose): a failed speculative path list is confirmed by an observed read before patches"
+    },
+    {
+      "commit": "8a10e4f0c9fb4538c666e64a61d729f951567350",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): only the names MkdirTemp and an attempt produce are leftovers"
+    },
+    {
+      "commit": "997b9e2d9ca872cd7ced8598456785eec8f582ed",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): a prepare collects only after a finished record, and each removal is its own record"
+    },
+    {
+      "commit": "58479a1f9e532e04fb401b73505bffdf064421a6",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "test(pose): the leftover tests isolate every temporary directory variable"
+    },
+    {
+      "commit": "b6111f92828fb5034df5acc43d6407e169bfdd66",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): where no owner can be read, only the profile's temporary directory is the user's"
+    },
+    {
+      "commit": "f530561885034ffc1b6763251f0e88abd4f6fc7d",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): an unowned leftover's age reads its whole tree"
+    },
+    {
+      "commit": "2c325a747c90791fa3c8db6986c28e941a371266",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): cleanup and the batch forget only the engine's own gone registrations"
+    },
+    {
+      "commit": "4e2f5becb952d22c3f278f23f7b0ea202e603089",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): an owner file proves only its own run, and a run does not start without one"
+    },
+    {
+      "commit": "f6d538166dbf1536611bc12d25a179356f943ba5",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): a removal takes only the object its scan judged"
+    },
+    {
+      "commit": "5870c387ead94061a32265786906f766ac2b0e93",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): a prepare collects leftovers only once it succeeds"
+    },
+    {
+      "commit": "f58d6ac8bd35c5bc046d4e44b6c6b0175f480ce0",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): outside Linux the retention judges a directory with an owner"
+    },
+    {
+      "commit": "90e43c29eacdd6d8d52c9ee68965f02ecb2f0b83",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): a spec-format move is one no-replace step where Linux has it"
+    },
+    {
+      "commit": "ce633bead491ae42848bb578906c50592d8d1a90",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): a relocation undo is bound to the entry its publication created"
+    },
+    {
+      "commit": "b4b245aeea265ca3b7d25dbbefacb55cea507024",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): a results move is followed only to a place the engine keeps results"
+    },
+    {
+      "commit": "9c4e74c354e4ac180ab549e24c83c46727a6237d",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): a relocation chain ends at what HEAD holds"
+    },
+    {
+      "commit": "a8c02b9a6b57f4d77d37c512cbd89af595837223",
+      "specs": [
+        "pose-review-approval-carries-over-other-scopes-changes"
+      ],
+      "subject": "fix(pose): every approval carry holds the prepared files to HEAD's bytes"
+    },
+    {
+      "commit": "f374876b3514fd5f8c02fda89f5ce3760238f055",
+      "specs": [
+        "pose-review-approval-carries-over-other-scopes-changes"
+      ],
+      "subject": "fix(pose): a child hiding an entry from status carries nothing"
+    },
+    {
+      "commit": "d3bf8bed6af1b5dbe7e2bac46f0d47e0091d03c1",
+      "specs": [
+        "pose-review-approval-carries-over-other-scopes-changes"
+      ],
+      "subject": "fix(pose): an anchor past an untrailed touch of the scope carries nothing"
+    },
+    {
+      "commit": "89c674fb3ec13d3f39149cb13a7fb93a18d83989",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "fix(pose): a killed run's descendants are bound to the life the scan read"
+    },
+    {
+      "commit": "d59fafa4c76bd574355cd58b27745324f5bb4dd3",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "test(pose): the descendant scan test builds and kills its own group"
+    },
+    {
+      "commit": "6a499e50c0d9f5825a96f5fe28432aa99ecc4029",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "fix(pose): a batch child works only once its pass registered it"
+    },
+    {
+      "commit": "45e816beec78c60570b7d604b75c4d796f37c0d0",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): the results destination check spells no instance literal"
+    },
+    {
+      "commit": "00db8dd68acce069fce5cf80afe132a0b832767d",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "fix(pose): a batch keeps a lost dispatch's review process as its own"
+    },
+    {
+      "commit": "e5500dc64bc35ffd086699514f5f9d473c731449",
+      "specs": [
+        "pose-operator-scripts-become-verbs"
+      ],
+      "subject": "fix(pose): the publish gates run in checkouts of the commits they judge"
+    },
+    {
+      "commit": "efc860c76cce0023cb4efc466f73382e81ec65a0",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "fix(pose): an oversized run record is validated before its commit"
+    },
+    {
+      "commit": "cdf82f4296f9816b7065984d7839f4cc287178df",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "chore(pose): index pose-review-batch-runs-groups-in-parallel"
+    },
+    {
+      "commit": "5626260cca87daac0665318ff3a8624462dfec85",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "chore(pose): index pose-review-batch-runs-groups-in-parallel"
+    },
+    {
+      "commit": "6472dbe30457c49c89175cf47a846538c08b5db5",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "chore(pose): index pose-review-batch-runs-groups-in-parallel"
+    },
+    {
+      "commit": "1ce7b3491e568db73a013e0b763cfe467e024563",
+      "specs": [
+        "pose-operator-scripts-become-verbs"
+      ],
+      "subject": "fix(cli): a rejected commit gives back the exact index entries"
+    },
+    {
+      "commit": "85ceb2bc0c0c673480972fc5b3af10b917217c09",
+      "specs": [
+        "pose-check-workers-fit-memory"
+      ],
+      "subject": "fix(cli): the check's workers fit the available memory"
+    },
+    {
+      "commit": "3e7b09c763e93f25aaf3bd13902af63d8e1cc516",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "b66cd80125eb0fb30c40a9b233c462b3ebc040d3",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "d991b9d912c7b33eba8d0f0c5a922bc77879c8e5",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:7dfc0359dddc704f95748f72c8ab46c2831de0def0ecd39d6f1d70f1fbe2ab1a",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.3-astra",
+  "started_at": "2026-12-13T10:08:17.386892276Z",
+  "ended_at": "2026-12-13T10:17:27.758499922Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:a93e3b99ea9e0320c399dce083e055c5d61b011f51f3bfe77871bedc603c1b65",
+  "transcript_path": ".pose/review-runs/rrn-a6c1183a7d9c76ac.transcript",
+  "output": "decision: approved\n\nAll six prior findings are fixed. Four low-severity follow-ups remain. Lines refer to 3d675afb. The strict artifact and surface checks passed. The integration scan flagged three unchanged HTTP endpoints. The debt scan could not read two unrelated specs. The read-only sandbox blocked Go test setup, so test conclusions use sealed results.\n\nRules applied during review include Go backend, security, documentation and delivery evidence. I used sealed bundle rvb-9db108de6d3a3679 and plan 2030cdc7a71309011775a19bd41a825d42ce3adbef61671121d52d0f035b276f. The checkout remained clean.\n\n```pose-draft\n{\n\"schema\":\"pose.review.draft/v1\",\n\"decision\":\"approved\",\n\"findings\":[\n{\"id\":\"Fit61\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/review_batch.go\",\"line\":951,\"summary\":\"reportBatch serializes expanded families. With 200 mutually linked 16-character slugs split 200 ways, original_edges alone exceeds 350 MB despite compact storage.\",\"action\":\"Small, in scope. Use recordedForm for JSON responses and test status size.\",\"owner\":\"pose-mcp\",\"review_by\":\"2027-01-15\"},\n{\"id\":\"Fit62\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/review_batch.go\",\"line\":3700,\"summary\":\"A star split to singletons takes quartic work. At 200 members, 1,328,247 failed candidates contain the hub and disconnect the remainder.\",\"action\":\"In scope. Add a large star benchmark and a fast path that peels a leaf.\",\"owner\":\"pose-mcp\",\"review_by\":\"2027-01-15\"},\n{\"id\":\"Fit63\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/review_batch.go\",\"line\":3823,\"summary\":\"A missing family and absent inline original rejoin fresh parts as an empty group. An unknown original member reaches a nil scope dereference at line 2004.\",\"action\":\"Small, in scope. Verify the original matches the union of fresh parts before joining and return a record error on mismatch.\",\"owner\":\"pose-mcp\",\"review_by\":\"2027-01-15\"},\n{\"id\":\"Fit64\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"docs-site/docs/cli.md\",\"line\":657,\"summary\":\"The reference attributes the final split to prepare. With four prepared parts, run --parallel 1 rejoins a fresh family while started parts keep their identity.\",\"action\":\"Small, in scope. Document D4 in the CLI reference, both manuals and scaffold copies.\",\"owner\":\"pose-mcp\",\"review_by\":\"2027-01-15\"}\n],\n\"prior_findings\":[\n{\"id\":\"R1-F1\",\"status\":\"fixed\",\"evidence\":\"review_batch.go:1801-1820 resolves workers before refitting. TestARunFitsTheFreshGroupsToItsWorkers covers 4 to 1 to 2.\"},\n{\"id\":\"R3-G35\",\"status\":\"fixed\",\"evidence\":\"review_batch.go:214-231 removes per-part originals from the saved copy.\"},\n{\"id\":\"R4-Fit45\",\"status\":\"fixed\",\"evidence\":\"review_batch.go:436 marshals recordedForm with one graph per family.\"},\n{\"id\":\"R5-Fit51\",\"status\":\"fixed\",\"evidence\":\"review_batch.go:3799-3800 admits not-started members without runs or limits. TestANeverStartedGroupIsFittedAgain covers both paths.\"},\n{\"id\":\"R5-Fit52\",\"status\":\"fixed\",\"evidence\":\"TestASplitFamilyIsRecordedOnce round-trips the 80-member clique through batchRecordBytes and restoreSplitFamilies.\"},\n{\"id\":\"R5-Fit53\",\"status\":\"fixed\",\"evidence\":\"review_batch.go:302-306 uses the fatal JSON error or an explicit fallback. TestAnUnreadableGroupsProposalIsExplained exercises both.\"}\n],\n\"sweep\":\"Reviewed R1–R3 and D1–D4 across settings, both proposals, link filtering, splitting, overrides, ledger recovery, preflight retries, record round trips, JSON and text status, tests and localized scaffold parity.\",\n\"criteria\":[\n{\"id\":\"assumption-integrity\",\"disposition\":\"passed\",\"evidence\":\"structure:design-694ff153196465f1\",\"rationale\":\"Round 26 measured 7–9 minutes per member. This supports size as a proxy, without guaranteeing equal runtimes. Large custom caps remain a performance risk.\"},\n{\"id\":\"backend-concurrency\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test-cli-0\",\"rationale\":\"Ledger and running guards precede refitting under the batch lock. Started groups retain identity. No new worker lifecycle.\"},\n{\"id\":\"backend-contracts\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/configuration-review-integration\",\"rationale\":\"The default remains six. New JSON fields are optional and the reader retains inline originals.\"},\n{\"id\":\"backend-input-errors\",\"disposition\":\"finding\",\"evidence\":\"Fit63\"},\n{\"id\":\"backend-integration-impact\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/review-subject-head-integration\",\"rationale\":\"Traced review groups JSON through prepare, persisted groups and delegate arguments.\"},\n{\"id\":\"backend-observability\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test-cli-0\",\"rationale\":\"The proposal reader preserves fatal error and problems, bounds the diagnostic and reports the fallback.\"},\n{\"id\":\"compatibility\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/configuration-review-integration\",\"rationale\":\"Existing commands, default grouping and legacy records remain readable. No MCP method changed.\"},\n{\"id\":\"correctness\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test-cli-0\",\"rationale\":\"Checked largest-first splits, order, connected parts, numeric overrides and groups-mode rejoining.\"},\n{\"id\":\"cross-component-integration\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/spec-surface-integration\",\"rationale\":\"The strict surface check and CLI proposal consumer cover the declared entrypoint.\"},\n{\"id\":\"design-causality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-694ff153196465f1\",\"rationale\":\"D1 targets the longest serial group, D2 avoids unnecessary sessions, D3 preserves links and D4 protects started work.\"},\n{\"id\":\"documentation\",\"disposition\":\"finding\",\"evidence\":\"Fit64\"},\n{\"id\":\"operability\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test-cli-0\",\"rationale\":\"Status names parts and worker count. Proposal failures give the reason and fallback.\"},\n{\"id\":\"requirements\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test-cli-0\",\"rationale\":\"TestTheGroupSizeFollowsTheSetting covers R1, TestGroupsAreSplitToFitTheWorkers and TestBatchGroupsFitTheResolvedParallelism cover R2 and R3.\"},\n{\"id\":\"scope\",\"disposition\":\"passed\",\"evidence\":\"structure:design-694ff153196465f1\",\"rationale\":\"The attributed changes cover limits, fitting, persistence, status, tests and manuals. Correlation is unchanged.\"},\n{\"id\":\"security\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/adversarial-corpus-integration\",\"rationale\":\"Checked validated slugs, bounded group names, local records and diagnostic output. No new authority or dependency.\"},\n{\"id\":\"solution-proportionality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-694ff153196465f1\",\"rationale\":\"A midpoint alone loses D3 links and prepare alone misses D4 overrides. Shared family metadata suffices. Large graphs warrant revisiting split cost.\"}\n],\n\"tools\":[\n{\"id\":\"artifact-check\",\"disposition\":\"passed\",\"evidence\":\"command:pose artifact-check --spec pose-review-batch-groups-fit-the-workers --strict\"},\n{\"id\":\"assess-design\",\"disposition\":\"passed\",\"evidence\":\"structure:design-694ff153196465f1\"},\n{\"id\":\"assess-discover\",\"component\":\"docs-site\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess discover --no-persist --component docs-site\"},\n{\"id\":\"assess-discover\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess discover --no-persist --component pose-mcp\"},\n{\"id\":\"assess-integrate\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/spec-surface-integration\",\"rationale\":\"Three HTTP consumer gaps concern unchanged endpoints.\"},\n{\"id\":\"assess-tech-debt\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess tech-debt --no-persist\",\"rationale\":\"Command completed with incomplete coverage of two unrelated specs. No added debt markers in scope.\"},\n{\"id\":\"closeout-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires the recorded review.\"},\n{\"id\":\"review-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires the recorded review.\"},\n{\"id\":\"suggest-review\",\"component\":\"docs-site\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path docs-site\"},\n{\"id\":\"suggest-review\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path pose-mcp\"},\n{\"id\":\"surface-check\",\"disposition\":\"passed\",\"evidence\":\"reachability:pose-mcp/go/spec-surface-reachability\"},\n{\"id\":\"validate\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\",\"rationale\":\"Sealed passing result.\"},\n{\"id\":\"validate\",\"component\":\"docs-site\",\"disposition\":\"not-used\",\"rationale\":\"The matrix declares no docs-site producer.\"},\n{\"id\":\"validate\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test-cli-0\",\"rationale\":\"Sealed passing result.\"}\n]\n}\n```",
+  "policy_digest": "sha256:8dae37834ffa7e6eba4351a247785d44e43aad1b53c9ada1f9f0ba3c8d53f373",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:99b3468d02ab9384d21e3574f343d91e1c3a08c7fec5cec0ec8846d5272e17f0",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 6,
+  "brief_round": {
+    "number": 6,
+    "prior_run_id": "rrn-37756f7db79eca96",
+    "prior_bundle_id": "rvb-8493b5964112a9bc",
+    "prior_head": "3ad2205da7f284a782b145926f6ca53edc22f6d6",
+    "prior_draft_digest": "sha256:1877b1fafce0cf09fe41f5c1d4d5b6a35e7eb959fd68a64ef409abbf658711a3",
+    "open": [
+      {
+        "id": "R1-F1",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/review_batch.go",
+        "line": 2882,
+        "summary": "R2 uses the run's resolved worker count. prepare uses the configured ceiling, but only run accepts --parallel and it keeps the stored layout. A ceiling of 4 and run --parallel 1 still split a related group into four sessions. Raising the numeric setting after prepare leaves workers unused. Resolve and persist the fit against the effective dispatch count before starting fresh groups, preserving started group identities.",
+        "carried": "partial",
+        "source": "rrn-268790507606a87d",
+        "origin": "F1"
+      },
+      {
+        "id": "R3-G35",
+        "round": 3,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/review_batch.go",
+        "line": 3280,
+        "summary": "Each part serializes the entire original graph on every save at line 304. For 200 mutually linked 16-character slugs and 200 parts, compact edge arrays alone total 159200200 bytes. Dense groups can produce cubic record growth.",
+        "carried": "not-fixed",
+        "source": "rrn-ddc59f325c714acc",
+        "origin": "G35"
+      },
+      {
+        "id": "R4-Fit45",
+        "round": 4,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/review_batch.go",
+        "line": 3426,
+        "summary": "Every split part repeats the full original graph on each save at 329. A 200-member clique split 200 ways repeats 19900 edges 200 times.",
+        "carried": "not-fixed",
+        "source": "rrn-8e362aa029eb2a7d",
+        "origin": "Fit45"
+      },
+      {
+        "id": "R5-Fit51",
+        "round": 5,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/review_batch.go",
+        "line": 3692,
+        "summary": "R2/D4. A failed group preflight leaves every member not-started with no run (delegate.go:600-619, review_batch.go:2017-2032). Retry a quartet first attempted with --parallel 1 at four workers. The sealed-only check keeps it as one job. Allow verified never-started groups to refit while retaining ledger and running guards.",
+        "source": "rrn-37756f7db79eca96",
+        "origin": "Fit51"
+      },
+      {
+        "id": "R5-Fit52",
+        "round": 5,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/review_batch.go",
+        "line": 3579,
+        "summary": "R2/R3. With cap and workers both 80, a complete dependency graph has 3160 edges. With 16-character slugs, 80 copies of original_edges alone take 20227700 bytes in indented group JSON. saveBatch refuses above 16777216 at lines 360-377 before any triage exists. Store the original graph once per family and test the record round trip.",
+        "source": "rrn-37756f7db79eca96",
+        "origin": "Fit52"
+      },
+      {
+        "id": "R5-Fit53",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/review_batch.go",
+        "line": 231,
+        "summary": "Fatal JSON failures use error (review_groups.go:125-129). With empty stderr and no problems, line 250 still prints empty parentheses and loses the reason for singleton fallback.",
+        "source": "rrn-37756f7db79eca96",
+        "origin": "Fit53"
+      }
+    ]
+  },
+  "thread": {
+    "round": 6,
+    "mode": "new",
+    "from": "rrn-37756f7db79eca96",
+    "reason": "review group review-20261213-02b8daa72eeac836: a member run on its own opens its own session"
+  },
+  "group": "review-20261213-02b8daa72eeac836"
+}
