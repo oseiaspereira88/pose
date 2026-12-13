@@ -940,6 +940,14 @@ func previousBatchFinished(root string) bool {
 	return false
 }
 
+// forgetBatchWorktree drops the registration of the batch's own worktree
+// once the worktree is gone, and no other registration: a prune would also
+// forget a user's worktree on an unmounted volume (batch round 32, N2). A
+// registration that is not there, or is locked, is left as it is.
+func forgetBatchWorktree(root, worktree string) {
+	_, _ = batchGit(root, "worktree", "remove", "--force", worktree)
+}
+
 // removalID is a fresh identity for one recorded removal.
 func removalID() string {
 	var b [8]byte
@@ -2880,7 +2888,7 @@ func finishReviewBatch(root string, abandon bool) (*reviewBatch, error) {
 				return b, err
 			}
 		}
-		_, _ = batchGit(root, "worktree", "prune")
+		forgetBatchWorktree(root, b.Worktree)
 		if _, err := batchGit(root, "rev-parse", "--verify", "--quiet", "refs/heads/"+b.Branch); err == nil {
 			if _, err := batchGit(root, "branch", "-D", b.Branch); err != nil {
 				return b, err
@@ -2897,7 +2905,7 @@ func finishReviewBatch(root string, abandon bool) (*reviewBatch, error) {
 		// created holds nothing worth keeping: abandoning it removes what
 		// it left (batch round 23, N501).
 		if b.State == batchPreparing {
-			_, _ = batchGit(root, "worktree", "prune")
+			forgetBatchWorktree(root, b.Worktree)
 			if _, err := batchGit(root, "rev-parse", "--verify", "--quiet", "refs/heads/"+b.Branch); err == nil {
 				if _, err := batchGit(root, "branch", "-D", b.Branch); err != nil {
 					return b, err
@@ -2958,7 +2966,7 @@ func finishReviewBatch(root string, abandon bool) (*reviewBatch, error) {
 				return b, fmt.Errorf("the batch worktree %s and its branch %s are gone and %s does not hold the prepared head %s; `pose review batch finish --abandon` gives the batch up", b.Worktree, b.Branch, b.Origin, b.Head)
 			}
 		}
-		_, _ = batchGit(root, "worktree", "prune")
+		forgetBatchWorktree(root, b.Worktree)
 		b.State = "finished"
 		return b, saveBatch(root, b)
 	}

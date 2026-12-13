@@ -8,6 +8,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 
@@ -115,8 +117,14 @@ func cleanupPrunableRegistrations(root string, apply bool) *cleanupWorktreeRegis
 	}
 	out.Prunable = prunable
 	if apply && len(out.Prunable) > 0 {
-		if msg, err := pruneWorktreeRegistrations(root); err != nil {
-			out.Error = "git worktree prune: " + err.Error() + ": " + strings.TrimSpace(string(msg))
+		failed := []string{}
+		for _, registration := range out.Prunable {
+			if msg, err := pruneWorktreeRegistration(root, registration); err != nil {
+				failed = append(failed, registration+": "+err.Error()+": "+strings.TrimSpace(string(msg)))
+			}
+		}
+		if len(failed) > 0 {
+			out.Error = "git worktree remove: " + strings.Join(failed, "; ")
 		} else {
 			out.Pruned = true
 		}
@@ -124,11 +132,32 @@ func cleanupPrunableRegistrations(root string, apply bool) *cleanupWorktreeRegis
 	return out
 }
 
-// pruneWorktreeRegistrations runs git worktree prune in root; a test
-// replaces it to make the prune fail.
-var pruneWorktreeRegistrations = func(root string) ([]byte, error) {
-	return posemodel.RawHistoryGit(root, "worktree", "prune").CombinedOutput()
+// pruneWorktreeRegistration forgets one registration whose worktree is
+// gone, and no other: git worktree prune would also drop the registration
+// of a user's worktree on a volume that is only unmounted. One --force
+// removes a missing worktree's registration and still refuses a locked one
+// (batch round 32, N2). A test replaces it to make the removal fail.
+var pruneWorktreeRegistration = func(root, worktree string) ([]byte, error) {
+	return posemodel.RawHistoryGit(root, "worktree", "remove", "--force", worktree).CombinedOutput()
 }
+
+// poseRegistration reports whether a registered worktree path is one the
+// engine creates: a review runtime's checkout under a leftover directory, or
+// a batch worktree beside the project (batch round 32, N2).
+func poseRegistration(worktree string) bool {
+	if poseBatchWorktreeName.MatchString(filepath.Base(worktree)) {
+		return true
+	}
+	for dir := filepath.Dir(worktree); dir != filepath.Dir(dir); dir = filepath.Dir(dir) {
+		if posemodel.LeftoverFamilyOf(filepath.Base(dir)) != "" {
+			return true
+		}
+	}
+	return false
+}
+
+// poseBatchWorktreeName is the name prepare gives a batch worktree.
+var poseBatchWorktreeName = regexp.MustCompile(`^\..+\.pose-batch-[0-9]{8}T[0-9]{6}-[0-9a-f]{8}$`)
 
 // listPrunableRegistrations lists the worktrees of root's repository Git
 // marks prunable.
@@ -137,16 +166,27 @@ func listPrunableRegistrations(root string) ([]string, error) {
 	if err != nil {
 		return nil, fmt.Errorf("git worktree list: %w", err)
 	}
+	// Only the engine's own registrations, gone and not locked: a locked
+	// registration is one its owner asked Git to keep (batch round 32, N2).
 	prunable := []string{}
-	current := ""
-	for _, line := range strings.Split(string(raw), "\n") {
-		switch {
-		case strings.HasPrefix(line, "worktree "):
-			current = strings.TrimPrefix(line, "worktree ")
-		case line == "prunable" || strings.HasPrefix(line, "prunable "):
+	current, gone, locked := "", false, false
+	flush := func() {
+		if current != "" && gone && !locked && poseRegistration(current) {
 			prunable = append(prunable, current)
 		}
 	}
+	for _, line := range strings.Split(string(raw), "\n") {
+		switch {
+		case strings.HasPrefix(line, "worktree "):
+			flush()
+			current, gone, locked = strings.TrimPrefix(line, "worktree "), false, false
+		case line == "prunable" || strings.HasPrefix(line, "prunable "):
+			gone = true
+		case line == "locked" || strings.HasPrefix(line, "locked "):
+			locked = true
+		}
+	}
+	flush()
 	return prunable, nil
 }
 

@@ -198,6 +198,10 @@ func ScanLeftovers(dir string, retentionHours int, now time.Time) (LeftoverScan,
 	return scan, nil
 }
 
+// LeftoverFamilyOf is the family of an entry name the engine creates under
+// TMPDIR, or "" for any other name.
+func LeftoverFamilyOf(name string) string { return leftoverFamilyOf(name) }
+
 func leftoverFamilyOf(name string) string {
 	for _, f := range leftoverFamilies {
 		if f.Form.MatchString(name) && mkdirTempSuffix(f.Name, name) {
