@@ -471,13 +471,17 @@ func cmdSpecFormatStatus(root string, args []string, stdout, stderr io.Writer, l
 // at to, which fails on an occupied name, then removed at from; a directory
 // takes to by an exclusive Mkdir, and the rename then replaces only that
 // empty directory of its own, failing if anything was put in it.
+// oneStepRename is the platform's exclusive move; tests stand in a file
+// system without one.
+var oneStepRename = renameNoReplaceAtomic
+
 func renameNoReplace(project *os.Root, from, to string) error {
 	if betweenClaimAndRename != nil {
 		if info, err := project.Lstat(from); err == nil && info.IsDir() {
 			betweenClaimAndRename(to)
 		}
 	}
-	if handled, err := renameNoReplaceAtomic(project, from, to); handled {
+	if handled, err := oneStepRename(project, from, to); handled {
 		return err
 	}
 	info, err := project.Lstat(from)
@@ -489,17 +493,11 @@ func renameNoReplace(project *os.Root, from, to string) error {
 	}
 	switch {
 	case info.Mode().IsRegular():
-		if err := project.Link(from, to); err != nil {
-			if errors.Is(err, fs.ErrExist) {
-				return exists()
-			}
-			return err
-		}
-		if err := project.Remove(from); err != nil {
-			_ = project.Remove(to)
-			return err
-		}
-		return nil
+		// Without a one-step exclusive move a file is not moved: a link and
+		// a removal would delete a save made between them, and a cleanup
+		// would delete a destination replaced meanwhile (batch round 33,
+		// N1503).
+		return fmt.Errorf("%s: this file system cannot move a file in one step without replacing; nothing was moved", filepath.ToSlash(from))
 	case info.IsDir():
 		if err := project.Mkdir(to, 0o755); err != nil {
 			if errors.Is(err, fs.ErrExist) {

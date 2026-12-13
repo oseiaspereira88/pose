@@ -1095,11 +1095,16 @@ func restoreArchivedFragments(archiveDir, unreleasedDir string, paths []string) 
 			unrestored = append(unrestored, unrestoredFragment{p, err.Error()})
 			continue
 		}
-		if _, err := os.Lstat(to); err == nil {
+		// The move itself refuses an occupied destination: a fragment
+		// saved there after any check is never replaced (batch round 33,
+		// N1504).
+		handled, err := renameExclusivePath(from, to)
+		switch {
+		case !handled:
+			unrestored = append(unrestored, unrestoredFragment{p, "this file system cannot move it back without risking a file saved at " + to})
+		case errors.Is(err, fs.ErrExist):
 			unrestored = append(unrestored, unrestoredFragment{p, "a file is already at " + to})
-			continue
-		}
-		if err := os.Rename(from, to); err != nil {
+		case err != nil:
 			unrestored = append(unrestored, unrestoredFragment{p, err.Error()})
 		}
 	}

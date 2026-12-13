@@ -2,8 +2,13 @@
 
 package cli
 
-import "os"
+import (
+	"os"
+	"path/filepath"
+)
 
-// renameNoReplaceAtomic has no one-step form here: the move links and
-// removes, or claims a directory, as renameNoReplace describes.
-func renameNoReplaceAtomic(*os.Root, string, string) (bool, error) { return false, nil }
+// renameNoReplaceAtomic moves from to to inside project in one exclusive
+// step where the platform has one (batch round 33, N1503).
+func renameNoReplaceAtomic(project *os.Root, from, to string) (bool, error) {
+	return renameExclusivePath(filepath.Join(project.Name(), from), filepath.Join(project.Name(), to))
+}
