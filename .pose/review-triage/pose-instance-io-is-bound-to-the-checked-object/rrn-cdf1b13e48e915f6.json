@@ -1,0 +1,66 @@
+{
+  "batch": "20261213T145716-9c628812",
+  "follow_ups": [
+    {
+      "id": "Stage15",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/instance_io.go:262 — During :243 comparison a substituted staging entry can be published or removed on conflict.",
+      "disposition": "wait",
+      "reason": "binding the staging entry through comparison needs the staged file held by descriptor until publication, a publisher change planned with the held-directory publisher of pose-instance-relocation-journal",
+      "decided_at": "2026-12-13T17:55:16Z"
+    },
+    {
+      "id": "Read15",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/instance_io.go:137 — Open EIO becomes a change and :377 misses ESTALE. Settings retries blame edits."
+    },
+    {
+      "id": "Fallback15",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/instance_io.go:83 — On Darwin or Linux without procfs Root.OpenRoot can block on a swapped FIFO or retry a link before SameFile."
+    },
+    {
+      "id": "Notice15",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/instance_io.go:52 — D1 disclosure is absent on Unix fallback and Windows first writes without file reads."
+    },
+    {
+      "id": "Link15",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/instance_io.go:135 — Go root_unix.go:91 retries confined links. A link to the checked inode passes SameFile and can count as an effective cache ignore file."
+    },
+    {
+      "id": "Lock15",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:513 — The initial lock witness at :504 is discarded. A regular replacement passes both later checks and the open lacks O_NONBLOCK."
+    },
+    {
+      "id": "Tests15",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/instance_io_descriptor_linux_test.go:51 — Ignored Mkfifo failure lets absence pass. Publication swaps bypass UpdateProjectSettings."
+    },
+    {
+      "id": "Sync15",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/closeout_verdict_cache.go:433 — A directory sync error reports no record kept after rename made it visible."
+    },
+    {
+      "id": "Path15",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:561 — Linux dir.Name refers to a closed proc descriptor in location tests and fallback cleanup advice at :591."
+    },
+    {
+      "id": "Ignore15",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/instance_layout.go:445 — Read EIO with regular info falls through to unconditional ignore file replacement at :452."
+    },
+    {
+      "id": "Parity15",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/writer_publication.go:240 — The parallel path publisher still writes after Stat failure and returns an ordinary error without syncing a complete visible record."
+    }
+  ],
+  "run": "rrn-cdf1b13e48e915f6",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-io-is-bound-to-the-checked-object"
+}
