@@ -60,6 +60,7 @@ Setting no registro e leitura em `ProposeReviewGroups` e no agrupamento por acum
 - created: pose-mcp/internal/cli/review_batch_parallel_round31_test.go
 - modified: pose-mcp/internal/cli/review_batch_prepare_followups_test.go
 - created: pose-mcp/internal/cli/review_batch_families_round32_test.go
+- created: pose-mcp/internal/cli/review_batch_families_round33_test.go
 
 ### Delivery targets
 - capability:review-batch-group-max-members module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_groups.go
@@ -108,3 +109,4 @@ Fixture com grupos de 6, 5 e 1 membros e 8 revisores: a preparação produz grup
 - 2026-12-13: Round 31 Fit44 (follow-up triaged fix): with --json, pose review groups reports its problems on stdout beside the proposal it still made; prepare now uses that proposal and names the problems, instead of empty parentheses and every scope alone. TestAnUnreadableGroupsProposalIsExplained extended (mutations: FAIL).
 - 2026-12-13: Round 32 Fit53 (follow-up triaged fix): a failure that stops the groups proposal is carried in the document's error field; prepare now names it, and an exit with no reason says so instead of printing empty parentheses. TestAnUnreadableGroupsProposalIsExplained extended (mutations: FAIL).
 - 2026-12-13: Round 32 blockers Fit51 and Fit52: the batch record holds each split family's original members and links once, in split_families, and the parts only name it, so a complete graph of 80 members split into 80 parts records and reads back (Fit52, TestASplitFamilyIsRecordedOnce); a group whose members a failed preflight left not started, with no run and no limit they wait for, is fitted again with the sealed ones, while the ledger and running guards still keep a group any run reached (Fit51, TestANeverStartedGroupIsFittedAgain). Mutations: FAIL.
+- 2026-12-13: Round 33 follow-up Fit63 (low, fixed on merit: a crash): fresh split parts join back only when their family's original members are recorded and each is a scope of the batch; a missing family no longer rejoins as an empty group and an unknown member no longer reaches a nil scope. The parts are fitted again as they are. TestAnUnknownFamilyIsNotJoinedBack; both mutations fail.

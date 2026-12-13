@@ -3874,6 +3874,21 @@ func freshRefitPlan(b *reviewBatch, started map[string]bool) (kept, pending []re
 		}
 		return true
 	}
+	// A family joins back only when its original members are recorded and
+	// every one is a scope of the batch: a missing family would rejoin as an
+	// empty group, and an unknown member has no scope to dispatch (batch
+	// round 33, Fit63). Its parts are fitted again as they are.
+	familyKnown := func(g reviewBatchGroup) bool {
+		if len(g.Original) == 0 {
+			return false
+		}
+		for _, m := range g.Original {
+			if b.scope(m) == nil {
+				return false
+			}
+		}
+		return true
+	}
 	allFresh := map[string]bool{}
 	for _, g := range b.Groups {
 		if g.SplitFrom == "" {
@@ -3882,7 +3897,7 @@ func freshRefitPlan(b *reviewBatch, started map[string]bool) (kept, pending []re
 		if _, seen := allFresh[g.SplitFrom]; !seen {
 			allFresh[g.SplitFrom] = true
 		}
-		allFresh[g.SplitFrom] = allFresh[g.SplitFrom] && fresh(g)
+		allFresh[g.SplitFrom] = allFresh[g.SplitFrom] && fresh(g) && familyKnown(g)
 	}
 	kept, pending = []reviewBatchGroup{}, []reviewBatchGroup{}
 	joined := map[string]bool{}
