@@ -44,7 +44,10 @@
     {
       "id": "J6",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:318 — Private index and packs escape comparison before verification. Large controls use size and mtime at 384. Same-user writes can go unnoticed."
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:318 — Private index and packs escape comparison before verification. Large controls use size and mtime at 384. Same-user writes can go unnoticed.",
+      "disposition": "wait",
+      "reason": "private index and pack comparison by size and mtime trades a full hash per dispatch for same-user write detection, as G18F6 recorded",
+      "decided_at": "2026-12-13T01:16:30Z"
     },
     {
       "id": "J7",
