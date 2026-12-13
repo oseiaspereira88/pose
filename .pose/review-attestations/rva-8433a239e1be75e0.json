@@ -1,0 +1,315 @@
+{
+  "run": {
+    "run_id": "rrn-a1181bc050842dca",
+    "proof_id": "rrp-ee81c309f3afb766ac42a23dbac922d2a778985e1431e31285fe5d5c794d610b",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-8433a239e1be75e0",
+  "bundle_id": "rvb-4dd28f8aea7213a7",
+  "bundle_digest": "sha256:4dd28f8aea7213a76b4797c548c422310b0442210876ba64f2fc69effdf3233f",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-e8e8f0de1445dbb3",
+      "rationale": "Default installs use 1. Explicit 2 works at admission. Concurrent stability remains unproved under J1/J8 and no spec limit waives it."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Install18"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "Hint18"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Select18"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Redirect18"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Text18"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "Hint18"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Profile18"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "finding",
+      "evidence": "Select18"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-e8e8f0de1445dbb3",
+      "rationale": "D1 counts parsed literals per file. D2 centralizes scattered paths and gives matrix files precedence over indexes. D3 separates admission from lookup."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Checked demo defaults, scaffold parity tests and skill link tests against the layout table. Default examples agree. J13 covers malformed demo input."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Text18"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Dot18"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-e8e8f0de1445dbb3",
+      "rationale": "Resolver, consumers, declaration guards and source tests fit R1-R4. Migration rollout remains separate."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Install18"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-e8e8f0de1445dbb3",
+      "rationale": "A prefix swap misses governance exceptions under indexes. The fixed table and shrinking baseline cover these without a plugin system. Concurrent migrations would require operation-local state."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-instance-path-resolver --strict",
+      "rationale": "Strict attribution"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "CLI and MCP boundary"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "Capability surface"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-e8e8f0de1445dbb3",
+      "rationale": "Resolver structure"
+    },
+    {
+      "id": "assess-discover",
+      "component": "examples",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component examples",
+      "rationale": "Demo inventory"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Engine inventory"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Marker scan"
+    },
+    {
+      "id": "suggest-review",
+      "component": "examples",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path examples",
+      "rationale": "Demo rules"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Engine rules"
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build."
+    },
+    {
+      "id": "validate",
+      "component": "examples",
+      "disposition": "not-used",
+      "rationale": "Matrix declares no examples check."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed module tests."
+    }
+  ],
+  "evidence_refs": [
+    "Dot18",
+    "Hint18",
+    "Install18",
+    "Profile18",
+    "Redirect18",
+    "Select18",
+    "Text18",
+    "delegated-run:rrn-a1181bc050842dca",
+    "structure:design-e8e8f0de1445dbb3",
+    "unit:pose-mcp/go/test"
+  ],
+  "findings": [
+    {
+      "id": "Select18",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/agent_project_context.go:64",
+      "action": "Small, in scope. Admit B before revision or digest reads and test CLI selection.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "R3. From layout 1, context --project-id B without a task reads B revision and policy digests at 125-126 even for layout 99. StoreFor only selects B.",
+      "review_by": "2026-12-27"
+    },
+    {
+      "id": "Redirect18",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/artifact_ref.go:257",
+      "action": "Small, in scope. Propagate target.Diagnostic on failed redirects.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "R3. Redirect to layout 99 returns redirect-target-unavailable-project but drops the target upgrade diagnostic in JSON.",
+      "review_by": "2026-12-27"
+    },
+    {
+      "id": "Text18",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/artifact_ref.go:180",
+      "action": "Small, in scope. Render nonempty diagnostics in context rows.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "R3. Direct refusal sets Diagnostic but cli/project_context.go:179-185 omits the upgrade remedy from text.",
+      "review_by": "2026-12-27"
+    },
+    {
+      "id": "Profile18",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/check.go:179",
+      "action": "Small, in scope. Resolve JSON before both collision tests and test both spellings.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "R1. With both parents present on layout 2, --cpu-profile .pose/knowledge/reports/x and --json-out .pose/reports/x pass comparison. JSON at 357 maps through operation_files.go:173 and replaces the profile finished at 339.",
+      "review_by": "2026-12-27"
+    },
+    {
+      "id": "Link18",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/operation_files.go:183",
+      "action": "Small, in scope. Map the link destination and preserve the target text.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "R1. Native Symlink uses raw newname while preview maps it at 1392 and 540. With only .pose/project/specs present, .pose/specs/link succeeds only in preview.",
+      "review_by": "2026-12-27"
+    },
+    {
+      "id": "Dot18",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/instance_layout.go:561",
+      "action": "Small, in scope. Handle redundant dot segments consistently without collapsing link-sensitive parent steps.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "R1. On layout 2 native ReadFile leaves .pose/./specs/x unmapped while ResolveInstanceRef at 521 selects .pose/project/specs/x.",
+      "review_by": "2026-12-27"
+    },
+    {
+      "id": "Install18",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/install.go:185",
+      "action": "Small, in scope. Repeat admission under lock before reading identity and test a changed declaration.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "R3. Install forgets admission after acquiring the lock. If another installer published layout 99 after line 102, project_file.go:37-56 accepts a valid ID and schema at 257 and writes can proceed at 354.",
+      "review_by": "2026-12-27"
+    },
+    {
+      "id": "Probe18",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/operation_files.go:173",
+      "action": "Small, in scope. Use the mapped destination for mkdir, probing and publication.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "R1. On layout 2 check --json-out .pose/reports/x probes and creates the legacy parent in cli/output.go:163-178. A directory at knowledge/reports/x goes undetected until mapped publication.",
+      "review_by": "2026-12-27"
+    },
+    {
+      "id": "Hint18",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/skills_check.go:123",
+      "action": "Small, in scope. Preserve the layout 1 message and ID and assert exact equality.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "R4. A layout 1 link to missing .pose/project/specs/x.md with .pose/specs/x.md present gains a hint absent at c7aca36:115-117. This changes both the usage ID at 261 and output at 266. skills_link_layout_test.go:50 requires the difference.",
+      "review_by": "2026-12-27"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:4dd28f8aea7213a76b4797c548c422310b0442210876ba64f2fc69effdf3233f",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-a1181bc050842dca",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-13T19:55:12Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-4dd28f8aea7213a7",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "05YtgpZs6UUCtmAySYClTJOXlN14aFDmpJyLRfirBnaHHyHlZNpF5N0mjfcrYCJkMvAjqH5PTAlqixhvV/kwDw=="
+  },
+  "attested_at": "2026-12-13T19:55:12Z",
+  "path": ".pose/review-attestations/rva-8433a239e1be75e0.json"
+}
