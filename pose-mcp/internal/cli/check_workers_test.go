@@ -9,6 +9,7 @@ import (
 func TestCheckWorkerCountDefaultsToCoresAndClamps(t *testing.T) {
 	t.Setenv("POSE_CHECK_WORKERS", "")
 	cores := runtime.NumCPU()
+	ampleCheckMemory(t)
 	if got := checkWorkerCount(cores * 4); got != cores {
 		t.Errorf("default = %d, want the core count %d", got, cores)
 	}
@@ -45,6 +46,7 @@ func TestCheckWorkerCountOverride(t *testing.T) {
 // makes no sense is ignored and the default stands.
 func TestCheckWorkerCountIgnoresUnusableValues(t *testing.T) {
 	cores := runtime.NumCPU()
+	ampleCheckMemory(t)
 	for _, value := range []string{"0", "-4", "many", "8.5", " ", "1e3"} {
 		t.Setenv("POSE_CHECK_WORKERS", value)
 		if got := checkWorkerCount(cores * 4); got != cores {
@@ -102,4 +104,15 @@ func TestAllValidationJobsUsesEveryCoreTheMemoryAllows(t *testing.T) {
 	if got := allValidationJobs(validationResources{cpus: 16}); got != 4 {
 		t.Fatalf("unknown memory: %d", got)
 	}
+}
+
+// ampleCheckMemory gives the check memory for every core, so the default is
+// the core count (spec pose-check-workers-fit-memory bounds it by memory).
+func ampleCheckMemory(t *testing.T) {
+	t.Helper()
+	old := checkResources
+	checkResources = func() validationResources {
+		return validationResources{cpus: float64(runtime.NumCPU()), memory: 1 << 40, memoryKnown: true}
+	}
+	t.Cleanup(func() { checkResources = old })
 }

@@ -69,7 +69,8 @@ func (checker *nativeChecker) failOrWarnPerItem(count int, work func(i int) []st
 
 // checkWorkerCount resolves the pool size for one gate run.
 //
-// The default stays the core count, and `POSE_CHECK_WORKERS` overrides it.
+// The default is the core count bounded by the available memory, and
+// `POSE_CHECK_WORKERS` overrides it.
 //
 // The default was measured rather than assumed, and it survived: five runs each on a
 // sixteen-core machine gave medians of 18.3s at four workers, 16.3s at eight and
@@ -95,8 +96,9 @@ func checkWorkerCount(count int) int {
 }
 
 // checkWorkerCountIn also reads machine.jobs of root when it fixes a number
-// (spec pose-machine-use-settings R3); auto and all keep every core, which is
-// what the check already used. POSE_CHECK_WORKERS still wins.
+// (spec pose-machine-use-settings R3); auto and all keep every core that the
+// available memory affords (spec pose-check-workers-fit-memory).
+// POSE_CHECK_WORKERS still wins.
 func checkWorkerCountIn(root string, count int) int {
 	return checkWorkerCountWithFiles(nil, root, count)
 }
@@ -111,11 +113,43 @@ func checkWorkerChoice(files posemodel.Files, root string) (int, string) {
 			return parsed, "POSE_CHECK_WORKERS"
 		}
 	}
-	workers, source := runtime.NumCPU(), "default: every core"
 	if root != "" {
 		if choice := posemodel.MachineJobsIn(files, root); choice.Mode == "fixed" {
-			workers, source = choice.N, "setting machine.jobs"
+			return choice.N, "setting machine.jobs"
 		}
+	}
+	return memoryBoundCheckWorkers(checkResources())
+}
+
+// checkResources is what the check may use: the validation's own reading of
+// cores, available memory and cgroup limits.
+var checkResources = func() validationResources {
+	return effectiveValidationResources(os.ReadFile, runtime.NumCPU())
+}
+
+// checkWorkerMemory is what one worker of the check is allowed. Each closeout
+// scope is an operation of its own that reads and keeps the review ledger it
+// judges; on pose-dist (about 1 GB of review records, 29 specs in progress) a
+// run peaked at 25 GB resident with sixteen workers and 6.4 GB with four,
+// about 1.6 GB a worker, and the machine ran out of memory (spec
+// pose-check-workers-fit-memory).
+const checkWorkerMemory = 2 << 30
+
+// memoryBoundCheckWorkers is every core, bounded by the memory available at
+// checkWorkerMemory a worker, never below 1; without an established memory
+// budget it stays at 4 or below, as the validation does.
+func memoryBoundCheckWorkers(available validationResources) (int, string) {
+	workers, source := int(available.cpus), "default: every core"
+	if available.memoryKnown {
+		if byMemory := int(available.memory / checkWorkerMemory); byMemory < workers {
+			workers, source = byMemory, "default: available memory"
+		}
+	}
+	if (!available.memoryKnown || available.unresolved) && workers > 4 {
+		workers, source = 4, "default: memory budget unknown"
+	}
+	if workers < 1 {
+		workers = 1
 	}
 	return workers, source
 }
