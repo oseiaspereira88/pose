@@ -1,0 +1,258 @@
+{
+  "run": {
+    "run_id": "rrn-71e132a9f4f9672f",
+    "proof_id": "rrp-e461964cf743a0e37ff23fa0420f6c3c558932afc976ed03cde4f10cbaf5ddf8",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-a1ba7be5be617e01",
+  "bundle_id": "rvb-aade5a98d10459fe",
+  "bundle_digest": "sha256:aade5a98d10459febb02eee82b1bd5cbfb930a6e37b27e6e901960da8b3194f3",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Stream10",
+      "rationale": "The observed refusal rate motivates D2 but independence between attempts is unverified. Configured format does not establish actual capture."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/parallel-gate-integration",
+      "rationale": "review_batch.go:2052-2099 settles jobs serially after parallel dispatch and stops before another pass."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "Halt10"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Stream10"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Stream10"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Recover10"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "Halt10",
+      "rationale": "The optional unengaged_runs field is additive, but recovery loses CLI failure status."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Stream10"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-ade40643c923d481",
+      "rationale": "D1 uses normalized work evidence independent of refusal wording. D2 bounds extra passes by stored member IDs at review_batch.go:2453 and 2148. Stream10 identifies an implementation gap."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Docs10"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Recover10"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Stream10",
+      "rationale": "R1 has direct fixture coverage at review_batch_unengaged_test.go:16-79. R2 misses a stream with no decodable objects."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-ade40643c923d481",
+      "rationale": "All ten sealed entry digests match the checkout. The 16 attributed commits cover retries, event handling and tests. Reviewer routing remains unchanged."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-output-redaction-diagnostics-integration",
+      "rationale": "delegation_events.go:574-599 bounds and digest-checks event reads. Lines 643-662 retain redaction and a constant diagnostic. Retry state grants no approval authority."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "Stream10",
+      "rationale": "The run already records its format at review_dispatch.go:897. A policy reload adds mutable state. Prefer the recorded format and positive stream evidence unless the producer lacks that information."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-batch-retries-an-unengaged-run --strict",
+      "rationale": "16 commits, 11 claims and three additional generated indexes."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-ade40643c923d481",
+      "rationale": "Checked structural scope."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked component coverage."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Three unrelated HTTP gaps among 70 contracts."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited zero with two unrelated unreadable specs. Direct search found no markers in the ten files."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected Go and security rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "One target, 244 results, zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build per rule n."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Sealed module tests per rule n."
+    }
+  ],
+  "evidence_refs": [
+    "Docs10",
+    "Halt10",
+    "Recover10",
+    "Stream10",
+    "delegated-run:rrn-71e132a9f4f9672f",
+    "integration:pose-mcp/go/delegated-output-redaction-diagnostics-integration",
+    "integration:pose-mcp/go/parallel-gate-integration",
+    "structure:design-ade40643c923d481"
+  ],
+  "findings": [
+    {
+      "id": "Stream10",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:154",
+      "action": "R2 regression introduced by 9db86ff. A non-resumable codex-jsonl adapter emitting only plain text gets a transcript-tail final (review_dispatch.go:1606,1661). delegation_events.go:171 skips every line and 116 appends that synthetic final. The new policy lookup alone authorizes two retries after refusal with zero decoded events. Require run-bound structured evidence while preserving bare agent_message and Claude result support.",
+      "disposition": "open"
+    },
+    {
+      "id": "Recover10",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1941",
+      "action": "Clear that group's failure when recovery proves execution. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Recovery can settle the only member after a failed dispatch reported no runs. The empty pending path skips deletion at 2041 and 2164 reports a stale failure.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Halt10",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1929",
+      "action": "Reconcile the recovered group and return groupFailed() on both halts. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "A recovered interruption returns a nil halt. Both callers at 2072 and 2118 discard outstanding failures from other groups.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Count10",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_unengaged_test.go:133",
+      "action": "Require exactly three launches and exact ID equality. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The fixture counts the recovered launch and verifies its first slot but accepts a fourth launch.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Docs10",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/cli.md:53",
+      "action": "Document retry eligibility, cap and recorded IDs. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The batch run reference omits automatic fresh sessions, their two-retry cost bound and unengaged_runs.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Shape10",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/delegation_events.go:260",
+      "action": "Reject blank discriminators after trimming and test the resulting incomplete marker. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R2. A Claude content block with a whitespace-only type, Bash name and command input passes the empty-string check and disappears at 405. With init and a subsequent refusal the unreadable event permits retries even before the latest fix.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:aade5a98d10459febb02eee82b1bd5cbfb930a6e37b27e6e901960da8b3194f3",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-71e132a9f4f9672f",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-13T05:07:12Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-aade5a98d10459fe",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "WikMKY86o0GRUK42n2+0FCFME+hOyry2nqGLlruuRdDX8x2v+fputFVQUJPRrkyZE0Mc7Ad326K+b8Um0CslDw=="
+  },
+  "attested_at": "2026-12-13T05:07:12Z",
+  "path": ".pose/review-attestations/rva-a1ba7be5be617e01.json"
+}
