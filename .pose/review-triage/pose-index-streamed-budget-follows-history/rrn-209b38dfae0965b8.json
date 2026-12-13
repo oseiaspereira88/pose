@@ -12,7 +12,10 @@
     {
       "id": "Budget18",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/artifact_integrity.go:657 — A 129 MiB patch fails individually after prefetch of its 40 MiB sibling. Skipping the sibling leaves its successful charge, exhausting 32 MiB of sequential slack."
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:657 — A 129 MiB patch fails individually after prefetch of its 40 MiB sibling. Skipping the sibling leaves its successful charge, exhausting 32 MiB of sequential slack.",
+      "disposition": "wait",
+      "reason": "refunding a skipped sibling's charge needs the prefetch ledger to track per-commit debits, which requires the same allowance redesign as Split18",
+      "decided_at": "2026-12-13T17:55:16Z"
     },
     {
       "id": "Memory18",
