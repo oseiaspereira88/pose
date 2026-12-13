@@ -20,7 +20,10 @@
     {
       "id": "N123",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/review_batch.go:2134 — R2/R3. A report cut at 16 MiB decodes as no members. Lines 1943-1969 allow the next group despite a durable limit or completed runs."
+      "text": "pose-mcp/internal/cli/review_batch.go:2134 — R2/R3. A report cut at 16 MiB decodes as no members. Lines 1943-1969 allow the next group despite a durable limit or completed runs.",
+      "disposition": "wait",
+      "reason": "a report cut at 16 MiB is the same truncation as runs-groups N5, which needs run ids to survive truncation",
+      "decided_at": "2026-12-13T12:42:10Z"
     },
     {
       "id": "N124",
