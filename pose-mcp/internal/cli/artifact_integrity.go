@@ -2409,14 +2409,62 @@ func recordedPatchDecisions(files posemodel.Files, root string, trailerOrder []p
 				notePatchRenderingDrift(spec)
 			}
 			digests[spec], renderingOf[spec] = r.digest, patchRenderingLegacy
+		case r.rendering == patchRenderingVersion && wanted[spec]:
+			// A show/3 digest published before the compression pin was
+			// rendered at the repository's own compression: rendered again
+			// both ways, a match keeps the recorded digest and identity, so
+			// an upgrade does not re-identify an unchanged change set
+			// (batch round 32, Upgrade16). No match is read fresh.
+			if show3OriginHolds(files, root, trailerOrder, spec, r.digest) {
+				digests[spec], renderingOf[spec] = r.digest, patchRenderingVersion
+			}
 		}
 	}
 	return digests, renderingOf
 }
 
+// show3OriginHolds reports whether spec's trailer commits render to digest
+// under show/3, with the compression pin or, as a digest published before
+// the pin was, without it.
+func show3OriginHolds(files posemodel.Files, root string, order []posemodel.SpecTrailerLogEntry, spec string, digest []byte) bool {
+	for _, args := range []func(rest ...string) []string{patchShowArgs, patchShowArgsBeforeThePin} {
+		fresh, err := trailerPatchDigestWith(files, root, order, spec, args)
+		if err != nil {
+			return false
+		}
+		if bytes.Equal(fresh, digest) {
+			return true
+		}
+	}
+	return false
+}
+
+// patchShowArgsBeforeThePin is show/3 as it ran before the compression pin
+// (batch round 31, Compression15): at the repository's own compression.
+func patchShowArgsBeforeThePin(rest ...string) []string {
+	args := patchShowArgs(rest...)
+	out := make([]string, 0, len(args))
+	for i := 0; i < len(args); i++ {
+		if args[i] == "-c" && i+1 < len(args) && args[i+1] == "core.loosecompression=1" {
+			i++
+			continue
+		}
+		out = append(out, args[i])
+	}
+	return out
+}
+
 // legacyTrailerPatchDigest renders spec's trailer commits again under show/2,
 // one commit at a time in log order, as the digest was first computed.
 func legacyTrailerPatchDigest(files posemodel.Files, root string, order []posemodel.SpecTrailerLogEntry, spec string) ([]byte, error) {
+	return trailerPatchDigestWith(files, root, order, spec, func(rest ...string) []string {
+		return patchShowArgsFor(patchRenderingLegacy, rest...)
+	})
+}
+
+// trailerPatchDigestWith renders spec's trailer commits with args, one
+// commit at a time in log order.
+func trailerPatchDigestWith(files posemodel.Files, root string, order []posemodel.SpecTrailerLogEntry, spec string, args func(rest ...string) []string) ([]byte, error) {
 	stream := changeSetGitStream(files, root)
 	h := sha256.New()
 	// A commit whose message repeats the spec's trailer is streamed once per
@@ -2425,7 +2473,7 @@ func legacyTrailerPatchDigest(files posemodel.Files, root string, order []posemo
 	for _, entry := range order {
 		for _, s := range entry.Specs {
 			if s == spec {
-				if err := stream(trailerPatchStreamLimit, h, patchShowArgsFor(patchRenderingLegacy, "--format=", entry.SHA, "--")...); err != nil {
+				if err := stream(trailerPatchStreamLimit, h, args("--format=", entry.SHA, "--")...); err != nil {
 					return nil, err
 				}
 			}
