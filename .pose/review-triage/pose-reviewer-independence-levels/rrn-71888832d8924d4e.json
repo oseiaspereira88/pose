@@ -1,0 +1,31 @@
+{
+  "batch": "20261213T185840-ae1e1799",
+  "follow_ups": [
+    {
+      "id": "N1201",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_attestation_level_round33_test.go:11 — The signed fixture uses another vendor. Synthetic digests miss capture and signing regressions. The named capture test at reviewer_independence_routing_test.go:251 supplies an unsealed lead.",
+      "disposition": "wait",
+      "reason": "waits because a same-vendor capture belongs to the signed fixture rework",
+      "decided_at": "2026-12-13T22:28:55Z"
+    },
+    {
+      "id": "N1202",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate_handoff.go:497 — Here and at 518, resealing unchanged content can return the same digestless bundle. Automatic and identical declared leads are reused at review_bundle.go:2059,2255."
+    },
+    {
+      "id": "N1203",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_closeout.go:645 — Explain and delegate.go:1728-1730 show session for same-model agents without capture. Routing excludes them at delegate_handoff.go:520 for a declared session floor."
+    },
+    {
+      "id": "N1204",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_closeout.go:625 — Bundle explain discards a delegation policy load error and omits every agent level. An unreadable policy looks like an empty inventory."
+    }
+  ],
+  "run": "rrn-71888832d8924d4e",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-reviewer-independence-levels"
+}
