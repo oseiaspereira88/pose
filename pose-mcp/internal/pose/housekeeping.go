@@ -186,7 +186,7 @@ func ScanLeftovers(dir string, retentionHours int, now time.Time) (LeftoverScan,
 			scan.Problems = append(scan.Problems, fmt.Sprintf("%s cannot be read: %v", path, err))
 			continue
 		}
-		if !info.IsDir() || info.Mode()&fs.ModeSymlink != 0 || !ownedByCurrentUser(info) {
+		if !info.IsDir() || info.Mode()&fs.ModeSymlink != 0 || !ownedByCurrentUser(path, info) {
 			continue // not something this engine, as this user, created
 		}
 		entry := Leftover{Family: family, Path: path}
@@ -316,7 +316,7 @@ func RemoveLeftover(scanDir string, entry Leftover) error {
 	if err != nil {
 		return err
 	}
-	if !info.IsDir() || info.Mode()&fs.ModeSymlink != 0 || !ownedByCurrentUser(info) {
+	if !info.IsDir() || info.Mode()&fs.ModeSymlink != 0 || !ownedByCurrentUser(entry.Path, info) {
 		return fmt.Errorf("%s changed since the scan; it is left in place", entry.Path)
 	}
 	if err := os.RemoveAll(entry.Path); err == nil {
@@ -416,4 +416,15 @@ func AutoCollectLeftovers(root, dir string, now time.Time) AutoCleanup {
 		result.Freed += e.Bytes
 	}
 	return result
+}
+
+// insideUserProfile reports whether dir is home or below it: where the
+// platform cannot name an entry's owner, only a temporary directory in the
+// user's own profile is the user's (batch round 32, N8).
+func insideUserProfile(dir, home string) bool {
+	if home == "" || !filepath.IsAbs(dir) || !filepath.IsAbs(home) {
+		return false
+	}
+	rel, err := filepath.Rel(filepath.Clean(home), filepath.Clean(dir))
+	return err == nil && (rel == "." || filepath.IsLocal(rel))
 }
