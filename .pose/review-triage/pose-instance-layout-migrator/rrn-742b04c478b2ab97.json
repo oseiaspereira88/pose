@@ -12,7 +12,10 @@
     {
       "id": "M14Replay",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/layout_migration.go:873 — A matching prior non-self record passes 1288 and counts at 114. Excluding it at verification breaks every retry."
+      "text": "pose-mcp/internal/pose/layout_migration.go:873 — A matching prior non-self record passes 1288 and counts at 114. Excluding it at verification breaks every retry.",
+      "disposition": "wait",
+      "reason": "a matching prior non-self record counting once is the retry path every resume takes; separating them needs record provenance the journal does not keep yet",
+      "decided_at": "2026-12-13T01:05:14Z"
     },
     {
       "id": "M14Temp",
