@@ -36,7 +36,10 @@
     {
       "id": "Recreate19",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/layout_migration.go:785 — Deletion after initialization lets MkdirAll recreate cache without its ignore rule. Rename exposes bin to Git before checkpointing."
+      "text": "pose-mcp/internal/pose/layout_migration.go:785 — Deletion after initialization lets MkdirAll recreate cache without its ignore rule. Rename exposes bin to Git before checkpointing.",
+      "disposition": "wait",
+      "reason": "recreating the cache with its ignore rule needs the migration checkpoint to own the cache directory, a migration ordering change that needs its own rollout",
+      "decided_at": "2026-12-13T17:42:48Z"
     },
     {
       "id": "Trace19",
