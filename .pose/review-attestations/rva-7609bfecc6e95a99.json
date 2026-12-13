@@ -1,0 +1,310 @@
+{
+  "run": {
+    "run_id": "rrn-356e89ca7206ff74",
+    "proof_id": "rrp-274d36d554ba32b8f5c2ebcc7a1d65916566c1b9bcf9301b2cc4af7e85df3a3a"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-7609bfecc6e95a99",
+  "bundle_id": "rvb-96cbe5c1dab53437",
+  "bundle_digest": "sha256:96cbe5c1dab53437d07a8e00507719c3af747a57337791446b5d80edd958b2ef",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Origin15"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Queue15"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/index-generation-integrity-integration",
+      "rationale": "Known version tags share the existing digest fields. Unknown versions trigger fresh reads."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/index-recovery-integration",
+      "rationale": "Descriptor and Git probe errors stop reuse with recovery instructions at lines 2015-2056."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Range15"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Cause15"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Checked both renderings, bypass and explicit ranges. The version change is explicit and CLI and MCP shapes are unchanged."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Range15"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-c68756c21be1b7fd",
+      "rationale": "Full object names eliminate size-dependent abbreviation. Versioned legacy replay preserves references that a blanket rewrite would move.",
+      "mappings": [
+        {
+          "delta": "SD-6d3ea549",
+          "basis": "R1",
+          "disposition": "mapped",
+          "rationale": "The ADR defines rendering, identity preservation and replay for R1-R3."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Docs15"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Cause15"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Test15",
+      "rationale": "R3 failed-read evidence is incomplete. R5 also has Range15."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-c68756c21be1b7fd",
+      "rationale": "Reviewed the trailer digest producers, index, check, artifact-check and their tests against R1-R5. Explicit ranges remain separate."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "External15"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "A flag alone would move legacy IDs. Two renderings suffice without a new store or speculative version framework. Replay could retire when no show/2 references remain."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-patch-rendering-full-index --strict",
+      "rationale": "Strict attribution returned cs-c56fdde37008."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "244 results, zero findings."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected Go, security and documentation rules."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-c68756c21be1b7fd",
+      "rationale": "Observed the ADR."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Scanned pose-mcp."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Three unobserved HTTP consumers outside this change."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited zero. Two unrelated specs unreadable. Scoped diff added no markers."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build passed."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Sealed CLI tests passed."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review and recorded attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review and recorded attestation."
+    }
+  ],
+  "evidence_refs": [
+    "Cause15",
+    "Docs15",
+    "External15",
+    "Origin15",
+    "Queue15",
+    "Range15",
+    "Test15",
+    "delegated-run:rrn-356e89ca7206ff74",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/index-generation-integrity-integration",
+    "integration:pose-mcp/go/index-recovery-integration",
+    "structure:design-c68756c21be1b7fd",
+    "unit:pose-mcp/go/test-cli-0"
+  ],
+  "findings": [
+    {
+      "id": "Range15",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2349",
+      "action": "Small, in scope. Compare both endpoints with the resolved range in both selectors and test a recomputed ID.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "R5 checks the ID against recorded endpoints alone. With this digest and list, setting base to head and recomputing passes and artifact-check copies cs-e18f84916a0e while index derives cs-c56fdde37008 at line 468.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Origin15",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2375",
+      "action": "Broader migration. Reverify pre-fix show/3 records once before trusting their rendering.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "A previously unsafe show/3 record remains eligible after removing diff.default.binary. On 9963d6139 hashes start 3a997cfb and 2202a016. L2 covers refusal only. The later batch fix protects future writes.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "External15",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2275",
+      "action": "Larger than this scope. Bind external sources through publication or disable reuse when stability is unknown.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "An outside attribute file and its missing parent can appear and vanish between host samples. Collection also ends before publication. A safe result can miss changed inputs.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Queue15",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2412",
+      "action": "In scope, moderate. Return warnings per capture and emit only the selected result.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Overlapping roots and discarded attempts share a destructively drained warning queue. Artifact-check can enqueue without draining.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Reads15",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2398",
+      "action": "In scope, moderate. Stream once into ordered per-spec hashes preserving duplicate trailers.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Each legacy comparison scans all trailers and charges shared patch reads repeatedly against one budget.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Test15",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/index_show2_seeded_round28_test.go:130",
+      "action": "Small, in scope. Assert expected exit and unverified warning for both commands and confirm the failure path ran.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The failed stream test accepts an early abort with the old generation intact.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Docs15",
+      "severity": "low",
+      "evidence": "file:.pose/adr/2026-12-06-patch-rendering-full-index.md:35",
+      "action": "Small, in scope. Document legacy retention and failed reads in decision 5.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Decision 5 excludes both versions from reuse while decision 3 and L2 retain unverified show/2 digests.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Cause15",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2442",
+      "action": "Small, in scope. Describe the mismatch and list abbreviation growth as one possible cause.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The warning states abbreviation growth as a fact even when a driver changed the patch.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "History15",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2006",
+      "action": "L1 covers the 538 replacements before the unreadable-publication guard. Restoring them would change closed identities again.",
+      "disposition": "within-limit",
+      "rationale": "L1 covers the 538 replacements before the unreadable-publication guard. Restoring them would change closed identities again.",
+      "limit": "L1"
+    },
+    {
+      "id": "Unsafe15",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2377",
+      "action": "L2 covers guard refusal because fresh show/3 bytes determine identity while show/2 retains the published digest despite verification failure.",
+      "disposition": "within-limit",
+      "rationale": "L2 covers guard refusal because fresh show/3 bytes determine identity while show/2 retains the published digest despite verification failure.",
+      "limit": "L2"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:96cbe5c1dab53437d07a8e00507719c3af747a57337791446b5d80edd958b2ef",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-356e89ca7206ff74",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-13T03:07:08Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-96cbe5c1dab53437",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "IIIKSapVtvthn/WvhqcIr8GDhaGa47IglJH/3pKPwfWw8fIX53KDnAVxpm58eN2X2VAB2wRBnHDWD1xVXvPPAw=="
+  },
+  "attested_at": "2026-12-13T03:07:08Z",
+  "path": ".pose/review-attestations/rva-7609bfecc6e95a99.json"
+}
