@@ -1,0 +1,259 @@
+{
+  "run": {
+    "run_id": "rrn-f9d0ba923601f6bd",
+    "proof_id": "rrp-375f7c14f4a5dc694a0cbb4901bb1f401c43433ab6779913852283b729615721",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-be0e9127b9f6b981",
+  "bundle_id": "rvb-21cb06c6ed7afca2",
+  "bundle_digest": "sha256:21cb06c6ed7afca2357fc5aa23774b6b430b9954e5c47dc0cedc3d8d7259a973",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Move4",
+      "rationale": "The preflight assumes stable parent names. The tests cover a static alias only. No limit accepts concurrent replacement."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Move4"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "Encoding4"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Encoding4"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Move4"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Header4",
+      "rationale": "The parser failure is suppressed and the operator sees a dangling citation."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "Encoding4",
+      "rationale": "The existing journal file contract requires the entry name to match the decoded paths."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Encoding4"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-6acfaded7083b50e",
+      "rationale": "R1 supplies the missing historical path via the existing journal. R2 protects those bytes from expiry and R3 looks up archived slugs separately from live TTL checks.",
+      "mappings": [
+        {
+          "delta": "SD-d4c03d67",
+          "basis": "R2",
+          "disposition": "mapped",
+          "rationale": "The 180-day purge rule must retain and report journal holds even when the journal cannot be read."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Compared both governance rules with their scaffold copies using cmp. All describe KEPT for resolved paths and unreadable journals."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Header4",
+      "rationale": "knowledge_usage.go:147 suggests recreating an artifact that already exists."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Header4"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-6acfaded7083b50e",
+      "rationale": "Checked the spec artifact list against the subject. Archive, purge, citation reading and synchronized rules serve R1-R3 without changing retention periods."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Parent4"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-6acfaded7083b50e",
+      "rationale": "A rename alone loses historical resolution. Reusing the journal and adding an archive lookup avoids a second persistent index. A per-purge set would suffice if the journal is stable throughout the purge. Concurrent publication requires synchronization or refresh."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-knowledge-archive-records-its-moves --strict",
+      "rationale": "12 attributed commits."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-6acfaded7083b50e",
+      "rationale": "Observed SD-d4c03d67."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Discovered pose-mcp."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Three unrelated HTTP consumer gaps."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Command succeeded with incomplete coverage of two unrelated specs."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completion of this review and its recorded attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completion of this review and its recorded attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected backend-go."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability",
+      "rationale": "244 results and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Covered by sealed pose-mcp validation under rule (n)."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Covered by sealed pose-mcp validation under rule (n)."
+    }
+  ],
+  "evidence_refs": [
+    "Encoding4",
+    "Header4",
+    "Move4",
+    "Parent4",
+    "delegated-run:rrn-f9d0ba923601f6bd",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "structure:design-6acfaded7083b50e"
+  ],
+  "findings": [
+    {
+      "id": "Move4",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/maintenance.go:818",
+      "action": "R2/R3. After the parent check at 809, replacing knowledge/archive with ../reports/archive redirects rename_noreplace_linux.go:27 through project.Open. The digest accepts in-project links (delivery_integrity.go:229). The journal names the alias, the slug scan skips it and report purge can delete the dated note. Pin both no-follow parents through move and rollback.",
+      "disposition": "open"
+    },
+    {
+      "id": "Header4",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/knowledge_usage.go:131",
+      "action": "R3. A valid expired note with 70 KiB of frontmatter comments before the closing delimiter passes maintenance.go:730 and archives. The 64 KiB prefix lacks the delimiter required at maintenance.go:1241, so knowledge-check reports its existing slug missing. Stream the complete header within the relocation allowance.",
+      "disposition": "open"
+    },
+    {
+      "id": "Encoding4",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/maintenance.go:821",
+      "action": "R1. On Unix a dated report with byte 0xff before .md is moved and reported ARCHIVED. JSON replaces the invalid byte, but the entry filename hashes the original bytes (relocation_journal.go:683,714). The next read rejects the journal at line 920, breaking old-path resolution. Reject non-UTF-8 paths before moving.",
+      "disposition": "open"
+    },
+    {
+      "id": "Parent4",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/knowledge_usage.go:118",
+      "action": "Small in scope. Enumerate and read via a confined archive handle and test a linked ancestor.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "A linked knowledge directory still lets an external archive supply a matching slug. Lstat and the prefix reader protect only the final components.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Cost4",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/maintenance.go:946",
+      "action": "In scope but larger. Reuse a protected journal snapshot and resolve chains from its index.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Every candidate parses and serializes the journal. Cold resolution also rereads it for each absent source at relocation_journal.go:992.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Trace4",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/knowledge_archive_journal_test.go:17",
+      "action": "Small in scope. Test archive-stale and purge, force a publication conflict and verify restored bytes, failure status and applied retention on malformed input.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The trace misses reports and rollback after publication failure. The malformed journal case exercises preview only.",
+      "review_by": "2027-01-15"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:21cb06c6ed7afca2357fc5aa23774b6b430b9954e5c47dc0cedc3d8d7259a973",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-f9d0ba923601f6bd",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-13T16:07:32Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-21cb06c6ed7afca2",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "5RqD5W1UmX9UUaxkwF0BJxhXf0Z07AStyNR22JSVWKaY8oiCo7wvgpy9JXG9XVUSvf8Hu+jCJXi4Q+odWagHBA=="
+  },
+  "attested_at": "2026-12-13T16:07:32Z",
+  "path": ".pose/review-attestations/rva-be0e9127b9f6b981.json"
+}
