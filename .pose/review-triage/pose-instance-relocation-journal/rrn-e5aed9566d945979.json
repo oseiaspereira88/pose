@@ -12,7 +12,10 @@
     {
       "id": "N165",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/spec_format.go:316 — Interruption before 323 leaves a move that retry skips at 218. Release also moves before recording at release_lifecycle.go:366-393."
+      "text": "pose-mcp/internal/cli/spec_format.go:316 — Interruption before 323 leaves a move that retry skips at 218. Release also moves before recording at release_lifecycle.go:366-393.",
+      "disposition": "wait",
+      "reason": "a recoverable spec move needs an intent record written before the rename, the same journal-first design release_lifecycle needs; it needs its own spec",
+      "decided_at": "2026-12-13T17:55:17Z"
     },
     {
       "id": "N166",
