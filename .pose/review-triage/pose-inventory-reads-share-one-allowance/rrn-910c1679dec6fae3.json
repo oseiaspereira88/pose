@@ -84,7 +84,10 @@
     {
       "id": "N1413",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/read_closure.go:586 — Confirmation exempts a path before open. Replacement at 587 can yield an unpaid different listing at 608."
+      "text": "pose-mcp/internal/pose/read_closure.go:586 — Confirmation exempts a path before open. Replacement at 587 can yield an unpaid different listing at 608.",
+      "disposition": "wait",
+      "reason": "a replacement between exemption and open needs a concurrent writer; the listing is still capped per directory",
+      "decided_at": "2026-12-13T12:42:08Z"
     },
     {
       "id": "N1414",
