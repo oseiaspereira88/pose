@@ -1,0 +1,26 @@
+{
+  "batch": "20261212T213744-aacd81f7",
+  "follow_ups": [
+    {
+      "id": "Select14",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/agent_project_context.go:55 — R3. From a supported checkout, pose context --project-id B can select a registered layout 99 root. cli.go:468 checks only the working root. With no task, lines 64 and 125-126 read B and produce a context revision without admission.",
+      "disposition": "wait",
+      "reason": "implemented under the new follow-up spec pose-instance-path-resolver-follow-ups: pose context --project-id must admit the selected root's layout",
+      "decided_at": "2026-12-13T01:16:29Z"
+    },
+    {
+      "id": "Redirect14",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/artifact_ref.go:257 — R3. A spec redirect to a newer layout returns redirect-target-unavailable-project and drops the upgrade diagnostic set at line 180. Even JSON callers lose the remedy."
+    },
+    {
+      "id": "Text14",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/artifact_ref.go:180 — Direct reference refusals populate Diagnostic, but cli/project_context.go:179-185 renders only state, revision and digest. Human readers get unavailable-project without the R3 update instruction."
+    }
+  ],
+  "run": "rrn-761fd81b538faba5",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-path-resolver"
+}
