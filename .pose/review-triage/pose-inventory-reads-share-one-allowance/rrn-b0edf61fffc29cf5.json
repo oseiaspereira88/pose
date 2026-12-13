@@ -52,7 +52,10 @@
     {
       "id": "N1507",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_inventory_mixed_test.go:40 — disputes J12: Parallel hashes and unpaid directory batches escape the counter. Helper balances cannot prove R4 or equality of scope and sweep findings."
+      "text": "pose-mcp/internal/pose/review_inventory_mixed_test.go:40 — disputes J12: Parallel hashes and unpaid directory batches escape the counter. Helper balances cannot prove R4 or equality of scope and sweep findings.",
+      "disposition": "wait",
+      "reason": "proving R4 equality needs a counter wired through parallel hashes and directory batches, a test harness that depends on N1501's shared table",
+      "decided_at": "2026-12-13T17:42:49Z"
     },
     {
       "id": "N1508",
