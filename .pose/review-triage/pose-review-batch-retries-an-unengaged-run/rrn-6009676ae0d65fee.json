@@ -1,0 +1,21 @@
+{
+  "batch": "20261213T145716-9c628812",
+  "follow_ups": [
+    {
+      "id": "File12",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_run_continuity.go:996 — A resumable structured adapter with only plain logs and a refusal in its output file passes delegationStreamDecodes. The injected final triggers an unengaged interruption before publication marks the stream incomplete at delegation_events.go:708. The batch nudges or requeues it despite R2.",
+      "disposition": "fix",
+      "reason": "fixed in cb7077496 (Format12): a stream with no event of the configured format is never unengaged; pinned by the test in 10df08e86",
+      "decided_at": "2026-12-13T17:55:19Z"
+    },
+    {
+      "id": "Cost12",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:53 — Three sessions can include nudged resumes. Only requeued run IDs enter unengaged_runs."
+    }
+  ],
+  "run": "rrn-6009676ae0d65fee",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-retries-an-unengaged-run"
+}
