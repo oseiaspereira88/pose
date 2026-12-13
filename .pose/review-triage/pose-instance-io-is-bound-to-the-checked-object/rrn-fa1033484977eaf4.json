@@ -28,7 +28,10 @@
     {
       "id": "Notice16",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/instance_io.go:52 — D1 fallback is silent on Unix and Windows creation without an existing file open. Only review_dispatch_windows.go:33 announces it."
+      "text": "pose-mcp/internal/pose/instance_io.go:52 — D1 fallback is silent on Unix and Windows creation without an existing file open. Only review_dispatch_windows.go:33 announces it.",
+      "disposition": "wait",
+      "reason": "waits because announcing the D1 fallback everywhere needs the notice channel the instance-io redesign introduces",
+      "decided_at": "2026-12-13T22:09:24Z"
     },
     {
       "id": "Link16",
