@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"os/exec"
 	"os/signal"
@@ -157,6 +158,12 @@ func dispatchGroupsInParallel(root, wt string, b *reviewBatch, jobs []batchGroup
 		job.code, job.out, job.errOut = r.code, r.out, r.errOut
 		name := b.Groups[job.group].Name
 		b.Running = slices.DeleteFunc(b.Running, func(n string) bool { return n == name })
+		// A dispatch that left processes no one verified ended stops
+		// admission (batch round 35, runs Slot10).
+		if !limitReached && batchChildren.hasUnresolved() {
+			limitReached = true
+			progress.Hint("pose review batch: " + name + " left review processes that cannot be verified ended; no other group starts")
+		}
 		if !limitReached {
 			if limited, unreadable := dispatchOutcomeReachedLimit(wt, r.out, job.pending, job.startedAt); limited {
 				limitReached = true
@@ -335,18 +342,24 @@ type batchChildRegistry struct {
 	// reap (batch round 34, runs N5).
 	reap   sync.Mutex
 	exited map[*exec.Cmd]bool
+	// unresolved says a dispatch left review processes this pass could not
+	// verify ended: no other group starts (batch round 35, runs Slot10).
+	unresolved bool
 }
 
 // wait waits for cmd, a child this registry started, and reports its end.
 func (r *batchChildRegistry) wait(cmd *exec.Cmd) error {
-	if waitExitedNoReap(cmd.Process.Pid) {
-		r.reap.Lock()
-		if r.exited == nil {
-			r.exited = map[*exec.Cmd]bool{}
-		}
-		r.exited[cmd] = true
-		r.reap.Unlock()
+	// The child is marked before its reap whether or not the wait without
+	// reaping could be made: a failed one fails closed, and a stop never
+	// signals a PID the reap may already have freed (batch round 35, runs
+	// Life10).
+	_ = waitExitedNoReap(cmd.Process.Pid)
+	r.reap.Lock()
+	if r.exited == nil {
+		r.exited = map[*exec.Cmd]bool{}
 	}
+	r.exited[cmd] = true
+	r.reap.Unlock()
 	err := cmd.Wait()
 	r.done(cmd)
 	r.reap.Lock()
@@ -535,8 +548,17 @@ func (r *batchChildRegistry) stopAll() {
 				continue
 			default:
 			}
-			// The child stays unreaped while it is read and signalled.
+			// The child stays unreaped while it is read and signalled. Its
+			// end is read again under the reap lock: a wait that reaped it
+			// since the check above closed ended before it released the
+			// mark (batch round 35, runs Life10).
 			r.reap.Lock()
+			select {
+			case <-ended:
+				r.reap.Unlock()
+				continue
+			default:
+			}
 			if r.hasExited(cmd) {
 				r.reap.Unlock()
 				<-ended
@@ -641,43 +663,85 @@ type batchChildRecord struct {
 // refills that slot nor settles the group over live work (batch round 34,
 // runs N2). A stop of the pass ends the wait; the records stay for the
 // next run to find.
-func (r *batchChildRegistry) awaitLeftProcesses(pid int) {
+func (r *batchChildRegistry) awaitLeftProcesses(pid int) error {
 	r.mu.Lock()
 	dir := r.dir
 	r.mu.Unlock()
 	if dir == "" {
-		return
+		return nil
 	}
 	for {
+		// What cannot be read is no proof the slot is free: the records
+		// stay, admission stops and the group is not settled (batch round
+		// 35, runs Slot10); a record removed meanwhile is a finished one.
 		entries, err := os.ReadDir(dir)
 		if err != nil {
-			return
+			r.markUnresolved()
+			return fmt.Errorf("the batch children records in %s could not be read (%v); the review processes this dispatch left cannot be verified ended", dir, err)
 		}
 		waiting := false
+		var unresolved []string
 		for _, e := range entries {
+			if !strings.HasSuffix(e.Name(), ".json") {
+				continue
+			}
 			path := filepath.Join(dir, e.Name())
 			raw, err := os.ReadFile(path)
-			if err != nil {
+			if errors.Is(err, fs.ErrNotExist) {
 				continue
 			}
 			var rec batchChildRecord
-			if json.Unmarshal(raw, &rec) != nil || rec.Parent != pid || rec.PID <= 0 {
+			if err != nil || json.Unmarshal(raw, &rec) != nil || rec.PID <= 0 {
+				unresolved = append(unresolved, path+" cannot be read")
+				continue
+			}
+			if rec.Parent != pid {
 				continue
 			}
 			if processAlive(rec.PID, rec.Start) {
 				waiting = true
 				continue
 			}
+			// A shim that ended is proof of nothing until it confirmed
+			// that every process of its run ended: one it timed out on
+			// may have left the adapter's session running (batch round
+			// 35, runs Proof10).
+			cleaned := filepath.Join(dir, posemodel.BatchShimCleanedName(rec.PID))
+			if _, err := os.Lstat(cleaned); err != nil {
+				unresolved = append(unresolved, "review process "+strconv.Itoa(rec.PID)+" ended without confirming its run's processes ended")
+				continue
+			}
 			_ = os.Remove(path)
+			_ = os.Remove(cleaned)
+		}
+		if len(unresolved) > 0 {
+			r.markUnresolved()
+			return fmt.Errorf("%s; the records stay in %s until those processes are checked and the records removed", strings.Join(unresolved, "; "), dir)
 		}
 		r.mu.Lock()
 		stopped := r.stopped
 		r.mu.Unlock()
 		if !waiting || stopped {
-			return
+			return nil
 		}
 		time.Sleep(50 * time.Millisecond)
 	}
+}
+
+// markUnresolved stops admission: a dispatch left processes this pass
+// cannot verify ended.
+func (r *batchChildRegistry) markUnresolved() {
+	r.mu.Lock()
+	r.unresolved = true
+	r.mu.Unlock()
+}
+
+// hasUnresolved tells whether a dispatch left processes this pass could not
+// verify ended.
+func (r *batchChildRegistry) hasUnresolved() bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.unresolved
 }
 
 // batchChildrenDir is where root's batch keeps its child records.
@@ -730,8 +794,14 @@ func liveBatchChildren(root string) ([]int, error) {
 	}
 	live := []int{}
 	for _, e := range entries {
+		if strings.HasSuffix(e.Name(), ".cleaned") {
+			continue
+		}
 		path := filepath.Join(dir, e.Name())
 		raw, err := os.ReadFile(path)
+		if errors.Is(err, fs.ErrNotExist) {
+			continue
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -758,6 +828,16 @@ func liveBatchChildren(root string) ([]int, error) {
 			live = append(live, survivor)
 			continue
 		}
+		// A review process a dispatch recorded ended without confirming
+		// its run's processes ended: what it left is unknown, and the run
+		// refuses until it is looked at (batch round 35, runs Proof10).
+		if rec.Parent != 0 {
+			cleaned := filepath.Join(dir, posemodel.BatchShimCleanedName(rec.PID))
+			if _, err := os.Lstat(cleaned); err != nil {
+				return nil, fmt.Errorf("review process %d ended without confirming that the processes of its run ended; check for a reviewer left running, then remove %s", rec.PID, path)
+			}
+			_ = os.Remove(cleaned)
+		}
 		_ = os.Remove(path)
 	}
 	sort.Ints(live)
@@ -778,6 +858,7 @@ func (r *batchChildRegistry) reset(dir string) {
 	defer r.mu.Unlock()
 	r.stopped = false
 	r.unheld = nil
+	r.unresolved = false
 	r.dir = dir
 }
 
@@ -790,7 +871,11 @@ func batchChildStep(exe, dir string, args ...string) (int, string, string) {
 	err := batchChildren.start(cmd)
 	if err == nil {
 		err = batchChildren.wait(cmd)
-		batchChildren.awaitLeftProcesses(cmd.Process.Pid)
+		if left := batchChildren.awaitLeftProcesses(cmd.Process.Pid); left != nil && err == nil {
+			err = left
+		} else if left != nil {
+			errOut.Write([]byte("\n" + left.Error()))
+		}
 	}
 	code := 0
 	if err != nil {

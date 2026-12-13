@@ -31,6 +31,8 @@ func RunReviewShim(args []string) int {
 		reportFile = os.NewFile(3, "pose-review-shim-report")
 	}
 	_ = os.Unsetenv(ReviewShimReportEnv)
+	cleanupDir := os.Getenv(ReviewShimCleanupDirEnv)
+	_ = os.Unsetenv(ReviewShimCleanupDirEnv)
 	write := func() {
 		if reportFile == nil {
 			return
@@ -107,6 +109,9 @@ func RunReviewShim(args []string) int {
 	report.Ended = ended
 	if err != nil && report.Error == "" {
 		report.Error = err.Error()
+	}
+	if err == nil {
+		writeShimCleaned(cleanupDir)
 	}
 	write()
 	if stopped {

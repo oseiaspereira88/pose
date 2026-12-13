@@ -1434,7 +1434,10 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	}
 	env, run.EnvRemoved = withoutParentSession(env, unset)
 	// The batch's children directory is the dispatch's, not the
-	// reviewer's: a command the reviewer runs records nothing there.
+	// reviewer's: a command the reviewer runs records nothing there. The
+	// shim alone is told where to confirm its cleanup (batch round 35,
+	// runs Proof10).
+	batchDir := os.Getenv(BatchChildrenDirEnv)
 	kept := env[:0]
 	for _, kv := range env {
 		if !strings.HasPrefix(kv, BatchChildrenDirEnv+"=") {
@@ -1447,6 +1450,9 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	env = append(env, SealedCheckoutEnv+"="+worktree)
 	if useShim {
 		env = append(env, ReviewShimReportEnv+"="+fmt.Sprint(os.Getpid()), ReviewShimGateEnv+"=4")
+		if batchDir != "" {
+			env = append(env, ReviewShimCleanupDirEnv+"="+batchDir)
+		}
 	}
 	// The reviewer checks its draft against the sealed bundle and the round
 	// before it finishes (spec pose-review-readiness-before-seal R3), as the

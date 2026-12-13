@@ -49,3 +49,30 @@ func holdBatchReviewProcess(cmd *exec.Cmd) (func(), error) {
 	}
 	return func() { _ = os.Remove(path) }, nil
 }
+
+// ReviewShimCleanupDirEnv names the batch children directory to a review
+// shim: once it verified every process of its run ended, it writes its
+// cleanup confirmation there. A shim that ended without one proves nothing
+// about a process it left, so the batch keeps its record unresolved (batch
+// round 35, runs Proof10).
+const ReviewShimCleanupDirEnv = "POSE_REVIEW_SHIM_CLEANUP_DIR"
+
+// BatchShimCleanedName is the confirmation a shim with pid writes once its
+// run's processes are verified ended.
+func BatchShimCleanedName(pid int) string { return strconv.Itoa(pid) + ".cleaned" }
+
+// writeShimCleaned records, durably, that this shim verified its run's
+// processes ended.
+func writeShimCleaned(dir string) {
+	if dir == "" || !filepath.IsAbs(dir) {
+		return
+	}
+	path := filepath.Join(dir, BatchShimCleanedName(os.Getpid()))
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o644)
+	if err != nil {
+		return
+	}
+	_, _ = f.Write([]byte("cleaned\n"))
+	_ = f.Sync()
+	_ = f.Close()
+}
