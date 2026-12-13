@@ -547,6 +547,31 @@ func committedDestinationProblem(root string, e RelocationEntry) string {
 	return ""
 }
 
+// committedBlobDigest is the digest of path as HEAD holds it, when it is a
+// regular blob within the content bound.
+func committedBlobDigest(root, path string) (string, bool) {
+	listed, err := RawHistoryGit(root, "ls-tree", "-z", "--full-name", "HEAD", "--", path).Output()
+	if err != nil {
+		return "", false
+	}
+	record := strings.TrimSuffix(string(listed), "\x00")
+	meta, _, found := strings.Cut(record, "\t")
+	fields := strings.Fields(meta)
+	if !found || strings.Contains(record, "\x00") || len(fields) != 3 || fields[1] != "blob" || (fields[0] != "100644" && fields[0] != "100755") {
+		return "", false
+	}
+	size, err := RawHistoryGit(root, "cat-file", "-s", fields[2]).Output()
+	if n, perr := strconv.ParseInt(strings.TrimSpace(string(size)), 10, 64); err != nil || perr != nil || n > relocationContentMaxBytes {
+		return "", false
+	}
+	raw, err := RawHistoryGit(root, "cat-file", "blob", fields[2]).Output()
+	if err != nil {
+		return "", false
+	}
+	sum := sha256.Sum256(raw)
+	return "sha256:" + hex.EncodeToString(sum[:]), true
+}
+
 // relocationIndex is the journal read once for a graph: each source's
 // destination and the digest its move carried, the sources moved to two
 // places, and the directory moves (batch round 28, GraphRepeatedScan).
@@ -562,6 +587,10 @@ type relocationIndex struct {
 	// verify checks a chain's final destination in the worktree against
 	// the digest its first file move carried.
 	verify func(path, digest string) bool
+	// committed reads the stopping file of a chain in the commit the
+	// records are pinned to: its digest when HEAD holds it as a regular
+	// blob (batch round 33, N1501).
+	committed func(path string) (string, bool)
 	// destinationProblem says, for a source whose own move is not resolved
 	// through because of its destination's content, where it went and why
 	// (batch round 31, J13Reason).
@@ -585,6 +614,9 @@ func newRelocationIndex(relocations []RelocationEntry, normalize func(string) st
 			idx.verify = func(path, digest string) bool {
 				got, err := digestConfined(origin.files, origin.root, ResolveInstanceRef(origin.root, path))
 				return err == nil && got == digest
+			}
+			idx.committed = func(path string) (string, bool) {
+				return committedBlobDigest(origin.root, ResolveInstanceRef(origin.root, path))
 			}
 		}
 		if e.untrusted {
@@ -654,6 +686,16 @@ func (idx relocationIndex) relocatedDestination(path string, tracked func(string
 			// J13Snapshot).
 			if carried != "" && idx.verify != nil && !idx.verify(to, carried) {
 				return "", false
+			}
+			// The stopping file itself is read in the pinned commit, with or
+			// without a digest carried: a file only staged at the end of a
+			// directory move, or an intermediate staged name, is no
+			// destination (batch round 33, N1501).
+			if idx.committed != nil {
+				got, ok := idx.committed(to)
+				if !ok || (carried != "" && got != carried) {
+					return "", false
+				}
 			}
 			return to, true
 		}

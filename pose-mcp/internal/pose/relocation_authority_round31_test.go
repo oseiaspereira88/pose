@@ -31,8 +31,15 @@ func TestAnUntrustedFileRecordIsNotReplacedByItsDirectoryMove(t *testing.T) {
 // destination must hold, in the worktree, the bytes its first file move
 // carried.
 func TestAChainEndsAtTheBytesItsFileMoveCarried(t *testing.T) {
-	root := t.TempDir()
+	// The stopping file is read in the pinned commit too (batch round 33,
+	// N1501): the fixture commits it.
+	root := relocationRepo(t)
 	writeRelocated(t, root, "arch/a.md", "carried\n")
+	for _, args := range [][]string{{"add", "-A"}, {"-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "a"}} {
+		if out, err := exec.Command("git", append([]string{"-C", root}, args...)...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+	}
 	digest, err := digestConfined(NativeFiles(), root, "arch/a.md")
 	if err != nil {
 		t.Fatal(err)

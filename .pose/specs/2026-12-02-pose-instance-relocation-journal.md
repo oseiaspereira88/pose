@@ -78,6 +78,7 @@ O que não está nos requisitos abaixo.
 - created: pose-mcp/internal/cli/rename_exclusive_other.go
 - created: pose-mcp/internal/cli/release_restore_round33_test.go
 - created: pose-mcp/internal/cli/rename_fallback_round33_test.go
+- created: pose-mcp/internal/pose/relocation_stop_round33_test.go
 
 ### Delivery targets
 - capability:instance-relocation-journal module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/relocation_journal.go
@@ -145,6 +146,7 @@ As mutações de N1, N2, N3, N4 e N8 reprovam.
 - 2026-12-13: Round 32 blocker N1401: among the committed relocation records, the end of each chain is held to the same commit: a file move must end at a regular blob of HEAD with the digest it carried, a directory move at a tree of HEAD; a destination only staged or only in the worktree, and a chain of directory moves, no longer resolve through unverified (committedDestinationProblem, TestAMoveEndsAtWhatHeadHolds, mutation: FAIL).
 - 2026-12-13: Round 32 N1402 follow-up: the full suite at 9c4e74c35 failed only TestPosePathLiteralsOnlyShrink, on the .pose/ literals resultsDestinationAuthorized added; the layout-1 instance directory is now derived from layoutDeclarationRel. The guard and the results tests pass.
 - 2026-12-13: Round 33 N1503/N1504: renameExclusivePath moves in one step that refuses an occupied destination on Linux (renameat2 RENAME_NOREPLACE), macOS (renamex_np RENAME_EXCL) and Windows (MoveFileEx without replace). A file system without such a step no longer links and removes: the move is refused, so a save between the steps is never deleted. The fragment rollback moves back through it instead of checking vacancy then replacing. Tests TestARestoredFragmentNeverReplacesASavedOne (mutation fails) and TestAFileIsNotMovedWithoutAOneStepMove.
+- 2026-12-13: Round 33 N1501: the file a chain stops at is read in HEAD (committedBlobDigest), with or without a carried digest; a file only staged at the end of a committed directory move, or a staged intermediate, resolves nothing. Test TestAChainStopsOnlyAtACommittedFile (mutation fails); the round 31 chain test commits its fixture.
 
 ## 7. Final Report
 
