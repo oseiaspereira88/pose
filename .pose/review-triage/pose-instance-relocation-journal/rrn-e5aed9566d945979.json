@@ -1,0 +1,46 @@
+{
+  "batch": "20261213T145716-9c628812",
+  "follow_ups": [
+    {
+      "id": "N164",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:458 — HEAD can change between size and blob reads or between journal and stopping file at 582, defeating bounds and mixing snapshots.",
+      "disposition": "wait",
+      "reason": "reading size, blob and stopping file from one HEAD needs the journal reader pinned to a resolved commit id, a reader change that needs its own tests across delivery integrity",
+      "decided_at": "2026-12-13T17:55:17Z"
+    },
+    {
+      "id": "N165",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/spec_format.go:316 — Interruption before 323 leaves a move that retry skips at 218. Release also moves before recording at release_lifecycle.go:366-393."
+    },
+    {
+      "id": "N166",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:862 — A FIFO at the journal root blocks Open before enumeration."
+    },
+    {
+      "id": "N167",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:660 — Swapping directories after SameFile hides conflicts from the listing while 715 links into the original."
+    },
+    {
+      "id": "N168",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:494 — Equivalent entries repeat pairwise comparisons and hashes. Cycles and ancestor scans scale with journal size."
+    },
+    {
+      "id": "N169",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:412 — Recursive ls-tree and diff buffer nested names before filtering."
+    },
+    {
+      "id": "N1610",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/spec_format.go:512 — On directory fallback a regular file replacing the mkdir reservation makes Rename fail and Remove deletes the replacement."
+    }
+  ],
+  "run": "rrn-e5aed9566d945979",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-relocation-journal"
+}
