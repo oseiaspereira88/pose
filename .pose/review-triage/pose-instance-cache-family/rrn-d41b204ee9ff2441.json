@@ -60,7 +60,10 @@
     {
       "id": "Diagnostic20",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/closeout_verdict_cache.go:430 — The verdict writer collapses index errors and unsafe directory failures into one unusable-directory message. Even check timings lose the repair category."
+      "text": "pose-mcp/internal/cli/closeout_verdict_cache.go:430 — The verdict writer collapses index errors and unsafe directory failures into one unusable-directory message. Even check timings lose the repair category.",
+      "disposition": "wait",
+      "reason": "waits because splitting the verdict writer message needs the closeout verdict cache rework that defines the categories",
+      "decided_at": "2026-12-13T22:09:24Z"
     }
   ],
   "run": "rrn-d41b204ee9ff2441",
