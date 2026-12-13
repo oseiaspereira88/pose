@@ -1,8 +1,8 @@
 ---
 slug: pose-instance-layout-migrator
-status: in-progress
+status: done
 created_at: 2026-12-02
-completed_at:
+completed_at: 2026-12-13
 supersedes:
 depends_on: pose-instance-layout-decision
 remediates:
