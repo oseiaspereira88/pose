@@ -301,6 +301,15 @@ func HousekeepingRetentionHours(root string) (int, error) {
 // ScanLeftovers lists the engine's leftovers in dir (TMPDIR when empty) with
 // a decision for each. Nothing is removed.
 func ScanLeftovers(dir string, retentionHours int, now time.Time) (LeftoverScan, error) {
+	return ScanLeftoversFor("", dir, retentionHours, now)
+}
+
+// ScanLeftoversFor is ScanLeftovers for the project at root: a lockless
+// runtime whose run an active delegation marker of the project still names
+// is in use, whatever its owner file or age says (batch round 35, reclaims
+// J4).
+func ScanLeftoversFor(root, dir string, retentionHours int, now time.Time) (LeftoverScan, error) {
+	active := activeRuntimeNames(root)
 	if dir == "" {
 		dir = os.TempDir()
 	}
@@ -329,6 +338,9 @@ func ScanLeftovers(dir string, retentionHours int, now time.Time) (LeftoverScan,
 		entry := Leftover{Family: family, Path: path, scanned: info}
 		entry.scannedChange, _ = latestChange(path, info.ModTime())
 		entry.Decision, entry.Basis, entry.Reason = leftoverDecision(path, info, retentionHours, now)
+		if entry.Decision == LeftoverCollect && active[leftoverRunName(e.Name())] && !hasRuntimeLockFile(path) {
+			entry.Decision, entry.Basis, entry.Reason = LeftoverKeep, LeftoverBasisOwner, "in use: an active delegation of the project names its run"
+		}
 		entry.Bytes = treeBytes(path)
 		scan.Entries = append(scan.Entries, entry)
 	}
@@ -407,6 +419,35 @@ const (
 	ownerValid
 	ownerInvalid
 )
+
+// activeRuntimeNames are the review runtime names of root's delegation
+// markers whose run is not proven ended.
+func activeRuntimeNames(root string) map[string]bool {
+	out := map[string]bool{}
+	if root == "" {
+		return out
+	}
+	markers, _, err := (Store{Root: root}).ListDelegationActive()
+	if err != nil {
+		return out
+	}
+	for _, m := range markers {
+		if m.Liveness == LockOwnerDead {
+			continue
+		}
+		if path, ok := reviewRunRuntimeDirPath(m.AttemptID); ok {
+			out[filepath.Base(path)] = true
+		}
+	}
+	return out
+}
+
+// hasRuntimeLockFile reports whether dir holds a runtime lock file: there
+// the lock, not a marker, decides.
+func hasRuntimeLockFile(dir string) bool {
+	_, err := os.Lstat(filepath.Join(dir, runtimeLockFile))
+	return err == nil
+}
 
 // leftoverDecision judges one directory: by its owner when it names one,
 // otherwise by how long it has gone unchanged.
@@ -620,7 +661,10 @@ func RemoveLeftover(scanDir string, entry Leftover) error {
 		return putBack("was written to since the scan")
 	}
 	release()
-	unlockCollectors()
+	// The collectors' lock is held through the deletion: the aside is
+	// itself a name a scan lists, and a second collector moving it before
+	// this removal ends would count, and journal, the same bytes (batch
+	// round 35, reclaims J3).
 	if err := os.RemoveAll(aside); err == nil {
 		return nil
 	}
@@ -698,7 +742,7 @@ func AutoCollectLeftovers(root, dir string, now time.Time, onRemoved ...func(Lef
 		notes = append(notes, fmt.Sprintf("the retention is the default %dh: %v", retention, err))
 	}
 	result.Note = strings.Join(notes, "; ")
-	scan, err := ScanLeftovers(dir, retention, now)
+	scan, err := ScanLeftoversFor(root, dir, retention, now)
 	result.Dir = scan.Dir
 	result.Problems = scan.Problems
 	if err != nil {
@@ -753,8 +797,27 @@ func insideUserProfile(dir, home string) bool {
 	return err == nil && (rel == "." || filepath.IsLocal(rel))
 }
 
-// collectorLockFile serializes the collectors of one directory.
-const collectorLockFile = ".pose-collectors.lock"
+// collectorLockFile serializes one account's collectors of one directory.
+// It is per account: in a shared TMPDIR the first user's lock, mode 0600,
+// would refuse every other account, whose own entries it never guards,
+// since an account removes only what it owns (batch round 35, reclaims J1).
+var collectorLockFile = ".pose-collectors-" + collectorAccount() + ".lock"
+
+// collectorAccount names this account in the collectors' lock.
+func collectorAccount() string {
+	if uid := os.Getuid(); uid >= 0 {
+		return strconv.Itoa(uid)
+	}
+	if u := os.Getenv("USERNAME"); u != "" {
+		return strings.Map(func(r rune) rune {
+			if r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' {
+				return r
+			}
+			return '_'
+		}, u)
+	}
+	return "user"
+}
 
 // holdCollectorLock takes dir's collectors' lock, waiting for another
 // collector's move and put back to end.

@@ -88,7 +88,7 @@ func cmdCleanup(args []string, stdout, stderr io.Writer) int {
 	} else {
 		report.Note = fmt.Sprintf("outside a repository the retention is the default %dh and no worktree registration is checked", retention)
 	}
-	scan, err := posemodel.ScanLeftovers("", retention, time.Now())
+	scan, err := posemodel.ScanLeftoversFor(root, "", retention, time.Now())
 	if err != nil {
 		_, _ = io.WriteString(stderr, fmt.Sprintf(text("Error: pose cleanup: %v\n", "Erro: pose cleanup: %v\n"), err))
 		return 1

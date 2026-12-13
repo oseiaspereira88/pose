@@ -1664,7 +1664,7 @@ const (
 // past the thresholds.
 func doctorLeftovers(root string, locale cliLocale) (level, message, hint string) {
 	retention, _ := posemodel.HousekeepingRetentionHours(root)
-	scan, err := posemodel.ScanLeftovers("", retention, time.Now())
+	scan, err := posemodel.ScanLeftoversFor(root, "", retention, time.Now())
 	if err != nil {
 		return "", "", ""
 	}

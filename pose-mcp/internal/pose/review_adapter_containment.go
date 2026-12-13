@@ -637,8 +637,17 @@ func (s Store) cleanupReviewResources(tmp string, owned os.FileInfo, worktree st
 	} else if _, e := root.Lstat("worktree"); !errors.Is(e, os.ErrNotExist) {
 		return fmt.Errorf("partial worktree setup has no verified ownership; resources retained")
 	}
-	if o != nil && o.releaseLock != nil {
+	// The runtime lock is held through the whole teardown where a locked
+	// file can be unlinked: released before the gitlink and Go cleanup, a
+	// collector could take the runtime for ended and move it, failing the
+	// final check (batch round 35, reclaims J2). Windows cannot remove the
+	// locked file, so there it is released here, as before.
+	releaseAtEnd := runtime.GOOS != "windows"
+	if o != nil && o.releaseLock != nil && !releaseAtEnd {
 		o.releaseLock()
+	}
+	if o != nil && o.releaseLock != nil && releaseAtEnd {
+		defer o.releaseLock()
 	}
 	if o != nil && o.gitlinkMetadata != nil {
 		if err := removeReviewGitlinkMetadata(root, o.gitlinkMetadata, o.gitlinkMetadataBytes); err != nil {
