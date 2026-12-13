@@ -554,6 +554,16 @@ func sealingExecutionPresent(root, lead string) error {
 	return nil
 }
 
+// pathOperand passes a relative path as an operand even when it starts with
+// a dash, which a command would otherwise read as an option: a results path
+// such as --results.json is valid (batch round 32, N401).
+func pathOperand(p string) string {
+	if strings.HasPrefix(p, "-") {
+		return "./" + p
+	}
+	return p
+}
+
 // batchRecordMatchLimit bounds a record the batch reads to tell its run.
 const batchRecordMatchLimit = 4 << 20
 
@@ -1228,7 +1238,7 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 	// the modules it touched run again (spec
 	// pose-review-batch-prepare-reuses-and-parallelizes R1). Without a kept
 	// run, or when the carry does not apply, the validation runs whole.
-	validateArgs := []string{"validate", "--strict", "--json-out", results}
+	validateArgs := []string{"validate", "--strict", "--json-out", pathOperand(results)}
 	if policy.ResultsPath != "" {
 		if seeded := seedValidationCarry(wt, results, "strict"); seeded != "" {
 			// The seed is offered, not promised: validate --carry checks the

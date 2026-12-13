@@ -742,7 +742,7 @@ func applyClosePlanGuarded(root string, store posemodel.Store, ref, mode, digest
 					return fail(posemodel.CloseoutStepEvidence, "policy-unavailable", policyErr, false)
 				}
 				before, started := snapshotResults(root, policy.ResultsPath), time.Now().UTC()
-				code := cmdValidateWithStore(store, []string{"--tolerant", "--json-out", policy.ResultsPath}, &buffer, &buffer)
+				code := cmdValidateWithStore(store, []string{"--tolerant", "--json-out", pathOperand(policy.ResultsPath)}, &buffer, &buffer)
 				if code > 1 {
 					return fail(posemodel.CloseoutStepEvidence, "validate-error", fmt.Errorf("validate exited %d: %s", code, lastLine(buffer.String())), true)
 				}
