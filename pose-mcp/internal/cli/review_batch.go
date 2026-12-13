@@ -227,18 +227,30 @@ type reviewBatch struct {
 // proposedBatchGroups reads `pose review groups --json`; when it fails or
 // cannot be decoded, no group is proposed and the note says why.
 func proposedBatchGroups(code int, out, errOut string) ([]reviewBatchGroup, string) {
+	var proposed struct {
+		Groups   []reviewBatchGroup `json:"groups"`
+		Problems []string           `json:"problems"`
+	}
+	decodeErr := json.Unmarshal([]byte(out), &proposed)
 	if code != 0 {
+		// With --json the problems are on stdout, beside the proposal the
+		// command still made (a member cap it could not use falls back to
+		// the default): those groups are used and the problems are said
+		// (batch round 31, Fit44).
 		why := strings.TrimSpace(errOut)
+		if decodeErr == nil && len(proposed.Problems) > 0 {
+			why = strings.Join(proposed.Problems, "; ")
+		}
 		if len(why) > 300 {
 			why = why[:300] + "..."
 		}
+		if decodeErr == nil && len(proposed.Problems) > 0 && len(proposed.Groups) > 0 {
+			return proposed.Groups, fmt.Sprintf("pose review groups exited %d (%s); its proposal is used", code, why)
+		}
 		return nil, fmt.Sprintf("pose review groups exited %d (%s); each scope is reviewed alone", code, why)
 	}
-	var proposed struct {
-		Groups []reviewBatchGroup `json:"groups"`
-	}
-	if err := json.Unmarshal([]byte(out), &proposed); err != nil {
-		return nil, "pose review groups printed no readable proposal (" + err.Error() + "); each scope is reviewed alone"
+	if decodeErr != nil {
+		return nil, "pose review groups printed no readable proposal (" + decodeErr.Error() + "); each scope is reviewed alone"
 	}
 	return proposed.Groups, ""
 }

@@ -58,6 +58,7 @@ Setting no registro e leitura em `ProposeReviewGroups` e no agrupamento por acum
 - modified: docs-site/docs/cli.md
 - created: pose-mcp/internal/cli/review_batch_refit_round30_test.go
 - created: pose-mcp/internal/cli/review_batch_parallel_round31_test.go
+- modified: pose-mcp/internal/cli/review_batch_prepare_followups_test.go
 
 ### Delivery targets
 - capability:review-batch-group-max-members module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_groups.go
@@ -103,3 +104,4 @@ Fixture com grupos de 6, 5 e 1 membros e 8 revisores: a preparação produz grup
 - 2026-12-12: Round 31 Fit43: runReviewBatch returns the first ledger read error instead of skipping the refit, so a later successful read cannot dispatch the prepare's split unfitted. Test TestAnUnreadLedgerStopsTheRunBeforeTheRefit (mutation: FAIL).
 - 2026-12-12: Round 31 Fit42: freshRefitPlan, shared by refitFreshGroups and batchRunParallelism, joins all-fresh split families back before the workers are counted, and the run reads the ledger and the started groups before the parallelism, so a quartet a numeric ceiling of 4 split is one group again when the ceiling follows the groups. Test TestAFreshSplitFamilyRejoinsWhenTheCeilingFollowsTheGroups (mutation: FAIL).
 - 2026-12-12: Round 31 Fit42: the first test was satisfied by the undone bound alone (mutation of the group count survived); it now also refuses --parallel 2 against the parts of one fresh family (mutation: FAIL).
+- 2026-12-13: Round 31 Fit44 (follow-up triaged fix): with --json, pose review groups reports its problems on stdout beside the proposal it still made; prepare now uses that proposal and names the problems, instead of empty parentheses and every scope alone. TestAnUnreadableGroupsProposalIsExplained extended (mutations: FAIL).

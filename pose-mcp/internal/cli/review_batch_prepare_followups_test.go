@@ -50,4 +50,10 @@ func TestAnUnreadableGroupsProposalIsExplained(t *testing.T) {
 	if g, note := proposedBatchGroups(0, `{"groups":[{"name":"g","members":["a"]}]}`, ""); len(g) != 1 || note != "" {
 		t.Fatalf("a proposal was not read: %v %q", g, note)
 	}
+	// Batch round 31, Fit44: with --json the problems of an exit 1 are on
+	// stdout, beside the proposal the command still made.
+	withProblems := `{"groups":[{"name":"g","members":["a","b"]}],"problems":["the group member cap: bad; the default 4 is used"]}`
+	if g, note := proposedBatchGroups(1, withProblems, ""); len(g) != 1 || !strings.Contains(note, "the default 4 is used") || strings.Contains(note, "()") {
+		t.Fatalf("Fit44: the proposal or its problems were lost: %v %q", g, note)
+	}
 }
