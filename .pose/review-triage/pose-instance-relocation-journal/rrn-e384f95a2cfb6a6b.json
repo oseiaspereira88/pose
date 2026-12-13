@@ -20,7 +20,10 @@
     {
       "id": "Disk17",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/delivery_integrity.go:731 — For directory-only moves carried is empty. An unstaged deletion of a committed child leaves it tracked and the graph accepts a missing file."
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:731 — For directory-only moves carried is empty. An unstaged deletion of a committed child leaves it tracked and the graph accepts a missing file.",
+      "disposition": "wait",
+      "reason": "waits because directory-only moves need child tracking the delivery graph does not model yet",
+      "decided_at": "2026-12-13T22:09:26Z"
     },
     {
       "id": "Crash17",
