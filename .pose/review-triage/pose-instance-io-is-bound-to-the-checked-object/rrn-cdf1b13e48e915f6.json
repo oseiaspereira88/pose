@@ -20,7 +20,10 @@
     {
       "id": "Fallback15",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/instance_io.go:83 — On Darwin or Linux without procfs Root.OpenRoot can block on a swapped FIFO or retry a link before SameFile."
+      "text": "pose-mcp/internal/pose/instance_io.go:83 — On Darwin or Linux without procfs Root.OpenRoot can block on a swapped FIFO or retry a link before SameFile.",
+      "disposition": "wait",
+      "reason": "a non-blocking no-follow root open without procfs needs openat with O_NONBLOCK on Darwin, which requires the unix descriptor walk now in the cli package to move into pose",
+      "decided_at": "2026-12-13T17:55:17Z"
     },
     {
       "id": "Notice15",
