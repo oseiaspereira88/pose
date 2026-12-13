@@ -1,0 +1,260 @@
+{
+  "run": {
+    "run_id": "rrn-c6589c350f03cdc5",
+    "proof_id": "rrp-24eee9b40b1589979e678ec437924c204f4158b013824eb23de434d525be7436",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-d50919e2c80edb2f",
+  "bundle_id": "rvb-95c9f15ec530822d",
+  "bundle_digest": "sha256:95c9f15ec530822dbf7e7fe1cae40215d310638ef6dba71e93484d925847cf58",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-eb909dc5fea94fc3",
+      "rationale": "Predecessor and session digest are checked at review_run_continuity.go:79-87. Provider completeness remains uncertain in N121-N123."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Claims and receipts guard replay. The history walk detects cycles."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N121"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N123"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N122"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration",
+      "rationale": "Checked CLI and MCP consumers, optional nudge fields and wait outcomes. Older records default to false."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N122"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-eb909dc5fea94fc3",
+      "rationale": "D1 strips the exact prefix before digest verification. D2 follows session history so unrelated resumes do not consume a nudge."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "CLI line 53 matches the six-call fixture and distinguishes nudges from fresh retries."
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Batch reasons distinguish pending and unavailable resumes. Exhaustion directs manual callers to dispatch anew."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N121",
+      "rationale": "R1 fails on malformed success. R2 has engagement and exhaustion coverage at review_batch_nudge_test.go:24-25."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-eb909dc5fea94fc3",
+      "rationale": "Classification, no-final recovery and batch fallback match R1, R2 and the execution log."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-output-redaction-diagnostics-integration",
+      "rationale": "Checked bounded capture, redaction and prefix verification at review_dispatch.go:1902-1918. Nudges grant no conclusion authority."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-eb909dc5fea94fc3",
+      "rationale": "Testing Resumes alone would suppress a first nudge after a usage limit. Ledger traversal avoids new storage. Branching histories would invalidate this choice."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-resumes-an-unengaged-session --strict",
+      "rationale": "Checked attribution."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Checked capability delivery."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration",
+      "rationale": "Checked integration."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-eb909dc5fea94fc3",
+      "rationale": "Checked structure."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Checked documentation scope."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked Go scope."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited successfully with one uncovered item and two unreadable unrelated specs. No new markers in the attributed diff."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Selected documentation rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected backend rules."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "Matrix declares no docs-site check."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed Go tests."
+    }
+  ],
+  "evidence_refs": [
+    "N121",
+    "N122",
+    "N123",
+    "delegated-run:rrn-c6589c350f03cdc5",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/delegated-output-redaction-diagnostics-integration",
+    "integration:pose-mcp/go/delegated-run-continuity-integration",
+    "integration:pose-mcp/go/delegation-surface-integration",
+    "structure:design-eb909dc5fea94fc3",
+    "unit:pose-mcp/go/test"
+  ],
+  "findings": [
+    {
+      "id": "N121",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/delegation_events.go:335",
+      "action": "Small and in scope. Require a string result on success and a boolean for any present is_error. Test all three cases after refusal text.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R10-N102 and R11-N111 persist. A Claude success with absent or null result after assistant refusal text passes validation. Lines 693-694 lose the final, so review_run_continuity.go:1016 counts the earlier refusal and schedules a nudge on incomplete evidence. Explicit null is_error also passes.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N122",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/delegation_events.go:217",
+      "action": "Small and in scope. Reject known foreign event types in mixed captures and test both classification and publication.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "One matching event masks tool work in another format. A Codex turn.started, Claude assistant tool_use and Codex refusal pass the shape and format checks. Lines 108-111 decode only Codex, so R1 infers no tool ran and line 741 publishes no incomplete marker.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N123",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/delegation_events.go:467",
+      "action": "Small and in scope. Recognize nested tool starts or mark their capture inconclusive when no full tool block follows. Test with a refusal result.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Claude stream_event counts as format evidence at line 228 but the decoder ignores it. A stream_event carrying content_block_start for tool_use followed by a refusal result without a duplicate assistant block is classified unengaged despite tool evidence.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:95c9f15ec530822dbf7e7fe1cae40215d310638ef6dba71e93484d925847cf58",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-c6589c350f03cdc5",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-13T20:15:06Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-95c9f15ec530822d",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "NwFLsl+stkMAiABmkbOxadYvgmowvzrVQDhu2zNd2NMbAmHhdBXQFtptxK9T7XKBQL1+5fcJN3pR7pftNdirCA=="
+  },
+  "attested_at": "2026-12-13T20:15:06Z",
+  "path": ".pose/review-attestations/rva-d50919e2c80edb2f.json"
+}
