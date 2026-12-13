@@ -12,7 +12,10 @@
     {
       "id": "N13",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/housekeeping_test.go:153 — The live owner test uses an unrelated directory and operation, so ownerFitsEntry rejects the fixture before probing liveness."
+      "text": "pose-mcp/internal/pose/housekeeping_test.go:153 — The live owner test uses an unrelated directory and operation, so ownerFitsEntry rejects the fixture before probing liveness.",
+      "disposition": "wait",
+      "reason": "the live owner fixture is superseded by the lock-based liveness of round 33; it is rewritten when that test file next changes",
+      "decided_at": "2026-12-13T12:42:08Z"
     },
     {
       "id": "N15",
