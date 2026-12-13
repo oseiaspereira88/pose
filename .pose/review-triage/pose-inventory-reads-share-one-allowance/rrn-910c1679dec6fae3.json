@@ -76,7 +76,10 @@
     {
       "id": "N1412",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_dispatch.go:377 — File moves invoke content-bound relocation before admission at 384 and in review_attempt_ledger.go:473. relocation_journal.go:890,1054 hashes the destination first."
+      "text": "pose-mcp/internal/pose/review_dispatch.go:377 — File moves invoke content-bound relocation before admission at 384 and in review_attempt_ledger.go:473. relocation_journal.go:890,1054 hashes the destination first.",
+      "disposition": "wait",
+      "reason": "moving relocation after admission reorders file moves in dispatch and the attempt ledger, part of the stage-2 restructuring",
+      "decided_at": "2026-12-13T12:42:08Z"
     },
     {
       "id": "N1413",
