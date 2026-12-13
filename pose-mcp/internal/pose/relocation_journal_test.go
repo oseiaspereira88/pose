@@ -320,6 +320,18 @@ func TestAResultsMoveOutsideTheInstanceIsNotFollowed(t *testing.T) {
 	if policy, err := LoadDeliveryPolicyIn(NativeFiles(), other); err == nil || policy.ResultsPath == ".pose/fixtures/delivery-validation.json" {
 		t.Fatalf("J13Output: the results path followed a move to an unrelated instance file: %q %v", policy.ResultsPath, err)
 	}
+	// Batch round 32, N1402: nor to one that shares both the file's and its
+	// directory's names.
+	third := relocationRepo(t)
+	os.MkdirAll(filepath.Join(third, ".pose", "policy"), 0o755)
+	os.WriteFile(filepath.Join(third, ".pose", "policy", "delivery.json"), []byte(`{"schema_version":1,"results_path":".pose/results/delivery-validation.json"}`), 0o644)
+	writeRelocated(t, third, ".pose/fixtures/results/delivery-validation.json", `{"results":[]}`)
+	if _, err := (Store{Root: third}).RecordRelocation(".pose/results/delivery-validation.json", ".pose/fixtures/results/delivery-validation.json", "m"); err != nil {
+		t.Fatal(err)
+	}
+	if policy, err := LoadDeliveryPolicyIn(NativeFiles(), third); err == nil || policy.ResultsPath == ".pose/fixtures/results/delivery-validation.json" {
+		t.Fatalf("N1402: the results path followed a move to a fixture sharing its names: %q %v", policy.ResultsPath, err)
+	}
 }
 
 func TestTheDeliveryResultsPathFollowsTheJournal(t *testing.T) {

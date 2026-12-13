@@ -175,12 +175,13 @@ func LoadDeliveryPolicyIn(files Files, root string) (DeliveryPolicy, error) {
 			// The name of the results directory is kept too: a move to a file
 			// of the same name in another directory of the instance, such as
 			// .pose/fixtures/, is not followed (batch round 31, J13Output).
-			if moved != policy.ResultsPath {
-				instance := slashpath.Dir(filepath.ToSlash(InstanceRel(root, "project.json")))
-				v1 := filepath.ToSlash(recorded)
-				if !strings.HasPrefix(moved, instance+"/") || slashpath.Base(moved) != slashpath.Base(v1) || slashpath.Base(slashpath.Dir(moved)) != slashpath.Base(slashpath.Dir(v1)) {
-					return DeliveryPolicy{}, fmt.Errorf("pose: the delivery results path %s was relocated to %s, which is not a results file of the instance; nothing is written there", recorded, moved)
-				}
+			// The destination is authorized on its own, whole, not by the
+			// names it shares with the source: only where the layout keeps
+			// the results, or where the knowledge archive keeps them, is a
+			// writable destination; a move to .pose/fixtures/results/, which
+			// shares both names, is not followed (batch round 32, N1402).
+			if moved != policy.ResultsPath && !resultsDestinationAuthorized(root, recorded, moved) {
+				return DeliveryPolicy{}, fmt.Errorf("pose: the delivery results path %s was relocated to %s, which is not a results file of the instance; nothing is written there", recorded, moved)
 			}
 			policy.ResultsPath = moved
 		} else if !errors.Is(err, fs.ErrNotExist) {
@@ -942,4 +943,30 @@ func UndeclaredDeliveryClaims(spec Spec, policy DeliveryPolicy) []string {
 		}
 	}
 	return out
+}
+
+// resultsDestinationAuthorized reports whether moved is a place the engine
+// itself keeps the results file recorded: the layout's own location, or the
+// same path in the knowledge archive, in either layout's spelling (batch
+// round 32, N1402).
+func resultsDestinationAuthorized(root, recorded, moved string) bool {
+	v1 := slashpath.Clean(filepath.ToSlash(recorded))
+	if !strings.HasPrefix(v1, ".pose/") {
+		return false
+	}
+	inner := strings.TrimPrefix(v1, ".pose/")
+	current := slashpath.Clean(filepath.ToSlash(ResolveInstanceRef(root, v1)))
+	instance := slashpath.Dir(filepath.ToSlash(InstanceRel(root, "project.json")))
+	archive := slashpath.Clean(filepath.ToSlash(InstanceRel(root, "archive")))
+	allowed := []string{v1, current, slashpath.Join(archive, inner)}
+	if strings.HasPrefix(current, instance+"/") {
+		allowed = append(allowed, slashpath.Join(archive, strings.TrimPrefix(current, instance+"/")))
+	}
+	moved = slashpath.Clean(filepath.ToSlash(moved))
+	for _, a := range allowed {
+		if moved == a {
+			return true
+		}
+	}
+	return false
 }
