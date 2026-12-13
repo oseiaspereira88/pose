@@ -1,0 +1,312 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-46a3389c7e",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-review-convergence-rule-in-the-flow",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:57f1518ebee7779efd91f6b78b86bac5e6589c8dcba09fc649d5f93eb2fd32e7",
+    "wire_bytes": 43006,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:801d0065d30024502d6fcaa22c88cd156965bcdee17c520406493945f867a706",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.3-astra"
+    },
+    "config_digest": "sha256:8923a1a8ba64cb93b85aaa581ba7d0dd8d94af724deda0b6b1b00667b51228ba",
+    "command_template_digest": "sha256:22b702a726909ca70b6124496ae2255773f3db3008e51c35f0687131367af8d7",
+    "argv_digest": "sha256:693e79cc983085f66c028436a1ac6f858758051275b685f946efb980152cbe08",
+    "executable_digest": "sha256:f9b71b1aa583ce0044f5b064997068db96696706e1922eff0dd071e25d9e6004",
+    "template_version": "review-brief/23",
+    "wire_digest": "sha256:57f1518ebee7779efd91f6b78b86bac5e6589c8dcba09fc649d5f93eb2fd32e7",
+    "notes_digest": "sha256:ea0265df6a33aad52a8009017af88b54691b51a5370eac703212fac50e92b06b",
+    "raw_transcript_digest": "sha256:3b4cd15d3633c44587f34df0dfdf6cee32e38af8bb5a182bc02a2e88a7f729a1",
+    "raw_output_digest": "sha256:c553353e871b3ef6d8f51bd39a27c8878dee50aebe59d08c84f0ffa0eae365c0",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:24207b32bee5a9fdfa392aa6814095010694c8702efcc35dc5182145f601b9c1",
+  "tree_digest": "sha256:6ad4c86f49338bf7e99f34ba800e3ab79727ac80da244db8b719286728672260",
+  "brief_notes": "Convergence rule (from the project's review policy, not from the implementer):\n- A finding is disposed `blocker` only when it is high, or medium and breaks a stated requirement (cite its R-id) or a public contract (name it), with the concrete scenario that breaks it; every other finding, low ones always, is a `follow-up` with `action`, `owner` and `review_by`.\n- From round 10 on, a review only confirms (this is round 3).\n- For each `follow-up`, say in its `action` the change you suggest and whether it is small and within this scope: the lead judges every follow-up on its merit and fixes now the ones worth it, whatever their severity.\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-46a3389c7e2f452aa4759607c4bf7cf9c64e75d17ca74ab21e7f12e53849ff16",
+  "reason": "batch review 20261213T145716-9c628812",
+  "schema_version": 1,
+  "run_id": "rrn-672e50aaee4d7fd7",
+  "scope": "spec:pose-review-convergence-rule-in-the-flow",
+  "bundle_id": "rvb-cf8683e935fb8da0",
+  "bundle_digest": "sha256:cf8683e935fb8da0a9fa7bc34556c9d653a60869083d6e2f51bd6e2e293691e7",
+  "sealed_commit": "25bcf060600a5b671259cf1607f6fb7201fc8d4d",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "9d1137f9cdb0969d3a9f02a93699ceaac39a9df8",
+      "specs": [
+        "pose-check-workers-fit-memory"
+      ],
+      "subject": "test(cli): the cache journey fixes the check's worker count"
+    },
+    {
+      "commit": "f09f555c324ce58748dd077922fa69fdabb4ea56",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "chore(pose): index pose-review-batch-runs-groups-in-parallel"
+    },
+    {
+      "commit": "93337922b7bcac88f4d77924da4fe6e4a85d85a3",
+      "specs": [
+        "pose-check-workers-fit-memory"
+      ],
+      "subject": "test(cli): update preview parity fixes the check's worker count"
+    },
+    {
+      "commit": "d341ca3018225943de6289530b2abf8f43936d39",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "chore(pose): index pose-review-batch-runs-groups-in-parallel"
+    },
+    {
+      "commit": "8bf1d72f454da358d939bdf8f27b93a56e6019d4",
+      "specs": [
+        "pose-check-workers-fit-memory"
+      ],
+      "subject": "test(cli): every update fixture fixes the check's worker count"
+    },
+    {
+      "commit": "abe2e9a2612f110a27195c319cce6f4c38e8b817",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "chore(pose): index pose-review-batch-runs-groups-in-parallel"
+    },
+    {
+      "commit": "db4bc93c53f18cbffceec5a73bd3ed91a521ffe8",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "a7cfc2198e63724397b0808be07ec0d0b88e00f9",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "25bcf060600a5b671259cf1607f6fb7201fc8d4d",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:67b6d934dc8ed743e6921304ee9bb4fef5c3e8104bee1a4658cd2c632b0f3f8f",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.3-astra",
+  "started_at": "2026-12-13T15:33:05.125245925Z",
+  "ended_at": "2026-12-13T15:40:41.283845028Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:1e5fa57a082871b0287d88e25aec73eb7d727b5b5c5147d2b4bc3a8ef2f70076",
+  "transcript_path": ".pose/review-runs/rrn-672e50aaee4d7fd7.transcript",
+  "output": "decision: changes-requested\n\n**Four medium blockers remain under R3 and R4**, plus one low-severity follow-up. Four of the eight previous findings are fixed and four are partially resolved.\n\n| Severity | Location | Finding |\n|---|---|---|\n| Medium | `review_batch_triage.go:647` | Pending triage instructs projects without convergence enabled to apply a nonexistent rule. |\n| Medium | `review_batch.go:1215` | Pending triage suppresses the verdict inconsistency explanation in `next_action`. |\n| Medium | `POSE.md:936` | All four manuals omit the additional `medium` requirement when confirmation rounds are enabled. |\n| Medium | `review_convergence_flow_test.go:160` | Documentation parity checks permit changes to blocking conditions and merit guidance to go undetected. |\n| Low | `settings_cmd.go:184` | Settings silently skips validation when the review policy cannot be decoded. |\n\n### Rules applied during review\n\nMixed Go and governance change. Applied the review workflow, backend Go, security, documentation, knowledge governance and delivery evidence rules. UI and infrastructure rules were inapplicable.\n\nThe strict artifact, skills and surface checks passed. The integration assessment reported three unrelated HTTP consumer gaps. The debt assessment reported one uncovered item and two unreadable older specs. The recurrence check flagged no keys.\n\nThe sandbox prevented a focused Go rerun from creating temporary files. I used the sealed validation results and inspected the implementation and tests directly. The final draft passed `review draft-check`.\n\nNo repository changes or attestation were made.\n\n```pose-draft\n{\n  \"schema\": \"pose.review.draft/v1\",\n  \"decision\": \"changes-requested\",\n  \"prior_findings\": [\n    {\n      \"id\": \"R1-Flow1\",\n      \"status\": \"partial\",\n      \"evidence\": \"review_batch_triage.go:674 handles completed triage, but review_batch.go:1215 returns before reporting the inconsistency during triage.\"\n    },\n    {\n      \"id\": \"R1-Flow2\",\n      \"status\": \"partial\",\n      \"evidence\": \"review_convergence_flow_test.go:156-165 compares skill copies and a key, leaving blocking and merit clauses unchecked.\"\n    },\n    {\n      \"id\": \"R1-Flow3\",\n      \"status\": \"fixed\",\n      \"evidence\": \"review_convergence.go:149-170 requires low for any and guards the remedy.\"\n    },\n    {\n      \"id\": \"R2-N1\",\n      \"status\": \"fixed\",\n      \"evidence\": \"review_convergence.go:153-170 requires medium whenever confirmation can activate and suppresses the any remedy.\"\n    },\n    {\n      \"id\": \"R2-N2\",\n      \"status\": \"fixed\",\n      \"evidence\": \"review_batch.go:1223-1227 adds recheck and merit guidance for named blockers to both renderings.\"\n    },\n    {\n      \"id\": \"R2-N3\",\n      \"status\": \"partial\",\n      \"evidence\": \"Both workflows at line 28 now specify adoption and scenario. review_convergence_flow_test.go:129-136 still omits blocking and merit checks.\"\n    },\n    {\n      \"id\": \"R2-N4\",\n      \"status\": \"partial\",\n      \"evidence\": \"review_batch.go:1117 and review_batch_triage.go:673 check adoption, but review_batch_triage.go:647 still assumes it.\"\n    },\n    {\n      \"id\": \"R2-N5\",\n      \"status\": \"fixed\",\n      \"evidence\": \"settings_cmd.go:184-188 and check.go:1743 use the same contradiction check per revised D1.\"\n    }\n  ],\n  \"sweep\": \"Inspected attributed changes across policy validation, dispatch, ordinary and confirmation rounds, approved and changes-requested members, pending and completed triage, D4 exclusions, text and JSON, test fixtures and both locales including scaffold copies.\",\n  \"findings\": [\n    {\n      \"id\": \"NTriage\",\n      \"severity\": \"medium\",\n      \"disposition\": \"blocker\",\n      \"file\": \"pose-mcp/internal/cli/review_batch_triage.go\",\n      \"line\": 647,\n      \"summary\": \"R3 and opt-in: an approved member with an undecided low follow-up on the shipped policy is told to recheck a nonexistent convergence rule. Branch on adoption here too and correct the no-worktree expectation at review_convergence_flow_test.go:92.\"\n    },\n    {\n      \"id\": \"NStatus\",\n      \"severity\": \"medium\",\n      \"disposition\": \"blocker\",\n      \"file\": \"pose-mcp/internal/cli/review_batch.go\",\n      \"line\": 1215,\n      \"summary\": \"R3: under high, a changes-requested member with only an undecided low follow-up returns generic triage advice before fixList. JSON line 1008 gives the same slug list as an unadopted project. Include the adopted verdict inconsistency in next_action even while triage is pending.\"\n    },\n    {\n      \"id\": \"NManual\",\n      \"severity\": \"medium\",\n      \"disposition\": \"blocker\",\n      \"file\": \"POSE.md\",\n      \"line\": 936,\n      \"summary\": \"R4: the four manuals give only low as the minimum for any. With confirmation_after_round=10 this configuration fails settings and check at review_convergence.go:154. Document the additional medium requirement in both locales and scaffold copies.\"\n    },\n    {\n      \"id\": \"NParity\",\n      \"severity\": \"medium\",\n      \"disposition\": \"blocker\",\n      \"file\": \"pose-mcp/internal/cli/review_convergence_flow_test.go\",\n      \"line\": 160,\n      \"summary\": \"R4 requires common verification. Reversing the medium blocking condition or deleting merit guidance in a skill and its scaffold passes the key check. Lines 129-136 and 165-192 also leave those clauses disconnected from the policy. Verify both locales against shared rule cases including confirmation.\"\n    },\n    {\n      \"id\": \"NRead\",\n      \"severity\": \"low\",\n      \"disposition\": \"follow-up\",\n      \"file\": \"pose-mcp/internal/cli/settings_cmd.go\",\n      \"line\": 184,\n      \"summary\": \"A numeric convergence.blocks fails check but settings list silently skips validation on a policy decode error.\",\n      \"action\": \"Small, in scope. Report the policy read error and cover the malformed fixture in settings list.\",\n      \"owner\": \"pose-mcp maintainers\",\n      \"review_by\": \"2027-01-12\"\n    }\n  ],\n  \"criteria\": [\n    {\n      \"id\": \"assumption-integrity\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"NTriage\"\n    },\n    {\n      \"id\": \"backend-concurrency\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"unit:pose-mcp/go/test-cli-0\",\n      \"rationale\": \"Synchronous reads and local maps introduce no worker or cancellation lifecycle.\"\n    },\n    {\n      \"id\": \"backend-contracts\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/review-policy-adoption-integration\",\n      \"rationale\": \"Existing policy shape and additive status field.\"\n    },\n    {\n      \"id\": \"backend-input-errors\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"NRead\"\n    },\n    {\n      \"id\": \"backend-integration-impact\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"NStatus\"\n    },\n    {\n      \"id\": \"backend-observability\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"NStatus\"\n    },\n    {\n      \"id\": \"compatibility\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/review-brief-templates-are-immutable-integration\",\n      \"rationale\": \"D3 preserves recorded notes. No file or MCP migration, and D1 specifies the CLI rejection.\"\n    },\n    {\n      \"id\": \"correctness\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"NTriage\"\n    },\n    {\n      \"id\": \"design-causality\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-45c3430d259a0c38\",\n      \"rationale\": \"D1 checks risk eligibility at both entry points. D3 carries project guidance into the recorded brief without changing historical templates.\",\n      \"mappings\": [\n        {\n          \"delta\": \"SD-304864b0\",\n          \"basis\": \"R4\",\n          \"disposition\": \"mapped\",\n          \"rationale\": \"The workflow assigns merit decisions to the implementer.\"\n        },\n        {\n          \"delta\": \"SD-3ff432ad\",\n          \"basis\": \"R4\",\n          \"disposition\": \"mapped\",\n          \"rationale\": \"The skill teaches reviewers the adopted blocking test.\"\n        }\n      ]\n    },\n    {\n      \"id\": \"documentation\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"NManual\"\n    },\n    {\n      \"id\": \"operability\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"NTriage\"\n    },\n    {\n      \"id\": \"requirements\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"NParity\"\n    },\n    {\n      \"id\": \"scope\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-45c3430d259a0c38\",\n      \"rationale\": \"Attributed changes cover R1-R4 and related fixtures. Reviewer authority stays intact.\"\n    },\n    {\n      \"id\": \"security\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/review-approval-domain-preflight-integration\",\n      \"rationale\": \"Policy reads and status advice confer no approval authority. Scoped diff scan found no credentials.\"\n    },\n    {\n      \"id\": \"solution-proportionality\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-45c3430d259a0c38\",\n      \"rationale\": \"A shared validator and existing notes suffice. A separate setting would duplicate policy unless independent overrides become required.\"\n    }\n  ],\n  \"tools\": [\n    {\n      \"id\": \"artifact-check\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose artifact-check --spec pose-review-convergence-rule-in-the-flow --strict\",\n      \"rationale\": \"Checked attribution.\"\n    },\n    {\n      \"id\": \"assess-design\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-45c3430d259a0c38\",\n      \"rationale\": \"Mapped governance changes.\"\n    },\n    {\n      \"id\": \"assess-discover\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose assess discover --no-persist --component pose-mcp\",\n      \"rationale\": \"Checked component scope.\"\n    },\n    {\n      \"id\": \"assess-integrate\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/review-policy-adoption-integration\",\n      \"rationale\": \"Checked consumers.\"\n    },\n    {\n      \"id\": \"assess-tech-debt\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose assess tech-debt --no-persist\",\n      \"rationale\": \"Ran successfully with incomplete coverage of two older specs.\"\n    },\n    {\n      \"id\": \"closeout-check\",\n      \"disposition\": \"deferred\",\n      \"rationale\": \"Requires completed review.\"\n    },\n    {\n      \"id\": \"review-check\",\n      \"disposition\": \"deferred\",\n      \"rationale\": \"Requires attestation.\"\n    },\n    {\n      \"id\": \"skills-check\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose skills-check --strict\",\n      \"rationale\": \"Checked skill contracts.\"\n    },\n    {\n      \"id\": \"suggest-review\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose suggest review --path pose-mcp\",\n      \"rationale\": \"Selected Go rules.\"\n    },\n    {\n      \"id\": \"surface-check\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/spec-surface-integration\",\n      \"rationale\": \"Verified delivery surface.\"\n    },\n    {\n      \"id\": \"validate\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"build:pose-mcp/go/build\",\n      \"rationale\": \"Sealed build per rule n.\"\n    },\n    {\n      \"id\": \"validate\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"build:pose-mcp/go/build\",\n      \"rationale\": \"Sealed component build.\"\n    }\n  ]\n}\n```",
+  "policy_digest": "sha256:8dae37834ffa7e6eba4351a247785d44e43aad1b53c9ada1f9f0ba3c8d53f373",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:29ca793fd3c1034cc8f64d1598bf291c4a4b24a6095226d0315c314776f5318c",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 3,
+  "brief_round": {
+    "number": 3,
+    "prior_run_id": "rrn-bdfb1f2c5886858a",
+    "prior_bundle_id": "rvb-f72596fe07da78b9",
+    "prior_head": "807c8074bf7527e7964838ca44e8f23f63b82697",
+    "prior_draft_digest": "sha256:43b5f1b6a23249ba77c8356d83c734c49e385e9e194db6b5f5c10dad070641ac",
+    "open": [
+      {
+        "id": "R1-Flow1",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/review_batch.go",
+        "line": 936,
+        "summary": "R3: The warning is separate from next_action. With all groups done and no blockers or pending triage, fixList still directs the lead to fix unspecified requested changes. Approved members with pending triage get merit advice alone. Include the policy recheck in both next_action renderings and distinguish inconsistent verdicts from actual fixes.",
+        "carried": "partial",
+        "source": "rrn-398371747e047bdc",
+        "origin": "Flow1"
+      },
+      {
+        "id": "R1-Flow2",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/review_convergence_flow_test.go",
+        "line": 83,
+        "summary": "R4: The parity test checks tokens and same-language copies, never the review skills or the policy semantics. The pose-review skill at step 9 omits the rule. Include the skills and verify the blocking conditions and merit guidance against a shared source across both locales.",
+        "carried": "partial",
+        "source": "rrn-398371747e047bdc",
+        "origin": "Flow2"
+      },
+      {
+        "id": "R1-Flow3",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_convergence.go",
+        "line": 158,
+        "summary": "R1: With high and only medium accepted, the error recommends any. That passes check but line 71 still makes every low a follow-up, so a low accepted risk still prevents approval. Reconcile D2 with the actual any brief and recommend only remedies that work.",
+        "carried": "partial",
+        "source": "rrn-398371747e047bdc",
+        "origin": "Flow3"
+      },
+      {
+        "id": "R2-N1",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_convergence.go",
+        "line": 150,
+        "summary": "R1: With blocks=any, confirmation_after_round=10 and only low accepted, check passes. In round 10 line 61 makes a non-regression medium a follow-up that cannot close as accepted risk. Require medium whenever confirmation can activate and suppress the ineffective any remedy at line 165.",
+        "source": "rrn-bdfb1f2c5886858a",
+        "origin": "N1"
+      },
+      {
+        "id": "R2-N2",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/review_batch_triage.go",
+        "line": 610,
+        "summary": "R3: With all groups done and a lone medium blocker under high, no triage runs. The next action says to fix the blocker without rechecking its disposition. Include the rule and merit reminder for named blockers in both renderings.",
+        "source": "rrn-bdfb1f2c5886858a",
+        "origin": "N2"
+      },
+      {
+        "id": "R2-N3",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": ".pose/workflows/review.md",
+        "line": 28,
+        "summary": "R4: Step 13 in both languages and scaffold copies presents the default without opt-in or the concrete scenario. A bare medium contract claim suffices there but fails skill step 9 and the brief. Align the text and verify blocking and merit clauses across locales. The tests at review_convergence_flow_test.go:118,143 accept the key alone.",
+        "source": "rrn-bdfb1f2c5886858a",
+        "origin": "N3"
+      },
+      {
+        "id": "R2-N4",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/review_batch.go",
+        "line": 1029,
+        "summary": "R3 and the opt-in constraint: The shipped policy omits convergence and accepts only low. A medium follow-up can legitimately require changes, yet status and fixList call that verdict inconsistent with a rule the project never adopted. Condition the policy claim and recheck instructions on adoption.",
+        "source": "rrn-bdfb1f2c5886858a",
+        "origin": "N4"
+      },
+      {
+        "id": "R2-N5",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/check.go",
+        "line": 1743,
+        "summary": "R1 requires rejection by both settings and check. With high and only low accepted, settings list still succeeds because only check invokes the contradiction helper. D1 expressly chooses check alone. Reconcile the normative requirement with D1 or implement the missing settings validation.",
+        "source": "rrn-bdfb1f2c5886858a",
+        "origin": "N5"
+      }
+    ]
+  },
+  "thread": {
+    "round": 3,
+    "mode": "new",
+    "from": "rrn-9e5f560b0abbc442",
+    "reason": "review group review-20261213-c3fda9d1667174a1: routing.rounds is cold-session"
+  },
+  "group": "review-20261213-c3fda9d1667174a1"
+}
