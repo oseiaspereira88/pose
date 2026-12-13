@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 )
 
@@ -442,8 +443,17 @@ func authoritativeRelocations(files Files, root string, entries []RelocationEntr
 		changedSet[p] = true
 	}
 	for _, p := range strings.Split(string(inHead), "\x00") {
-		if p == "" || !changedSet[p] || !strings.HasSuffix(p, ".json") {
+		// Only a direct record of the journal is recovered: a nested file
+		// is no relocation record and cannot poison the journal (batch
+		// round 32, N1405).
+		if p == "" || !changedSet[p] || !strings.HasSuffix(p, ".json") || !strings.HasPrefix(p, base) || strings.Contains(strings.TrimPrefix(p, base), "/") {
 			continue
+		}
+		// Its size is read before its bytes: a large blob is refused
+		// without being buffered.
+		size, err := RawHistoryGit(root, "cat-file", "-s", "HEAD:"+p).Output()
+		if n, perr := strconv.ParseInt(strings.TrimSpace(string(size)), 10, 64); err != nil || perr != nil || n > relocationEntryMaxBytes {
+			return nil, fmt.Errorf("pose: the committed relocation record %s cannot be read", p)
 		}
 		raw, err := RawHistoryGit(root, "cat-file", "blob", "HEAD:"+p).Output()
 		if err != nil || int64(len(raw)) > relocationEntryMaxBytes {
