@@ -1,0 +1,61 @@
+{
+  "batch": "20261212T213744-aacd81f7",
+  "follow_ups": [
+    {
+      "id": "Range15",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2349 — R5 checks the ID against recorded endpoints alone. With this digest and list, setting base to head and recomputing passes and artifact-check copies cs-e18f84916a0e while index derives cs-c56fdde37008 at line 468.",
+      "disposition": "wait",
+      "reason": "implemented under the new draft spec pose-patch-rendering-full-index-follow-ups R1: the reused id is checked against its patch and list",
+      "decided_at": "2026-12-13T03:09:42Z"
+    },
+    {
+      "id": "Origin15",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2375 — A previously unsafe show/3 record remains eligible after removing diff.default.binary. On 9963d6139 hashes start 3a997cfb and 2202a016. L2 covers refusal only. The later batch fix protects future writes."
+    },
+    {
+      "id": "External15",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2275 — An outside attribute file and its missing parent can appear and vanish between host samples. Collection also ends before publication. A safe result can miss changed inputs."
+    },
+    {
+      "id": "Queue15",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2412 — Overlapping roots and discarded attempts share a destructively drained warning queue. Artifact-check can enqueue without draining."
+    },
+    {
+      "id": "Reads15",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2398 — Each legacy comparison scans all trailers and charges shared patch reads repeatedly against one budget."
+    },
+    {
+      "id": "Test15",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index_show2_seeded_round28_test.go:130 — The failed stream test accepts an early abort with the old generation intact."
+    },
+    {
+      "id": "Docs15",
+      "severity": "low",
+      "text": ".pose/adr/2026-12-06-patch-rendering-full-index.md:35 — Decision 5 excludes both versions from reuse while decision 3 and L2 retain unverified show/2 digests."
+    },
+    {
+      "id": "Cause15",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2442 — The warning states abbreviation growth as a fact even when a driver changed the patch."
+    },
+    {
+      "id": "History15",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2006 — (cites limit L1) L1 covers the 538 replacements before the unreadable-publication guard. Restoring them would change closed identities again."
+    },
+    {
+      "id": "Unsafe15",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2377 — (cites limit L2) L2 covers guard refusal because fresh show/3 bytes determine identity while show/2 retains the published digest despite verification failure."
+    }
+  ],
+  "run": "rrn-356e89ca7206ff74",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-patch-rendering-full-index"
+}
