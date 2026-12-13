@@ -1,0 +1,264 @@
+{
+  "run": {
+    "run_id": "rrn-b28843c1f668610a",
+    "proof_id": "rrp-56ce8cc83f6959cd0c8577f90b0d4899c84db1dc534914164a16feb05eea4433",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-2dd8e8f955abe362",
+  "bundle_id": "rvb-f734d096d1f061ba",
+  "bundle_digest": "sha256:f734d096d1f061ba441ed76b21b46fafb911dc3ef81e8e0a4b6d915d34e15501",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Probe15",
+      "rationale": "D3 bounds chunks. Successful probes outside them invalidate the bound. Frequency is unknown."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration",
+      "rationale": "Capture serializes writers and refunds before unlock. Stream accounting uses budgetMu and waits for Git. Test overrides assume serial tests."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/index-streams-each-commit-once-integration"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Audit15"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/index-streams-each-commit-once-integration"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration",
+      "rationale": "Gaps retain bounded Git errors and global exhaustion has a distinct diagnostic."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/index-streams-each-commit-once-integration",
+      "rationale": "Checked CLI arguments, MCP surface and change-set format. The larger patch allowance needs no migration."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Capture15"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-7b3caf4e6f341409",
+      "rationale": "D2 refunds cut reads because Git cannot predict patch size. Prefix rereads restore audit coverage. Probe15 identifies a separate D3 gap."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Parity15",
+      "rationale": "The R4 trace overstates publication coverage."
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration",
+      "rationale": "Reviewed local gaps and global unknown diagnostics. They identify the failed read or exhausted budget."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Parity15",
+      "rationale": "R1 has cut-read coverage with Legacy15 outstanding. Probe15 and Capture15 affect R2 and R3. R4 lacks shared-view publication evidence."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-7b3caf4e6f341409",
+      "rationale": "The attributed changes address collector limits, accounting and tests for R1-R4 without adding a new command."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Audit15",
+      "rationale": "A discarded result determines publication outside replay."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-7b3caf4e6f341409",
+      "rationale": "A fixed fraction still double-charges cut reads. D2 reuses admission counters without new persistent state. Refunding completed reads would require matching audit changes."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-index-batched-reads-keep-the-individual-allowance --strict",
+      "rationale": "Check attribution."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/index-streams-each-commit-once-integration",
+      "rationale": "Check delivery integration."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Select Go rules."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-7b3caf4e6f341409",
+      "rationale": "Check structural scope."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Check component coverage."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration",
+      "rationale": "Three HTTP consumer gaps are outside the Git changes."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Command completed with one uncovered item and two unread unrelated specs. Scan incomplete."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build passed."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed Go tests passed."
+    }
+  ],
+  "evidence_refs": [
+    "Audit15",
+    "Capture15",
+    "Parity15",
+    "Probe15",
+    "delegated-run:rrn-b28843c1f668610a",
+    "integration:pose-mcp/go/governance-read-view-integration",
+    "integration:pose-mcp/go/index-streams-each-commit-once-integration",
+    "structure:design-7b3caf4e6f341409"
+  ],
+  "findings": [
+    {
+      "id": "Capture15",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:343",
+      "action": "Gate observed retries on preceding patch success. In scope, substantial ordering change.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "disputes J2: After a cut prefetch, 26 specs sharing an oversized first patch can each confirm a later 3 MiB list with a rename warning. Observed retries retain 78 MiB before :963. With 80 MiB free, the next 3 MiB list makes the view unknown at governance_read_view_git.go:495. N141 was deferred in 27ad0a80.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Probe15",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:952",
+      "action": "Defer missing lists to commit order with patch reads. In scope, substantial collector change.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "disputes J2: Successful probes at :328 also bypass the 64 MiB cap. After a cut prefetch, one spec with 26 later 3 MiB lists retains 78 MiB before its first oversized patch fails. Sequential resolution stops at :451 and leaves space for the next spec.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Legacy15",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2424",
+      "action": "Filter legacy verification by path viability before streaming. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "disputes J1: Under reuse bypass, :934 verifies show/2 before :952 checks paths. Six 100 MiB legacy patches can spend 600 MiB outside the 512 MiB waste allowance despite a first-list failure.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Parity15",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/index_path_failure_publication_test.go:30",
+      "action": "Compare gaps and surviving sets under equal reduced views with batching on and off. In scope, requires a test seam.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "disputes J3: Both runs use NativeFiles and vary the local threshold at :46. R4 needs the same failure under reduced shared ceilings against sequential publication. Independent views need no refund API.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Retry15",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/index_path_failure_publication_test.go:127",
+      "action": "Assert view completion and exercise recovery on the same SHA with a counted retry. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The test discards the view error and uses different SHAs. Returning the original error without confirmation also passes.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Audit15",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:342",
+      "action": "Confirm local cuts in commit order through the observed reader and test transient overflow. Small and in scope once ordering is fixed.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "A local 4 MiB cut is exempted from confirmation. After a cut prefetch, governance_read_view_git.go:466-474 refunds the probe without an observation, yet :978 publishes its gap. A transient oversized stderr can thus exclude a spec with nothing for the final audit to replay.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:f734d096d1f061ba441ed76b21b46fafb911dc3ef81e8e0a4b6d915d34e15501",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-b28843c1f668610a",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-13T15:54:29Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-f734d096d1f061ba",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "/D8S6O2KrYw5CsGD0gmCjhe+kA4ZeHxSVYa4F6RjdQsjXYkaWSMsHJTkSi9+syqjxiIcbUaUDQHb+E75cz9kCw=="
+  },
+  "attested_at": "2026-12-13T15:54:29Z",
+  "path": ".pose/review-attestations/rva-2dd8e8f955abe362.json"
+}
