@@ -1,0 +1,31 @@
+{
+  "batch": "20261213T035242-dfa2629d",
+  "follow_ups": [
+    {
+      "id": "Selection15",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/agent_project_context.go:64 — R3. From a supported checkout, context --project-id B without a task reads revision and policy digests for B even when B declares layout 99. StoreFor only selects a store.",
+      "disposition": "wait",
+      "reason": "implemented under the draft spec pose-instance-path-resolver-follow-ups R1 (same as Select14 of round 31)",
+      "decided_at": "2026-12-13T05:20:00Z"
+    },
+    {
+      "id": "Redirect15",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/artifact_ref.go:257 — R3. A failed redirect prefixes the target state and discards its layout diagnostic, so JSON loses the upgrade instruction."
+    },
+    {
+      "id": "Text15",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/artifact_ref.go:180 — R3. The direct refusal sets Diagnostic but cli/project_context.go:179-185 omits it from text, leaving users with unavailable-project and no remedy."
+    },
+    {
+      "id": "Profile15",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/check.go:179 — R1. On layout 2 with both parents present, pose check --cpu-profile .pose/knowledge/reports/x --json-out .pose/reports/x compares different names. Line 340 publishes the profile first. Line 358 then publishes JSON through operation_files.go:173 to the same path with ExpectAny, replacing the profile."
+    }
+  ],
+  "run": "rrn-ebc552010a4b2563",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-path-resolver"
+}
