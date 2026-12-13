@@ -36,7 +36,10 @@
     {
       "id": "N115",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch.go:2600 — A failed second close keeps the recovery stash ID only in Reason. The automatic retry at 2158 can overwrite it before status is printed, hiding how to recover operator edits."
+      "text": "pose-mcp/internal/cli/review_batch.go:2600 — A failed second close keeps the recovery stash ID only in Reason. The automatic retry at 2158 can overwrite it before status is printed, hiding how to recover operator edits.",
+      "disposition": "wait",
+      "reason": "implemented under the new draft spec pose-review-batch-runs-and-closes-follow-ups R5 (N115)",
+      "decided_at": "2026-12-13T05:20:01Z"
     },
     {
       "id": "N116",
