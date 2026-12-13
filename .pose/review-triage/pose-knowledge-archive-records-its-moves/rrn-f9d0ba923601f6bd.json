@@ -12,7 +12,10 @@
     {
       "id": "Cost4",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/maintenance.go:946 — Every candidate parses and serializes the journal. Cold resolution also rereads it for each absent source at relocation_journal.go:992."
+      "text": "pose-mcp/internal/cli/maintenance.go:946 — Every candidate parses and serializes the journal. Cold resolution also rereads it for each absent source at relocation_journal.go:992.",
+      "disposition": "wait",
+      "reason": "parsing the journal once per command needs a journal snapshot passed through archive and resolution, a refactor whose cost is only felt with many candidates",
+      "decided_at": "2026-12-13T17:55:18Z"
     },
     {
       "id": "Trace4",
