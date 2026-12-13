@@ -2,6 +2,7 @@ package pose
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -27,5 +28,38 @@ func TestANestedJournalFileIsNotRecovered(t *testing.T) {
 		if e.SchemaVersion == relocationJournalUnreadable {
 			t.Fatalf("N1405: a nested file poisoned the journal: %s", e.From)
 		}
+	}
+}
+
+// Batch round 32, N1401: a committed move whose destination HEAD does not
+// hold is not resolved through, even with the destination staged with the
+// content the move carried; committed with it, it is.
+func TestAMoveEndsAtWhatHeadHolds(t *testing.T) {
+	root := relocationRepo(t)
+	writeRelocated(t, root, "b/lib.go", "package lib\n")
+	if _, err := (Store{Root: root}).RecordRelocation("a/lib.go", "b/lib.go", "m"); err != nil {
+		t.Fatal(err)
+	}
+	os.Remove(filepath.Join(root, "b", "lib.go"))
+	commitAll(t, root, "journal without its destination")
+	writeRelocated(t, root, "b/lib.go", "package lib\n")
+	if out, err := exec.Command("git", "-C", root, "add", "b/lib.go").CombinedOutput(); err != nil {
+		t.Fatalf("%v %s", err, out)
+	}
+	trusted := func() bool {
+		for _, e := range LoadRelocationsIn(NativeFiles(), root) {
+			if e.From == "a/lib.go" {
+				return !e.untrusted
+			}
+		}
+		t.Fatal("the committed record is not read")
+		return false
+	}
+	if trusted() {
+		t.Fatal("N1401: a move resolved through a destination only staged")
+	}
+	commitAll(t, root, "destination")
+	if !trusted() {
+		t.Fatal("a move whose destination HEAD holds is not resolved through")
 	}
 }

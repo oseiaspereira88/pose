@@ -467,8 +467,23 @@ func authoritativeRelocations(files Files, root string, entries []RelocationEntr
 		kept = append(kept, e)
 	}
 	byDestination := map[string][]RelocationEntry{}
+	sources := map[string]bool{}
 	for _, e := range kept {
 		byDestination[e.To] = append(byDestination[e.To], e)
+		sources[e.From] = true
+	}
+	// The end of a chain is held to the commit the records are: a file move
+	// ends at a regular blob of HEAD with the digest it carried, a directory
+	// move at a tree of HEAD. A destination only staged or only in the
+	// worktree is not the move's end, and a chain of directory moves no
+	// longer ends unverified (batch round 32, N1401).
+	for i, e := range kept {
+		if kept[i].untrusted || sources[e.To] {
+			continue
+		}
+		if why := committedDestinationProblem(root, e); why != "" {
+			kept[i].untrusted, kept[i].untrustedWhy = true, why
+		}
 	}
 	for i, e := range kept {
 		for _, other := range byDestination[e.To] {
@@ -492,6 +507,44 @@ func authoritativeRelocations(files Files, root string, entries []RelocationEntr
 		}
 	}
 	return kept, nil
+}
+
+// committedDestinationProblem says why the end of e's chain is not what HEAD
+// holds, or "" when HEAD holds it: a regular blob with the move's digest for
+// a file move, a tree for a directory move.
+func committedDestinationProblem(root string, e RelocationEntry) string {
+	listed, err := RawHistoryGit(root, "ls-tree", "-z", "--full-name", "HEAD", "--", e.To).Output()
+	if err != nil {
+		return "its destination cannot be read in HEAD"
+	}
+	record := strings.TrimSuffix(string(listed), "\x00")
+	meta, _, found := strings.Cut(record, "\t")
+	fields := strings.Fields(meta)
+	if !found || strings.Contains(record, "\x00") || len(fields) != 3 {
+		return "its destination is not committed in HEAD"
+	}
+	if e.Kind == "directory" {
+		if fields[1] != "tree" {
+			return "its destination is not a committed directory"
+		}
+		return ""
+	}
+	if fields[1] != "blob" || (fields[0] != "100644" && fields[0] != "100755") {
+		return "its destination is not a committed regular file"
+	}
+	size, err := RawHistoryGit(root, "cat-file", "-s", fields[2]).Output()
+	if n, perr := strconv.ParseInt(strings.TrimSpace(string(size)), 10, 64); err != nil || perr != nil || n > relocationContentMaxBytes {
+		return "its committed destination cannot be read"
+	}
+	raw, err := RawHistoryGit(root, "cat-file", "blob", fields[2]).Output()
+	if err != nil {
+		return "its committed destination cannot be read"
+	}
+	sum := sha256.Sum256(raw)
+	if "sha256:"+hex.EncodeToString(sum[:]) != e.Digest {
+		return "its committed destination holds other content than the move carried"
+	}
+	return ""
 }
 
 // relocationIndex is the journal read once for a graph: each source's
