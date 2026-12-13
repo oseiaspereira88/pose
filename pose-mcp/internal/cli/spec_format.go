@@ -310,14 +310,10 @@ func cmdSpecFormatMigrate(root string, args []string, stdout, stderr io.Writer, 
 				moveErrs = append(moveErrs, err.Error())
 				return
 			}
-			if _, err := project.Lstat(relTo); err == nil || !errors.Is(err, fs.ErrNotExist) {
-				if err == nil {
-					err = fmt.Errorf("%s already exists; nothing was moved over it", filepath.ToSlash(relTo))
-				}
-				moveErrs = append(moveErrs, err.Error())
-				return
-			}
-			if err := project.Rename(relFrom, relTo); err != nil {
+			// The check and the move are one step: the destination is taken
+			// exclusively, so one created after a check is never replaced
+			// (batch round 31, J13Replace).
+			if err := renameNoReplace(project, relFrom, relTo); err != nil {
 				moveErrs = append(moveErrs, err.Error())
 				return
 			}
@@ -325,7 +321,8 @@ func cmdSpecFormatMigrate(root string, args []string, stdout, stderr io.Writer, 
 				return
 			}
 			if _, _, err := store.RecordRelocationUndoable(filepath.ToSlash(relFrom), filepath.ToSlash(relTo), "spec-format", info.IsDir()); err != nil {
-				if back := project.Rename(relTo, relFrom); back != nil {
+				// The rollback never replaces a source recreated meanwhile.
+				if back := renameNoReplace(project, relTo, relFrom); back != nil {
 					moveErrs = append(moveErrs, err.Error()+"; the move could not be undone: "+back.Error())
 					return
 				}
@@ -468,3 +465,52 @@ func cmdSpecFormatStatus(root string, args []string, stdout, stderr io.Writer, l
 	}
 	return 0
 }
+
+// renameNoReplace moves from to to inside project without replacing what is
+// at to, with no gap between a check and the move: a regular file is linked
+// at to, which fails on an occupied name, then removed at from; a directory
+// takes to by an exclusive Mkdir, and the rename then replaces only that
+// empty directory of its own, failing if anything was put in it.
+func renameNoReplace(project *os.Root, from, to string) error {
+	info, err := project.Lstat(from)
+	if err != nil {
+		return err
+	}
+	exists := func() error {
+		return fmt.Errorf("%s already exists; nothing was moved over it", filepath.ToSlash(to))
+	}
+	switch {
+	case info.Mode().IsRegular():
+		if err := project.Link(from, to); err != nil {
+			if errors.Is(err, fs.ErrExist) {
+				return exists()
+			}
+			return err
+		}
+		if err := project.Remove(from); err != nil {
+			_ = project.Remove(to)
+			return err
+		}
+		return nil
+	case info.IsDir():
+		if err := project.Mkdir(to, 0o755); err != nil {
+			if errors.Is(err, fs.ErrExist) {
+				return exists()
+			}
+			return err
+		}
+		if betweenClaimAndRename != nil {
+			betweenClaimAndRename(to)
+		}
+		if err := project.Rename(from, to); err != nil {
+			_ = project.Remove(to)
+			return err
+		}
+		return nil
+	}
+	return fmt.Errorf("%s is neither a regular file nor a directory", filepath.ToSlash(from))
+}
+
+// betweenClaimAndRename lets a test act after a directory move took its
+// destination and before the rename.
+var betweenClaimAndRename func(to string)
