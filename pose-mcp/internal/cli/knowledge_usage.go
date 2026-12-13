@@ -92,6 +92,9 @@ func validateKnowledgeRefs(root string, stdout, stderr io.Writer) int {
 	return validateKnowledgeRefsWith(root, render(stdout, stderr))
 }
 
+// knowledgeArchiveReadMaxBytes bounds an archived artifact read for its slug.
+const knowledgeArchiveReadMaxBytes = 4 << 20
+
 // validateKnowledgeRefsWith reports dangling citations through r, so a gate
 // recording a machine document receives them as findings.
 func validateKnowledgeRefsWith(root string, r *cliout.Renderer) int {
@@ -106,11 +109,26 @@ func validateKnowledgeRefsWith(root string, r *cliout.Renderer) int {
 	// An archived artifact is still the one a citation names: archiving
 	// moves it, with the move recorded, and history keeps resolving it
 	// (spec pose-knowledge-archive-records-its-moves R3).
-	archived, _ := filepath.Glob(filepath.Join(posemodel.InstancePath(root, "knowledge"), "archive", "*.md"))
+	archiveDir := filepath.Join(posemodel.InstancePath(root, "knowledge"), "archive")
+	var archived []string
+	if info, err := os.Lstat(archiveDir); err == nil && info.IsDir() {
+		archived, _ = filepath.Glob(filepath.Join(archiveDir, "*.md"))
+	}
 	// It is read as the live artifacts are, quotes stripped, so a quoted
 	// slug still matches its citation (batch round 31, Slug).
+	// Only a regular file in the archive counts, read within a bound: a
+	// link cannot lend an outside file's slug to a citation, and a FIFO
+	// cannot stall the check (batch round 32, N4).
 	for _, path := range archived {
-		if fm, err := readFlatFrontmatter(path); err == nil && fm["slug"] != "" {
+		info, err := os.Lstat(path)
+		if err != nil || !info.Mode().IsRegular() {
+			continue
+		}
+		raw, err := posemodel.ReadRegularFileBounded(path, info, knowledgeArchiveReadMaxBytes)
+		if err != nil {
+			continue
+		}
+		if fm, err := parseFlatFrontmatter(raw); err == nil && fm["slug"] != "" {
 			known[fm["slug"]] = true
 		}
 	}

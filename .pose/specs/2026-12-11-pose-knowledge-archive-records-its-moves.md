@@ -50,6 +50,7 @@ Mudar os prazos de vencimento ou de expurgo.
 - modified: pose-mcp/internal/scaffold/dist/.pose/rules/knowledge-governance.md
 - modified: locales/pt-BR/.pose/rules/knowledge-governance.md
 - modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/rules/knowledge-governance.md
+- created: pose-mcp/internal/cli/knowledge_archive_round32_unix_test.go
 
 ### Delivery targets
 - capability:knowledge-archive-records-its-moves module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
@@ -76,5 +77,6 @@ Um repositório de fixture arquiva uma nota vencida, resolve o caminho antigo pe
 - 2026-12-12: Round 31 Slug: archived artifacts are read with readFlatFrontmatter, as live ones are, so a quoted slug still matches knowledge:<slug>. Test TestAQuotedArchivedSlugStillResolves (mutation: FAIL).
 - 2026-12-12: Round 31 Overwrite, Race, Escape and Chain: the archive move and its rollback are a link that fails on an occupied name then the source's removal, both through an os.Root of the project, so a linked archive directory takes nothing out and no prior archive is replaced; the move through its rollback and each purge's check through its removal run under one knowledge-archive lock; and the purge keeps a file the journal resolves a recorded path to through later moves, a directory hop included. Tests in knowledge_archive_moves_round31_test.go (mutations: FAIL).
 - 2026-12-13: Round 32 N5, N6, N7, N9 (follow-ups triaged fix): a failed removal prints FAILED, not PURGED, and an unreadable relocation journal is said as such instead of as a resolution; the journal's chains are resolved once per journal content, not once per candidate; the archive lock lives in the Git-ignored instance cache, so a purge leaves the checkout clean; the knowledge-governance rule says the purge keeps, as KEPT, what the journal holds or cannot rule out, in both languages and the scaffold. Tests TestAPurgeSaysWhatReallyHappened, TestThePurgeResolvesTheJournalOncePerContent, TestTheArchiveLockLeavesTheCheckoutClean (mutations: FAIL).
+- 2026-12-13: Round 32 N4 (follow-up triaged fix): the archive scan counts only regular files in a real archive directory, read without following a link or waiting on a FIFO and within 4 MiB, so an outside file cannot lend its slug to a citation and a FIFO cannot stall the check. Test TestAnArchivedLinkDoesNotResolveACitation (unix); the Lstat check and the bounded read are two layers: removing either alone is covered by the other, removing both FAILs.
 
 ### Follow-ups

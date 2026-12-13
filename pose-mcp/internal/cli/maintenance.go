@@ -1159,6 +1159,11 @@ func readFlatFrontmatterIn(files posemodel.Files, path string) (map[string]strin
 	if e != nil {
 		return nil, e
 	}
+	return parseFlatFrontmatter(b)
+}
+
+// parseFlatFrontmatter reads the flat frontmatter of a document's bytes.
+func parseFlatFrontmatter(b []byte) (map[string]string, error) {
 	lines := strings.Split(string(b), "\n")
 	if len(lines) == 0 || strings.TrimSpace(lines[0]) != "---" {
 		return nil, fmt.Errorf("frontmatter missing")
