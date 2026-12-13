@@ -26,6 +26,10 @@ func TestOnlyTheResumedSessionItselfExpires(t *testing.T) {
 		"Session [config] not found":        false,
 		"Unknown session.":                  true,
 		"invalid session id: abc123: retry": true,
+		// Batch round 34, Typed51.
+		"Invalid session: model-v2 not found": false,
+		"session abc-123 not found":           true,
+		"session: 'abc-123' not found":        true,
 	} {
 		if got := continuedSessionExpired.MatchString(text); got != want {
 			t.Errorf("%q matched=%v, want %v", text, got, want)

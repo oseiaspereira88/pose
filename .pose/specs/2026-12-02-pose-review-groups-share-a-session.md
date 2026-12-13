@@ -228,6 +228,7 @@ Teste de ponta a ponta com o agente falso de rodadas (sessão e resume), teste d
 - 2026-12-12: Round 31 Config48 and Colon48: continuedSessionExpired takes an identifier only with a digit or quotes, after an optional labelled colon, and 'invalid session' must end its clause. Test TestOnlyTheResumedSessionItselfExpires (mutations: FAIL).
 - 2026-12-13: Round 32 blockers Mask49 and Token49 (regressions of 394c9c606): the expired-session matcher takes the [private-session] placeholder the containment masks an id with, in both forms, so a masked 'Unknown session: [private-session], start fresh' starts fresh again; and an identifier after 'invalid session' must be set apart by a colon or a space, so 'invalid session_timeout_v2' is a configuration error again, not an expiry. TestOnlyTheResumedSessionItselfExpires extended (mutations: FAIL).
 - 2026-12-13: Round 33 Colon50 and Bracket50 (medium, regressions of 6937f3b21, fixed on merit): a colon ends the expiry phrase only after an identifier, so 'Invalid session: model not found' is the model's failure again; and the bracketed placeholder is the containment's own [private-session] only, so 'Session [config] not found' is no expiry. TestOnlyTheResumedSessionItselfExpires extended; mutations fail.
+- 2026-12-13: Batch round 34 follow-up Typed51: after an unlabelled noun and a colon only a quoted identifier or the placeholder is a session, so 'Invalid session: model-v2 not found' is the model's failure and is not retried as an expired session.
 
 ## 7. Final Report
 

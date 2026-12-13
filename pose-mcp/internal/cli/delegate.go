@@ -1820,7 +1820,12 @@ func containsString(values []string, wanted string) bool {
 // session (batch round 33, Bracket50); and a colon ends the phrase only
 // after an identifier, so "Invalid session: model not found" is the model's
 // failure, not an expiry (Colon50).
-var continuedSessionExpired = regexp.MustCompile(`(?i)\b(session|thread|conversation)(\s+(id|identifier))?:?(\s+(["'\x60][^"'\x60\s]+["'\x60]|\[private-session\]|[\w-]*\d[\w-]*))?:?\s+(has\s+|is\s+)?(expired|not found|no longer (exists|available)|does not exist|unknown)\b|\b(unknown|expired|invalid)\s+(session|thread|conversation)(\s+(id|identifier))?(((:\s*|\s+)(["'\x60][^"'\x60\s]+["'\x60]|\[private-session\]|[\w-]*\d[\w-]*))\s*([.,;:!)\n]|$)|\s*([.,;!)\n]|$))|\bno (conversation|session|thread) found\b`)
+//
+// A bare token after an unlabelled noun and a colon is the subject of
+// another failure, "Invalid session: model-v2 not found" a missing model:
+// only a labelled identifier, a quoted one or the placeholder follows that
+// colon (batch round 34, Typed51).
+var continuedSessionExpired = regexp.MustCompile(`(?i)\b(session|thread|conversation)(\s+(id|identifier):?(\s+(["'\x60][^"'\x60\s]+["'\x60]|\[private-session\]|[\w-]*\d[\w-]*))?|:?(\s+(["'\x60][^"'\x60\s]+["'\x60]|\[private-session\]))?|\s+[\w-]*\d[\w-]*)?:?\s+(has\s+|is\s+)?(expired|not found|no longer (exists|available)|does not exist|unknown)\b|\b(unknown|expired|invalid)\s+(session|thread|conversation)(\s+(id|identifier))?(((:\s*|\s+)(["'\x60][^"'\x60\s]+["'\x60]|\[private-session\]|[\w-]*\d[\w-]*))\s*([.,;:!)\n]|$)|\s*([.,;!)\n]|$))|\bno (conversation|session|thread) found\b`)
 
 // continuationRefused reports whether run is a continued session the agent
 // refused: it launched, exited non-zero, drafted nothing, and records no
