@@ -1,0 +1,31 @@
+{
+  "batch": "20261213T145716-9c628812",
+  "follow_ups": [
+    {
+      "id": "N603",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validate_carry_cache_round30_unix_test.go:60 — The incomplete seed fails before either path assertion exercises publication. The wrong-head payload at line 45 also fails independently of its head.",
+      "disposition": "wait",
+      "reason": "separating the incomplete-seed and wrong-head assertions needs two fixtures, a test cost planned with N606's cache error reporting",
+      "decided_at": "2026-12-13T17:55:19Z"
+    },
+    {
+      "id": "N604",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/validate.go:2414 — Each candidate buffers its full ancestry range and constructs a second graph. Eight retained files do not bound peak memory for one distant ancestor."
+    },
+    {
+      "id": "N605",
+      "severity": "low",
+      "text": ".pose/specs/2026-12-11-pose-review-batch-prepare-reuses-and-parallelizes.md:25 — The process-per-seal cost claim conflicts with the previous batchStep calling Main in process. Direct store calls remove CLI setup. Additional memoization savings remain unverified."
+    },
+    {
+      "id": "N606",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validate.go:2307 — Cache lock and publication errors disappear silently at lines 2307-2313. A persistent lock failure looks like an empty cache on every subsequent prepare."
+    }
+  ],
+  "run": "rrn-01eff3555909e7e5",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-prepare-reuses-and-parallelizes"
+}
