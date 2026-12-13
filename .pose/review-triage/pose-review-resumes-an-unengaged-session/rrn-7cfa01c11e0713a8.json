@@ -12,7 +12,10 @@
     {
       "id": "N112",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_run_continuity.go:996 — A structured adapter that emits only plain logs and writes a refusal file is classified unengaged. delegationStreamDecodes skips every line and normalization appends the file answer. The published events mark that same capture incomplete at delegation_events.go:708. R1 cannot infer that no tool ran."
+      "text": "pose-mcp/internal/pose/review_run_continuity.go:996 — A structured adapter that emits only plain logs and writes a refusal file is classified unengaged. delegationStreamDecodes skips every line and normalization appends the file answer. The published events mark that same capture incomplete at delegation_events.go:708. R1 cannot infer that no tool ran.",
+      "disposition": "fix",
+      "reason": "fixed in cb7077496 (Format12): no event of the configured format means not unengaged; pinned by a test in 10df08e86",
+      "decided_at": "2026-12-13T17:51:55Z"
     },
     {
       "id": "N113",
