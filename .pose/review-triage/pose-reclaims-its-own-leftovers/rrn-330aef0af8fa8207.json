@@ -28,7 +28,10 @@
     {
       "id": "C15",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/housekeeping_test.go:153 — The live-owner test passes via the lock without exercising owner validation."
+      "text": "pose-mcp/internal/pose/housekeeping_test.go:153 — The live-owner test passes via the lock without exercising owner validation.",
+      "disposition": "wait",
+      "reason": "exercising owner validation without the lock needs a fixture with a free lock and a forged owner, a test cost planned with C12",
+      "decided_at": "2026-12-13T17:55:18Z"
     },
     {
       "id": "C16",
