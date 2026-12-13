@@ -1,0 +1,626 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-2c3dca3929",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-review-brief-lists-judged-follow-ups",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:24ef70eb84bfe7e97f31d953842992e64ba481153275de3336f9af7504ee6c9f",
+    "wire_bytes": 52209,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:29f1e62ac39c6a7c3c74dfa9b32eb810ab253a43fc8d49499116076e2339bf9f",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.3-astra"
+    },
+    "config_digest": "sha256:8923a1a8ba64cb93b85aaa581ba7d0dd8d94af724deda0b6b1b00667b51228ba",
+    "command_template_digest": "sha256:22b702a726909ca70b6124496ae2255773f3db3008e51c35f0687131367af8d7",
+    "argv_digest": "sha256:6240204f46af14db482c6f3cdc5b29f02947aeb10fb1dab7c32926915f3b6f7b",
+    "executable_digest": "sha256:f9b71b1aa583ce0044f5b064997068db96696706e1922eff0dd071e25d9e6004",
+    "template_version": "review-brief/23",
+    "wire_digest": "sha256:24ef70eb84bfe7e97f31d953842992e64ba481153275de3336f9af7504ee6c9f",
+    "notes_digest": "sha256:7c1ef24aa09483a58f72144ad13de9aa677938a9c042f4ca7bba98e24e99df41",
+    "raw_transcript_digest": "sha256:23fbf8c2790755c79bb61a4c44466112557fef5a6a93814ff5d0504eca02474c",
+    "raw_output_digest": "sha256:42d3e5ca42017485564dc354c24b613b99fbd5db68ff2543cbbc3c658d21e61c",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:1ca89c7215da1904e70d851af2fc9f54fd6038d0597b372e1e564971153793eb",
+  "tree_digest": "sha256:f264435a60b077ff7229a4fe6267078913947e02dabe2f7d79fba94450d18fe4",
+  "brief_notes": "Convergence rule (from the project's review policy, not from the implementer):\n- This is a confirmation round (round 11; the policy confirms from round 10 on), and this rule replaces the ordinary one: state what became of each blocker of the previous round, and dispose as `blocker` only a high finding or a regression of the latest fixes, of any severity but low (say which change introduced it). Every other finding, and one raised and deferred before, is a `follow-up` with `action`, `owner` and `review_by`.\n- For each `follow-up`, say in its `action` the change you suggest and whether it is small and within this scope: the lead judges every follow-up on its merit and fixes now the ones worth it, whatever their severity.\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-2c3dca39298d0bf17719836450212d0a010f0f0feda4e5ad7b94f5a5dda0ff26",
+  "reason": "batch review 20261213T094223-15fde87c",
+  "schema_version": 1,
+  "run_id": "rrn-76a2df8f1105261f",
+  "scope": "spec:pose-review-brief-lists-judged-follow-ups",
+  "bundle_id": "rvb-c50a3079931a0a47",
+  "bundle_digest": "sha256:c50a3079931a0a477535010f7da54270484bfb9b739421413a69b1bd8cf3c6fe",
+  "sealed_commit": "d991b9d912c7b33eba8d0f0c5a922bc77879c8e5",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "6937f3b21e1e87063d65e0228a0d65a9752cab2a",
+      "specs": [
+        "pose-review-groups-share-a-session"
+      ],
+      "subject": "fix(pose): a masked session id still expires, and a session_ setting name never does"
+    },
+    {
+      "commit": "0e555879ba7c8835ca3f22eaa8e3df959ab3ec0c",
+      "specs": [
+        "pose-review-batch-retries-an-unengaged-run"
+      ],
+      "subject": "fix(pose): a structured adapter that printed only text is not read as tool-free"
+    },
+    {
+      "commit": "bce8973ede82e47fd30f17b4c024fbef31033b29",
+      "specs": [
+        "pose-settings-reference-page"
+      ],
+      "subject": "docs(pose): the settings page names the readers that stop on an invalid value and how a batch prepare groups"
+    },
+    {
+      "commit": "f89a8196d82bde82652b501522bf9c333c40cceb",
+      "specs": [
+        "pose-close-orders-the-batch-records"
+      ],
+      "subject": "fix(pose): the ignored-record advice still names the batch command to run next"
+    },
+    {
+      "commit": "0392298de1500ee9cc4f54af3a7a5c1b70c4cb5f",
+      "specs": [
+        "pose-engine-diagnoses-operating-pitfalls"
+      ],
+      "subject": "fix(pose): a dashed results path reaches validate as an operand"
+    },
+    {
+      "commit": "38ff9bea09be7f2fb6e09a15fbeb6882f12e40df",
+      "specs": [
+        "pose-engine-diagnoses-operating-pitfalls"
+      ],
+      "subject": "fix(pose): the off-path results advice is said before the checks run"
+    },
+    {
+      "commit": "76b302b436a2b2b3272e040880334078e5198028",
+      "specs": [
+        "pose-inventory-reads-share-one-allowance"
+      ],
+      "subject": "fix(pose): no change-time witness, no reuse of an observed object"
+    },
+    {
+      "commit": "2cf31928f80ad63ef70d523156fb2312acba992e",
+      "specs": [
+        "pose-index-streamed-budget-follows-history"
+      ],
+      "subject": "fix(pose): a show/3 digest published before the compression pin keeps its identity"
+    },
+    {
+      "commit": "372e36318e3d031ea36ced3b6ae3a5a9adbc3206",
+      "specs": [
+        "pose-review-convergence-rule-in-the-flow"
+      ],
+      "subject": "fix(pose): the convergence rule is checked, briefed and documented as it works"
+    },
+    {
+      "commit": "319281ddb9f3b2df9a24f5f404642aaf2550ea8a",
+      "specs": [
+        "pose-knowledge-archive-records-its-moves"
+      ],
+      "subject": "fix(pose): the archive purge holds a moved directory's children, refuses a linked parent, and an unrecordable archive mo"
+    },
+    {
+      "commit": "69587a5bc520f05fbb6ad64a17d02ef6ae0ac2a5",
+      "specs": [
+        "pose-reviewer-independence-levels"
+      ],
+      "subject": "fix(pose): the signed level is derived against the seal, a bare lead takes its model, and a seal without execution is re"
+    },
+    {
+      "commit": "2dd229b1923450dc142d63ab80d4e46fde61bec7",
+      "specs": [
+        "pose-review-batch-prepare-reuses-and-parallelizes"
+      ],
+      "subject": "fix(pose): the carry seed is the nearest whole run by parent path, under its exact prefix"
+    },
+    {
+      "commit": "5bd7a7072ed86c88246b0dc57c008f455fa9c853",
+      "specs": [
+        "pose-review-resumes-an-unengaged-session"
+      ],
+      "subject": "fix(pose): unreadable finals and progress updates are no answer, and an exhausted session is not resumable"
+    },
+    {
+      "commit": "e6541bc20994d6dbe15272f5cc751f0f7c4c917a",
+      "specs": [
+        "pose-reviewer-independence-levels"
+      ],
+      "subject": "style(pose): gofmt the reviewer level helper"
+    },
+    {
+      "commit": "807c8074bf7527e7964838ca44e8f23f63b82697",
+      "specs": [
+        "pose-review-convergence-rule-in-the-flow"
+      ],
+      "subject": "test(pose): the forced-install fixture keeps a valid review policy"
+    },
+    {
+      "commit": "800ef1d50bc1ca5753d0f5331d5904605b51f80e",
+      "specs": [
+        "pose-operator-scripts-become-verbs"
+      ],
+      "subject": "fix(pose): the lane and publication verbs check before they change anything"
+    },
+    {
+      "commit": "309592f3a11acddb09148e35f8f05af506313f49",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): only a direct journal record is recovered from HEAD, and its size is read first"
+    },
+    {
+      "commit": "84d2005d4695ca5b50cad82820c840082bf80ed1",
+      "specs": [
+        "pose-instance-io-is-bound-to-the-checked-object"
+      ],
+      "subject": "fix(pose): the lock anchor is walked without links, and an exclusive write cut short leaves nothing"
+    },
+    {
+      "commit": "3d675afb300bf0c0ada8451446dac2c639e9b046",
+      "specs": [
+        "pose-review-batch-groups-fit-the-workers"
+      ],
+      "subject": "fix(pose): a split family is recorded once, and a never-started group is fitted again"
+    },
+    {
+      "commit": "2321b4e58a9fd131c528e691903e7e7f8509b4fb",
+      "specs": [
+        "pose-index-batched-reads-keep-the-individual-allowance"
+      ],
+      "subject": "fix(pose): a failed speculative path list is confirmed by an observed read before patches"
+    },
+    {
+      "commit": "8a10e4f0c9fb4538c666e64a61d729f951567350",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): only the names MkdirTemp and an attempt produce are leftovers"
+    },
+    {
+      "commit": "997b9e2d9ca872cd7ced8598456785eec8f582ed",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): a prepare collects only after a finished record, and each removal is its own record"
+    },
+    {
+      "commit": "58479a1f9e532e04fb401b73505bffdf064421a6",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "test(pose): the leftover tests isolate every temporary directory variable"
+    },
+    {
+      "commit": "b6111f92828fb5034df5acc43d6407e169bfdd66",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): where no owner can be read, only the profile's temporary directory is the user's"
+    },
+    {
+      "commit": "f530561885034ffc1b6763251f0e88abd4f6fc7d",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): an unowned leftover's age reads its whole tree"
+    },
+    {
+      "commit": "2c325a747c90791fa3c8db6986c28e941a371266",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): cleanup and the batch forget only the engine's own gone registrations"
+    },
+    {
+      "commit": "4e2f5becb952d22c3f278f23f7b0ea202e603089",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): an owner file proves only its own run, and a run does not start without one"
+    },
+    {
+      "commit": "f6d538166dbf1536611bc12d25a179356f943ba5",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): a removal takes only the object its scan judged"
+    },
+    {
+      "commit": "5870c387ead94061a32265786906f766ac2b0e93",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): a prepare collects leftovers only once it succeeds"
+    },
+    {
+      "commit": "f58d6ac8bd35c5bc046d4e44b6c6b0175f480ce0",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): outside Linux the retention judges a directory with an owner"
+    },
+    {
+      "commit": "90e43c29eacdd6d8d52c9ee68965f02ecb2f0b83",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): a spec-format move is one no-replace step where Linux has it"
+    },
+    {
+      "commit": "ce633bead491ae42848bb578906c50592d8d1a90",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): a relocation undo is bound to the entry its publication created"
+    },
+    {
+      "commit": "b4b245aeea265ca3b7d25dbbefacb55cea507024",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): a results move is followed only to a place the engine keeps results"
+    },
+    {
+      "commit": "9c4e74c354e4ac180ab549e24c83c46727a6237d",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): a relocation chain ends at what HEAD holds"
+    },
+    {
+      "commit": "a8c02b9a6b57f4d77d37c512cbd89af595837223",
+      "specs": [
+        "pose-review-approval-carries-over-other-scopes-changes"
+      ],
+      "subject": "fix(pose): every approval carry holds the prepared files to HEAD's bytes"
+    },
+    {
+      "commit": "f374876b3514fd5f8c02fda89f5ce3760238f055",
+      "specs": [
+        "pose-review-approval-carries-over-other-scopes-changes"
+      ],
+      "subject": "fix(pose): a child hiding an entry from status carries nothing"
+    },
+    {
+      "commit": "d3bf8bed6af1b5dbe7e2bac46f0d47e0091d03c1",
+      "specs": [
+        "pose-review-approval-carries-over-other-scopes-changes"
+      ],
+      "subject": "fix(pose): an anchor past an untrailed touch of the scope carries nothing"
+    },
+    {
+      "commit": "89c674fb3ec13d3f39149cb13a7fb93a18d83989",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "fix(pose): a killed run's descendants are bound to the life the scan read"
+    },
+    {
+      "commit": "d59fafa4c76bd574355cd58b27745324f5bb4dd3",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "test(pose): the descendant scan test builds and kills its own group"
+    },
+    {
+      "commit": "6a499e50c0d9f5825a96f5fe28432aa99ecc4029",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "fix(pose): a batch child works only once its pass registered it"
+    },
+    {
+      "commit": "45e816beec78c60570b7d604b75c4d796f37c0d0",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): the results destination check spells no instance literal"
+    },
+    {
+      "commit": "00db8dd68acce069fce5cf80afe132a0b832767d",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "fix(pose): a batch keeps a lost dispatch's review process as its own"
+    },
+    {
+      "commit": "e5500dc64bc35ffd086699514f5f9d473c731449",
+      "specs": [
+        "pose-operator-scripts-become-verbs"
+      ],
+      "subject": "fix(pose): the publish gates run in checkouts of the commits they judge"
+    },
+    {
+      "commit": "efc860c76cce0023cb4efc466f73382e81ec65a0",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "fix(pose): an oversized run record is validated before its commit"
+    },
+    {
+      "commit": "cdf82f4296f9816b7065984d7839f4cc287178df",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "chore(pose): index pose-review-batch-runs-groups-in-parallel"
+    },
+    {
+      "commit": "5626260cca87daac0665318ff3a8624462dfec85",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "chore(pose): index pose-review-batch-runs-groups-in-parallel"
+    },
+    {
+      "commit": "6472dbe30457c49c89175cf47a846538c08b5db5",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "chore(pose): index pose-review-batch-runs-groups-in-parallel"
+    },
+    {
+      "commit": "1ce7b3491e568db73a013e0b763cfe467e024563",
+      "specs": [
+        "pose-operator-scripts-become-verbs"
+      ],
+      "subject": "fix(cli): a rejected commit gives back the exact index entries"
+    },
+    {
+      "commit": "85ceb2bc0c0c673480972fc5b3af10b917217c09",
+      "specs": [
+        "pose-check-workers-fit-memory"
+      ],
+      "subject": "fix(cli): the check's workers fit the available memory"
+    },
+    {
+      "commit": "3e7b09c763e93f25aaf3bd13902af63d8e1cc516",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "b66cd80125eb0fb30c40a9b233c462b3ebc040d3",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "d991b9d912c7b33eba8d0f0c5a922bc77879c8e5",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:908a1d952b55246a2831036ef5d119b9855b5d306fb434343b486162b7665caa",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.3-astra",
+  "started_at": "2026-12-13T10:08:13.041960665Z",
+  "ended_at": "2026-12-13T10:17:10.192558412Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:91b1ff0a4cce97ead9214d7749ca2888a2faac903592b804b95e5980d569f3c7",
+  "transcript_path": ".pose/review-runs/rrn-76a2df8f1105261f.transcript",
+  "output": "**Request changes.** The latest comma fix can suppress a valid report about worker behavior. The other three findings are follow-ups under the round 11 confirmation policy.\n\nI applied the POSE review workflow and Go, security, documentation and delivery rules. All 14 files matched sealed bundle `rvb-c50a3079931a0a47` (plan `sha256:2fec76c88814f5d9306bd95626086a037b1a40f58bd7e49d9b98de84e3f8c8c7`). The batch-head preview had a different ID. I used the sealed evidence. The read-only sandbox blocked Go build-directory creation, so I checked the examples against the source regexes. Strict artifact and surface checks passed.\n\nThe dispatching engine accepted the final draft. No repository changes or attestation were made.\n\ndecision: changes-requested\n\n```pose-draft\n{\n  \"schema\": \"pose.review.draft/v1\",\n  \"decision\": \"changes-requested\",\n  \"findings\": [\n    {\n      \"id\": \"N11CommaSeries\",\n      \"severity\": \"medium\",\n      \"disposition\": \"blocker\",\n      \"file\": \"pose-mcp/internal/pose/judged_follow_ups.go\",\n      \"line\": 277,\n      \"summary\": \"R1/R2 regression introduced by the latest fix 175b892b. In '[open] Verify the worker connects, waits for a lease and exits.', plain 'and exits' misses line 281. The new comma fallback accepts a worker action that b04e08bf rejected. review_brief.go:681 then suppresses a valid report. Test unpunctuated coordination and require a deferral tied to the item.\"\n    },\n    {\n      \"id\": \"N11NounList\",\n      \"severity\": \"medium\",\n      \"disposition\": \"follow-up\",\n      \"file\": \"pose-mcp/internal/pose/judged_follow_ups.go\",\n      \"line\": 281,\n      \"summary\": \"R1. '[open] Add cache metrics, waits because the follow-up requires schema, API, and UI changes.' is dropped because ', and' in a noun list is treated as another worker verb. This omission also existed under the previous blanket comma rejection.\",\n      \"action\": \"Small and in scope. Preserve explicit item reasons containing lists and test the example.\",\n      \"owner\": \"@pose-maintainers\",\n      \"review_by\": \"2027-01-31\"\n    },\n    {\n      \"id\": \"N11SpacedIt\",\n      \"severity\": \"medium\",\n      \"disposition\": \"follow-up\",\n      \"file\": \"pose-mcp/internal/pose/judged_follow_ups.go\",\n      \"line\": 235,\n      \"summary\": \"R1/R2. In '[open] Verify startup of the worker ( it waits for a lease before connecting)', lastFields separates '(' from 'it'. The guard misses it and line 258 accepts the remaining parenthesis, falsely judging the worker description.\",\n      \"action\": \"Small and in scope. Check the trimmed prefix before the pronoun and test spaced parentheses.\",\n      \"owner\": \"@pose-maintainers\",\n      \"review_by\": \"2027-01-31\"\n    },\n    {\n      \"id\": \"N11SuffixCost\",\n      \"severity\": \"low\",\n      \"disposition\": \"follow-up\",\n      \"file\": \"pose-mcp/internal/pose/judged_follow_ups.go\",\n      \"line\": 274,\n      \"summary\": \"The new comma fallback rescans each remaining suffix for a sentence end. Repeating 'x, waits for y, then ' 5000 times yields 105000 bytes and 262492500 bytes of suffix searches before rejection. The line 79 output limit comes later.\",\n      \"action\": \"Small and in scope. Cache the next sentence boundary and coordination match per clause and test repeated comma rejections.\",\n      \"owner\": \"@pose-maintainers\",\n      \"review_by\": \"2027-01-31\"\n    }\n  ],\n  \"prior_findings\": [\n    {\n      \"id\": \"R6-N6MarkerContext\",\n      \"status\": \"partial\",\n      \"evidence\": \"judged_follow_ups_round28_test.go:10 covers the original worker phrase. The comma fallback still accepts N11CommaSeries.\"\n    },\n    {\n      \"id\": \"R7-N7Cost\",\n      \"status\": \"fixed\",\n      \"evidence\": \"judged_follow_ups.go:175-205,222-225 bounds subject depth and reads two trailing fields. TestRejectedMarkersDoNotRescanTheText exercises 20000 copies. N11SuffixCost is a separate suffix scan.\"\n    },\n    {\n      \"id\": \"R8-N8Cost\",\n      \"status\": \"fixed\",\n      \"evidence\": \"judged_follow_ups.go:175-205,222-225 bounds subject depth and reads two trailing fields. TestRejectedMarkersDoNotRescanTheText exercises 20000 copies. N11SuffixCost is a separate suffix scan.\"\n    },\n    {\n      \"id\": \"R9-N9Cost\",\n      \"status\": \"fixed\",\n      \"evidence\": \"judged_follow_ups.go:175-205,222-225 bounds subject depth and reads two trailing fields. TestRejectedMarkersDoNotRescanTheText exercises 20000 copies. N11SuffixCost is a separate suffix scan.\"\n    },\n    {\n      \"id\": \"R10-N10Cost\",\n      \"status\": \"fixed\",\n      \"evidence\": \"judged_follow_ups.go:175-205,222-225 bounds subject depth and reads two trailing fields. TestRejectedMarkersDoNotRescanTheText exercises 20000 copies. N11SuffixCost is a separate suffix scan.\"\n    },\n    {\n      \"id\": \"R9-N9Parenthesis\",\n      \"status\": \"partial\",\n      \"evidence\": \"judged_follow_ups_round31_test.go:12 covers both examples. Lines 258 and 277 still admit spaced pronouns and plain conjunctions.\"\n    },\n    {\n      \"id\": \"R10-N10Pronoun\",\n      \"status\": \"partial\",\n      \"evidence\": \"judged_follow_ups.go:235 rejects attached (it but misses the whitespace variant in N11SpacedIt.\"\n    },\n    {\n      \"id\": \"R10-N10Comma\",\n      \"status\": \"partial\",\n      \"evidence\": \"judged_follow_ups_round31_test.go:57 restores the cache example. Line 281 still drops N11NounList.\"\n    },\n    {\n      \"id\": \"R10-N10Marker\",\n      \"status\": \"fixed\",\n      \"evidence\": \"judged_follow_ups.go:66-74 continues after an empty reason. TestAnEmptyMarkerBeforeAReasonKeepsTheItem covers the later complete clause.\"\n    }\n  ],\n  \"sweep\": \"Reviewed all 14 subject entries across the attributed commits, including both languages, metadata, sentence and subject boundaries, repeated markers, text limits, canonical members, plan and bundle digests, brief versions, tests and goldens. Compared b04e08bf with 175b892b and checked the comma examples against the source regexes.\",\n  \"criteria\": [\n    {\n      \"id\": \"assumption-integrity\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N11CommaSeries\",\n      \"rationale\": \"The assumption that a missing conjunction pattern proves deferral fails for plain and.\"\n    },\n    {\n      \"id\": \"backend-concurrency\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"unit:pose-mcp/go/test-pose-0\",\n      \"rationale\": \"Local parser state and read-only patterns introduce no shared mutation or workers.\"\n    },\n    {\n      \"id\": \"backend-contracts\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/review-bundle-convergence\",\n      \"rationale\": \"Optional fields enter both digests and omit empty lists.\"\n    },\n    {\n      \"id\": \"backend-input-errors\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N11SuffixCost\"\n    },\n    {\n      \"id\": \"backend-integration-impact\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/review-bundle-convergence\",\n      \"rationale\": \"review_plan.go:427 and review_bundle.go:547 propagate the list. The sealed brief contains J1 and J2.\"\n    },\n    {\n      \"id\": \"backend-observability\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"unit:pose-mcp/go/test-pose-0\",\n      \"rationale\": \"judged_follow_ups.go:314 wraps read errors with scope context.\"\n    },\n    {\n      \"id\": \"compatibility\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/review-brief-templates-are-immutable-integration\",\n      \"rationale\": \"Checked optional JSON fields, historical template dispatch and golden additions. No CLI or MCP signature changed.\"\n    },\n    {\n      \"id\": \"correctness\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N11CommaSeries\"\n    },\n    {\n      \"id\": \"design-causality\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-8962b86a23ab36d8\",\n      \"rationale\": \"D1 seals reasons alongside accepted limits so reviewers can see the prior judgment and dispute its ID. Classification remains the weak point.\"\n    },\n    {\n      \"id\": \"documentation\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/review-brief-conclusion-rules-integration\",\n      \"rationale\": \"Reviewed the data warning, dispute syntax and omission guidance at review_brief.go:666-685 against R2 and the version fixtures.\"\n    },\n    {\n      \"id\": \"operability\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/review-brief-conclusion-rules-integration\",\n      \"rationale\": \"The brief tells reviewers how to dispute a listed item and how to handle omissions. Spec read failures name the scope.\"\n    },\n    {\n      \"id\": \"requirements\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N11NounList\",\n      \"rationale\": \"R1 misses explicit reasons and R2 can suppress unjudged items. R3 has passing template evidence.\"\n    },\n    {\n      \"id\": \"scope\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-8962b86a23ab36d8\",\n      \"rationale\": \"The parser, sealed fields, templates and fixtures implement R1-R3. Neither J1 nor J2 requires extending this scope.\"\n    },\n    {\n      \"id\": \"security\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/review-bundle-convergence\",\n      \"rationale\": \"Checked local scope selection, digest binding and quoteLedgerText at review_rounds.go:634. Text is flattened and labeled as data. No new execution or write authority.\"\n    },\n    {\n      \"id\": \"solution-proportionality\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-8962b86a23ab36d8\",\n      \"rationale\": \"D1 reuses the plan and summary instead of adding a verdict schema. Reading live spec text alone would lose sealed provenance. A structured reason field becomes preferable if prose cannot reliably separate subjects.\"\n    }\n  ],\n  \"tools\": [\n    {\n      \"id\": \"artifact-check\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose artifact-check --spec pose-review-brief-lists-judged-follow-ups --strict\",\n      \"rationale\": \"Checked attributed paths.\"\n    },\n    {\n      \"id\": \"assess-design\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-8962b86a23ab36d8\",\n      \"rationale\": \"Checked D1 and delivery structure.\"\n    },\n    {\n      \"id\": \"assess-discover\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose assess discover --no-persist --component pose-mcp\",\n      \"rationale\": \"Checked component scope.\"\n    },\n    {\n      \"id\": \"assess-integrate\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/review-bundle-convergence\",\n      \"rationale\": \"Three repository gaps among 70 contracts. No provider changes in this subject.\"\n    },\n    {\n      \"id\": \"assess-tech-debt\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose assess tech-debt --no-persist\",\n      \"rationale\": \"Command succeeded with one uncovered item. Scan incomplete for two unrelated August specs.\"\n    },\n    {\n      \"id\": \"closeout-check\",\n      \"disposition\": \"deferred\",\n      \"rationale\": \"Requires completed review.\"\n    },\n    {\n      \"id\": \"review-check\",\n      \"disposition\": \"deferred\",\n      \"rationale\": \"Requires attestation.\"\n    },\n    {\n      \"id\": \"suggest-review\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose suggest review --path pose-mcp\",\n      \"rationale\": \"Selected Go review rules.\"\n    },\n    {\n      \"id\": \"surface-check\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/review-brief-conclusion-rules-integration\",\n      \"rationale\": \"Checked the composed capability.\"\n    },\n    {\n      \"id\": \"validate\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"build:pose-mcp/go/build\",\n      \"rationale\": \"Sealed build passed.\"\n    },\n    {\n      \"id\": \"validate\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/review-brief-conclusion-rules-integration\",\n      \"rationale\": \"Sealed component integration passed.\"\n    }\n  ]\n}\n```",
+  "policy_digest": "sha256:8dae37834ffa7e6eba4351a247785d44e43aad1b53c9ada1f9f0ba3c8d53f373",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:02f25f58c52cf6d18c86663f741449f65d77ca555efd83e068d0e10d66fc176b",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 11,
+  "brief_round": {
+    "number": 11,
+    "prior_run_id": "rrn-66b0872331d6c8af",
+    "prior_bundle_id": "rvb-2502d5ec10fbc368",
+    "prior_head": "b04e08bff372af2df9b7a2800bbfbf7946982115",
+    "prior_draft_digest": "sha256:72745604d7276de26befe82ad0350d14180018e3a8e8c82e4098281a9df247c0",
+    "open": [
+      {
+        "id": "R6-N6MarkerContext",
+        "round": 6,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 57,
+        "summary": "R1/R2: Any wait phrase in the description can classify a follow-up as already judged. In the open item 'Test whether the worker waits for a lease before it starts', 'waits for' is about the worker and the remaining words pass the reason check. The rendered brief then tells the reviewer to suppress a repeat even though the spec gave no reason for deferring the item. Recognize a reason clause attached to the follow-up and cover description-only matches.",
+        "carried": "partial",
+        "source": "rrn-977176e014c4fc08",
+        "origin": "N6MarkerContext"
+      },
+      {
+        "id": "R7-N7Cost",
+        "round": 7,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 168,
+        "summary": "Each rejected marker splits its entire prefix with strings.Fields before the 1200-byte bound. Repeating 'worker waits for x ' 5000 times allocates about 50 million string slots cumulatively for a 95 KB bullet. Repeated pronouns also recurse at line 171.",
+        "carried": "not-fixed",
+        "source": "rrn-ddf8cea52b8bb600",
+        "origin": "N7Cost"
+      },
+      {
+        "id": "R8-N8Cost",
+        "round": 8,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 168,
+        "summary": "Each rejected marker splits the entire prefix before bounding. Repeating 'worker waits for x ' 5000 times creates 49,995,000 cumulative field slots for 95 KB. Pronoun chains also recurse.",
+        "carried": "not-fixed",
+        "source": "rrn-177e8c70a9f818b2",
+        "origin": "N8Cost"
+      },
+      {
+        "id": "R9-N9Parenthesis",
+        "round": 9,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 169,
+        "summary": "R1/R2. In “[open] Verify worker startup (waits for a lease before starting)”, the parenthesis admits a worker action. Line 69 also accepts “Verify the worker connects, waits because the queue is empty, then exits”. Neither explains deferral, yet review_brief.go:681 suppresses repeats. Test both forms and require a reason tied to the item.",
+        "carried": "partial",
+        "source": "rrn-b1c6e8a4342d6fcf",
+        "origin": "N9Parenthesis"
+      },
+      {
+        "id": "R9-N9Cost",
+        "round": 9,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 176,
+        "summary": "Each rejected marker splits its whole prefix before bounding. For 5,000 copies of “worker waits for x ” this totals 49,995,000 field slots. Lines 179 and 185 also recurse over subject chains.",
+        "carried": "not-fixed",
+        "source": "rrn-b1c6e8a4342d6fcf",
+        "origin": "N9Cost"
+      },
+      {
+        "id": "R10-N10Pronoun",
+        "round": 10,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 178,
+        "summary": "R1/R2 regression in b04e08bf. In '- [open] Verify startup of the worker (it waits for a lease before connecting)', a2492930 rejected '(it'. Stripping '(' now admits 'it' and line 201 accepts the remaining parenthesis. The worker is waiting, yet review_brief.go:681 suppresses a repeat. Require an explicit item reference in ambiguous parentheses and test this negative.",
+        "source": "rrn-66b0872331d6c8af",
+        "origin": "N10Pronoun"
+      },
+      {
+        "id": "R10-N10Comma",
+        "round": 10,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 167,
+        "summary": "R1 regression in b04e08bf. Removing the comma drops explicit deferrals such as '- [open] Add cache metrics, waits because the follow-up depends on the new schema'. The patch changed the previously positive comma case in judged_follow_ups_round30_test.go:13 to add 'it'. Preserve clear deferrals alongside the coordinated-worker negative.",
+        "source": "rrn-66b0872331d6c8af",
+        "origin": "N10Comma"
+      },
+      {
+        "id": "R10-N10Marker",
+        "round": 10,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 66,
+        "summary": "R1 stops at the first eligible marker even when it has no words. 'Repair cache: waits because. This follow-up waits for the schema release.' is discarded at line 70 despite its complete second reason.",
+        "source": "rrn-66b0872331d6c8af",
+        "origin": "N10Marker"
+      },
+      {
+        "id": "R10-N10Cost",
+        "round": 10,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 176,
+        "summary": "Lines 61-62 split and scan every rejected prefix before the output bound. For 5000 repeats of 'worker waits for x ' this processes 49,995,000 fields. Subject chains also recurse via line 204.",
+        "source": "rrn-66b0872331d6c8af",
+        "origin": "N10Cost"
+      }
+    ]
+  },
+  "thread": {
+    "round": 11,
+    "mode": "new",
+    "from": "rrn-66b0872331d6c8af",
+    "reason": "review group review-20261213-1947349547241728: a member run on its own opens its own session"
+  },
+  "group": "review-20261213-1947349547241728"
+}

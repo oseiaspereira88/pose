@@ -1,0 +1,515 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-81e3819d7b",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-reviewer-independence-levels",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:d5e39f2157867d0eb547b95685eba4bcfcdc6182605cbf6aae6bcc6c0024c455",
+    "wire_bytes": 50917,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:29f1e62ac39c6a7c3c74dfa9b32eb810ab253a43fc8d49499116076e2339bf9f",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.3-astra"
+    },
+    "config_digest": "sha256:8923a1a8ba64cb93b85aaa581ba7d0dd8d94af724deda0b6b1b00667b51228ba",
+    "command_template_digest": "sha256:22b702a726909ca70b6124496ae2255773f3db3008e51c35f0687131367af8d7",
+    "argv_digest": "sha256:1fbe8ca0e13637c6dfe323e5b047adac6da1f8695644081775bc4f8b50877903",
+    "executable_digest": "sha256:f9b71b1aa583ce0044f5b064997068db96696706e1922eff0dd071e25d9e6004",
+    "template_version": "review-brief/23",
+    "wire_digest": "sha256:d5e39f2157867d0eb547b95685eba4bcfcdc6182605cbf6aae6bcc6c0024c455",
+    "notes_digest": "sha256:df903c12706d6f25e7a7695be85528e21797364083204f21534bfb8552bfdcac",
+    "raw_transcript_digest": "sha256:80e7026e3d7b148300d3069bc8f61ccdd2fc901183374651ae6065459ba09aa6",
+    "raw_output_digest": "sha256:ff791fab7a4969a15980def52b783881643f471c954de9def468bb1dcfda06f6",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:7e42c7baf1027513f584a5faf7c26aa5653f995d98fa2ba3c34496ff23454378",
+  "tree_digest": "sha256:f264435a60b077ff7229a4fe6267078913947e02dabe2f7d79fba94450d18fe4",
+  "brief_notes": "Convergence rule (from the project's review policy, not from the implementer):\n- This is a confirmation round (round 10; the policy confirms from round 10 on), and this rule replaces the ordinary one: state what became of each blocker of the previous round, and dispose as `blocker` only a high finding or a regression of the latest fixes, of any severity but low (say which change introduced it). Every other finding, and one raised and deferred before, is a `follow-up` with `action`, `owner` and `review_by`.\n- For each `follow-up`, say in its `action` the change you suggest and whether it is small and within this scope: the lead judges every follow-up on its merit and fixes now the ones worth it, whatever their severity.\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-81e3819d7b28404be0c4b17ff58e27b8f88b0e3bb9379ae7a886d1bc644d0bdb",
+  "reason": "batch review 20261213T094223-15fde87c",
+  "schema_version": 1,
+  "run_id": "rrn-5e3f9b92f222b28e",
+  "scope": "spec:pose-reviewer-independence-levels",
+  "bundle_id": "rvb-be877d094653a7c0",
+  "bundle_digest": "sha256:be877d094653a7c023ff5919fcf812b401daea4bf9129304ddd62bd15e0017ad",
+  "sealed_commit": "d991b9d912c7b33eba8d0f0c5a922bc77879c8e5",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "807c8074bf7527e7964838ca44e8f23f63b82697",
+      "specs": [
+        "pose-review-convergence-rule-in-the-flow"
+      ],
+      "subject": "test(pose): the forced-install fixture keeps a valid review policy"
+    },
+    {
+      "commit": "800ef1d50bc1ca5753d0f5331d5904605b51f80e",
+      "specs": [
+        "pose-operator-scripts-become-verbs"
+      ],
+      "subject": "fix(pose): the lane and publication verbs check before they change anything"
+    },
+    {
+      "commit": "309592f3a11acddb09148e35f8f05af506313f49",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): only a direct journal record is recovered from HEAD, and its size is read first"
+    },
+    {
+      "commit": "84d2005d4695ca5b50cad82820c840082bf80ed1",
+      "specs": [
+        "pose-instance-io-is-bound-to-the-checked-object"
+      ],
+      "subject": "fix(pose): the lock anchor is walked without links, and an exclusive write cut short leaves nothing"
+    },
+    {
+      "commit": "3d675afb300bf0c0ada8451446dac2c639e9b046",
+      "specs": [
+        "pose-review-batch-groups-fit-the-workers"
+      ],
+      "subject": "fix(pose): a split family is recorded once, and a never-started group is fitted again"
+    },
+    {
+      "commit": "2321b4e58a9fd131c528e691903e7e7f8509b4fb",
+      "specs": [
+        "pose-index-batched-reads-keep-the-individual-allowance"
+      ],
+      "subject": "fix(pose): a failed speculative path list is confirmed by an observed read before patches"
+    },
+    {
+      "commit": "8a10e4f0c9fb4538c666e64a61d729f951567350",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): only the names MkdirTemp and an attempt produce are leftovers"
+    },
+    {
+      "commit": "997b9e2d9ca872cd7ced8598456785eec8f582ed",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): a prepare collects only after a finished record, and each removal is its own record"
+    },
+    {
+      "commit": "58479a1f9e532e04fb401b73505bffdf064421a6",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "test(pose): the leftover tests isolate every temporary directory variable"
+    },
+    {
+      "commit": "b6111f92828fb5034df5acc43d6407e169bfdd66",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): where no owner can be read, only the profile's temporary directory is the user's"
+    },
+    {
+      "commit": "f530561885034ffc1b6763251f0e88abd4f6fc7d",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): an unowned leftover's age reads its whole tree"
+    },
+    {
+      "commit": "2c325a747c90791fa3c8db6986c28e941a371266",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): cleanup and the batch forget only the engine's own gone registrations"
+    },
+    {
+      "commit": "4e2f5becb952d22c3f278f23f7b0ea202e603089",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): an owner file proves only its own run, and a run does not start without one"
+    },
+    {
+      "commit": "f6d538166dbf1536611bc12d25a179356f943ba5",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): a removal takes only the object its scan judged"
+    },
+    {
+      "commit": "5870c387ead94061a32265786906f766ac2b0e93",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): a prepare collects leftovers only once it succeeds"
+    },
+    {
+      "commit": "f58d6ac8bd35c5bc046d4e44b6c6b0175f480ce0",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): outside Linux the retention judges a directory with an owner"
+    },
+    {
+      "commit": "90e43c29eacdd6d8d52c9ee68965f02ecb2f0b83",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): a spec-format move is one no-replace step where Linux has it"
+    },
+    {
+      "commit": "ce633bead491ae42848bb578906c50592d8d1a90",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): a relocation undo is bound to the entry its publication created"
+    },
+    {
+      "commit": "b4b245aeea265ca3b7d25dbbefacb55cea507024",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): a results move is followed only to a place the engine keeps results"
+    },
+    {
+      "commit": "9c4e74c354e4ac180ab549e24c83c46727a6237d",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): a relocation chain ends at what HEAD holds"
+    },
+    {
+      "commit": "a8c02b9a6b57f4d77d37c512cbd89af595837223",
+      "specs": [
+        "pose-review-approval-carries-over-other-scopes-changes"
+      ],
+      "subject": "fix(pose): every approval carry holds the prepared files to HEAD's bytes"
+    },
+    {
+      "commit": "f374876b3514fd5f8c02fda89f5ce3760238f055",
+      "specs": [
+        "pose-review-approval-carries-over-other-scopes-changes"
+      ],
+      "subject": "fix(pose): a child hiding an entry from status carries nothing"
+    },
+    {
+      "commit": "d3bf8bed6af1b5dbe7e2bac46f0d47e0091d03c1",
+      "specs": [
+        "pose-review-approval-carries-over-other-scopes-changes"
+      ],
+      "subject": "fix(pose): an anchor past an untrailed touch of the scope carries nothing"
+    },
+    {
+      "commit": "89c674fb3ec13d3f39149cb13a7fb93a18d83989",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "fix(pose): a killed run's descendants are bound to the life the scan read"
+    },
+    {
+      "commit": "d59fafa4c76bd574355cd58b27745324f5bb4dd3",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "test(pose): the descendant scan test builds and kills its own group"
+    },
+    {
+      "commit": "6a499e50c0d9f5825a96f5fe28432aa99ecc4029",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "fix(pose): a batch child works only once its pass registered it"
+    },
+    {
+      "commit": "45e816beec78c60570b7d604b75c4d796f37c0d0",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): the results destination check spells no instance literal"
+    },
+    {
+      "commit": "00db8dd68acce069fce5cf80afe132a0b832767d",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "fix(pose): a batch keeps a lost dispatch's review process as its own"
+    },
+    {
+      "commit": "e5500dc64bc35ffd086699514f5f9d473c731449",
+      "specs": [
+        "pose-operator-scripts-become-verbs"
+      ],
+      "subject": "fix(pose): the publish gates run in checkouts of the commits they judge"
+    },
+    {
+      "commit": "efc860c76cce0023cb4efc466f73382e81ec65a0",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "fix(pose): an oversized run record is validated before its commit"
+    },
+    {
+      "commit": "cdf82f4296f9816b7065984d7839f4cc287178df",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "chore(pose): index pose-review-batch-runs-groups-in-parallel"
+    },
+    {
+      "commit": "5626260cca87daac0665318ff3a8624462dfec85",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "chore(pose): index pose-review-batch-runs-groups-in-parallel"
+    },
+    {
+      "commit": "6472dbe30457c49c89175cf47a846538c08b5db5",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "chore(pose): index pose-review-batch-runs-groups-in-parallel"
+    },
+    {
+      "commit": "1ce7b3491e568db73a013e0b763cfe467e024563",
+      "specs": [
+        "pose-operator-scripts-become-verbs"
+      ],
+      "subject": "fix(cli): a rejected commit gives back the exact index entries"
+    },
+    {
+      "commit": "85ceb2bc0c0c673480972fc5b3af10b917217c09",
+      "specs": [
+        "pose-check-workers-fit-memory"
+      ],
+      "subject": "fix(cli): the check's workers fit the available memory"
+    },
+    {
+      "commit": "3e7b09c763e93f25aaf3bd13902af63d8e1cc516",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "b66cd80125eb0fb30c40a9b233c462b3ebc040d3",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "d991b9d912c7b33eba8d0f0c5a922bc77879c8e5",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:d5c8f7c9430ae30a098090a6189f685ee1fe094939f7281a04a6cdd4a167f5e0",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.3-astra",
+  "started_at": "2026-12-13T10:21:09.860096315Z",
+  "ended_at": "2026-12-13T10:28:06.666845901Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:e988155e36d35118b756a81e3b4f91c4041337005c265a26ba86cd2f10abe368",
+  "transcript_path": ".pose/review-runs/rrn-5e3f9b92f222b28e.transcript",
+  "output": "**Two medium regressions in 69587a5bc block approval.** Direct signing can produce a session label the verifier rejects. The new review authority check also blocks otherwise eligible smoke and adjudication runs.\n\nI applied the security, contract, documentation and delivery evidence rules to sealed bundle `rvb-be877d094653a7c0`, plan `sha256:d6f669b34037812c63a6812343416e12addd9dd91655fc76b6e27d4528e57bef`. The batch-head preview had a different ID. I used the sealed subject and evidence. The read-only sandbox prevented Go from creating its test work directory. The debt scan skipped two unrelated older specs. The checkout remained clean.\n\ndecision: changes-requested\n\n```pose-draft\n{\"schema\":\"pose.review.draft/v1\",\"decision\":\"changes-requested\",\"prior_findings\":[{\"id\":\"R7-N710\",\"status\":\"not-fixed\",\"evidence\":\"reviewer_levels_test.go:97,290 inject digests directly.\"},\n{\"id\":\"R8-N806\",\"status\":\"not-fixed\",\"evidence\":\"reviewer_independence_routing_test.go:252 still passes unsealed and an agent with capture.\"},\n{\"id\":\"R8-N807\",\"status\":\"fixed\",\"evidence\":\"review_run_provenance.go:71 adds the field and review_attestation_level_round31_test.go:24-30 reloads it.\"},\n{\"id\":\"R9-N901\",\"status\":\"partial\",\"evidence\":\"review_conclusions.go:680 and review_run_provenance.go:765 derive session before use. review_bundle.go:3402 still misses it for direct signing.\"},\n{\"id\":\"R9-N902\",\"status\":\"not-fixed\",\"evidence\":\"delegate_handoff.go:475,496 still recommend resealing despite review_bundle.go:2059,2255.\"},\n{\"id\":\"R9-N903\",\"status\":\"fixed\",\"evidence\":\"delegate.go:1687-1692,1728 uses SealingIdentity. reviewer_independence_routing_test.go:306 covers bare leads.\"},\n{\"id\":\"R9-N904\",\"status\":\"not-fixed\",\"evidence\":\"reviewer_levels_test.go:286 still bypasses dispatch. review_attestation_level_round31_test.go:31 compares only the proof reader.\"},\n{\"id\":\"R9-N905\",\"status\":\"fixed\",\"evidence\":\"delegate.go:417 and delegate_handoff.go:158,223 check execution before choosing a signed reviewer.\"}],\"findings\":[{\"id\":\"N1001\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/pose/review_run_provenance.go\",\"line\":766,\"summary\":\"Regression in 69587a5bc. For a same-model run with distinct sessions, review attest --run --run-proof --sign builds an unlabeled reference (cli/review_closeout.go:1003). review_bundle.go:3402 fills unproved from runAssuranceFrom at line 623. The new comparison expects session and rejects the signed record. Derive the level in the shared proof reader for both signers.\"},\n{\"id\":\"N1002\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/delegate.go\",\"line\":417,\"summary\":\"Regression in 69587a5bc. The new authority check also blocks smoke and adjudication on a known lead without an execution digest, even with another vendor. Line 825 routes all purposes here. review_conclusions.go:650 and delegated_verdicts.go:64-77 record these verdicts without an attestation authority claim. Restrict this check to reviews here and in delegate_handoff.go:158,223.\"},\n{\"id\":\"N1003\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/pose/reviewer_levels_test.go\",\"line\":290,\"summary\":\"Section 6 lacks signed same-model dispatch coverage. Synthetic digests miss capture and signing order. The named test at reviewer_independence_routing_test.go:252 exercises a missing seal instead of missing capture.\",\"action\":\"Add a focused in-scope signed fixture for both signing paths with distinct, equal and absent sessions, and isolate named capture refusal. This is larger than a helper test.\",\"owner\":\"pose-mcp maintainers\",\"review_by\":\"2027-01-13\"},\n{\"id\":\"N1004\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/delegate_handoff.go\",\"line\":475,\"summary\":\"Repeated automatic sealing or an identical declared lead retains the missing execution digest under review_bundle.go:2059,2255. The advice here and at line 496 can loop.\",\"action\":\"Small in-scope change. Explain seal reuse and how to declare a corrected identity or seal changed content from the implementing session.\",\"owner\":\"pose-mcp maintainers\",\"review_by\":\"2027-01-13\"}],\"sweep\":\"Checked R1-R7 and D1 across policy and baseline, settings, batch, routing, handoff, session capture, proof, both signing paths, verdicts, closeout, brief, locale and scaffold parity, tests and latest fixes.\",\"criteria\":[{\"id\":\"assumption-integrity\",\"disposition\":\"passed\",\"evidence\":\"structure:design-24a74042cedc4d2f\",\"rationale\":\"D1 compares only the sealing session. Signed executor declarations do not prove cognitive independence. Session capture through approval remains untested.\"},\n{\"id\":\"backend-concurrency\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/delegation-marker-stop-joins-heartbeat-integration\",\"rationale\":\"Routing filters local availability copies before dispatch. No new workers or cancellation paths.\"},\n{\"id\":\"backend-contracts\",\"disposition\":\"finding\",\"evidence\":\"N1001\"},\n{\"id\":\"backend-input-errors\",\"disposition\":\"finding\",\"evidence\":\"N1002\"},\n{\"id\":\"backend-integration-impact\",\"disposition\":\"finding\",\"evidence\":\"N1001\"},\n{\"id\":\"backend-observability\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/delegated-output-redaction-diagnostics-integration\",\"rationale\":\"Refusals name the unmet level or missing execution without printing session identifiers.\"},\n{\"id\":\"compatibility\",\"disposition\":\"finding\",\"evidence\":\"N1002\"},\n{\"id\":\"correctness\",\"disposition\":\"finding\",\"evidence\":\"N1001\"},\n{\"id\":\"cross-component-integration\",\"disposition\":\"finding\",\"evidence\":\"N1001\"},\n{\"id\":\"design-causality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-24a74042cedc4d2f\",\"rationale\":\"A protected floor bounds fallback. Comparing session digests against the seal avoids confusing execution IDs with session identity.\",\"mappings\":[{\"delta\":\"SD-6e77cb41\",\"basis\":\"R7\",\"disposition\":\"mapped\",\"rationale\":\"The skill adds level selection before dispatch.\"},\n{\"delta\":\"SD-d63e50ac\",\"basis\":\"R4\",\"disposition\":\"mapped\",\"rationale\":\"The ADR records seal-only comparison and the pair review tradeoff.\"}]},\n{\"id\":\"documentation\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/distributed-instructions-parity-integration\",\"rationale\":\"Compared R7 table, skill, manuals, AGENTS and translated scaffold copies with the level order and settings.\"},\n{\"id\":\"operability\",\"disposition\":\"finding\",\"evidence\":\"N1004\"},\n{\"id\":\"requirements\",\"disposition\":\"finding\",\"evidence\":\"N1001\"},\n{\"id\":\"scope\",\"disposition\":\"finding\",\"evidence\":\"N1002\"},\n{\"id\":\"security\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/delegated-run-provenance-integration\",\"rationale\":\"Reviewed proof binding, baseline restoration and digest comparisons. A claimed level alone cannot authorize approval. Missing and equal session digests fail the session check.\"},\n{\"id\":\"solution-proportionality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-24a74042cedc4d2f\",\"rationale\":\"One ordered set and existing proof records suffice. A vendor-only gate excludes single-vendor users. Tracking all contributors would be warranted only if D1 changed.\"}],\"tools\":[{\"id\":\"artifact-check\",\"disposition\":\"passed\",\"evidence\":\"command:pose artifact-check --spec pose-reviewer-independence-levels --strict\",\"rationale\":\"Verified attribution.\"},\n{\"id\":\"assess-integrate\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/delegation-surface-integration\",\"rationale\":\"Checked contract integration.\"},\n{\"id\":\"skills-check\",\"disposition\":\"passed\",\"evidence\":\"command:pose skills-check --strict\",\"rationale\":\"Checked skills.\"},\n{\"id\":\"surface-check\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/spec-surface-integration\",\"rationale\":\"Checked the delivery target.\"},\n{\"id\":\"assess-design\",\"disposition\":\"passed\",\"evidence\":\"structure:design-24a74042cedc4d2f\",\"rationale\":\"Checked both deltas.\"},\n{\"id\":\"assess-discover\",\"component\":\"docs-site\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess discover --no-persist --component docs-site\",\"rationale\":\"Reviewed docs discovery.\"},\n{\"id\":\"assess-discover\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess discover --no-persist --component pose-mcp\",\"rationale\":\"Reviewed backend discovery.\"},\n{\"id\":\"assess-tech-debt\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess tech-debt --no-persist\",\"rationale\":\"Command succeeded with one uncovered item. Two unrelated older specs were unreadable, so coverage is incomplete.\"},\n{\"id\":\"suggest-review\",\"component\":\"docs-site\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path docs-site\",\"rationale\":\"Selected documentation rules.\"},\n{\"id\":\"suggest-review\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path pose-mcp\",\"rationale\":\"Selected backend rules.\"},\n{\"id\":\"closeout-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires a completed review and attestation.\"},\n{\"id\":\"review-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires a completed review and attestation.\"},\n{\"id\":\"validate\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\",\"rationale\":\"Sealed validation covers the delivery target.\"},\n{\"id\":\"validate\",\"component\":\"docs-site\",\"disposition\":\"not-used\",\"rationale\":\"The matrix declares no docs-site producer.\"},\n{\"id\":\"validate\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\",\"rationale\":\"Sealed validation covers the delivery target.\"}]}\n```",
+  "policy_digest": "sha256:8dae37834ffa7e6eba4351a247785d44e43aad1b53c9ada1f9f0ba3c8d53f373",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:f8f1e31021a2ea91975f9c28b106153f62f85c2f7a26c329289b8a3a328dfe33",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 10,
+  "brief_round": {
+    "number": 10,
+    "prior_run_id": "rrn-a84832203ebe773e",
+    "prior_bundle_id": "rvb-ba46904c636f95e6",
+    "prior_head": "d27b5989c1134c5b499eb04cd95cf6cb054d8507",
+    "prior_draft_digest": "sha256:36e8f708ef7aea187c9d1fafa836751db450d810535364d3efce208f5636f5f6",
+    "open": [
+      {
+        "id": "R7-N710",
+        "round": 7,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/reviewer_levels_test.go",
+        "line": 70,
+        "summary": "The R4 test supplies synthetic digests directly to the helper. No adversarial fixture exercises session capture through signed approval against the seal as planned in section 6.",
+        "carried": "not-fixed",
+        "source": "rrn-c0c55286e573f711",
+        "origin": "N710"
+      },
+      {
+        "id": "R8-N806",
+        "round": 8,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/reviewer_levels_test.go",
+        "line": 97,
+        "summary": "Section 6 lacks a signed session dispatch fixture. Direct helper inputs miss capture and proof wiring regressions. The named capture test at reviewer_independence_routing_test.go:241 also passes an unsealed identity, masking the missing capture branch.",
+        "carried": "not-fixed",
+        "source": "rrn-db3fa2e1b8dbf66c",
+        "origin": "N806"
+      },
+      {
+        "id": "R8-N807",
+        "round": 8,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_bundle.go",
+        "line": 408,
+        "summary": "R5. ReviewAttestation carries only run_id and proof_id in its run reference (review_run_provenance.go:64-67). The achieved level is computed for verification and closeout but absent from the attestation itself. Expose the verified level there and test the serialized result.",
+        "carried": "partial",
+        "source": "rrn-db3fa2e1b8dbf66c",
+        "origin": "N807"
+      },
+      {
+        "id": "R9-N901",
+        "round": 9,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_conclusions.go",
+        "line": 677,
+        "summary": "R5. A same-model review with distinct signed session digests records unproved. runAssuranceFrom at review_run_provenance.go:623 sets only difference flags. Line 762 rejects a correct session label before line 815 computes it for closeout. Derive the level against the seal before signing and comparing.",
+        "source": "rrn-a84832203ebe773e",
+        "origin": "N901"
+      },
+      {
+        "id": "R9-N902",
+        "round": 9,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/delegate_handoff.go",
+        "line": 472,
+        "summary": "The missing-session remedy repeats an ineffective seal. review_bundle.go:2059 reuses unchanged content on automatic reseal and sameImplementation at 2255 ignores the digest for an identical declared lead. Explain the identity replacement requirement and a viable recovery.",
+        "source": "rrn-a84832203ebe773e",
+        "origin": "N902"
+      },
+      {
+        "id": "R9-N903",
+        "round": 9,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/delegate.go",
+        "line": 1714,
+        "summary": "R6. With --lead vendor and routing.lead_models[vendor] set, ParseLead leaves model empty. Another model from that vendor displays session although sealing resolves the configured model at delegation_identity.go:114-118. Use the same lead resolution for display.",
+        "source": "rrn-a84832203ebe773e",
+        "origin": "N903"
+      },
+      {
+        "id": "R9-N904",
+        "round": 9,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/reviewer_levels_test.go",
+        "line": 97,
+        "summary": "Spec section 6 still lacks a signed same-model dispatch testing capture through approval and refusal. The helper receives synthetic digests and review_attestation_level_round31_test.go:31 compares against the same incomplete assurance.",
+        "source": "rrn-a84832203ebe773e",
+        "origin": "N904"
+      },
+      {
+        "id": "R9-N905",
+        "round": 9,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/delegate_handoff.go",
+        "line": 468,
+        "summary": "R3. A vendor or model difference bypasses the missing execution check. A delegated review sealed with a known lead but no execution digest can launch even though review_run_provenance.go:157 supplies an empty execution and review_bundle.go:4576,4582 refuses its authority claim. Check this prerequisite before routing signed reviews.",
+        "source": "rrn-a84832203ebe773e",
+        "origin": "N905"
+      }
+    ]
+  },
+  "thread": {
+    "round": 10,
+    "mode": "new",
+    "from": "rrn-048cb06051b766b3",
+    "reason": "review group review-20261213-24b36db14d242f9f: routing.rounds is cold-session"
+  },
+  "group": "review-20261213-24b36db14d242f9f"
+}

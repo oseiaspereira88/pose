@@ -1,0 +1,16 @@
+{
+  "batch": "20261213T094223-15fde87c",
+  "follow_ups": [
+    {
+      "id": "Reason7",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_bundle.go:3787 — For a run-backed approval an untrailed change can invalidate the proof before the diagnostic runs. review_run_provenance.go:1101 drops the cause and review_closeout.go:2550–2566 drops the candidate, so verify reports no earlier approval.",
+      "disposition": "wait",
+      "reason": "keeping the invalidation cause for run-backed approvals is a diagnostics refinement; the approval is still refused",
+      "decided_at": "2026-12-13T12:42:08Z"
+    }
+  ],
+  "run": "rrn-a0387b2e46c4e012",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-approval-carries-over-other-scopes-changes"
+}

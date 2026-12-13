@@ -1,0 +1,805 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-720ac9728d",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-instance-io-is-bound-to-the-checked-object",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:52dbc865c9f568fb7a1b227f7002ca584debbb22f9eb16458f30f76b20dc20a7",
+    "wire_bytes": 55562,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:29f1e62ac39c6a7c3c74dfa9b32eb810ab253a43fc8d49499116076e2339bf9f",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.3-astra"
+    },
+    "config_digest": "sha256:8923a1a8ba64cb93b85aaa581ba7d0dd8d94af724deda0b6b1b00667b51228ba",
+    "command_template_digest": "sha256:22b702a726909ca70b6124496ae2255773f3db3008e51c35f0687131367af8d7",
+    "argv_digest": "sha256:45974f6195eaa0afea012868febc7ec1ca466ec3a0d36cc581d5851c965f1e52",
+    "executable_digest": "sha256:f9b71b1aa583ce0044f5b064997068db96696706e1922eff0dd071e25d9e6004",
+    "template_version": "review-brief/23",
+    "wire_digest": "sha256:52dbc865c9f568fb7a1b227f7002ca584debbb22f9eb16458f30f76b20dc20a7",
+    "notes_digest": "sha256:e798cde7aa20b0a8d557b7ea474523bf8fa766b3feceff368766c99db50c1ba8",
+    "raw_transcript_digest": "sha256:0042d60494143231de1647ff7790e8861dfd572bcb24e1103ece72309375fdf2",
+    "raw_output_digest": "sha256:9d6313fe8a6c5493587ebf4b48912bd6da01eade3859ee4e97571af32d3bdeab",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:78aec6304bd164a3e6709530b75a1725f0a53de4727030f9d41717639cf99fed",
+  "tree_digest": "sha256:f264435a60b077ff7229a4fe6267078913947e02dabe2f7d79fba94450d18fe4",
+  "brief_notes": "Convergence rule (from the project's review policy, not from the implementer):\n- This is a confirmation round (round 14; the policy confirms from round 10 on), and this rule replaces the ordinary one: state what became of each blocker of the previous round, and dispose as `blocker` only a high finding or a regression of the latest fixes, of any severity but low (say which change introduced it). Every other finding, and one raised and deferred before, is a `follow-up` with `action`, `owner` and `review_by`.\n- For each `follow-up`, say in its `action` the change you suggest and whether it is small and within this scope: the lead judges every follow-up on its merit and fixes now the ones worth it, whatever their severity.\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-720ac9728de43f7f64fa2f06e1d2a04a8410838c544e4eff3109a674a484bb65",
+  "reason": "batch review 20261213T094223-15fde87c",
+  "schema_version": 1,
+  "run_id": "rrn-8fddf7651faaa96d",
+  "scope": "spec:pose-instance-io-is-bound-to-the-checked-object",
+  "bundle_id": "rvb-ee5d86e3ae8fa56c",
+  "bundle_digest": "sha256:ee5d86e3ae8fa56c80f8d2b6de04c6a68a524e930887002c79668e494aa3320e",
+  "sealed_commit": "d991b9d912c7b33eba8d0f0c5a922bc77879c8e5",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "3d675afb300bf0c0ada8451446dac2c639e9b046",
+      "specs": [
+        "pose-review-batch-groups-fit-the-workers"
+      ],
+      "subject": "fix(pose): a split family is recorded once, and a never-started group is fitted again"
+    },
+    {
+      "commit": "2321b4e58a9fd131c528e691903e7e7f8509b4fb",
+      "specs": [
+        "pose-index-batched-reads-keep-the-individual-allowance"
+      ],
+      "subject": "fix(pose): a failed speculative path list is confirmed by an observed read before patches"
+    },
+    {
+      "commit": "8a10e4f0c9fb4538c666e64a61d729f951567350",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): only the names MkdirTemp and an attempt produce are leftovers"
+    },
+    {
+      "commit": "997b9e2d9ca872cd7ced8598456785eec8f582ed",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): a prepare collects only after a finished record, and each removal is its own record"
+    },
+    {
+      "commit": "58479a1f9e532e04fb401b73505bffdf064421a6",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "test(pose): the leftover tests isolate every temporary directory variable"
+    },
+    {
+      "commit": "b6111f92828fb5034df5acc43d6407e169bfdd66",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): where no owner can be read, only the profile's temporary directory is the user's"
+    },
+    {
+      "commit": "f530561885034ffc1b6763251f0e88abd4f6fc7d",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): an unowned leftover's age reads its whole tree"
+    },
+    {
+      "commit": "2c325a747c90791fa3c8db6986c28e941a371266",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): cleanup and the batch forget only the engine's own gone registrations"
+    },
+    {
+      "commit": "4e2f5becb952d22c3f278f23f7b0ea202e603089",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): an owner file proves only its own run, and a run does not start without one"
+    },
+    {
+      "commit": "f6d538166dbf1536611bc12d25a179356f943ba5",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): a removal takes only the object its scan judged"
+    },
+    {
+      "commit": "5870c387ead94061a32265786906f766ac2b0e93",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): a prepare collects leftovers only once it succeeds"
+    },
+    {
+      "commit": "f58d6ac8bd35c5bc046d4e44b6c6b0175f480ce0",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): outside Linux the retention judges a directory with an owner"
+    },
+    {
+      "commit": "90e43c29eacdd6d8d52c9ee68965f02ecb2f0b83",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): a spec-format move is one no-replace step where Linux has it"
+    },
+    {
+      "commit": "ce633bead491ae42848bb578906c50592d8d1a90",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): a relocation undo is bound to the entry its publication created"
+    },
+    {
+      "commit": "b4b245aeea265ca3b7d25dbbefacb55cea507024",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): a results move is followed only to a place the engine keeps results"
+    },
+    {
+      "commit": "9c4e74c354e4ac180ab549e24c83c46727a6237d",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): a relocation chain ends at what HEAD holds"
+    },
+    {
+      "commit": "a8c02b9a6b57f4d77d37c512cbd89af595837223",
+      "specs": [
+        "pose-review-approval-carries-over-other-scopes-changes"
+      ],
+      "subject": "fix(pose): every approval carry holds the prepared files to HEAD's bytes"
+    },
+    {
+      "commit": "f374876b3514fd5f8c02fda89f5ce3760238f055",
+      "specs": [
+        "pose-review-approval-carries-over-other-scopes-changes"
+      ],
+      "subject": "fix(pose): a child hiding an entry from status carries nothing"
+    },
+    {
+      "commit": "d3bf8bed6af1b5dbe7e2bac46f0d47e0091d03c1",
+      "specs": [
+        "pose-review-approval-carries-over-other-scopes-changes"
+      ],
+      "subject": "fix(pose): an anchor past an untrailed touch of the scope carries nothing"
+    },
+    {
+      "commit": "89c674fb3ec13d3f39149cb13a7fb93a18d83989",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "fix(pose): a killed run's descendants are bound to the life the scan read"
+    },
+    {
+      "commit": "d59fafa4c76bd574355cd58b27745324f5bb4dd3",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "test(pose): the descendant scan test builds and kills its own group"
+    },
+    {
+      "commit": "6a499e50c0d9f5825a96f5fe28432aa99ecc4029",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "fix(pose): a batch child works only once its pass registered it"
+    },
+    {
+      "commit": "45e816beec78c60570b7d604b75c4d796f37c0d0",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): the results destination check spells no instance literal"
+    },
+    {
+      "commit": "00db8dd68acce069fce5cf80afe132a0b832767d",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "fix(pose): a batch keeps a lost dispatch's review process as its own"
+    },
+    {
+      "commit": "e5500dc64bc35ffd086699514f5f9d473c731449",
+      "specs": [
+        "pose-operator-scripts-become-verbs"
+      ],
+      "subject": "fix(pose): the publish gates run in checkouts of the commits they judge"
+    },
+    {
+      "commit": "efc860c76cce0023cb4efc466f73382e81ec65a0",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "fix(pose): an oversized run record is validated before its commit"
+    },
+    {
+      "commit": "cdf82f4296f9816b7065984d7839f4cc287178df",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "chore(pose): index pose-review-batch-runs-groups-in-parallel"
+    },
+    {
+      "commit": "5626260cca87daac0665318ff3a8624462dfec85",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "chore(pose): index pose-review-batch-runs-groups-in-parallel"
+    },
+    {
+      "commit": "6472dbe30457c49c89175cf47a846538c08b5db5",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "chore(pose): index pose-review-batch-runs-groups-in-parallel"
+    },
+    {
+      "commit": "1ce7b3491e568db73a013e0b763cfe467e024563",
+      "specs": [
+        "pose-operator-scripts-become-verbs"
+      ],
+      "subject": "fix(cli): a rejected commit gives back the exact index entries"
+    },
+    {
+      "commit": "85ceb2bc0c0c673480972fc5b3af10b917217c09",
+      "specs": [
+        "pose-check-workers-fit-memory"
+      ],
+      "subject": "fix(cli): the check's workers fit the available memory"
+    },
+    {
+      "commit": "3e7b09c763e93f25aaf3bd13902af63d8e1cc516",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "b66cd80125eb0fb30c40a9b233c462b3ebc040d3",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "d991b9d912c7b33eba8d0f0c5a922bc77879c8e5",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:c7aa3518f09cfea07893ad839c2eb433a645799c7119c99e3cc4b41e88dbae76",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.3-astra",
+  "started_at": "2026-12-13T10:08:16.2006039Z",
+  "ended_at": "2026-12-13T10:18:01.018889133Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:15c90d4037757c130f0d2510e66289278e7bfb96bc3b293e7a7360d7363e7f88",
+  "transcript_path": ".pose/review-runs/rrn-8fddf7651faaa96d.transcript",
+  "output": "decision: changes-requested\n\nTwo regressions in `84d2005d4` block approval.\n\n- **High — `relocation_journal.go:375`** — The lock walk can recreate a missing Git common directory and allow concurrent writers to acquire different locks.\n- **Medium — `instance_io.go:331`** — The exclusive publisher writes even after `Stat` fails, potentially leaving visible settings while reporting an ordinary failure.\n\nThe previous Windows test blocker is fixed. The previous lock-anchor and publication blockers are partially resolved. All 35 earlier findings are accounted for below.\n\n**Verification:** Strict artifact and surface checks passed. The surface check reported 244 results and zero findings. The sandbox refused the Go test working directory before compilation, so I used sealed validation and source inspection. Native Windows execution remains unverified. The draft checker accepted the conclusion.\n\nI applied the security, delivery evidence, documentation and knowledge rules under the round 14 confirmation policy. Follow-up owners and dates are proposed. No repository changes or attestations were made.\n\nBundle `rvb-ee5d86e3ae8fa56c` · Plan `sha256:24f3a1f58f17387e1b46269edcb7bc27db42d7075670adfd523826587a32668c`\n\n```pose-draft\n{\n  \"schema\": \"pose.review.draft/v1\",\n  \"decision\": \"changes-requested\",\n  \"prior_findings\": [\n    {\"id\":\"R9-IO9SettingsLock\",\"status\":\"partial\",\"evidence\":\"relocation_journal.go:343-391,478-482 holds the parent and checks .git but creates a missing common directory at 375.\"},\n    {\"id\":\"R10-LockParent\",\"status\":\"partial\",\"evidence\":\"relocation_journal.go:343-391,478-482 holds the parent and checks .git but creates a missing common directory at 375.\"},\n    {\"id\":\"R11-IO11Parent\",\"status\":\"partial\",\"evidence\":\"relocation_journal.go:343-391,478-482 holds the parent and checks .git but creates a missing common directory at 375.\"},\n    {\"id\":\"R12-Bound12Parent\",\"status\":\"partial\",\"evidence\":\"relocation_journal.go:343-391,478-482 holds the parent and checks .git but creates a missing common directory at 375.\"},\n    {\"id\":\"R13-Anchor13\",\"status\":\"partial\",\"evidence\":\"relocation_journal.go:343-391,478-482 holds the parent and checks .git but creates a missing common directory at 375.\"},\n    {\"id\":\"R9-IO9LinkTraversal\",\"status\":\"partial\",\"evidence\":\"instance_io.go:122-146 rejects existing links but accepts a retried link to the checked inode.\"},\n    {\"id\":\"R9-IO9DirectoryOpenBlocks\",\"status\":\"partial\",\"evidence\":\"instance_io_linux.go:29-55 uses O_DIRECTORY with procfs. instance_io.go:83 still uses OpenRoot elsewhere.\"},\n    {\"id\":\"R12-Bound12Git\",\"status\":\"fixed\",\"evidence\":\"relocation_journal.go:375 routes pose-locks through instance_io_linux.go:29-55. instance_lock_root_round31_test.go:16 exercises FIFO substitution on Linux with procfs.\"},\n    {\"id\":\"R13-Publish13\",\"status\":\"partial\",\"evidence\":\"instance_io.go:330-357 handles ordinary short writes and sync/close errors, but writes even when Stat fails and then skips cleanup.\"},\n    {\"id\":\"R13-Windows13\",\"status\":\"fixed\",\"evidence\":\"instance_publish_round31_test.go:23,65-69 now injects Windows errno 50 accepted by writer_publication.go:277-280.\"},\n    {\"id\":\"R10-Fallback\",\"status\":\"not-fixed\",\"evidence\":\"instance_io.go:83 and Go root_unix.go:67 still open without O_DIRECTORY or O_NONBLOCK.\"},\n    {\"id\":\"R11-IO11Fallback\",\"status\":\"not-fixed\",\"evidence\":\"instance_io.go:83 and Go root_unix.go:67 still open without O_DIRECTORY or O_NONBLOCK.\"},\n    {\"id\":\"R12-Bound12Fallback\",\"status\":\"not-fixed\",\"evidence\":\"instance_io.go:83 and Go root_unix.go:67 still open without O_DIRECTORY or O_NONBLOCK.\"},\n    {\"id\":\"R13-Fallback13\",\"status\":\"not-fixed\",\"evidence\":\"instance_io.go:83 and Go root_unix.go:67 still open without O_DIRECTORY or O_NONBLOCK.\"},\n    {\"id\":\"R10-Notice\",\"status\":\"not-fixed\",\"evidence\":\"instance_io.go:52 has no notice. review_dispatch_windows.go:33 requires an existing file open.\"},\n    {\"id\":\"R11-IO11Notice\",\"status\":\"not-fixed\",\"evidence\":\"instance_io.go:52 has no notice. review_dispatch_windows.go:33 requires an existing file open.\"},\n    {\"id\":\"R12-Bound12Notice\",\"status\":\"not-fixed\",\"evidence\":\"instance_io.go:52 has no notice. review_dispatch_windows.go:33 requires an existing file open.\"},\n    {\"id\":\"R13-Notice13\",\"status\":\"not-fixed\",\"evidence\":\"instance_io.go:52 has no notice. review_dispatch_windows.go:33 requires an existing file open.\"},\n    {\"id\":\"R10-FinalLink\",\"status\":\"not-fixed\",\"evidence\":\"review_dispatch_unix.go:148 uses Root.OpenFile. Go root_unix.go:91-92 retries links before instance_io.go:144 compares identity.\"},\n    {\"id\":\"R11-IO11Link\",\"status\":\"not-fixed\",\"evidence\":\"review_dispatch_unix.go:148 uses Root.OpenFile. Go root_unix.go:91-92 retries links before instance_io.go:144 compares identity.\"},\n    {\"id\":\"R12-Bound12Final\",\"status\":\"not-fixed\",\"evidence\":\"review_dispatch_unix.go:148 uses Root.OpenFile. Go root_unix.go:91-92 retries links before instance_io.go:144 compares identity.\"},\n    {\"id\":\"R13-Final13\",\"status\":\"not-fixed\",\"evidence\":\"review_dispatch_unix.go:148 uses Root.OpenFile. Go root_unix.go:91-92 retries links before instance_io.go:144 compares identity.\"},\n    {\"id\":\"R10-SwapTests\",\"status\":\"partial\",\"evidence\":\"instance_io_round30_unix_test.go:125 covers lock creation. instance_io_descriptor_linux_test.go:51 ignores Mkfifo and writer swaps bypass UpdateProjectSettings.\"},\n    {\"id\":\"R11-IO11Tests\",\"status\":\"partial\",\"evidence\":\"instance_io_round30_unix_test.go:125 covers lock creation. instance_io_descriptor_linux_test.go:51 ignores Mkfifo and writer swaps bypass UpdateProjectSettings.\"},\n    {\"id\":\"R12-Bound12Tests\",\"status\":\"not-fixed\",\"evidence\":\"instance_io_descriptor_linux_test.go:51 ignores Mkfifo. instance_io_round30_unix_test.go:14-81 tests the publisher directly.\"},\n    {\"id\":\"R13-Tests13\",\"status\":\"not-fixed\",\"evidence\":\"instance_io_descriptor_linux_test.go:51 ignores Mkfifo. instance_io_round30_unix_test.go:14-81 tests the publisher directly.\"},\n    {\"id\":\"R11-IO11Stage\",\"status\":\"partial\",\"evidence\":\"instance_io.go:218 checks before the destination read at 243 and rename at 262.\"},\n    {\"id\":\"R12-Bound12Stage\",\"status\":\"partial\",\"evidence\":\"instance_io.go:218 checks before the destination read at 243 and rename at 262.\"},\n    {\"id\":\"R13-Stage13\",\"status\":\"partial\",\"evidence\":\"instance_io.go:218 checks before the destination read at 243 and rename at 262.\"},\n    {\"id\":\"R12-Bound12Sync\",\"status\":\"not-fixed\",\"evidence\":\"closeout_verdict_cache.go:433-434 treats even instance_io.go:268 durability errors as unpublished.\"},\n    {\"id\":\"R13-Sync13\",\"status\":\"not-fixed\",\"evidence\":\"closeout_verdict_cache.go:433-434 treats even instance_io.go:268 durability errors as unpublished.\"},\n    {\"id\":\"R12-Bound12Read\",\"status\":\"partial\",\"evidence\":\"instance_io.go:247,365 preserves direct EIO but not an open failure wrapped at 137.\"},\n    {\"id\":\"R13-Read13\",\"status\":\"not-fixed\",\"evidence\":\"instance_io.go:137,365 loses the open cause and excludes ESTALE.\"},\n    {\"id\":\"R13-Path13\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:510 returns the proc alias closed at instance_io_linux.go:69-74.\"},\n    {\"id\":\"R13-Lock13\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:453-470 discards the initial identity and reopens without O_NONBLOCK.\"}\n  ],\n  \"findings\": [\n    {\n      \"id\":\"Anchor14\",\n      \"severity\":\"high\",\n      \"disposition\":\"blocker\",\n      \"file\":\"pose-mcp/internal/pose/relocation_journal.go\",\n      \"line\":375,\n      \"summary\":\"84d2005d4 extends create=true to the Git common directory. Rename .git after discovery and Mkdirat recreates it empty beside the moved repository. A writer can lock a different inode from the current holder. A replacement directory also passes. Require the verified existing anchor and create only pose-locks beneath it.\"\n    },\n    {\n      \"id\":\"Publish14\",\n      \"severity\":\"medium\",\n      \"disposition\":\"blocker\",\n      \"file\":\"pose-mcp/internal/pose/instance_io.go\",\n      \"line\":331,\n      \"summary\":\"Regression in 84d2005d4. When f.Stat fails, Write still runs, cleanup is disabled at 340 and a complete visible record returns an ordinary error without sync. Stop before writing on failed identity acquisition and explicitly account for any visible file.\"\n    },\n    {\n      \"id\":\"Stage14\",\n      \"severity\":\"medium\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/pose/instance_io.go\",\n      \"line\":262,\n      \"summary\":\"The staging check at 218 precedes the entire destination comparison. A replacement during hashing can be renamed into settings or removed on conflict.\",\n      \"action\":\"Small in scope. Recheck the staged identity after comparison before rename and guard cleanup. Test a swap during comparison.\",\n      \"owner\":\"pose-mcp maintainers\",\n      \"review_by\":\"2027-01-13\"\n    },\n    {\n      \"id\":\"Read14\",\n      \"severity\":\"medium\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/pose/instance_io.go\",\n      \"line\":137,\n      \"summary\":\"Open failures lose their cause and become changes. The whitelist at 365 also turns ESTALE into a retried settings conflict.\",\n      \"action\":\"Small in scope. Preserve underlying errors and retry only verified conflicts.\",\n      \"owner\":\"pose-mcp maintainers\",\n      \"review_by\":\"2027-01-13\"\n    },\n    {\n      \"id\":\"Fallback14\",\n      \"severity\":\"medium\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/pose/instance_io.go\",\n      \"line\":83,\n      \"summary\":\"Darwin and procfs-less Linux can block on a substituted FIFO or follow a confined link in Root.OpenRoot before identity comparison.\",\n      \"action\":\"In scope, larger change. Use nonblocking no-follow directory opens and test fallback swaps.\",\n      \"owner\":\"pose-mcp maintainers\",\n      \"review_by\":\"2027-01-13\"\n    },\n    {\n      \"id\":\"Notice14\",\n      \"severity\":\"medium\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/pose/instance_io.go\",\n      \"line\":52,\n      \"summary\":\"D1 disclosure is skipped on Unix fallback and Windows creation without an existing file open.\",\n      \"action\":\"Small in scope. Emit the once-only notice on entry to fallback and test first creation.\",\n      \"owner\":\"pose-mcp maintainers\",\n      \"review_by\":\"2027-01-13\"\n    },\n    {\n      \"id\":\"Link14\",\n      \"severity\":\"medium\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/pose/instance_io.go\",\n      \"line\":135,\n      \"summary\":\"Go retries a confined final symlink. Moving the checked file aside and linking to it passes SameFile and lets the cache accept a linked .gitignore at instance_layout.go:437.\",\n      \"action\":\"In scope, larger change. Use a true no-follow final open and test same-inode link substitution.\",\n      \"owner\":\"pose-mcp maintainers\",\n      \"review_by\":\"2027-01-13\"\n    },\n    {\n      \"id\":\"Lock14\",\n      \"severity\":\"medium\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/pose/relocation_journal.go\",\n      \"line\":462,\n      \"summary\":\"The existing lock opens without O_NONBLOCK and both identity checks follow the open. A regular replacement after line 453 passes and can split writers.\",\n      \"action\":\"Small in scope. Retain the initial identity, open nonblocking and compare the locked descriptor with the entry.\",\n      \"owner\":\"pose-mcp maintainers\",\n      \"review_by\":\"2027-01-13\"\n    },\n    {\n      \"id\":\"Tests14\",\n      \"severity\":\"low\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/pose/instance_io_descriptor_linux_test.go\",\n      \"line\":51,\n      \"summary\":\"Ignored Mkfifo failure allows absence to pass. Publication swaps exercise the helper without UpdateProjectSettings.\",\n      \"action\":\"Small in scope. Require successful FIFO setup and inject a swap through the settings writer.\",\n      \"owner\":\"pose-mcp maintainers\",\n      \"review_by\":\"2027-01-13\"\n    },\n    {\n      \"id\":\"Sync14\",\n      \"severity\":\"low\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/cli/closeout_verdict_cache.go\",\n      \"line\":433,\n      \"summary\":\"Directory sync failure after rename reports no record kept even though the verdict is visible.\",\n      \"action\":\"Small in scope. Distinguish PublishDurabilityError and test the message.\",\n      \"owner\":\"pose-mcp maintainers\",\n      \"review_by\":\"2027-01-13\"\n    },\n    {\n      \"id\":\"Path14\",\n      \"severity\":\"low\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/pose/relocation_journal.go\",\n      \"line\":510,\n      \"summary\":\"On Linux dir.Name() names a closed proc descriptor. Location tests can pass for a misplaced lock and line 540 can direct cleanup to a stale alias.\",\n      \"action\":\"Small in scope. Assert identity via the live handle and use a stable diagnostic path.\",\n      \"owner\":\"pose-mcp maintainers\",\n      \"review_by\":\"2027-01-13\"\n    },\n    {\n      \"id\":\"Ignore14\",\n      \"severity\":\"medium\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/pose/instance_layout.go\",\n      \"line\":445,\n      \"summary\":\"A read EIO with non-nil regular file info from instance_io.go:166 skips the error branch. The zero expectation then overwrites an unreadable .gitignore unconditionally.\",\n      \"action\":\"Small in scope. Distinguish oversize from failed reads and return I/O errors before publication.\",\n      \"owner\":\"pose-mcp maintainers\",\n      \"review_by\":\"2027-01-13\"\n    }\n  ],\n  \"sweep\":\"Reviewed cs-ab424970f7c3 through 84d2005d4, including platform opens, settings capture and publication, locks, cache, transcripts, worktrees, swap tests and error paths. Excluded other batch changes.\",\n  \"criteria\":[\n    {\"id\":\"assumption-integrity\",\"disposition\":\"passed\",\"evidence\":\"structure:design-200676c3d3c0e0ff\",\"rationale\":\"Checked Go root_unix.go:67,91 and the Windows errno branch. Cross-builds do not prove native execution. Git path stability is disproved by Anchor14. No limits declared.\"},\n    {\"id\":\"backend-concurrency\",\"disposition\":\"finding\",\"evidence\":\"Anchor14\"},\n    {\"id\":\"backend-contracts\",\"disposition\":\"finding\",\"evidence\":\"Publish14\"},\n    {\"id\":\"backend-input-errors\",\"disposition\":\"finding\",\"evidence\":\"Read14\"},\n    {\"id\":\"backend-integration-impact\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/governance-read-view-integration\",\"rationale\":\"Traced governed settings capture, transcript verification and cache handles. D2 rechecks the worktree parent at specs_parallel.go:345.\"},\n    {\"id\":\"backend-observability\",\"disposition\":\"finding\",\"evidence\":\"Sync14\"},\n    {\"id\":\"compatibility\",\"disposition\":\"finding\",\"evidence\":\"Link14\"},\n    {\"id\":\"correctness\",\"disposition\":\"finding\",\"evidence\":\"Publish14\"},\n    {\"id\":\"design-causality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-200676c3d3c0e0ff\",\"rationale\":\"R1 handles keep child operations in the checked directory. R2 descriptor stats catch regular replacements. D2 checks the parent around path-only Git. Anchor14 identifies the missing upstream binding.\"},\n    {\"id\":\"documentation\",\"disposition\":\"finding\",\"evidence\":\"Notice14\"},\n    {\"id\":\"operability\",\"disposition\":\"finding\",\"evidence\":\"Path14\"},\n    {\"id\":\"requirements\",\"disposition\":\"finding\",\"evidence\":\"Fallback14\"},\n    {\"id\":\"scope\",\"disposition\":\"passed\",\"evidence\":\"structure:design-200676c3d3c0e0ff\",\"rationale\":\"The helper, four consumers and shared settings lock implement R1-R4 without adding a format or command.\"},\n    {\"id\":\"security\",\"disposition\":\"finding\",\"evidence\":\"Anchor14\"},\n    {\"id\":\"solution-proportionality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-200676c3d3c0e0ff\",\"rationale\":\"Another pathname stat leaves a race. Shared handles avoid four implementations. Keep D2 while Git requires a path and revisit if it accepts a directory handle. No new storage layer is needed.\"}\n  ],\n  \"tools\":[\n    {\"id\":\"artifact-check\",\"disposition\":\"passed\",\"evidence\":\"command:pose artifact-check --spec pose-instance-io-is-bound-to-the-checked-object --strict\",\"rationale\":\"Checked attribution.\"},\n    {\"id\":\"assess-design\",\"disposition\":\"passed\",\"evidence\":\"structure:design-200676c3d3c0e0ff\",\"rationale\":\"Compared structure with D1 and D2.\"},\n    {\"id\":\"assess-discover\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess discover --no-persist --component pose-mcp\",\"rationale\":\"Checked module boundaries.\"},\n    {\"id\":\"assess-integrate\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/governance-read-view-integration\",\"rationale\":\"Three unobserved HTTP consumers outside this change.\"},\n    {\"id\":\"assess-tech-debt\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess tech-debt --no-persist\",\"rationale\":\"Exit 0 with one uncovered item and two unreadable unrelated specs. Scan incomplete.\"},\n    {\"id\":\"closeout-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires completed review.\"},\n    {\"id\":\"review-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires recorded attestation.\"},\n    {\"id\":\"suggest-review\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path pose-mcp\",\"rationale\":\"Selected review rules.\"},\n    {\"id\":\"surface-check\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/delivery-integration\",\"rationale\":\"244 results, zero findings.\"},\n    {\"id\":\"validate\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\",\"rationale\":\"Sealed build under rule (n).\"},\n    {\"id\":\"validate\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test\",\"rationale\":\"Sealed module tests under rule (n).\"}\n  ]\n}\n```",
+  "policy_digest": "sha256:8dae37834ffa7e6eba4351a247785d44e43aad1b53c9ada1f9f0ba3c8d53f373",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:f93d15e20e52f5a9efd5e5c9428cd782673904d448cdaf1298a23416de6ce286",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 14,
+  "brief_round": {
+    "number": 14,
+    "prior_run_id": "rrn-0490d9fa0198093f",
+    "prior_bundle_id": "rvb-fe2398eae5d50b40",
+    "prior_head": "6d61d51d1d081eff5206ecf6b7d7bffa67d40bb1",
+    "prior_draft_digest": "sha256:56b3af7c2c34dfcece175b8f0e1721b325dfde37bd18757947e1c7dc984d4816",
+    "broken": "the draft of round 2 (rrn-22cc59d7c3b363e6) cannot be read: it carries no pose-draft block; the draft of round 3 (rrn-db62a461c3ce3502) cannot be read: it carries no pose-draft block",
+    "open": [
+      {
+        "id": "R9-IO9SettingsLock",
+        "round": 9,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 361,
+        "summary": "R1/R3 and the originating settings N502 remain unmet. UpdateProjectSettings calls lockInstanceFile, which passes a pathname to lockFileAt after checking the lock directory. The open only protects the final component, so lock creation can affect a replacement parent and writers can acquire locks on different objects.",
+        "carried": "partial",
+        "source": "rrn-7ba34bd80c960ede",
+        "origin": "IO9SettingsLock"
+      },
+      {
+        "id": "R9-IO9LinkTraversal",
+        "round": 9,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/instance_io.go",
+        "line": 91,
+        "summary": "R1/R3 and the settings and cache file contracts. Go 1.26.11 os.Root.OpenFile retries a confined final symlink with its target even with O_NOFOLLOW. Native settings therefore accepts a linked file that the previous Lstat rejected. Cache initialization can also accept a linked .gitignore as effective, although Git ignores such links (instance_layout.go:379–382; gitignore(5)). Root.OpenRoot at :71 can follow a confined link that resolves to the checked directory.",
+        "carried": "partial",
+        "source": "rrn-7ba34bd80c960ede",
+        "origin": "IO9LinkTraversal"
+      },
+      {
+        "id": "R9-IO9DirectoryOpenBlocks",
+        "round": 9,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/instance_io.go",
+        "line": 71,
+        "summary": "R2/R3. Go 1.26.11 Root.OpenRoot opens the component without O_DIRECTORY or O_NONBLOCK and validates its directory type after opening. A FIFO substituted for a checked directory can therefore block a consumer before the identity check.",
+        "carried": "partial",
+        "source": "rrn-7ba34bd80c960ede",
+        "origin": "IO9DirectoryOpenBlocks"
+      },
+      {
+        "id": "R10-LockParent",
+        "round": 10,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 366,
+        "summary": "R1/R3. Line 324 passes the lock directory by name. OpenRoot resolves it anew, following a substituted parent outside the project before creating settings.lock. The later SameFile compares only inside that replacement. Keep the verified parent through creation and fallback locking.",
+        "carried": "partial",
+        "source": "rrn-7d955c7b7b1bf07c",
+        "origin": "LockParent"
+      },
+      {
+        "id": "R10-Fallback",
+        "round": 10,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/instance_io.go",
+        "line": 81,
+        "summary": "Darwin and Linux without procfs use Root.OpenRoot. Go os/root_unix.go:67 opens without O_DIRECTORY or O_NONBLOCK and retries confined links. A substituted FIFO can hang before identity verification.",
+        "carried": "not-fixed",
+        "source": "rrn-7d955c7b7b1bf07c",
+        "origin": "Fallback"
+      },
+      {
+        "id": "R10-Notice",
+        "round": 10,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/instance_io.go",
+        "line": 50,
+        "summary": "D1. The fallback never announces its weaker guarantee. Only Windows file opens emit the notice, missing Unix fallback and first writes with no existing file.",
+        "carried": "not-fixed",
+        "source": "rrn-7d955c7b7b1bf07c",
+        "origin": "Notice"
+      },
+      {
+        "id": "R10-FinalLink",
+        "round": 10,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/instance_io.go",
+        "line": 118,
+        "summary": "A final link substituted after Lstat can still reach the original inode. Root.OpenFile retries the link (Go os/root_unix.go:90-93), SameFile passes and a linked cache ignore rule can be accepted.",
+        "carried": "not-fixed",
+        "source": "rrn-7d955c7b7b1bf07c",
+        "origin": "FinalLink"
+      },
+      {
+        "id": "R10-SwapTests",
+        "round": 10,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/instance_io_descriptor_linux_test.go",
+        "line": 51,
+        "summary": "The FIFO fixture ignores Mkfifo failure, so removal alone can satisfy its assertion. The new settings writer and lock paths lack consumer swap tests.",
+        "carried": "partial",
+        "source": "rrn-7d955c7b7b1bf07c",
+        "origin": "SwapTests"
+      },
+      {
+        "id": "R11-IO11Parent",
+        "round": 11,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 366,
+        "summary": "The path returned at 324 is resolved again. A changed lock parent redirects creation and splits writers. Retain the verified parent through creation and fallback release at 392.",
+        "carried": "partial",
+        "source": "rrn-84d3d433e4f8452d",
+        "origin": "IO11Parent"
+      },
+      {
+        "id": "R11-IO11Fallback",
+        "round": 11,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/instance_io.go",
+        "line": 81,
+        "summary": "On Darwin or Linux without procfs, Root.OpenRoot can block on a substituted FIFO or retry a confined link before comparison.",
+        "carried": "not-fixed",
+        "source": "rrn-84d3d433e4f8452d",
+        "origin": "IO11Fallback"
+      },
+      {
+        "id": "R11-IO11Notice",
+        "round": 11,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/instance_io.go",
+        "line": 50,
+        "summary": "D1 fallback is silent on Unix and on Windows first writes that never open an existing file.",
+        "carried": "not-fixed",
+        "source": "rrn-84d3d433e4f8452d",
+        "origin": "IO11Notice"
+      },
+      {
+        "id": "R11-IO11Link",
+        "round": 11,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/instance_io.go",
+        "line": 118,
+        "summary": "Go retries a final link introduced after Lstat. A link to the same inode passes SameFile, including for the cache ignore rule.",
+        "carried": "not-fixed",
+        "source": "rrn-84d3d433e4f8452d",
+        "origin": "IO11Link"
+      },
+      {
+        "id": "R11-IO11Tests",
+        "round": 11,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/instance_io_descriptor_linux_test.go",
+        "line": 51,
+        "summary": "Ignoring Mkfifo failure lets absence satisfy the FIFO test. Consumer swaps omit settings publication and lock creation.",
+        "carried": "partial",
+        "source": "rrn-84d3d433e4f8452d",
+        "origin": "IO11Tests"
+      },
+      {
+        "id": "R11-IO11Stage",
+        "round": 11,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/instance_io.go",
+        "line": 183,
+        "summary": "The rename uses a staging name after close without checking that it still identifies the staged file. A replacement can be published as authoritative settings despite successful sync of different bytes.",
+        "carried": "partial",
+        "source": "rrn-84d3d433e4f8452d",
+        "origin": "IO11Stage"
+      },
+      {
+        "id": "R12-Bound12Parent",
+        "round": 12,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 343,
+        "summary": "R1/R3. instanceLockDir creates by pathname at 487 and 507 before confinement. A changed .pose after 503 can cause external directory creation even on refusal. The Git common parent is reopened by name at 353, so both checks can see a replacement and writers can lock different files. Anchor before mkdir and retain through release.",
+        "carried": "partial",
+        "source": "rrn-06586cbd34a5f02b",
+        "origin": "Bound12Parent"
+      },
+      {
+        "id": "R12-Bound12Git",
+        "round": 12,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 366,
+        "summary": "Regression of the latest fixes in 887c3197. The new code uses parent.OpenRoot after Lstat on the Git lock path even on Linux. Go 1.26.11 os/root_unix.go:67 opens without O_DIRECTORY or O_NONBLOCK. A substituted FIFO can hang before the lock timeout starts. Use the nonblocking directory walk here.",
+        "carried": "partial",
+        "source": "rrn-06586cbd34a5f02b",
+        "origin": "Bound12Git"
+      },
+      {
+        "id": "R12-Bound12Stage",
+        "round": 12,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/instance_io.go",
+        "line": 217,
+        "summary": "The staging check precedes the entire destination read and hash. Replacement during that read reaches Rename at 246 and can publish bytes other than those synced.",
+        "carried": "partial",
+        "source": "rrn-06586cbd34a5f02b",
+        "origin": "Bound12Stage"
+      },
+      {
+        "id": "R12-Bound12Fallback",
+        "round": 12,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/instance_io.go",
+        "line": 82,
+        "summary": "Darwin and Linux without procfs still use a potentially blocking directory open that retries internal links.",
+        "carried": "not-fixed",
+        "source": "rrn-06586cbd34a5f02b",
+        "origin": "Bound12Fallback"
+      },
+      {
+        "id": "R12-Bound12Notice",
+        "round": 12,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/instance_io.go",
+        "line": 51,
+        "summary": "D1 disclosure is missing on Unix fallback and Windows first writes that open no existing file.",
+        "carried": "not-fixed",
+        "source": "rrn-06586cbd34a5f02b",
+        "origin": "Bound12Notice"
+      },
+      {
+        "id": "R12-Bound12Final",
+        "round": 12,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/instance_io.go",
+        "line": 134,
+        "summary": "Root.OpenFile retries confined final links. A link introduced after Lstat to the same inode passes SameFile, so a linked cache ignore file can be accepted.",
+        "carried": "not-fixed",
+        "source": "rrn-06586cbd34a5f02b",
+        "origin": "Bound12Final"
+      },
+      {
+        "id": "R12-Bound12Tests",
+        "round": 12,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/instance_io_descriptor_linux_test.go",
+        "line": 51,
+        "summary": "A failed Mkfifo leaves absence sufficient to pass. Publication swaps still bypass UpdateProjectSettings.",
+        "carried": "not-fixed",
+        "source": "rrn-06586cbd34a5f02b",
+        "origin": "Bound12Tests"
+      },
+      {
+        "id": "R12-Bound12Sync",
+        "round": 12,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 433,
+        "summary": "After a successful rename, instance_io.go:251-252 can return PublishDurabilityError. The cache reports no record kept even though the next reader can see it.",
+        "carried": "not-fixed",
+        "source": "rrn-06586cbd34a5f02b",
+        "origin": "Bound12Sync"
+      },
+      {
+        "id": "R12-Bound12Read",
+        "round": 12,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/instance_io.go",
+        "line": 237,
+        "summary": "Regression of the latest fixes in 887c3197. A destination read error such as EIO becomes a digest conflict. settings.go:734 retries and can report repeated edits instead of the I/O failure. Preserve non-conflict errors as writer_publication.go:193-194 did.",
+        "carried": "partial",
+        "source": "rrn-06586cbd34a5f02b",
+        "origin": "Bound12Read"
+      },
+      {
+        "id": "R13-Anchor13",
+        "round": 13,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 350,
+        "summary": "Git returns a pathname. instance_io_linux.go:30 follows links at this anchor before checking pose-locks. Replacing .git after discovery can still redirect mkdir and split settings writers. Bind the common directory to verified metadata before creating children.",
+        "source": "rrn-0490d9fa0198093f",
+        "origin": "Anchor13"
+      },
+      {
+        "id": "R13-Publish13",
+        "round": 13,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/instance_io.go",
+        "line": 330,
+        "summary": "Regression of the latest fixes in 6d61d51. 6d61d51 introduces direct final-name writes on link failure. A short write leaves partial settings. After a complete write, sync or close failure loses PublishDurabilityError (writer_publication.go:255). Clean up failed writes by identity and preserve published status.",
+        "source": "rrn-0490d9fa0198093f",
+        "origin": "Publish13"
+      },
+      {
+        "id": "R13-Windows13",
+        "round": 13,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/instance_publish_round31_test.go",
+        "line": 22,
+        "summary": "Regression of the latest fixes in 6d61d51. 6d61d51 injects syscall.ENOTSUP on every OS. Windows defines it above APPLICATION_ERROR, while writer_publication.go:265-269 accepts only 1 or 50. The new success test fails on native Windows. Inject a supported platform error.",
+        "source": "rrn-0490d9fa0198093f",
+        "origin": "Windows13"
+      },
+      {
+        "id": "R13-Read13",
+        "round": 13,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/instance_io.go",
+        "line": 137,
+        "summary": "Open errors lose their cause through %v and become ErrInstanceFileChanged. Line 340 also misses failures like ESTALE. Settings can exhaust retries and blame edits.",
+        "source": "rrn-0490d9fa0198093f",
+        "origin": "Read13"
+      },
+      {
+        "id": "R13-Stage13",
+        "round": 13,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/instance_io.go",
+        "line": 262,
+        "summary": "The staging name can change during the destination read and hash after line 218. Rename can publish a different file.",
+        "source": "rrn-0490d9fa0198093f",
+        "origin": "Stage13"
+      },
+      {
+        "id": "R13-Fallback13",
+        "round": 13,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/instance_io.go",
+        "line": 83,
+        "summary": "On Darwin or Linux without procfs, Root.OpenRoot can block on a FIFO and retry links before SameFile.",
+        "source": "rrn-0490d9fa0198093f",
+        "origin": "Fallback13"
+      },
+      {
+        "id": "R13-Notice13",
+        "round": 13,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/instance_io.go",
+        "line": 52,
+        "summary": "D1 disclosure is absent on Unix fallback and Windows first writes without an existing file.",
+        "source": "rrn-0490d9fa0198093f",
+        "origin": "Notice13"
+      },
+      {
+        "id": "R13-Final13",
+        "round": 13,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/instance_io.go",
+        "line": 135,
+        "summary": "Root.OpenFile can retry a substituted link to the checked inode. SameFile passes and instance_layout.go:437 can accept a linked cache ignore file.",
+        "source": "rrn-0490d9fa0198093f",
+        "origin": "Final13"
+      },
+      {
+        "id": "R13-Tests13",
+        "round": 13,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/instance_io_descriptor_linux_test.go",
+        "line": 51,
+        "summary": "Failed Mkfifo can leave absence sufficient to pass. Publication swaps bypass UpdateProjectSettings.",
+        "source": "rrn-0490d9fa0198093f",
+        "origin": "Tests13"
+      },
+      {
+        "id": "R13-Sync13",
+        "round": 13,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 433,
+        "summary": "A directory sync failure after rename reports no record kept despite a visible verdict.",
+        "source": "rrn-0490d9fa0198093f",
+        "origin": "Sync13"
+      },
+      {
+        "id": "R13-Path13",
+        "round": 13,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 485,
+        "summary": "8fe146ef8 returns the procfs name of the original descriptor already closed at instance_io_linux.go:69-74. The two test callers compare a transient alias, so their location assertions can pass for a misplaced lock.",
+        "source": "rrn-0490d9fa0198093f",
+        "origin": "Path13"
+      },
+      {
+        "id": "R13-Lock13",
+        "round": 13,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 437,
+        "summary": "The initial lock identity at 428 is discarded. A replacement regular file passes both post-open checks, and the existing-file open lacks O_NONBLOCK.",
+        "source": "rrn-0490d9fa0198093f",
+        "origin": "Lock13"
+      }
+    ]
+  },
+  "thread": {
+    "round": 14,
+    "mode": "new",
+    "from": "rrn-0490d9fa0198093f",
+    "reason": "review group review-20261213-cf37c8c779315c7f: a member run on its own opens its own session"
+  },
+  "group": "review-20261213-cf37c8c779315c7f"
+}

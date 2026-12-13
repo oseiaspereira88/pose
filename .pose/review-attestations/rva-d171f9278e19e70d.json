@@ -1,0 +1,243 @@
+{
+  "run": {
+    "run_id": "rrn-a0387b2e46c4e012",
+    "proof_id": "rrp-3be028c358e5398b8b114a538d69f5610a8975d01ff7392d83ea9e07f0aef629",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-d171f9278e19e70d",
+  "bundle_id": "rvb-516786f8abba4773",
+  "bundle_digest": "sha256:516786f8abba4773680743995d236290034d3cd163672e9549ac4acbbd8224d7",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Anchor7"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "View7"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "View7"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "View7"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Batch7"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Reason7"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "View7"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Child7"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-8ddea93ede1807fd",
+      "rationale": "D1 separates attributed blobs from shared tree drift. D2 checks subsequent ownership and D3 preserves exact seals. These target the documented false supersession."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "English line 393 and Portuguese line 397 and both scaffold copies describe carry and the D3 exception."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Reason7"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Rename7"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-8ddea93ede1807fd",
+      "rationale": "The attributed changes cover in-progress approval selection, proof verification, tests and manuals within the declared artifacts."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Anchor7"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "Child7",
+      "rationale": "A narrower retry retaining recursive materialization suffices when only shared subject bytes drift. Separate status and flag heuristics lose protection when Git ignores modes."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-approval-carries-over-other-scopes-changes --strict",
+      "rationale": "Check claims against attributed commits."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-8ddea93ede1807fd",
+      "rationale": "Inspect structural scope."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Check component coverage."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration",
+      "rationale": "Check provider boundaries."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Command succeeded with incomplete coverage. Two unrelated specs were unreadable and one marker uncovered."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Select component rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "Verify declared capability."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build under rule (n)."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Sealed module tests under rule (n)."
+    }
+  ],
+  "evidence_refs": [
+    "Anchor7",
+    "Batch7",
+    "Child7",
+    "Reason7",
+    "Rename7",
+    "View7",
+    "delegated-run:rrn-a0387b2e46c4e012",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "structure:design-8ddea93ede1807fd"
+  ],
+  "findings": [
+    {
+      "id": "Anchor7",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/review_bundle.go:5243",
+      "action": "R2. Head and CheckoutHead are both outside the digest (1896–1900). For a non-run approval set both to the revert of an untrailed edit before the record first lands. The bytes match, the between walk is skipped and a later alpha edit carries over both touches. Bind the start independently or decline ambiguity.",
+      "disposition": "open"
+    },
+    {
+      "id": "Child7",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:2816",
+      "action": "R1/D4. With core.fileMode=false in a pinned child, chmod of a tracked file passes status and ls-files -v. The recursive check at 1948 rejects it, but review_run_provenance.go:859 retries even on identical content. Verify child modes and bytes recursively and restrict retries to actual subject drift.",
+      "disposition": "open"
+    },
+    {
+      "id": "Batch7",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_bundle.go:5235",
+      "action": "R1. Dispatch accepts each entry at either base or batch head (review_batch_head.go:134–150). Requiring all digests at both snapshots here and at 5261 rejects a shared entry changed by alpha between them on the next eligible edit. Authenticate the selected snapshot per entry.",
+      "disposition": "open"
+    },
+    {
+      "id": "Rename7",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_bundle.go:5122",
+      "action": "R1. A rename-only subject gets no attribution by construction (review_path_attribution.go:65–85). An eligible alpha edit to the destination fails before either side is walked. Prove the rename from its change set and test through verify.",
+      "disposition": "open"
+    },
+    {
+      "id": "View7",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:2911",
+      "action": "R1/D4 and the public read_view contract (POSE.md:403). A file growing or replaced after Lstat bypasses the byte limit and the operation view via os.ReadFile. The proof also rereads HEAD outside capture at 2463. Use bounded captured file and HEAD observations throughout.",
+      "disposition": "open"
+    },
+    {
+      "id": "Reason7",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_bundle.go:3787",
+      "action": "Preserve the bounded proof refusal through candidate selection and assert the CLI warning. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "For a run-backed approval an untrailed change can invalidate the proof before the diagnostic runs. review_run_provenance.go:1101 drops the cause and review_closeout.go:2550–2566 drops the candidate, so verify reports no earlier approval.",
+      "review_by": "2027-01-15"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:516786f8abba4773680743995d236290034d3cd163672e9549ac4acbbd8224d7",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-a0387b2e46c4e012",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-13T11:05:42Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-516786f8abba4773",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "S25Bbk4TjhwC92k+QAk/ntrZD5OZZRBoOwvxqNnBGUAh6IbYBdLQ8f3OXiyXa1GDQvC14G5OO9tUK6bAHailBQ=="
+  },
+  "attested_at": "2026-12-13T11:05:42Z",
+  "path": ".pose/review-attestations/rva-d171f9278e19e70d.json"
+}

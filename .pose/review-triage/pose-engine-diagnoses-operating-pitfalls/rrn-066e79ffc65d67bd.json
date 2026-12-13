@@ -1,0 +1,64 @@
+{
+  "batch": "20261213T094223-15fde87c",
+  "follow_ups": [
+    {
+      "id": "N501",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:1194 — R8 misses a bare * or 1. followed by indented prose in either section. Trimming at 1204 removes the whitespace the pattern requires.",
+      "disposition": "wait",
+      "reason": "bare list markers with indented prose are rare in specs; widening the R8 pattern needs a corpus of real spec sections to avoid false positives",
+      "decided_at": "2026-12-13T12:32:59Z"
+    },
+    {
+      "id": "N502",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/lintspec.go:1483 — Lint predicts post-adoption refusal even when undeclared-delivery is warning or omitted. delivery_surface.go:739-743 defaults to warning.",
+      "disposition": "wait",
+      "reason": "the lint prediction is advice; making it read the severity needs the adopted policy in lint, which lint deliberately does not load",
+      "decided_at": "2026-12-13T12:32:59Z"
+    },
+    {
+      "id": "N503",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validate.go:2078 — Quoted foreign roots here and at 2127 still disclose private absolute paths on stderr.",
+      "disposition": "wait",
+      "reason": "quoted foreign roots on stderr come from the user's own configuration; redaction of every diagnostic path is a cross-cutting change",
+      "decided_at": "2026-12-13T12:32:59Z"
+    },
+    {
+      "id": "N504",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/settings_cmd.go:120 — With --json --apply the warning is held until line 141. A failed write returns at 137 without the open-batch advice.",
+      "disposition": "wait",
+      "reason": "a failed settings write already exits nonzero with its cause; adding the open-batch advice there is cosmetic",
+      "decided_at": "2026-12-13T12:32:59Z"
+    },
+    {
+      "id": "N505",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validate.go:2144 — A layout-1 results_path with an embedded newline passes delivery_integrity.go:245 and appears verbatim in both the hint and shell operand. It can forge a diagnostic line.",
+      "disposition": "wait",
+      "reason": "a results_path with an embedded newline must be written by the project itself; rejecting control characters in layout-1 paths goes with the layout migrator",
+      "decided_at": "2026-12-13T12:32:59Z"
+    },
+    {
+      "id": "N506",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:423 — The unknown-state error escapes state but embeds the raw filename. A newline in a record name reaches text batch status via line 1031, also for malformed records at 411.",
+      "disposition": "wait",
+      "reason": "a newline in a batch record name requires writing into .git/pose by hand; escaping names in status text is a sweep of every status line",
+      "decided_at": "2026-12-13T12:32:59Z"
+    },
+    {
+      "id": "N507",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/settings_cmd.go:172 — A batch ID can occupy nearly the full 16 MiB record. Escaping controls without a length cap can expand a single warning to many MiB, also for unknown states at line 170.",
+      "disposition": "wait",
+      "reason": "a 16 MiB batch id needs a hand-forged record; capping warning length goes with the same status escaping sweep as N506",
+      "decided_at": "2026-12-13T12:32:59Z"
+    }
+  ],
+  "run": "rrn-066e79ffc65d67bd",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-engine-diagnoses-operating-pitfalls"
+}

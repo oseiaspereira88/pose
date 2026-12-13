@@ -1,0 +1,309 @@
+{
+  "run": {
+    "run_id": "rrn-13532ef3694f41ed",
+    "proof_id": "rrp-827b7f84a7940df2ef6764bcab1ac89f2ea47598dda1eecbf90418755ca156f0",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-28c8814a45da931a",
+  "bundle_id": "rvb-111ca93d5cc70f32",
+  "bundle_digest": "sha256:111ca93d5cc70f3294f0f7619f1808b23af98c8b51600f3d28038803c2e641d1",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Amend15"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Amend15"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Additive triage data and verb preserve conclusion shape and existing consumers."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Wait15"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Reviewed conclusion extraction, instance_layout.go:75, close_commit.go:44 and scaffold parity."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Read15"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-1",
+      "rationale": "Existing FollowUps remains readable and held at review_batch_triage.go:48. J1 migration remains deferred. MCP schema unchanged."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Amend15"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "English and Portuguese scaffold copies match source digests and expose the CLI step."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-5d052ea44feee2dc",
+      "rationale": "D1 and D2 separate reviewer approval from lead decisions. A run record preserves the approved spec and settleApproval gates closure.",
+      "mappings": [
+        {
+          "delta": "SD-4ff1fafa",
+          "basis": "R6",
+          "disposition": "mapped",
+          "rationale": "Review workflow makes reasoned triage a batch step."
+        },
+        {
+          "delta": "SD-c1955519",
+          "basis": "R6",
+          "disposition": "mapped",
+          "rationale": "Delegation skill teaches per-item fix or wait."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Docs15"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Read15"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "List15"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-5d052ea44feee2dc",
+      "rationale": "R1-R6 cover status, triage, close, correction advice, finish and instructions. No automatic merit decision or conclusion format change."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+      "rationale": "Checked batch locking, branch ancestry, bounded regular reads and rooted rename under the J3/J5 trusted directory assumption. Internal parent links remain a deferred risk."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-5d052ea44feee2dc",
+      "rationale": "Batch JSON alone would lose R2 history after cleanup. One record per run reuses Git without a new service. Reconsider if multiple writers must coordinate."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-batch-asks-a-disposition-per-follow-up --strict",
+      "rationale": "Checked attributed range."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Checked contract inventory."
+    },
+    {
+      "id": "skills-check",
+      "disposition": "passed",
+      "evidence": "command:pose skills-check --strict",
+      "rationale": "Checked skill definitions."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability",
+      "rationale": "Checked capability entrypoint."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-5d052ea44feee2dc",
+      "rationale": "Mapped both governance changes."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Inspected documentation surface."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Inspected Go surface."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exit 0. One uncovered item and two unread unrelated specs limit coverage."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Selected docs rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected backend rules."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build passed."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "Matrix declares no docs-site producer."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed module build passed."
+    }
+  ],
+  "evidence_refs": [
+    "Amend15",
+    "Docs15",
+    "List15",
+    "Read15",
+    "Wait15",
+    "delegated-run:rrn-13532ef3694f41ed",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+    "structure:design-5d052ea44feee2dc",
+    "unit:pose-mcp/go/test-cli-1"
+  ],
+  "findings": [
+    {
+      "id": "Amend15",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_triage.go:458",
+      "action": "Within scope, reconcile amended values from HEAD and test a second-scope rejection. This spans recovery paths.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "disputes J2: One writer can commit A.F1 from wait to fix, then fail committing B before saveBatch. With A.F2 pending, retrying F2 as wait retains stale F1 at line 295, overwrites the committed fix and closes A. A clean finish cannot detect this.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "List15",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1184",
+      "action": "Small in scope. Show corrections alongside dependency waits and test mixed states.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R4. When an approval depends on a changes-requested member, retry advice returns before the correction list at 1208. Close waits at 2657.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Read15",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_triage.go:252",
+      "action": "Small in scope. Report non-absence errors with scope and run.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Read and decode errors disappear at 252 and 262 and during carry at review_batch.go:1567,1597,1622. Corruption looks like missing decisions.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Legacy15",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_finish_round22_test.go:43",
+      "action": "Small in scope. Assert both public commands retain the hold.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The legacy CLI fixture tests finish and abandon only, leaving status and run holds uncovered.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Wait15",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_triage.go:143",
+      "action": "Small in scope. Normalize before matching and add a corpus case.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The raw classification test accepts 'not  a blocker' with two spaces before normalization. No adversarial corpus case covers it.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Docs15",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/cli.md:53",
+      "action": "Small in scope. Document all-wait closure and the fix branch in both languages.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Run and bilingual help_catalog.go:408 promise closure after decisions. A fix requires another review at review_batch_triage.go:96.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:111ca93d5cc70f3294f0f7619f1808b23af98c8b51600f3d28038803c2e641d1",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-13532ef3694f41ed",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-13T10:37:17Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-111ca93d5cc70f32",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "fpOC5I01Iwgje7cJS2qBUkeRNtowlvz+Fo39wPiHAD3SKeXWmehiNgutPasqGijMI14G4+ki2fS9RdNZ9m0YAw=="
+  },
+  "attested_at": "2026-12-13T10:37:17Z",
+  "path": ".pose/review-attestations/rva-28c8814a45da931a.json"
+}

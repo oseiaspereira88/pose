@@ -1,0 +1,56 @@
+{
+  "batch": "20261213T094223-15fde87c",
+  "follow_ups": [
+    {
+      "id": "Amend15",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch_triage.go:458 — disputes J2: One writer can commit A.F1 from wait to fix, then fail committing B before saveBatch. With A.F2 pending, retrying F2 as wait retains stale F1 at line 295, overwrites the committed fix and closes A. A clean finish cannot detect this.",
+      "disposition": "wait",
+      "reason": "a partial multi-scope triage commit needs a commit failure mid-triage; retrying from the committed state is the recovery",
+      "decided_at": "2026-12-13T12:42:08Z"
+    },
+    {
+      "id": "List15",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:1184 — R4. When an approval depends on a changes-requested member, retry advice returns before the correction list at 1208. Close waits at 2657.",
+      "disposition": "wait",
+      "reason": "the correction list after retry advice is reordering of status text; the close waits correctly",
+      "decided_at": "2026-12-13T12:42:08Z"
+    },
+    {
+      "id": "Read15",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_triage.go:252 — Read and decode errors disappear at 252 and 262 and during carry at review_batch.go:1567,1597,1622. Corruption looks like missing decisions.",
+      "disposition": "wait",
+      "reason": "surfacing read and decode errors of triage records needs a corrupted record; it goes with status escaping of N506",
+      "decided_at": "2026-12-13T12:42:09Z"
+    },
+    {
+      "id": "Legacy15",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_finish_round22_test.go:43 — The legacy CLI fixture tests finish and abandon only, leaving status and run holds uncovered.",
+      "disposition": "wait",
+      "reason": "legacy record coverage of status and run holds is test hardening; the legacy schema is read-only",
+      "decided_at": "2026-12-13T12:42:09Z"
+    },
+    {
+      "id": "Wait15",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_triage.go:143 — The raw classification test accepts 'not  a blocker' with two spaces before normalization. No adversarial corpus case covers it.",
+      "disposition": "wait",
+      "reason": "adding the double-space phrasing to the adversarial corpus is test hardening of the classifier",
+      "decided_at": "2026-12-13T12:42:09Z"
+    },
+    {
+      "id": "Docs15",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:53 — Run and bilingual help_catalog.go:408 promise closure after decisions. A fix requires another review at review_batch_triage.go:96.",
+      "disposition": "wait",
+      "reason": "the help says closure follows decisions; noting that a fix needs another review is a documentation refinement",
+      "decided_at": "2026-12-13T12:42:09Z"
+    }
+  ],
+  "run": "rrn-13532ef3694f41ed",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-asks-a-disposition-per-follow-up"
+}

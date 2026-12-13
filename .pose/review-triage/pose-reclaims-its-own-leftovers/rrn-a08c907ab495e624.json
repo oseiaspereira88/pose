@@ -1,0 +1,40 @@
+{
+  "batch": "20261213T094223-15fde87c",
+  "follow_ups": [
+    {
+      "id": "N12",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/cleanup.go:94 — Outside Git, cli.go:489 falls back to cwd. Dry-run from / returned Git exit 128 and apply reports failure after deleting entries.",
+      "disposition": "fix",
+      "reason": "fixed in 68638af7b: outside Git cleanup asks Git for no registration",
+      "decided_at": "2026-12-13T12:42:08Z"
+    },
+    {
+      "id": "N13",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/housekeeping_test.go:153 — The live owner test uses an unrelated directory and operation, so ownerFitsEntry rejects the fixture before probing liveness.",
+      "disposition": "wait",
+      "reason": "the live owner fixture is superseded by the lock-based liveness of round 33; it is rewritten when that test file next changes",
+      "decided_at": "2026-12-13T12:42:08Z"
+    },
+    {
+      "id": "N15",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/doctor.go:1669 — A failed TMPDIR read silently drops the doctor check. Partial scans can also report OK despite unreadable candidates.",
+      "disposition": "wait",
+      "reason": "reporting an unreadable TMPDIR in doctor is a diagnostics refinement; cleanup itself reports it",
+      "decided_at": "2026-12-13T12:42:08Z"
+    },
+    {
+      "id": "N16",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:966 — forgetBatchWorktree discards every Git error. A permissions failure can leave a registration behind without a diagnostic.",
+      "disposition": "wait",
+      "reason": "forgetBatchWorktree runs after the worktree is gone, when Git usually reports it unknown; telling that from a real failure needs Git error parsing",
+      "decided_at": "2026-12-13T12:42:08Z"
+    }
+  ],
+  "run": "rrn-a08c907ab495e624",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-reclaims-its-own-leftovers"
+}

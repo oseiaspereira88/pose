@@ -1,0 +1,64 @@
+{
+  "batch": "20261213T094223-15fde87c",
+  "follow_ups": [
+    {
+      "id": "Lock18",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:933 — Failed Git discovery through a symlink to a nested project misses the physical ancestor repository. A local lock then permits concurrent writes alongside the common lock.",
+      "disposition": "wait",
+      "reason": "a symlink to a nested project with failed Git discovery is an unusual layout; resolving the physical ancestor belongs with the relocation lock work",
+      "decided_at": "2026-12-13T12:42:05Z"
+    },
+    {
+      "id": "Glob18",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/layout_migration.go:1044 — The .pose/bi[n]/ glob stops preview before the cache exemption even when only bin moves. This needlessly requires editing the project ignore file.",
+      "disposition": "wait",
+      "reason": "the bracket glob stopping preview only asks the user to edit their ignore file; supporting glob classes in the exemption check is low value",
+      "decided_at": "2026-12-13T12:42:05Z"
+    },
+    {
+      "id": "Migration18",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/layout_migration.go:279 — disputes J6: The readiness build publishes layout 2 in update_layout_test.go:83-89. Inventory omits tracked root results and the next policy load rejects their path.",
+      "disposition": "wait",
+      "reason": "layout 2 is not yet published to users; inventorying tracked root results goes with the layout migration release",
+      "decided_at": "2026-12-13T12:42:05Z"
+    },
+    {
+      "id": "View18",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delivery_surface.go:189 — disputes J7: instance_layout.go:32,281 admits declared layout 2 today. A delivery subdirectory linked to governance passes the prefix and cache checks and puts proof outside delivery.",
+      "disposition": "wait",
+      "reason": "a delivery subdirectory linked to governance is the same unpublished layout 2 surface as Migration18",
+      "decided_at": "2026-12-13T12:42:05Z"
+    },
+    {
+      "id": "Recreate18",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/layout_migration.go:785 — Deletion after cache initialization lets MkdirAll recreate an unignored cache and rename expose bin to Git before checkpointing.",
+      "disposition": "wait",
+      "reason": "a deletion racing cache initialization during migration needs a concurrent writer during an explicit migration command",
+      "decided_at": "2026-12-13T12:42:05Z"
+    },
+    {
+      "id": "Trace18",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/instance_layout_test.go:28 — Both R4 trace tests can pass with results mapped to the wrong non-cache family. The table omits results and line 286 tests only rejection.",
+      "disposition": "wait",
+      "reason": "extending the trace table with results is test hardening for the layout 2 work still to be released",
+      "decided_at": "2026-12-13T12:42:06Z"
+    },
+    {
+      "id": "Timeout18",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:413 — The Git common-directory probe runs without a deadline. A stalled process can indefinitely delay lock acquisition before the contention timeout applies.",
+      "disposition": "wait",
+      "reason": "a deadline on the common-directory probe goes with bounding every Git call, the operator N8 follow-up",
+      "decided_at": "2026-12-13T12:42:06Z"
+    }
+  ],
+  "run": "rrn-3de90b45596fef35",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-cache-family"
+}

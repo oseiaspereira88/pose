@@ -1,0 +1,80 @@
+{
+  "batch": "20261213T094223-15fde87c",
+  "follow_ups": [
+    {
+      "id": "Shape14",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/close_commit.go:108 — disputes J6: The guard cannot identify preexisting bytes. Any nonempty run object passes R2, as does the ID-only bundle in close_commit_test.go:209.",
+      "disposition": "wait",
+      "reason": "the guard binds bytes by scope and digest; identifying preexisting run objects needs a provenance field in run records, a schema change for its own spec",
+      "decided_at": "2026-12-13T12:24:36Z"
+    },
+    {
+      "id": "Bundle14",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/closeout_plan.go:369 — disputes J2: Later publication cannot enforce R1. An editable checkpoint digest exempts an external same-scope bundle without a producing seal.",
+      "disposition": "wait",
+      "reason": "an editable checkpoint digest exempting an external bundle needs a producing seal per checkpoint, which belongs with the seal provenance work, not this ordering spec",
+      "decided_at": "2026-12-13T12:24:36Z"
+    },
+    {
+      "id": "Ignored14",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/closeout_plan.go:327 — Ignored runs and proofs escape R1 and R2 because only bundles and attestations supplement status.",
+      "disposition": "wait",
+      "reason": "supplementing ignored runs and proofs in status requires listing ignored governance files, a separate inventory change; tracked records are covered",
+      "decided_at": "2026-12-13T12:24:36Z"
+    },
+    {
+      "id": "Results14",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/closeout_plan.go:1481 — Skipped validation refreshes an existing results digest. Index alone can also claim results at 762. Edited bytes then pass close_commit.go:435.",
+      "disposition": "wait",
+      "reason": "a refreshed results digest after skipped validation is reported by check's material verification; binding results to the validation run is a closeout redesign",
+      "decided_at": "2026-12-13T12:24:36Z"
+    },
+    {
+      "id": "Subset14",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/closeout_plan.go:1193 — disputes J9: Failed observations skip outputs instead of failing publication. Edited retry outputs become baseline at 1238. The spec alone can confirm success at 1139.",
+      "disposition": "wait",
+      "reason": "failing publication on a failed observation changes retry semantics of closeout outputs and needs its own decision record",
+      "decided_at": "2026-12-13T12:24:36Z"
+    },
+    {
+      "id": "Index14",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/closeout_plan.go:1197 — An earlier dirty generation bypasses an unchanged baseline. index_generation.go:1200 admits the descriptor even before matching files.",
+      "disposition": "wait",
+      "reason": "admitting the generation descriptor only after the files match needs reordering in index_generation, best done with the stage-2 governance read restructuring",
+      "decided_at": "2026-12-13T12:24:36Z"
+    },
+    {
+      "id": "Lease14",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch.go:2846 — Generation sampling starts after index exits. A replacement before sampling passes and one after 2860 can enter Git before the warning.",
+      "disposition": "wait",
+      "reason": "sampling the generation before index exits needs the index to report its generation; a replacement in that window is a concurrent writer on the same checkout",
+      "decided_at": "2026-12-13T12:24:36Z"
+    },
+    {
+      "id": "Retry14",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch.go:2758 — D2 manual recovery exits 1 at closeout_plan.go:306, misses the zero-only branch at 2699 and gets another batch retry recommendation.",
+      "disposition": "wait",
+      "reason": "the manual D2 recovery path's exit and advice are a diagnostics refinement; the recovery itself works and is documented",
+      "decided_at": "2026-12-13T12:24:36Z"
+    },
+    {
+      "id": "Read14",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/index_generation.go:1202 — Unbounded generation and alias reads can stall guarded records preflight on a FIFO at close_commit.go:423.",
+      "disposition": "wait",
+      "reason": "bounding generation and alias reads against FIFOs belongs with the shared bounded reader of the stage-2 restructuring planned for Phase B",
+      "decided_at": "2026-12-13T12:24:36Z"
+    }
+  ],
+  "run": "rrn-0df0c4a7feafa1c9",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-close-orders-the-batch-records"
+}

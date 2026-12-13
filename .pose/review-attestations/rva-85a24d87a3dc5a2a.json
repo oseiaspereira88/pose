@@ -1,0 +1,358 @@
+{
+  "run": {
+    "run_id": "rrn-a08c907ab495e624",
+    "proof_id": "rrp-9b2d0f370a9bce92a85ac13d3b837ca9e81d7663d4755510951be57473b62384",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-85a24d87a3dc5a2a",
+  "bundle_id": "rvb-4a876a4ced0494a5",
+  "bundle_digest": "sha256:4a876a4ced0494a5c246085e6d333cfa66fdd70f5f75889ad11d8d81a5fe61ff",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N4"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N10"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N10"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N15"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N10"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N6"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-1bde5b45411f6e5b",
+      "rationale": "R3 and the accepted ADR place proven cleanup at batch boundaries, where interrupted runs accumulate. The shared scanner also powers manual cleanup and doctor.",
+      "mappings": [
+        {
+          "delta": "SD-fcbee4b4",
+          "basis": "R3",
+          "disposition": "mapped",
+          "rationale": "The ADR authorizes automatic deletion at batch completion and subsequent prepare with explicit mode controls."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N5"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N14"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N9"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-1bde5b45411f6e5b",
+      "rationale": "The attributed edits cover R1-R6, CLI, batch, settings, tests and manuals. No Go cache or clone management was added."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N7"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-1bde5b45411f6e5b",
+      "rationale": "Manual cleanup alone misses R3. One shared scanner and batch hooks avoid a daemon or every-command sweeps. Revisit if full-tree scans exceed batch latency budgets."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-reclaims-its-own-leftovers --strict",
+      "rationale": "Checked artifact-check for the sealed scope."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-1bde5b45411f6e5b",
+      "rationale": "Checked assess-design for the sealed scope."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Checked assess-discover for the sealed scope."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked assess-discover for the sealed scope."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governed-effects-integration",
+      "rationale": "70 contracts inspected. Three unobserved HTTP consumers are unrelated to housekeeping."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited zero. Two unrelated spec inputs unreadable. Both observed markers outside scope."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review and attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review and attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Checked suggest-review for the sealed scope."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Checked suggest-review for the sealed scope."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "Checked surface-check for the sealed scope."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed Go unit suite passed."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "No docs-site matrix producer."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed module tests passed."
+    }
+  ],
+  "evidence_refs": [
+    "N1",
+    "N10",
+    "N14",
+    "N15",
+    "N2",
+    "N3",
+    "N4",
+    "N5",
+    "N6",
+    "N7",
+    "N9",
+    "delegated-run:rrn-a08c907ab495e624",
+    "structure:design-1bde5b45411f6e5b"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/housekeeping.go:386",
+      "action": "R5. A stale collector renames a live replacement before checking identity. A resume can claim the vacant name at review_dispatch.go:3009 and prevent restoration. Serialize creation and collection before moving anything.",
+      "disposition": "open"
+    },
+    {
+      "id": "N2",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/cleanup.go:157",
+      "action": "R1/R2. Any ancestor such as /mnt/pose-index-7 qualifies an unrelated missing user worktree for forced removal. Verify actual checkout layout and batch or runtime provenance.",
+      "disposition": "open"
+    },
+    {
+      "id": "N3",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/cleanup.go:146",
+      "action": "R1/R2. A missing worktree can be remounted after list and before remove --force. Git then removes the live checkout including edits. Serialize and recheck absence before targeted removal.",
+      "disposition": "open"
+    },
+    {
+      "id": "N4",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/housekeeping.go:288",
+      "action": "R3/R5. An old owner record restored into a live resume with the same basename passes all checks. A dead PID overrides even a current marker or lock. Bind proof to the incarnation and check active use.",
+      "disposition": "open"
+    },
+    {
+      "id": "N5",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/housekeeping.go:295",
+      "action": "R5. Outside Linux even a running owner probes unknown. Apply or retention deletes a quiet live runtime after the interval and reports no owner. Require portable lifetime evidence and correct settings.md:100.",
+      "disposition": "open"
+    },
+    {
+      "id": "N6",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/housekeeping.go:393",
+      "action": "R5. A write to an existing nested file after ScanLeftovers leaves the root mtime unchanged. Removal deletes fresh data. Revalidate the tree under exclusion.",
+      "disposition": "open"
+    },
+    {
+      "id": "N7",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/housekeeping_other.go:17",
+      "action": "R1. A profile junction to shared storage passes the lexical home check. Verify actual entry ownership or skip unverifiable locations.",
+      "disposition": "open"
+    },
+    {
+      "id": "N8",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/testgit/testgit.go:82",
+      "action": "R6. Windows suites still use real TEMP because Isolate sets only TMPDIR. Ordinary batch tests invoke finish without isolateTempDir. Set and restore all three variables and verify os.TempDir before tests.",
+      "disposition": "open"
+    },
+    {
+      "id": "N9",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/testgit/testgit_test.go:131",
+      "action": "R6. A package calling delegation through Go without a literal Git command bypasses coverage_test.go:55 and this helper test. Add a failing producer and child isolation fixture.",
+      "disposition": "open"
+    },
+    {
+      "id": "N10",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/delegation_task.go:681",
+      "action": "The pose delegate resume contract breaks when owner publication fails after .continued is created at line 661. No successor is recorded and the claim blocks retry. Release the owned claim or record a recoverable outcome.",
+      "disposition": "open"
+    },
+    {
+      "id": "N11",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/housekeeping.go:413",
+      "action": "R1/R2. A persistent removal failure or interruption strands a .pose-collecting-* tree outside every recognizer. Future cleanup and doctor miss it. Provide recoverable staging.",
+      "disposition": "open"
+    },
+    {
+      "id": "N12",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/cleanup.go:94",
+      "action": "Small in scope. Check Git membership before listing registrations.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Outside Git, cli.go:489 falls back to cwd. Dry-run from / returned Git exit 128 and apply reports failure after deleting entries.",
+      "review_by": "2027-01-12"
+    },
+    {
+      "id": "N13",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/housekeeping_test.go:153",
+      "action": "Small in scope. Use a generated runtime name and operation and assert the active reason.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The live owner test uses an unrelated directory and operation, so ownerFitsEntry rejects the fixture before probing liveness.",
+      "review_by": "2027-01-12"
+    },
+    {
+      "id": "N14",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/cleanup.go:215",
+      "action": "R2. Text output lists only a count for prunable registrations, so operators cannot inspect which paths --apply will target. Print each candidate path and reason.",
+      "disposition": "open"
+    },
+    {
+      "id": "N15",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/doctor.go:1669",
+      "action": "Small in scope. Report an incomplete scan and a bounded diagnostic.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "A failed TMPDIR read silently drops the doctor check. Partial scans can also report OK despite unreadable candidates.",
+      "review_by": "2027-01-12"
+    },
+    {
+      "id": "N16",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:966",
+      "action": "Small in scope. Distinguish absent and locked registrations from unexpected failures and report the latter.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "forgetBatchWorktree discards every Git error. A permissions failure can leave a registration behind without a diagnostic.",
+      "review_by": "2027-01-12"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:4a876a4ced0494a5c246085e6d333cfa66fdd70f5f75889ad11d8d81a5fe61ff",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-a08c907ab495e624",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-13T10:59:41Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-4a876a4ced0494a5",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "YkeSSKpxN63LNIkHEW6rJTvySkkRTEYVNaeIMH+COpZR1BCBPKd1Bvey5w+uem556eZLtPNMj6YTMDaO8EG4BA=="
+  },
+  "attested_at": "2026-12-13T10:59:41Z",
+  "path": ".pose/review-attestations/rva-85a24d87a3dc5a2a.json"
+}

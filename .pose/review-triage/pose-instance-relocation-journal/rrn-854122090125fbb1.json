@@ -1,0 +1,56 @@
+{
+  "batch": "20261213T094223-15fde87c",
+  "follow_ups": [
+    {
+      "id": "N1505",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:458 — Recovery sizes HEAD:path then buffers a fresh HEAD:path. A checkout between calls invalidates the allocation bound and can mix record and destination revisions at 516.",
+      "disposition": "wait",
+      "reason": "reading HEAD:path once for both sizing and content needs a bounded blob reader, part of the stage-2 restructuring in Phase B",
+      "decided_at": "2026-12-13T12:42:07Z"
+    },
+    {
+      "id": "N1506",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/spec_format.go:316 — Interruption before 323 leaves a converted item without its record. Retry may skip it at 218. Release also moves all fragments at release_lifecycle.go:366 before recording at 393.",
+      "disposition": "wait",
+      "reason": "making spec format and release record each item atomically needs a journal per conversion, a change to both commands",
+      "decided_at": "2026-12-13T12:42:07Z"
+    },
+    {
+      "id": "N1507",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:811 — A FIFO at the journal root blocks native Open before enumeration or diagnostics.",
+      "disposition": "wait",
+      "reason": "a FIFO at the journal root requires a hostile local writer in .pose; the bounded open goes with the platform work of instance-io Fallback14",
+      "decided_at": "2026-12-13T12:42:07Z"
+    },
+    {
+      "id": "N1508",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:609 — A directory swap after SameFile lets publication inspect an empty replacement and link into a held journal containing a conflicting source.",
+      "disposition": "wait",
+      "reason": "a directory swap after SameFile needs a concurrent hostile writer; descriptor-relative publication is the platform work of Fallback14",
+      "decided_at": "2026-12-13T12:42:07Z"
+    },
+    {
+      "id": "N1509",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:489 — Equivalent moves trigger pairwise comparisons and repeated Git reads and hashes. Cycles and inherited hops repeat scans at 619 and 637.",
+      "disposition": "wait",
+      "reason": "repeated comparisons on equivalent moves cost time only on long relocation chains, which no project has yet",
+      "decided_at": "2026-12-13T12:42:07Z"
+    },
+    {
+      "id": "N1510",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:412 — Recursive ls-tree and diff buffer all nested names before the direct-entry filter.",
+      "disposition": "wait",
+      "reason": "filtering direct entries before buffering needs a non-recursive ls-tree per level, part of the stage-2 read restructuring",
+      "decided_at": "2026-12-13T12:42:07Z"
+    }
+  ],
+  "run": "rrn-854122090125fbb1",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-relocation-journal"
+}

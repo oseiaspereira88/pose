@@ -1,8 +1,8 @@
 ---
 slug: pose-engine-diagnoses-operating-pitfalls
-status: in-progress
+status: done
 created_at: 2026-12-11
-completed_at:
+completed_at: 2026-12-13
 supersedes:
 depends_on:
 remediates:

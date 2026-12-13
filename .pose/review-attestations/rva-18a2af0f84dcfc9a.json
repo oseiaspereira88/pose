@@ -1,0 +1,247 @@
+{
+  "run": {
+    "run_id": "rrn-de9bfbca225eebc0",
+    "proof_id": "rrp-554d47111479afee9282bca1e5d12153339757ef8b15ab37a0a32641a705aa10",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-18a2af0f84dcfc9a",
+  "bundle_id": "rvb-cf9a85ab60ecfd4c",
+  "bundle_digest": "sha256:cf9a85ab60ecfd4c597b5de9a95750dae6bad68001c9e397e4d66a6e2d4f3543",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Premise5"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+      "rationale": "LockFileAt spans publication and pruning. The seal loop stops synchronously."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Existing validation JSON and guarded store API remain in use."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Whole5"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "The committed results feed the index and the store still emits the seal event."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "The progress hint distinguishes offering from using carry and failures retain step context."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-bundle-convergence",
+      "rationale": "No new public flag or schema. D3 explains the missing per-command usage record."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Whole5"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "finding",
+      "evidence": "Premise5"
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Premise5"
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "The fatal diagnostic directs the user to the implementing session and the results record fallback reasons."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Whole5"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-e73846f28cb7419d",
+      "rationale": "The cache, single index and sequential seals implement R1-R3. The internal lock wrapper supports retention."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Common5"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "History5"
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-batch-prepare-reuses-and-parallelizes --strict",
+      "rationale": "Strict exit 0 with orphan warnings."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-e73846f28cb7419d",
+      "rationale": "No structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "One Go component."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Three unrelated HTTP consumer gaps."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exit 0, incomplete on two unrelated specs. No new markers in the diff."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Applied Go, security and documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "One target, 244 results, zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Sealed CLI tests."
+    }
+  ],
+  "evidence_refs": [
+    "Common5",
+    "History5",
+    "Premise5",
+    "Whole5",
+    "delegated-run:rrn-de9bfbca225eebc0",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/delivery-integration",
+    "integration:pose-mcp/go/review-bundle-convergence",
+    "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+    "structure:design-e73846f28cb7419d",
+    "unit:pose-mcp/go/test-cli-0"
+  ],
+  "findings": [
+    {
+      "id": "Common5",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:2175",
+      "action": "R1 and D1 require the repository's own common directory. TrimSpace maps a separate Git directory named 'repo.git ' to sibling 'repo.git'. Two clones at the same head can read, replace and prune each other's validations. Strip only the Git line ending.",
+      "disposition": "open"
+    },
+    {
+      "id": "Whole5",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:2372",
+      "action": "R1 still loses the nearest whole run. A nearer JSON object with schema_version 1, matching git_head and mode and material_clean true passes without a matrix, engine, timestamp or checks. Line 2486 ends the search and validate_carry.go:85 rejects the absent matrix. Require the producer's mandatory fields before selection.",
+      "disposition": "open"
+    },
+    {
+      "id": "Fixture5",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/validate_carry_cache_round30_unix_test.go:60",
+      "action": "Small, in scope. Use a complete run, assert successful safe replacement and verify a regular destination.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The fixture omits schema and cleanliness. Line 2372 of validate.go rejects it before publication, so the symlink and material-path assertions pass even if their protections are removed.",
+      "review_by": "2026-12-20"
+    },
+    {
+      "id": "History5",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:2396",
+      "action": "Stream a shared parent walk with a resource budget and safe fallback. In scope, larger than a small fix.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Each candidate buffers its entire ancestry range and builds a second graph in memory. Even one distant ancestor makes peak memory grow with all intervening commits before validation starts.",
+      "review_by": "2026-12-20"
+    },
+    {
+      "id": "Premise5",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-11-pose-review-batch-prepare-reuses-and-parallelizes.md:25",
+      "action": "Small, in scope. Correct the baseline and distinguish measured process costs from CLI setup.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The stated per-seal process cost is unsupported. Before 15f9bc35f, review_batch.go:270-280 already called Main in process. The direct store call bypasses CLI setup.",
+      "review_by": "2026-12-20"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:cf9a85ab60ecfd4c597b5de9a95750dae6bad68001c9e397e4d66a6e2d4f3543",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-de9bfbca225eebc0",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-13T11:01:42Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-cf9a85ab60ecfd4c",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "LXINyHrFLtqqb+s0fLVT5C9MMRKlZbUnAX4ZME0qNw4Zwc3Y+ldqqdmoNxBX0e2myItnMFbCzmwaXFgJRbpsBg=="
+  },
+  "attested_at": "2026-12-13T11:01:42Z",
+  "path": ".pose/review-attestations/rva-18a2af0f84dcfc9a.json"
+}

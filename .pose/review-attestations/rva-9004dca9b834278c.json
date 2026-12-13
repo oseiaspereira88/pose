@@ -1,0 +1,354 @@
+{
+  "run": {
+    "run_id": "rrn-048cb06051b766b3",
+    "proof_id": "rrp-5f7adfec5e923be3c1fbfeb53be1944a4edbd9bf645e9ffb4c1d1a0b2af7f565",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-9004dca9b834278c",
+  "bundle_id": "rvb-671aefbfe7fa54cd",
+  "bundle_digest": "sha256:671aefbfe7fa54cd360fd5883daf8a26a3eb047d62f24a4b5253fe315df19bdb",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-3045e4ae88520b1b",
+      "rationale": "D16 ownership and L1-L4/L8 match history and checkout checks. Provider wording remains uncertain."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Slot50"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Colon50"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-review-expired-session-integration"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Json50"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "structure:design-3045e4ae88520b1b",
+      "rationale": "Optional group data and cross-scope replay preserve ordinary records under D28. L4 limits downgrade."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Bracket50"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-3045e4ae88520b1b",
+      "rationale": "D31 places isolated specs by strongest affinity. D16 and D27 pass the immediate run in memory to prevent unrelated reuse."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Colon50"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Answer50"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Colon50"
+    },
+    {
+      "id": "scope",
+      "disposition": "finding",
+      "evidence": "Scope50"
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "structure:design-3045e4ae88520b1b",
+      "rationale": "Checked slug rejection, transcript verification and signed replay. Session masking remains intact."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-3045e4ae88520b1b",
+      "rationale": "One predecessor suffices for serial reuse. A shared registry would only be justified by cross-process resume."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-groups-share-a-session --strict"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-3045e4ae88520b1b"
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "No matrix producer for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "Answer50",
+    "Bracket50",
+    "Colon50",
+    "Json50",
+    "Scope50",
+    "Slot50",
+    "delegated-run:rrn-048cb06051b766b3",
+    "integration:pose-mcp/go/delegated-review-expired-session-integration",
+    "integration:pose-mcp/go/delegated-run-provenance-integration",
+    "integration:pose-mcp/go/delegation-surface-integration",
+    "structure:design-3045e4ae88520b1b"
+  ],
+  "findings": [
+    {
+      "id": "Colon50",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/delegate.go:1806",
+      "action": "Regression in 6937f3b21. Invalid session: model not found now matches through the colon alone. Lines 1857 and 687 retry this typed model failure and a successful retry can return zero. Require an identifier after the colon.",
+      "disposition": "open"
+    },
+    {
+      "id": "Bracket50",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/delegate.go:1806",
+      "action": "Regression in 6937f3b21. Session [config] not found now qualifies as expiry because any bracketed word passes. Restrict the exception to the actual redaction marker and test unrelated bracketed diagnostics.",
+      "disposition": "open"
+    },
+    {
+      "id": "Answer50",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/delegate.go:1846",
+      "action": "Require explicit refusal evidence. Small, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Plain authentication output or a message alone at 1867 still qualifies for retry.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Slot50",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_attempt_ledger.go:392",
+      "action": "Recheck capacity at reservation and switch to fresh. In scope, requires coordination.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "A competing attempt after planning at review_rounds.go:1131 can leave only one slot. Admission discards the count and continuation can consume it.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Json50",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/delegate.go:993",
+      "action": "Capture the interrupted result for the wrapper. Small, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Grouped empty cancellation suppresses JSON when last is set, leaving only scope and exit at 712.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Wait50",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/delegate.go:820",
+      "action": "Propagate context into both calls. Larger, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Routing and planning at 907 can delay cancellation inside both calls.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Release50",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_group_release_combined_test.go:40",
+      "action": "Force collision before release. Small, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Direct helper invocation bypasses checkout contention.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Replay50",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/delegate_review_group_signed_test.go:71",
+      "action": "Add a signed same-scope fixture. Small, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Signed beta follows alpha, leaving legacy same-scope replay uncovered.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Cost50",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_groups.go:249",
+      "action": "Cache unchanged scores after benchmarking. Larger, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Repeated global scoring can take cubic work with dense slug affinity.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Scope50",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/module_discovery.go:318",
+      "action": "Separate incidental formatting in future. Small, outside scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Formatting in abc5b1327 serves no group requirement.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Ledger50",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_rounds.go:468",
+      "action": "Global loss blocks planning because missing witnesses cannot safely be scoped.",
+      "disposition": "within-limit",
+      "rationale": "Global loss blocks planning because missing witnesses cannot safely be scoped.",
+      "limit": "L1"
+    },
+    {
+      "id": "Root50",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:2979",
+      "action": "Distinct temporary roots give independent checkout exclusions.",
+      "disposition": "within-limit",
+      "rationale": "Distinct temporary roots give independent checkout exclusions.",
+      "limit": "L2"
+    },
+    {
+      "id": "Launch50",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_rounds.go:1177",
+      "action": "Ambiguous unprovenanced failures count as launched to avoid unsafe reuse.",
+      "disposition": "within-limit",
+      "rationale": "Ambiguous unprovenanced failures count as launched to avoid unsafe reuse.",
+      "limit": "L3"
+    },
+    {
+      "id": "Reader50",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_provenance.go:566",
+      "action": "Older readers omit grouped brief bytes so rollback needs compatible verification.",
+      "disposition": "within-limit",
+      "rationale": "Older readers omit grouped brief bytes so rollback needs compatible verification.",
+      "limit": "L4"
+    },
+    {
+      "id": "Window50",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_rounds.go:1081",
+      "action": "An ordinary continuation after history observation escapes the serial check outside single-owner use.",
+      "disposition": "within-limit",
+      "rationale": "An ordinary continuation after history observation escapes the serial check outside single-owner use.",
+      "limit": "L8"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:671aefbfe7fa54cd360fd5883daf8a26a3eb047d62f24a4b5253fe315df19bdb",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-048cb06051b766b3",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-13T10:33:20Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-671aefbfe7fa54cd",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "B8zqfJzfzDG5FMA32p0s1444OYqUZc4ZU2C1DOuXLRWAF6ShncKhlrpi/YQaAN4HJZJYyaeFb6qLuwGu1YruBg=="
+  },
+  "attested_at": "2026-12-13T10:33:20Z",
+  "path": ".pose/review-attestations/rva-9004dca9b834278c.json"
+}
