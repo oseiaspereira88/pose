@@ -12,7 +12,10 @@
     {
       "id": "History5",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/validate.go:2396 — Each candidate buffers its entire ancestry range and builds a second graph in memory. Even one distant ancestor makes peak memory grow with all intervening commits before validation starts."
+      "text": "pose-mcp/internal/cli/validate.go:2396 — Each candidate buffers its entire ancestry range and builds a second graph in memory. Even one distant ancestor makes peak memory grow with all intervening commits before validation starts.",
+      "disposition": "wait",
+      "reason": "bounding ancestry buffering is part of the stage-2 memory restructuring planned for Phase B",
+      "decided_at": "2026-12-13T12:42:09Z"
     },
     {
       "id": "Premise5",
