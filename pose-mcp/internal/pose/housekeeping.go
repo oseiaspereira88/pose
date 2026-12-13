@@ -346,6 +346,9 @@ type AutoCleanup struct {
 	// retention that the proven mode leaves in place.
 	Unproven int      `json:"unproven,omitempty"`
 	Failed   []string `json:"failed,omitempty"`
+	// Problems are the entries the scan could not judge and kept, as
+	// pose cleanup reports them (batch round 32, N15).
+	Problems []string `json:"problems,omitempty"`
 	Note     string   `json:"note,omitempty"`
 }
 
@@ -373,6 +376,7 @@ func AutoCollectLeftovers(root, dir string, now time.Time) AutoCleanup {
 	result.Note = strings.Join(notes, "; ")
 	scan, err := ScanLeftovers(dir, retention, now)
 	result.Dir = scan.Dir
+	result.Problems = scan.Problems
 	if err != nil {
 		result.Failed = append(result.Failed, fmt.Sprintf("%s cannot be read: %v", scan.Dir, err))
 		return result

@@ -915,6 +915,9 @@ func renderBatch(out interface{ Field(string, string) }, b *reviewBatch) {
 		for _, f := range c.Failed {
 			out.Field("review_batch.cleanup.failed", f)
 		}
+		for _, p := range c.Problems {
+			out.Field("review_batch.cleanup.kept", p+"; kept, not judged")
+		}
 		if c.Note != "" {
 			out.Field("review_batch.cleanup.note", c.Note)
 		}

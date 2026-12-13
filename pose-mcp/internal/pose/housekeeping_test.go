@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 	"time"
 )
@@ -203,5 +204,23 @@ func TestAutoCollectFollowsTheSetting(t *testing.T) {
 				t.Errorf("freed %d bytes, want the size of the removed files", got.Freed)
 			}
 		})
+	}
+}
+
+// Batch round 32, N15: an entry the flow's own collection cannot judge is
+// reported, as pose cleanup reports it, not dropped.
+func TestAutoCollectReportsWhatItCannotJudge(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root reads past directory permissions")
+	}
+	tmp := t.TempDir()
+	mkLeftover(t, tmp, "pose-index-789", 100*time.Hour)
+	if err := os.Chmod(tmp, 0o600); err != nil { // names readable, entries not
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.Chmod(tmp, 0o755) })
+	got := AutoCollectLeftovers(t.TempDir(), tmp, time.Now())
+	if len(got.Problems) != 1 || !strings.Contains(got.Problems[0], "pose-index-789") {
+		t.Fatalf("N15: the unjudged entry was not reported: %+v", got)
 	}
 }
