@@ -12,7 +12,10 @@
     {
       "id": "N1502",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_dispatch.go:2726 — A native open has no admission witness at 2698. Growth or replacement can stream past the debit up to 256 MiB plus one."
+      "text": "pose-mcp/internal/pose/review_dispatch.go:2726 — A native open has no admission witness at 2698. Growth or replacement can stream past the debit up to 256 MiB plus one.",
+      "disposition": "wait",
+      "reason": "an admission witness for native opens needs the native read path to stat through the handle it streams, which requires the read closure refactor planned in pose-evidence-ledgers-keyed-by-scope",
+      "decided_at": "2026-12-13T17:42:49Z"
     },
     {
       "id": "N1503",
