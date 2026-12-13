@@ -1,0 +1,41 @@
+{
+  "batch": "20261212T213744-aacd81f7",
+  "follow_ups": [
+    {
+      "id": "Bound12Stage",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/instance_io.go:217 — The staging check precedes the entire destination read and hash. Replacement during that read reaches Rename at 246 and can publish bytes other than those synced.",
+      "disposition": "fix",
+      "reason": "correct: the staged bytes must be checked after the destination read, before rename",
+      "decided_at": "2026-12-13T02:42:25Z"
+    },
+    {
+      "id": "Bound12Fallback",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/instance_io.go:82 — Darwin and Linux without procfs still use a potentially blocking directory open that retries internal links."
+    },
+    {
+      "id": "Bound12Notice",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/instance_io.go:51 — D1 disclosure is missing on Unix fallback and Windows first writes that open no existing file."
+    },
+    {
+      "id": "Bound12Final",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/instance_io.go:134 — Root.OpenFile retries confined final links. A link introduced after Lstat to the same inode passes SameFile, so a linked cache ignore file can be accepted."
+    },
+    {
+      "id": "Bound12Tests",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/instance_io_descriptor_linux_test.go:51 — A failed Mkfifo leaves absence sufficient to pass. Publication swaps still bypass UpdateProjectSettings."
+    },
+    {
+      "id": "Bound12Sync",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/closeout_verdict_cache.go:433 — After a successful rename, instance_io.go:251-252 can return PublishDurabilityError. The cache reports no record kept even though the next reader can see it."
+    }
+  ],
+  "run": "rrn-06586cbd34a5f02b",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-io-is-bound-to-the-checked-object"
+}
