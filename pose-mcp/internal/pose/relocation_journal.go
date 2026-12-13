@@ -372,7 +372,7 @@ func instanceLockRoot(root string) (*os.Root, error) {
 		if afterCommonDirDiscovered != nil {
 			afterCommonDirDiscovered(common)
 		}
-		return OpenInstanceDir(filepath.Dir(common), filepath.Base(common)+"/pose-locks", true)
+		return openCommonLockDir(root, common)
 	}
 	// A project inside a Git work tree whose Git lookup failed is refused,
 	// not sent to .pose/.locks: a writer there and one holding the
@@ -389,6 +389,57 @@ func instanceLockRoot(root string) (*os.Root, error) {
 		return nil, fmt.Errorf("pose: the instance directory is not a directory of the project")
 	}
 	return OpenInstanceDir(root, filepath.ToSlash(filepath.Join(instance, ".locks")), true)
+}
+
+// openCommonLockDir opens the existing common Git directory without
+// following a link and without making it, confirms that Git still names
+// that very directory for root, and makes and opens pose-locks through the
+// handle. A .git moved after discovery is never recreated empty, and a
+// replacement directory Git does not name is refused (batch round 33,
+// Anchor14).
+func openCommonLockDir(root, common string) (*os.Root, error) {
+	anchor, err := OpenInstanceDir(filepath.Dir(common), filepath.Base(common), false)
+	if err != nil {
+		return nil, fmt.Errorf("pose: the common Git directory %s cannot be opened as the lock anchor: %w", common, err)
+	}
+	held, err := anchor.Stat(".")
+	if err != nil {
+		anchor.Close()
+		return nil, err
+	}
+	again, err := RawHistoryGit(root, "rev-parse", "--path-format=absolute", "--git-common-dir").Output()
+	named, nerr := os.Lstat(common)
+	if err != nil || filepath.Clean(strings.TrimSuffix(strings.TrimSuffix(string(again), "\n"), "\r")) != common || nerr != nil || !os.SameFile(held, named) {
+		anchor.Close()
+		return nil, fmt.Errorf("pose: the common Git directory %s changed while the lock anchor was taken", common)
+	}
+	if info, err := anchor.Lstat("pose-locks"); errors.Is(err, fs.ErrNotExist) {
+		if merr := anchor.Mkdir("pose-locks", 0o755); merr != nil && !errors.Is(merr, fs.ErrExist) {
+			anchor.Close()
+			return nil, merr
+		}
+	} else if err != nil {
+		anchor.Close()
+		return nil, err
+	} else if !info.IsDir() {
+		anchor.Close()
+		return nil, fmt.Errorf("pose: %s is not a directory", filepath.Join(common, "pose-locks"))
+	}
+	defer anchor.Close()
+	// Opened component by component without following a link or blocking,
+	// then bound to the held anchor: the directory opened must be the
+	// pose-locks inside the verified common directory.
+	locks, err := OpenInstanceDir(filepath.Dir(common), filepath.Base(common)+"/pose-locks", false)
+	if err != nil {
+		return nil, err
+	}
+	opened, oerr := locks.Stat(".")
+	child, cerr := anchor.Lstat("pose-locks")
+	if oerr != nil || cerr != nil || !os.SameFile(opened, child) {
+		locks.Close()
+		return nil, fmt.Errorf("pose: the lock directory in %s changed while it was opened", common)
+	}
+	return locks, nil
 }
 
 // LockInstall serializes the installs of one project, so a concurrent or a
