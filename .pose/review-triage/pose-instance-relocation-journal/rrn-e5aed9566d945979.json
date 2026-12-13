@@ -36,7 +36,10 @@
     {
       "id": "N168",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/delivery_integrity.go:494 — Equivalent entries repeat pairwise comparisons and hashes. Cycles and ancestor scans scale with journal size."
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:494 — Equivalent entries repeat pairwise comparisons and hashes. Cycles and ancestor scans scale with journal size.",
+      "disposition": "wait",
+      "reason": "deduplicating equivalent entries and indexing ancestors needs a journal index structure; the cost waits until journals grow past the tens of entries this instance has",
+      "decided_at": "2026-12-13T17:55:18Z"
     },
     {
       "id": "N169",
