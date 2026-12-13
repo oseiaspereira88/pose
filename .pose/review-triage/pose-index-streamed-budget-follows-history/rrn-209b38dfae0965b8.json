@@ -20,7 +20,10 @@
     {
       "id": "Memory18",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/index_batched_reads.go:160 — Two 60 MiB groups coexist before hashing despite D2's 64 MiB rationale."
+      "text": "pose-mcp/internal/cli/index_batched_reads.go:160 — Two 60 MiB groups coexist before hashing despite D2's 64 MiB rationale.",
+      "disposition": "wait",
+      "reason": "hashing a group before reading the next needs the batch reader to stream per group; the peak is bounded at two groups, so the cost of restructuring waits for a measured need",
+      "decided_at": "2026-12-13T17:55:16Z"
     },
     {
       "id": "Drift18",
