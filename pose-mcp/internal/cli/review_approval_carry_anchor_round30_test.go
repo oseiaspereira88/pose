@@ -103,4 +103,17 @@ func TestACarriedProofStillReadsTheLiveCheckout(t *testing.T) {
 	if v := verify(); !strings.Contains(v, "review_verify.approved=false") {
 		t.Fatalf("C43: a live executable bit hid behind the carry:\n%s", v)
 	}
+	// Batch round 31, Live: an edit Git is told not to report
+	// (assume-unchanged) does not hide behind the carry either.
+	if err := os.Chmod(filepath.Join(wt, "pose-mcp/beta.go"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if v := verify(); !strings.Contains(v, "review_verify.approved=true") {
+		t.Fatalf("the restored mode did not carry again:\n%s", v)
+	}
+	groupGit(t, wt, "update-index", "--assume-unchanged", "pose-mcp/beta.go")
+	writeCloseoutCLIFile(t, wt, "pose-mcp/beta.go", "package posemcp\n\n// shared with alpha, and a hidden edit\n")
+	if v := verify(); !strings.Contains(v, "review_verify.approved=false") {
+		t.Fatalf("Live: an assume-unchanged edit hid behind the carry:\n%s", v)
+	}
 }

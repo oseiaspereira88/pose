@@ -2461,7 +2461,7 @@ func (s Store) reviewRunGoverns(run ReviewRun, carried bool) (string, ReviewBund
 			if err != nil {
 				return err
 			}
-			if mismatch := sourceMaterializationDiffers(root, head, b.Payload.Subject.Entries); mismatch != "" {
+			if mismatch := liveCheckoutDiffersFromHead(s.fsys(), root, head, b.Payload.Subject.Entries); mismatch != "" {
 				return fmt.Errorf("the checkout differs from HEAD at %s", mismatch)
 			}
 			return nil
@@ -2768,6 +2768,61 @@ func isChildReviewEvidenceBlocker(blocker string) bool {
 }
 
 func sourceMaterializationDiffers(root, commit string, entries []ReviewBundleSubjectEntry) string {
+	return materializationDiffers(root, commit, entries, func(args ...string) ([]byte, error) {
+		return gitCommand(append([]string{"-C", root}, args...)...).Output()
+	}, false)
+}
+
+// liveCheckoutDiffersFromHead is sourceMaterializationDiffers for a carried
+// approval's live checkout: the reads go through the store's bounded
+// operation capture, a regular file's bytes are compared with its blob in
+// HEAD, so an edit Git does not report (assume-unchanged, skip-worktree)
+// cannot carry, and a submodule must have HEAD's gitlink checked out with
+// no change of its own (batch round 31, Live and Reads).
+func liveCheckoutDiffersFromHead(files Files, root, head string, entries []ReviewBundleSubjectEntry) string {
+	ctx, cancel := context.WithTimeout(context.Background(), approvalCarryHistoryTimeout)
+	defer cancel()
+	capture := func(args ...string) ([]byte, error) {
+		return CaptureGovernanceRawHistoryGitContextIn(files, ctx, root, "approval-carry-live", 1<<20, args...)
+	}
+	if mismatch := materializationDiffers(root, head, entries, capture, true); mismatch != "" {
+		return mismatch
+	}
+	for _, entry := range entries {
+		if entry.Class != "submodule" || entry.Action == "removed" {
+			continue
+		}
+		rel := reviewBundleEntryPath(entry)
+		out, err := capture("ls-tree", "-z", head, "--", rel)
+		if err != nil {
+			return rel + " (its record in HEAD could not be read: " + err.Error() + ")"
+		}
+		meta, _, ok := strings.Cut(strings.TrimSuffix(string(out), "\x00"), "\t")
+		fields := strings.Fields(meta)
+		if !ok || len(fields) < 3 || fields[0] != "160000" {
+			return rel + " (HEAD does not record it as a submodule)"
+		}
+		sub := filepath.Join(root, filepath.FromSlash(rel))
+		subCapture := func(args ...string) ([]byte, error) {
+			return CaptureGovernanceRawHistoryGitContextIn(files, ctx, sub, "approval-carry-live", 1<<20, args...)
+		}
+		checked, err := subCapture("rev-parse", "HEAD")
+		if err != nil || strings.TrimSpace(string(checked)) != fields[2] {
+			return rel + " (the submodule's checkout is not the commit HEAD pins)"
+		}
+		status, err := subCapture("status", "--porcelain=v1", "-z", "--ignore-submodules=none", "--untracked-files=all")
+		if err != nil || len(status) != 0 {
+			return rel + " (the submodule has changes of its own)"
+		}
+	}
+	return ""
+}
+
+// liveFileMaxBytes bounds a live file a carried approval compares with its
+// blob.
+const liveFileMaxBytes = 64 << 20
+
+func materializationDiffers(root, commit string, entries []ReviewBundleSubjectEntry, capture func(args ...string) ([]byte, error), compareBytes bool) string {
 	if commit == "" || !hasGitMetadata(root) {
 		// No sealed commit, or no repository at all: nothing to compare with (a dispatch has both).
 		return ""
@@ -2791,7 +2846,7 @@ func sourceMaterializationDiffers(root, commit string, entries []ReviewBundleSub
 		if linkAbove(root, rel, checkedDirs) {
 			return rel + " (a directory above it is a link, or not a directory)"
 		}
-		out, err := gitCommand("-C", root, "ls-tree", "-z", commit, "--", rel).Output()
+		out, err := capture("ls-tree", "-z", commit, "--", rel)
 		if err != nil {
 			return rel + " (its record in the sealed commit could not be read: " + err.Error() + ")"
 		}
@@ -2817,6 +2872,21 @@ func sourceMaterializationDiffers(root, commit string, entries []ReviewBundleSub
 			}
 			if runtime.GOOS != "windows" && (info.Mode().Perm()&0o111 != 0) != (mode == "100755") {
 				return rel + " (its executable bit differs)"
+			}
+			if compareBytes {
+				if info.Size() > liveFileMaxBytes {
+					return rel + " (it is larger than a live comparison reads)"
+				}
+				raw, rerr := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel)))
+				if rerr != nil {
+					return rel + " (it cannot be read: " + rerr.Error() + ")"
+				}
+				// The checkout may hold the blob with CRLF line ends; any
+				// other difference is an edit.
+				lf := bytes.ReplaceAll(raw, []byte("\r\n"), []byte("\n"))
+				if !containsString([]string{gitBlobID("sha1", raw), gitBlobID("sha256", raw), gitBlobID("sha1", lf), gitBlobID("sha256", lf)}, object) {
+					return rel + " (its bytes differ from the blob the commit records)"
+				}
 			}
 		}
 	}
