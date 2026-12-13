@@ -20,7 +20,10 @@
     {
       "id": "Read15",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch_triage.go:252 — Read and decode errors disappear at 252 and 262 and during carry at review_batch.go:1567,1597,1622. Corruption looks like missing decisions."
+      "text": "pose-mcp/internal/cli/review_batch_triage.go:252 — Read and decode errors disappear at 252 and 262 and during carry at review_batch.go:1567,1597,1622. Corruption looks like missing decisions.",
+      "disposition": "wait",
+      "reason": "surfacing read and decode errors of triage records needs a corrupted record; it goes with status escaping of N506",
+      "decided_at": "2026-12-13T12:42:09Z"
     },
     {
       "id": "Legacy15",
