@@ -60,6 +60,7 @@ Revisar, na spec aprovada, o efeito cruzado da mudança de outra spec no mesmo a
 - created: pose-mcp/internal/pose/approval_carry_reason_round32_test.go
 - created: pose-mcp/internal/cli/review_approval_carry_live_round32_test.go
 - created: pose-mcp/internal/pose/hidden_index_round32_test.go
+- created: pose-mcp/internal/pose/review_live_checkout_round33_unix_test.go
 
 ### Delivery targets
 - capability:review-approval-carry module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
@@ -107,3 +108,4 @@ Fixture de lote: beta é aprovada com o close retido. Um commit de alpha num arq
 - 2026-12-13: Round 32 blocker Local6: the carry decision itself, with a run or a permitted non-run attestation, reads HEAD through the carry's capture and compares the prepared files with HEAD's blobs byte for byte (liveCheckoutDiffersFromHead), so an assume-unchanged or skip-worktree edit with a clean status and empty logs carries nothing. TestAHiddenEditDoesNotCarryAnApproval covers the run-backed path end to end, where the bundle lookup already declines the hidden edit; its mutation of the new check survives there, and the non-run attestation path the finding names has no dedicated fixture.
 - 2026-12-13: Round 32 blocker Child6: the live check of a carried approval reads each pinned submodule's index flags and declines the carry when the child marks an entry assume-unchanged or skip-worktree, whose edit status cannot see; with Local6 this check now runs on every carry, the run-backed fallback included (hiddenIndexEntry, TestAHiddenIndexEntryIsFound, mutation: FAIL). The child is declined as ambiguous rather than compared byte for byte, and nested children below it are judged by its status only.
 - 2026-12-13: Round 32 blocker Anchor6: when no run bound the reviewed checkout and the bundle's checkout anchor is past its change-set head, every commit between them that touched the scope's paths must name another known spec; an untrailed edit and its revert before the record landed leave the bytes equal and the anchor past both, so such an anchor is declined as ambiguous instead of skipping both touches. No dedicated test reaches this step (its fixture needs a landed record and a non-run checkout); the pose and cli carry tests pass.
+- 2026-12-13: Round 33 Child7: the submodule status of a carried approval runs with core.fileMode=true, passed on to nested children, so a chmod in a child configured with core.fileMode=false is a change of its own. Test TestAChildModeChangeIsSeenWhateverItsFileMode; mutation fails.

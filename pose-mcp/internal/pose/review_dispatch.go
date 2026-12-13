@@ -2813,7 +2813,11 @@ func liveCheckoutDiffersFromHead(files Files, root, head string, entries []Revie
 		if err != nil || strings.TrimSpace(string(checked)) != fields[2] {
 			return rel + " (the submodule's checkout is not the commit HEAD pins)"
 		}
-		status, err := subCapture("status", "--porcelain=v1", "-z", "--ignore-submodules=none", "--untracked-files=all")
+		// The mode is compared whatever the child configures: with
+		// core.fileMode=false a chmod of a tracked file would not show
+		// (batch round 33, Child7). Git passes the setting on to the
+		// nested submodules it inspects.
+		status, err := subCapture("-c", "core.fileMode=true", "status", "--porcelain=v1", "-z", "--ignore-submodules=none", "--untracked-files=all")
 		if err != nil || len(status) != 0 {
 			return rel + " (the submodule has changes of its own)"
 		}
