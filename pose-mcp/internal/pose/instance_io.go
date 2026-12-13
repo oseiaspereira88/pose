@@ -14,6 +14,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"syscall"
 )
 
 // betweenInstanceDirCheckAndOpen lets a test replace a component after it is
@@ -221,19 +222,34 @@ func PublishInExpecting(dir *os.Root, name string, data []byte, perm os.FileMode
 	}
 	switch expect.Mode {
 	case ExpectAbsent:
-		if err := dir.Link(staging, name); err != nil {
+		if err := linkInstanceFile(dir, staging, name); err != nil {
 			dir.Remove(staging)
 			if errors.Is(err, fs.ErrExist) {
 				return &PublishConflictError{Path: name, Expected: "absent", Found: "present"}
 			}
-			return err
+			if !linkUnsupported(err) {
+				return err
+			}
+			// Where the file system has no hard links, the name is created
+			// exclusively in the checked directory and written, never
+			// replacing what is there (batch round 31, Bound12Links).
+			if err := publishExclusiveIn(dir, name, data, perm); err != nil {
+				return err
+			}
+			break
 		}
 		dir.Remove(staging)
 	case ExpectDigest:
-		current, _, present, err := ReadRegularIn(dir, name, int64(len(data))+publishCompareSlack)
+		current, _, present, err := readPublishedForCompare(dir, name, int64(len(data))+publishCompareSlack)
 		found := "absent"
 		if present && err == nil {
 			found = digestHex(current)
+		} else if present && readFailedOnIO(err) {
+			// A read the device failed is that failure, not other bytes: it
+			// is returned as itself, never as a conflict a writer retries
+			// (batch round 31, Bound12Read).
+			dir.Remove(staging)
+			return err
 		} else if present {
 			found = "unreadable"
 		}
@@ -291,4 +307,35 @@ var instanceIONoticeOnce sync.Once
 // noteInstanceIOPathCheck discloses, once, that an open was checked by name.
 func noteInstanceIOPathCheck() {
 	instanceIONoticeOnce.Do(func() { InstanceIONotice(instanceIOPathCheckNotice) })
+}
+
+// readPublishedForCompare reads the bytes a digest publication compares; a
+// test replaces it to stand for a failing device.
+var readPublishedForCompare = ReadRegularIn
+
+// linkInstanceFile links staging to name in dir; a test replaces it to stand
+// for a file system without hard links.
+var linkInstanceFile = func(dir *os.Root, staging, name string) error { return dir.Link(staging, name) }
+
+// publishExclusiveIn creates name in dir only if there is none, and writes
+// and syncs data into it.
+func publishExclusiveIn(dir *os.Root, name string, data []byte, perm os.FileMode) error {
+	f, err := dir.OpenFile(name, os.O_WRONLY|os.O_CREATE|os.O_EXCL, perm)
+	if err != nil {
+		if errors.Is(err, fs.ErrExist) {
+			return &PublishConflictError{Path: name, Expected: "absent", Found: "present"}
+		}
+		return err
+	}
+	_, werr := f.Write(data)
+	serr := f.Sync()
+	cerr := f.Close()
+	return errors.Join(werr, serr, cerr)
+}
+
+// readFailedOnIO reports a read that failed for another reason than the
+// entry being something else than the regular file expected: an I/O error
+// of the device, a permission refused.
+func readFailedOnIO(err error) bool {
+	return err != nil && !errors.Is(err, ErrInstanceFileChanged) && (errors.Is(err, syscall.EIO) || errors.Is(err, fs.ErrPermission))
 }
