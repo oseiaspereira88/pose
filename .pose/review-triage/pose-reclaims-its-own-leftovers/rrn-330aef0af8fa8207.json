@@ -44,7 +44,10 @@
     {
       "id": "C17",
       "severity": "low",
-      "text": "pose-mcp/internal/testgit/testgit_test.go:133 — The fixture changes only TMPDIR and expects os.TempDir under it at 140. Windows uses TMP or TEMP. delegate_task_claim_round33_test.go:21 makes the same assumption."
+      "text": "pose-mcp/internal/testgit/testgit_test.go:133 — The fixture changes only TMPDIR and expects os.TempDir under it at 140. Windows uses TMP or TEMP. delegate_task_claim_round33_test.go:21 makes the same assumption.",
+      "disposition": "wait",
+      "reason": "the TMPDIR fixtures on Windows need TMP and TEMP set too; untestable on this host, it waits for a Windows CI runner",
+      "decided_at": "2026-12-13T17:55:18Z"
     },
     {
       "id": "C18",
