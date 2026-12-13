@@ -1,0 +1,21 @@
+{
+  "batch": "20261213T035242-dfa2629d",
+  "follow_ups": [
+    {
+      "id": "N14",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/cleanup.go:88 — Outside Git, projectRootAt falls back to cwd (cli.go:483). Dry-run from / returned Git exit 128 and apply would report failure after deleting entries.",
+      "disposition": "fix",
+      "reason": "worth fixing on merit in round 33",
+      "decided_at": "2026-12-13T05:20:25Z"
+    },
+    {
+      "id": "N15",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/housekeeping.go:380 — Auto collection drops scan.Problems, hiding skipped entries even though manual cleanup reports them."
+    }
+  ],
+  "run": "rrn-a2f27acaf36dd912",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-reclaims-its-own-leftovers"
+}
