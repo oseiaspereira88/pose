@@ -1,0 +1,256 @@
+{
+  "run": {
+    "run_id": "rrn-16647098c538134c",
+    "proof_id": "rrp-0a868a76ce655bc9700bbf2ea7706f3890556256d1fe82766fd7c84aea340469",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-8aaaf9a58e54fc44",
+  "bundle_id": "rvb-70b1e933dc1a773c",
+  "bundle_digest": "sha256:70b1e933dc1a773c19284745ade147b49360caf1c3066d4842399b2c3b37f108",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Prefix4",
+      "rationale": "Ordinary subdirectories are separated. Unique keys for all legal Git prefixes are disproved. No accepted limits."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+      "rationale": "validate.go:2286-2326 holds the lock through pruning. review_batch.go:3782 stops serial work immediately."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Existing canonical publisher, CLI flags and store interfaces remain compatible."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Base4"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-bundle-convergence",
+      "rationale": "The batch still uses the governed seal and canonical validation path."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-1",
+      "rationale": "review_batch.go:1178 identifies the offered base and 1282-1286 distinguishes fatal and local refusals."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/machine-channel-integration",
+      "rationale": "Checked CLI invocation, results schema and MCP surface. The new cache is internal and D3 allows the usage change."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Prefix4"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-32e83c02ee562db3",
+      "rationale": "D1 shares runs across worktrees. R2 removes the redundant precommit index at review_batch.go:1188-1194. D2 reuses one process while review_bundle.go:1995 retains the guard."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Claim4"
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration",
+      "rationale": "review_batch.go:1283 names the scope and directs the operator to the implementing session. validate.go:1346 gives the fallback reason."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Distance4",
+      "rationale": "R1 fails. R2 commit ordering and R3 immediate stop are covered by review_batch_test.go:86 and review_batch_parallel_round31_test.go:61."
+    },
+    {
+      "id": "scope",
+      "disposition": "finding",
+      "evidence": "Claim4"
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Prefix4"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "Hook4",
+      "rationale": "One store call per scope avoids extra workers under D2. A second override has no caller or distinct test case."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "failed",
+      "evidence": "command:pose artifact-check --spec pose-review-batch-prepare-reuses-and-parallelizes --strict",
+      "rationale": "Strict check exited 1 with an action mismatch."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "failed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "Strict check failed on Claim4 across 244 results."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected Go, security and documentation rules."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-32e83c02ee562db3",
+      "rationale": "Compared the design digest to the sealed observation."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Confirmed one Go component."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Completed with three gaps outside the changed interfaces."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited zero. Scan incomplete on two unrelated sources. No new marker in the patch."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires review completion."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build result covers the batch."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Sealed component unit suite."
+    }
+  ],
+  "evidence_refs": [
+    "Base4",
+    "Claim4",
+    "Distance4",
+    "Hook4",
+    "Prefix4",
+    "delegated-run:rrn-16647098c538134c",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/machine-channel-integration",
+    "integration:pose-mcp/go/review-bundle-convergence",
+    "integration:pose-mcp/go/typed-diagnostics-integration",
+    "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+    "structure:design-32e83c02ee562db3",
+    "unit:pose-mcp/go/test-cli-1"
+  ],
+  "findings": [
+    {
+      "id": "Prefix4",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:2209",
+      "action": "TrimSpace turns Git prefix ' /' for a directory named one space into '/', then TrimSuffix yields the top-level key. With identical matrix and relative IDs, validate_carry.go:220-242 can reuse another project's checks at the same HEAD. Strip only Git's line terminator and preserve every path byte.",
+      "disposition": "open"
+    },
+    {
+      "id": "Distance4",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:2398",
+      "action": "R1 requires the nearest ancestor. At merge 780377467, rev-list --count gives 182 for parent 53340ddde and 65 for grandparent 3c673c890. With those two runs the grandparent wins. Rank by shortest parent path and test a merge.",
+      "disposition": "open"
+    },
+    {
+      "id": "Base4",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:2351",
+      "action": "R1 still loses the nearest whole clean run when a closer file contains only matching git_head and mode. It is published and ends the search at 2417, then validate_carry.go:77 rejects its missing schema and runs everything. Check run completeness, cleanliness and cancellation before selecting a seed.",
+      "disposition": "open"
+    },
+    {
+      "id": "Claim4",
+      "severity": "medium",
+      "evidence": "file:.pose/specs/2026-12-11-pose-review-batch-prepare-reuses-and-parallelizes.md:53",
+      "action": "The Artifacts contract declares creation of review_batch_parallel_round31_test.go. Commit 4906268b6 created it for another spec and 052424190 modified it here. Both strict gates fail. Declare modified.",
+      "disposition": "open"
+    },
+    {
+      "id": "Proof4",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_test.go:284",
+      "action": "Read the committed result and assert counts.carried, carried_from and the batch head. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The working copy's carry.used can pass with zero reused checks. The fixture does not prove committed reuse.",
+      "review_by": "2027-01-12"
+    },
+    {
+      "id": "Hook4",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:3750",
+      "action": "Remove the unused override and branch. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The unused batchSealer override duplicates batchSeal at 3790. Only the latter is set by the fatal-stop test.",
+      "review_by": "2027-01-12"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:70b1e933dc1a773c19284745ade147b49360caf1c3066d4842399b2c3b37f108",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-16647098c538134c",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-13T05:06:13Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-70b1e933dc1a773c",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "yrDLBn6OcgnxTz7KVbO9KC8Xvn7VYNPUO0uktVT1IK8P95FHks0zyn9sF8uA6FXEuwSthB9Taafa6eeBfNnGAw=="
+  },
+  "attested_at": "2026-12-13T05:06:13Z",
+  "path": ".pose/review-attestations/rva-8aaaf9a58e54fc44.json"
+}
