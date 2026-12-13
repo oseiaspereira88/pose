@@ -1032,6 +1032,34 @@ func briefedRoundDraft(live ReviewRound, briefed *ReviewBriefRound, output strin
 	return round, ValidateRoundDraft(round, output)
 }
 
+// runBundleStillGoverns reports whether the run's bundle is still the one a
+// carried proof may stand on: not replaced in its lineage, no bundle sealed
+// after it attested (or with an unreadable attestation history, which
+// attested reports as attested), and no other seal anywhere in the history
+// holding today's content, an exact match or one that differs only by its
+// implementation identity: that seal governs the content, attested or not
+// (batch round 30, C49; batch round 31, Seal).
+func runBundleStillGoverns(bundles []ReviewBundle, runBundle string, prepared ReviewBundle, attested func(id string) bool) bool {
+	if governing := governingSealedBundle(bundles, prepared); governing != nil && governing.BundleID != runBundle {
+		return false
+	}
+	lineage := reviewBundleLineage(bundles)
+	if replacedReviewBundles(lineage)[runBundle] {
+		return false
+	}
+	// The lineage is newest first: every bundle ahead of the run's was
+	// sealed after it, and none of those may be attested.
+	for _, b := range lineage {
+		if b.BundleID == runBundle {
+			return true
+		}
+		if sealedBundleMatches(b, prepared) || attested(b.BundleID) {
+			return false
+		}
+	}
+	return false
+}
+
 // runApprovalCarries tells whether the bundle an approving run reviewed
 // still stands for its scope in progress: the bundle the scope prepares now
 // has no blockers and differs only by what other scopes changed.
@@ -1064,30 +1092,11 @@ func (s Store) runApprovalCarries(run ReviewRun) bool {
 	if err != nil || len(read.Coverage.LossesFor(run.Scope)) > 0 {
 		return false
 	}
-	lineage := reviewBundleLineage(read.Bundles)
-	if replacedReviewBundles(lineage)[bundle.BundleID] {
-		return false
+	attested := func(id string) bool {
+		atts, err := s.ReadReviewAttestations(id)
+		return err != nil || len(atts.Coverage.LossesFor(id)) > 0 || len(atts.Attestations) > 0
 	}
-	// The lineage is newest first: every bundle ahead of the run's was
-	// sealed after it, and none of those may be attested.
-	found := false
-	for _, b := range lineage {
-		if b.BundleID == bundle.BundleID {
-			found = true
-			break
-		}
-		// A newer seal of today's content governs it, attested or not:
-		// verification stops the carry there, and the proof path does too
-		// (batch round 30, C49).
-		if b.BundleDigest == prepared.BundleDigest {
-			return false
-		}
-		atts, err := s.ReadReviewAttestations(b.BundleID)
-		if err != nil || len(atts.Coverage.LossesFor(b.BundleID)) > 0 || len(atts.Attestations) > 0 {
-			return false
-		}
-	}
-	if !found {
+	if !runBundleStillGoverns(read.Bundles, bundle.BundleID, prepared, attested) {
 		return false
 	}
 	return s.retainedApprovalStands(&bundle, prepared.Payload.FederatedManifest)
