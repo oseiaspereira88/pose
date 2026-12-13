@@ -18,7 +18,8 @@ func TestAnUnreadableNearerRunGivesWayToTheNextOne(t *testing.T) {
 		return carryCacheGit(t, root, "rev-parse", "HEAD")
 	}
 	first := commit("a")
-	keepValidationForCarry(root, validationRunResult{SchemaVersion: validationResultSchema, MaterialClean: true, Mode: "strict", GitHead: first, Outcome: "pass"})
+	keepValidationForCarry(root, validationRunResult{SchemaVersion: validationResultSchema, MaterialClean: true, Mode: "strict", GitHead: first, Outcome: "pass",
+		MatrixSHA256: "m", EngineVersion: "e", GeneratedAt: "2026-12-13T00:00:00Z", Checks: []checkResult{{}}})
 	second := commit("b")
 	dir, err := validationCarryCacheDir(root)
 	if err != nil {
