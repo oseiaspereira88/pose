@@ -20,7 +20,10 @@
     {
       "id": "F3",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/check_workers_test.go:115 — The ample-memory fixture supplies 1 TiB, enough for 512 workers. On a 640-CPU host the default and invalid-override tests expect 640 but get 512."
+      "text": "pose-mcp/internal/cli/check_workers_test.go:115 — The ample-memory fixture supplies 1 TiB, enough for 512 workers. On a 640-CPU host the default and invalid-override tests expect 640 but get 512.",
+      "disposition": "fix",
+      "reason": "fixed in 461f4879e: the ample-memory fixture scales with the host's cores",
+      "decided_at": "2026-12-13T17:33:52Z"
     }
   ],
   "run": "rrn-2592782fdf41b779",
