@@ -79,6 +79,7 @@ func copyReviewRuns(runs []ReviewRun) []ReviewRun {
 		out[i] = deepCopyValue(run)
 		out[i].sessionForRedaction = run.sessionForRedaction
 		out[i].eventsDir = run.eventsDir
+		out[i].answerSource = run.answerSource
 		if run.eventsBytes != nil {
 			out[i].eventsBytes = append(make([]byte, 0, len(run.eventsBytes)), run.eventsBytes...)
 		}

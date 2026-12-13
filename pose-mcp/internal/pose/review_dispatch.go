@@ -166,7 +166,7 @@ type ReviewRun struct {
 	// records it: the classifiers read the selected answer from it (batch
 	// round 31, N81).
 	answerSource string
-	Resumes             string `json:"resumes,omitempty"`
+	Resumes      string `json:"resumes,omitempty"`
 	// Nudged says this continuation's brief opened with the nudge an
 	// unengaged or no-final session receives; a session is nudged once,
 	// whatever resumed it before (batch round 24 of
