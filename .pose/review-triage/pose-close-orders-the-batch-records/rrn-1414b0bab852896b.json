@@ -1,0 +1,56 @@
+{
+  "batch": "20261213T035242-dfa2629d",
+  "follow_ups": [
+    {
+      "id": "Shape13",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/close_commit.go:81 — disputes J6: Writer coordination cannot validate existing bytes. Any nonempty run object and an ID-only bundle pass R2 admission, as illustrated by close_commit_test.go:209-224.",
+      "disposition": "fix",
+      "reason": "worth fixing on merit in round 33",
+      "decided_at": "2026-12-13T05:20:21Z"
+    },
+    {
+      "id": "Bundle13",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/closeout_plan.go:369 — disputes J2: Later publication cannot enforce R1. A matching editable checkpoint digest exempts an external same-scope bundle without evidence this close sealed it."
+    },
+    {
+      "id": "Results13",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/closeout_plan.go:1481 — R2 accepts edited results on resume. Skipped validation refreshes an existing digest, and an index-only step at 729-762 passes skipEvidence=false even without validation."
+    },
+    {
+      "id": "Subset13",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/closeout_plan.go:1193 — disputes J9: An unavailable output is skipped without failing publication. Edited retry outputs also become baseline at 1238. The spec alone can confirm a subset at 1139 and retire recovery."
+    },
+    {
+      "id": "Index13",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/closeout_plan.go:1197 — An earlier dirty generation bypasses the unchanged baseline. index_generation.go:1200 even admits its descriptor before verifying files."
+    },
+    {
+      "id": "Lease13",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch.go:2671 — The first generation sample follows subprocess exit. A replacement before sampling passes, and one after 2685 can enter Git before the warning."
+    },
+    {
+      "id": "Retry13",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch.go:2583 — D2 manual recovery exits 1 at closeout_plan.go:306, misses the zero-only branch at 2524 and gets another batch retry recommendation."
+    },
+    {
+      "id": "Read13",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/index_generation.go:1202 — Unbounded reads of generation copies and aliases can block guarded records preflight on a FIFO at close_commit.go:357."
+    },
+    {
+      "id": "Ignored13",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/closeout_plan.go:327 — Ignored untracked runs, proofs and other non-approval ledgers escape R1 and R2. Status omits them and the extra inventory covers only bundles and attestations."
+    }
+  ],
+  "run": "rrn-1414b0bab852896b",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-close-orders-the-batch-records"
+}
