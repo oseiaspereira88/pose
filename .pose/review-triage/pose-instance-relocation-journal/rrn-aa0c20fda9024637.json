@@ -1,0 +1,36 @@
+{
+  "batch": "20261213T035242-dfa2629d",
+  "follow_ups": [
+    {
+      "id": "N1406",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/spec_format.go:316 — Interruption before line 323 leaves a converted spec without a record that a retry may skip.",
+      "disposition": "fix",
+      "reason": "worth fixing on merit in round 33",
+      "decided_at": "2026-12-13T05:20:23Z"
+    },
+    {
+      "id": "N1407",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:782 — A FIFO at the journal directory passes confinement and blocks os.Open at operation_files.go:104."
+    },
+    {
+      "id": "N1408",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:464 — Equivalent records cause quadratic comparisons and repeated hashes. Cycles and ancestor scans compound the cost at 556 and 574."
+    },
+    {
+      "id": "N1409",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:411 — Recursive ls-tree and diff buffer unlimited nested names outside the listing cap."
+    },
+    {
+      "id": "N1410",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:598 — After checking the directory handle, publication lists by pathname. Swapping in an empty directory during listing hides a conflicting move in the held directory that receives the link at 645."
+    }
+  ],
+  "run": "rrn-aa0c20fda9024637",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-relocation-journal"
+}
