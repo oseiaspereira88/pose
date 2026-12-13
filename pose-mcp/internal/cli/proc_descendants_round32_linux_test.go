@@ -3,6 +3,7 @@
 package cli
 
 import (
+	"os"
 	"os/exec"
 	"syscall"
 	"testing"
@@ -32,5 +33,24 @@ func TestTheDescendantScanBindsEachLife(t *testing.T) {
 		if h.start == "" || h.start != processStartTime(h.pid) {
 			t.Fatalf("N3: descendant %d was scanned with start %q, its life is %q", h.pid, h.start, processStartTime(h.pid))
 		}
+	}
+}
+
+// Batch round 35, runs Scan10: a live process whose stat cannot be read
+// makes the scan incomplete.
+func TestAnUnreadableProcessMakesTheScanIncomplete(t *testing.T) {
+	if _, complete := processDescendantsScan(os.Getpid()); !complete {
+		t.Skip("this host's process table is not fully readable")
+	}
+	self := os.Getpid()
+	procStatRead = func(p int) []string {
+		if p == self {
+			return nil
+		}
+		return procStat(p)
+	}
+	defer func() { procStatRead = procStat }()
+	if _, complete := processDescendantsScan(1); complete {
+		t.Fatal("Scan10: a scan that missed a live process is complete")
 	}
 }

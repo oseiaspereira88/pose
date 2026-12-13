@@ -45,6 +45,13 @@ func TestAChildThatCannotBeHeldIsNotKilled(t *testing.T) {
 	if _, err := os.Stat(record); err != nil {
 		t.Fatalf("N1: the unheld child's record went: %v", err)
 	}
+	// Batch round 35, Stop10: the pass is released from waiting for the
+	// child it left running.
+	select {
+	case <-registry.abandonedChannel():
+	default:
+		t.Fatal("Stop10: the pass still waits for a child the stop left running")
+	}
 }
 
 // Batch round 34, runs N5: a child seen exited, not yet reaped, is not

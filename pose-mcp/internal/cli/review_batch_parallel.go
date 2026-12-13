@@ -34,8 +34,10 @@ const (
 
 // batchGroupJob is one group's dispatch in a parallel pass.
 type batchGroupJob struct {
-	group       int
-	pending     []string
+	group   int
+	pending []string
+	// received says the dispatch's end reached the pass.
+	received    bool
 	args        []string
 	started     bool
 	startedAt   time.Time
@@ -155,6 +157,7 @@ func dispatchGroupsInParallel(root, wt string, b *reviewBatch, jobs []batchGroup
 		absorbed++
 		running--
 		job := &jobs[r.job]
+		job.received = true
 		job.code, job.out, job.errOut = r.code, r.out, r.errOut
 		name := b.Groups[job.group].Name
 		b.Running = slices.DeleteFunc(b.Running, func(n string) bool { return n == name })
@@ -259,7 +262,28 @@ func dispatchGroupsInParallel(root, wt string, b *reviewBatch, jobs []batchGroup
 		// Every dispatch that already ended is received before a slot is
 		// refilled: a limit one of them reached keeps the next group from
 		// starting (batch round 26, F03).
-		absorb(<-results)
+		// A stop that left a child running, its hold not written, does not
+		// wait for that child: it may ignore the stop, and the pass would
+		// never end. Its PID is said at once, its own record stands for the
+		// next run, and the groups whose end was not received are reported
+		// as left running (batch round 35, runs Stop10).
+		select {
+		case r := <-results:
+			absorb(r)
+		case <-batchChildren.abandonedChannel():
+			pids := batchChildren.unheldChildren()
+			progress.Hint("pose review batch: the stop could not hold pid " + joinPIDs(pids) + ", which was asked to stop and left running; the pass ends without waiting for it")
+			for i := range jobs {
+				if jobs[i].started && !jobs[i].received {
+					jobs[i].code, jobs[i].errOut = 1, "the dispatch was asked to stop and left running (pid "+joinPIDs(pids)+"); its record stands for the next run"
+				}
+			}
+			b.Running = nil
+			if err := saveBatch(root, b); err != nil {
+				return true, err
+			}
+			return true, fmt.Errorf("%w; the record of pid %s could not be updated for a forced stop, so it was asked to stop and not killed: check it", errBatchSignalled, joinPIDs(pids))
+		}
 		batchAfterReceive()
 		drain()
 		// A record that cannot be saved stops admission: the dispatches
@@ -345,6 +369,29 @@ type batchChildRegistry struct {
 	// unresolved says a dispatch left review processes this pass could not
 	// verify ended: no other group starts (batch round 35, runs Slot10).
 	unresolved bool
+	// abandoned is closed once a stop left a child running it could not
+	// hold: the pass stops waiting for it (batch round 35, runs Stop10).
+	abandoned     chan struct{}
+	abandonedOnce sync.Once
+}
+
+// abandonedChannel is closed once a stop left a child it could not hold.
+func (r *batchChildRegistry) abandonedChannel() <-chan struct{} {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.abandoned == nil {
+		r.abandoned = make(chan struct{})
+	}
+	return r.abandoned
+}
+
+// joinPIDs lists pids for a message.
+func joinPIDs(pids []int) string {
+	out := make([]string, len(pids))
+	for i, pid := range pids {
+		out[i] = strconv.Itoa(pid)
+	}
+	return strings.Join(out, ", ")
 }
 
 // wait waits for cmd, a child this registry started, and reports its end.
@@ -570,7 +617,17 @@ func (r *batchChildRegistry) stopAll() {
 			// and its end verified; a survivor stays recorded, so the next
 			// run does not settle over it (batch round 28,
 			// Round3Ownership).
-			descendants := processDescendants(cmd.Process.Pid)
+			descendants, complete := processDescendantsScan(cmd.Process.Pid)
+			// A scan that could not read every process may have missed a
+			// descendant: the child is not killed, since once it died
+			// nothing would list what it left. It stays asked to stop, its
+			// record standing, and the pass says so (batch round 35, runs
+			// Scan10).
+			if !complete && processDescendantsScanned {
+				r.reap.Unlock()
+				r.leaveRunning(cmd.Process.Pid)
+				continue
+			}
 			owned := map[int]bool{cmd.Process.Pid: true}
 			for _, d := range descendants {
 				owned[d.pid] = true
@@ -584,9 +641,7 @@ func (r *batchChildRegistry) stopAll() {
 			// says so (batch round 34, runs N1).
 			if !r.holdForKill(cmd, descendants) {
 				r.reap.Unlock()
-				r.mu.Lock()
-				r.unheld = append(r.unheld, cmd.Process.Pid)
-				r.mu.Unlock()
+				r.leaveRunning(cmd.Process.Pid)
 				continue
 			}
 			_ = killProcessGroup(cmd)
@@ -604,6 +659,23 @@ func (r *batchChildRegistry) stopAll() {
 		}
 	}
 }
+
+// leaveRunning records a child a stop asked to stop but could not kill,
+// and releases the pass from waiting for it.
+func (r *batchChildRegistry) leaveRunning(pid int) {
+	r.mu.Lock()
+	r.unheld = append(r.unheld, pid)
+	if r.abandoned == nil {
+		r.abandoned = make(chan struct{})
+	}
+	ch := r.abandoned
+	r.mu.Unlock()
+	r.abandonedOnce.Do(func() { close(ch) })
+}
+
+// processDescendantsScanned says whether this platform reads descendants:
+// where it cannot, the kill goes on as before, by the child's group.
+var processDescendantsScanned = runtime.GOOS == "linux"
 
 // processHandle is a process as one scan read it: its PID and the start
 // time that tells its life from a later one reusing the PID.
@@ -859,6 +931,8 @@ func (r *batchChildRegistry) reset(dir string) {
 	r.stopped = false
 	r.unheld = nil
 	r.unresolved = false
+	r.abandoned = make(chan struct{})
+	r.abandonedOnce = sync.Once{}
 	r.dir = dir
 }
 

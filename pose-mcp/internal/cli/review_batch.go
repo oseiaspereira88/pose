@@ -2292,7 +2292,11 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 				if !job.started {
 					continue
 				}
-				for _, member := range b.Groups[job.group].Members {
+				// Only the members this dispatch reviewed: a scope resealed
+				// into a group of its own stays listed in its old group,
+				// and closes in its own group's turn (batch round 35, runs
+				// Order10).
+				for _, member := range job.pending {
 					if s := b.scope(member); s != nil && s.State == batchApproved && len(s.undecided()) == 0 {
 						settleApproval(wt, s)
 					}

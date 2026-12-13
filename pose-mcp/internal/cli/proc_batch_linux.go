@@ -77,21 +77,42 @@ func processAlive(pid int, start string) bool {
 // link, so a PID reused before the kill is never taken for the descendant
 // (batch round 32, N3).
 func processDescendants(pid int) []processHandle {
+	out, _ := processDescendantsScan(pid)
+	return out
+}
+
+// processDescendantsScan is processDescendants and whether the scan read
+// every process: one whose stat cannot be read while it still exists may be
+// a descendant, and a scan missing it is incomplete (batch round 35, runs
+// Scan10). A process that ended meanwhile is no gap.
+// procStatRead reads a process's stat; tests stand in an unreadable one.
+var procStatRead = procStat
+
+func processDescendantsScan(pid int) ([]processHandle, bool) {
 	entries, err := os.ReadDir("/proc")
 	if err != nil {
-		return nil
+		return nil, false
 	}
+	complete := true
 	children := map[int][]processHandle{}
 	for _, e := range entries {
 		p, err := strconv.Atoi(e.Name())
 		if err != nil {
 			continue
 		}
-		if f := procStat(p); f != nil {
-			if pp, err := strconv.Atoi(f[1]); err == nil {
-				children[pp] = append(children[pp], processHandle{pid: p, start: f[19]})
+		f := procStatRead(p)
+		if f == nil {
+			if _, err := os.Lstat("/proc/" + e.Name()); err == nil {
+				complete = false
 			}
+			continue
 		}
+		pp, err := strconv.Atoi(f[1])
+		if err != nil {
+			complete = false
+			continue
+		}
+		children[pp] = append(children[pp], processHandle{pid: p, start: f[19]})
 	}
 	out := []processHandle{}
 	queue := []int{pid}
@@ -107,7 +128,7 @@ func processDescendants(pid int) []processHandle {
 			}
 		}
 	}
-	return out
+	return out, complete
 }
 
 // killOwnedProcess kills pid when it is still the life start names. The
