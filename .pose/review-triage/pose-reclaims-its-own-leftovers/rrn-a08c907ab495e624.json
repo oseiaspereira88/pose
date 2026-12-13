@@ -28,7 +28,10 @@
     {
       "id": "N16",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch.go:966 — forgetBatchWorktree discards every Git error. A permissions failure can leave a registration behind without a diagnostic."
+      "text": "pose-mcp/internal/cli/review_batch.go:966 — forgetBatchWorktree discards every Git error. A permissions failure can leave a registration behind without a diagnostic.",
+      "disposition": "wait",
+      "reason": "forgetBatchWorktree runs after the worktree is gone, when Git usually reports it unknown; telling that from a real failure needs Git error parsing",
+      "decided_at": "2026-12-13T12:42:08Z"
     }
   ],
   "run": "rrn-a08c907ab495e624",
