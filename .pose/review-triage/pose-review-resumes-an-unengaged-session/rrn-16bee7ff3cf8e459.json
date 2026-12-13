@@ -12,7 +12,10 @@
     {
       "id": "N103",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/delegation_events.go:442 — Claude server_tool_use and mcp_tool_use pass shape checks at line 273 but only tool_use emits a call. With a text answer and no separate tool_result, R1 classifies a tool-using run as unengaged."
+      "text": "pose-mcp/internal/pose/delegation_events.go:442 — Claude server_tool_use and mcp_tool_use pass shape checks at line 273 but only tool_use emits a call. With a text answer and no separate tool_result, R1 classifies a tool-using run as unengaged.",
+      "disposition": "fix",
+      "reason": "fixed in 33cf41040: server and MCP tool uses emit calls",
+      "decided_at": "2026-12-13T12:54:32Z"
     }
   ],
   "run": "rrn-16bee7ff3cf8e459",
