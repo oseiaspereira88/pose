@@ -1198,6 +1198,12 @@ func batchNextAction(b *reviewBatch) string {
 		}
 	}
 	triage := triageNextAction(b)
+	// With no triage open, a verdict against the adopted rule is still said
+	// beside the run or close instruction (batch round 35, convergence
+	// Mixed4); the triage advice says it itself.
+	if triage == "" && (pending || limited != "" || len(closing) > 0) {
+		triage = convergenceInconsistencyNote(b)
+	}
 	switch {
 	case len(closing) > 0 && limited == "" && !pending:
 		// The triage another scope still owes is said beside the close

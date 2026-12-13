@@ -679,14 +679,23 @@ func triageNextAction(b *reviewBatch) string {
 			recheck = "recheck the reviewer's dispositions against the review policy's convergence rule"
 		}
 		parts = append(parts, fmt.Sprintf("%s and judge each follow-up on its merit, whatever its severity: `pose review batch triage <slug> <follow-up> fix|wait --reason <why>` for %d without a decision (%s)", recheck, len(open), strings.Join(open, ", ")))
-		if odd := batchVerdictsWithoutBlocker(b); adopted && len(odd) > 0 {
-			parts = append(parts, "the review of "+strings.Join(odd, ", ")+" asked for changes and named no blocker, against the convergence rule: read its findings, judge each follow-up on its merit, and say the inconsistency in the next round")
+		if note := convergenceInconsistencyNote(b); note != "" {
+			parts = append(parts, note)
 		}
 	}
 	if len(unknown) > 0 {
 		parts = append(parts, fmt.Sprintf("the follow-ups of %s could not be read from its recorded conclusion: repair the conclusion document and review it again in the next batch, or `pose review batch finish --abandon` leaves them undecided", strings.Join(unknown, ", ")))
 	}
 	return strings.Join(parts, "; ")
+}
+
+// convergenceInconsistencyNote says which reviews asked for changes and
+// named no blocker under an adopted convergence rule, or "".
+func convergenceInconsistencyNote(b *reviewBatch) string {
+	if odd := batchVerdictsWithoutBlocker(b); batchConvergenceAdopted(b) && len(odd) > 0 {
+		return "the review of " + strings.Join(odd, ", ") + " asked for changes and named no blocker, against the convergence rule: read its findings, judge each follow-up on its merit, and say the inconsistency in the next round"
+	}
+	return ""
 }
 
 // fixList is every scope's correction list: what blocks it, and the

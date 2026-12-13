@@ -71,6 +71,16 @@ func TestTheTriageAdviceFollowsTheAdoption(t *testing.T) {
 	if !strings.Contains(action, "against the review policy's convergence rule") || !strings.Contains(action, "the review of alpha asked for changes and named no blocker, against the convergence rule") {
 		t.Fatalf("NStatus: the adopted rule's inconsistency is not said while the triage is pending: %s", action)
 	}
+	// Batch round 35, Mixed4: every follow-up decided and another group
+	// pending: the inconsistency is still said beside the run instruction.
+	b.Scopes[0].Triage[0].Disposition, b.Scopes[0].Triage[0].Reason = triageWait, "waits for the schema"
+	b.Scopes[1].Triage[0].Disposition, b.Scopes[1].Triage[0].Reason = triageWait, "waits for the layout"
+	b.Groups = append(b.Groups, reviewBatchGroup{Name: "h", Members: []string{"gamma"}})
+	b.Scopes = append(b.Scopes, reviewBatchScope{Slug: "gamma", State: batchNotStarted, ResetAt: "2000-01-01T00:00:00Z"})
+	action = batchNextAction(b)
+	if !strings.Contains(action, "remaining groups") || !strings.Contains(action, "the review of alpha asked for changes and named no blocker") {
+		t.Fatalf("Mixed4: with no open triage the inconsistency is not said: %s", action)
+	}
 }
 
 // Batch round 34, convergence NParity and NManual: one table of rule cases,
@@ -149,6 +159,22 @@ func TestTheRuleCasesHoldInTheEngineAndInEveryLocale(t *testing.T) {
 			}
 			if !strings.Contains(text, medium) || !strings.Contains(text, merit) {
 				t.Errorf("NParity (%s): %s loses the medium condition or the merit guidance", name, path)
+			}
+		}
+	}
+	// Batch round 35, Parity4: the review workflows, and their scaffold
+	// copies, say the same blocking condition and merit guidance in each
+	// locale.
+	for path, clauses := range map[string][]string{
+		"../../../.pose/workflows/review.md":                       {"by default only a high finding, or a medium one that breaks a stated requirement or a public contract with a concrete scenario, blocks", "a non-blocking finding is not deferred for being low or for citing no requirement", "judges each one on its merit"},
+		"../scaffold/dist/.pose/workflows/review.md":               {"by default only a high finding, or a medium one that breaks a stated requirement or a public contract with a concrete scenario, blocks", "a non-blocking finding is not deferred for being low or for citing no requirement", "judges each one on its merit"},
+		"../../../locales/pt-BR/.pose/workflows/review.md":         {"por padrão só bloqueia um achado high, ou um medium que quebra um requisito declarado ou um contrato público com cenário concreto", "um achado não bloqueante não é adiado por ser baixo ou por não citar requisito", "julga cada um pelo mérito"},
+		"../scaffold/dist/locales/pt-BR/.pose/workflows/review.md": {"por padrão só bloqueia um achado high, ou um medium que quebra um requisito declarado ou um contrato público com cenário concreto", "um achado não bloqueante não é adiado por ser baixo ou por não citar requisito", "julga cada um pelo mérito"},
+	} {
+		text := read(path)
+		for _, clause := range clauses {
+			if !strings.Contains(text, clause) {
+				t.Errorf("Parity4: %s does not say %q", path, clause)
 			}
 		}
 	}
