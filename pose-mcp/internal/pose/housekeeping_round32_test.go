@@ -3,6 +3,7 @@ package pose
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 	"time"
 )
@@ -79,5 +80,41 @@ func TestADeepChangeKeepsAnUnownedEntry(t *testing.T) {
 	}
 	if d, _, reason := leftoverDecision(entry, info, 72, time.Now()); d != LeftoverCollect {
 		t.Fatalf("an unchanged tree is kept: %s", reason)
+	}
+}
+
+// Batch round 32, N4: an owner file that names another directory, or an
+// operation or schema the engine does not write, proves nothing.
+func TestACopiedOwnerFileProvesNothing(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("owner liveness is proven only on Linux")
+	}
+	tmp := t.TempDir()
+	for name, mutate := range map[string]func(*StartLockOwner){
+		"pose-review-run-0000000001": func(o *StartLockOwner) { o.Resource = "runtime:pose-review-run-0000000002" },
+		"pose-review-run-0000000003": func(o *StartLockOwner) { o.Operation = runtimeOwnerTaskOperation },
+		"pose-review-run-0000000004": func(o *StartLockOwner) { o.SchemaVersion = 0 },
+		"pose-index-77":              nil,
+	} {
+		dir := mkLeftover(t, tmp, name, 0)
+		writeOwnerFor(t, dir, func(o *StartLockOwner) {
+			o.BootID = "an-earlier-boot"
+			if mutate != nil {
+				mutate(o)
+			}
+		})
+		info, err := os.Lstat(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if d, _, reason := leftoverDecision(dir, info, 72, time.Now()); d != LeftoverKeep {
+			t.Errorf("N4: %s was collected on an owner that is not its own: %s", name, reason)
+		}
+	}
+	dir := mkLeftover(t, tmp, "pose-review-run-0000000005", 0)
+	writeOwnerFor(t, dir, func(o *StartLockOwner) { o.BootID = "an-earlier-boot" })
+	info, _ := os.Lstat(dir)
+	if d, _, reason := leftoverDecision(dir, info, 72, time.Now()); d != LeftoverCollect {
+		t.Fatalf("its own dead owner does not collect it: %s", reason)
 	}
 }

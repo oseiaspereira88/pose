@@ -127,6 +127,29 @@ func (s LeftoverScan) Collectable() (count int, bytes int64) {
 
 // writeRuntimeOwner records in dir the process creating it, so housekeeping
 // can tell a live run's directory from a dead one's.
+// The operations a runtime owner records, one per runtime family.
+const (
+	runtimeOwnerReviewOperation = "delegated review run"
+	runtimeOwnerTaskOperation   = "delegated task run"
+)
+
+// ownerFitsEntry reports whether an owner file belongs to the entry it was
+// found in: the schema the engine writes, the entry's own runtime resource,
+// and the operation of its family. A copied owner names another directory
+// and proves nothing about this one (batch round 32, N4).
+func ownerFitsEntry(owner StartLockOwner, entry string) bool {
+	if owner.SchemaVersion != StartLockOwnerSchemaVersion || owner.Resource != "runtime:"+entry {
+		return false
+	}
+	switch leftoverFamilyOf(entry) {
+	case "review-runtime":
+		return owner.Operation == runtimeOwnerReviewOperation
+	case "task-runtime":
+		return owner.Operation == runtimeOwnerTaskOperation
+	}
+	return false
+}
+
 func writeRuntimeOwner(dir, root, operation string) error {
 	owner := currentStartLockOwner(root, "runtime:"+filepath.Base(dir), operation)
 	raw, err := json.Marshal(owner)
@@ -240,6 +263,9 @@ func leftoverDecision(path string, info fs.FileInfo, retentionHours int, now tim
 		var owner StartLockOwner
 		if json.Unmarshal(raw, &owner) != nil {
 			return LeftoverKeep, LeftoverBasisOwner, "its owner file cannot be read; remove it by hand once no run uses it"
+		}
+		if !ownerFitsEntry(owner, filepath.Base(path)) {
+			return LeftoverKeep, LeftoverBasisOwner, "its owner file does not name this directory's run; remove it by hand once no run uses it"
 		}
 		liveness, detail := probeStartLockOwner(owner)
 		switch liveness {

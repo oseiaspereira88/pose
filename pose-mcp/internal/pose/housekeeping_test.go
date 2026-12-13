@@ -12,7 +12,11 @@ import (
 
 func writeOwnerFor(t *testing.T, dir string, mutate func(*StartLockOwner)) {
 	t.Helper()
-	owner := currentStartLockOwner(t.TempDir(), "runtime:test", "test")
+	operation := runtimeOwnerReviewOperation
+	if leftoverFamilyOf(filepath.Base(dir)) == "task-runtime" {
+		operation = runtimeOwnerTaskOperation
+	}
+	owner := currentStartLockOwner(t.TempDir(), "runtime:"+filepath.Base(dir), operation)
 	if mutate != nil {
 		mutate(&owner)
 	}

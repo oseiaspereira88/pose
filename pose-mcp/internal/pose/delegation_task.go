@@ -675,7 +675,11 @@ func (s Store) RunDelegationTask(parent context.Context, plan DelegationTaskPlan
 	// Housekeeping tells a live run's directory from a killed one's by its
 	// owner (spec pose-reclaims-its-own-leftovers R1); without one it waits
 	// for the retention.
-	_ = writeRuntimeOwner(tmp, s.Root, "delegated task run")
+	// A run whose owner is not recorded would age out under the retention
+	// while it runs quietly: it does not start (batch round 32, N6).
+	if err := writeRuntimeOwner(tmp, s.Root, runtimeOwnerTaskOperation); err != nil {
+		return ReviewRun{}, fmt.Errorf("pose: the task run's owner is not recorded in %s: %w", tmp, err)
+	}
 	var stdout, stderr []byte
 	// argvSafe is set once the recorded argv was redacted with the session
 	// the run printed; a run that ends before that records no argv, which a

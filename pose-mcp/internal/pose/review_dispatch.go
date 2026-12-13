@@ -1171,7 +1171,13 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	// Housekeeping tells a live run's directory from a killed one's by its
 	// owner (spec pose-reclaims-its-own-leftovers R1); the run's cleanup
 	// removes it with the rest of the directory.
-	_ = writeRuntimeOwner(tmp, s.Root, "delegated review run")
+	// A run whose owner is not recorded would age out under the retention
+	// while it runs quietly: it does not start (batch round 32, N6).
+	if err := writeRuntimeOwner(tmp, s.Root, runtimeOwnerReviewOperation); err != nil {
+		runtimeRoot.Close()
+		_ = os.RemoveAll(tmp)
+		return finish(ReviewRunFailed, "runtime owner not recorded: "+err.Error())
+	}
 	defer runtimeRoot.Close()
 	var worktreeOwned os.FileInfo
 	var gitMarker []byte
