@@ -964,8 +964,21 @@ func collectArtifactGraphInputsWithGapsIn(files posemodel.Files, root string) ([
 	for spec, err := range pathFailures {
 		patchFailures[spec] = err
 	}
-	for spec, digest := range settleShow3Origins(files, root, trailerOrder, pendingShow3, patchDigests) {
+	settled, mismatched := settleShow3Origins(files, root, trailerOrder, pendingShow3, patchDigests)
+	for spec, digest := range settled {
 		recordedDigests[spec], renderingOf[spec] = digest, patchRenderingVersion
+	}
+	// A show/3 set no rendering verifies stops the collection: it is never
+	// published under a fresh identity, dropped as a gap, nor kept
+	// unverified, and the published index is left as it was (batch round
+	// 34, Proof18).
+	if len(mismatched) > 0 {
+		var lines []string
+		for spec, why := range mismatched {
+			lines = append(lines, "spec "+spec+": "+why)
+		}
+		sort.Strings(lines)
+		return nil, nil, nil, nil, policy, nil, fmt.Errorf("a published change set cannot be verified: %s; remove the attribute or configuration outside the commit that changes how Git renders it, then run again", strings.Join(lines, "; "))
 	}
 	for spec, digest := range recordedDigests {
 		if wanted[spec] {
@@ -1203,8 +1216,15 @@ func cmdArtifactCheck(root string, args []string, stdout, stderr io.Writer) int 
 				if digest, err := trailerPatchDigestWith(nil, root, trailerOrder, spec, patchShowArgs); err == nil {
 					fresh[spec] = digest
 				}
-				for s, digest := range settleShow3Origins(nil, root, trailerOrder, pending, fresh) {
+				settled, mismatched := settleShow3Origins(nil, root, trailerOrder, pending, fresh)
+				for s, digest := range settled {
 					digests[s], renderingOf[s] = digest, patchRenderingVersion
+				}
+				// The mismatch is the command's failure, not a warning no
+				// one drains (batch round 34, Silent18).
+				if why := mismatched[spec]; why != "" {
+					render(stdout, stderr).Failure("pose artifact-check: the trailer change set of " + spec + ": " + why)
+					return 1
 				}
 			}
 			recordedDigest, recordedRendering = digests[spec], renderingOf[spec]
@@ -2439,29 +2459,88 @@ func recordedPatchDecisions(files posemodel.Files, root string, trailerOrder []p
 // read fresh under the pinned rendering, which is kept, never read again. A
 // match keeps the recorded digest and identity. A digest published before
 // the compression pin was rendered at the repository's compression of that
-// time, which no setting records: the unpinned rendering is tried once, and
-// when neither matches, the recorded digest and identity stand and the
-// drift is reported, as for show/2, so a changed core.compression never
-// re-identifies an unchanged change set (batch round 33, Origin17). A spec
-// whose fresh read failed is left to that failure. It returns the specs
-// that keep their recorded digest.
-func settleShow3Origins(files posemodel.Files, root string, order []posemodel.SpecTrailerLogEntry, pending, fresh map[string][]byte) map[string][]byte {
-	kept := map[string][]byte{}
+// time, which no setting records: the unpinned rendering is tried for every
+// set the pinned one did not derive, in one pass shared by all of them, so
+// a commit several such sets share is streamed once (batch round 34,
+// Repeat18). A set neither rendering derives is not verified, and only a
+// show/2 set may stand unverified (ADR patch-rendering-full-index, L2): it
+// is returned as a mismatch, with the renderings tried and their result,
+// and its caller fails the verification while the published identity is
+// left as it was (batch round 34, Proof18, Label18 and Silent18). A spec
+// whose fresh read failed is left to that failure.
+func settleShow3Origins(files posemodel.Files, root string, order []posemodel.SpecTrailerLogEntry, pending, fresh map[string][]byte) (map[string][]byte, map[string]string) {
+	kept, mismatched := map[string][]byte{}, map[string]string{}
+	retry := map[string]bool{}
 	for spec, digest := range pending {
 		now, ok := fresh[spec]
 		if !ok || now == nil {
 			continue
 		}
-		kept[spec] = digest
 		if bytes.Equal(now, digest) {
+			kept[spec] = digest
 			continue
 		}
-		if unpinned, err := trailerPatchDigestWith(files, root, order, spec, patchShowArgsBeforeThePin); err == nil && bytes.Equal(unpinned, digest) {
-			continue
-		}
-		notePatchRenderingDrift(spec)
+		retry[spec] = true
 	}
-	return kept
+	if len(retry) == 0 {
+		return kept, mismatched
+	}
+	unpinned, failed := trailerPatchDigestsSharedWith(files, root, order, retry, patchShowArgsBeforeThePin)
+	for spec := range retry {
+		digest := pending[spec]
+		switch {
+		case failed[spec] != nil:
+			mismatched[spec] = "its show/3 change set renders to another digest under the pinned compression, and its rendering at the repository's own compression could not be read (" + failed[spec].Error() + "); its recorded digest cannot be verified"
+		case bytes.Equal(unpinned[spec], digest):
+			kept[spec] = digest
+		default:
+			mismatched[spec] = "its show/3 change set renders to another digest under the pinned compression and under the repository's own; its recorded digest cannot be verified: restore the core.compression it was published under"
+		}
+	}
+	return kept, mismatched
+}
+
+// sharedRenderingStreamed is a test seam called for each commit the shared
+// pass streams.
+var sharedRenderingStreamed func(sha string)
+
+// trailerPatchDigestsSharedWith renders the trailer commits of every wanted
+// spec with args in one pass: each commit is streamed once for all the
+// specs that list it, and once per repetition of a spec's trailer in it.
+func trailerPatchDigestsSharedWith(files posemodel.Files, root string, order []posemodel.SpecTrailerLogEntry, wanted map[string]bool, args func(rest ...string) []string) (map[string][]byte, map[string]error) {
+	stream := changeSetGitStream(files, root)
+	hashes, failed := map[string]hash.Hash{}, map[string]error{}
+	for _, entry := range order {
+		var writers []io.Writer
+		var specs []string
+		for _, spec := range entry.Specs {
+			if !wanted[spec] || failed[spec] != nil {
+				continue
+			}
+			if hashes[spec] == nil {
+				hashes[spec] = sha256.New()
+			}
+			writers, specs = append(writers, hashes[spec]), append(specs, spec)
+		}
+		if len(writers) == 0 {
+			continue
+		}
+		if sharedRenderingStreamed != nil {
+			sharedRenderingStreamed(entry.SHA)
+		}
+		if err := stream(trailerPatchStreamLimit, io.MultiWriter(writers...), args("--format=", entry.SHA, "--")...); err != nil {
+			for _, spec := range specs {
+				failed[spec] = err
+			}
+		}
+	}
+	digests := map[string][]byte{}
+	for spec, h := range hashes {
+		if failed[spec] == nil {
+			digests[spec] = h.Sum(nil)
+		}
+	}
+	return digests, failed
 }
 
 // patchShowArgsBeforeThePin is show/3 as it ran before the compression pin

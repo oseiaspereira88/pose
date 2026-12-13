@@ -62,6 +62,7 @@ Mudar a definição do digest de patch (excluir registros administrativos dele):
 - created: pose-mcp/internal/cli/index_unsafe_rendering_round30_test.go
 - created: pose-mcp/internal/cli/patch_compression_round31_test.go
 - created: pose-mcp/internal/cli/patch_origin_round33_test.go
+- created: pose-mcp/internal/cli/artifact_check_show3_round34_test.go
 
 ### Delivery targets
 - capability:index-streamed-budget module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/governance_read_view_stream.go
@@ -118,6 +119,7 @@ O `pose index` do pose-dist fecha com o limite novo; a suíte do pacote passa.
 - 2026-12-12: Round 31 Compression15: patchRenderingConfig pins core.loosecompression=1, Git's default deflate level for binary patches, which overrides core.compression and core.loosecompression; measured: levels 0 and 9 changed the patch digest and the pin restores the default bytes, so digests rendered under the default stay valid. Test TestABinaryPatchIgnoresTheConfiguredCompression (mutation: FAIL).
 - 2026-12-13: Round 32 blocker Upgrade16 (high): where reuse is refused or bypassed (--no-reuse), a recorded show/3 digest is rendered again from the trailer commits, with the compression pin and, as a publication from before the pin was, at the repository's own compression; a match keeps the recorded digest and identity, so an upgrade does not re-identify an unchanged change set under core.compression=0, and no match is read fresh as before. legacyTrailerPatchDigest shares trailerPatchDigestWith. TestAShow3DigestFromBeforeThePinKeepsItsIdentity (mutations: FAIL).
 - 2026-12-13: Round 33 Origin17 and Repeat17 (high): a recorded show/3 digest that reuse refuses or --no-reuse bypasses is no longer rendered inside the reuse decision; it is read once, with the other specs, through the shared collector and after the path checks, and settleShow3Origins compares that pinned digest, trying the unpinned rendering only on a mismatch (Repeat17). A digest neither rendering derives, as one published before the pin at a core.compression that has since changed, keeps its recorded digest and identity with the drift reported, as a show/2 set does (Origin17). Tests patch_origin_round33_test.go, patch_compression_round31_test.go and index_recorded_digests_test.go updated; mutations fail.
+- 2026-12-13: Batch round 34: Proof18 (a pending show/3 digest is kept only when the pinned or the pre-pin rendering derives it; otherwise the collection stops with the reason and nothing is published, so the published identity is left as it was; only show/2 stands unverified, per L2), Repeat18 (the pre-pin retry runs once for all mismatched sets, streaming each shared commit once), Label18 (the mismatch says which renderings were tried and their result, including an unreadable pre-pin rendering, instead of the show/2 abbreviation warning), Silent18 (artifact-check fails with that mismatch instead of a queued warning no one drains). This reverses round 33 Origin17's retention for show/3: a changed core.compression now fails verification with a remedy.
 
 ## 7. Final Report
 

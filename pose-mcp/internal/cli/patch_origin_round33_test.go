@@ -13,8 +13,9 @@ import (
 )
 
 // Batch round 33, Origin17: a show/3 digest published before the pin under
-// core.compression=0 keeps its identity once the setting changes to 9,
-// where neither rendering derives it any more; the drift is reported.
+// core.compression=0 is not re-identified once the setting changes to 9,
+// where neither rendering derives it any more; since round 34 (Proof18) it
+// is a mismatch that fails verification, not a digest kept unverified.
 func TestAChangedCompressionKeepsAPrePinOrigin(t *testing.T) {
 	root := t.TempDir()
 	git := func(args ...string) []byte {
@@ -47,12 +48,15 @@ func TestAChangedCompressionKeepsAPrePinOrigin(t *testing.T) {
 	recorded := map[string]recordedPatch{"s": {digest: origin[:], rendering: patchRenderingVersion}}
 	takePatchRenderingDrift()
 	_, _, pending := recordedPatchDecisions(nil, root, order, recorded, map[string]bool{"s": true}, true, true)
-	kept := settleShow3Origins(nil, root, order, pending, map[string][]byte{"s": pinned[:]})
-	if !bytes.Equal(kept["s"], origin[:]) {
-		t.Fatal("Origin17: a changed core.compression re-identified an unchanged change set")
+	kept, mismatched := settleShow3Origins(nil, root, order, pending, map[string][]byte{"s": pinned[:]})
+	// Batch round 34, Proof18 and Label18: the change set is neither
+	// re-identified nor kept unverified; the mismatch names the renderings
+	// tried, and no show/2 warning is queued for it.
+	if kept["s"] != nil || !strings.Contains(mismatched["s"], "under the pinned compression and under the repository's own") {
+		t.Fatalf("Proof18: an origin no rendering derives was not a mismatch: %x %q", kept["s"], mismatched["s"])
 	}
-	if len(takePatchRenderingDrift()) == 0 {
-		t.Fatal("Origin17: the kept digest's drift was not reported")
+	if drift := takePatchRenderingDrift(); len(drift) != 0 {
+		t.Fatalf("Label18: a show/3 mismatch was queued as show/2 drift: %v", drift)
 	}
 }
 
@@ -65,7 +69,7 @@ func TestAShow3DecisionStreamsNothing(t *testing.T) {
 	if digests["s"] != nil || pending["s"] == nil {
 		t.Fatalf("Repeat17: the show/3 set was decided before the shared read: %v %v", digests, pending)
 	}
-	if kept := settleShow3Origins(nil, notARepo, nil, pending, map[string][]byte{}); len(kept) != 0 {
+	if kept, _ := settleShow3Origins(nil, notARepo, nil, pending, map[string][]byte{}); len(kept) != 0 {
 		t.Fatal("a set whose fresh read failed was kept")
 	}
 }
