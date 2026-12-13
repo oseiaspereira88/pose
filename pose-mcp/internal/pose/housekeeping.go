@@ -29,6 +29,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"sort"
 	"strconv"
 	"strings"
@@ -137,6 +138,10 @@ func (s LeftoverScan) Collectable() (count int, bytes int64) {
 
 // writeRuntimeOwner records in dir the process creating it, so housekeeping
 // can tell a live run's directory from a dead one's.
+// ownerLivenessProvable says whether this platform can prove a recorded
+// owner gone; elsewhere the retention judges a directory with an owner too.
+var ownerLivenessProvable = runtime.GOOS == "linux"
+
 // The operations a runtime owner records, one per runtime family.
 const (
 	runtimeOwnerReviewOperation = "delegated review run"
@@ -284,10 +289,15 @@ func leftoverDecision(path string, info fs.FileInfo, retentionHours int, now tim
 		case LockOwnerActive:
 			return LeftoverKeep, LeftoverBasisOwner, "in use: " + detail
 		default:
-			return LeftoverKeep, LeftoverBasisOwner, "its owner cannot be checked: " + detail
+			// Where no platform proof of an exit exists, a recorded owner
+			// would keep its directory forever: the retention judges it,
+			// as it judges one without an owner (batch round 32, N9).
+			if ownerLivenessProvable {
+				return LeftoverKeep, LeftoverBasisOwner, "its owner cannot be checked: " + detail
+			}
 		}
 	}
-	if !errors.Is(err, fs.ErrNotExist) {
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return LeftoverKeep, LeftoverBasisOwner, "its owner file cannot be read: " + err.Error()
 	}
 	changed, complete := latestChange(path, info.ModTime())

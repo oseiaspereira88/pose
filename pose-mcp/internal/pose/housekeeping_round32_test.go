@@ -1,6 +1,7 @@
 package pose
 
 import (
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
@@ -147,5 +148,44 @@ func TestARemovalTakesOnlyTheScannedObject(t *testing.T) {
 	}
 	if entries, _ := os.ReadDir(tmp); len(entries) != 1 {
 		t.Fatalf("the move aside left %d entries", len(entries))
+	}
+}
+
+// Batch round 32, N9: where an owner's exit cannot be proven, the retention
+// judges a directory with an owner file.
+func TestAnUnprovableOwnerFallsToTheRetention(t *testing.T) {
+	tmp := t.TempDir()
+	dir := mkLeftover(t, tmp, "pose-review-run-0000000009", 100*time.Hour)
+	writeOwnerFor(t, dir, func(o *StartLockOwner) { o.Host = "another-host.invalid"; o.MachineID = "another-machine" })
+	old := time.Now().Add(-100 * time.Hour)
+	for _, p := range []string{filepath.Join(dir, runtimeOwnerFile), dir} {
+		if err := os.Chtimes(p, old, old); err != nil {
+			t.Fatal(err)
+		}
+	}
+	info, err := os.Lstat(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if liveness, _ := probeStartLockOwner(func() StartLockOwner {
+		raw, _ := os.ReadFile(filepath.Join(dir, runtimeOwnerFile))
+		var o StartLockOwner
+		_ = json.Unmarshal(raw, &o)
+		return o
+	}()); liveness != LockOwnerUnknown {
+		t.Skipf("fixture: the owner probes %s here", liveness)
+	}
+	prior := ownerLivenessProvable
+	t.Cleanup(func() { ownerLivenessProvable = prior })
+	ownerLivenessProvable = true
+	if d, _, _ := leftoverDecision(dir, info, 72, time.Now()); d != LeftoverKeep {
+		t.Fatal("an unknown owner is collected where liveness is provable")
+	}
+	ownerLivenessProvable = false
+	if d, basis, reason := leftoverDecision(dir, info, 72, time.Now()); d != LeftoverCollect || basis != LeftoverBasisRetention {
+		t.Fatalf("N9: an owner no platform proof judges never expires: %s %s", basis, reason)
+	}
+	if d, _, _ := leftoverDecision(dir, info, 200, time.Now()); d != LeftoverKeep {
+		t.Fatal("N9: the retention does not hold an unprovable owner's directory")
 	}
 }

@@ -111,7 +111,7 @@ When to change: choose `retention` on a machine that ran an earlier engine, whos
 
 Values: an integer number of hours, at least 1; a value above 2,562,047 (the longest a duration holds) is read as 2,562,047.
 
-How long `pose cleanup` keeps a directory the engine left under TMPDIR when it records no owner: a scratch directory, or a review runtime an earlier engine created. Its age counts from the newest modification of the directory or of an entry directly in it. A directory whose owner file names a process is judged by that process instead: kept while it runs, collected once it is gone.
+How long `pose cleanup` keeps a directory the engine left under TMPDIR when it records no owner: a scratch directory, or a review runtime an earlier engine created. Its age counts from the newest modification anywhere in its tree, links not followed; a tree that cannot be read in full is kept. A directory whose owner file names a process is judged by that process instead: kept while it runs, collected once it is gone. Outside Linux, where the engine cannot prove a process gone, a directory with an owner file is judged by this retention too.
 
 Interactions: `pose doctor` counts what `pose cleanup` would collect. An unreadable value is the default.
 
