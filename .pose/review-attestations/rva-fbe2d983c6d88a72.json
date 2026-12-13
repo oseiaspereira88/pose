@@ -1,0 +1,252 @@
+{
+  "run": {
+    "run_id": "rrn-336c49e7e206f12a",
+    "proof_id": "rrp-6d880389d90ad3737182472ee0d9da637aac3f69573d02b52ea42d8e6cf71f3f",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-fbe2d983c6d88a72",
+  "bundle_id": "rvb-4e4822717851099b",
+  "bundle_digest": "sha256:4e4822717851099b87c89e79903a9e561ab38a22d41d41301e0a775d1a97153c",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N141"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration",
+      "rationale": "Stream admission is locked and refunds follow command completion at governance_read_view_stream.go:133-167."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "No CLI, MCP or persisted schema changes."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N141"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/index-streams-each-commit-once-integration",
+      "rationale": "Collector and read view retain the same streaming interface."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration",
+      "rationale": "Bounded observed Git errors reach per-spec gaps at artifact_integrity.go:975."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/index-generation-integrity-integration",
+      "rationale": "Checked index rendering and command surfaces. Existing formats remain readable."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N141"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "finding",
+      "evidence": "N142",
+      "rationale": "D1-D2 refund cut reads because Git sizes are unknown. D3 misses completed lookahead outside the chunk counter."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N144"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N141"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N144"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-a4bd79e564b6705d",
+      "rationale": "Attributed commits implement R1-R4 in the collector, read view and tests. No new public surface."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-git-reads-untranslated-integration",
+      "rationale": "Checked immutable trailer IDs, argument separation, bounded output and raw history routing. No new authority or credential path."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-a4bd79e564b6705d",
+      "rationale": "Refunding cut reads avoids estimating patch sizes or raising limits. Ordered fallback suffices for missing lists. Revisit if audit can omit unused observations."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-index-batched-reads-keep-the-individual-allowance --strict",
+      "rationale": "Matched cs-434ca3a429c7."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-a4bd79e564b6705d",
+      "rationale": "Checked design against D1-D3."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked component scope."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration",
+      "rationale": "Checked Git reader integration."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited zero with one uncovered marker. Two unrelated specs unreadable, scan incomplete."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected component rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/index-streams-each-commit-once-integration",
+      "rationale": "Checked delivery target."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed matrix under rule n."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed module result under rule n."
+    }
+  ],
+  "evidence_refs": [
+    "N141",
+    "N142",
+    "N144",
+    "delegated-run:rrn-336c49e7e206f12a",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/governance-git-reads-untranslated-integration",
+    "integration:pose-mcp/go/governance-read-view-integration",
+    "integration:pose-mcp/go/index-generation-integrity-integration",
+    "integration:pose-mcp/go/index-streams-each-commit-once-integration",
+    "integration:pose-mcp/go/typed-diagnostics-integration",
+    "structure:design-a4bd79e564b6705d"
+  ],
+  "findings": [
+    {
+      "id": "N141",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:343",
+      "action": "disputes J2: Regression in 2321b4e58. After a cut prefetch, let 26 specs share a first patch over 128 MiB and each have a later distinct 3 MiB diff-tree output with a persistent rename warning. Previously the speculative failures refunded and the first patch stopped each spec. Now observed retries retain 78 MiB before any patch runs (governance_read_view_git.go:480-517,795-800). With 80 MiB free, a subsequent 3 MiB list makes the view unknown at artifact_integrity.go:434. This exceeds D3's 64 MiB margin. Confirm in commit order after preceding patches succeed.",
+      "disposition": "open"
+    },
+    {
+      "id": "N142",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:952",
+      "action": "Gate individual probes on earlier patch success. Within scope, requires collector ordering changes.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "disputes J2: Successful individual probes at :328 remain charged outside the chunk cap. After a cut prefetch, 26 later 3 MiB lists consume 78 MiB before the first oversized patch fails. With 80 MiB left, the next spec's 3 MiB list fails where sequential resolution stops the first spec at :451.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N143",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:934",
+      "action": "Filter failed specs before recorded verification. Small and within scope.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "disputes J1: Under reuse bypass, recordedPatchDecisions streams show/2 at :2409 before path checks at :952. Six 100 MiB patches before an oversized first list exceed the waste margin without entering batch accounting. The same ordering affects show/3 verification at :2422.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N144",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/index_path_failure_publication_test.go:30",
+      "action": "Compare sets, gaps and view completion in independent reduced views with the same failure. Within scope, requires a sequential fixture.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "disputes J3: Both production collections use NativeFiles and vary the local list limit at :46. Neither compares sequential publication with the same failure under reduced shared ceilings. R4 can be tested independently of refunds.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N145",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/index_path_failure_publication_test.go:127",
+      "action": "Assert view completion and exercise a failed then successful read of the same SHA with a retry count. Small and within scope.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The confirmation test discards the view error and checks two different SHAs. Returning the original speculative error without observing it also passes these assertions.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:4e4822717851099b87c89e79903a9e561ab38a22d41d41301e0a775d1a97153c",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-336c49e7e206f12a",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-13T10:49:44Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-4e4822717851099b",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "n5PMOJk9IoqIN+rhJ3/KKV7wnlWC8cTsn4TzcnzDgNCQUUUk5yGg2BZotNyAgJW82CDs4M8vZVSf+8ro7CdcDA=="
+  },
+  "attested_at": "2026-12-13T10:49:44Z",
+  "path": ".pose/review-attestations/rva-fbe2d983c6d88a72.json"
+}

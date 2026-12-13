@@ -1,0 +1,559 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-7d55c2902e",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-index-batched-reads-keep-the-individual-allowance",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:7940744a1a8afc17045d3577723a67080ffa985e27346d8b3ae7bba587c33d45",
+    "wire_bytes": 51938,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:29f1e62ac39c6a7c3c74dfa9b32eb810ab253a43fc8d49499116076e2339bf9f",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.3-astra"
+    },
+    "config_digest": "sha256:8923a1a8ba64cb93b85aaa581ba7d0dd8d94af724deda0b6b1b00667b51228ba",
+    "command_template_digest": "sha256:22b702a726909ca70b6124496ae2255773f3db3008e51c35f0687131367af8d7",
+    "argv_digest": "sha256:de8998c6b8aeddf34b784613ccd5bdf136c29f8b15b09a1d043acdc3139a62ea",
+    "executable_digest": "sha256:f9b71b1aa583ce0044f5b064997068db96696706e1922eff0dd071e25d9e6004",
+    "template_version": "review-brief/23",
+    "wire_digest": "sha256:7940744a1a8afc17045d3577723a67080ffa985e27346d8b3ae7bba587c33d45",
+    "notes_digest": "sha256:e798cde7aa20b0a8d557b7ea474523bf8fa766b3feceff368766c99db50c1ba8",
+    "raw_transcript_digest": "sha256:8f8a46dfc23c52176e330d88d2546f57d57c28dee9e8dc6933bfce49175df5a4",
+    "raw_output_digest": "sha256:462f825aaba8ed459194f64bfc41dc5f74400d784d2817554eadb971354c959c",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:0f0b47719fbcc456e2b8dfb29226c817bd132196e8addd8eac5170f30c86327a",
+  "tree_digest": "sha256:f264435a60b077ff7229a4fe6267078913947e02dabe2f7d79fba94450d18fe4",
+  "brief_notes": "Convergence rule (from the project's review policy, not from the implementer):\n- This is a confirmation round (round 14; the policy confirms from round 10 on), and this rule replaces the ordinary one: state what became of each blocker of the previous round, and dispose as `blocker` only a high finding or a regression of the latest fixes, of any severity but low (say which change introduced it). Every other finding, and one raised and deferred before, is a `follow-up` with `action`, `owner` and `review_by`.\n- For each `follow-up`, say in its `action` the change you suggest and whether it is small and within this scope: the lead judges every follow-up on its merit and fixes now the ones worth it, whatever their severity.\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-7d55c2902e59aa20941abe00f825d5abb454418e8b33ea899bcab9fd31ed71a6",
+  "reason": "batch review 20261213T094223-15fde87c",
+  "schema_version": 1,
+  "run_id": "rrn-336c49e7e206f12a",
+  "scope": "spec:pose-index-batched-reads-keep-the-individual-allowance",
+  "bundle_id": "rvb-4e4822717851099b",
+  "bundle_digest": "sha256:4e4822717851099b87c89e79903a9e561ab38a22d41d41301e0a775d1a97153c",
+  "sealed_commit": "d991b9d912c7b33eba8d0f0c5a922bc77879c8e5",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "8a10e4f0c9fb4538c666e64a61d729f951567350",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): only the names MkdirTemp and an attempt produce are leftovers"
+    },
+    {
+      "commit": "997b9e2d9ca872cd7ced8598456785eec8f582ed",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): a prepare collects only after a finished record, and each removal is its own record"
+    },
+    {
+      "commit": "58479a1f9e532e04fb401b73505bffdf064421a6",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "test(pose): the leftover tests isolate every temporary directory variable"
+    },
+    {
+      "commit": "b6111f92828fb5034df5acc43d6407e169bfdd66",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): where no owner can be read, only the profile's temporary directory is the user's"
+    },
+    {
+      "commit": "f530561885034ffc1b6763251f0e88abd4f6fc7d",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): an unowned leftover's age reads its whole tree"
+    },
+    {
+      "commit": "2c325a747c90791fa3c8db6986c28e941a371266",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): cleanup and the batch forget only the engine's own gone registrations"
+    },
+    {
+      "commit": "4e2f5becb952d22c3f278f23f7b0ea202e603089",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): an owner file proves only its own run, and a run does not start without one"
+    },
+    {
+      "commit": "f6d538166dbf1536611bc12d25a179356f943ba5",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): a removal takes only the object its scan judged"
+    },
+    {
+      "commit": "5870c387ead94061a32265786906f766ac2b0e93",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): a prepare collects leftovers only once it succeeds"
+    },
+    {
+      "commit": "f58d6ac8bd35c5bc046d4e44b6c6b0175f480ce0",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): outside Linux the retention judges a directory with an owner"
+    },
+    {
+      "commit": "90e43c29eacdd6d8d52c9ee68965f02ecb2f0b83",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): a spec-format move is one no-replace step where Linux has it"
+    },
+    {
+      "commit": "ce633bead491ae42848bb578906c50592d8d1a90",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): a relocation undo is bound to the entry its publication created"
+    },
+    {
+      "commit": "b4b245aeea265ca3b7d25dbbefacb55cea507024",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): a results move is followed only to a place the engine keeps results"
+    },
+    {
+      "commit": "9c4e74c354e4ac180ab549e24c83c46727a6237d",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): a relocation chain ends at what HEAD holds"
+    },
+    {
+      "commit": "a8c02b9a6b57f4d77d37c512cbd89af595837223",
+      "specs": [
+        "pose-review-approval-carries-over-other-scopes-changes"
+      ],
+      "subject": "fix(pose): every approval carry holds the prepared files to HEAD's bytes"
+    },
+    {
+      "commit": "f374876b3514fd5f8c02fda89f5ce3760238f055",
+      "specs": [
+        "pose-review-approval-carries-over-other-scopes-changes"
+      ],
+      "subject": "fix(pose): a child hiding an entry from status carries nothing"
+    },
+    {
+      "commit": "d3bf8bed6af1b5dbe7e2bac46f0d47e0091d03c1",
+      "specs": [
+        "pose-review-approval-carries-over-other-scopes-changes"
+      ],
+      "subject": "fix(pose): an anchor past an untrailed touch of the scope carries nothing"
+    },
+    {
+      "commit": "89c674fb3ec13d3f39149cb13a7fb93a18d83989",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "fix(pose): a killed run's descendants are bound to the life the scan read"
+    },
+    {
+      "commit": "d59fafa4c76bd574355cd58b27745324f5bb4dd3",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "test(pose): the descendant scan test builds and kills its own group"
+    },
+    {
+      "commit": "6a499e50c0d9f5825a96f5fe28432aa99ecc4029",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "fix(pose): a batch child works only once its pass registered it"
+    },
+    {
+      "commit": "45e816beec78c60570b7d604b75c4d796f37c0d0",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): the results destination check spells no instance literal"
+    },
+    {
+      "commit": "00db8dd68acce069fce5cf80afe132a0b832767d",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "fix(pose): a batch keeps a lost dispatch's review process as its own"
+    },
+    {
+      "commit": "e5500dc64bc35ffd086699514f5f9d473c731449",
+      "specs": [
+        "pose-operator-scripts-become-verbs"
+      ],
+      "subject": "fix(pose): the publish gates run in checkouts of the commits they judge"
+    },
+    {
+      "commit": "efc860c76cce0023cb4efc466f73382e81ec65a0",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "fix(pose): an oversized run record is validated before its commit"
+    },
+    {
+      "commit": "cdf82f4296f9816b7065984d7839f4cc287178df",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "chore(pose): index pose-review-batch-runs-groups-in-parallel"
+    },
+    {
+      "commit": "5626260cca87daac0665318ff3a8624462dfec85",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "chore(pose): index pose-review-batch-runs-groups-in-parallel"
+    },
+    {
+      "commit": "6472dbe30457c49c89175cf47a846538c08b5db5",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "chore(pose): index pose-review-batch-runs-groups-in-parallel"
+    },
+    {
+      "commit": "1ce7b3491e568db73a013e0b763cfe467e024563",
+      "specs": [
+        "pose-operator-scripts-become-verbs"
+      ],
+      "subject": "fix(cli): a rejected commit gives back the exact index entries"
+    },
+    {
+      "commit": "85ceb2bc0c0c673480972fc5b3af10b917217c09",
+      "specs": [
+        "pose-check-workers-fit-memory"
+      ],
+      "subject": "fix(cli): the check's workers fit the available memory"
+    },
+    {
+      "commit": "3e7b09c763e93f25aaf3bd13902af63d8e1cc516",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "b66cd80125eb0fb30c40a9b233c462b3ebc040d3",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "d991b9d912c7b33eba8d0f0c5a922bc77879c8e5",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:cb82522066dcfd3f72a7daa6ea2bcbcbabc0e6162d6bdc2e01ccd8db3bbb8466",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.3-astra",
+  "started_at": "2026-12-13T10:08:15.932260495Z",
+  "ended_at": "2026-12-13T10:17:19.294387702Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:8deca55de0150b7c097ef30f2c9bd74391804d0336576abc3288e980fc502ecc",
+  "transcript_path": ".pose/review-runs/rrn-336c49e7e206f12a.transcript",
+  "output": "decision: changes-requested\n\n**R13-F1301 is fixed, but 2321b4e58 introduces a medium regression.** The observed retry can charge later failed lists before an earlier patch stops the spec. N141 traces 78 MiB of avoidable capture against D3’s 64 MiB margin. Confirm each fallback list only after preceding patches succeed.\n\nI applied the Go, security, delivery-evidence and confirmation rules to rvb-4e4822717851099b (plan a864ec55a8ff). Strict artifact and surface checks passed. The read-only sandbox blocked Go build-directory creation. The scenarios below are code traces supported by sealed validation, without a fresh Go run.\n\n```pose-draft\n{\"schema\":\"pose.review.draft/v1\",\"decision\":\"changes-requested\",\"prior_findings\":[{\"id\":\"R9-Round9PathFailurePatchCharge\",\"status\":\"partial\",\"evidence\":\"artifact_integrity.go:952-963 excludes confirmed failures from fresh reads, but :934 verifies recorded sets first.\"},{\"id\":\"R9-Round9PublicationEvidence\",\"status\":\"partial\",\"evidence\":\"index_path_failure_publication_test.go:30-59 checks real gaps and surviving sets, with no sequential view.\"},{\"id\":\"R10-PathLookahead10\",\"status\":\"partial\",\"evidence\":\"artifact_integrity.go:328-330 refunds a rejected lookahead. Successful reads remain observed at governance_read_view_git.go:517.\"},{\"id\":\"R11-Lookahead11\",\"status\":\"partial\",\"evidence\":\"artifact_integrity.go:328-330 refunds a rejected lookahead. Successful reads remain observed at governance_read_view_git.go:517.\"},{\"id\":\"R12-Lookahead12\",\"status\":\"not-fixed\",\"evidence\":\"artifact_integrity.go:952 still probes all lists before :963, outside index_batched_reads.go:240.\"},{\"id\":\"R13-F1302\",\"status\":\"not-fixed\",\"evidence\":\"artifact_integrity.go:952 still probes all lists before :963, outside index_batched_reads.go:240.\"},{\"id\":\"R10-LegacyOrder10\",\"status\":\"not-fixed\",\"evidence\":\"artifact_integrity.go:934,2409,2480 streams recorded patches before :952 checks paths.\"},{\"id\":\"R11-Legacy11a\",\"status\":\"not-fixed\",\"evidence\":\"artifact_integrity.go:934,2409,2480 streams recorded patches before :952 checks paths.\"},{\"id\":\"R12-Legacy12\",\"status\":\"not-fixed\",\"evidence\":\"artifact_integrity.go:934,2409,2480 streams recorded patches before :952 checks paths.\"},{\"id\":\"R13-F1303\",\"status\":\"not-fixed\",\"evidence\":\"artifact_integrity.go:934,2409,2480 streams recorded patches before :952 checks paths.\"},{\"id\":\"R10-Publication10\",\"status\":\"not-fixed\",\"evidence\":\"index_path_failure_publication_test.go:30,40-47 uses NativeFiles twice and varies the local limit.\"},{\"id\":\"R11-Parity11\",\"status\":\"not-fixed\",\"evidence\":\"index_path_failure_publication_test.go:30,40-47 uses NativeFiles twice and varies the local limit.\"},{\"id\":\"R12-Parity12\",\"status\":\"not-fixed\",\"evidence\":\"index_path_failure_publication_test.go:30,40-47 uses NativeFiles twice and varies the local limit.\"},{\"id\":\"R13-F1304\",\"status\":\"not-fixed\",\"evidence\":\"index_path_failure_publication_test.go:30,40-47 uses NativeFiles twice and varies the local limit.\"},{\"id\":\"R13-F1301\",\"status\":\"fixed\",\"evidence\":\"2321b4e58 artifact_integrity.go:342-347 confirms persistent errors with an observed read. Lines 952-960 exclude that spec from fresh patch reads.\"}],\"sweep\":\"Checked the attributed changes and 2321b4e58 against e4868afc7. Traced capture and stream admission, locks, cancellation, refunds, audit, prefix retries, successful and failed lookahead, recorded verification, gaps and publication tests against R1-R4 and D1-D3.\",\"findings\":[{\"id\":\"N141\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/artifact_integrity.go\",\"line\":343,\"summary\":\"disputes J2: Regression in 2321b4e58. After a cut prefetch, let 26 specs share a first patch over 128 MiB and each have a later distinct 3 MiB diff-tree output with a persistent rename warning. Previously the speculative failures refunded and the first patch stopped each spec. Now observed retries retain 78 MiB before any patch runs (governance_read_view_git.go:480-517,795-800). With 80 MiB free, a subsequent 3 MiB list makes the view unknown at artifact_integrity.go:434. This exceeds D3's 64 MiB margin. Confirm in commit order after preceding patches succeed.\"},{\"id\":\"N142\",\"severity\":\"medium\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/artifact_integrity.go\",\"line\":952,\"summary\":\"disputes J2: Successful individual probes at :328 remain charged outside the chunk cap. After a cut prefetch, 26 later 3 MiB lists consume 78 MiB before the first oversized patch fails. With 80 MiB left, the next spec's 3 MiB list fails where sequential resolution stops the first spec at :451.\",\"action\":\"Gate individual probes on earlier patch success. Within scope, requires collector ordering changes.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},{\"id\":\"N143\",\"severity\":\"medium\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/artifact_integrity.go\",\"line\":934,\"summary\":\"disputes J1: Under reuse bypass, recordedPatchDecisions streams show/2 at :2409 before path checks at :952. Six 100 MiB patches before an oversized first list exceed the waste margin without entering batch accounting. The same ordering affects show/3 verification at :2422.\",\"action\":\"Filter failed specs before recorded verification. Small and within scope.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},{\"id\":\"N144\",\"severity\":\"medium\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/index_path_failure_publication_test.go\",\"line\":30,\"summary\":\"disputes J3: Both production collections use NativeFiles and vary the local list limit at :46. Neither compares sequential publication with the same failure under reduced shared ceilings. R4 can be tested independently of refunds.\",\"action\":\"Compare sets, gaps and view completion in independent reduced views with the same failure. Within scope, requires a sequential fixture.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"},{\"id\":\"N145\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/index_path_failure_publication_test.go\",\"line\":127,\"summary\":\"The confirmation test discards the view error and checks two different SHAs. Returning the original speculative error without observing it also passes these assertions.\",\"action\":\"Assert view completion and exercise a failed then successful read of the same SHA with a retry count. Small and within scope.\",\"owner\":\"@pose-maintainers\",\"review_by\":\"2027-01-31\"}],\"criteria\":[{\"id\":\"assumption-integrity\",\"disposition\":\"finding\",\"evidence\":\"N141\"},{\"id\":\"backend-concurrency\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/governance-read-view-integration\",\"rationale\":\"Stream admission is locked and refunds follow command completion at governance_read_view_stream.go:133-167.\"},{\"id\":\"backend-contracts\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/cli-mcp-operation-results-integration\",\"rationale\":\"No CLI, MCP or persisted schema changes.\"},{\"id\":\"backend-input-errors\",\"disposition\":\"finding\",\"evidence\":\"N141\"},{\"id\":\"backend-integration-impact\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/index-streams-each-commit-once-integration\",\"rationale\":\"Collector and read view retain the same streaming interface.\"},{\"id\":\"backend-observability\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/typed-diagnostics-integration\",\"rationale\":\"Bounded observed Git errors reach per-spec gaps at artifact_integrity.go:975.\"},{\"id\":\"compatibility\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/index-generation-integrity-integration\",\"rationale\":\"Checked index rendering and command surfaces. Existing formats remain readable.\"},{\"id\":\"correctness\",\"disposition\":\"finding\",\"evidence\":\"N141\"},{\"id\":\"design-causality\",\"disposition\":\"finding\",\"evidence\":\"N142\",\"rationale\":\"D1-D2 refund cut reads because Git sizes are unknown. D3 misses completed lookahead outside the chunk counter.\"},{\"id\":\"documentation\",\"disposition\":\"finding\",\"evidence\":\"N144\"},{\"id\":\"operability\",\"disposition\":\"finding\",\"evidence\":\"N141\"},{\"id\":\"requirements\",\"disposition\":\"finding\",\"evidence\":\"N144\"},{\"id\":\"scope\",\"disposition\":\"passed\",\"evidence\":\"structure:design-a4bd79e564b6705d\",\"rationale\":\"Attributed commits implement R1-R4 in the collector, read view and tests. No new public surface.\"},{\"id\":\"security\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/governance-git-reads-untranslated-integration\",\"rationale\":\"Checked immutable trailer IDs, argument separation, bounded output and raw history routing. No new authority or credential path.\"},{\"id\":\"solution-proportionality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-a4bd79e564b6705d\",\"rationale\":\"Refunding cut reads avoids estimating patch sizes or raising limits. Ordered fallback suffices for missing lists. Revisit if audit can omit unused observations.\"}],\"tools\":[{\"id\":\"artifact-check\",\"disposition\":\"passed\",\"evidence\":\"command:pose artifact-check --spec pose-index-batched-reads-keep-the-individual-allowance --strict\",\"rationale\":\"Matched cs-434ca3a429c7.\"},{\"id\":\"assess-design\",\"disposition\":\"passed\",\"evidence\":\"structure:design-a4bd79e564b6705d\",\"rationale\":\"Checked design against D1-D3.\"},{\"id\":\"assess-discover\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess discover --no-persist --component pose-mcp\",\"rationale\":\"Checked component scope.\"},{\"id\":\"assess-integrate\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/governance-read-view-integration\",\"rationale\":\"Checked Git reader integration.\"},{\"id\":\"assess-tech-debt\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess tech-debt --no-persist\",\"rationale\":\"Exited zero with one uncovered marker. Two unrelated specs unreadable, scan incomplete.\"},{\"id\":\"closeout-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires completed review.\"},{\"id\":\"review-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires recorded attestation.\"},{\"id\":\"suggest-review\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path pose-mcp\",\"rationale\":\"Selected component rules.\"},{\"id\":\"surface-check\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/index-streams-each-commit-once-integration\",\"rationale\":\"Checked delivery target.\"},{\"id\":\"validate\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\",\"rationale\":\"Sealed matrix under rule n.\"},{\"id\":\"validate\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test\",\"rationale\":\"Sealed module result under rule n.\"}]}\n```",
+  "policy_digest": "sha256:8dae37834ffa7e6eba4351a247785d44e43aad1b53c9ada1f9f0ba3c8d53f373",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:e97922e3732b7edbf9cd2bc567511de68d8c9c7bdb3eea80ad87f24a74c394e5",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 14,
+  "brief_round": {
+    "number": 14,
+    "prior_run_id": "rrn-b95a70c54e47c8bf",
+    "prior_bundle_id": "rvb-4881178ee1a8568f",
+    "prior_head": "e4868afc7c57008cd6854d180e43a170981b3495",
+    "prior_draft_digest": "sha256:f14f4c3213f4bdf477e06c41891b31ac26d3ef45f9cec7b1899d2cf1278ac317",
+    "broken": "the draft of round 1 (rrn-e41a2fb130257b6b) cannot be read: it carries no pose-draft block; the draft of round 3 (rrn-a7d6a97b5ef248dd) cannot be read: it carries no pose-draft block",
+    "open": [
+      {
+        "id": "R9-Round9PathFailurePatchCharge",
+        "round": 9,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/artifact_integrity.go",
+        "line": 888,
+        "summary": "disputes J1: R1, R3 and R4. The collector hashes patches for all wanted specs before checking any name-status list. A spec whose first list exceeds 4 MiB subsequently disappears at lines 383–388 and 914–916. Its patches already entered hash sinks and were removed from the batch map at lines 621–625, so they never spend the 512 MiB waste allowance. The sequential resolver would fail that spec before streaming any of those patches. Across chunks this can exceed D3's patch margin and turn local failures into global exhaustion for a later spec. Establish path viability before spending the affected patch allowance or account for those reads against the margin.",
+        "carried": "partial",
+        "source": "rrn-0e656c9c5503ef84",
+        "origin": "Round9PathFailurePatchCharge"
+      },
+      {
+        "id": "R9-Round9PublicationEvidence",
+        "round": 9,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/index_batched_allowance_test.go",
+        "line": 40,
+        "summary": "disputes J3: R4 requires a reduced-ceiling comparison of the real collector's publication after a spec-local failure. This test compares fallback patch hashes and the companion at line 75 runs path-list reads. Neither uses the production collector, asserts a per-spec gap, or compares published output. The test can exercise those cases and characterize the current behavior without waiting for refunds on completed reads. Add the production-path comparison and reconcile the R4 trace.",
+        "carried": "partial",
+        "source": "rrn-0e656c9c5503ef84",
+        "origin": "Round9PublicationEvidence"
+      },
+      {
+        "id": "R10-PathLookahead10",
+        "round": 10,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/artifact_integrity.go",
+        "line": 928,
+        "summary": "disputes J2: regression in the latest fix a68a35b4. It added ordinary diff-tree reads for every missing list before testing any patch. If A's first patch exceeds 128 MiB and 30 later lists are 3 MiB each, the 64 MiB prefetch is cut and refunded, then lines 318-325 charge 90 MiB outside its counter. With 80 MiB of capture left this makes the view unknown at governance_read_view_git.go:481-488. Sequential resolution stops at the first patch (409-431), leaving room for B. Gate fallback lists on preceding patch success and test this order.",
+        "carried": "partial",
+        "source": "rrn-6d3e4e95e39d65cf",
+        "origin": "PathLookahead10"
+      },
+      {
+        "id": "R10-LegacyOrder10",
+        "round": 10,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/artifact_integrity.go",
+        "line": 910,
+        "summary": "disputes J1: a recorded show/2 set under reuse bypass still streams all legacy patches at lines 2367-2368 and 2391 before path viability. A first-list failure can therefore spend more than 512 MiB across commits outside the waste counter and exhaust another spec's stream budget. The new hook at 938 cannot see these reads.",
+        "carried": "not-fixed",
+        "source": "rrn-6d3e4e95e39d65cf",
+        "origin": "LegacyOrder10"
+      },
+      {
+        "id": "R10-Publication10",
+        "round": 10,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/index_path_failure_publication_test.go",
+        "line": 26,
+        "summary": "disputes J3: the new R4 trace compares two batched runs without a shared read view, changing only the local limit at line 43. It cannot detect global exhaustion or compare sequential publication after the same failure. That comparison needs no refund API.",
+        "carried": "not-fixed",
+        "source": "rrn-6d3e4e95e39d65cf",
+        "origin": "Publication10"
+      },
+      {
+        "id": "R11-Lookahead11",
+        "round": 11,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/artifact_integrity.go",
+        "line": 928,
+        "summary": "disputes J2: regression in the latest fix a68a35b4, which introduced ordinary captures at 318–325 for every missing list before any patch runs. After a refunded prefetch, 30 later 3 MiB lists exceed both D3's 64 MiB margin and 80 MiB remaining. The view becomes unknown at governance_read_view_git.go:481–488. Sequential resolution at 409–431 stops on A's first oversized patch and leaves room for B. Gate fallback lists on preceding patch success.",
+        "carried": "partial",
+        "source": "rrn-447a74aa0a0b0d44",
+        "origin": "Lookahead11"
+      },
+      {
+        "id": "R11-Legacy11a",
+        "round": 11,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/artifact_integrity.go",
+        "line": 910,
+        "summary": "disputes J1: bypassed show/2 verification streams before the first path check (2377–2378, 2401). Six 100 MiB patches for a spec with an unreadable first list can spend 600 MiB outside the waste counter and starve later specs.",
+        "carried": "not-fixed",
+        "source": "rrn-447a74aa0a0b0d44",
+        "origin": "Legacy11a"
+      },
+      {
+        "id": "R11-Parity11",
+        "round": 11,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/index_path_failure_publication_test.go",
+        "line": 26,
+        "summary": "disputes J3: both runs use NativeFiles and change only a local list limit. Neither exercises shared exhaustion. Independent reduced views can compare the same failure and subsequent publication today without a refund API.",
+        "carried": "not-fixed",
+        "source": "rrn-447a74aa0a0b0d44",
+        "origin": "Parity11"
+      },
+      {
+        "id": "R12-Lookahead12",
+        "round": 12,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/artifact_integrity.go",
+        "line": 936,
+        "summary": "disputes J2: After a cut prefetch, successful fallback lists at 328 remain charged outside the 64 MiB cap. With 80 MiB left, 26 later 3 MiB lists consume 78 MiB before A's first oversized patch fails. B's 3 MiB list then fails at 421 via governance_read_view_git.go:489-496. Sequential execution stops A at 438 and fits B.",
+        "carried": "not-fixed",
+        "source": "rrn-e39fd13fe150b3e4",
+        "origin": "Lookahead12"
+      },
+      {
+        "id": "R12-Legacy12",
+        "round": 12,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/artifact_integrity.go",
+        "line": 918,
+        "summary": "disputes J1: Under reuse bypass, lines 2386 and 2409 can stream six 100 MiB show/2 patches before a first-list failure. These individual reads bypass the 512 MiB waste cap.",
+        "carried": "not-fixed",
+        "source": "rrn-e39fd13fe150b3e4",
+        "origin": "Legacy12"
+      },
+      {
+        "id": "R12-Parity12",
+        "round": 12,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/index_path_failure_publication_test.go",
+        "line": 30,
+        "summary": "disputes J3: The test changes a local limit between two batched collections. R4 requires the same failure under reduced shared ceilings and comparison with sequential publication. Separate views need no refund API.",
+        "carried": "not-fixed",
+        "source": "rrn-e39fd13fe150b3e4",
+        "origin": "Parity12"
+      },
+      {
+        "id": "R13-F1301",
+        "round": 13,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/artifact_integrity.go",
+        "line": 338,
+        "summary": "disputes J1: Regression in e4868afc7. A persistent name-status warning now returns nil here. Git stderr fails capture at governance_read_view_git.go:795–800, but show pins diff.renameLimit=1000 and can succeed. Lines 956–959 hash all of A before 974 retries the list. Six 100 MiB patches can spend 600 MiB outside D3’s 512 MiB margin and exhaust B where sequential resolution stops at 430. Confirm the failed list with an observed read before admitting patches.",
+        "source": "rrn-b95a70c54e47c8bf",
+        "origin": "F1301"
+      },
+      {
+        "id": "R13-F1302",
+        "round": 13,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/artifact_integrity.go",
+        "line": 948,
+        "summary": "disputes J2: Successful individual lookahead at 328 stays charged outside index_batched_reads.go:240. After a cut prefetch, 26 later 3 MiB lists fit in 80 MiB and consume 78 MiB before A’s first oversized patch fails. B’s 3 MiB list then fails at 430 and makes the view unknown. Sequential resolution stops A at 447.",
+        "source": "rrn-b95a70c54e47c8bf",
+        "origin": "F1302"
+      },
+      {
+        "id": "R13-F1303",
+        "round": 13,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/artifact_integrity.go",
+        "line": 930,
+        "summary": "disputes J1: Bypassed show/2 verification at 2405 and 2428 precedes path checks. Six 100 MiB legacy patches can exceed the waste margin before a first-list failure without entering batch accounting.",
+        "source": "rrn-b95a70c54e47c8bf",
+        "origin": "F1303"
+      },
+      {
+        "id": "R13-F1304",
+        "round": 13,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/index_path_failure_publication_test.go",
+        "line": 30,
+        "summary": "disputes J3: Both collections use NativeFiles and vary a local limit at 46. Neither compares publication against sequential resolution under the same failure and reduced shared ceilings. R4 can be tested without refunds.",
+        "source": "rrn-b95a70c54e47c8bf",
+        "origin": "F1304"
+      }
+    ]
+  },
+  "thread": {
+    "round": 14,
+    "mode": "new",
+    "from": "rrn-b95a70c54e47c8bf",
+    "reason": "review group review-20261213-0fcfdbfa3c746cd1: a member run on its own opens its own session"
+  },
+  "group": "review-20261213-0fcfdbfa3c746cd1"
+}
