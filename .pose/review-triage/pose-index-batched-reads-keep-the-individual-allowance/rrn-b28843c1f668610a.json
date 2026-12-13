@@ -1,0 +1,41 @@
+{
+  "batch": "20261213T145716-9c628812",
+  "follow_ups": [
+    {
+      "id": "Capture15",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:343 — disputes J2: After a cut prefetch, 26 specs sharing an oversized first patch can each confirm a later 3 MiB list with a rename warning. Observed retries retain 78 MiB before :963. With 80 MiB free, the next 3 MiB list makes the view unknown at governance_read_view_git.go:495. N141 was deferred in 27ad0a80.",
+      "disposition": "wait",
+      "reason": "bounding confirmed rename-warning lists across specs needs a shared confirmation ledger in the read view, a design change that depends on pose-index-streamed-budget-follows-history settling its allowance first",
+      "decided_at": "2026-12-13T17:33:52Z"
+    },
+    {
+      "id": "Probe15",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:952 — disputes J2: Successful probes at :328 also bypass the 64 MiB cap. After a cut prefetch, one spec with 26 later 3 MiB lists retains 78 MiB before its first oversized patch fails. Sequential resolution stops at :451 and leaves space for the next spec."
+    },
+    {
+      "id": "Legacy15",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2424 — disputes J1: Under reuse bypass, :934 verifies show/2 before :952 checks paths. Six 100 MiB legacy patches can spend 600 MiB outside the 512 MiB waste allowance despite a first-list failure."
+    },
+    {
+      "id": "Parity15",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/index_path_failure_publication_test.go:30 — disputes J3: Both runs use NativeFiles and vary the local threshold at :46. R4 needs the same failure under reduced shared ceilings against sequential publication. Independent views need no refund API."
+    },
+    {
+      "id": "Retry15",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index_path_failure_publication_test.go:127 — The test discards the view error and uses different SHAs. Returning the original error without confirmation also passes."
+    },
+    {
+      "id": "Audit15",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:342 — A local 4 MiB cut is exempted from confirmation. After a cut prefetch, governance_read_view_git.go:466-474 refunds the probe without an observation, yet :978 publishes its gap. A transient oversized stderr can thus exclude a spec with nothing for the final audit to replay."
+    }
+  ],
+  "run": "rrn-b28843c1f668610a",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-index-batched-reads-keep-the-individual-allowance"
+}
