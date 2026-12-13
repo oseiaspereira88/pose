@@ -198,14 +198,34 @@ func delegationStreamHasEvent(transcript []byte) bool {
 	return false
 }
 
-// delegationStreamHasEventOf reports whether the configured format's
-// normalizer decodes at least one event of the transcript: a Claude answer
-// carried by its result event alone is one.
+// delegationStreamHasEventOf reports whether the transcript holds at least
+// one event of the configured format, recognized by its type: a Claude
+// answer carried by its result event alone is one, and so is a Codex
+// message the normalizer drops for its empty text, while a Claude event in
+// a Codex stream is none.
 func delegationStreamHasEventOf(format string, transcript []byte) bool {
-	if !delegationStreamHasEvent(transcript) {
-		return false
+	known := delegationFormatEventTypes[format]
+	if known == nil {
+		return delegationStreamHasEvent(transcript)
 	}
-	return len(unboundedVendorEvents(format, transcript)) > 0 || strings.TrimSpace(DelegationStreamFinal(format, transcript)) != ""
+	for _, line := range bytes.Split(transcript, []byte("\n")) {
+		line = bytes.TrimSpace(line)
+		var obj map[string]any
+		if len(line) == 0 || line[0] != '{' || json.Unmarshal(line, &obj) != nil {
+			continue
+		}
+		if t, ok := obj["type"].(string); ok && known[t] {
+			return true
+		}
+	}
+	return false
+}
+
+// delegationFormatEventTypes are the event types each structured format's
+// stream carries at its top level.
+var delegationFormatEventTypes = map[string]map[string]bool{
+	DelegationEventsCodexJSONL:       {"thread.started": true, "turn.started": true, "turn.completed": true, "turn.failed": true, "item.started": true, "item.updated": true, "item.completed": true, "error": true},
+	DelegationEventsClaudeStreamJSON: {"system": true, "assistant": true, "user": true, "result": true, "rate_limit_event": true, "stream_event": true},
 }
 
 // delegationEventShapeReadable reports whether a known event of either
