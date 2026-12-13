@@ -1,0 +1,258 @@
+{
+  "run": {
+    "run_id": "rrn-a9e8ae846269a6e7",
+    "proof_id": "rrp-8fb78aef959eb810594115649fbb3b475cd7f61419a4e5a2af1dcfee77d5407f",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-3a037cb6c5e3a5bb",
+  "bundle_id": "rvb-f8ed202fec60b25c",
+  "bundle_digest": "sha256:f8ed202fec60b25c235e83d7196956236c4f3dd92332f1e610f99cc75d5a8902",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-cfe2f62ec6e10c38",
+      "rationale": "Compared scope and batch trees and verified 14 keys with settings list --json. Site publication remains unverified. No declared limits."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Rendering sorts a copy and uses a local builder. The clamp adds no shared state or workers."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/machine-channel-integration",
+      "rationale": "Both new fields are excluded from JSON. Verified settings list --json."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "The generator checks arity and reports write errors. housekeeping.go:141–161 retains invalid-input errors and bounds valid hours."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Checked CLI help, navigation and both scaffold locales. Three HTTP gaps concern unchanged endpoints."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "The drift test names the regeneration command and cleanup reports effective hours."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/help-lists-every-command-integration",
+      "rationale": "Checked help, list descriptions, serialized values and D3. No MCP or settings file schema change."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N51"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Verified settings --help, cli.md:70, mkdocs.yml:59 and both distributed manuals."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-cfe2f62ec6e10c38",
+      "rationale": "D1 puts prose beside the registry and compares rendered bytes to catch drift. D2 gives installed users a published URL. D3 bounds hours before multiplication."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N51"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N52"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N51",
+      "rationale": "R1 fails. R2–R3 are covered by TestTheSettingsPageFollowsTheRegistry and R4 by TestTheSettingsPointersReachThePage."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-cfe2f62ec6e10c38",
+      "rationale": "R1–R4 cover registry, generator, tests and links. D3 permits the retention fix."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Reviewed token-origin and historical actor guidance. Generation uses registry constants only. The clamp prevents overflow into premature deletion."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-cfe2f62ec6e10c38",
+      "rationale": "A static page would miss new keys. The single renderer covers generation and testing without a new schema. Revisit if multiple output formats become necessary."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-settings-reference-page --strict",
+      "rationale": "Checked attribution."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Checked provider boundaries."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/capability-catalog-integration",
+      "rationale": "Checked composed capability."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-cfe2f62ec6e10c38",
+      "rationale": "Checked structural changes."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Inspected docs coverage."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Inspected Go coverage."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Scan exited 0 with two unreadable unrelated specs. Direct diff scan found no added markers."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Selected docs rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected Go rules."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed Go build passed."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "No matrix check exists for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed Go build passed."
+    }
+  ],
+  "evidence_refs": [
+    "N51",
+    "N52",
+    "delegated-run:rrn-a9e8ae846269a6e7",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/help-lists-every-command-integration",
+    "integration:pose-mcp/go/machine-channel-integration",
+    "structure:design-cfe2f62ec6e10c38",
+    "unit:pose-mcp/go/test"
+  ],
+  "findings": [
+    {
+      "id": "N51",
+      "severity": "medium",
+      "evidence": "file:docs-site/docs/settings.md:208",
+      "action": "R1. With work.contract_surfaces set to [\"../api\"], pose suggest --changes exits 1 (spec_need.go:506–507,340–342 and suggest.go:650–653). Line 17 promises to identify readers that stop, but this section omits the failure. Document it and how to correct the glob.",
+      "disposition": "open"
+    },
+    {
+      "id": "N52",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/settings.md:29",
+      "action": "Small and in scope. Point readers to pose settings for the proposal and pose review groups for auto.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Lines 29 and 155 imply pose check shows proposed groups. Even with deferred accumulation, check.go:1774–1780 prints only count, ceiling and due status. settings_cmd.go:221–231 prints the proposal.",
+      "review_by": "2027-01-13"
+    },
+    {
+      "id": "N53",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/settings.md:112",
+      "action": "Small and in scope. Label 2562047 as the effective cleanup cap and state that get/list retain the configured integer.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "For 2562048 hours, housekeeping.go:158–161 clamps cleanup reports and decisions, while settings.go:621 and settings_cmd.go:58–66 still return 2562048 from settings get. The page leaves the two readings indistinguishable.",
+      "review_by": "2027-01-13"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:f8ed202fec60b25c235e83d7196956236c4f3dd92332f1e610f99cc75d5a8902",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-a9e8ae846269a6e7",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-13T11:00:41Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-f8ed202fec60b25c",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "o9SJw4qsAExwwsZIIaVLd4dLuNjYadRpw6kdaGieldtiBsV3sAae+sYXis2wtxeLi5jG1qIbyF/gABojlVRvAg=="
+  },
+  "attested_at": "2026-12-13T11:00:41Z",
+  "path": ".pose/review-attestations/rva-3a037cb6c5e3a5bb.json"
+}
