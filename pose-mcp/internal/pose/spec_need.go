@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path"
@@ -294,33 +295,52 @@ func providerProtocols(abs, rel string, raw []byte) []string {
 
 // rangeVersions reads, without touching the checkout, the versions of rel at
 // the range's boundaries: the commits it starts from and the ones it reaches.
-func rangeVersions(root, rangeSpec, rel string) [][]byte {
-	if rangeSpec == "" {
-		return nil
-	}
-	out, err := RawHistoryGit(root, "rev-parse", rangeSpec).Output()
-	if err != nil {
-		return nil
+// Without a range the change is the working tree against HEAD, and HEAD's
+// version is read: a deleted provider is still one (batch round 33, N1). A
+// version that exists and cannot be read is reported, never dropped as if
+// absent (N8).
+func rangeVersions(root, rangeSpec, rel string) ([][]byte, []string) {
+	revs := []string{"HEAD"}
+	if rangeSpec != "" {
+		out, err := RawHistoryGit(root, "rev-parse", rangeSpec).Output()
+		if err != nil {
+			return nil, []string{rel + ": the range " + rangeSpec + " cannot be resolved, so its versions were not read"}
+		}
+		revs = nil
+		for _, line := range strings.Fields(string(out)) {
+			rev := strings.TrimPrefix(line, "^")
+			if len(rev) < 7 || strings.HasPrefix(rev, "-") {
+				continue
+			}
+			revs = append(revs, rev)
+		}
+	} else if RawHistoryGit(root, "rev-parse", "--verify", "-q", "HEAD^{commit}").Run() != nil {
+		return nil, nil // no commit yet: nothing to compare with
 	}
 	var versions [][]byte
-	for _, line := range strings.Fields(string(out)) {
-		rev := strings.TrimPrefix(line, "^")
-		if len(rev) < 7 || strings.HasPrefix(rev, "-") {
-			continue
+	var problems []string
+	for _, rev := range revs {
+		if RawHistoryGit(root, "cat-file", "-e", rev+":"+rel).Run() != nil {
+			continue // absent at this boundary
 		}
 		size, err := RawHistoryGit(root, "cat-file", "-s", rev+":"+rel).Output()
-		if err != nil {
+		n, perr := strconv.ParseInt(strings.TrimSpace(string(size)), 10, 64)
+		if err != nil || perr != nil {
+			problems = append(problems, rel+" at "+rev+": its size cannot be read, so its provider evidence is unknown")
 			continue
 		}
-		if n, err := strconv.ParseInt(strings.TrimSpace(string(size)), 10, 64); err != nil || n > maxAssessmentFileSize {
+		if n > maxAssessmentFileSize {
+			problems = append(problems, fmt.Sprintf("%s at %s: %d bytes, over the %d-byte assessment bound, so it was not inspected", rel, rev, n, maxAssessmentFileSize))
 			continue
 		}
 		raw, err := RawHistoryGit(root, "cat-file", "blob", rev+":"+rel).Output()
-		if err == nil {
-			versions = append(versions, raw)
+		if err != nil {
+			problems = append(problems, rel+" at "+rev+": its content cannot be read, so its provider evidence is unknown")
+			continue
 		}
+		versions = append(versions, raw)
 	}
-	return versions
+	return versions, problems
 }
 
 // SpecNeedFor measures the paths: which in-progress and closed specs declare
@@ -403,7 +423,9 @@ func (s Store) SpecNeedForRange(source, rangeSpec string, paths []string) (SpecN
 	need := SpecNeed{Source: source, Paths: []SpecNeedPath{}}
 	inProgress, closed, contract := map[string]bool{}, map[string]bool{}, false
 	for _, p := range paths {
-		entry := SpecNeedPath{Path: p, Contract: s.contractSurfaceOf(globs, p, rangeVersions(s.Root, rangeSpec, p))}
+		versions, problems := rangeVersions(s.Root, rangeSpec, p)
+		incomplete = append(incomplete, problems...)
+		entry := SpecNeedPath{Path: p, Contract: s.contractSurfaceOf(globs, p, versions)}
 		for slug, status := range declared[LayoutV1Path(p)] {
 			if status == "done" {
 				entry.Closed = append(entry.Closed, slug)
@@ -468,11 +490,20 @@ func (s Store) unlistedSpecEntries(listed []Spec) []string {
 		switch {
 		case e.IsDir():
 			spec := filepath.Join(entry, "spec.md")
-			if _, err := s.fsys().Lstat(spec); err == nil {
+			_, err := s.fsys().Lstat(spec)
+			switch {
+			case err == nil:
 				if !paths[spec] && !paths[entry] {
 					out = append(out, e.Name()+": the spec cannot be read")
 				}
-			} else if len(splitSpecFiles(s.fsys(), entry)) > 0 && !paths[entry] {
+			case !errors.Is(err, fs.ErrNotExist):
+				// A folder that cannot be searched, as one without the
+				// execute permission, hides whatever spec it holds: that is
+				// said, never taken for no owner (batch round 33, N9).
+				if !paths[entry] {
+					out = append(out, e.Name()+": the folder cannot be inspected: "+err.Error())
+				}
+			case len(splitSpecFiles(s.fsys(), entry)) > 0 && !paths[entry]:
 				out = append(out, e.Name()+": the spec cannot be read")
 			}
 		case strings.HasSuffix(e.Name(), ".md") && !strings.EqualFold(e.Name(), "README.md"):

@@ -88,6 +88,8 @@ R1 entrega já o texto do manual. R2 a R4 estendem `pose suggest` e `pose check`
 - created: pose-mcp/internal/pose/spec_need_round30_test.go
 - created: pose-mcp/internal/pose/spec_need_round31_test.go
 - modified: pose-mcp/internal/pose/spec.go
+- created: pose-mcp/internal/pose/spec_need_round33_test.go
+- created: pose-mcp/internal/pose/spec_need_round33_unix_test.go
 
 ### Delivery targets
 - capability:spec-need-criteria module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/suggest.go
@@ -137,3 +139,4 @@ R1: os testes de paridade EN/pt-BR e de cópia distribuída. R2 a R4: fixtures c
 - 2026-12-12: Round 31 Q13: specDoneAtParent reads STATUS.md as a status file only inside a split directory, with the catalogue's exact name; a flat status.md is judged by its frontmatter. Test TestAFlatStatusSpecIsReadByItsFrontmatter (mutation: FAIL).
 - 2026-12-13: Round 31 Q11 (follow-up triaged fix): SpecNeedForRange works on a spec snapshot, so reading each owner's body no longer lists the whole catalogue again. Test TestSpecNeedListsTheCatalogueOnce (mutation: FAIL).
 - 2026-12-13: Round 32 N11 (follow-up triaged fix): SpecNeedForRange reads owners' bodies through SpecLookup, built once over the listing, instead of GetSpec, which copied and scanned the whole memoized catalogue for every owner. Test TestSpecNeedScansTheCatalogueOnce (mutation: FAIL).
+- 2026-12-13: Round 33 N1, N8 and N9 (medium, fixed on merit): without a range the measure also reads HEAD's version of each path, so a provider deleted from the working tree is still a contract surface (N1); a version that exists at a boundary and cannot be inspected (its size or content unreadable, or over the assessment bound) goes to the incomplete list instead of being dropped as if absent, as does an unresolvable range (N8); a spec folder that cannot be searched is said there too, never taken for no owner (N9). Tests TestATreeDeletionOfAProviderIsStillASurface, TestAnUninspectedVersionIsSaid, TestAnUnsearchableSpecFolderIsSaid; mutations fail.
