@@ -68,7 +68,10 @@
     {
       "id": "Read14",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/index_generation.go:1202 — Unbounded generation and alias reads can stall guarded records preflight on a FIFO at close_commit.go:423."
+      "text": "pose-mcp/internal/pose/index_generation.go:1202 — Unbounded generation and alias reads can stall guarded records preflight on a FIFO at close_commit.go:423.",
+      "disposition": "wait",
+      "reason": "bounding generation and alias reads against FIFOs belongs with the shared bounded reader of the stage-2 restructuring planned for Phase B",
+      "decided_at": "2026-12-13T12:24:36Z"
     }
   ],
   "run": "rrn-0df0c4a7feafa1c9",
