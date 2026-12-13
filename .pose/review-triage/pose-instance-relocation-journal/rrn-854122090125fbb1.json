@@ -44,7 +44,10 @@
     {
       "id": "N1510",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/delivery_integrity.go:412 — Recursive ls-tree and diff buffer all nested names before the direct-entry filter."
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:412 — Recursive ls-tree and diff buffer all nested names before the direct-entry filter.",
+      "disposition": "wait",
+      "reason": "filtering direct entries before buffering needs a non-recursive ls-tree per level, part of the stage-2 read restructuring",
+      "decided_at": "2026-12-13T12:42:07Z"
     }
   ],
   "run": "rrn-854122090125fbb1",
