@@ -195,9 +195,22 @@ func verifyFixesLane(main, lane, branch string) error {
 	if err != nil {
 		return err
 	}
+	// The lane is its own directory: a link at the lane path could name
+	// the publishing checkout, whose merge would run outside the batch lock
+	// (batch round 33, N11).
+	if info, err := os.Lstat(lane); err != nil {
+		return err
+	} else if info.Mode()&os.ModeSymlink != 0 {
+		return fmt.Errorf("%s is a link, not the lane: move it aside, then start again", lane)
+	}
 	want, err := filepath.EvalSymlinks(lane)
 	if err != nil {
 		return err
+	}
+	if self, err := filepath.EvalSymlinks(main); err != nil {
+		return err
+	} else if self == want {
+		return fmt.Errorf("%s is the publishing checkout, not a lane", lane)
 	}
 	current := ""
 	for _, line := range strings.Split(list, "\n") {
