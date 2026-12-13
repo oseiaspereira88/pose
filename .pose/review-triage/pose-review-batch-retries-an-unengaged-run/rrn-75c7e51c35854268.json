@@ -12,7 +12,10 @@
     {
       "id": "Type11",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/delegation_events.go:204 — R2. A padded top-level type such as 'item.started ' with a command_execution item passes validation and misses the switch at 376. A subsequent readable refusal permits two retries."
+      "text": "pose-mcp/internal/pose/delegation_events.go:204 — R2. A padded top-level type such as 'item.started ' with a command_execution item passes validation and misses the switch at 376. A subsequent readable refusal permits two retries.",
+      "disposition": "fix",
+      "reason": "fixed in 33cf41040: a padded event type is not a readable shape",
+      "decided_at": "2026-12-13T12:42:09Z"
     },
     {
       "id": "Guide11",
