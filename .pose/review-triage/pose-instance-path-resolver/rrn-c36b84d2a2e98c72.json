@@ -1,0 +1,51 @@
+{
+  "batch": "20261213T145716-9c628812",
+  "follow_ups": [
+    {
+      "id": "Select17",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/agent_project_context.go:64 — R3. From layout 1, context --project-id B without a task reads revision and policy digests at 125-126 for registered B on layout 99. StoreFor only selects B.",
+      "disposition": "wait",
+      "reason": "reading B's digests through B's layout requires the project context to resolve a registered project's layout first, which depends on the multi-project registry work",
+      "decided_at": "2026-12-13T17:42:48Z"
+    },
+    {
+      "id": "Redirect17",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/artifact_ref.go:257 — R3. A redirect to layout 99 returns redirect-target-unavailable-project without the target upgrade diagnostic in JSON."
+    },
+    {
+      "id": "Text17",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/artifact_ref.go:180 — R3. Direct refusal sets Diagnostic but cli/project_context.go:179-185 hides the update instruction in text."
+    },
+    {
+      "id": "Profile17",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/check.go:179 — R1. On layout 2 with both parents present, --cpu-profile .pose/knowledge/reports/x and --json-out .pose/reports/x pass comparison. JSON at 357 maps through operation_files.go:173 and replaces the profile finished at 339."
+    },
+    {
+      "id": "Link17",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/operation_files.go:183 — R1. Native Symlink uses raw newname while preview maps it at 1392 and 540. With only .pose/project/specs present, .pose/specs/link succeeds only in preview."
+    },
+    {
+      "id": "Dot17",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/instance_layout.go:561 — R1. On layout 2 native ReadFile leaves .pose/./specs/x unmapped while ResolveInstanceRef at 521 selects .pose/project/specs/x."
+    },
+    {
+      "id": "Install17",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/install.go:102 — R3. Install checks before waiting for the lock, then forgets admission at 185. If a concurrent installer declares layout 99 with valid schema and ID, the check at 257 accepts it. InstanceRel treats 99 as layout 2 and installation can write at 354."
+    },
+    {
+      "id": "Probe17",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/operation_files.go:173 — R1. On layout 2 check --json-out .pose/reports/x creates and probes the old directory in cli/output.go:163-178, then publishes under knowledge/reports. A directory at the real destination goes undetected until publication."
+    }
+  ],
+  "run": "rrn-c36b84d2a2e98c72",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-path-resolver"
+}
