@@ -1,0 +1,46 @@
+{
+  "batch": "20261212T213744-aacd81f7",
+  "follow_ups": [
+    {
+      "id": "Split15",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/index_batched_reads.go:111 — R4 remains partial. For 64 patches of 15 MiB, eight cuts 32 KiB below the ceiling leave 480 MiB held and about 32 MiB wasted. The remaining 32 fall to singles despite fitting quartets.",
+      "disposition": "wait",
+      "reason": "quartet re-packing after cuts is a performance improvement for phase B (handoff section 4), not a correctness gap",
+      "decided_at": "2026-12-13T02:42:24Z"
+    },
+    {
+      "id": "Budget15",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:654 — A 129 MiB patch fails individually after a 40 MiB sibling was prefetched. Skipping that sibling keeps its charge and can exhaust 32 MiB of sequential slack."
+    },
+    {
+      "id": "Memory15",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index_batched_reads.go:160 — Two completed 60 MiB groups coexist in the map before hashing, exceeding D2's memory rationale."
+    },
+    {
+      "id": "Drift15",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index.go:63 — Concurrent check and index can clear or emit each other's warnings through check.go:307,321."
+    },
+    {
+      "id": "Legacy15",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2415 — (cites limit L2) L2 permits stopping failed show/2 comparisons because line 2393 records the failure and line 2397 preserves identity."
+    },
+    {
+      "id": "Inputs15",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:995 — (cites limit L3) L3 allows a transient attribute change restored between the two guard samples because only endpoint stability is promised."
+    },
+    {
+      "id": "Cause15",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2455 — Every show/2 mismatch is attributed to abbreviation growth, even when a changed diff driver alters the patch with no repository growth."
+    }
+  ],
+  "run": "rrn-33b8e293b649875a",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-index-streamed-budget-follows-history"
+}
