@@ -36,7 +36,10 @@
     {
       "id": "J5",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:1148 — Legacy index scans unrelated stores and loads whole directories. The 4 MiB listing at 1175 can reject a complete root. Probes lack group handling."
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:1148 — Legacy index scans unrelated stores and loads whole directories. The 4 MiB listing at 1175 can reject a complete root. Probes lack group handling.",
+      "disposition": "wait",
+      "reason": "the legacy index scan of unrelated stores and its 4 MiB listing bound apply only to repositories still on the legacy submodule layout",
+      "decided_at": "2026-12-13T01:16:30Z"
     },
     {
       "id": "J6",
