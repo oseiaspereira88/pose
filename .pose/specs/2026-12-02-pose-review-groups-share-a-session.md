@@ -226,6 +226,7 @@ Teste de ponta a ponta com o agente falso de rodadas (sessão e resume), teste d
 - 2026-12-12: Round 28 G45-ProofIssuance. G45-ReleaseBoundary and G45-LegacyReplay are reclassified as follow-ups on merit (they need a separate dispatching process and a hand-sealed old-engine record).
 - 2026-12-12: Round 30 X47 and Y47: the expiry pattern requires the session, thread or conversation to be what expired or is unknown, in either order, so 'session setup failed: model not found' is a failure; every event is read and any other provider error refuses the retry. Z47: cli.md states the retry conditions. Test cases in TestOnlyARefusedContinuationIsRetried; a mutation that stops at the first expiry fails them.
 - 2026-12-12: Round 31 Config48 and Colon48: continuedSessionExpired takes an identifier only with a digit or quotes, after an optional labelled colon, and 'invalid session' must end its clause. Test TestOnlyTheResumedSessionItselfExpires (mutations: FAIL).
+- 2026-12-13: Round 32 blockers Mask49 and Token49 (regressions of 394c9c606): the expired-session matcher takes the [private-session] placeholder the containment masks an id with, in both forms, so a masked 'Unknown session: [private-session], start fresh' starts fresh again; and an identifier after 'invalid session' must be set apart by a colon or a space, so 'invalid session_timeout_v2' is a configuration error again, not an expiry. TestOnlyTheResumedSessionItselfExpires extended (mutations: FAIL).
 
 ## 7. Final Report
 

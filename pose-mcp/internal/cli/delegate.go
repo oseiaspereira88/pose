@@ -1799,8 +1799,11 @@ func containsString(values []string, wanted string) bool {
 // not found" (batch round 30, X47 and Y47). The identifier carries a digit
 // or quotes and may follow a labelled colon, so "session id: abc-123 not
 // found" matches and "invalid session configuration" does not (batch round
-// 31, Config48 and Colon48).
-var continuedSessionExpired = regexp.MustCompile(`(?i)\b(session|thread|conversation)(\s+(id|identifier))?:?(\s+(["'\x60][^"'\x60\s]+["'\x60]|[\w-]*\d[\w-]*))?:?\s+(has\s+|is\s+)?(expired|not found|no longer (exists|available)|does not exist|unknown)\b|\b(unknown|expired|invalid)\s+(session|thread|conversation)(\s+(id|identifier))?(:?\s*(["'\x60][^"'\x60\s]+["'\x60]|[\w-]*\d[\w-]*))?\s*([.,;!)\n]|$)|\bno (conversation|session|thread) found\b`)
+// 31, Config48 and Colon48). The identifier may be the placeholder the
+// containment masks a private session with, and is set apart from the noun
+// by a colon or a space, so "invalid session_timeout_v2" is no session
+// (batch round 32, Mask49 and Token49).
+var continuedSessionExpired = regexp.MustCompile(`(?i)\b(session|thread|conversation)(\s+(id|identifier))?:?(\s+(["'\x60][^"'\x60\s]+["'\x60]|\[[\w-]+\]|[\w-]*\d[\w-]*))?:?\s+(has\s+|is\s+)?(expired|not found|no longer (exists|available)|does not exist|unknown)\b|\b(unknown|expired|invalid)\s+(session|thread|conversation)(\s+(id|identifier))?((:\s*|\s+)(["'\x60][^"'\x60\s]+["'\x60]|\[[\w-]+\]|[\w-]*\d[\w-]*))?\s*([.,;:!)\n]|$)|\bno (conversation|session|thread) found\b`)
 
 // continuationRefused reports whether run is a continued session the agent
 // refused: it launched, exited non-zero, drafted nothing, and records no
