@@ -44,7 +44,10 @@
     {
       "id": "Index14",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/closeout_plan.go:1197 — An earlier dirty generation bypasses an unchanged baseline. index_generation.go:1200 admits the descriptor even before matching files."
+      "text": "pose-mcp/internal/cli/closeout_plan.go:1197 — An earlier dirty generation bypasses an unchanged baseline. index_generation.go:1200 admits the descriptor even before matching files.",
+      "disposition": "wait",
+      "reason": "admitting the generation descriptor only after the files match needs reordering in index_generation, best done with the stage-2 governance read restructuring",
+      "decided_at": "2026-12-13T12:24:36Z"
     },
     {
       "id": "Lease14",
