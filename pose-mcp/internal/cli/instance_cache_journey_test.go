@@ -45,6 +45,10 @@ func TestDeletingTheCacheChangesNoIndexOrCheck(t *testing.T) {
 		})
 		return out
 	}
+	// The check's worker count follows the memory available at each run
+	// (spec pose-check-workers-fit-memory); fixed here, the three runs
+	// compare only what the cache could change.
+	t.Setenv("POSE_CHECK_WORKERS", "4")
 	run := func() (map[string]string, string) {
 		t.Helper()
 		var out, errOut bytes.Buffer
