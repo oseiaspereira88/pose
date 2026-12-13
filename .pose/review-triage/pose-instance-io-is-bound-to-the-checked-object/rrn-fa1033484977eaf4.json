@@ -44,7 +44,10 @@
     {
       "id": "Lock16",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/relocation_journal.go:536 — The initial lock identity at 527 is lost. A replacement regular file passes both later checks and the existing-file open lacks O_NONBLOCK."
+      "text": "pose-mcp/internal/pose/relocation_journal.go:536 — The initial lock identity at 527 is lost. A replacement regular file passes both later checks and the existing-file open lacks O_NONBLOCK.",
+      "disposition": "wait",
+      "reason": "waits because keeping the first lock identity needs the lock-file rework of the relocation journal redesign",
+      "decided_at": "2026-12-13T22:09:24Z"
     },
     {
       "id": "Tests16",
