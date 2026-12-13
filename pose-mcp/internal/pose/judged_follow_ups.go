@@ -291,7 +291,10 @@ func judgedCommaDeferral(before, marker, after string) bool {
 
 // judgedDependencyRE opens a clause with a follow-up's identifier, such as
 // N1, J2, F03 or R11-N4, as a dependency names the item it waits with.
-var judgedDependencyRE = regexp.MustCompile(`^\s+(?:R[0-9]+-)?[A-Z][A-Za-z]*[0-9]+\b`)
+// The identifier must close the clause or open its reason: "waits for
+// SIGUSR1 and exits" names a signal, one more verb of the worker's series,
+// not an item it waits with (batch round 35, brief Signal13).
+var judgedDependencyRE = regexp.MustCompile(`^\s+(?:R[0-9]+-)?[A-Z][A-Za-z]*[0-9]+(?:[.;!?,]|\s*$|\s+(?:because|since|until|as|porque|pois|até)\b)`)
 
 // judgedCausalMarkerRE is the marker that states a cause.
 var judgedCausalMarkerRE = regexp.MustCompile(`(?i)^(waits because|espera porque)$`)

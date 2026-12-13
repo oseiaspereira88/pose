@@ -86,7 +86,8 @@ func TestACommaDependencyOnAnotherFollowUpDefers(t *testing.T) {
 		"- [open] Bound the retry, waits for J2, which changes the budget.\n" +
 		"- [open] Medir o cache, espera com F03 porque ambos dependem do schema.\n" +
 		"- [open] Verify the worker connects, waits for a lease and exits.\n" +
-		"- [open] Verify the worker connects, waits for a lease, then exits.\n"
+		"- [open] Verify the worker connects, waits for a lease, then exits.\n" +
+		"- [open] Verify the worker connects, waits for SIGUSR1 and exits.\n"
 	got := ParseJudgedFollowUps(body)
 	want := []string{
 		"Add cache metrics, waits with N1 because both depend on the schema release.",
