@@ -52,7 +52,10 @@
     {
       "id": "Lease12",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/review_batch.go:2598 — The batch first samples generation after index exits. A replacement before sampling passes, and a replacement after 2612 can enter Git before the warning."
+      "text": "pose-mcp/internal/cli/review_batch.go:2598 — The batch first samples generation after index exits. A replacement before sampling passes, and a replacement after 2612 can enter Git before the warning.",
+      "disposition": "wait",
+      "reason": "needs the index generation to be sampled under the index lock, which depends on pose-review-round-reuses-index-and-matrix",
+      "decided_at": "2026-12-13T02:42:24Z"
     },
     {
       "id": "Retry12",
