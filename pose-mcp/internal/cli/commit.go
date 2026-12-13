@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -339,6 +340,41 @@ func commitUnderSpec(root, slug, message, logText string, trailers, rels []strin
 // returns what puts exactly those entries back: a path that had none is
 // removed from the index again, one that had a partial stage gets that
 // blob back.
+// intentToAddEntries lists the paths among paths whose index entry was
+// added with intent to add: visible as added only when intent-to-add
+// entries are made visible.
+func intentToAddEntries(root string, paths []string) ([]string, error) {
+	list := func(flag string) (map[string]bool, error) {
+		out, err := posemodel.RawGit(append([]string{"-C", root, "--literal-pathspecs", "diff", "--cached", "--name-only", "-z", "--no-renames", "--diff-filter=A", flag, "--"}, paths...)...).Output()
+		if err != nil {
+			return nil, err
+		}
+		set := map[string]bool{}
+		for _, p := range strings.Split(string(out), "\x00") {
+			if p != "" {
+				set[p] = true
+			}
+		}
+		return set, nil
+	}
+	visible, err := list("--ita-visible-in-index")
+	if err != nil {
+		return nil, err
+	}
+	invisible, err := list("--ita-invisible-in-index")
+	if err != nil {
+		return nil, err
+	}
+	var ita []string
+	for p := range visible {
+		if !invisible[p] {
+			ita = append(ita, p)
+		}
+	}
+	sort.Strings(ita)
+	return ita, nil
+}
+
 func snapshotIndexEntries(root string, paths []string) (func() error, error) {
 	if len(paths) == 0 {
 		return func() error { return nil }, nil
@@ -352,6 +388,14 @@ func snapshotIndexEntries(root string, paths []string) (func() error, error) {
 		return nil, err
 	}
 	prefix := strings.TrimSpace(string(prefixOut))
+	// An intent-to-add entry lists as an empty blob without its flag: put
+	// back from that listing it would become a staged empty file. Such an
+	// entry is refused before anything is staged (batch round 33, N13).
+	if ita, err := intentToAddEntries(root, paths); err != nil {
+		return nil, err
+	} else if len(ita) > 0 {
+		return nil, fmt.Errorf("%s %s added with intent to add (git add -N), which a failed commit could not put back as it was; stage it with git add or reset it with git reset first", strings.Join(ita, ", "), map[bool]string{true: "is", false: "are"}[len(ita) == 1])
+	}
 	format, err := posemodel.RawGit("-C", root, "rev-parse", "--show-object-format").Output()
 	if err != nil {
 		return nil, err

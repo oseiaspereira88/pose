@@ -84,6 +84,7 @@ Verbos finos sobre os comandos existentes. O R3 lê o registro do lote uma vez e
 - created: pose-mcp/internal/cli/commit_hook_output_round33_test.go
 - created: pose-mcp/internal/cli/fixes_alias_round33_unix_test.go
 - created: pose-mcp/internal/cli/review_batch_triage_round33_test.go
+- created: pose-mcp/internal/cli/commit_ita_round33_test.go
 
 ### Delivery targets
 - capability:review-batch-triage-file module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
@@ -149,3 +150,4 @@ Os verbos `pose publish`, `pose commit` e `pose fixes start|commit|publish`, a t
 - 2026-12-13: Round 33 N9: git add and git commit failures, hook output included, go through sanitizeGitDiagnostic (URL credentials redacted, terminal controls removed, bounded). Test TestARejectingHookIsShownSanitized; mutation fails.
 - 2026-12-13: Round 33 N11: fixes start refuses a lane path that is a link, and one resolving to the publishing checkout, before any merge. Test TestALaneLinkToThePublishingCheckoutIsRefused; mutation fails.
 - 2026-12-13: Round 33 N4: before any triage record is written, each record path is checked against HEAD (status, staged and untracked); a dirty one is refused, so the rollback of a rejected commit cannot discard it. Test TestATriageRefusesADirtyRecord; mutation fails.
+- 2026-12-13: Round 33 operator N13 (medium, fixed on merit): pose commit refuses, before anything is staged, a path whose index entry was added with intent to add (git add -N), naming it and how to resolve it; a rejected commit could not put such an entry back with its flag and would leave a staged empty file. Detection compares the cached additions with intent-to-add entries visible and invisible. TestAnIntentToAddPathIsRefusedBeforeStaging; mutation fails.
