@@ -326,6 +326,11 @@ func (r *batchChildRegistry) start(cmd *exec.Cmd) error {
 			cmd.Env = os.Environ()
 		}
 		cmd.Env = append(cmd.Env, batchChildGateEnv+"="+strconv.Itoa(3+len(cmd.ExtraFiles)))
+		// The dispatch records its review process beside the child's own
+		// record while it runs (batch round 32, runs N1).
+		if r.dir != "" {
+			cmd.Env = append(cmd.Env, posemodel.BatchChildrenDirEnv+"="+r.dir)
+		}
 		cmd.ExtraFiles = append(cmd.ExtraFiles, gate)
 	}
 	if err := cmd.Start(); err != nil {

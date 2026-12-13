@@ -74,6 +74,12 @@ Paralelizar membros dentro de um grupo (um grupo é uma sessão do agente). Esco
 - created: pose-mcp/internal/cli/proc_descendants_round32_linux_test.go
 - created: pose-mcp/internal/cli/batch_child_gate_round32_test.go
 - modified: pose-mcp/internal/cli/cli.go
+- created: pose-mcp/internal/pose/review_batch_hold.go
+- created: pose-mcp/internal/pose/review_batch_hold_linux.go
+- created: pose-mcp/internal/pose/review_batch_hold_other.go
+- created: pose-mcp/internal/pose/review_batch_hold_round32_test.go
+- modified: pose-mcp/internal/pose/review_dispatch.go
+- modified: pose-mcp/internal/pose/review_run_provenance.go
 
 ### Delivery targets
 - capability:review-batch-parallel-groups module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
@@ -135,3 +141,4 @@ O agendador é provado com um despacho substituto que registra início e fim de 
 - 2026-12-13: Round 32 blocker N3: the descendant scan returns each process with the start time read in the same pass as its parent link; the kill, the survivor wait and the survivor record use that start, never one read later, so a PID reused before the kill is not signalled nor recorded; a process group with a member whose record cannot be read is not owned, and is not signalled (TestTheDescendantScanBindsEachLife, mutation: FAIL; the unreadable-member path has no dedicated test).
 - 2026-12-13: Round 32 N3 follow-up: the test committed in 89c674fb3 did not build (a cleanup line was cut while it was edited); it now runs its child in a process group of its own and kills that group, without pkill. Test passes; mutation of the scan's start: FAIL.
 - 2026-12-13: Round 32 blocker N2: a batch child is started with a gate descriptor and waits on it before any work; its pass writes the byte only after the child's record is written and the child is held in the registry, and a pass that dies or fails to record it closes the gate unopened, so the child ends without doing work no record shows (awaitBatchChildGate, TestABatchChildWaitsForItsRegistration, mutation: FAIL; the batch and parallel tests pass). Windows passes no extra descriptor, so there the record still precedes the registration without the gate. The unresolved-marker part of the finding is not changed.
+- 2026-12-13: Round 32 blocker runs N1: a dispatch a batch runs records its review process, the shim with the adapter under it, in the batch's children directory, with its PID and start, from its start until it was waited for; the batch passes the directory to its children and the dispatch strips it from the reviewer's environment. A recovery that finds the dispatcher dead therefore still sees the shim while it reaps, and refuses to settle over it (holdBatchReviewProcess, TestABatchDispatchHoldsItsReviewProcess, mutation: FAIL; no end-to-end test of a lost dispatcher).

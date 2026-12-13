@@ -945,6 +945,7 @@ func runProvenanceCommand(cmd *exec.Cmd, text string) (digest string, count int6
 		_ = cmd.Wait()
 		return "", 0, false, true, e
 	}
+	defer holdBatchReviewProcess(cmd)()
 	type result struct {
 		digest string
 		count  int64

@@ -1416,6 +1416,15 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		unset = policy.EnvUnset
 	}
 	env, run.EnvRemoved = withoutParentSession(env, unset)
+	// The batch's children directory is the dispatch's, not the
+	// reviewer's: a command the reviewer runs records nothing there.
+	kept := env[:0]
+	for _, kv := range env {
+		if !strings.HasPrefix(kv, BatchChildrenDirEnv+"=") {
+			kept = append(kept, kv)
+		}
+	}
+	env = kept
 	// The reviewer works in a sealed checkout: diagnostics it runs must not
 	// publish derived records into it (SealedCheckoutEnv).
 	env = append(env, SealedCheckoutEnv+"="+worktree)
@@ -1487,7 +1496,9 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	if run.Provenance == nil {
 		if runErr = cmd.Start(); runErr == nil {
 			if runErr = attachReviewProcessTree(cmd); runErr == nil {
+				release := holdBatchReviewProcess(cmd)
 				runErr = cmd.Wait()
+				release()
 			} else {
 				_ = cmd.Wait()
 			}
