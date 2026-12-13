@@ -84,7 +84,10 @@
     {
       "id": "Launch51",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_rounds.go:1177 — (cites limit L3) Ambiguous failures without provenance count as launched to avoid unsafe reuse."
+      "text": "pose-mcp/internal/pose/review_rounds.go:1177 — (cites limit L3) Ambiguous failures without provenance count as launched to avoid unsafe reuse.",
+      "disposition": "wait",
+      "reason": "classifying ambiguous failures without provenance needs launch provenance recorded before exec, a ledger record change that needs its own spec",
+      "decided_at": "2026-12-13T17:51:54Z"
     },
     {
       "id": "Reader51",
