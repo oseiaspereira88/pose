@@ -12,7 +12,10 @@
     {
       "id": "Bound12Fallback",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/instance_io.go:82 — Darwin and Linux without procfs still use a potentially blocking directory open that retries internal links."
+      "text": "pose-mcp/internal/pose/instance_io.go:82 — Darwin and Linux without procfs still use a potentially blocking directory open that retries internal links.",
+      "disposition": "wait",
+      "reason": "a non-blocking directory open without procfs needs O_PATH or platform code per OS, until a portable handle API exists",
+      "decided_at": "2026-12-13T02:42:25Z"
     },
     {
       "id": "Bound12Notice",
