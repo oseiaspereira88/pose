@@ -1,0 +1,41 @@
+{
+  "batch": "20261213T035242-dfa2629d",
+  "follow_ups": [
+    {
+      "id": "N4",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/knowledge_usage.go:113 — The archive scan accepts external symlinks and reads entire files through maintenance.go:1123 and operation_files.go:103. A FIFO can stall knowledge-check and unrelated content can satisfy a citation.",
+      "disposition": "fix",
+      "reason": "worth fixing on merit in round 33",
+      "decided_at": "2026-12-13T05:20:24Z"
+    },
+    {
+      "id": "N5",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/maintenance.go:888 — Removal errors still print PURGED. Journal errors at 902-904 are reported as confirmed resolution at 863 and 874."
+    },
+    {
+      "id": "N6",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/maintenance.go:910 — Each candidate loads the journal and each absent source loads it again at relocation_journal.go:912, giving quadratic journal parsing per candidate."
+    },
+    {
+      "id": "N7",
+      "severity": "low",
+      "text": ".pose/rules/knowledge-governance.md:44 — The 180-day purge instruction omits journal holds and KEPT in the rule and English and Portuguese scaffolds."
+    },
+    {
+      "id": "N8",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/knowledge_archive_journal_test.go:17 — The trace and companion tests omit reports, rollback after failed publication and unreadable journals."
+    },
+    {
+      "id": "N9",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/maintenance.go:853 — LockFileAt leaves .pose/knowledge-archive.lock after release (relocation_journal.go:458-462). git check-ignore finds no rule, so even a KEPT-only purge dirties the checkout."
+    }
+  ],
+  "run": "rrn-a7546032a7980d37",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-knowledge-archive-records-its-moves"
+}
