@@ -72,6 +72,8 @@ Recording the reviewer's own explanation of the refusal.
 - modified: pose-mcp/internal/pose/delegation_live.go
 - created: pose-mcp/internal/pose/review_run_engagement_round31_test.go
 - modified: pose-mcp/internal/pose/review_ledger_memo.go
+- modified: pose-mcp/internal/pose/review_ledger_memo_test.go
+- modified: pose-mcp/internal/pose/governance_read_view.go
 
 ### Delivery targets
 - capability:review-unengaged-session-resume module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_batch.go
@@ -122,6 +124,7 @@ resume's input opens with the nudge.
 - 2026-12-12: Round 31 N81: the dispatch records where it took the run's output from (answerSource: file or stream-final) whether or not provenance is configured, and classifyReviewInterruption reads the selected answer from it, so a file refusal after startup is unengaged, a tool call with a file answer completes and a file draft is never nudged. Test TestTheSelectedAnswerIsReadWithoutProvenance (mutation: FAIL).
 - 2026-12-12: Round 31 N82: ReviewSessionNudged walks to the previous round's run when a round's thread continued that run's session and both record the same session digest (reviewSessionPredecessor), so a round continuing a nudged session is not nudged again; a cold round or a thread of another session starts afresh. Test TestTheNudgeFollowsAContinuedThread (mutations: FAIL).
 - 2026-12-12: Round 31 N81 follow-through: copyReviewRuns carries the unexported answerSource, so a memoized run keeps the selected answer's source; TestCopyReviewRunsCoversEveryUnexportedField passes again. Also gofmt of the ReviewRun field block.
+- 2026-12-12: Round 31 N81 follow-through: TestCopyReviewRunsCoversEveryUnexportedField lists answerSource among the fields copyReviewRuns copies; gofmt of governance_read_view.go.
 
 ### Follow-ups
 - [open] Nudge-R2-Group-Fixture: a recovery fixture in which an unsaved unengaged run is recovered, nudged and refused again, asserting its done group dispatches it once more: waits because the reopen is the same helper the abandoned-run requeue uses and the batch nudge suite covers the dispatch path (batch review round 24, Nudge-R2-Group). (owner:@pose-maintainers crit:low review:2027-01-31)

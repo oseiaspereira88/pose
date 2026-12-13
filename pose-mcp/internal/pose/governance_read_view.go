@@ -3033,6 +3033,7 @@ func dirEntryIdentities(entries []fs.DirEntry) []string {
 func sameDirIdentities(before []string, after []fs.DirEntry) bool {
 	return strings.Join(before, "\x00") == strings.Join(dirEntryIdentities(after), "\x00")
 }
+
 // sameObservedStat is sameObservedFile for an observation that holds no
 // bytes, only a stat: an in-place rewrite of equal length with its
 // modification time set back still moves the status-change time, so the

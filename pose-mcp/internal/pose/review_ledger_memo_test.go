@@ -208,7 +208,7 @@ func TestReviewLedgerMemoGivesIsolatedCopies(t *testing.T) {
 // copyReviewRuns copies ReviewRun's unexported fields by name; a field added
 // later must be added there too.
 func TestCopyReviewRunsCoversEveryUnexportedField(t *testing.T) {
-	want := map[string]bool{"sessionForRedaction": true, "eventsBytes": true, "eventsDir": true}
+	want := map[string]bool{"sessionForRedaction": true, "eventsBytes": true, "eventsDir": true, "answerSource": true}
 	runType := reflect.TypeOf(ReviewRun{})
 	for i := 0; i < runType.NumField(); i++ {
 		field := runType.Field(i)
