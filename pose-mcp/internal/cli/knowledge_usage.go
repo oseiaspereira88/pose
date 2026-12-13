@@ -92,8 +92,12 @@ func validateKnowledgeRefs(root string, stdout, stderr io.Writer) int {
 	return validateKnowledgeRefsWith(root, render(stdout, stderr))
 }
 
-// knowledgeArchiveReadMaxBytes bounds an archived artifact read for its slug.
-const knowledgeArchiveReadMaxBytes = 4 << 20
+// knowledgeArchiveReadMaxBytes bounds the head of an archived artifact read
+// for its slug: the frontmatter is read whatever the body's size, so a large
+// cited note archived under the relocation bound keeps resolving (batch
+// round 33, N3); a frontmatter longer than the bound leaves the citation
+// reported, never dropped silently.
+const knowledgeArchiveReadMaxBytes = 64 << 10
 
 // validateKnowledgeRefsWith reports dangling citations through r, so a gate
 // recording a machine document receives them as findings.
@@ -124,7 +128,7 @@ func validateKnowledgeRefsWith(root string, r *cliout.Renderer) int {
 		if err != nil || !info.Mode().IsRegular() {
 			continue
 		}
-		raw, err := posemodel.ReadRegularFileBounded(path, info, knowledgeArchiveReadMaxBytes)
+		raw, err := posemodel.ReadRegularFilePrefix(path, info, knowledgeArchiveReadMaxBytes)
 		if err != nil {
 			continue
 		}

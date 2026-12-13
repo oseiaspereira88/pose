@@ -52,6 +52,8 @@ Mudar os prazos de vencimento ou de expurgo.
 - modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/rules/knowledge-governance.md
 - created: pose-mcp/internal/cli/knowledge_archive_round32_unix_test.go
 - created: pose-mcp/internal/cli/knowledge_archive_round33_unix_test.go
+- modified: pose-mcp/internal/pose/read_closure.go
+- created: pose-mcp/internal/cli/knowledge_archive_round33_test.go
 
 ### Delivery targets
 - capability:knowledge-archive-records-its-moves module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
@@ -81,5 +83,6 @@ Um repositório de fixture arquiva uma nota vencida, resolve o caminho antigo pe
 - 2026-12-13: Round 32 N4 (follow-up triaged fix): the archive scan counts only regular files in a real archive directory, read without following a link or waiting on a FIFO and within 4 MiB, so an outside file cannot lend its slug to a citation and a FIFO cannot stall the check. Test TestAnArchivedLinkDoesNotResolveACitation (unix); the Lstat check and the bounded read are two layers: removing either alone is covered by the other, removing both FAILs.
 - 2026-12-13: Round 32 blockers N1-N3: journaled holds a file under any directory the journal recorded or resolved, so a pre-journal archive moved whole by a layout migration is not purged (N1); purgeLabel keeps, as KEPT, a file whose directory between the project root and it is a link or cannot be read, so the journal is checked against the path removed (N2); archiveRecorded refuses outside Git or before the first commit, before anything moves, since the move could not be recorded (N3). Tests TestAMovedDirectoryHoldsItsChildrenAndALinkedParentIsKept and TestAnUnrecordableArchiveMovesNothing (mutations: FAIL).
 - 2026-12-13: Round 33 N1/N2/N4: an archive move is refused when a directory on either side is a link, so nothing is journaled under an alias the purge does not resolve (N1, test TestArchivingThroughALinkedArchiveIsRefused, mutation fails); a purge removes through the archive directory opened component by component without following a link, so a parent swapped for a link after the check refuses the open (N2); the move is one exclusive step (renameNoReplace), not a link then a removal that would delete a save made in between (N4).
+- 2026-12-13: Round 33 N3 (medium, fixed on merit): the citation check reads the first 64 KiB of an archived artifact, through the new ReadRegularFilePrefix (no link followed, no FIFO waited on, the opened object the one listed), so a cited note larger than the former 4 MiB whole-file bound keeps resolving; a frontmatter longer than the bound leaves the citation reported, never dropped silently. TestALargeArchivedNoteStillResolves; mutation fails.
 
 ### Follow-ups
