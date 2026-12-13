@@ -21,6 +21,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"errors"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
@@ -797,6 +798,15 @@ func archiveRecorded(root, from, to, operation string) error {
 	if err != nil {
 		return err
 	}
+	// The journal is JSON: a name that is not UTF-8 would be recorded with
+	// its invalid bytes replaced while its entry is named by the original
+	// ones, and the next read would refuse the journal (batch round 34,
+	// knowledge Encoding4).
+	for _, rel := range []string{relFrom, relTo} {
+		if !utf8.ValidString(rel) {
+			return fmt.Errorf("%s: its path is not valid UTF-8, which the move journal cannot record; nothing was moved", strings.ToValidUTF8(from, "\uFFFD"))
+		}
+	}
 	release, err := lockKnowledgeArchive(root)
 	if err != nil {
 		return fmt.Errorf("%s: %w; nothing was moved", from, err)
@@ -815,16 +825,46 @@ func archiveRecorded(root, from, to, operation string) error {
 		return err
 	}
 	defer project.Close()
-	if err := moveNoReplace(project, relFrom, relTo); err != nil {
+	if betweenArchiveCheckAndMove != nil {
+		betweenArchiveCheckAndMove()
+	}
+	// Both parents stay pinned through the move and its undo: a parent
+	// replaced by a link after the check above is refused, not followed
+	// (batch round 34, Move4).
+	move, err := moveArchive(project, relFrom, relTo)
+	if err != nil {
 		return fmt.Errorf("%s: %w; nothing was moved", from, err)
 	}
-	if _, _, err := (posemodel.Store{Root: root}).RecordRelocationUndoable(relFrom, relTo, operation, false); err != nil {
-		if back := moveNoReplace(project, relTo, relFrom); back != nil {
+	defer move.release()
+	undone := func(err error) error {
+		if back := move.undo(); back != nil {
 			return fmt.Errorf("%s: %v; the move could not be undone: %v", from, err, back)
 		}
 		return fmt.Errorf("%s: %v; the move was undone", from, err)
 	}
+	// The journal names the paths: they still reach the moved file through
+	// no link, or the move is undone.
+	for _, p := range []string{from, to} {
+		if linked := linkedArchiveParent(root, p); linked != "" {
+			return undone(fmt.Errorf("its directory %s became a link or cannot be read", linked))
+		}
+	}
+	if _, _, err := (posemodel.Store{Root: root}).RecordRelocationUndoable(relFrom, relTo, operation, false); err != nil {
+		return undone(err)
+	}
 	return nil
+}
+
+// betweenArchiveCheckAndMove is a test seam run after the parents are
+// checked and before the move.
+var betweenArchiveCheckAndMove func()
+
+// portableArchiveMove is moveNoReplace with its undo by name.
+func portableArchiveMove(project *os.Root, from, to string) (archiveMove, error) {
+	if err := moveNoReplace(project, from, to); err != nil {
+		return archiveMove{}, err
+	}
+	return archiveMove{undo: func() error { return moveNoReplace(project, to, from) }, release: func() {}}, nil
 }
 
 // projectRel is path relative to root, slash-separated, refusing one that
