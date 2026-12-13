@@ -278,7 +278,7 @@ func commitUnderSpec(root, slug, message, logText string, trailers, rels []strin
 	// The paths are checked by Git before the spec changes (F06): a path
 	// Git cannot add leaves the spec and the index as they were.
 	if out, err := posemodel.RawGit(append([]string{"-C", root, "--literal-pathspecs", "add", "--dry-run", "-A", "--"}, all...)...).CombinedOutput(); err != nil {
-		return fail("git add: " + strings.TrimSpace(string(out)))
+		return fail("git add: " + sanitizeGitDiagnostic(strings.TrimSpace(string(out))))
 	}
 	// The exact index entries of every path are kept, not only which were
 	// staged: a rejected commit puts a partial stage back as it was, not
@@ -400,12 +400,12 @@ func snapshotIndexEntries(root string, paths []string) (func() error, error) {
 // gitCommitPaths stages and commits exactly the paths with body.
 func gitCommitPaths(root string, all []string, body string, r interface{ ContractLine(string) }, fail func(string) int) int {
 	if out, err := posemodel.RawGit(append([]string{"-C", root, "--literal-pathspecs", "add", "-A", "--"}, all...)...).CombinedOutput(); err != nil {
-		return fail("git add: " + strings.TrimSpace(string(out)))
+		return fail("git add: " + sanitizeGitDiagnostic(strings.TrimSpace(string(out))))
 	}
 	cmd := posemodel.RawGit(append([]string{"-C", root, "--literal-pathspecs", "commit", "-q", "-F", "-", "--"}, all...)...)
 	cmd.Stdin = strings.NewReader(body)
 	if out, err := cmd.CombinedOutput(); err != nil {
-		return fail("git commit: " + strings.TrimSpace(string(out)))
+		return fail("git commit: " + sanitizeGitDiagnostic(strings.TrimSpace(string(out))))
 	}
 	head, err := posemodel.RawGit("-C", root, "rev-parse", "HEAD").Output()
 	if err != nil {
