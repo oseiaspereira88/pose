@@ -12,7 +12,10 @@
     {
       "id": "Read16",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/instance_io.go:137 — Open EIO loses its cause and line 377 excludes ESTALE. Settings can retry eight times and blame edits."
+      "text": "pose-mcp/internal/pose/instance_io.go:137 — Open EIO loses its cause and line 377 excludes ESTALE. Settings can retry eight times and blame edits.",
+      "disposition": "wait",
+      "reason": "waits because keeping EIO and ESTALE causes needs the error taxonomy of the instance-io redesign",
+      "decided_at": "2026-12-13T22:09:24Z"
     },
     {
       "id": "Fallback16",
