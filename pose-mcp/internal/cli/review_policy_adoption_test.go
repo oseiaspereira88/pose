@@ -159,7 +159,16 @@ func TestUpdateKeepsRecordedAdoption(t *testing.T) {
 	// dates and overlays it chose and receive the template's instead. Policy is
 	// seeded absent-only regardless of force, and that is asserted here rather
 	// than read off the code, because the blast radius is every adopter.
-	after["overlay_profiles"] = []string{"backend-review@1"}
+	// The overlays chosen keep every one the policy dates listed, so the
+	// policy stays valid for check (batch round 32, Flow6 made check report
+	// an invalid review policy).
+	chosen := []string{"backend-review@1"}
+	if dated, ok := after["overlay_adopted_at"].(map[string]any); ok {
+		for profile := range dated {
+			chosen = append(chosen, profile)
+		}
+	}
+	after["overlay_profiles"] = chosen
 	raw, err = json.MarshalIndent(after, "", "  ")
 	if err != nil {
 		t.Fatal(err)
@@ -177,7 +186,7 @@ func TestUpdateKeepsRecordedAdoption(t *testing.T) {
 		t.Errorf("install --force reset a recorded adoption: explicit_judgment_adopted_at=%q", got)
 	}
 	overlays, _ := forced["overlay_profiles"].([]any)
-	if len(overlays) != 1 {
+	if len(overlays) != len(chosen) {
 		t.Errorf("install --force reset the instance's adopted overlays: %v", forced["overlay_profiles"])
 	}
 }

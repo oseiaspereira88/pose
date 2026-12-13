@@ -67,6 +67,7 @@ A setting fica em `pose settings` (`review.blocking_rule`), ou deriva de `accept
 - modified: pose-mcp/internal/scaffold/dist/.agents/skills/pose-review/SKILL.md
 - modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-review/SKILL.md
 - modified: pose-mcp/internal/cli/review_batch_triage.go
+- modified: pose-mcp/internal/cli/review_policy_adoption_test.go
 
 ### Delivery targets
 - capability:review-convergence-rule-in-the-flow module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/review_convergence.go
@@ -105,3 +106,4 @@ Cada requisito tem um teste que reprova antes da mudança: um brief sem a regra,
 - 2026-12-12: lint-spec: one trace line per requirement and the delivers frontmatter matching the Delivery targets.
 - 2026-12-13: Round 32 Flow6 (follow-up triaged fix): checkReviewConvergence reports a review policy that cannot be read, other than a missing one, since the closeout precheck reads only its adoption fields; a convergence.blocks of the wrong type is now said instead of passing silently. TestCheckRefusesAContradictoryConvergenceRule extended (mutation: FAIL). The install test's customization duplicated the review_bundles field, an invalid policy check now reports; it changes the seeded value instead.
 - 2026-12-13: Round 32 blockers Flow1-Flow5: the next action names a changes-requested member without a blocker as a verdict to recheck against the convergence rule, not as unspecified changes, and the triage advice asks to recheck the reviewer's dispositions against the rule (Flow1); the four pose-review skill copies state the rule, and a test checks the skills' parity and the manuals' severity requirements against the engine in both languages (Flow2); any needs low accepted, since its brief makes every low a follow-up, and check recommends only remedies that clear the contradiction, D2 updated (Flow3); the high-or-contract note asks for the concrete scenario with the citation (Flow4); the manuals say the rule is opt-in, absent from the shipped policy, and what its default is once declared (Flow5). Tests TestTheSkillsAndManualsFollowTheCheckedRule, TestTheRuleAsksForTheBreakingScenario and the extended TestAChangesRequestedWithoutBlockerIsNamed (mutations: FAIL).
+- 2026-12-13: Full suite after the round 32 fixes: TestUpdateKeepsRecordedAdoption wrote overlay_profiles without the overlay the policy dates, an invalid policy that check now reports since Flow6; the fixture keeps every dated overlay beside backend-review@1 and the assertion counts them.
