@@ -28,7 +28,10 @@
     {
       "id": "Profile15",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/check.go:179 — R1. On layout 2 with both parents present, pose check --cpu-profile .pose/knowledge/reports/x --json-out .pose/reports/x compares different names. Line 340 publishes the profile first. Line 358 then publishes JSON through operation_files.go:173 to the same path with ExpectAny, replacing the profile."
+      "text": "pose-mcp/internal/cli/check.go:179 — R1. On layout 2 with both parents present, pose check --cpu-profile .pose/knowledge/reports/x --json-out .pose/reports/x compares different names. Line 340 publishes the profile first. Line 358 then publishes JSON through operation_files.go:173 to the same path with ExpectAny, replacing the profile.",
+      "disposition": "wait",
+      "reason": "implemented under the draft spec pose-instance-path-resolver-follow-ups R4 (Profile15)",
+      "decided_at": "2026-12-13T05:20:01Z"
     }
   ],
   "run": "rrn-ebc552010a4b2563",
