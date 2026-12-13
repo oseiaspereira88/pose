@@ -20,7 +20,10 @@
     {
       "id": "Results12",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/closeout_plan.go:1451 — Skipping validation still replaces a previously recorded digest with the current dirty results at 1458. A later records commit accepts those unrelated bytes at close_commit.go:361."
+      "text": "pose-mcp/internal/cli/closeout_plan.go:1451 — Skipping validation still replaces a previously recorded digest with the current dirty results at 1458. A later records commit accepts those unrelated bytes at close_commit.go:361.",
+      "disposition": "fix",
+      "reason": "small and correct: skipping validation must keep the recorded results digest",
+      "decided_at": "2026-12-13T02:42:23Z"
     },
     {
       "id": "Subset12",
