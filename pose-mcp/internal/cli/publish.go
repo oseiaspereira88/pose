@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
@@ -187,25 +188,53 @@ func publishSteps(root, slug, remote string, r publishReporter) int {
 		return fail("snapshot", 1, err.Error())
 	}
 	r.ContractLine("publish.plan=" + publishPlanText(slug, remote, branch, start))
+	// The gates run in a checkout of their own, detached at the pinned
+	// commit: an edit made in the live checkout while they run, even one
+	// reverted before the next check, is not what they judged (batch round
+	// 32, operator N2). Only the index is generated in the live checkout,
+	// where it is committed.
+	scratch, err := os.MkdirTemp("", "pose-publish-")
+	if err != nil {
+		return fail("build", -1, err.Error())
+	}
+	defer os.RemoveAll(scratch)
+	prefixOut, err := posemodel.RawGit("-C", root, "rev-parse", "--show-prefix").Output()
+	if err != nil {
+		return fail("snapshot", 1, "the project's place in its repository cannot be read: "+err.Error())
+	}
+	prefix := filepath.FromSlash(strings.TrimSuffix(strings.TrimSpace(string(prefixOut)), "/"))
+	checkouts := 0
+	isolated := func(commit string) (string, error) {
+		checkouts++
+		dir := filepath.Join(scratch, "checkout-"+strconv.Itoa(checkouts))
+		if out, err := posemodel.RawGit("-C", root, "worktree", "add", "-q", "--detach", dir, commit).CombinedOutput(); err != nil {
+			return "", fmt.Errorf("a checkout of %s for the gates could not be made: %v: %s", commit[:min(12, len(commit))], err, sanitizeGitDiagnostic(string(out)))
+		}
+		return filepath.Join(dir, prefix), nil
+	}
+	defer func() {
+		for i := 1; i <= checkouts; i++ {
+			_ = posemodel.RawGit("-C", root, "worktree", "remove", "--force", filepath.Join(scratch, "checkout-"+strconv.Itoa(i))).Run()
+		}
+	}()
+	gates, err := isolated(start)
+	if err != nil {
+		return fail("snapshot", 1, err.Error())
+	}
 	// The build: in a repository that holds the engine, the binary is built
-	// from it and every later step runs that binary; elsewhere the running
-	// engine is the one.
+	// from the pinned commit's source and every later step runs that
+	// binary; elsewhere the running engine is the one.
 	bin, err := os.Executable()
 	if err != nil {
 		return fail("build", -1, err.Error())
 	}
-	module := filepath.Join(root, "pose-mcp")
+	module := filepath.Join(gates, "pose-mcp")
 	// Only a confirmed absence skips the build: a source that cannot be
 	// inspected is a build failure, never the installed binary (F13).
 	if _, err := os.Stat(filepath.Join(module, "cmd", "pose")); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return fail("build", -1, "the engine source cannot be inspected: "+err.Error())
 	} else if err == nil {
-		dir, err := os.MkdirTemp("", "pose-publish-")
-		if err != nil {
-			return fail("build", -1, err.Error())
-		}
-		defer os.RemoveAll(dir)
-		bin = filepath.Join(dir, "pose")
+		bin = filepath.Join(scratch, "pose")
 		if code, out := publishRunner(module, nil, "go", "build", "-o", bin, "./cmd/pose"); code != 0 {
 			return fail("build", code, out)
 		}
@@ -213,8 +242,8 @@ func publishSteps(root, slug, remote string, r publishReporter) int {
 	} else {
 		r.ContractLine("publish.step.build=skipped (no engine source in this repository)")
 	}
-	pose := func(step string, args ...string) bool {
-		code, out := publishRunner(root, nil, bin, args...)
+	poseIn := func(dir, step string, args ...string) bool {
+		code, out := publishRunner(dir, nil, bin, args...)
 		if code != 0 {
 			fail(step, code, out)
 			return false
@@ -222,6 +251,7 @@ func publishSteps(root, slug, remote string, r publishReporter) int {
 		ok(step)
 		return true
 	}
+	pose := func(step string, args ...string) bool { return poseIn(gates, step, args...) }
 	// A closed spec takes no later trailer, the index commit's included:
 	// that is refused before anything is regenerated (F14).
 	if slug != "" {
@@ -237,7 +267,7 @@ func publishSteps(root, slug, remote string, r publishReporter) int {
 	if slug != "" && !pose("lint-spec", "lint-spec", slug) {
 		return 1
 	}
-	if !pose("index", "index") {
+	if !poseIn(root, "index", "index") {
 		return 1
 	}
 	git := func(args ...string) (int, string) {
@@ -330,6 +360,12 @@ func publishSteps(root, slug, remote string, r publishReporter) int {
 		ok("index-commit")
 	} else {
 		r.ContractLine("publish.step.index-commit=skipped (the index did not change)")
+	}
+	// The check judges the commit that is pushed, in its own checkout.
+	if indexCommitted {
+		if gates, err = isolated(pinned); err != nil {
+			return fail("check", 1, err.Error())
+		}
 	}
 	if !pose("check", "check", "--strict") {
 		return 1
