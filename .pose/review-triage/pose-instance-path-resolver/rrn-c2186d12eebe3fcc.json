@@ -44,7 +44,10 @@
     {
       "id": "Dot16",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/instance_layout.go:561 — R1. Native ReadFile on .pose/./specs/x maps the unnormalized suffix ./specs/x unchanged on layout 2. ResolveInstanceRef selects .pose/project/specs/x, so the readers disagree even without links."
+      "text": "pose-mcp/internal/pose/instance_layout.go:561 — R1. Native ReadFile on .pose/./specs/x maps the unnormalized suffix ./specs/x unchanged on layout 2. ResolveInstanceRef selects .pose/project/specs/x, so the readers disagree even without links.",
+      "disposition": "wait",
+      "reason": "normalizing dot segments before layout mapping goes with the layout 2 release, where the two readers meet",
+      "decided_at": "2026-12-13T12:42:07Z"
     }
   ],
   "run": "rrn-c2186d12eebe3fcc",
