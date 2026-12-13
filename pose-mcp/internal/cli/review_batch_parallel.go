@@ -293,6 +293,10 @@ type batchChildRegistry struct {
 	// later run that finds the lock free still sees children a forced exit
 	// left behind (batch round 28, Round3Ownership).
 	dir string
+	// held are the children whose record stays when they end: they are
+	// being killed, and their record lists the descendants that must end
+	// before it goes (batch round 33, N2).
+	held map[int]bool
 }
 
 var batchChildren = &batchChildRegistry{cmds: map[*exec.Cmd]chan struct{}{}}
@@ -397,8 +401,40 @@ func (r *batchChildRegistry) done(cmd *exec.Cmd) {
 		close(ended)
 		delete(r.cmds, cmd)
 	}
-	if r.dir != "" && cmd.Process != nil {
+	if r.dir != "" && cmd.Process != nil && !r.held[cmd.Process.Pid] {
 		_ = os.Remove(filepath.Join(r.dir, strconv.Itoa(cmd.Process.Pid)+".json"))
+	}
+}
+
+// holdForKill keeps cmd's record when it ends and rewrites it to list the
+// descendants about to be killed; false when that record cannot be kept.
+func (r *batchChildRegistry) holdForKill(cmd *exec.Cmd, descendants []processHandle) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.dir == "" {
+		return true
+	}
+	if r.held == nil {
+		r.held = map[int]bool{}
+	}
+	pid := cmd.Process.Pid
+	r.held[pid] = true
+	rec := batchChildRecord{PID: pid, Start: processStartTime(pid)}
+	for _, d := range descendants {
+		rec.Descendants = append(rec.Descendants, batchChildRecord{PID: d.pid, Start: d.start})
+	}
+	return writeBatchChildRecordValue(r.dir, rec) == nil
+}
+
+// release removes a held child's record once its descendants are verified
+// ended.
+func (r *batchChildRegistry) release(cmd *exec.Cmd) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	pid := cmd.Process.Pid
+	delete(r.held, pid)
+	if r.dir != "" {
+		_ = os.Remove(filepath.Join(r.dir, strconv.Itoa(pid)+".json"))
 	}
 }
 
@@ -433,6 +469,10 @@ func (r *batchChildRegistry) stopAll() {
 			for _, d := range descendants {
 				owned[d.pid] = true
 			}
+			// The child's record lists them before anything is killed and
+			// stays until they are verified ended: a survivor that cannot
+			// be recorded later still keeps a record (batch round 33, N2).
+			kept := r.holdForKill(cmd, descendants)
 			_ = killProcessGroup(cmd)
 			// Only a process still the life the scan read, with its parent
 			// link, is signalled, and its group only when every member of
@@ -441,7 +481,9 @@ func (r *batchChildRegistry) stopAll() {
 				killOwnedProcess(d.pid, d.start, owned)
 			}
 			<-ended
-			r.recordSurvivors(descendants)
+			if r.recordSurvivors(descendants) && kept {
+				r.release(cmd)
+			}
 		}
 	}
 }
@@ -455,7 +497,7 @@ type processHandle struct {
 
 // recordSurvivors waits briefly for killed descendants to end and records
 // the ones still alive beside the batch lock.
-func (r *batchChildRegistry) recordSurvivors(handles []processHandle) {
+func (r *batchChildRegistry) recordSurvivors(handles []processHandle) bool {
 	until := time.Now().Add(2 * time.Second)
 	for {
 		alive := []processHandle{}
@@ -468,15 +510,17 @@ func (r *batchChildRegistry) recordSurvivors(handles []processHandle) {
 			}
 		}
 		if len(alive) == 0 {
-			return
+			return true
 		}
 		if time.Now().After(until) {
+			// Survivors keep the killed child's record too: it already
+			// lists them, so a write that fails here loses nothing.
 			if r.dir != "" {
 				for _, h := range alive {
 					_ = writeBatchChildRecordOf(r.dir, h)
 				}
 			}
-			return
+			return false
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
@@ -487,6 +531,10 @@ func (r *batchChildRegistry) recordSurvivors(handles []processHandle) {
 type batchChildRecord struct {
 	PID   int    `json:"pid"`
 	Start string `json:"start,omitempty"`
+	// Descendants are the processes a child being killed had: its record
+	// stands while any of them runs, so its removal never comes before
+	// their end is verified (batch round 33, N2).
+	Descendants []batchChildRecord `json:"descendants,omitempty"`
 }
 
 // batchChildrenDir is where root's batch keeps its child records.
@@ -509,11 +557,18 @@ func writeBatchChildRecordOf(dir string, h processHandle) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	raw, err := json.Marshal(batchChildRecord{PID: h.pid, Start: h.start})
+	return writeBatchChildRecordValue(dir, batchChildRecord{PID: h.pid, Start: h.start})
+}
+
+func writeBatchChildRecordValue(dir string, rec batchChildRecord) error {
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	raw, err := json.Marshal(rec)
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(dir, strconv.Itoa(h.pid)+".json"), raw, 0o644)
+	return os.WriteFile(filepath.Join(dir, strconv.Itoa(rec.PID)+".json"), raw, 0o644)
 }
 
 // liveBatchChildren lists the recorded children of root's batch still
@@ -545,6 +600,19 @@ func liveBatchChildren(root string) ([]int, error) {
 		}
 		if processAlive(rec.PID, rec.Start) {
 			live = append(live, rec.PID)
+			continue
+		}
+		// A killed child's record stands while a descendant it listed runs
+		// (batch round 33, N2).
+		survivor := 0
+		for _, d := range rec.Descendants {
+			if d.PID > 0 && processAlive(d.PID, d.Start) {
+				survivor = d.PID
+				break
+			}
+		}
+		if survivor != 0 {
+			live = append(live, survivor)
 			continue
 		}
 		_ = os.Remove(path)

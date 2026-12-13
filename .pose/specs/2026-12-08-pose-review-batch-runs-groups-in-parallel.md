@@ -81,6 +81,7 @@ Paralelizar membros dentro de um grupo (um grupo é uma sessão do agente). Esco
 - modified: pose-mcp/internal/pose/review_dispatch.go
 - modified: pose-mcp/internal/pose/review_run_provenance.go
 - created: pose-mcp/internal/cli/proc_kill_round33_linux_test.go
+- created: pose-mcp/internal/cli/batch_child_hold_round33_linux_test.go
 
 ### Delivery targets
 - capability:review-batch-parallel-groups module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
@@ -145,3 +146,4 @@ O agendador é provado com um despacho substituto que registra início e fim de 
 - 2026-12-13: Round 32 blocker runs N1: a dispatch a batch runs records its review process, the shim with the adapter under it, in the batch's children directory, with its PID and start, from its start until it was waited for; the batch passes the directory to its children and the dispatch strips it from the reviewer's environment. A recovery that finds the dispatcher dead therefore still sees the shim while it reaps, and refuses to settle over it (holdBatchReviewProcess, TestABatchDispatchHoldsItsReviewProcess, mutation: FAIL; no end-to-end test of a lost dispatcher).
 - 2026-12-13: Round 32 runs N12 (medium, taken on its merit: it guards the review record file contract): a record past the 4 MiB owner-match bound, kept by its run's name and not decoded before the match (N10), is decoded after it, in a stream bounded by the 64 MiB ceiling, before it is committed: it must be one JSON object, with its identifier field where its name prefix has one, as every other record; otherwise the member's record commit stops and names it (oversizedReviewRecordValid, TestAnOversizedRecordIsValidatedBeforeItsCommit, mutation: FAIL).
 - 2026-12-13: Round 33 N3: killOwnedProcess opens a pidfd, checks the start time after it and signals through it, so a reused pid is never signalled; the numeric group kill is gone, since membership can change between any check and it, and each descendant is signalled on its own. Test TestAnOwnedProcessIsKilledAloneNotItsGroup; mutation re-adding the group kill fails.
+- 2026-12-13: Round 33 N2: before a stopped child is killed its record is rewritten to list the descendants scanned, and done keeps it; it is removed only once recordSurvivors verifies them ended. A later run treats the record as live while any listed descendant runs, so a survivor that cannot be recorded still blocks recovery. Test TestAKilledChildsRecordStandsWhileADescendantRuns; two mutations fail.
