@@ -1,0 +1,238 @@
+{
+  "run": {
+    "run_id": "rrn-f4b8be65df389e2f",
+    "proof_id": "rrp-326903ee9470a71140dea83775b17a4900b44d9eee0c491c0e363286be07d8d6",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-2f700f9b11893cc0",
+  "bundle_id": "rvb-9b1561a9a9ae2f82",
+  "bundle_digest": "sha256:9b1561a9a9ae2f82c1e5f454b36c659eae46441e369b25b7a9ec725564aa2e60",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N92"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Live writes hold the writer mutex and resume checks existing claims before launching."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N94"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N91"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N93"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N94"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N94"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N93"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-014bc48e0a4210c4",
+      "rationale": "R1 distinguishes a tool-free answer from work without a final. D1 preserves the brief digest and D2 follows recorded session history to bound nudges."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Compared docs-site/docs/cli.md:53 and POSE.md:932-934 with resume ordering, group isolation and usage-limit stops. The spec records both nudge paths."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N94"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N91"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-014bc48e0a4210c4",
+      "rationale": "The no-final path is recorded in the execution log. Task isolation, live event parity and memo copies support the declared review changes. Two unrelated hunks only adjust whitespace."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-output-redaction-diagnostics-integration",
+      "rationale": "Checked review_dispatch.go:1649-1662 and 1848-1864. Redaction precedes publication and only the expected prefix is stripped before digest verification."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-014bc48e0a4210c4",
+      "rationale": "A Resumes flag alone misses continued rounds and miscounts usage-limit resumes. A recorded bit and existing links suffice while session identity remains verifiable. No new retry service is needed."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" artifact-check --spec pose-review-resumes-an-unengaged-session --strict",
+      "rationale": "20 commits attributed to cs-0b8d8830cccc."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-014bc48e0a4210c4",
+      "rationale": "Compared structure to D1 and D2."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component pose-mcp",
+      "rationale": "One component inspected."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration",
+      "rationale": "Three unobserved HTTP consumers outside this change."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess tech-debt --no-persist",
+      "rationale": "Two unrelated specs unreadable. Separate attributed diff scan found no added markers."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path pose-mcp",
+      "rationale": "Selected Go, security and documentation rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability",
+      "rationale": "One target, 244 results, zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed strict build passed."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed component tests passed."
+    }
+  ],
+  "evidence_refs": [
+    "N91",
+    "N92",
+    "N93",
+    "N94",
+    "delegated-run:rrn-f4b8be65df389e2f",
+    "integration:pose-mcp/go/delegated-output-redaction-diagnostics-integration",
+    "integration:pose-mcp/go/delegated-run-continuity-integration",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "structure:design-014bc48e0a4210c4"
+  ],
+  "findings": [
+    {
+      "id": "N91",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/delegation_events.go:227",
+      "action": "R1 excludes unreadable events. A completed Codex agent_message with null or missing text passes optionalString and disappears at line 360. A subsequent valid refusal is classified unengaged and the published stream lacks its incomplete marker. Require string text on completed messages.",
+      "disposition": "open"
+    },
+    {
+      "id": "N92",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/delegation_events.go:273",
+      "action": "R1 excludes unreadable events. Claude result payloads bypass shape validation. An assistant refusal followed by a success result with an object as result loses the final at line 620 and triggers unengaged. Validate the success result and error flag before inferring engagement.",
+      "disposition": "open"
+    },
+    {
+      "id": "N93",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/delegation_events.go:631",
+      "action": "The normalized final message contract (pose-delegation-surface R9) disagrees with tool recognition at lines 352-354. A progress message followed only by an item.updated command and turn completion remains the final answer. Dispatch selects it and suppresses no-final recovery. Invalidate progress on updates carrying tool work too.",
+      "disposition": "open"
+    },
+    {
+      "id": "N94",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_continuity.go:393",
+      "action": "The delegate wait resumable flag (pose-delegated-review-completion-signal R2) stays true after a nudged session refuses again. delegation_wait.go:77 copies it, yet PlanReviewResume always rejects that run at lines 578-582 under D2. Report exhausted sessions as non-resumable while retaining the specific refusal and bounded batch fallback.",
+      "disposition": "open"
+    },
+    {
+      "id": "N95",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_run_engagement_round31_test.go:23",
+      "action": "Add a small in-scope fixture exercising all three file outcomes through dispatch without provenance.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The provenance-disabled test supplies answerSource itself. Removing its assignment in dispatch would leave all three cases green.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:9b1561a9a9ae2f82c1e5f454b36c659eae46441e369b25b7a9ec725564aa2e60",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-f4b8be65df389e2f",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-13T05:08:10Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-9b1561a9a9ae2f82",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "pHfmd41TosDY4wznl60DxU49HCOaQzNNiZMn5MR2ePe4LRX2cWdMEsu0VkrPvXNQvEK8JnP0Uze2bYDv/mH9Cg=="
+  },
+  "attested_at": "2026-12-13T05:08:10Z",
+  "path": ".pose/review-attestations/rva-2f700f9b11893cc0.json"
+}
