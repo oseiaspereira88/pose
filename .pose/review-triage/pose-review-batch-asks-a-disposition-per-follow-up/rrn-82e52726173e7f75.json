@@ -20,7 +20,10 @@
     {
       "id": "Read17",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch_triage.go:264 — Read and decode failures disappear here and at 274 and review_batch.go:1593,1602,1647. Operators cannot distinguish corruption from absence."
+      "text": "pose-mcp/internal/cli/review_batch_triage.go:264 — Read and decode failures disappear here and at 274 and review_batch.go:1593,1602,1647. Operators cannot distinguish corruption from absence.",
+      "disposition": "wait",
+      "reason": "waits because separating corruption from absence needs the batch record reader rework",
+      "decided_at": "2026-12-13T22:18:44Z"
     },
     {
       "id": "Legacy17",
