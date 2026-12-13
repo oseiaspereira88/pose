@@ -64,7 +64,7 @@ func ParseJudgedFollowUps(body string) []ReviewJudgedFollowUp {
 		// discard the item (batch round 32, N10Marker).
 		var loc []int
 		for _, at := range judgedFollowUpReasonRE.FindAllStringIndex(text, -1) {
-			if !judgedReasonClauseStart(text[:at[0]]) && !judgedCommaDeferral(text[:at[0]], text[at[1]:]) {
+			if !judgedReasonClauseStart(text[:at[0]]) && !judgedCommaDeferral(text[:at[0]], text[at[0]:at[1]], text[at[1]:]) {
 				continue
 			}
 			if !judgedFollowUpReasonHasWords(text[at[1]:]) {
@@ -266,8 +266,15 @@ func judgedSubjectClauseStartAt(before string, depth int) bool {
 // schema changes" defers the item, while "the worker connects, waits for a
 // signal, then exits" coordinates the worker's verbs (batch round 32,
 // N10Comma).
-func judgedCommaDeferral(before, after string) bool {
+// After a comma only the causal marker defers: "waits for a lease and
+// exits" is one more verb of the series, with or without a comma before
+// its last verb, where "waits because" ties a reason to the item (batch
+// round 33, N11CommaSeries).
+func judgedCommaDeferral(before, marker, after string) bool {
 	if !strings.HasSuffix(strings.TrimRightFunc(before, unicode.IsSpace), ",") {
+		return false
+	}
+	if !judgedCausalMarkerRE.MatchString(marker) {
 		return false
 	}
 	clause := after
@@ -276,6 +283,9 @@ func judgedCommaDeferral(before, after string) bool {
 	}
 	return !judgedCoordinationRE.MatchString(clause)
 }
+
+// judgedCausalMarkerRE is the marker that states a cause.
+var judgedCausalMarkerRE = regexp.MustCompile(`(?i)^(waits because|espera porque)$`)
 
 // judgedCoordinationRE is a further verb of the same series.
 var judgedCoordinationRE = regexp.MustCompile(`(?i)(,\s*(then|and|e|depois)\b)|\b(and then|e depois)\b`)

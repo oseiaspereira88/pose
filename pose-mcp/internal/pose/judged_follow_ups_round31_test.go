@@ -60,7 +60,10 @@ func TestACommaDefersAndAParenthesizedPronounDoesNot(t *testing.T) {
 		"- [open] Verify startup of the worker (it waits for a lease before connecting)\n" +
 		"- [open] Add cache metrics, waits because the follow-up depends on the new schema\n" +
 		"- [open] Verify the worker connects, waits because the queue is empty, then exits\n" +
-		"- [open] Bound the lock, waits because it is held for milliseconds\n"
+		"- [open] Bound the lock, waits because it is held for milliseconds\n" +
+		// Batch round 33, N11CommaSeries: a series whose last verb follows
+		// "and" without a comma coordinates the worker's verbs.
+		"- [open] Verify the worker connects, waits for a lease and exits.\n"
 	got := ParseJudgedFollowUps(body)
 	want := []string{"Add cache metrics, waits because the follow-up depends on the new schema", "Bound the lock, waits because it is held for milliseconds"}
 	if len(got) != len(want) {
