@@ -1,0 +1,284 @@
+{
+  "run": {
+    "run_id": "rrn-a84832203ebe773e",
+    "proof_id": "rrp-33fc4c9436e36fdb0fc9cb6d27edf122d424cbe01eb3e2203b729ed497f8e8d2",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-acd7a3ea2f7b4ef5",
+  "bundle_id": "rvb-ba46904c636f95e6",
+  "bundle_digest": "sha256:ba46904c636f95e62d76ba62a07db2d98c410d9a2d26afeb42a620694aaab507",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration",
+      "rationale": "D1 limits comparison to the seal. The signature binds the run digest at review_run_provenance.go:475. Capture depends on executor truthfulness. Signed session coverage remains unresolved in N904 and no spec limit applies."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-marker-stop-joins-heartbeat-integration",
+      "rationale": "Tier selection copies availability per pass. Batch arguments are assembled before worker dispatch and delegate.go:868-889 retains cancellation."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N901"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N901"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N901"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N901"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N901"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "finding",
+      "evidence": "N901"
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N901"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N901"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N905"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-1c74c8d5d4f4ea95",
+      "rationale": "The ADR separates project preference from the protected minimum. Comparing signed session digests addresses the unrelated run and execution identifiers.",
+      "mappings": [
+        {
+          "delta": "SD-6e77cb41",
+          "basis": "R7",
+          "disposition": "mapped",
+          "rationale": "The delegation skill explains level choice before dispatch."
+        },
+        {
+          "delta": "SD-d63e50ac",
+          "basis": "R4",
+          "disposition": "mapped",
+          "rationale": "ADR decision 5 bounds session comparison to the seal to permit pair review."
+        }
+      ]
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N903"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-1c74c8d5d4f4ea95",
+      "rationale": "The policy, routing, signed records, brief, tests and localized guidance implement R1–R7. No per-commit session tracking was added."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration",
+      "rationale": "review_policy_baseline.go:255-281 restores weakened floors. reviewer_levels.go:181-192 rejects equal or absent session digests for a session-only proof. The signed run binds the captured digest."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-1c74c8d5d4f4ea95",
+      "rationale": "A preference-only change cannot enforce the minimum or prove separate sessions. The shared level functions and versioned run reference suffice. Tracking all authors would be warranted only if D1 changed."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-reviewer-independence-levels --strict",
+      "rationale": "Verified attribution."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration",
+      "rationale": "Checked integration contracts."
+    },
+    {
+      "id": "skills-check",
+      "disposition": "passed",
+      "evidence": "command:pose skills-check --strict",
+      "rationale": "Checked distributed skills."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "Checked delivery coverage."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-1c74c8d5d4f4ea95",
+      "rationale": "Reviewed structural changes."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Inspected documentation component."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Inspected Go component."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Checked debt markers."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Selected documentation rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected backend rules."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the completed review and attestation."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the completed review and attestation."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed Go build passed."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "No matrix producer for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed Go build passed."
+    }
+  ],
+  "evidence_refs": [
+    "N901",
+    "N903",
+    "N905",
+    "delegated-run:rrn-a84832203ebe773e",
+    "integration:pose-mcp/go/delegated-run-provenance-integration",
+    "integration:pose-mcp/go/delegation-marker-stop-joins-heartbeat-integration",
+    "structure:design-1c74c8d5d4f4ea95"
+  ],
+  "findings": [
+    {
+      "id": "N901",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_conclusions.go:677",
+      "action": "R5. A same-model review with distinct signed session digests records unproved. runAssuranceFrom at review_run_provenance.go:623 sets only difference flags. Line 762 rejects a correct session label before line 815 computes it for closeout. Derive the level against the seal before signing and comparing.",
+      "disposition": "open"
+    },
+    {
+      "id": "N902",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/delegate_handoff.go:472",
+      "action": "Small in-scope change. Explain seal reuse and test recovery for an unchanged lead.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The missing-session remedy repeats an ineffective seal. review_bundle.go:2059 reuses unchanged content on automatic reseal and sameImplementation at 2255 ignores the digest for an identical declared lead. Explain the identity replacement requirement and a viable recovery.",
+      "review_by": "2027-01-10"
+    },
+    {
+      "id": "N903",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/delegate.go:1714",
+      "action": "R6. With --lead vendor and routing.lead_models[vendor] set, ParseLead leaves model empty. Another model from that vendor displays session although sealing resolves the configured model at delegation_identity.go:114-118. Use the same lead resolution for display.",
+      "disposition": "open"
+    },
+    {
+      "id": "N904",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/reviewer_levels_test.go:97",
+      "action": "In scope. Extend the signed dispatch fixture with distinct, equal and missing session cases. This spans capture and verification.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Spec section 6 still lacks a signed same-model dispatch testing capture through approval and refusal. The helper receives synthetic digests and review_attestation_level_round31_test.go:31 compares against the same incomplete assurance.",
+      "review_by": "2027-01-10"
+    },
+    {
+      "id": "N905",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/delegate_handoff.go:468",
+      "action": "R3. A vendor or model difference bypasses the missing execution check. A delegated review sealed with a known lead but no execution digest can launch even though review_run_provenance.go:157 supplies an empty execution and review_bundle.go:4576,4582 refuses its authority claim. Check this prerequisite before routing signed reviews.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:ba46904c636f95e62d76ba62a07db2d98c410d9a2d26afeb42a620694aaab507",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-a84832203ebe773e",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-13T04:42:13Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-ba46904c636f95e6",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "T0mPGJcH+cXW/x7UpKbldHTFULT+eGR286Y2I//r26P+xDvgsL+RHnf+ei1o7Fj1/P/O33g0d651RP1BSQKDCA=="
+  },
+  "attested_at": "2026-12-13T04:42:13Z",
+  "path": ".pose/review-attestations/rva-acd7a3ea2f7b4ef5.json"
+}
