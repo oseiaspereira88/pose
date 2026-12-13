@@ -1,0 +1,274 @@
+{
+  "run": {
+    "run_id": "rrn-0006d7e580b0acb7",
+    "proof_id": "rrp-0e9cac30b52b333c48274c538a9ab0153e76df8582d1d7daae516f9e30fbd9a4",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-750bb3e7b561692a",
+  "bundle_id": "rvb-d188efc9ee5ceb2c",
+  "bundle_digest": "sha256:d188efc9ee5ceb2cb81a84aeead27ba26d76423c7f7be19b07857f0a8c465905",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Upgrade16"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Drift16"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "Upgrade16"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Budget16"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Upgrade16"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Cause16"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "Upgrade16"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Upgrade16"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-33500fae52c371a9",
+      "rationale": "D1 avoids replaying unchanged lists through generation reads. D2 and D3 isolate local cuts and retry recoverable groups."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/help-lists-every-command-integration",
+      "rationale": "help_catalog.go:172,698 describes legacy verification and the verify-only path in both locales. No scaffold change required."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Cause16"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Split16"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-33500fae52c371a9",
+      "rationale": "The collector, stream accounting, bypass flags and tests address R1 through R4 within pose-mcp."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/index-generation-integrity-integration",
+      "rationale": "index_generation.go:359 checks generation hashes and the collector checks identity tuples. L2 trusts consistent publications and L4 assumes intact complete clones."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-33500fae52c371a9",
+      "rationale": "Raising the ceiling alone violates R1 and repeats history. Reusing the existing graph avoids another store and depends on stable rendering."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-index-streamed-budget-follows-history --strict",
+      "rationale": "Attribution matched."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-33500fae52c371a9",
+      "rationale": "Checked design."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked component."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-graph-reuse-integration",
+      "rationale": "Three HTTP consumer gaps outside scope."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited zero but incomplete for two unrelated specs."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration",
+      "rationale": "Checked delivery target."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed tests."
+    }
+  ],
+  "evidence_refs": [
+    "Budget16",
+    "Cause16",
+    "Drift16",
+    "Split16",
+    "Upgrade16",
+    "delegated-run:rrn-0006d7e580b0acb7",
+    "integration:pose-mcp/go/help-lists-every-command-integration",
+    "integration:pose-mcp/go/index-generation-integrity-integration",
+    "structure:design-33500fae52c371a9"
+  ],
+  "findings": [
+    {
+      "id": "Upgrade16",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2101",
+      "action": "The new compression pin changes binary output without changing show/3. A valid pre-pin publication under core.compression=0 still passes :2394 while --no-reuse derives a different ID. Version or revalidate prior origins and test an upgrade.",
+      "disposition": "open"
+    },
+    {
+      "id": "Split16",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/index_batched_reads.go:111",
+      "action": "Consume completed groups before retrying. In scope, substantial.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "R4 remains partial. Modeling 64 patches of 15 MiB with cuts 32 KiB short leaves 480 MiB held and 32 commits sent to singles despite fitting quartets.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Budget16",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:654",
+      "action": "Reserve fallback capacity or settle consumed bytes only. In scope, substantial.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "A failed 129 MiB individual patch leaves its skipped 40 MiB sibling charged, exceeding 32 MiB of sequential slack. Successful framing also spends shared bytes.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Memory16",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/index_batched_reads.go:160",
+      "action": "Hash each completed group in order. In scope, substantial.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Two 60 MiB sibling results coexist before hashing despite D2.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Drift16",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/index.go:63",
+      "action": "Pass an operation-owned collector. In scope, moderate.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Concurrent check and index can drain each other's warnings at check.go:307,321.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Legacy16",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2420",
+      "action": "L2 permits ending a failed show/2 comparison because the warning and recorded identity survive.",
+      "disposition": "within-limit",
+      "rationale": "L2 permits ending a failed show/2 comparison because the warning and recorded identity survive.",
+      "limit": "L2"
+    },
+    {
+      "id": "Inputs16",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:996",
+      "action": "L3 permits restored transient attribute changes to escape endpoint checks.",
+      "disposition": "within-limit",
+      "rationale": "L3 permits restored transient attribute changes to escape endpoint checks.",
+      "limit": "L3"
+    },
+    {
+      "id": "Cause16",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2460",
+      "action": "Report the mismatch without guessing why in both locales. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "A changed diff driver can cause a mismatch without the claimed abbreviation growth.",
+      "review_by": "2027-01-15"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:d188efc9ee5ceb2cb81a84aeead27ba26d76423c7f7be19b07857f0a8c465905",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-0006d7e580b0acb7",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-13T04:54:36Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-d188efc9ee5ceb2c",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "gfQRKOzUm7lR2pFTPCQ7TJkjSscdO6yRpnaATdEVBLFYlQHCi69jB0kpCzZ5dVkMfZXJfqiczutOzzRQwPVTCg=="
+  },
+  "attested_at": "2026-12-13T04:54:36Z",
+  "path": ".pose/review-attestations/rva-750bb3e7b561692a.json"
+}
