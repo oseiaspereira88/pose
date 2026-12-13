@@ -1,0 +1,36 @@
+{
+  "batch": "20261212T213744-aacd81f7",
+  "follow_ups": [
+    {
+      "id": "J13Recovery",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/spec_format.go:327 — Interruption after rename and before journal publication leaves a converted spec that a retry can skip.",
+      "disposition": "fix",
+      "reason": "correct: a retry must find a converted spec whose journal record is missing",
+      "decided_at": "2026-12-13T02:42:25Z"
+    },
+    {
+      "id": "J13Cost",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:441 — Equivalent records still incur quadratic comparisons and repeated hashes. Cycles run to the index size and inherited hops scan every directory."
+    },
+    {
+      "id": "J13Directory",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:733 — A FIFO at the journal directory path passes the existence and confinement checks at 700-706. NativeFiles.Open uses blocking os.Open (operation_files.go:104), so the listing can hang before the entry bounds apply."
+    },
+    {
+      "id": "J13GitBounds",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:413 — 3fd551d0e collects recursive ls-tree and diff output in memory without a byte limit. Nested tracked files under one ignored directory evade the top-level journal count."
+    },
+    {
+      "id": "J13Reason",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:450 — Digest mismatch and read errors become an untrusted bit. Line 710 advises committing the missing artifact even when the real problem is changed destination content."
+    }
+  ],
+  "run": "rrn-37808cb2d60eebeb",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-relocation-journal"
+}
