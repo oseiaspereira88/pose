@@ -68,7 +68,10 @@
     {
       "id": "Path15",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/relocation_journal.go:561 — Linux dir.Name refers to a closed proc descriptor in location tests and fallback cleanup advice at :591."
+      "text": "pose-mcp/internal/pose/relocation_journal.go:561 — Linux dir.Name refers to a closed proc descriptor in location tests and fallback cleanup advice at :591.",
+      "disposition": "wait",
+      "reason": "naming the location without the closed proc descriptor needs the held root to keep its resolved path, which requires an OpenInstanceDir return change across callers",
+      "decided_at": "2026-12-13T17:55:17Z"
     },
     {
       "id": "Ignore15",
