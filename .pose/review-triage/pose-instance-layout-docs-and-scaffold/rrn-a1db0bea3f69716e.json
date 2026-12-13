@@ -12,7 +12,10 @@
     {
       "id": "Journey14",
       "severity": "low",
-      "text": "tests/journeys/install-and-upgrade.sh:106 — Git stages only the legacy attestation directory. Layout 2 uses evidence/review-attestations. Lines 172 and 193–194 also assume legacy review output and paths."
+      "text": "tests/journeys/install-and-upgrade.sh:106 — Git stages only the legacy attestation directory. Layout 2 uses evidence/review-attestations. Lines 172 and 193–194 also assume legacy review output and paths.",
+      "disposition": "wait",
+      "reason": "the install-and-upgrade journey exercises layout 1 only; its layout-2 attestation paths join it with the readiness switch that enables layout 2 installs",
+      "decided_at": "2026-12-13T01:05:13Z"
     },
     {
       "id": "Name14",
