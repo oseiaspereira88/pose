@@ -12,7 +12,10 @@
     {
       "id": "N6",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/maintenance.go:935 — Every candidate still parses and serializes the journal. A cold cache also reloads it per absent source via relocation_journal.go:941."
+      "text": "pose-mcp/internal/cli/maintenance.go:935 — Every candidate still parses and serializes the journal. A cold cache also reloads it per absent source via relocation_journal.go:941.",
+      "disposition": "wait",
+      "reason": "parsing the journal per candidate costs time only on large archives, which no project has yet",
+      "decided_at": "2026-12-13T12:42:08Z"
     },
     {
       "id": "N7",
