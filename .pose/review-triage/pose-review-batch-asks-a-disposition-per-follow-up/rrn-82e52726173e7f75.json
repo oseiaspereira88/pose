@@ -12,7 +12,10 @@
     {
       "id": "List17",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch.go:1209 — R4. An approval waiting on a changes-requested dependency returns retry advice before fixList at 1226. Close waits at 2708 for the hidden corrections."
+      "text": "pose-mcp/internal/cli/review_batch.go:1209 — R4. An approval waiting on a changes-requested dependency returns retry advice before fixList at 1226. Close waits at 2708 for the hidden corrections.",
+      "disposition": "wait",
+      "reason": "waits because showing hidden corrections before retry advice needs the next-action ordering rework",
+      "decided_at": "2026-12-13T22:18:44Z"
     },
     {
       "id": "Read17",
