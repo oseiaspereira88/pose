@@ -52,7 +52,10 @@
     {
       "id": "Timeout19",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/relocation_journal.go:413 — RawHistoryGit runs with a background context. Stalled Git can block indefinitely before the lock wait begins."
+      "text": "pose-mcp/internal/pose/relocation_journal.go:413 — RawHistoryGit runs with a background context. Stalled Git can block indefinitely before the lock wait begins.",
+      "disposition": "wait",
+      "reason": "bounding RawHistoryGit in lock discovery needs a context threaded through instanceLockRoot's callers, a signature change across the writers that needs its own spec",
+      "decided_at": "2026-12-13T17:42:48Z"
     }
   ],
   "run": "rrn-a6de246aeb58ba53",
