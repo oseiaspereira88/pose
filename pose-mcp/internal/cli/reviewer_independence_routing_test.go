@@ -300,3 +300,14 @@ func TestEveryAgentRowCarriesAReviewerLevel(t *testing.T) {
 		t.Fatalf("N802: the detected session's level is not reported: %s", out)
 	}
 }
+
+// Batch round 32, N903: a bare --lead vendor takes routing.lead_models, as
+// sealing does, so another model of that vendor is shown at model level.
+func TestABareLeadVendorTakesItsConfiguredModel(t *testing.T) {
+	root := dispatchInstance(t)
+	writeDelegation(t, root, `{"schema_version": 2, "agents": {"other": {"vendor": "claude", "model": "sonnet", "cli": "sh", "commands": {"read": ["sh"]}}}, "purposes": {"review": {"max_runs_per_bundle": 5}}, "routing": {"lead_models": {"claude": "opus"}}}`)
+	_, out := runPose(t, root, "delegate", "agents", "--json", "--lead", "claude")
+	if !strings.Contains(out, `"reviewer_level": "model"`) {
+		t.Fatalf("N903: the configured lead model is not used: %s", out)
+	}
+}

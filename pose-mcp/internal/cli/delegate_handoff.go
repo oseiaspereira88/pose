@@ -155,6 +155,9 @@ func handoffAgentReachesFloor(store posemodel.Store, prior posemodel.ReviewRun, 
 	if err != nil {
 		return err
 	}
+	if why := signedReviewExecutionMissing(bundle); why != "" {
+		return errors.New(why)
+	}
 	return handoffAgentCheck(store.Root, bundle.Payload.Plan, impl, policy, prior.Independence, agent)
 }
 
@@ -216,6 +219,9 @@ func routeHandoff(store posemodel.Store, prior posemodel.ReviewRun) (string, *po
 	impl, from, err := store.RoutingImplementation(bundle, policy, prior.Lead)
 	if err != nil {
 		return "", nil, err
+	}
+	if why := signedReviewExecutionMissing(bundle); why != "" {
+		return "", nil, errors.New(why)
 	}
 	eligible := []string{}
 	for name := range readers.Adapters {
@@ -451,6 +457,24 @@ func reviewRoutingBounds(root string, plan posemodel.ReviewBundlePlan, optIn str
 	}
 	floor = posemodel.StrongerReviewerLevel(optIn, floor)
 	return floor, floor, nil
+}
+
+// signedReviewExecutionMissing says why a signed review of bundle could not
+// be authorized, "" otherwise: a bundle sealed with a known lead and no
+// implementing execution gives the review's authority claim no execution,
+// which a plan that requires a separate execution or another actor refuses
+// at the approval, whatever vendor or model the reviewer has. It is said
+// before any agent is launched (batch round 32, N905).
+func signedReviewExecutionMissing(bundle posemodel.ReviewBundle) string {
+	impl := bundle.Payload.Implementation
+	if impl == nil || impl.Vendor == "" || impl.Vendor == posemodel.ImplementationUnknown || impl.ExecutionDigest != "" {
+		return ""
+	}
+	switch bundle.Payload.Plan.Independence {
+	case "same-actor-separate-execution", "different-actor":
+		return "the bundle records no implementing execution, which a signed review's authority claim requires under " + bundle.Payload.Plan.Independence + "; seal it again from the implementing session"
+	}
+	return ""
 }
 
 // sessionLevelUnprovable says why a candidate that reaches only the session

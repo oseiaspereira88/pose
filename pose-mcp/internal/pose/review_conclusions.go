@@ -674,6 +674,10 @@ func (s Store) concludeReviewRun(id, issuer string, apply bool, now time.Time, t
 	att.Run.ProofID = proof.ProofID
 	// The level the verified proof established is stated and signed with
 	// the attestation (batch round 31, N807).
+	// It is derived against the seal, as verification derives it, so a
+	// same-model review in another session signs session (batch round 32,
+	// N901).
+	assurance.ReviewerLevel = runLevelAgainstSeal(*bundle, run, assurance)
 	att.Run.ReviewerLevel = RunReviewerLevel(assurance)
 	authority := &NativeAuthority{ReviewExecution: run.RunID, ImplementationPrincipal: assurance.Implementation.Principal, ImplementationExecution: assurance.Implementation.Execution}
 	envelope, err := s.SignReviewAttestation(att, key, authority, now)

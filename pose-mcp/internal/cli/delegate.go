@@ -414,6 +414,11 @@ func routeDelegateAgent(store posemodel.Store, kind, ref, notes string, f delega
 	if err != nil {
 		return "", nil, "", 2, err
 	}
+	if executionRequired {
+		if why := signedReviewExecutionMissing(bundle); why != "" {
+			return "", nil, bundle.BundleID, 2, errors.New(why)
+		}
+	}
 	// An explicit --independence binds the dispatch even where delegated
 	// proof is not required: a request recorded and not enforced would
 	// disclose a level the run never had to reach (batch round 26, N37).
@@ -1676,6 +1681,15 @@ func cmdDelegateAgents(root string, args []string, stdout, stderr io.Writer) int
 	// session names is an explicit unknown with the flag that resolves it
 	// (batch round 31, N802).
 	sessionVendor, sessionModel := "", ""
+	// A declared lead resolves its model as sealing does: a bare vendor
+	// takes routing.lead_models, so the level shown is the level a seal
+	// records (batch round 32, N903).
+	leadVendorDeclared, leadModelDeclared, _ := posemodel.ParseLead(f.lead)
+	if f.lead != "" {
+		if identity, _, ierr := store.SealingIdentity(f.lead); ierr == nil && identity.Vendor == leadVendorDeclared && identity.Model != posemodel.ImplementationUnknown {
+			leadModelDeclared = identity.Model
+		}
+	}
 	if f.lead == "" {
 		if identity, _, ierr := store.SealingIdentity(""); ierr == nil && identity.Vendor != posemodel.ImplementationUnknown {
 			sessionVendor, sessionModel = identity.Vendor, identity.Model
@@ -1711,8 +1725,7 @@ func cmdDelegateAgents(root string, args []string, stdout, stderr io.Writer) int
 		if f.lead != "" {
 			independent := !strings.EqualFold(strings.TrimSpace(agent.Vendor), leadVendor(f.lead))
 			row.IndependentOfLead = &independent
-			vendor, model, _ := posemodel.ParseLead(f.lead)
-			row.ReviewerLevel = posemodel.ReachableReviewerLevel(vendor, model, agent.Vendor, agent.Model)
+			row.ReviewerLevel = posemodel.ReachableReviewerLevel(leadVendorDeclared, leadModelDeclared, agent.Vendor, agent.Model)
 		} else if sessionVendor != "" {
 			row.ReviewerLevel = posemodel.ReachableReviewerLevel(sessionVendor, sessionModel, agent.Vendor, agent.Model)
 		} else {

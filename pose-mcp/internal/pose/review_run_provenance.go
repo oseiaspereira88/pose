@@ -759,6 +759,10 @@ func (s Store) verifyRunReviewReference(bundle ReviewBundle, att ReviewAttestati
 	if run.BundleID != bundle.BundleID || run.BundleDigest != bundle.BundleDigest || run.Scope != bundle.Payload.Scope.Ref || run.Kind != ReviewBriefKindReview || run.Status != ReviewRunCompleted || !assurance.CompleteReview || att.Reviewer != assurance.Reviewer.Principal {
 		return assurance, fmt.Errorf("attestation and referenced run context differ")
 	}
+	// The level is derived against the seal before it is compared: a
+	// same-model review in another signed session states session, which
+	// the difference flags alone cannot establish (batch round 32, N901).
+	assurance.ReviewerLevel = runLevelAgainstSeal(bundle, run, assurance)
 	if att.Run.ReviewerLevel != "" && att.Run.ReviewerLevel != RunReviewerLevel(assurance) {
 		return assurance, fmt.Errorf("the attestation states reviewer level %s and its run's proof establishes %s", att.Run.ReviewerLevel, RunReviewerLevel(assurance))
 	}
@@ -808,16 +812,21 @@ func (s Store) verifyRunReviewReference(bundle ReviewBundle, att ReviewAttestati
 	if why := reviewerLevelShortfall(bundle, run, assurance); why != "" {
 		return assurance, fmt.Errorf("%s", why)
 	}
-	sealing := ""
-	if impl := bundle.Payload.Implementation; impl != nil {
-		sealing = impl.ExecutionDigest
-	}
-	assurance.ReviewerLevel = AchievedReviewerLevel(assurance.VendorDifference, assurance.ModelDifference, run.SessionDigest, sealing)
 	if bundle.Payload.Plan.Independence == "mandatory-human" {
 		return assurance, fmt.Errorf("machine-attested run cannot satisfy mandatory-human")
 	}
 	return assurance, nil
 }
+// runLevelAgainstSeal is the level a verified run reached against the
+// session that sealed its bundle: vendor, model, session or "".
+func runLevelAgainstSeal(bundle ReviewBundle, run ReviewRun, a ReviewRunAssurance) string {
+	sealing := ""
+	if impl := bundle.Payload.Implementation; impl != nil {
+		sealing = impl.ExecutionDigest
+	}
+	return AchievedReviewerLevel(a.VendorDifference, a.ModelDifference, run.SessionDigest, sealing)
+}
+
 func (s Store) runBackedReviewBlockers(bundle ReviewBundle, att ReviewAttestation) []string {
 	blockers := s.verifiedAuthorityBlockers(bundle, att)
 	if _, e := s.verifyRunReviewReference(bundle, att); e != nil {

@@ -280,3 +280,20 @@ func TestAFloorIsReportedAsPlanningEnforcesIt(t *testing.T) {
 		t.Fatalf("N403: a floor without delegated review was accepted: %v", err)
 	}
 }
+
+// Batch round 32, N901: the level signed and compared is derived against
+// the seal, so a same-model review in another signed session states session.
+func TestTheSignedLevelIsDerivedAgainstTheSeal(t *testing.T) {
+	var b ReviewBundle
+	b.Payload.Implementation = &ReviewBundleImplementation{Vendor: "anthropic", Model: "m", ExecutionDigest: "sha256:a"}
+	a := ReviewRunAssurance{}
+	a.ReviewerLevel = runLevelAgainstSeal(b, ReviewRun{SessionDigest: "sha256:b"}, a)
+	if got := RunReviewerLevel(a); got != ReviewerLevelSession {
+		t.Fatalf("N901: another session states %q", got)
+	}
+	a = ReviewRunAssurance{}
+	a.ReviewerLevel = runLevelAgainstSeal(b, ReviewRun{SessionDigest: "sha256:a"}, a)
+	if got := RunReviewerLevel(a); got != "unproved" {
+		t.Fatalf("N901: the sealing session states %q", got)
+	}
+}
