@@ -1,8 +1,8 @@
 ---
 slug: pose-patch-rendering-full-index
-status: in-progress
+status: done
 created_at: 2026-12-06
-completed_at:
+completed_at: 2026-12-13
 supersedes:
 depends_on:
 remediates: spec:pose-index-streamed-budget-follows-history@defect-fix
