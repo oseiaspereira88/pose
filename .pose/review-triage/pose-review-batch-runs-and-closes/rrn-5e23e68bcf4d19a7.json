@@ -52,7 +52,10 @@
     {
       "id": "B137",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch.go:2542 — Finish removes the worktree at 2820 but returns the saved recovery commands targeting that missing directory."
+      "text": "pose-mcp/internal/cli/review_batch.go:2542 — Finish removes the worktree at 2820 but returns the saved recovery commands targeting that missing directory.",
+      "disposition": "wait",
+      "reason": "recovery commands after finish need an alternate target once the worktree is gone, which depends on B135's recovery record",
+      "decided_at": "2026-12-13T17:42:51Z"
     }
   ],
   "run": "rrn-5e23e68bcf4d19a7",
