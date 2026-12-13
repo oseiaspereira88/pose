@@ -1,0 +1,264 @@
+{
+  "run": {
+    "run_id": "rrn-75c7e51c35854268",
+    "proof_id": "rrp-90dcd65c5a15e435d01d47f7b77a6910755822ace5171dc8927a1e06b413a024",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-1bc112af614d82b4",
+  "bundle_id": "rvb-4f90972ba9528135",
+  "bundle_digest": "sha256:4f90972ba9528135c2d0a76377e0b3e46f64338be4372d4914c6a5209e3e20a2",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Claude11"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/parallel-gate-integration",
+      "rationale": "review_batch.go:2233-2246 settles after dispatch returns and updates counters serially."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "Tools11"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Type11"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Claude11"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "delegation_events.go:690 publishes a constant diagnostic and review_batch.go:2611 identifies the retry and slot."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "The optional unengaged_runs field at review_batch.go:88 preserves old records. CLI arguments and MCP interfaces are unchanged."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Claude11"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "finding",
+      "evidence": "Tools11"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-a44ff0e6f3ea5022",
+      "rationale": "D1 targets missing tool activity independently of refusal wording. D2 caps repeat cost at two retries. The estimated success rate assumes independent attempts and remains unverified."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Guide11"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Guide11"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Claude11"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-a44ff0e6f3ea5022",
+      "rationale": "The changes cover dispatch, recovery, event evidence, tests and the command reference. Reviewer routing stays outside R1 and R2."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-output-redaction-diagnostics-integration",
+      "rationale": "Reviewed redaction before event publication and the constant error marker at delegation_events.go:672-692. Retry state adds run IDs without granting authority."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-a44ff0e6f3ea5022",
+      "rationale": "Reusing the pass loop and per-member IDs avoids a separate queue. A global pass cap would cut short late recoveries. Revisit this if retries require independent scheduling."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-batch-retries-an-unengaged-run --strict",
+      "rationale": "Checked attribution."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-a44ff0e6f3ea5022",
+      "rationale": "Checked design against D1 and D2."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Inspected component coverage."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Inspected component coverage."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Checked component boundaries."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Checked outstanding markers."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Selected applicable rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected applicable rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability",
+      "rationale": "Checked the declared entrypoint."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build passed."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "No docs-site check is declared in the matrix."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed module tests passed."
+    }
+  ],
+  "evidence_refs": [
+    "Claude11",
+    "Guide11",
+    "Tools11",
+    "Type11",
+    "delegated-run:rrn-75c7e51c35854268",
+    "integration:pose-mcp/go/delegated-output-redaction-diagnostics-integration",
+    "integration:pose-mcp/go/delegated-run-continuity-integration",
+    "integration:pose-mcp/go/parallel-gate-integration",
+    "structure:design-a44ff0e6f3ea5022",
+    "unit:pose-mcp/go/test"
+  ],
+  "findings": [
+    {
+      "id": "Claude11",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:160",
+      "action": "R1 regression in 0e555879b. A non-resumable Claude adapter returning only a successful result with refusal text produces only final (delegation_events.go:469,645,116). The new decoded check rejects it and the member fails after one launch. Preserve run-bound proof of a decoded result and test it alongside plain text.",
+      "disposition": "open"
+    },
+    {
+      "id": "Tools11",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/delegation_events.go:273",
+      "action": "Small and in scope. Normalize both types or mark them incomplete and test both.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "R2. The validator accepts server_tool_use and mcp_tool_use, but the switch at 442 only emits calls for tool_use. With init and a refusal these calls vanish and the batch can retry twice.",
+      "review_by": "2027-01-13"
+    },
+    {
+      "id": "Type11",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/delegation_events.go:204",
+      "action": "Small and in scope. Reject blank or padded event types and test the published error.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "R2. A padded top-level type such as 'item.started ' with a command_execution item passes validation and misses the switch at 376. A subsequent readable refusal permits two retries.",
+      "review_by": "2027-01-13"
+    },
+    {
+      "id": "Guide11",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/cli.md:53",
+      "action": "Small and in scope. Limit the three-run example to refused conclusions without resumes and identify the requeued IDs.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The three-run ceiling conflates fresh sessions with runs. A resumable member can also receive a nudge per session (review_batch.go:2506-2524). Only requeued IDs enter unengaged_runs.",
+      "review_by": "2027-01-13"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:4f90972ba9528135c2d0a76377e0b3e46f64338be4372d4914c6a5209e3e20a2",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-75c7e51c35854268",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-13T11:02:42Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-4f90972ba9528135",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "TR6Kg3iEeByx5S3pnvkECSb0bCjIHFfcGlBdEa6Jj6vtkk4JBjntWUWjMgZAKzHfRa3VD+NG1vCsTt6HO+8VBA=="
+  },
+  "attested_at": "2026-12-13T11:02:42Z",
+  "path": ".pose/review-attestations/rva-1bc112af614d82b4.json"
+}
