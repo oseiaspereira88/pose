@@ -633,13 +633,21 @@ func cmdReviewBatchTriage(root string, args []string, stdout, stderr io.Writer) 
 		return usageError(stderr, usage)
 	}
 	slug := strings.TrimPrefix(positional[0], "spec:")
-	if strings.TrimSpace(reason) == "" {
-		render(io.Discard, stderr).Failure("pose review batch triage: --reason is required: a decision says why the follow-up is fixed now or why it waits")
+	// A refused reason keeps the --json contract, as a refused file does
+	// (batch round 35, triage Json17).
+	refuse := func(msg string) int {
+		if asJSON {
+			reportBatch(stdout, stderr, "triage", nil, errors.New(msg), true)
+			return 2
+		}
+		render(io.Discard, stderr).Failure("pose review batch triage: " + msg)
 		return 2
 	}
+	if strings.TrimSpace(reason) == "" {
+		return refuse("--reason is required: a decision says why the follow-up is fixed now or why it waits")
+	}
 	if !utf8.ValidString(reason) {
-		render(io.Discard, stderr).Failure("pose review batch triage: --reason is not valid UTF-8")
-		return 2
+		return refuse("--reason is not valid UTF-8")
 	}
 	var b *reviewBatch
 	release, err := lockBatches(root)
