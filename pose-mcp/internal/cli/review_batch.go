@@ -230,6 +230,7 @@ func proposedBatchGroups(code int, out, errOut string) ([]reviewBatchGroup, stri
 	var proposed struct {
 		Groups   []reviewBatchGroup `json:"groups"`
 		Problems []string           `json:"problems"`
+		Error    string             `json:"error"`
 	}
 	decodeErr := json.Unmarshal([]byte(out), &proposed)
 	if code != 0 {
@@ -240,6 +241,14 @@ func proposedBatchGroups(code int, out, errOut string) ([]reviewBatchGroup, stri
 		why := strings.TrimSpace(errOut)
 		if decodeErr == nil && len(proposed.Problems) > 0 {
 			why = strings.Join(proposed.Problems, "; ")
+		}
+		// A failure that stopped the proposal is the document's error
+		// (batch round 32, Fit53).
+		if decodeErr == nil && proposed.Error != "" {
+			why = proposed.Error
+		}
+		if why == "" {
+			why = "no reason given"
 		}
 		if len(why) > 300 {
 			why = why[:300] + "..."

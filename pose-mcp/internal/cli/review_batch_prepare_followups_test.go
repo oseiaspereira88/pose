@@ -56,4 +56,12 @@ func TestAnUnreadableGroupsProposalIsExplained(t *testing.T) {
 	if g, note := proposedBatchGroups(1, withProblems, ""); len(g) != 1 || !strings.Contains(note, "the default 4 is used") || strings.Contains(note, "()") {
 		t.Fatalf("Fit44: the proposal or its problems were lost: %v %q", g, note)
 	}
+	// Batch round 32, Fit53: a fatal failure's reason is the document's
+	// error, and an exit with no reason at all says so.
+	if g, note := proposedBatchGroups(1, `{"schema":"pose.review.groups/v1","groups":[],"error":"the project identity cannot be resolved"}`, ""); g != nil || !strings.Contains(note, "(the project identity cannot be resolved)") {
+		t.Fatalf("Fit53: the fatal reason was lost: %v %q", g, note)
+	}
+	if _, note := proposedBatchGroups(1, "", ""); strings.Contains(note, "()") {
+		t.Fatalf("Fit53: an exit without a reason printed empty parentheses: %q", note)
+	}
 }
