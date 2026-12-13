@@ -97,7 +97,10 @@
     {
       "id": "N1513",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_dispatch.go:285 — disputes J6: ListReviewRuns discards losses. After a budget break at 475 it can return partial runs with nil error. Batch settlement at cli/review_batch.go:2448 can then report a dispatched run missing."
+      "text": "pose-mcp/internal/pose/review_dispatch.go:285 — disputes J6: ListReviewRuns discards losses. After a budget break at 475 it can return partial runs with nil error. Batch settlement at cli/review_batch.go:2448 can then report a dispatched run missing.",
+      "disposition": "wait",
+      "reason": "surfacing ListReviewRuns losses needs a coverage return through its callers, including batch settlement, an API change across review commands that needs its own spec",
+      "decided_at": "2026-12-13T17:42:49Z"
     },
     {
       "id": "N1514",
