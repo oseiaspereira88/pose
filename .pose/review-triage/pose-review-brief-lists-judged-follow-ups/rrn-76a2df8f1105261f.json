@@ -12,7 +12,10 @@
     {
       "id": "N11SpacedIt",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/judged_follow_ups.go:235 — R1/R2. In '[open] Verify startup of the worker ( it waits for a lease before connecting)', lastFields separates '(' from 'it'. The guard misses it and line 258 accepts the remaining parenthesis, falsely judging the worker description."
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:235 — R1/R2. In '[open] Verify startup of the worker ( it waits for a lease before connecting)', lastFields separates '(' from 'it'. The guard misses it and line 258 accepts the remaining parenthesis, falsely judging the worker description.",
+      "disposition": "wait",
+      "reason": "a parenthesis spaced from its pronoun is an unusual writing; the heuristic is refined when such entries appear",
+      "decided_at": "2026-12-13T12:54:31Z"
     },
     {
       "id": "N11SuffixCost",
