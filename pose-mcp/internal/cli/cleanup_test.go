@@ -34,7 +34,7 @@ func oldLeftover(t *testing.T, parent, name string) string {
 func TestCleanupListsThenApplies(t *testing.T) {
 	root := newGitRepo(t)
 	tmp := t.TempDir()
-	t.Setenv("TMPDIR", tmp)
+	isolateTempDir(t, tmp)
 	old := oldLeftover(t, tmp, "pose-index-11")
 	recent := filepath.Join(tmp, "pose-task-run-22")
 	if err := os.Mkdir(recent, 0o700); err != nil {
@@ -82,7 +82,7 @@ func TestCleanupListsThenApplies(t *testing.T) {
 func TestDoctorWarnsAboutLeftovers(t *testing.T) {
 	root := newGitRepo(t)
 	tmp := t.TempDir()
-	t.Setenv("TMPDIR", tmp)
+	isolateTempDir(t, tmp)
 	if level, _, _ := doctorLeftovers(root, localeEN); level != "ok" {
 		t.Fatalf("an empty TMPDIR is %q, want ok", level)
 	}
@@ -104,7 +104,7 @@ func TestDoctorWarnsAboutLeftovers(t *testing.T) {
 // Batch round 31, Status: a prune Git refused fails cleanup --apply.
 func TestCleanupFailsWhenThePruneFails(t *testing.T) {
 	root := newGitRepo(t)
-	t.Setenv("TMPDIR", t.TempDir())
+	isolateTempDir(t, t.TempDir())
 	gone := filepath.Join(t.TempDir(), "gone")
 	if out, err := exec.Command("git", "-C", root, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-q", "--allow-empty", "-m", "base").CombinedOutput(); err != nil {
 		t.Fatalf("%v %s", err, out)
@@ -130,5 +130,18 @@ func TestCleanupFailsWhenThePruneFails(t *testing.T) {
 	}
 	if code == 0 {
 		t.Fatal("Status: cleanup --apply succeeded with a failed prune")
+	}
+}
+
+// isolateTempDir points every variable os.TempDir reads on any platform at
+// dir and verifies it took effect, before a test collects there: Windows
+// reads TMP and TEMP, not TMPDIR (batch round 32, N7).
+func isolateTempDir(t *testing.T, dir string) {
+	t.Helper()
+	for _, v := range []string{"TMPDIR", "TMP", "TEMP"} {
+		t.Setenv(v, dir)
+	}
+	if got := os.TempDir(); filepath.Clean(got) != filepath.Clean(dir) {
+		t.Fatalf("N7: the temporary directory is %s, not the isolated %s", got, dir)
 	}
 }

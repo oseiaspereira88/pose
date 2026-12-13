@@ -17,7 +17,7 @@ import (
 // a directory without an owner file is left to pose cleanup.
 func TestTheBatchFlowCollectsLeftoversAsTheSettingAllows(t *testing.T) {
 	tmp := t.TempDir()
-	t.Setenv("TMPDIR", tmp)
+	isolateTempDir(t, tmp)
 	unowned := filepath.Join(tmp, "pose-index-424242")
 	if err := os.Mkdir(unowned, 0o700); err != nil {
 		t.Fatal(err)

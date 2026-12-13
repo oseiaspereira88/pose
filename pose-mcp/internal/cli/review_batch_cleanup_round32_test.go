@@ -41,7 +41,7 @@ func TestEachRemovalIsItsOwnRecord(t *testing.T) {
 	root := batchInstance(t, "")
 	writeCloseoutCLIFile(t, root, ".pose/policy/settings.json", `{"schema_version":1,"values":{"`+posemodel.SettingHousekeepingAutoCleanup+`":"retention"}}`+"\n")
 	tmp := t.TempDir()
-	t.Setenv("TMPDIR", tmp)
+	isolateTempDir(t, tmp)
 	leftover := filepath.Join(tmp, "pose-index-424242")
 	for round := 0; round < 2; round++ {
 		if err := os.Mkdir(leftover, 0o700); err != nil {
