@@ -1,0 +1,16 @@
+{
+  "batch": "20261213T145716-9c628812",
+  "follow_ups": [
+    {
+      "id": "N63",
+      "severity": "low",
+      "text": "docs-site/docs/settings.md:195 — Refusal below the floor applies to settings set (settings_cmd.go:100-109). If the floor rises from session to model after configuration, routing starts at model without refusing (delegate_handoff.go:445-453).",
+      "disposition": "wait",
+      "reason": "refusing routing when the floor rises above the configured default needs routing to read the default against the floor at dispatch, a behavior change that needs its own decision record",
+      "decided_at": "2026-12-13T17:55:19Z"
+    }
+  ],
+  "run": "rrn-09c71474f2b92523",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-settings-reference-page"
+}
