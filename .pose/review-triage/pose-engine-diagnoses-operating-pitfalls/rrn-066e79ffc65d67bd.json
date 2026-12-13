@@ -36,7 +36,10 @@
     {
       "id": "N505",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/validate.go:2144 — A layout-1 results_path with an embedded newline passes delivery_integrity.go:245 and appears verbatim in both the hint and shell operand. It can forge a diagnostic line."
+      "text": "pose-mcp/internal/cli/validate.go:2144 — A layout-1 results_path with an embedded newline passes delivery_integrity.go:245 and appears verbatim in both the hint and shell operand. It can forge a diagnostic line.",
+      "disposition": "wait",
+      "reason": "a results_path with an embedded newline must be written by the project itself; rejecting control characters in layout-1 paths goes with the layout migrator",
+      "decided_at": "2026-12-13T12:32:59Z"
     },
     {
       "id": "N506",
