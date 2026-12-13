@@ -224,6 +224,12 @@ func delegationEventShapeReadable(e map[string]any) bool {
 		}
 		switch kind {
 		case "agent_message":
+			// A completed message whose text is null or absent would vanish
+			// as empty and hide the answer it was (batch round 32, N91).
+			if discriminator == "item.completed" {
+				_, isString := item["text"].(string)
+				return isString
+			}
 			return optionalString(item["text"])
 		case "mcp_tool_call":
 			return optionalString(item["server"]) && optionalString(item["tool"])
@@ -276,6 +282,20 @@ func delegationEventShapeReadable(e map[string]any) bool {
 			}
 		default:
 			return false
+		}
+	case "result":
+		// A result whose answer is not a string, or whose error flag is not
+		// a boolean, would lose the final or misread a failure (batch round
+		// 32, N92).
+		if e["result"] != nil {
+			if _, ok := e["result"].(string); !ok {
+				return false
+			}
+		}
+		if e["is_error"] != nil {
+			if _, ok := e["is_error"].(bool); !ok {
+				return false
+			}
 		}
 	case "rate_limit_event":
 		return e["rate_limit_info"] == nil || isObject(e["rate_limit_info"])
@@ -635,7 +655,9 @@ func DelegationStreamFinal(format string, transcript []byte) string {
 			switch {
 			case str(e["type"]) == "item.completed" && kind == "agent_message":
 				final = str(item["text"])
-			case kind != "" && kind != "agent_message" && kind != "reasoning" && (str(e["type"]) == "item.started" || str(e["type"]) == "item.completed"):
+			// An update carrying tool work counts too: the normalizer reads
+			// item.updated as a tool call (batch round 32, N93).
+			case kind != "" && kind != "agent_message" && kind != "reasoning" && (str(e["type"]) == "item.started" || str(e["type"]) == "item.completed" || str(e["type"]) == "item.updated"):
 				// A message the session went on working after is progress,
 				// not its final answer (batch round 25, resumes N3).
 				final = ""

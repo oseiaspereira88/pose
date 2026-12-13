@@ -74,7 +74,9 @@ func DelegationWaitOutcome(a DelegationAttempt) (DelegationWaitResult, bool) {
 	case ReviewRunInterrupted:
 		result.Code = DelegationWaitInterrupted
 		if i := latest.Interruption; i != nil {
-			result.Resumable, result.ResetAt = i.Resumable, i.ResetAt
+			// A session the nudge did not engage is not resumed again, so
+			// the waiter is not told it is (batch round 32, N94).
+			result.Resumable, result.ResetAt = i.Resumable && !a.exhausted, i.ResetAt
 		}
 	default:
 		result.Code = DelegationWaitFailed

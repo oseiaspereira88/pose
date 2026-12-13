@@ -53,6 +53,9 @@ type DelegationAttempt struct {
 	Round    int `json:"round,omitempty"`
 	sessions []string
 	latest   *ReviewRun
+	// exhausted marks a latest run whose session was nudged and still did
+	// not engage: no resume takes it (batch round 32, N94).
+	exhausted bool
 }
 
 // Latest is the latest recorded run of the attempt, if any.
@@ -139,6 +142,9 @@ func (s Store) ListDelegationAttempts() ([]DelegationAttempt, []string, error) {
 			row.Purpose = DelegationPurposeForKind(latest.Kind)
 		}
 		if latest.Status == ReviewRunInterrupted {
+			if i := latest.Interruption; i != nil && (i.Cause == ReviewInterruptionUnengaged || i.Cause == ReviewInterruptionNoFinal) && ReviewSessionNudged(runs, *latest) {
+				row.exhausted = true
+			}
 			row.Partial = strings.TrimSpace(latest.Output) != ""
 			if latest.Interruption != nil && latest.Interruption.ResetAt != "" {
 				if at, err := time.Parse(time.RFC3339Nano, latest.Interruption.ResetAt); err == nil {
