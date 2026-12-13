@@ -44,7 +44,10 @@
     {
       "id": "Json17",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch_triage.go:623 — A missing reason with --json emits only a text failure, unlike a refused file at 605. Machine callers receive no error document."
+      "text": "pose-mcp/internal/cli/review_batch_triage.go:623 — A missing reason with --json emits only a text failure, unlike a refused file at 605. Machine callers receive no error document.",
+      "disposition": "fix",
+      "reason": "fixed now: a refused reason writes the --json error document, commit c0f9446b4",
+      "decided_at": "2026-12-13T22:18:44Z"
     }
   ],
   "run": "rrn-82e52726173e7f75",
