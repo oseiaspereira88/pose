@@ -1,0 +1,244 @@
+{
+  "run": {
+    "run_id": "rrn-76a2df8f1105261f",
+    "proof_id": "rrp-f54b3cc1540abca121612e92eb23f6dae8ef5a313e2105758c3eb4873a565b7c",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-ca8925ef5eadc8f1",
+  "bundle_id": "rvb-c50a3079931a0a47",
+  "bundle_digest": "sha256:c50a3079931a0a477535010f7da54270484bfb9b739421413a69b1bd8cf3c6fe",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N11CommaSeries",
+      "rationale": "The assumption that a missing conjunction pattern proves deferral fails for plain and."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Local parser state and read-only patterns introduce no shared mutation or workers."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-bundle-convergence",
+      "rationale": "Optional fields enter both digests and omit empty lists."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N11SuffixCost"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-bundle-convergence",
+      "rationale": "review_plan.go:427 and review_bundle.go:547 propagate the list. The sealed brief contains J1 and J2."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "judged_follow_ups.go:314 wraps read errors with scope context."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+      "rationale": "Checked optional JSON fields, historical template dispatch and golden additions. No CLI or MCP signature changed."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N11CommaSeries"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-8962b86a23ab36d8",
+      "rationale": "D1 seals reasons alongside accepted limits so reviewers can see the prior judgment and dispute its ID. Classification remains the weak point."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "Reviewed the data warning, dispute syntax and omission guidance at review_brief.go:666-685 against R2 and the version fixtures."
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "The brief tells reviewers how to dispute a listed item and how to handle omissions. Spec read failures name the scope."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N11NounList",
+      "rationale": "R1 misses explicit reasons and R2 can suppress unjudged items. R3 has passing template evidence."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-8962b86a23ab36d8",
+      "rationale": "The parser, sealed fields, templates and fixtures implement R1-R3. Neither J1 nor J2 requires extending this scope."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-bundle-convergence",
+      "rationale": "Checked local scope selection, digest binding and quoteLedgerText at review_rounds.go:634. Text is flattened and labeled as data. No new execution or write authority."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-8962b86a23ab36d8",
+      "rationale": "D1 reuses the plan and summary instead of adding a verdict schema. Reading live spec text alone would lose sealed provenance. A structured reason field becomes preferable if prose cannot reliably separate subjects."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-brief-lists-judged-follow-ups --strict",
+      "rationale": "Checked attributed paths."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-8962b86a23ab36d8",
+      "rationale": "Checked D1 and delivery structure."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked component scope."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-bundle-convergence",
+      "rationale": "Three repository gaps among 70 contracts. No provider changes in this subject."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Command succeeded with one uncovered item. Scan incomplete for two unrelated August specs."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected Go review rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "Checked the composed capability."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build passed."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "Sealed component integration passed."
+    }
+  ],
+  "evidence_refs": [
+    "N11CommaSeries",
+    "N11NounList",
+    "N11SuffixCost",
+    "delegated-run:rrn-76a2df8f1105261f",
+    "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+    "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+    "integration:pose-mcp/go/review-bundle-convergence",
+    "structure:design-8962b86a23ab36d8",
+    "unit:pose-mcp/go/test-pose-0"
+  ],
+  "findings": [
+    {
+      "id": "N11CommaSeries",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/judged_follow_ups.go:277",
+      "action": "R1/R2 regression introduced by the latest fix 175b892b. In '[open] Verify the worker connects, waits for a lease and exits.', plain 'and exits' misses line 281. The new comma fallback accepts a worker action that b04e08bf rejected. review_brief.go:681 then suppresses a valid report. Test unpunctuated coordination and require a deferral tied to the item.",
+      "disposition": "open"
+    },
+    {
+      "id": "N11NounList",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/judged_follow_ups.go:281",
+      "action": "Small and in scope. Preserve explicit item reasons containing lists and test the example.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R1. '[open] Add cache metrics, waits because the follow-up requires schema, API, and UI changes.' is dropped because ', and' in a noun list is treated as another worker verb. This omission also existed under the previous blanket comma rejection.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N11SpacedIt",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/judged_follow_ups.go:235",
+      "action": "Small and in scope. Check the trimmed prefix before the pronoun and test spaced parentheses.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R1/R2. In '[open] Verify startup of the worker ( it waits for a lease before connecting)', lastFields separates '(' from 'it'. The guard misses it and line 258 accepts the remaining parenthesis, falsely judging the worker description.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N11SuffixCost",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/judged_follow_ups.go:274",
+      "action": "Small and in scope. Cache the next sentence boundary and coordination match per clause and test repeated comma rejections.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The new comma fallback rescans each remaining suffix for a sentence end. Repeating 'x, waits for y, then ' 5000 times yields 105000 bytes and 262492500 bytes of suffix searches before rejection. The line 79 output limit comes later.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:c50a3079931a0a477535010f7da54270484bfb9b739421413a69b1bd8cf3c6fe",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-76a2df8f1105261f",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-13T11:04:42Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-c50a3079931a0a47",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "qhJd4beoupgArxl75aEjI7Nvcr2UEI6VNqe17pYbKMDuuUDKd/OdwPWuvwsDAMMZl5+7sRG8OX0SBAlHkPELBg=="
+  },
+  "attested_at": "2026-12-13T11:04:42Z",
+  "path": ".pose/review-attestations/rva-ca8925ef5eadc8f1.json"
+}
