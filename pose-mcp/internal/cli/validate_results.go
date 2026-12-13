@@ -11,6 +11,7 @@ import (
 	"encoding/xml"
 	"fmt"
 	"os"
+	pathpkg "path"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -256,8 +257,20 @@ func publishCanonicalValidationJSONIn(store posemodel.Store, relative, expectedP
 			return err
 		}
 		target := filepath.Join(store.Root, filepath.FromSlash(currentPath))
-		if err := store.FS.MkdirAll(filepath.Dir(target), 0o755); err != nil {
-			return err
+		// The results directory is made and opened one component at a time
+		// without following a link, and the path published through must
+		// still name that directory: an authorized spelling whose parent is
+		// a link to other files never redirects the write (batch round 33,
+		// N1511).
+		dir, err := posemodel.OpenInstanceDir(store.Root, pathpkg.Dir(currentPath), true)
+		if err != nil {
+			return fmt.Errorf("the results directory of %s cannot be opened without following a link: %w; nothing was written", currentPath, err)
+		}
+		held, herr := dir.Stat(".")
+		dir.Close()
+		named, nerr := os.Lstat(filepath.Dir(target))
+		if herr != nil || nerr != nil || !os.SameFile(held, named) {
+			return fmt.Errorf("the results directory of %s changed while it was opened; nothing was written", currentPath)
 		}
 		return store.FS.Publish(target, payload, 0o644, posemodel.PublishAuthoritative, posemodel.PublishExpectation{Mode: posemodel.ExpectAny})
 	})
