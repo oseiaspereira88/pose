@@ -274,7 +274,12 @@ func judgedCommaDeferral(before, marker, after string) bool {
 	if !strings.HasSuffix(strings.TrimRightFunc(before, unicode.IsSpace), ",") {
 		return false
 	}
-	if !judgedCausalMarkerRE.MatchString(marker) {
+	// A wait with or for another follow-up, named by its identifier, is an
+	// explicit dependency, as "waits because" is a cause: "Add cache
+	// metrics, waits with N1 because both depend on the schema release"
+	// defers the item (batch round 34, brief N12Dependency). "waits for a
+	// lease" names no follow-up and stays one verb of a series.
+	if !judgedCausalMarkerRE.MatchString(marker) && !judgedDependencyRE.MatchString(after) {
 		return false
 	}
 	clause := after
@@ -283,6 +288,10 @@ func judgedCommaDeferral(before, marker, after string) bool {
 	}
 	return !judgedCoordinationRE.MatchString(clause)
 }
+
+// judgedDependencyRE opens a clause with a follow-up's identifier, such as
+// N1, J2, F03 or R11-N4, as a dependency names the item it waits with.
+var judgedDependencyRE = regexp.MustCompile(`^\s+(?:R[0-9]+-)?[A-Z][A-Za-z]*[0-9]+\b`)
 
 // judgedCausalMarkerRE is the marker that states a cause.
 var judgedCausalMarkerRE = regexp.MustCompile(`(?i)^(waits because|espera porque)$`)

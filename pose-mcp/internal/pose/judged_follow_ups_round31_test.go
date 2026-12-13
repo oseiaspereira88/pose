@@ -75,3 +75,30 @@ func TestACommaDefersAndAParenthesizedPronounDoesNot(t *testing.T) {
 		}
 	}
 }
+
+// Batch round 34, brief N12Dependency: after a comma, a wait with or for
+// another follow-up named by its identifier is an explicit dependency and
+// defers the item, in both languages, beside the worker's series, which
+// does not.
+func TestACommaDependencyOnAnotherFollowUpDefers(t *testing.T) {
+	body := "## 7. Final Report\n\n### Follow-ups\n" +
+		"- [open] Add cache metrics, waits with N1 because both depend on the schema release.\n" +
+		"- [open] Bound the retry, waits for J2, which changes the budget.\n" +
+		"- [open] Medir o cache, espera com F03 porque ambos dependem do schema.\n" +
+		"- [open] Verify the worker connects, waits for a lease and exits.\n" +
+		"- [open] Verify the worker connects, waits for a lease, then exits.\n"
+	got := ParseJudgedFollowUps(body)
+	want := []string{
+		"Add cache metrics, waits with N1 because both depend on the schema release.",
+		"Bound the retry, waits for J2, which changes the budget.",
+		"Medir o cache, espera com F03 porque ambos dependem do schema.",
+	}
+	if len(got) != len(want) {
+		t.Fatalf("N12Dependency: read %+v", got)
+	}
+	for i := range want {
+		if got[i].Text != want[i] {
+			t.Fatalf("N12Dependency: follow-up %d is %q, want %q", i, got[i].Text, want[i])
+		}
+	}
+}
