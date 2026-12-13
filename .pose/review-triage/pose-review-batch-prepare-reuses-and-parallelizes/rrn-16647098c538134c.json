@@ -1,0 +1,21 @@
+{
+  "batch": "20261213T035242-dfa2629d",
+  "follow_ups": [
+    {
+      "id": "Proof4",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_test.go:284 — The working copy's carry.used can pass with zero reused checks. The fixture does not prove committed reuse.",
+      "disposition": "fix",
+      "reason": "worth fixing on merit in round 33",
+      "decided_at": "2026-12-13T05:20:25Z"
+    },
+    {
+      "id": "Hook4",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:3750 — The unused batchSealer override duplicates batchSeal at 3790. Only the latter is set by the fatal-stop test."
+    }
+  ],
+  "run": "rrn-16647098c538134c",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-prepare-reuses-and-parallelizes"
+}
