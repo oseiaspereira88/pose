@@ -2881,6 +2881,9 @@ func liveCheckoutDiffersFromHead(files Files, root, head string, entries []Revie
 			}
 			return rel + " (the submodule marks " + hidden + " assume-unchanged or skip-worktree, so its working copy cannot be compared)"
 		}
+		if why := materializedModesDiffer(subCapture, sub, rel); why != "" {
+			return why
+		}
 		// Its own pinned submodules are held to the same, all the way down:
 		// status sees a grandchild only through its gitlink, so an edit it
 		// hides is not shown (batch round 34, Nested8).
@@ -2929,8 +2932,51 @@ func nestedPinsDiffer(files Files, ctx context.Context, dir, rel string, depth i
 			}
 			return childRel + " (the nested submodule marks " + hidden + " assume-unchanged or skip-worktree, so its working copy cannot be compared)"
 		}
+		if why := materializedModesDiffer(childCapture, child, childRel); why != "" {
+			return why
+		}
 		if why := nestedPinsDiffer(files, ctx, child, childRel, depth+1); why != "" {
 			return why
+		}
+	}
+	return ""
+}
+
+// materializedModesDiffer reports the first tracked file of the repository
+// at dir whose working copy is not materialized as its index records it:
+// Git sees only the owner's execute bit, so a group or other execute bit
+// added to a 0644 file passes status while ordinary verification refuses it
+// (batch round 35, Mode9). Windows does not materialize POSIX execute bits.
+func materializedModesDiffer(capture func(args ...string) ([]byte, error), dir, rel string) string {
+	if runtime.GOOS == "windows" {
+		return ""
+	}
+	out, err := capture("ls-files", "-s", "-z")
+	if err != nil {
+		return rel + " (its index could not be read: " + err.Error() + ")"
+	}
+	for _, record := range strings.Split(string(out), "\x00") {
+		meta, path, ok := strings.Cut(record, "\t")
+		fields := strings.Fields(meta)
+		if !ok || len(fields) < 1 {
+			continue
+		}
+		mode := fields[0]
+		if mode != "100644" && mode != "100755" && mode != "120000" {
+			continue
+		}
+		info, err := os.Lstat(filepath.Join(dir, filepath.FromSlash(path)))
+		if err != nil {
+			return rel + "/" + path + " (its working copy cannot be read)"
+		}
+		if mode == "120000" {
+			if info.Mode()&os.ModeSymlink == 0 {
+				return rel + "/" + path + " (its working copy is not the link its pin records)"
+			}
+			continue
+		}
+		if !info.Mode().IsRegular() || (info.Mode().Perm()&0o111 != 0) != (mode == "100755") {
+			return rel + "/" + path + " (its working copy's mode is not the one its pin records)"
 		}
 	}
 	return ""

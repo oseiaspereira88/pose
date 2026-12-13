@@ -1125,7 +1125,10 @@ func (s Store) runApprovalCarries(run ReviewRun) bool {
 	// prepares the bundle the run reviewed, what failed is not drift, such
 	// as a live checkout the ordinary verification refused, and no carry
 	// waives it (batch round 34, Nested8).
-	if prepared.BundleDigest != "" && prepared.BundleDigest == bundle.BundleDigest {
+	// The match is the sealed identity's: a declared implementation the
+	// preparation leaves out still matches its seal (batch round 35,
+	// Identity9).
+	if prepared.BundleDigest != "" && sealedBundleMatches(bundle, prepared) {
 		return false
 	}
 	if !s.approvalCarriesHere(bundle, prepared, reviewedCheckoutOfRun(run, bundle)) {

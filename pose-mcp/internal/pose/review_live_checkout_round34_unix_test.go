@@ -41,7 +41,16 @@ func TestAGrandchildHiddenEditIsSeen(t *testing.T) {
 	if got := liveCheckoutDiffersFromHead(NativeFiles(), root, head, entries); got != "" {
 		t.Fatalf("a clean nested submodule differs: %s", got)
 	}
+	// Batch round 35, Mode9: a group execute bit Git does not see, on a
+	// child's and on a grandchild's file, is a differing checkout.
 	grand := filepath.Join(root, "vendor", "mid", "leaf")
+	for _, dir := range []string{filepath.Join(root, "vendor", "mid", ".gitmodules"), filepath.Join(grand, "x.go")} {
+		os.Chmod(dir, 0o654)
+		if got := liveCheckoutDiffersFromHead(NativeFiles(), root, head, entries); !strings.Contains(got, "mode") {
+			t.Fatalf("Mode9: a group execute bit on %s carried: %q", dir, got)
+		}
+		os.Chmod(dir, 0o644)
+	}
 	git(grand, "update-index", "--assume-unchanged", "x.go")
 	os.WriteFile(filepath.Join(grand, "x.go"), []byte("package x\n// hidden\n"), 0o644)
 	if got := liveCheckoutDiffersFromHead(NativeFiles(), root, head, entries); !strings.Contains(got, "vendor/mid/leaf") || !strings.Contains(got, "assume-unchanged") {

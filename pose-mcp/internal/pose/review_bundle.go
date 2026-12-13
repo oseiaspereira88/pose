@@ -5155,11 +5155,18 @@ func boundedCarryReason(text string) string {
 // scope's own trailer and touches its paths, and any commit after that one
 // touching them without another known spec's trailer, or no such start,
 // makes it so (batch round 32 Anchor6, round 33 Anchor7).
-func unboundAnchorAmbiguity(git func(args ...string) ([]byte, error), slug, head string, paths []string, known map[string]bool) string {
+// The start must be a commit of the approved change set: a later commit
+// carrying the trailer that the index never attributed, such as a revert of
+// an untrailed edit made before the record landed, is no start, and the
+// anchor is ambiguous (batch round 35, Anchor9).
+func unboundAnchorAmbiguity(git func(args ...string) ([]byte, error), slug, head string, paths []string, known, approvedCommits map[string]bool) string {
 	// The search is a prefilter: the start is the newest candidate whose
 	// trailer names exactly this scope, so "POSE-Spec: beta-extra" is no
 	// commit of beta's (batch round 34, Anchor8).
-	candidates, err := git(append([]string{"log", "--full-history", "--no-renames", "--fixed-strings", "--grep=POSE-Spec: " + slug, "--format=%H%x00%B%x00", head, "--"}, paths...)...)
+	// The prefilter is the trailer's prefix alone: "POSE-Spec:beta" and
+	// "POSE-Spec:  beta" are beta's commits as the index attributes them
+	// (batch round 35, Spacing9); the exact parse below decides.
+	candidates, err := git(append([]string{"log", "--full-history", "--no-renames", "--fixed-strings", "--grep=POSE-Spec:", "--format=%H%x00%B%x00", head, "--"}, paths...)...)
 	if err != nil {
 		return "the scope's own history before its checkout could not be read: " + boundedCarryReason(err.Error())
 	}
@@ -5173,6 +5180,9 @@ func unboundAnchorAmbiguity(git func(args ...string) ([]byte, error), slug, head
 	if !isGitRevision(start) {
 		return "no commit of this scope touches its paths before the approved checkout; the anchor is ambiguous"
 	}
+	if !approvedCommits[start] {
+		return "commit " + start + " carries this scope's trailer but is not in the approved change set; the anchor is ambiguous"
+	}
 	between, err := git(append([]string{"log", "--full-history", "--no-renames", "--format=%H%x00%B%x00", start + ".." + head, "--"}, paths...)...)
 	if err != nil {
 		return "the history between the approved change set and its checkout could not be read: " + boundedCarryReason(err.Error())
@@ -5183,6 +5193,29 @@ func unboundAnchorAmbiguity(git func(args ...string) ([]byte, error), slug, head
 		}
 	}
 	return ""
+}
+
+// approvedChangeSetCommits are the commits of the change sets the approved
+// bundle names, as the published index records them; empty when none can be
+// read.
+func (s Store) approvedChangeSetCommits(approved ReviewBundle) map[string]bool {
+	out := map[string]bool{}
+	graph, err := s.GetDeliveryIntegrity("")
+	if err != nil {
+		return out
+	}
+	ids := map[string]bool{}
+	for _, id := range approved.Payload.Subject.ChangeSets {
+		ids[id] = true
+	}
+	for _, set := range graph.ChangeSets {
+		if ids[set.ID] {
+			for _, c := range set.Commits {
+				out[c] = true
+			}
+		}
+	}
+	return out
 }
 
 // approvalCarriesHere is approvalCarries, and every commit since the approved
@@ -5282,7 +5315,7 @@ func (s Store) approvalCarriesHereWhy(approved, prepared ReviewBundle, reviewed 
 	// subject head set to the revert itself no longer skips the walk, and
 	// an anchor with no such commit is ambiguous (batch round 33, Anchor7).
 	if reviewed == "" {
-		if why := unboundAnchorAmbiguity(git, ref.Slug, head, carryWalkPaths(approved, prepared), known); why != "" {
+		if why := unboundAnchorAmbiguity(git, ref.Slug, head, carryWalkPaths(approved, prepared), known, s.approvedChangeSetCommits(approved)); why != "" {
 			return false, why
 		}
 	}
