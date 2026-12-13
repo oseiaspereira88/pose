@@ -1,0 +1,251 @@
+{
+  "run": {
+    "run_id": "rrn-fec3c00f309ba3e2",
+    "proof_id": "rrp-7770d3a4a50476704304980c3b8ed6de4cd699420b08074e61e4c5831a55010b",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-55ba294718f00e04",
+  "bundle_id": "rvb-05d5f797bd166da3",
+  "bundle_digest": "sha256:05d5f797bd166da3118927b0ce0eb936097b3911ecdbf97ed6d89b1ed7ec64f0",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/machine-channel-integration",
+      "rationale": "Optional fields and run-only flag preserve existing callers."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N4"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/help-lists-every-command-integration",
+      "rationale": "Reviewed settings.go:221 and review_batch.go:262,811. Default one and optional status fields preserve existing CLI and file readers. No MCP schema change."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-86366e4b32da451d",
+      "rationale": "D1 isolates working directories in child processes and centralizes settlement. D2 caps admission at the project setting. D3 gates startup, with shutdown gaps in N1 and N2."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N3",
+      "rationale": "POSE.md:934, its scaffold and the Portuguese manual promise ordered closes."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-86366e4b32da451d",
+      "rationale": "Checked R1-R5 against cs-985367be935f. Workers operate on groups only and quota does not choose concurrency."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N5"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-86366e4b32da451d",
+      "rationale": "A goroutine per in-process command would share chdir. Bounded child processes and one writer avoid that without a service or member pool. Revisit if dispatch loses process-global state."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-batch-runs-groups-in-parallel --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-86366e4b32da451d"
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Three unobserved HTTP consumers outside this change."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exit 0. Incomplete scan of two unrelated August specs."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "No matrix producer for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "N1",
+    "N2",
+    "N3",
+    "N4",
+    "N5",
+    "delegated-run:rrn-fec3c00f309ba3e2",
+    "integration:pose-mcp/go/help-lists-every-command-integration",
+    "integration:pose-mcp/go/machine-channel-integration",
+    "structure:design-86366e4b32da451d"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel.go:487",
+      "action": "R3/D3. If the registry becomes read-only, holdForKill fails before replacing the dispatcher-only record. Cancellation kills anyway and ignores failed survivor writes at 532. Once the dispatcher and shim die, recovery at 630 drops the old record even if a separate-session descendant survived a denied pidfd signal. Require a durable hold before forced teardown and propagate failures.",
+      "disposition": "open"
+    },
+    {
+      "id": "N2",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel.go:661",
+      "action": "R2/R3/D3. Kill just the dispatcher while its shim is reaping. Wait releases the slot immediately and the current pass can refill or settle at review_batch.go:2255 without checking the registered shim. Only run entry and finish inspect it. Keep the slot until verified shutdown or stop the pass.",
+      "disposition": "open"
+    },
+    {
+      "id": "N3",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:2650",
+      "action": "R3. Two independent approvals can close in reverse order. Later records block the first clean check at 2694. The last approval can close immediately before the retry at 2329. Queue eligible closes in group order after record commits and assert both commits.",
+      "disposition": "open"
+    },
+    {
+      "id": "N4",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel.go:225",
+      "action": "R5. If the corrected Running save fails after draining a success, the error is stored but the next group starts at 231. Status can show the ended group throughout that dispatch. Stop admission on this save error as at 252 and test the second write failing.",
+      "disposition": "open"
+    },
+    {
+      "id": "N5",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel.go:488",
+      "action": "D3. After the first timeout the closed deadline and an already ended second child can both be ready at 469. The timeout branch uses a reaped PID for ancestry and numeric group SIGKILL (proc_unix.go:21). If reused, unrelated work can be killed. Bind the dispatcher lifetime through signaling and exclude completed entries.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:05d5f797bd166da3118927b0ce0eb936097b3911ecdbf97ed6d89b1ed7ec64f0",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-fec3c00f309ba3e2",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-13T16:15:40Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-05d5f797bd166da3",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "kVY3wenH4iHUM3IzY8/lG+Fbx/InBzJiHll9fASSkt53jdBZOnjh6wifXcqU2qNdSz4zm5OzHJ6vabVNFt7xAg=="
+  },
+  "attested_at": "2026-12-13T16:15:40Z",
+  "path": ".pose/review-attestations/rva-55ba294718f00e04.json"
+}
