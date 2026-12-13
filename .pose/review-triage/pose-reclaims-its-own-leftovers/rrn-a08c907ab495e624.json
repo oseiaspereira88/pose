@@ -20,7 +20,10 @@
     {
       "id": "N15",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/doctor.go:1669 — A failed TMPDIR read silently drops the doctor check. Partial scans can also report OK despite unreadable candidates."
+      "text": "pose-mcp/internal/cli/doctor.go:1669 — A failed TMPDIR read silently drops the doctor check. Partial scans can also report OK despite unreadable candidates.",
+      "disposition": "wait",
+      "reason": "reporting an unreadable TMPDIR in doctor is a diagnostics refinement; cleanup itself reports it",
+      "decided_at": "2026-12-13T12:42:08Z"
     },
     {
       "id": "N16",
