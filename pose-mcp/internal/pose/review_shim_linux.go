@@ -62,6 +62,22 @@ func RunReviewShim(args []string) int {
 		write()
 		return 125
 	}
+	// No review work starts before the dispatcher registered this run with
+	// its batch: a closed gate means it could not, and nothing runs (batch
+	// round 33, runs N1).
+	if os.Getenv(ReviewShimGateEnv) != "" {
+		_ = os.Unsetenv(ReviewShimGateEnv)
+		syscall.CloseOnExec(4)
+		gate := os.NewFile(4, "pose-review-shim-gate")
+		var b [1]byte
+		n, _ := gate.Read(b[:])
+		_ = gate.Close()
+		if n != 1 || b[0] != 1 {
+			report.Error = "the dispatcher could not register the run with its batch; the adapter was not started"
+			write()
+			return 125
+		}
+	}
 	cmd := &exec.Cmd{Path: args[0], Args: args[1:], Stdin: os.Stdin, Stdout: os.Stdout, Stderr: os.Stderr, Env: os.Environ()}
 	if err := cmd.Start(); err != nil {
 		report.Error = "the adapter could not run: " + err.Error()

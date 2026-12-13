@@ -19,7 +19,10 @@ func TestABatchDispatchHoldsItsReviewProcess(t *testing.T) {
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
 	}
-	release := holdBatchReviewProcess(cmd)
+	release, err := holdBatchReviewProcess(cmd)
+	if err != nil {
+		t.Fatal(err)
+	}
 	path := filepath.Join(dir, strconv.Itoa(cmd.Process.Pid)+".json")
 	raw, err := os.ReadFile(path)
 	var rec struct {
@@ -33,5 +36,24 @@ func TestABatchDispatchHoldsItsReviewProcess(t *testing.T) {
 	release()
 	if _, err := os.Stat(path); !os.IsNotExist(err) {
 		t.Fatalf("the record outlived the process: %v", err)
+	}
+}
+
+// Batch round 33, runs N1: a run that cannot be registered with its batch
+// is an error, not a silent no-op, so the dispatch never reviews unseen.
+func TestARunThatCannotBeRegisteredIsRefused(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "missing")
+	t.Setenv(BatchChildrenDirEnv, dir)
+	cmd := exec.Command("sleep", "5")
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = cmd.Process.Kill(); _ = cmd.Wait() }()
+	if _, err := holdBatchReviewProcess(cmd); err == nil {
+		t.Fatal("runs N1: an unwritable registration was reported as held")
+	}
+	t.Setenv(BatchChildrenDirEnv, "relative/dir")
+	if _, err := holdBatchReviewProcess(cmd); err == nil {
+		t.Fatal("runs N1: a relative registration directory was ignored")
 	}
 }

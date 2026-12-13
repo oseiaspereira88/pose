@@ -1387,7 +1387,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	// The adapter runs under the review run shim, which ends what the run
 	// leaves in its subtree (review_shim.go).
 	useShim := false
-	var shimRead, shimWrite *os.File
+	var shimRead, shimWrite, gateRead, gateWrite *os.File
 	if ReviewShimAvailable && runtime.GOOS == "linux" && cmd.Err == nil {
 		// The adapter's path as resolved here, in the dispatcher's PATH. A
 		// shim that cannot be set up fails the run: it never falls back to
@@ -1400,9 +1400,15 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		if err != nil {
 			return finish(ReviewRunFailed, "the review run shim could not be set up: "+err.Error())
 		}
-		useShim, shimRead, shimWrite = true, r, w
+		gr, gw, err := os.Pipe()
+		if err != nil {
+			r.Close()
+			w.Close()
+			return finish(ReviewRunFailed, "the review run shim could not be set up: "+err.Error())
+		}
+		useShim, shimRead, shimWrite, gateRead, gateWrite = true, r, w, gr, gw
 		cmd = exec.CommandContext(ctx, self, append([]string{ReviewShimArg, cmd.Path}, argv...)...)
-		cmd.ExtraFiles = []*os.File{w}
+		cmd.ExtraFiles = []*os.File{w, gr}
 	}
 	cmd.Dir = worktree
 	cmd.Stdin = strings.NewReader(plan.Brief.Text)
@@ -1429,7 +1435,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	// publish derived records into it (SealedCheckoutEnv).
 	env = append(env, SealedCheckoutEnv+"="+worktree)
 	if useShim {
-		env = append(env, ReviewShimReportEnv+"="+fmt.Sprint(os.Getpid()))
+		env = append(env, ReviewShimReportEnv+"="+fmt.Sprint(os.Getpid()), ReviewShimGateEnv+"=4")
 	}
 	// The reviewer checks its draft against the sealed bundle and the round
 	// before it finishes (spec pose-review-readiness-before-seal R3), as the
@@ -1492,19 +1498,53 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		close(shimReportDone)
 	}
 	var runErr error
+	// admit registers the started run with the batch running this
+	// dispatch, then opens the shim's gate; a run that cannot be registered
+	// is not admitted: the gate closes unopened and the run fails (batch
+	// round 33, runs N1).
+	admit := func() (func(), error) {
+		if gateRead != nil {
+			_ = gateRead.Close()
+		}
+		release, err := holdBatchReviewProcess(cmd)
+		if gateWrite != nil {
+			if err == nil {
+				if _, werr := gateWrite.Write([]byte{1}); werr != nil {
+					err = fmt.Errorf("the review run shim could not be started: %w", werr)
+				}
+			}
+			_ = gateWrite.Close()
+		}
+		if err != nil {
+			release()
+			_ = killProcessGroup(cmd)
+			return func() {}, err
+		}
+		return release, nil
+	}
 	prepareReviewProcessTree(cmd)
 	if run.Provenance == nil {
 		if runErr = cmd.Start(); runErr == nil {
 			if runErr = attachReviewProcessTree(cmd); runErr == nil {
-				release := holdBatchReviewProcess(cmd)
+				release, aerr := admit()
 				runErr = cmd.Wait()
 				release()
+				if aerr != nil {
+					runErr = aerr
+				}
 			} else {
 				_ = cmd.Wait()
 			}
+		} else if gateWrite != nil {
+			_ = gateRead.Close()
+			_ = gateWrite.Close()
 		}
 	} else {
-		digest, n, complete, started, err := runProvenanceCommand(cmd, plan.Brief.Text)
+		digest, n, complete, started, err := runProvenanceCommand(cmd, plan.Brief.Text, admit)
+		if gateWrite != nil && !started {
+			_ = gateRead.Close()
+			_ = gateWrite.Close()
+		}
 		runErr = err
 		run.Provenance.WireDigest, run.Provenance.WireBytes, run.Provenance.WireComplete = digest, n, complete
 		if started {

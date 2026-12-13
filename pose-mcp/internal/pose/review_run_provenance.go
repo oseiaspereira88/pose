@@ -930,7 +930,7 @@ func (s Store) provenanceAttemptLineage(run ReviewRun, runs []ReviewRun) error {
 // runProvenanceCommand hashes only bytes accepted by the child's stdin pipe.
 // The configured brief is a separate digest; partial writes never claim full
 // transmission, and no receipt claims that the vendor actually consumed it.
-func runProvenanceCommand(cmd *exec.Cmd, text string) (digest string, count int64, complete, started bool, runErr error) {
+func runProvenanceCommand(cmd *exec.Cmd, text string, admit ...func() (func(), error)) (digest string, count int64, complete, started bool, runErr error) {
 	cmd.Stdin = nil
 	stdin, e := cmd.StdinPipe()
 	if e != nil {
@@ -945,7 +945,19 @@ func runProvenanceCommand(cmd *exec.Cmd, text string) (digest string, count int6
 		_ = cmd.Wait()
 		return "", 0, false, true, e
 	}
-	defer holdBatchReviewProcess(cmd)()
+	// The run is admitted, registered with its batch, before its brief is
+	// written; one that cannot be is not reviewed (batch round 33, runs N1).
+	admitRun := func() (func(), error) { return holdBatchReviewProcess(cmd) }
+	if len(admit) > 0 && admit[0] != nil {
+		admitRun = admit[0]
+	}
+	release, aerr := admitRun()
+	defer release()
+	if aerr != nil {
+		stdin.Close()
+		_ = cmd.Wait()
+		return "", 0, false, true, aerr
+	}
 	type result struct {
 		digest string
 		count  int64

@@ -2,6 +2,7 @@ package pose
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -19,11 +20,16 @@ const BatchChildrenDirEnv = "POSE_BATCH_CHILDREN_DIR"
 // holdBatchReviewProcess records cmd's process in the batch children
 // directory, when a batch runs this dispatch, and returns the release that
 // removes the record once the process was waited for. The record has the
-// form the batch reads: the PID and the start time of that life.
-func holdBatchReviewProcess(cmd *exec.Cmd) func() {
+// form the batch reads: the PID and the start time of that life. A record
+// that cannot be written is an error: the run must not proceed unseen by
+// the batch (batch round 33, runs N1).
+func holdBatchReviewProcess(cmd *exec.Cmd) (func(), error) {
 	dir := os.Getenv(BatchChildrenDirEnv)
-	if dir == "" || !filepath.IsAbs(dir) || cmd.Process == nil {
-		return func() {}
+	if dir == "" || cmd.Process == nil {
+		return func() {}, nil
+	}
+	if !filepath.IsAbs(dir) {
+		return func() {}, fmt.Errorf("the batch children directory %q is not absolute; the run is not registered", dir)
 	}
 	pid := cmd.Process.Pid
 	raw, err := json.Marshal(struct {
@@ -31,11 +37,11 @@ func holdBatchReviewProcess(cmd *exec.Cmd) func() {
 		Start string `json:"start,omitempty"`
 	}{pid, batchProcessStart(pid)})
 	if err != nil {
-		return func() {}
+		return func() {}, err
 	}
 	path := filepath.Join(dir, strconv.Itoa(pid)+".json")
 	if err := os.WriteFile(path, raw, 0o644); err != nil {
-		return func() {}
+		return func() {}, fmt.Errorf("the run could not be registered with its batch: %w", err)
 	}
-	return func() { _ = os.Remove(path) }
+	return func() { _ = os.Remove(path) }, nil
 }

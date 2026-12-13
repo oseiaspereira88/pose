@@ -32,6 +32,12 @@ const ReviewShimArg = "__pose-review-run-shim"
 // goes to a path the reviewer can write (review round 8, N2).
 const ReviewShimReportEnv = "POSE_REVIEW_SHIM_REPORT"
 
+// ReviewShimGateEnv tells the shim that the dispatcher passed it a gate
+// pipe as file descriptor 4: the shim starts the adapter only after one
+// byte comes through it, which the dispatcher sends once the run is
+// registered with the batch that runs it (batch round 33, runs N1).
+const ReviewShimGateEnv = "POSE_REVIEW_SHIM_GATE"
+
 // ReviewShimAvailable says the running executable handles ReviewShimArg. It
 // is set by the pose command and by the test binaries that dispatch; any
 // other embedder starts the adapter directly, without the shim.
