@@ -12,7 +12,10 @@
     {
       "id": "Last8",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/publish.go:176 — The 4 KiB prefix cut precedes selection of the last twelve lines. A 5 KiB validation log loses its final error."
+      "text": "pose-mcp/internal/cli/publish.go:176 — The 4 KiB prefix cut precedes selection of the last twelve lines. A 5 KiB validation log loses its final error.",
+      "disposition": "fix",
+      "reason": "fixed now: the last lines are chosen before the size cut, commit 907fff5e1",
+      "decided_at": "2026-12-13T22:18:43Z"
     }
   ],
   "run": "rrn-7083f0706ef747c3",
