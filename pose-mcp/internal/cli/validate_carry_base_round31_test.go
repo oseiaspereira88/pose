@@ -19,7 +19,7 @@ func TestAnUnreadableNearerRunGivesWayToTheNextOne(t *testing.T) {
 	}
 	first := commit("a")
 	keepValidationForCarry(root, validationRunResult{SchemaVersion: validationResultSchema, MaterialClean: true, Mode: "strict", GitHead: first, Outcome: "pass",
-		MatrixSHA256: "m", EngineVersion: "e", GeneratedAt: "2026-12-13T00:00:00Z", Checks: []checkResult{{}}})
+		MatrixSHA256: "m", EngineVersion: "e", GeneratedAt: "2026-12-13T00:00:00Z", Checks: []checkResult{{ID: "m/s/c"}}})
 	second := commit("b")
 	dir, err := validationCarryCacheDir(root)
 	if err != nil {
@@ -49,7 +49,7 @@ func TestTheSeedIsTheNearestWholeRunByParentPath(t *testing.T) {
 	}
 	whole := func(head string) validationRunResult {
 		return validationRunResult{SchemaVersion: validationResultSchema, MaterialClean: true, Mode: "strict", GitHead: head, Outcome: "pass",
-			MatrixSHA256: "m", EngineVersion: "e", GeneratedAt: "2026-12-13T00:00:00Z", Checks: []checkResult{{}}}
+			MatrixSHA256: "m", EngineVersion: "e", GeneratedAt: "2026-12-13T00:00:00Z", Checks: []checkResult{{ID: "m/s/c"}}}
 	}
 	// The side branch is long: its grandparent of the merge has the
 	// smaller rev-list count, the main parent the shorter parent path.

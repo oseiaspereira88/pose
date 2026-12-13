@@ -2178,9 +2178,15 @@ func validationCarryCacheDir(root string) (string, error) {
 // gitOutputLine is a one-line Git answer without its line ending only: a
 // path may end in spaces, and trimming them would name a sibling (batch
 // round 33, Common5).
+// Git ends its answer with LF on every platform but Windows, where a CR
+// may precede it; a path of its own may end in a carriage return on Unix,
+// which is kept, or it would name a sibling (batch round 34, prepare N602).
 func gitOutputLine(out []byte) string {
 	line := strings.TrimSuffix(string(out), "\n")
-	return strings.TrimSuffix(line, "\r")
+	if runtime.GOOS == "windows" {
+		line = strings.TrimSuffix(line, "\r")
+	}
+	return line
 }
 
 // validationCarryCacheName is a kept run's file name: a full commit id and
@@ -2390,10 +2396,15 @@ func keptRunWhole(run validationRunResult) bool {
 	if _, err := time.Parse(time.RFC3339Nano, run.GeneratedAt); err != nil {
 		return false
 	}
+	// Every check is named once: a duplicate or empty id, which the carry
+	// refuses, makes the run no seed, and the search goes on to a farther
+	// one (batch round 34, prepare N601).
+	seen := map[string]bool{}
 	for _, check := range run.Checks {
-		if check.LimitState == "cancelled" {
+		if check.LimitState == "cancelled" || strings.TrimSpace(check.ID) == "" || seen[check.ID] {
 			return false
 		}
+		seen[check.ID] = true
 	}
 	return true
 }
