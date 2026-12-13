@@ -229,13 +229,6 @@ func commitPaths(root string, paths []string, subject, slug string) (string, err
 	git := func(args ...string) *exec.Cmd {
 		return posemodel.RawHistoryGit(root, append([]string{"--literal-pathspecs"}, args...)...)
 	}
-	// A record Git ignores cannot be added: the call says which and how to
-	// resolve it before touching the index (batch round 31, Ignore12).
-	if ignored, err := gitIgnoredPaths(root, paths); err != nil {
-		return "", fmt.Errorf("the ignored paths cannot be read, and nothing was staged: %w", err)
-	} else if len(ignored) > 0 {
-		return "", errors.New(ignoredRecordsAdvice(ignored))
-	}
 	// What was staged before the call stays staged if the call fails
 	// (close-orders N10).
 	// The staged state is observed before anything is added or reset: an
@@ -250,6 +243,13 @@ func commitPaths(root string, paths []string, subject, slug string) (string, err
 		if p != "" {
 			stagedBefore[p] = true
 		}
+	}
+	// A record Git ignores cannot be added: the call says which and how to
+	// resolve it before touching the index (batch round 31, Ignore12).
+	if ignored, err := gitIgnoredPaths(root, paths); err != nil {
+		return "", fmt.Errorf("the ignored paths cannot be read, and nothing was staged: %w", err)
+	} else if len(ignored) > 0 {
+		return "", errors.New(ignoredRecordsAdvice(ignored))
 	}
 	// A path staged with content other than the working tree's would lose
 	// that staged content to the add: the call refuses before touching the
