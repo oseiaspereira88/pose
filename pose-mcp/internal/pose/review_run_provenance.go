@@ -817,6 +817,7 @@ func (s Store) verifyRunReviewReference(bundle ReviewBundle, att ReviewAttestati
 	}
 	return assurance, nil
 }
+
 // runLevelAgainstSeal is the level a verified run reached against the
 // session that sealed its bundle: vendor, model, session or "".
 func runLevelAgainstSeal(bundle ReviewBundle, run ReviewRun, a ReviewRunAssurance) string {
