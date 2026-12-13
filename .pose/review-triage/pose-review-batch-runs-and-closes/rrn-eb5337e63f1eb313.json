@@ -36,7 +36,10 @@
     {
       "id": "N125",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch.go:2526 — A failed second close leaves the stash ID only in Reason. Retry at 2084 can replace it before status displays recovery instructions."
+      "text": "pose-mcp/internal/cli/review_batch.go:2526 — A failed second close leaves the stash ID only in Reason. Retry at 2084 can replace it before status displays recovery instructions.",
+      "disposition": "wait",
+      "reason": "recording the stash id in its own field is a record schema change for a rare double close failure",
+      "decided_at": "2026-12-13T12:42:10Z"
     },
     {
       "id": "N126",
