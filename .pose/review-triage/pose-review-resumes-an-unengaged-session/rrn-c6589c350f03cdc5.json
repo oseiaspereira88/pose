@@ -20,7 +20,10 @@
     {
       "id": "N123",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/delegation_events.go:467 — Claude stream_event counts as format evidence at line 228 but the decoder ignores it. A stream_event carrying content_block_start for tool_use followed by a refusal result without a duplicate assistant block is classified unengaged despite tool evidence."
+      "text": "pose-mcp/internal/pose/delegation_events.go:467 — Claude stream_event counts as format evidence at line 228 but the decoder ignores it. A stream_event carrying content_block_start for tool_use followed by a refusal result without a duplicate assistant block is classified unengaged despite tool evidence.",
+      "disposition": "wait",
+      "reason": "waits because stream_event decoding needs the delegation event decoder rework",
+      "decided_at": "2026-12-13T22:28:55Z"
     }
   ],
   "run": "rrn-c6589c350f03cdc5",
