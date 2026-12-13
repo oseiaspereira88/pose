@@ -12,7 +12,10 @@
     {
       "id": "N1002",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/review_batch.go:1959 — R4/D1. With two independent completed members, 2398 commits only the first member's records. The second's dirty records block close at 2457. Another group can start before retry at 2092, which a hold can bypass."
+      "text": "pose-mcp/internal/cli/review_batch.go:1959 — R4/D1. With two independent completed members, 2398 commits only the first member's records. The second's dirty records block close at 2457. Another group can start before retry at 2092, which a hold can bypass.",
+      "disposition": "wait",
+      "reason": "implemented under the new follow-up spec pose-review-batch-run-settles-every-member: every completed member's records must be committed before any close",
+      "decided_at": "2026-12-13T01:16:29Z"
     },
     {
       "id": "N1003",
