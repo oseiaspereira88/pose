@@ -20,7 +20,10 @@
     {
       "id": "N1503",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_inventory_id_other.go:10 — Windows lacks transcript and replay keys. Frozen JSON stats miss os.SameFile at review_inventory_budget.go:213. Exact-fit repeats and the mixed test fail."
+      "text": "pose-mcp/internal/pose/review_inventory_id_other.go:10 — Windows lacks transcript and replay keys. Frozen JSON stats miss os.SameFile at review_inventory_budget.go:213. Exact-fit repeats and the mixed test fail.",
+      "disposition": "wait",
+      "reason": "transcript and replay keys on Windows need a file identity source there; it depends on the Windows identity work, untested on this host",
+      "decided_at": "2026-12-13T17:42:49Z"
     },
     {
       "id": "N1504",
