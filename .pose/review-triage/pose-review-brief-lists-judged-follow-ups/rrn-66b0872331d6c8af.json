@@ -1,0 +1,21 @@
+{
+  "batch": "20261213T035242-dfa2629d",
+  "follow_ups": [
+    {
+      "id": "N10Marker",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:66 — R1 stops at the first eligible marker even when it has no words. 'Repair cache: waits because. This follow-up waits for the schema release.' is discarded at line 70 despite its complete second reason.",
+      "disposition": "fix",
+      "reason": "worth fixing on merit in round 33",
+      "decided_at": "2026-12-13T05:20:26Z"
+    },
+    {
+      "id": "N10Cost",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:176 — Lines 61-62 split and scan every rejected prefix before the output bound. For 5000 repeats of 'worker waits for x ' this processes 49,995,000 fields. Subject chains also recurse via line 204."
+    }
+  ],
+  "run": "rrn-66b0872331d6c8af",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-brief-lists-judged-follow-ups"
+}
