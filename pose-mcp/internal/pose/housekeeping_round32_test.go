@@ -146,8 +146,17 @@ func TestARemovalTakesOnlyTheScannedObject(t *testing.T) {
 	if info, err := os.Lstat(dir); err != nil || !info.IsDir() {
 		t.Fatalf("N1: the new directory is not back in place: %v", err)
 	}
-	if entries, _ := os.ReadDir(tmp); len(entries) != 1 {
-		t.Fatalf("the move aside left %d entries", len(entries))
+	// The collectors' lock stays beside the entries (batch round 34, C2);
+	// nothing else may.
+	entries, _ := os.ReadDir(tmp)
+	left := 0
+	for _, e := range entries {
+		if e.Name() != collectorLockFile {
+			left++
+		}
+	}
+	if left != 1 {
+		t.Fatalf("the move aside left %d entries", left)
 	}
 }
 
