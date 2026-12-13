@@ -20,7 +20,10 @@
     {
       "id": "N12Space",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/judged_follow_ups.go:235 — Whitespace between ( and it still bypasses the pronoun guard in R11-N11SpacedIt and wrongly labels worker behavior as judged."
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:235 — Whitespace between ( and it still bypasses the pronoun guard in R11-N11SpacedIt and wrongly labels worker behavior as judged.",
+      "disposition": "wait",
+      "reason": "trimming whitespace after the opening parenthesis is a small parser change, but it touches the pronoun guard that N12Series's corpus will retest; it lands with that corpus",
+      "decided_at": "2026-12-13T17:55:19Z"
     },
     {
       "id": "N12Cost",
