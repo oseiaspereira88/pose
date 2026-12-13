@@ -1,0 +1,21 @@
+{
+  "batch": "20261213T035242-dfa2629d",
+  "follow_ups": [
+    {
+      "id": "N10",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:541 — The unconditional split still reads and decodes up to 64 MiB before the 4 MiB split at 550. The new test calls the helper directly and misses this work.",
+      "disposition": "fix",
+      "reason": "worth fixing on merit in round 33",
+      "decided_at": "2026-12-13T05:20:26Z"
+    },
+    {
+      "id": "N11",
+      "severity": "low",
+      "text": "POSE.md:934 — The manual describes upfront preparation and subprocess dispatch for serial runs too. The same wording appears in pt-BR:930 and scaffold copies at 921 and 930."
+    }
+  ],
+  "run": "rrn-6f01c0fe5277f7a2",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-runs-groups-in-parallel"
+}
