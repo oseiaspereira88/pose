@@ -20,7 +20,10 @@
     {
       "id": "N1205",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_inventory_id_other.go:10 — Windows cannot reuse transcript or replay keys. Frozen JSON stats also miss os.SameFile at review_inventory_budget.go:213, exhausting exact budgets."
+      "text": "pose-mcp/internal/pose/review_inventory_id_other.go:10 — Windows cannot reuse transcript or replay keys. Frozen JSON stats also miss os.SameFile at review_inventory_budget.go:213, exhausting exact budgets.",
+      "disposition": "wait",
+      "reason": "Windows file identity for transcript reuse needs GetFileInformationByHandle support, until a Windows test host exists",
+      "decided_at": "2026-12-13T02:42:25Z"
     },
     {
       "id": "N1206",
