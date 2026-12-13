@@ -20,7 +20,10 @@
     {
       "id": "N11SuffixCost",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/judged_follow_ups.go:274 — The new comma fallback rescans each remaining suffix for a sentence end. Repeating 'x, waits for y, then ' 5000 times yields 105000 bytes and 262492500 bytes of suffix searches before rejection. The line 79 output limit comes later."
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:274 — The new comma fallback rescans each remaining suffix for a sentence end. Repeating 'x, waits for y, then ' 5000 times yields 105000 bytes and 262492500 bytes of suffix searches before rejection. The line 79 output limit comes later.",
+      "disposition": "wait",
+      "reason": "the quadratic suffix scan needs a 100 KB crafted follow-up; follow-up lines are short in practice",
+      "decided_at": "2026-12-13T12:54:31Z"
     }
   ],
   "run": "rrn-76a2df8f1105261f",
