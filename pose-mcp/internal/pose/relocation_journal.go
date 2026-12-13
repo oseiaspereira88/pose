@@ -57,6 +57,10 @@ type RelocationEntry struct {
 	// record diverges on it) yet still counts when two records move one
 	// source to two places (batch round 30, J12Conflict).
 	untrusted bool
+	// origin is where an authoritative record was read, so the graph can
+	// check a chain's final destination against the bytes its first file
+	// move carried (batch round 31, J13Inherited and J13Snapshot).
+	origin *relocationOrigin
 }
 
 // RelocationDirectoryDigest is the digest of a directory entry: its content
@@ -74,6 +78,12 @@ const (
 	// relocationContentMaxBytes bounds a relocated file read to verify it.
 	relocationContentMaxBytes = 256 << 20
 )
+
+// relocationOrigin is the project and files a journal record was read from.
+type relocationOrigin struct {
+	files Files
+	root  string
+}
 
 // ErrRelocationConflict is a path the journal moves to two places.
 var ErrRelocationConflict = errors.New("pose: the relocation journal moves this path to more than one place")

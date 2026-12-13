@@ -67,6 +67,7 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/pose/layout_migration_bounds_test.go
 - created: pose-mcp/internal/cli/spec_format_replace_round31_test.go
 - created: pose-mcp/internal/pose/relocation_publication_round31_test.go
+- created: pose-mcp/internal/pose/relocation_authority_round31_test.go
 
 ### Delivery targets
 - capability:instance-relocation-journal module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/relocation_journal.go
@@ -125,6 +126,7 @@ As mutações de N1, N2, N3, N4 e N8 reprovam.
 - 2026-12-12: Round 31 J13Output: the delivery policy follows a journaled results move only within the instance, with the file name and the name of its results directory kept, so a move to .pose/fixtures/delivery-validation.json is not followed and validation never overwrites it. TestAResultsMoveOutsideTheInstanceIsNotFollowed extended (mutation: FAIL).
 - 2026-12-12: Round 31 J13Replace: renameNoReplace replaces the separate Lstat and Rename: a file is linked at the destination, failing on an occupied name, then removed at the source; a directory takes its destination by an exclusive Mkdir and the rename replaces only that empty directory; the rollback uses the same step, so a recreated source is never replaced. Test TestASpecFormatRenameNeverReplaces (mutation: FAIL).
 - 2026-12-12: Round 31 J13Publication: under the journal lock the relocations directory is opened from the project root without following a link (OpenInstanceDir), checked to be the directory the path lists, and the temporary file, the link and the removal go through that handle; the undo removes only the file the publication linked (its stat witness) and leaves a replacement of the same name. Test TestAJournalEntryIsPublishedAndUndoneThroughItsDirectory (mutations: FAIL).
+- 2026-12-12: Round 31 J13Snapshot and J13Inherited: a chain's tracked destination resolves only when the worktree holds there a bounded regular file with the digest the chain's first file move carried, so a directory hop to other bytes or an index name over a deleted file is no destination. J13Fork: a committed record changed or removed in the worktree is read from HEAD and still counts for a source moved to two places. J13Fallback: a source whose own file record is not resolved through is not resolved by a containing directory move. Tests TestAnUntrustedFileRecordIsNotReplacedByItsDirectoryMove, TestAChainEndsAtTheBytesItsFileMoveCarried, TestDeletingOneSideOfACommittedForkKeepsItAmbiguous (mutations: FAIL).
 
 ## 7. Final Report
 

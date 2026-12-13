@@ -1,0 +1,91 @@
+package pose
+
+import (
+	"encoding/json"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// Batch round 31, J13Fallback: a file record not resolved through blocks the
+// directory move that contains it, so the directory never stands in for it.
+func TestAnUntrustedFileRecordIsNotReplacedByItsDirectoryMove(t *testing.T) {
+	same := func(p string) string { return p }
+	tracked := func(p string) bool { return p == "arch/a.md" }
+	idx := newRelocationIndex([]RelocationEntry{
+		{From: "docs", To: "arch", Digest: RelocationDirectoryDigest, Kind: "directory"},
+		{From: "docs/a.md", To: "elsewhere/a.md", Digest: "sha256:x", untrusted: true},
+	}, same)
+	if to, ok := idx.relocatedDestination("docs/a.md", tracked); ok {
+		t.Fatalf("J13Fallback: docs/a.md resolved to %s through its directory", to)
+	}
+	idx = newRelocationIndex([]RelocationEntry{{From: "docs", To: "arch", Digest: RelocationDirectoryDigest, Kind: "directory"}}, same)
+	if to, ok := idx.relocatedDestination("docs/a.md", tracked); !ok || to != "arch/a.md" {
+		t.Fatalf("a directory move no longer resolves its files: %s %v", to, ok)
+	}
+}
+
+// Batch round 31, J13Inherited and J13Snapshot: a chain's tracked
+// destination must hold, in the worktree, the bytes its first file move
+// carried.
+func TestAChainEndsAtTheBytesItsFileMoveCarried(t *testing.T) {
+	root := t.TempDir()
+	writeRelocated(t, root, "arch/a.md", "carried\n")
+	digest, err := digestConfined(NativeFiles(), root, "arch/a.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	origin := &relocationOrigin{files: NativeFiles(), root: root}
+	entries := []RelocationEntry{
+		{From: "src/a.md", To: "docs/a.md", Digest: digest, origin: origin},
+		{From: "docs", To: "arch", Digest: RelocationDirectoryDigest, Kind: "directory", origin: origin},
+	}
+	tracked := func(p string) bool { return p == "arch/a.md" }
+	if to, ok := newRelocationIndex(entries, func(p string) string { return p }).relocatedDestination("src/a.md", tracked); !ok || to != "arch/a.md" {
+		t.Fatalf("a chain carrying its bytes did not resolve: %s %v", to, ok)
+	}
+	writeRelocated(t, root, "arch/a.md", "other bytes\n")
+	if to, ok := newRelocationIndex(entries, func(p string) string { return p }).relocatedDestination("src/a.md", tracked); ok {
+		t.Fatalf("J13Snapshot: a directory hop to other bytes resolved to %s", to)
+	}
+	os.Remove(filepath.Join(root, "arch", "a.md"))
+	if to, ok := newRelocationIndex(entries, func(p string) string { return p }).relocatedDestination("src/a.md", tracked); ok {
+		t.Fatalf("J13Inherited: an index name over a deleted file resolved to %s", to)
+	}
+}
+
+// Batch round 31, J13Fork: a committed fork stays a fork when one of its
+// records is deleted in the worktree.
+func TestDeletingOneSideOfACommittedForkKeepsItAmbiguous(t *testing.T) {
+	root := relocationRepo(t)
+	writeRelocated(t, root, "b/lib.go", "package lib\n")
+	writeRelocated(t, root, "c/lib.go", "package lib\n")
+	first, err := (Store{Root: root}).RecordRelocation("a/lib.go", "b/lib.go", "m")
+	if err != nil {
+		t.Fatal(err)
+	}
+	second := first
+	second.To = "c/lib.go"
+	raw, _ := json.MarshalIndent(second, "", "  ")
+	dir := InstancePath(root, "relocations")
+	if err := os.WriteFile(filepath.Join(dir, relocationEntryName(second)), append(raw, '\n'), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	commitAll(t, root, "fork")
+	os.Remove(filepath.Join(dir, relocationEntryName(second)))
+	got := LoadRelocationsIn(NativeFiles(), root)
+	for _, e := range got {
+		if e.SchemaVersion == relocationJournalUnreadable {
+			t.Fatalf("the journal did not read: %s", e.From)
+		}
+	}
+	tracked := func(p string) bool { return strings.HasSuffix(p, "/lib.go") }
+	if to, ok := newRelocationIndex(got, func(p string) string { return p }).relocatedDestination("a/lib.go", tracked); ok {
+		t.Fatalf("J13Fork: deleting one committed side resolved a/lib.go to %s", to)
+	}
+	if out, err := exec.Command("git", "-C", root, "status", "--short").CombinedOutput(); err != nil || len(out) == 0 {
+		t.Fatalf("fixture: the deletion is not in the worktree: %v %s", err, out)
+	}
+}

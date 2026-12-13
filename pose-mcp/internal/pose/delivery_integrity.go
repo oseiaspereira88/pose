@@ -426,10 +426,35 @@ func authoritativeRelocations(files Files, root string, entries []RelocationEntr
 		delete(clean, p)
 	}
 	kept := []RelocationEntry{}
+	origin := &relocationOrigin{files: files, root: root}
 	for _, e := range entries {
 		if clean[base+relocationEntryName(e)] || clean[base+legacyRelocationEntryName(e)] {
+			e.origin = origin
 			kept = append(kept, e)
 		}
+	}
+	// A committed record changed or removed in the worktree still counts
+	// for a source moved to two places, read as HEAD holds it: deleting one
+	// side of a committed fork locally never clears the other (batch round
+	// 31, J13Fork). It resolves nothing itself.
+	changedSet := map[string]bool{}
+	for _, p := range strings.Split(string(changed), "\x00") {
+		changedSet[p] = true
+	}
+	for _, p := range strings.Split(string(inHead), "\x00") {
+		if p == "" || !changedSet[p] || !strings.HasSuffix(p, ".json") {
+			continue
+		}
+		raw, err := RawHistoryGit(root, "cat-file", "blob", "HEAD:"+p).Output()
+		if err != nil || int64(len(raw)) > relocationEntryMaxBytes {
+			return nil, fmt.Errorf("pose: the committed relocation record %s cannot be read", p)
+		}
+		var e RelocationEntry
+		if json.Unmarshal(raw, &e) != nil || validateRelocationEntry(e) != nil {
+			return nil, fmt.Errorf("pose: the committed relocation record %s does not read", p)
+		}
+		e.untrusted = true
+		kept = append(kept, e)
 	}
 	byDestination := map[string][]RelocationEntry{}
 	for _, e := range kept {
@@ -465,10 +490,17 @@ type relocationIndex struct {
 	digest    map[string]string
 	ambiguous map[string]bool
 	dirs      []RelocationEntry
+	// blocked are sources whose own file record is not resolved through:
+	// a directory move containing them never stands in for it (batch
+	// round 31, J13Fallback).
+	blocked map[string]bool
+	// verify checks a chain's final destination in the worktree against
+	// the digest its first file move carried.
+	verify func(path, digest string) bool
 }
 
 func newRelocationIndex(relocations []RelocationEntry, normalize func(string) string) relocationIndex {
-	idx := relocationIndex{bySource: map[string]string{}, digest: map[string]string{}, ambiguous: map[string]bool{}}
+	idx := relocationIndex{bySource: map[string]string{}, digest: map[string]string{}, ambiguous: map[string]bool{}, blocked: map[string]bool{}}
 	every := map[string]string{}
 	for _, e := range relocations {
 		if e.SchemaVersion == relocationJournalUnreadable {
@@ -479,7 +511,17 @@ func newRelocationIndex(relocations []RelocationEntry, normalize func(string) st
 			idx.ambiguous[from] = true
 		}
 		every[from] = to
+		if e.origin != nil && idx.verify == nil {
+			origin := e.origin
+			idx.verify = func(path, digest string) bool {
+				got, err := digestConfined(origin.files, origin.root, ResolveInstanceRef(origin.root, path))
+				return err == nil && got == digest
+			}
+		}
 		if e.untrusted {
+			if e.Kind != "directory" {
+				idx.blocked[from] = true
+			}
 			continue
 		}
 		if e.Kind == "directory" {
@@ -495,7 +537,7 @@ func newRelocationIndex(relocations []RelocationEntry, normalize func(string) st
 // next is where the journal moved path: its own entry, or the entry of the
 // nearest directory move that contains it.
 func (idx relocationIndex) next(path string) (string, bool) {
-	if idx.ambiguous[path] {
+	if idx.ambiguous[path] || idx.blocked[path] {
 		return "", false
 	}
 	if to, ok := idx.bySource[path]; ok {
@@ -533,6 +575,14 @@ func (idx relocationIndex) relocatedDestination(path string, tracked func(string
 			return "", false
 		}
 		if tracked(to) {
+			// The tracked destination must be in the worktree, a regular
+			// file with the bytes the chain's first file move carried: an
+			// index name over a deleted file, or a directory hop to other
+			// bytes, is no destination (batch round 31, J13Inherited and
+			// J13Snapshot).
+			if carried != "" && idx.verify != nil && !idx.verify(to, carried) {
+				return "", false
+			}
 			return to, true
 		}
 		path = to
