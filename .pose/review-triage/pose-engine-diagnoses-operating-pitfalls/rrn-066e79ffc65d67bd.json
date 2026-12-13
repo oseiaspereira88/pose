@@ -20,7 +20,10 @@
     {
       "id": "N503",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/validate.go:2078 — Quoted foreign roots here and at 2127 still disclose private absolute paths on stderr."
+      "text": "pose-mcp/internal/cli/validate.go:2078 — Quoted foreign roots here and at 2127 still disclose private absolute paths on stderr.",
+      "disposition": "wait",
+      "reason": "quoted foreign roots on stderr come from the user's own configuration; redaction of every diagnostic path is a cross-cutting change",
+      "decided_at": "2026-12-13T12:32:59Z"
     },
     {
       "id": "N504",
