@@ -1,0 +1,349 @@
+{
+  "run": {
+    "run_id": "rrn-1414b0bab852896b",
+    "proof_id": "rrp-66b55e4da1164a86e03cd2a3d0317593667d0cdad67f9b7a1695847b6ac7f795",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-c52654056ceb7e4f",
+  "bundle_id": "rvb-7c2dfda075ca116b",
+  "bundle_digest": "sha256:7c2dfda075ca116b112c2e717d0eb5e44bdc7e2356cf68263a1000c7d1d4cbdf",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Bundle13"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Lease13"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "Advice13"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Read13"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Retry13"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Advice13"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/quickstart-real-lifecycle-integration",
+      "rationale": "Checked additive flags, checkpoint fields and the migrated approval sequence in the installed journey. No incompatible MCP schema change found."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Subset13"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "finding",
+      "evidence": "Retry13"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-3b29e801aec7c5fa",
+      "rationale": "D1 separates the records trailer from the spec range before transition. D2 avoids adopting unknown crash outputs. Both address provenance drift."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/demo-closes-a-delivery",
+      "rationale": "CLI table, quickstart and demo use the implemented flag order and separate review trailer."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Advice13"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Advice13"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-3b29e801aec7c5fa",
+      "rationale": "Compared the CLI, checkpoint, batch and journey changes with R1-R3 and the declared artifacts."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Shape13"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-3b29e801aec7c5fa",
+      "rationale": "A manual Git sequence cannot enforce ordering across retries. The guarded hooks and marker address that need without a new service. A shared transactional publisher would remove the need for separate recovery logic."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-close-orders-the-batch-records --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-3b29e801aec7c5fa"
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site"
+    },
+    {
+      "id": "assess-discover",
+      "component": "examples",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component examples"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-discover",
+      "component": "tests",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component tests"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/closeout-plan-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited zero. Two unrelated specs unreadable. No added TODO, FIXME or panic in reviewed Go diff."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site"
+    },
+    {
+      "id": "suggest-review",
+      "component": "examples",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path examples"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "suggest-review",
+      "component": "tests",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path tests"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/closeout-plan-reachability"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "No matrix check for this component."
+    },
+    {
+      "id": "validate",
+      "component": "examples",
+      "disposition": "not-used",
+      "rationale": "No matrix check for this component."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "tests",
+      "disposition": "not-used",
+      "rationale": "No matrix check for this component."
+    }
+  ],
+  "evidence_refs": [
+    "Advice13",
+    "Bundle13",
+    "Lease13",
+    "Read13",
+    "Retry13",
+    "Shape13",
+    "Subset13",
+    "delegated-run:rrn-1414b0bab852896b",
+    "integration:pose-mcp/go/demo-closes-a-delivery",
+    "integration:pose-mcp/go/quickstart-real-lifecycle-integration",
+    "structure:design-3b29e801aec7c5fa"
+  ],
+  "findings": [
+    {
+      "id": "Advice13",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/close_commit.go:451",
+      "action": "Regression in 2d33729ac. For unflagged --apply an ignored approval now returns before the R1 batch command and mixed-change guidance. After explaining exclusions, name the batch trailer and exact command to use once exclusions and other changes are resolved.",
+      "disposition": "open"
+    },
+    {
+      "id": "Shape13",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/close_commit.go:81",
+      "action": "Use producer decoders and add a negative corpus case. Within scope, multi-ledger change.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "disputes J6: Writer coordination cannot validate existing bytes. Any nonempty run object and an ID-only bundle pass R2 admission, as illustrated by close_commit_test.go:209-224.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Bundle13",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/closeout_plan.go:369",
+      "action": "Bind exemptions to a verified seal operation. Within scope, requires provenance work.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "disputes J2: Later publication cannot enforce R1. A matching editable checkpoint digest exempts an external same-scope bundle without evidence this close sealed it.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Results13",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/closeout_plan.go:1481",
+      "action": "Record results only after observed publication. Small and within scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "R2 accepts edited results on resume. Skipped validation refreshes an existing digest, and an index-only step at 729-762 passes skipEvidence=false even without validation.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Subset13",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/closeout_plan.go:1193",
+      "action": "Verify all owed digests against the commit. Within scope, requires inventory changes.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "disputes J9: An unavailable output is skipped without failing publication. Edited retry outputs also become baseline at 1238. The spec alone can confirm a subset at 1139 and retire recovery.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Index13",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/closeout_plan.go:1197",
+      "action": "Require this operation's generation receipt. Within scope, more than a local change.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "An earlier dirty generation bypasses the unchanged baseline. index_generation.go:1200 even admits its descriptor before verifying files.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Lease13",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:2671",
+      "action": "Hold writer coordination through generation and publication. Within scope, nontrivial.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The first generation sample follows subprocess exit. A replacement before sampling passes, and one after 2685 can enter Git before the warning.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Retry13",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:2583",
+      "action": "Propagate manual recovery without retry advice. Small and within scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "D2 manual recovery exits 1 at closeout_plan.go:306, misses the zero-only branch at 2524 and gets another batch retry recommendation.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Read13",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/index_generation.go:1202",
+      "action": "Use bounded regular-file reads. Small and within scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Unbounded reads of generation copies and aliases can block guarded records preflight on a FIFO at close_commit.go:357.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Ignored13",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/closeout_plan.go:327",
+      "action": "Inventory every R1 ledger and test ignored runs. Small and within scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Ignored untracked runs, proofs and other non-approval ledgers escape R1 and R2. Status omits them and the extra inventory covers only bundles and attestations.",
+      "review_by": "2027-01-15"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:7c2dfda075ca116b112c2e717d0eb5e44bdc7e2356cf68263a1000c7d1d4cbdf",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-1414b0bab852896b",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-13T04:43:12Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-7c2dfda075ca116b",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "iyPbE5ZF4F/Og2/JEGFSYS484YuBQ60WHg4KC816HexR8C9Rz0+nhBABO4m3bMll8dYLRDkSPY/A29dIXQoCDg=="
+  },
+  "attested_at": "2026-12-13T04:43:12Z",
+  "path": ".pose/review-attestations/rva-c52654056ceb7e4f.json"
+}
