@@ -377,19 +377,36 @@ func mkdirTempSuffix(family, name string) bool {
 const maxRetentionHours = int(math.MaxInt64 / int64(time.Hour))
 
 // ownerPublished reports whether dir holds the owner file of its own run.
-func ownerPublished(dir string) bool {
+// ownerPublished says whether dir's run published its owner: published,
+// absent, or present but not this run's or unreadable (batch round 35,
+// settings N73).
+func ownerPublished(dir string) ownerPublication {
 	path := filepath.Join(dir, runtimeOwnerFile)
 	info, err := os.Lstat(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return ownerAbsent
+	}
 	if err != nil {
-		return false
+		return ownerInvalid
 	}
 	raw, err := ReadRegularFileBounded(path, info, 64<<10)
 	if err != nil {
-		return false
+		return ownerInvalid
 	}
 	var owner StartLockOwner
-	return json.Unmarshal(raw, &owner) == nil && ownerFitsEntry(owner, leftoverRunName(filepath.Base(dir)))
+	if json.Unmarshal(raw, &owner) != nil || !ownerFitsEntry(owner, leftoverRunName(filepath.Base(dir))) {
+		return ownerInvalid
+	}
+	return ownerValid
 }
+
+type ownerPublication int
+
+const (
+	ownerAbsent ownerPublication = iota
+	ownerValid
+	ownerInvalid
+)
 
 // leftoverDecision judges one directory: by its owner when it names one,
 // otherwise by how long it has gone unchanged.
@@ -406,8 +423,14 @@ func leftoverDecision(path string, info fs.FileInfo, retentionHours int, now tim
 		// owner, which it does once it holds the lock: a lock without one is
 		// a start not yet past its creation, or no run's (batch round 34,
 		// reclaims C1). Such a directory is judged as one without an owner.
-		if ownerPublished(path) {
+		switch ownerPublished(path) {
+		case ownerValid:
 			return LeftoverCollect, LeftoverBasisOwner, "the run that created it ended: its runtime lock is free"
+		case ownerInvalid:
+			// An owner file that cannot be read, or names another run, is
+			// kept as the lockless case keeps it: the retention judges
+			// only a directory without one (batch round 35, settings N73).
+			return LeftoverKeep, LeftoverBasisOwner, "its runtime lock is free but its owner file cannot be read or names another run; remove it by hand once no run uses it"
 		}
 		changed, complete := latestChange(path, info.ModTime())
 		if !complete {

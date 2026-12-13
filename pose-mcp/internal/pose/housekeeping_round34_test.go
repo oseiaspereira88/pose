@@ -146,3 +146,20 @@ func TestEachRemovalIsRecordedBeforeTheNext(t *testing.T) {
 		t.Fatalf("C21: the records came at %v for %d removals (%+v)", present, len(got.Removed), got)
 	}
 }
+
+// Batch round 35, settings N73: a free lock beside an owner file that
+// cannot be read is kept, as without a lock, never aged out.
+func TestAFreeLockWithAMalformedOwnerIsKept(t *testing.T) {
+	tmp := t.TempDir()
+	dir := mkLeftover(t, tmp, "pose-review-run-0000000073", 100*time.Hour)
+	os.WriteFile(filepath.Join(dir, runtimeLockFile), nil, 0o600)
+	os.WriteFile(filepath.Join(dir, runtimeOwnerFile), []byte("{not json"), 0o600)
+	old := time.Now().Add(-100 * time.Hour)
+	os.Chtimes(filepath.Join(dir, runtimeLockFile), old, old)
+	os.Chtimes(filepath.Join(dir, runtimeOwnerFile), old, old)
+	os.Chtimes(dir, old, old)
+	info, _ := os.Lstat(dir)
+	if decision, _, reason := leftoverDecision(dir, info, 72, time.Now()); decision != LeftoverKeep {
+		t.Fatalf("N73: a free lock with a malformed owner aged out: %s", reason)
+	}
+}

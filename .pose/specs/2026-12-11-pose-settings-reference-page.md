@@ -64,6 +64,8 @@ Campo `Reference` em `SettingDefinition`, preenchido para as chaves atuais. Gera
 - modified: pose-mcp/internal/pose/housekeeping.go
 - created: pose-mcp/internal/pose/settings_reference_round31_test.go
 - modified: pose-mcp/internal/pose/housekeeping_test.go
+- modified: pose-mcp/internal/pose/housekeeping_round34_test.go
+- created: pose-mcp/internal/pose/review_groups_round35_test.go
 
 ### Delivery targets
 - capability:settings-reference module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/settings_cmd.go
@@ -108,3 +110,4 @@ A página `docs-site/docs/settings.md`, gerada do registro, com uma seção por 
 - 2026-12-13: Round 32 blockers N41 and N42: the page no longer promises that every command falls back to the default: activity.sinks says pose activity status and flush fail on an invalid value, and review.independence_default that routing, --independence and the handoff stop on it; the batch_grouping row (a page-only summary, so pose settings lists the same line) and the deferred_mode interactions say the groups are the deferred mode's proposal and that pose review batch prepare groups as pose review groups does. Page regenerated. Test TestTheSettingsPageQualifiesItsReaders (mutation: FAIL).
 - 2026-12-13: Round 33 N51 (medium, fixed on merit): the work.contract_surfaces section says a glob outside its rules, such as ["../api"], is not ignored: pose suggest --changes stops with exit 1 naming it, and how to correct it (a path relative to the instance root, such as api/**, or removal). settings.md regenerated.
 - 2026-12-13: Batch round 34: N61 (the retention text puts the runtime lock first, then the owner, and says only ownerless entries age out) and N62 (the grouping text describes both passes; a pair sharing only a common path is grouped by the second), page regenerated.
+- 2026-12-13: Batch round 35: N71 (auto_cleanup's reference says the process guarantee is the lockless case's, and a free lock proves an end only with its owner published), N72 (the grouping reference names the distinct slug words that score and that pose-alpha and pose-beta stay apart; tested), N73 (a free runtime lock beside an owner file that cannot be read or names another run keeps the directory, as without a lock; the retention judges only a directory without one). settings.md regenerated.
