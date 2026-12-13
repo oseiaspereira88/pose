@@ -1,12 +1,13 @@
 ---
 slug: pose-review-dispatch-materializes-sealed-gitlinks
-status: in-progress
+status: done
 created_at: 2026-11-20
 started_at: 2026-11-20
 depends_on: pose-review-subject-submodule-classification
 priority: 1
 components: pose-mcp
 delivers: capability:review-dispatch-materializes-sealed-gitlinks
+completed_at: 2026-12-13
 ---
 
 # Spec: Materialize sealed gitlinks during review dispatch
