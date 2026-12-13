@@ -36,7 +36,10 @@
     {
       "id": "Link15",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/instance_io.go:135 — Go root_unix.go:91 retries confined links. A link to the checked inode passes SameFile and can count as an effective cache ignore file."
+      "text": "pose-mcp/internal/pose/instance_io.go:135 — Go root_unix.go:91 retries confined links. A link to the checked inode passes SameFile and can count as an effective cache ignore file.",
+      "disposition": "wait",
+      "reason": "refusing a confined link to the checked inode needs a no-follow final open where Go's Root retries links, which depends on the same descriptor walk as Fallback15",
+      "decided_at": "2026-12-13T17:55:17Z"
     },
     {
       "id": "Lock15",
