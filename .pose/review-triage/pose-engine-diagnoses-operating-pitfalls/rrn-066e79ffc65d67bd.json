@@ -52,7 +52,10 @@
     {
       "id": "N507",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/settings_cmd.go:172 — A batch ID can occupy nearly the full 16 MiB record. Escaping controls without a length cap can expand a single warning to many MiB, also for unknown states at line 170."
+      "text": "pose-mcp/internal/cli/settings_cmd.go:172 — A batch ID can occupy nearly the full 16 MiB record. Escaping controls without a length cap can expand a single warning to many MiB, also for unknown states at line 170.",
+      "disposition": "wait",
+      "reason": "a 16 MiB batch id needs a hand-forged record; capping warning length goes with the same status escaping sweep as N506",
+      "decided_at": "2026-12-13T12:32:59Z"
     }
   ],
   "run": "rrn-066e79ffc65d67bd",
