@@ -12,7 +12,10 @@
     {
       "id": "Probe15",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/artifact_integrity.go:952 — disputes J2: Successful probes at :328 also bypass the 64 MiB cap. After a cut prefetch, one spec with 26 later 3 MiB lists retains 78 MiB before its first oversized patch fails. Sequential resolution stops at :451 and leaves space for the next spec."
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:952 — disputes J2: Successful probes at :328 also bypass the 64 MiB cap. After a cut prefetch, one spec with 26 later 3 MiB lists retains 78 MiB before its first oversized patch fails. Sequential resolution stops at :451 and leaves space for the next spec.",
+      "disposition": "wait",
+      "reason": "charging successful probes against the 64 MiB cap requires the probe path to carry the batch charge; it waits for the same allowance redesign in pose-index-streamed-budget-follows-history",
+      "decided_at": "2026-12-13T17:33:52Z"
     },
     {
       "id": "Legacy15",
