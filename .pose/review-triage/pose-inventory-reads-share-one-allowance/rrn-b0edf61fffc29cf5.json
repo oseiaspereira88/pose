@@ -1,0 +1,81 @@
+{
+  "batch": "20261213T145716-9c628812",
+  "follow_ups": [
+    {
+      "id": "N1501",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:2610 — Parallel views can miss at 2606 before publication at 2617 and hash twice for one charge. Digest-specific keys also split the work.",
+      "disposition": "wait",
+      "reason": "single-flight hashing per object needs a shared in-flight table across parallel views, a concurrency design that needs its own spec",
+      "decided_at": "2026-12-13T17:42:48Z"
+    },
+    {
+      "id": "N1502",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:2726 — A native open has no admission witness at 2698. Growth or replacement can stream past the debit up to 256 MiB plus one."
+    },
+    {
+      "id": "N1503",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_inventory_id_other.go:10 — Windows lacks transcript and replay keys. Frozen JSON stats miss os.SameFile at review_inventory_budget.go:213. Exact-fit repeats and the mixed test fail."
+    },
+    {
+      "id": "N1504",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/read_closure.go:709 — Replay exhaustion cannot match errReviewLedgerBudget via errors.Is, breaking R3."
+    },
+    {
+      "id": "N1505",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/read_closure.go:602 — Each new directory can yield 1024 entries at zero credit before refusal at 608 without debit."
+    },
+    {
+      "id": "N1506",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/read_closure.go:670 — Confirmation charges unchanged Git output again here and at 681, refusing exact fit."
+    },
+    {
+      "id": "N1507",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_inventory_mixed_test.go:40 — disputes J12: Parallel hashes and unpaid directory batches escape the counter. Helper balances cannot prove R4 or equality of scope and sweep findings."
+    },
+    {
+      "id": "N1508",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/read_closure.go:306 — Only take is shared. A captured JSON file charged at 542 is paid again by the sweep at review_inventory_budget.go:178."
+    },
+    {
+      "id": "N1509",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/read_closure.go:284 — Different sufficient limits split keys at 154. The first pass only consults confirms and charges one file twice."
+    },
+    {
+      "id": "N1510",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:377 — File moves trigger content-bound resolution before admission at 384 and in review_attempt_ledger.go:473. relocation_journal.go:941,1105 hashes the destination first."
+    },
+    {
+      "id": "N1511",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/read_closure.go:586 — Confirmation grants credit before open. A replacement at 587 can yield a different unpaid listing."
+    },
+    {
+      "id": "N1512",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/inventory_ctime_other.go:7 — The comment promises a metadata key but review_dispatch.go:3371 refuses it."
+    },
+    {
+      "id": "N1513",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:285 — disputes J6: ListReviewRuns discards losses. After a budget break at 475 it can return partial runs with nil error. Batch settlement at cli/review_batch.go:2448 can then report a dispatched run missing."
+    },
+    {
+      "id": "N1514",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_inventory_budget.go:207 — Standalone JSON reuse ignores ctime. An equal-length in-place rewrite with restored mtime between the record read and review_attempt_ledger.go:517 leaves witness verification using old bytes without a final view audit."
+    }
+  ],
+  "run": "rrn-b0edf61fffc29cf5",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-inventory-reads-share-one-allowance"
+}
