@@ -89,3 +89,39 @@ func TestDeletingOneSideOfACommittedForkKeepsItAmbiguous(t *testing.T) {
 		t.Fatalf("fixture: the deletion is not in the worktree: %v %s", err, out)
 	}
 }
+
+// Batch round 31, J13Reason: an artifact whose journaled destination holds
+// other content is reported with that cause and its remedy, not as a file
+// to commit.
+func TestAChangedDestinationIsNamedAsTheCause(t *testing.T) {
+	from, to := "docs/a.md", "arch/a.md"
+	claims := []ArtifactClaim{{Spec: "alpha", Action: "created", Path: from}}
+	moved := RelocationEntry{From: from, To: to, Digest: "sha256:x", Operation: "m", untrusted: true, untrustedWhy: "holds other content than the move carried"}
+	_, graph := relocationExistence(t, ArtifactPolicy{}, claims, []string{to, ".pose/specs/alpha.md"}, []RelocationEntry{moved})
+	raw, _ := json.Marshal(graph.Findings)
+	if !strings.Contains(string(raw), "moved it to arch/a.md, which holds other content") || !strings.Contains(string(raw), "restore the moved file") {
+		t.Fatalf("J13Reason: the changed destination is not named: %s", raw)
+	}
+	moved.untrustedWhy = ""
+	_, graph = relocationExistence(t, ArtifactPolicy{}, claims, []string{to, ".pose/specs/alpha.md"}, []RelocationEntry{moved})
+	raw, _ = json.Marshal(graph.Findings)
+	if !strings.Contains(string(raw), "commit the artifact") {
+		t.Fatalf("a missing artifact lost its remedy: %s", raw)
+	}
+}
+
+// Batch round 31, J13Reason: the journal read says why a committed move's
+// destination is not resolved through.
+func TestAJournalReadNamesAChangedDestination(t *testing.T) {
+	root := relocationRepo(t)
+	writeRelocated(t, root, "arch/a.md", "carried\n")
+	if _, err := (Store{Root: root}).RecordRelocation("docs/a.md", "arch/a.md", "m"); err != nil {
+		t.Fatal(err)
+	}
+	commitAll(t, root, "move")
+	writeRelocated(t, root, "arch/a.md", "edited later\n")
+	got := LoadRelocationsIn(NativeFiles(), root)
+	if len(got) != 1 || !got[0].untrusted || !strings.Contains(got[0].untrustedWhy, "other content") {
+		t.Fatalf("J13Reason: the changed destination's cause is not kept: %+v", got)
+	}
+}

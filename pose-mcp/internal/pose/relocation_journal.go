@@ -57,6 +57,9 @@ type RelocationEntry struct {
 	// record diverges on it) yet still counts when two records move one
 	// source to two places (batch round 30, J12Conflict).
 	untrusted bool
+	// untrustedWhy says why a record is not resolved through, when its
+	// destination's content is the reason.
+	untrustedWhy string
 	// origin is where an authoritative record was read, so the graph can
 	// check a chain's final destination against the bytes its first file
 	// move carried (batch round 31, J13Inherited and J13Snapshot).

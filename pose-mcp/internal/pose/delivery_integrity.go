@@ -471,11 +471,13 @@ func authoritativeRelocations(files Files, root string, entries []RelocationEntr
 			switch {
 			case err == nil && digest != e.Digest:
 				kept[i].untrusted = true
+				kept[i].untrustedWhy = "holds other content than the move carried"
 			case err != nil && !errors.Is(err, fs.ErrNotExist):
 				// A destination that cannot be read as a bounded regular
 				// file (a link, a device, one past the bound) is not the
 				// file the move carried.
 				kept[i].untrusted = true
+				kept[i].untrustedWhy = "cannot be read as a bounded regular file: " + err.Error()
 			}
 		}
 	}
@@ -497,10 +499,14 @@ type relocationIndex struct {
 	// verify checks a chain's final destination in the worktree against
 	// the digest its first file move carried.
 	verify func(path, digest string) bool
+	// destinationProblem says, for a source whose own move is not resolved
+	// through because of its destination's content, where it went and why
+	// (batch round 31, J13Reason).
+	destinationProblem map[string]string
 }
 
 func newRelocationIndex(relocations []RelocationEntry, normalize func(string) string) relocationIndex {
-	idx := relocationIndex{bySource: map[string]string{}, digest: map[string]string{}, ambiguous: map[string]bool{}, blocked: map[string]bool{}}
+	idx := relocationIndex{bySource: map[string]string{}, digest: map[string]string{}, ambiguous: map[string]bool{}, blocked: map[string]bool{}, destinationProblem: map[string]string{}}
 	every := map[string]string{}
 	for _, e := range relocations {
 		if e.SchemaVersion == relocationJournalUnreadable {
@@ -521,6 +527,9 @@ func newRelocationIndex(relocations []RelocationEntry, normalize func(string) st
 		if e.untrusted {
 			if e.Kind != "directory" {
 				idx.blocked[from] = true
+				if e.untrustedWhy != "" {
+					idx.destinationProblem[from] = "the relocation journal moved it to " + to + ", which " + e.untrustedWhy
+				}
 			}
 			continue
 		}
@@ -755,7 +764,15 @@ func BuildDeliveryIntegrityWithJournalIn(files Files, specs []Spec, claims []Art
 					message += "; " + note
 				}
 			}
-			graph.Findings = append(graph.Findings, NewDeliveryIntegrityFinding("existence", severity(policy, "existence"), claim.Spec, existencePath, "", message, "correct the exact path or commit the artifact before closeout"))
+			hint := "correct the exact path or commit the artifact before closeout"
+			if problem := relocated.destinationProblem[claim.Path]; problem != "" {
+				// The artifact was moved and its destination changed: the
+				// remedy is the destination's content, not a commit of a
+				// missing file (batch round 31, J13Reason).
+				message += "; " + problem
+				hint = "restore the moved file's content at its destination, or record the change of content under the spec that made it"
+			}
+			graph.Findings = append(graph.Findings, NewDeliveryIntegrityFinding("existence", severity(policy, "existence"), claim.Spec, existencePath, "", message, hint))
 		}
 	}
 	if journalUnreadable != "" {
