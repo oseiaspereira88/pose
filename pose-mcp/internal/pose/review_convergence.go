@@ -66,7 +66,9 @@ func ReviewConvergenceNote(c *ReviewConvergence, round int) (string, error) {
 	case ConvergenceBlocksHigh:
 		b.WriteString("- Only a high finding is disposed `blocker`; every other finding is a `follow-up` with `action`, `owner` and `review_by`.\n")
 	case ConvergenceBlocksHighOrContract:
-		b.WriteString("- A finding is disposed `blocker` only when it is high, or medium and breaks a stated requirement (cite its R-id) or a public contract (name it); every other finding, low ones always, is a `follow-up` with `action`, `owner` and `review_by`.\n")
+		// The citation comes with the scenario that breaks it: a bare R-id
+		// is no reason to block (batch round 32, Flow4).
+		b.WriteString("- A finding is disposed `blocker` only when it is high, or medium and breaks a stated requirement (cite its R-id) or a public contract (name it), with the concrete scenario that breaks it; every other finding, low ones always, is a `follow-up` with `action`, `owner` and `review_by`.\n")
 	default:
 		b.WriteString("- Dispose each finding as its severity and impact call for; a low finding is still a `follow-up`, never a `blocker`.\n")
 	}
@@ -142,7 +144,9 @@ func ReviewConvergenceContradiction(p ReviewPolicy) string {
 	for _, s := range p.AcceptedRiskSeverities {
 		accepted[s] = true
 	}
-	var need []string
+	// Under any rule a low finding is a follow-up, never a blocker (batch
+	// round 32, Flow3).
+	need := []string{"low"}
 	if blocks == ConvergenceBlocksHighOrContract || blocks == ConvergenceBlocksHigh {
 		need = []string{"low", "medium"}
 	}
@@ -155,5 +159,11 @@ func ReviewConvergenceContradiction(p ReviewPolicy) string {
 	if len(missing) == 0 {
 		return ""
 	}
-	return fmt.Sprintf("review policy convergence.blocks is %s, which makes %s findings follow-ups, but accepted_risk_severities does not accept %s: an approval with one open could not close; add %s to accepted_risk_severities, or set convergence.blocks to any", blocks, strings.Join(need, " and "), strings.Join(missing, " or "), strings.Join(missing, " and "))
+	// Only a remedy that clears the contradiction is offered: any still
+	// needs low accepted.
+	remedy := "add " + strings.Join(missing, " and ") + " to accepted_risk_severities"
+	if blocks != ConvergenceBlocksAny && accepted["low"] {
+		remedy += ", or set convergence.blocks to any"
+	}
+	return fmt.Sprintf("review policy convergence.blocks is %s, which makes %s findings follow-ups, but accepted_risk_severities does not accept %s: an approval with one open could not close; %s", blocks, strings.Join(need, " and "), strings.Join(missing, " or "), remedy)
 }

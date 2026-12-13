@@ -588,7 +588,7 @@ func triageNextAction(b *reviewBatch) string {
 	}
 	parts := []string{}
 	if len(open) > 0 {
-		parts = append(parts, fmt.Sprintf("judge each follow-up on its merit, whatever its severity: `pose review batch triage <slug> <follow-up> fix|wait --reason <why>` for %d without a decision (%s)", len(open), strings.Join(open, ", ")))
+		parts = append(parts, fmt.Sprintf("recheck the reviewer's dispositions against the review policy's convergence rule and judge each follow-up on its merit, whatever its severity: `pose review batch triage <slug> <follow-up> fix|wait --reason <why>` for %d without a decision (%s)", len(open), strings.Join(open, ", ")))
 	}
 	if len(unknown) > 0 {
 		parts = append(parts, fmt.Sprintf("the follow-ups of %s could not be read from its recorded conclusion: repair the conclusion document and review it again in the next batch, or `pose review batch finish --abandon` leaves them undecided", strings.Join(unknown, ", ")))
@@ -609,7 +609,10 @@ func fixList(b *reviewBatch) []string {
 		if len(s.Blockers) > 0 {
 			parts = append(parts, "blockers "+strings.Join(s.Blockers, "; "))
 		} else if !s.Approved {
-			parts = append(parts, "the requested changes")
+			// No blocker named: a verdict inconsistent with the
+			// convergence rule, not a list of fixes (batch round 32,
+			// Flow1).
+			parts = append(parts, "no blocker named, a verdict inconsistent with the review policy's convergence rule: recheck its findings against the rule, fix only what the rule says blocks, and judge the rest on its merit")
 		}
 		if fix := s.toFix(); len(fix) > 0 {
 			parts = append(parts, "follow-ups chosen to fix "+strings.Join(fix, ", "))

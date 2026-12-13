@@ -27,7 +27,7 @@ Resolve the selected task with `pose context --task <typed-or-qualified-artifact
 6. Search `.pose/knowledge/` for prior module decisions, accepted risks, and pending follow-ups.
 7. Require deterministic `pose validate --strict` evidence matching delivery targets.
 8. Evaluate every required plan criterion, including cross-component boundaries. When the change adds or alters a governance gate, also answer: what is the cheapest way to satisfy this gate in form without producing its value, and what stops that? Point to the adversarial corpus case that proves it (`pose-mcp/internal/cli/testdata/adversarial/README.md`), or record the gap.
-9. Classify findings as critical, high, medium, or low with evidence and expected action.
+9. Classify findings as critical, high, medium, or low with evidence and expected action. Whether one blocks follows the review policy's convergence rule when the project declares it (`convergence.blocks`; with it declared, by default only a high finding, or a medium one that breaks a stated requirement or a public contract with a concrete scenario, blocks); every other finding is a follow-up, judged on its merit as step 13 of the review workflow says.
 10. Run `pose recurrence-check --tolerant --window-days 14`; use recurrence escalation for a matching systemic signal.
 11. Create a handoff with `pose new-knowledge handoff <slug>` for accepted residual risk, monitoring, or deferred action.
 12. Seal the review subject with `pose review bundle <scope> --seal`.

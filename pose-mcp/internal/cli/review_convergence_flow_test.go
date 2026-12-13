@@ -5,8 +5,11 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
+
+	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
 
 // R1: pose check refuses a convergence rule whose follow-ups the accepted
@@ -63,6 +66,21 @@ func TestAChangesRequestedWithoutBlockerIsNamed(t *testing.T) {
 	if !strings.Contains(out.String(), `"verdicts_without_blocker"`) {
 		t.Fatalf("R3: the JSON status does not name it: %s", out.String())
 	}
+	// Batch round 32, Flow1: with every group done and nothing to triage,
+	// the next action names the inconsistent verdict as one to recheck
+	// against the rule, not as unspecified changes to fix.
+	b.State = "open"
+	b.Scopes = b.Scopes[:3] // no unreadable member, whose recovery comes first
+	next := batchNextAction(b)
+	if !strings.Contains(next, "odd (no blocker named, a verdict inconsistent with the review policy's convergence rule") || strings.Contains(next, "the requested changes") {
+		t.Fatalf("Flow1: the next action: %s", next)
+	}
+	// An approved member with a follow-up to decide is told to recheck the
+	// rule too, not only to judge merit.
+	b.Scopes = append(b.Scopes, reviewBatchScope{Slug: "ok", State: batchApproved, Run: "rrn-5", Approved: true, Triage: []batchFollowUp{{ID: "F1", Severity: "low", Text: "x"}}})
+	if next := batchNextAction(b); !strings.Contains(next, "recheck the reviewer's dispositions against the review policy's convergence rule") {
+		t.Fatalf("Flow1: the triage advice: %s", next)
+	}
 }
 
 // R4: the four manuals state the rule, each copy as its source does.
@@ -99,6 +117,60 @@ func TestTheManualsStateTheConvergenceRule(t *testing.T) {
 		raw, err := os.ReadFile(path)
 		if err != nil || !strings.Contains(string(raw), "(`convergence.blocks`;") {
 			t.Fatalf("R4: %s does not state the convergence rule: %v", path, err)
+		}
+	}
+}
+
+// Batch round 32, Flow2, Flow3 and Flow5: the review skills state the rule
+// in every copy, and what the manuals say pose check requires is what the
+// engine checks, rule by rule, in both languages.
+func TestTheSkillsAndManualsFollowTheCheckedRule(t *testing.T) {
+	read := func(path string) string {
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(raw)
+	}
+	for _, pair := range [][2]string{
+		{"../../../.agents/skills/pose-review/SKILL.md", "../scaffold/dist/.agents/skills/pose-review/SKILL.md"},
+		{"../../../locales/pt-BR/.agents/skills/pose-review/SKILL.md", "../scaffold/dist/locales/pt-BR/.agents/skills/pose-review/SKILL.md"},
+	} {
+		a, b := read(pair[0]), read(pair[1])
+		if a != b {
+			t.Errorf("Flow2: %s and %s differ", pair[0], pair[1])
+		}
+		if !strings.Contains(a, "(`convergence.blocks`;") {
+			t.Errorf("Flow2: %s does not state the convergence rule", pair[0])
+		}
+	}
+	// The requirements the manuals state, checked against the engine.
+	needs := map[string][]string{"high-or-contract": {"low", "medium"}, "high": {"low", "medium"}, "any": {"low"}}
+	for rule, need := range needs {
+		p := posemodel.ReviewPolicy{Convergence: &posemodel.ReviewConvergence{Blocks: rule}, AcceptedRiskSeverities: need}
+		if msg := posemodel.ReviewConvergenceContradiction(p); msg != "" {
+			t.Errorf("Flow3: %s with %v is refused: %s", rule, need, msg)
+		}
+		p.AcceptedRiskSeverities = need[1:]
+		msg := posemodel.ReviewConvergenceContradiction(p)
+		if msg == "" {
+			t.Errorf("Flow3: %s without %s passes", rule, need[0])
+		}
+		if !slices.Contains(p.AcceptedRiskSeverities, "low") && strings.Contains(msg, "set convergence.blocks to any") {
+			t.Errorf("Flow3: %s recommends any, which still needs low: %s", rule, msg)
+		}
+	}
+	for path, want := range map[string][]string{
+		"../../../POSE.md":                       {"unless `accepted_risk_severities` holds `low` and `medium`, and `any` unless it holds `low`", "opts into the rule by declaring `convergence`", "concrete scenario"},
+		"../../../locales/pt-BR/POSE.md":         {"se `accepted_risk_severities` não tiver `low` e `medium`, e `any` se não tiver `low`", "adota a regra declarando `convergence`", "cenário concreto"},
+		"../scaffold/dist/POSE.md":               {"and `any` unless it holds `low`", "opts into the rule"},
+		"../scaffold/dist/locales/pt-BR/POSE.md": {"e `any` se não tiver `low`", "adota a regra"},
+	} {
+		text := read(path)
+		for _, w := range want {
+			if !strings.Contains(text, w) {
+				t.Errorf("Flow3/Flow5: %s does not say %q", path, w)
+			}
 		}
 	}
 }

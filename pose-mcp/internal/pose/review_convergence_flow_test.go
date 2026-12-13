@@ -33,3 +33,12 @@ func TestTheConvergenceNoteAsksForTheMeritOfEachFollowUp(t *testing.T) {
 		}
 	}
 }
+
+// Batch round 32, Flow4: a medium blocker cites the requirement or contract
+// with the concrete scenario that breaks it.
+func TestTheRuleAsksForTheBreakingScenario(t *testing.T) {
+	note, err := ReviewConvergenceNote(&ReviewConvergence{Blocks: ConvergenceBlocksHighOrContract}, 1)
+	if err != nil || !strings.Contains(note, "with the concrete scenario that breaks it") {
+		t.Fatalf("Flow4: %v %s", err, note)
+	}
+}

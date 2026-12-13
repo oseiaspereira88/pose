@@ -62,6 +62,11 @@ A setting fica em `pose settings` (`review.blocking_rule`), ou deriva de `accept
 - modified: pose-mcp/internal/scaffold/dist/.pose/workflows/review.md
 - modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/workflows/review.md
 - modified: pose-mcp/internal/cli/cli_test.go
+- modified: .agents/skills/pose-review/SKILL.md
+- modified: locales/pt-BR/.agents/skills/pose-review/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/.agents/skills/pose-review/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-review/SKILL.md
+- modified: pose-mcp/internal/cli/review_batch_triage.go
 
 ### Delivery targets
 - capability:review-convergence-rule-in-the-flow module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/review_convergence.go
@@ -75,7 +80,7 @@ A setting fica em `pose settings` (`review.blocking_rule`), ou deriva de `accept
 
 ## 5. Decisions
 - D1: A regra fica onde já estava, no `convergence` da política de revisão (spec pose-review-convergence-is-policy), e não numa setting nova: `pose settings` não a lê, e a contradição é recusada pelo `pose check`. Carregar a política continua aceitando a combinação, para não parar todos os comandos de um projeto que a adotou antes desta verificação.
-- D2: Com `high-or-contract` ou `high`, `low` e `medium` precisam ser aceitos como risco; `any` não declara severidade de follow-up e não é verificado.
+- D2: Com `high-or-contract` ou `high`, `low` e `medium` precisam ser aceitos como risco. Com `any`, `low` precisa ser aceito, porque o brief torna todo achado low um follow-up (rodada 32, Flow3). O `pose check` só recomenda remédios que desfazem a contradição.
 - D3: A regra no brief segue na nota de convergência, já registrada em cada run, em vez de uma versão nova do texto de regras: o brief de um run continua verificado como foi dado.
 - D4: Um membro que a triagem devolveu de uma aprovação, ou cuja conclusão não pôde ser lida, não é nomeado como veredito sem bloqueante.
 
@@ -99,3 +104,4 @@ Cada requisito tem um teste que reprova antes da mudança: um brief sem a regra,
 - 2026-12-12: Opened from draft and implemented. R1: pose check refuses a convergence rule (high-or-contract or high) whose follow-up severities, low and medium, are not accepted as risk. R2: the brief's convergence note asks, for each follow-up, the change suggested and whether it is small and within the scope, for the lead's merit judgment. R3: pose review batch status names, in text and JSON, a member whose review asked for changes with no blocker. R4: the four POSE.md state the rule and the review workflow's step 13 cites it in its four copies. Decisions D1-D4 record why the rule stays in the review policy and the note stays the vehicle. A mutation fails each requirement's test.
 - 2026-12-12: lint-spec: one trace line per requirement and the delivers frontmatter matching the Delivery targets.
 - 2026-12-13: Round 32 Flow6 (follow-up triaged fix): checkReviewConvergence reports a review policy that cannot be read, other than a missing one, since the closeout precheck reads only its adoption fields; a convergence.blocks of the wrong type is now said instead of passing silently. TestCheckRefusesAContradictoryConvergenceRule extended (mutation: FAIL). The install test's customization duplicated the review_bundles field, an invalid policy check now reports; it changes the seeded value instead.
+- 2026-12-13: Round 32 blockers Flow1-Flow5: the next action names a changes-requested member without a blocker as a verdict to recheck against the convergence rule, not as unspecified changes, and the triage advice asks to recheck the reviewer's dispositions against the rule (Flow1); the four pose-review skill copies state the rule, and a test checks the skills' parity and the manuals' severity requirements against the engine in both languages (Flow2); any needs low accepted, since its brief makes every low a follow-up, and check recommends only remedies that clear the contradiction, D2 updated (Flow3); the high-or-contract note asks for the concrete scenario with the citation (Flow4); the manuals say the rule is opt-in, absent from the shipped policy, and what its default is once declared (Flow5). Tests TestTheSkillsAndManualsFollowTheCheckedRule, TestTheRuleAsksForTheBreakingScenario and the extended TestAChangesRequestedWithoutBlockerIsNamed (mutations: FAIL).
