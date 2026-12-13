@@ -36,7 +36,10 @@
     {
       "id": "B135",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch.go:2526 — A failed second close keeps stash identity only in Reason. Retry at 2084 can overwrite it before display."
+      "text": "pose-mcp/internal/cli/review_batch.go:2526 — A failed second close keeps stash identity only in Reason. Retry at 2084 can overwrite it before display.",
+      "disposition": "wait",
+      "reason": "keeping the stash identity in a field needs a recovery record schema addition, planned with B136",
+      "decided_at": "2026-12-13T17:42:50Z"
     },
     {
       "id": "B136",
