@@ -12,7 +12,10 @@
     {
       "id": "List15",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch.go:1184 — R4. When an approval depends on a changes-requested member, retry advice returns before the correction list at 1208. Close waits at 2657."
+      "text": "pose-mcp/internal/cli/review_batch.go:1184 — R4. When an approval depends on a changes-requested member, retry advice returns before the correction list at 1208. Close waits at 2657.",
+      "disposition": "wait",
+      "reason": "the correction list after retry advice is reordering of status text; the close waits correctly",
+      "decided_at": "2026-12-13T12:42:08Z"
     },
     {
       "id": "Read15",
