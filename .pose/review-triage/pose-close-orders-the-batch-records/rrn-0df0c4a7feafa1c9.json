@@ -60,7 +60,10 @@
     {
       "id": "Retry14",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/review_batch.go:2758 — D2 manual recovery exits 1 at closeout_plan.go:306, misses the zero-only branch at 2699 and gets another batch retry recommendation."
+      "text": "pose-mcp/internal/cli/review_batch.go:2758 — D2 manual recovery exits 1 at closeout_plan.go:306, misses the zero-only branch at 2699 and gets another batch retry recommendation.",
+      "disposition": "wait",
+      "reason": "the manual D2 recovery path's exit and advice are a diagnostics refinement; the recovery itself works and is documented",
+      "decided_at": "2026-12-13T12:24:36Z"
     },
     {
       "id": "Read14",
