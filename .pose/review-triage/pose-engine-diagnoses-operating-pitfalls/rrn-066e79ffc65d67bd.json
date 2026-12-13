@@ -44,7 +44,10 @@
     {
       "id": "N506",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch.go:423 — The unknown-state error escapes state but embeds the raw filename. A newline in a record name reaches text batch status via line 1031, also for malformed records at 411."
+      "text": "pose-mcp/internal/cli/review_batch.go:423 — The unknown-state error escapes state but embeds the raw filename. A newline in a record name reaches text batch status via line 1031, also for malformed records at 411.",
+      "disposition": "wait",
+      "reason": "a newline in a batch record name requires writing into .git/pose by hand; escaping names in status text is a sweep of every status line",
+      "decided_at": "2026-12-13T12:32:59Z"
     },
     {
       "id": "N507",
