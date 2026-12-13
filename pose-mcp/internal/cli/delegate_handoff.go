@@ -155,7 +155,7 @@ func handoffAgentReachesFloor(store posemodel.Store, prior posemodel.ReviewRun, 
 	if err != nil {
 		return err
 	}
-	if why := signedReviewExecutionMissing(bundle); why != "" {
+	if why := signedReviewExecutionMissing(bundle, runBriefKind(prior)); why != "" {
 		return errors.New(why)
 	}
 	return handoffAgentCheck(store.Root, bundle.Payload.Plan, impl, policy, prior.Independence, agent)
@@ -220,7 +220,7 @@ func routeHandoff(store posemodel.Store, prior posemodel.ReviewRun) (string, *po
 	if err != nil {
 		return "", nil, err
 	}
-	if why := signedReviewExecutionMissing(bundle); why != "" {
+	if why := signedReviewExecutionMissing(bundle, runBriefKind(prior)); why != "" {
 		return "", nil, errors.New(why)
 	}
 	eligible := []string{}
@@ -459,13 +459,35 @@ func reviewRoutingBounds(root string, plan posemodel.ReviewBundlePlan, optIn str
 	return floor, floor, nil
 }
 
+// runBriefKind is the brief kind of a run's purpose; a run recorded before
+// runs named their purpose is a review when its kind says so.
+func runBriefKind(run posemodel.ReviewRun) string {
+	switch run.Purpose {
+	case posemodel.DelegationPurposeReview:
+		return posemodel.ReviewBriefKindReview
+	case posemodel.DelegationPurposeAdjudicate:
+		return posemodel.ReviewBriefKindAdjudication
+	case posemodel.DelegationPurposeSmoke:
+		return posemodel.ReviewBriefKindSmoke
+	case "":
+		return run.Kind
+	}
+	return run.Purpose
+}
+
 // signedReviewExecutionMissing says why a signed review of bundle could not
 // be authorized, "" otherwise: a bundle sealed with a known lead and no
 // implementing execution gives the review's authority claim no execution,
 // which a plan that requires a separate execution or another actor refuses
 // at the approval, whatever vendor or model the reviewer has. It is said
 // before any agent is launched (batch round 32, N905).
-func signedReviewExecutionMissing(bundle posemodel.ReviewBundle) string {
+func signedReviewExecutionMissing(bundle posemodel.ReviewBundle, kind string) string {
+	// Only a review gives a signed authority claim: a smoke run or an
+	// adjudication records its verdict without one, whatever the bundle's
+	// execution (batch round 33, N1002).
+	if kind != posemodel.ReviewBriefKindReview {
+		return ""
+	}
 	impl := bundle.Payload.Implementation
 	if impl == nil || impl.Vendor == "" || impl.Vendor == posemodel.ImplementationUnknown || impl.ExecutionDigest != "" {
 		return ""

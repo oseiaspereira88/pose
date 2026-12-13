@@ -415,7 +415,7 @@ func routeDelegateAgent(store posemodel.Store, kind, ref, notes string, f delega
 		return "", nil, "", 2, err
 	}
 	if executionRequired {
-		if why := signedReviewExecutionMissing(bundle); why != "" {
+		if why := signedReviewExecutionMissing(bundle, kind); why != "" {
 			return "", nil, bundle.BundleID, 2, errors.New(why)
 		}
 	}

@@ -725,10 +725,21 @@ func (s Store) VerifyReviewRunProofForReading(id, proofID string) (ReviewRunAssu
 	if e != nil {
 		return ReviewRunAssurance{}, e
 	}
-	if bundle, e := s.LoadReviewBundle(run.BundleID); e == nil && s.runApprovalAsSealed(bundle) {
-		return s.VerifyReviewRunProofAsSealed(id, proofID)
+	bundle, be := s.LoadReviewBundle(run.BundleID)
+	var assurance ReviewRunAssurance
+	if be == nil && s.runApprovalAsSealed(bundle) {
+		assurance, e = s.VerifyReviewRunProofAsSealed(id, proofID)
+	} else {
+		assurance, e = s.VerifyReviewRunProof(id, proofID)
 	}
-	return s.VerifyReviewRunProof(id, proofID)
+	// The level is derived against the seal here too, so every signer that
+	// labels a run-backed attestation from this reader states the level
+	// verification derives: a same-model review in another session is
+	// session (batch round 33, N1001).
+	if e == nil && be == nil {
+		assurance.ReviewerLevel = runLevelAgainstSeal(bundle, run, assurance)
+	}
+	return assurance, e
 }
 
 func validProofDigest(value string) bool {
