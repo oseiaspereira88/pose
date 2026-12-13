@@ -2806,8 +2806,36 @@ func liveCheckoutDiffersFromHead(files Files, root, head string, entries []Revie
 		if err != nil || len(status) != 0 {
 			return rel + " (the submodule has changes of its own)"
 		}
+		// Status cannot see an edit to an entry marked assume-unchanged or
+		// skip-worktree: a child holding one is not shown to match its
+		// pin, so it carries nothing (batch round 32, Child6).
+		if hidden, err := hiddenIndexEntry(subCapture); err != nil || hidden != "" {
+			if err != nil {
+				return rel + " (the submodule's index could not be read: " + err.Error() + ")"
+			}
+			return rel + " (the submodule marks " + hidden + " assume-unchanged or skip-worktree, so its working copy cannot be compared)"
+		}
 	}
 	return ""
+}
+
+// hiddenIndexEntry is the first index entry of the repository capture reads
+// that Git was told not to compare with the working copy: a lowercase tag of
+// ls-files -v is assume-unchanged, S is skip-worktree.
+func hiddenIndexEntry(capture func(args ...string) ([]byte, error)) (string, error) {
+	out, err := capture("ls-files", "-v", "-z")
+	if err != nil {
+		return "", err
+	}
+	for _, record := range strings.Split(string(out), "\x00") {
+		if len(record) < 3 || record[1] != ' ' {
+			continue
+		}
+		if tag := record[0]; tag == 'S' || (tag >= 'a' && tag <= 'z') {
+			return record[2:], nil
+		}
+	}
+	return "", nil
 }
 
 // liveFileMaxBytes bounds a live file a carried approval compares with its
