@@ -100,7 +100,10 @@
     {
       "id": "Window51",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_rounds.go:1081 — (cites limit L8) An ordinary continuation after history observation can escape the check outside single-owner use."
+      "text": "pose-mcp/internal/pose/review_rounds.go:1081 — (cites limit L8) An ordinary continuation after history observation can escape the check outside single-owner use.",
+      "disposition": "wait",
+      "reason": "closing the continuation window outside single-owner use needs a lease over history observation, planned with Slot51's atomic reservation",
+      "decided_at": "2026-12-13T17:51:54Z"
     },
     {
       "id": "Typed51",
