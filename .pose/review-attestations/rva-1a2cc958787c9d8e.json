@@ -1,0 +1,227 @@
+{
+  "run": {
+    "run_id": "rrn-b1c6e8a4342d6fcf",
+    "proof_id": "rrp-7388817ab7289b35184f58f569d6b4f28a1c67afb3d8ce616ea854690ef63623"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-1a2cc958787c9d8e",
+  "bundle_id": "rvb-61774884b3a40322",
+  "bundle_digest": "sha256:61774884b3a40322392868263c0f49afc8938b3c3f1d2f21d7e15c42fb648b26",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N9Parenthesis"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Parsing is local with read-only shared regexes and lookup tables. No asynchronous lifecycle changed."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+      "rationale": "Optional JSON fields and versioned rendering preserve older payloads."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N9Cost"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "The sealed plan carries J1 and J2 into this brief through review_bundle.go:540 and review_brief.go:677."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "judged_follow_ups.go:220-223 wraps read failures with scope and cause."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+      "rationale": "Compared all 21 baseline digest entries unchanged. Both digest projections omit empty lists and no CLI or MCP arguments changed."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N9Parenthesis"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-46aec7121cff346b",
+      "rationale": "D1 reuses the accepted-limit pattern. Sealing the reason with the plan gives reviewers the missing decision context and keeps disputes in the existing summary."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+      "rationale": "Checked the version gates, dispute syntax and omission guidance against the spec execution log and template fixtures."
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "The brief identifies each reason and explains how to contest it or report an unlisted item."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N9Subject"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-46aec7121cff346b",
+      "rationale": "The changes cover R1-R3. Engine matching and triage ingestion remain outside scope as J1 and J2 describe."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "Checked scope reads and quoteLedgerText. Spec text is flattened and labelled as data without granting new execution or write authority."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-46aec7121cff346b",
+      "rationale": "A live spec lookup would lose reproducibility. D1 adds only sealed data and rendering. Automatic suppression would require stronger structured deferral evidence."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-brief-lists-judged-follow-ups --strict",
+      "rationale": "Checked attribution."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-46aec7121cff346b",
+      "rationale": "Checked structural scope."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked component coverage."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "Three unobserved HTTP consumers are outside this change."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Command succeeded with incomplete coverage of two unrelated specs."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected review rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "Checked delivery target."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build passed."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Sealed module tests passed."
+    }
+  ],
+  "evidence_refs": [
+    "N9Cost",
+    "N9Parenthesis",
+    "N9Subject",
+    "delegated-run:rrn-b1c6e8a4342d6fcf",
+    "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+    "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+    "structure:design-46aec7121cff346b",
+    "unit:pose-mcp/go/test-pose-0"
+  ],
+  "findings": [
+    {
+      "id": "N9Parenthesis",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/judged_follow_ups.go:169",
+      "action": "R1/R2. In “[open] Verify worker startup (waits for a lease before starting)”, the parenthesis admits a worker action. Line 69 also accepts “Verify the worker connects, waits because the queue is empty, then exits”. Neither explains deferral, yet review_brief.go:681 suppresses repeats. Test both forms and require a reason tied to the item.",
+      "disposition": "open"
+    },
+    {
+      "id": "N9Subject",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/judged_follow_ups.go:184",
+      "action": "R1. In “[open] Corrigir cache: o follow-up espera porque a API vai mudar”, LastIndex finds the last o in follow-up. The recursive check sees “Corrigir cache: o foll” and drops the explicit reason. Strip the noun before locating the determiner and test the lowercase Portuguese subject.",
+      "disposition": "open"
+    },
+    {
+      "id": "N9Cost",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/judged_follow_ups.go:176",
+      "action": "Scan preceding tokens iteratively and benchmark repeated markers.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Each rejected marker splits its whole prefix before bounding. For 5,000 copies of “worker waits for x ” this totals 49,995,000 field slots. Lines 179 and 185 also recurse over subject chains.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:61774884b3a40322392868263c0f49afc8938b3c3f1d2f21d7e15c42fb648b26",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-b1c6e8a4342d6fcf",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-12T22:56:56Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-61774884b3a40322",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "sK3CjVt4t9KgKZZa57QiSgcl5Rjy2C1lLnOO6r5CETCn/SDF3y3PPfmOWqJ71cP/BI7S5Wd8L3NM52/KpodNCA=="
+  },
+  "attested_at": "2026-12-12T22:56:56Z",
+  "path": ".pose/review-attestations/rva-1a2cc958787c9d8e.json"
+}

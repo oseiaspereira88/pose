@@ -1,0 +1,112 @@
+{
+  "batch": "20261212T213744-aacd81f7",
+  "follow_ups": [
+    {
+      "id": "Answer48",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/delegate.go:1816 — Plain authentication output or a message alone still qualifies for retry.",
+      "disposition": "fix",
+      "reason": "correct: plain authentication output must not qualify a run for retry",
+      "decided_at": "2026-12-13T02:42:27Z"
+    },
+    {
+      "id": "Slot48",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_attempt_ledger.go:392 — A competing attempt after planning can leave just one slot for continuation, exhausting fallback capacity.",
+      "disposition": "wait",
+      "reason": "reserving the continuation slot at planning needs an attempt-ledger reservation record, depends on pose-review-resumes-an-unengaged-session",
+      "decided_at": "2026-12-13T02:42:27Z"
+    },
+    {
+      "id": "Json48",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate.go:983 — Grouped empty cancellation suppresses the interruption document and leaves only scope and exit.",
+      "disposition": "fix",
+      "reason": "small: grouped empty cancellation keeps the interruption document",
+      "decided_at": "2026-12-13T02:42:27Z"
+    },
+    {
+      "id": "Wait48",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate.go:810 — Routing and planning at 897 can delay cancellation inside both calls.",
+      "disposition": "wait",
+      "reason": "cancellable routing and planning need a context through delegate planning, cost of threading it through review_rounds",
+      "decided_at": "2026-12-13T02:42:27Z"
+    },
+    {
+      "id": "Release48",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_group_release_combined_test.go:40 — Direct helper call bypasses checkout contention.",
+      "disposition": "fix",
+      "reason": "small: exercise release through the checkout path",
+      "decided_at": "2026-12-13T02:42:27Z"
+    },
+    {
+      "id": "Replay48",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate_review_group_signed_test.go:71 — Signed beta follows alpha, leaving legacy same-scope grouped replay uncovered.",
+      "disposition": "fix",
+      "reason": "small: cover legacy same-scope grouped replay",
+      "decided_at": "2026-12-13T02:42:27Z"
+    },
+    {
+      "id": "Cost48",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_groups.go:249 — Repeated global scoring can take cubic work with dense slug affinity.",
+      "disposition": "wait",
+      "reason": "cubic scoring appears only with dense slug affinity, beyond current batch sizes; phase B performance",
+      "decided_at": "2026-12-13T02:42:27Z"
+    },
+    {
+      "id": "Scope48",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/module_discovery.go:318 — Formatting in abc5b1327 serves no group requirement.",
+      "disposition": "wait",
+      "reason": "the formatting commit is already published history; reverting it costs churn with no behaviour",
+      "decided_at": "2026-12-13T02:42:27Z"
+    },
+    {
+      "id": "Ledger48",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_rounds.go:468 — (cites limit L1) Missing global witnesses block planning because loss cannot safely be scoped.",
+      "disposition": "wait",
+      "reason": "within declared limit L1 of the groups spec",
+      "decided_at": "2026-12-13T02:42:28Z"
+    },
+    {
+      "id": "Root48",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:2909 — (cites limit L2) Checkout exclusion uses process temporary roots, so different roots do not coordinate.",
+      "disposition": "wait",
+      "reason": "within declared limit L2, single temporary root per host",
+      "decided_at": "2026-12-13T02:42:28Z"
+    },
+    {
+      "id": "Launch48",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_rounds.go:1177 — (cites limit L3) Absent provenance makes failure ambiguous so launch is conservatively assumed.",
+      "disposition": "wait",
+      "reason": "within declared limit L3, conservative launch assumption",
+      "decided_at": "2026-12-13T02:42:28Z"
+    },
+    {
+      "id": "Reader48",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_run_provenance.go:560 — (cites limit L4) Older engines cannot reproduce grouped brief bytes on rollback.",
+      "disposition": "wait",
+      "reason": "within declared limit L4, older engines on rollback",
+      "decided_at": "2026-12-13T02:42:28Z"
+    },
+    {
+      "id": "Window48",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_rounds.go:1081 — (cites limit L8) External ordinary continuation after history observation escapes the serial check outside single-owner use.",
+      "disposition": "wait",
+      "reason": "within declared limit L8, single-owner use",
+      "decided_at": "2026-12-13T02:42:28Z"
+    }
+  ],
+  "run": "rrn-dbd0289a4416dc23",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-groups-share-a-session"
+}

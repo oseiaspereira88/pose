@@ -1,0 +1,16 @@
+{
+  "batch": "20261212T213744-aacd81f7",
+  "follow_ups": [
+    {
+      "id": "Proof3",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_test.go:284 — The prepare test reads the working copy and checks only carry.used. validate_carry.go:242 also sets it when every module runs.",
+      "disposition": "fix",
+      "reason": "small: the prepare test must prove a module was carried, not only carry.used",
+      "decided_at": "2026-12-13T02:42:27Z"
+    }
+  ],
+  "run": "rrn-c45fb1a7bae57027",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-prepare-reuses-and-parallelizes"
+}

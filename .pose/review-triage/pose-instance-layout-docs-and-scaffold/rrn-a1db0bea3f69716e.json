@@ -1,0 +1,104 @@
+{
+  "batch": "20261212T213744-aacd81f7",
+  "follow_ups": [
+    {
+      "id": "Switch14",
+      "severity": "medium",
+      "text": ".pose/specs/2026-12-02-pose-instance-layout-docs-and-scaffold.md:76 — (cites limit L1) L1 covers the default layout 1 install and pending R1, R2 and R4 while readiness is off. The switch spec retains all three at lines 38–40.",
+      "disposition": "wait",
+      "reason": "the readiness-switch spec owns R1, R2 and R4 while readiness is off; L1's wording is aligned when that spec closes and takes them over",
+      "decided_at": "2026-12-13T01:05:13Z"
+    },
+    {
+      "id": "Journey14",
+      "severity": "low",
+      "text": "tests/journeys/install-and-upgrade.sh:106 — Git stages only the legacy attestation directory. Layout 2 uses evidence/review-attestations. Lines 172 and 193–194 also assume legacy review output and paths.",
+      "disposition": "wait",
+      "reason": "the install-and-upgrade journey exercises layout 1 only; its layout-2 attestation paths join it with the readiness switch that enables layout 2 installs",
+      "decided_at": "2026-12-13T01:05:13Z"
+    },
+    {
+      "id": "Name14",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/install.go:202 — A forced waiter can render the old basename at line 376 when the winner chose Data_Platform. The display filter excludes underscores and the docs were read before locking.",
+      "disposition": "wait",
+      "reason": "a forced install waiter only renders the losing basename in its own output; the winner's declaration on disk is the one every later command reads",
+      "decided_at": "2026-12-13T01:05:13Z"
+    },
+    {
+      "id": "Fixture14",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/install_layout_ready_test.go:146 — The legacy check accepts null, an empty object and layout 3.",
+      "disposition": "wait",
+      "reason": "the legacy-declaration fixture's acceptance of null, empty object and layout 3 is test leniency; the engine's own reader refuses layout 3",
+      "decided_at": "2026-12-13T01:05:13Z"
+    },
+    {
+      "id": "Wait14",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/install_layout_ready_test.go:81 — The first failed result can trigger cleanup while the other child is running.",
+      "disposition": "wait",
+      "reason": "the concurrent-install test's cleanup on the first failure only matters when that test already fails; it cannot turn a failure into a pass",
+      "decided_at": "2026-12-13T01:05:13Z"
+    },
+    {
+      "id": "Exit14",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/install_declared_name_test.go:22 — A failure after heading generation can pass the test.",
+      "disposition": "wait",
+      "reason": "the declared-name test passing after a late failure needs a regression that writes the heading and then fails; the install's own exit code is asserted elsewhere",
+      "decided_at": "2026-12-13T01:05:14Z"
+    },
+    {
+      "id": "Stage14",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/install_round20_test.go:29 — An early failure leaves the fixture present and passes preservation.",
+      "disposition": "wait",
+      "reason": "an early install failure leaving the fixture in place makes the preservation assertion vacuous for that run only, while the install error is still asserted",
+      "decided_at": "2026-12-13T01:05:14Z"
+    },
+    {
+      "id": "Report14",
+      "severity": "low",
+      "text": ".pose/specs/2026-12-02-pose-instance-layout-docs-and-scaffold.md:124 — The report generalizes early declaration to layout 1 and line 139 claims cleanup. Layout 1 writes after machinery and staging is retained.",
+      "disposition": "wait",
+      "reason": "the final report's sentence on early declaration and cleanup is narrative; the execution log records what layout 1 writes and when",
+      "decided_at": "2026-12-13T01:05:14Z"
+    },
+    {
+      "id": "Lock14",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:356 — Different TMPDIR values split non-Git locks. A Git lookup failure also changes lock location.",
+      "disposition": "wait",
+      "reason": "non-Git installs under different TMPDIR values run as different users or sessions; a shared non-Git lock location needs a per-project anchor outside .pose that does not exist yet",
+      "decided_at": "2026-12-13T01:05:14Z"
+    },
+    {
+      "id": "Admission14",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/install.go:185 — A waiter discards admission. A replacement declaration with layout 99 and valid identity can reach machinery after the wait.",
+      "disposition": "wait",
+      "reason": "a replacement declaration with layout 99 must be written by another process during the wait; the next command reading it refuses the unknown layout",
+      "decided_at": "2026-12-13T01:05:14Z"
+    },
+    {
+      "id": "Sync14",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/operation_files.go:166 — With sync requested, parent open and sync errors are discarded after linking. Success can leave the declaration name unconfirmed across a crash.",
+      "disposition": "wait",
+      "reason": "the declaration's parent-directory sync error is lost only after a successful link; confirming it across a power loss needs a durability contract the install does not promise",
+      "decided_at": "2026-12-13T01:05:14Z"
+    },
+    {
+      "id": "Warnings14",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/install.go:233 — Every matching residue adds a retained path and a full warning, so a large directory produces unbounded diagnostic output.",
+      "disposition": "wait",
+      "reason": "unbounded residue warnings need a directory of matching residues left by many failed installs; capping them is cosmetic output work",
+      "decided_at": "2026-12-13T01:05:14Z"
+    }
+  ],
+  "run": "rrn-a1db0bea3f69716e",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-layout-docs-and-scaffold"
+}

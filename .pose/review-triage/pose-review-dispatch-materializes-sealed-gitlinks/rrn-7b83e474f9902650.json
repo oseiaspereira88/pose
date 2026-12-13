@@ -1,0 +1,72 @@
+{
+  "batch": "20261212T213744-aacd81f7",
+  "follow_ups": [
+    {
+      "id": "J1",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:863 — Initial probe precedes setup at 1186 and origin recheck at 1801 uses a background guard.",
+      "disposition": "wait",
+      "reason": "the initial probe before setup and the background-guarded origin recheck bound only a dispatch the operator started; a stuck probe is visible and interruptible",
+      "decided_at": "2026-12-13T01:16:30Z"
+    },
+    {
+      "id": "J2",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:99 — Listing cancellation is ignored and hashing at 137, reads at 427 and bundle preparation at review_dispatch.go:1267 can outlast setup.",
+      "disposition": "wait",
+      "reason": "listing, hashing and bundle reads outlasting setup cancellation delay the end of a cancelled dispatch, never its result",
+      "decided_at": "2026-12-13T01:16:30Z"
+    },
+    {
+      "id": "J3",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:192 — Status captures all output and conversion at 525 can wait on inherited pipes past cancellation.",
+      "disposition": "wait",
+      "reason": "status capturing all output and waiting on inherited pipes past cancellation needs a child that keeps the pipe open; Git closes it on exit",
+      "decided_at": "2026-12-13T01:16:30Z"
+    },
+    {
+      "id": "J4",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:304 — Store listing precedes the timer and the last read at 387 has no cancellation.",
+      "disposition": "wait",
+      "reason": "the store listing before the timer and the last unbounded read are local reads of the project's own Git store",
+      "decided_at": "2026-12-13T01:16:30Z"
+    },
+    {
+      "id": "J5",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:1148 — Legacy index scans unrelated stores and loads whole directories. The 4 MiB listing at 1175 can reject a complete root. Probes lack group handling.",
+      "disposition": "wait",
+      "reason": "the legacy index scan of unrelated stores and its 4 MiB listing bound apply only to repositories still on the legacy submodule layout",
+      "decided_at": "2026-12-13T01:16:30Z"
+    },
+    {
+      "id": "J6",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:318 — Private index and packs escape comparison before verification. Large controls use size and mtime at 384. Same-user writes can go unnoticed.",
+      "disposition": "wait",
+      "reason": "private index and pack comparison by size and mtime trades a full hash per dispatch for same-user write detection, as G18F6 recorded",
+      "decided_at": "2026-12-13T01:16:30Z"
+    },
+    {
+      "id": "J7",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:231 — Nested remedies at 142, 156, 180 and 231 resolve from the wrong parent.",
+      "disposition": "wait",
+      "reason": "nested gitlink remedies resolving from the child's parent print a path relative to the wrong directory; the command still names the right repository",
+      "decided_at": "2026-12-13T01:16:30Z"
+    },
+    {
+      "id": "J8",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:83 — TrimSpace removes trailing whitespace from valid child directory names, causing false origin conflicts here and at review_dispatch.go:1900.",
+      "disposition": "wait",
+      "reason": "a child directory name with trailing whitespace is a submodule path Git itself warns about; trimming it causes a false origin conflict, never a false match",
+      "decided_at": "2026-12-13T01:16:30Z"
+    }
+  ],
+  "run": "rrn-7b83e474f9902650",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-dispatch-materializes-sealed-gitlinks"
+}

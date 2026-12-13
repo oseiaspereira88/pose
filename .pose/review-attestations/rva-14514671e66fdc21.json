@@ -1,0 +1,298 @@
+{
+  "run": {
+    "run_id": "rrn-d4ba3ccf2b86ff0c",
+    "proof_id": "rrp-b863196554635c846fb67a290f579346b199e28f1b2bc9f885c0a81b5d7d58c4"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-14514671e66fdc21",
+  "bundle_id": "rvb-8d77188d7c8d950f",
+  "bundle_digest": "sha256:8d77188d7c8d950f0fd03ab05748dc4614a8ae1968c240adccd66384e59211f2",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-1da5598a417d4a52",
+      "rationale": "Checked J1-J6 against the hold, recovery and carry paths. The single writer and unlinked instance parents remain operating assumptions. Neither is proof of committed state."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Both triage modes take the batch lock and defer release at review_batch_triage.go:543,563."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-subject-capabilities-integration",
+      "rationale": "Additive triage fields and separate records preserve the conclusion format."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Wait13"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Compared both workflow and skill pairs with their shipped copies."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Read13"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Existing batch fields remain readable. The legacy hold at review_batch_triage.go:47 prevents silent completion under J1. No MCP operation changed."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "List13"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Both shipped locales match and the instance resolver maps review-triage at instance_layout.go:75."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-1da5598a417d4a52",
+      "rationale": "D1 and D2 separate approval from implementation choice. Per-run records preserve the reviewed spec and settlement returns fixes for another review.",
+      "mappings": [
+        {
+          "delta": "SD-4ff1fafa",
+          "basis": "R6",
+          "disposition": "mapped",
+          "rationale": "The workflow requires a separate decision for each follow-up."
+        },
+        {
+          "delta": "SD-c1955519",
+          "basis": "R6",
+          "disposition": "mapped",
+          "rationale": "The delegation skill teaches triage before closure."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Docs13"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Read13"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "List13"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-1da5598a417d4a52",
+      "rationale": "Compared the attributed CLI, records, tests and distributed guidance with R1-R6. Approval policy and conclusion format remain unchanged."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Checked branch ancestry, bounded reads, rooted publication and terminal escaping. Root confinement depends on the instance layout assumptions recorded in J3 and J5."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-1da5598a417d4a52",
+      "rationale": "A batch-only field loses decisions after abandonment. The separate run record supports carry without editing approved specs. Multiple independent writers would require stronger reconciliation."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-batch-asks-a-disposition-per-follow-up --strict",
+      "rationale": "Checked attribution."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Checked integration."
+    },
+    {
+      "id": "skills-check",
+      "disposition": "passed",
+      "evidence": "command:pose skills-check --strict",
+      "rationale": "Checked skill contracts."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-subject-capabilities-integration",
+      "rationale": "Checked delivery surface."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-1da5598a417d4a52",
+      "rationale": "Checked structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Inspected docs."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Inspected Go component."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Checked debt markers."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Selected documentation rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected Go rules."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed matrix result."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "No matrix producer for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Sealed matrix result."
+    }
+  ],
+  "evidence_refs": [
+    "Docs13",
+    "List13",
+    "Read13",
+    "Wait13",
+    "delegated-run:rrn-d4ba3ccf2b86ff0c",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/review-subject-capabilities-integration",
+    "structure:design-1da5598a417d4a52",
+    "unit:pose-mcp/go/test-cli-0"
+  ],
+  "findings": [
+    {
+      "id": "List13",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:979",
+      "action": "Show the correction list alongside the dependency hold and test this pair.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R4. With groups done and all decisions recorded, an approval waiting on a changes-requested dependency returns close retry guidance before fixList. Run cannot close it until the hidden corrections are made (2438).",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Read13",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_triage.go:251",
+      "action": "Distinguish missing files from invalid records and report scope and run without contents.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Recovery silently treats unreadable or malformed records as absent here and at 261 and review_batch.go:1356,1385,1410. Operators cannot distinguish corruption from pending work.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Legacy13",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_finish_round22_test.go:43",
+      "action": "Exercise status and run with a completed legacy member and assert the hold.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The legacy fixture exercises finish and abandon only. It leaves status and run coverage of the supported hold missing.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Wait13",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_triage.go:142",
+      "action": "Check normalized reasons and add a corpus case for whitespace variants.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The classification check accepts 'not  a blocker' with two spaces because it tests raw text before normalization. There is no triage case in the adversarial corpus.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Docs13",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/cli.md:53",
+      "action": "Specify all-wait closure and the fix branch in the run row and both help strings.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Run still promises closure after decisions and dependencies. Bilingual help_catalog.go:408 repeats this, but a fix sends the scope back for review (review_batch_triage.go:95).",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:8d77188d7c8d950f0fd03ab05748dc4614a8ae1968c240adccd66384e59211f2",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-d4ba3ccf2b86ff0c",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-12T22:27:30Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-8d77188d7c8d950f",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "eH3boj0pwPnVZWb6yZUbaLHP/ip1pHP0IB+SsqYVHNUsAr9hwOVL6MZCWSBIBI/addD44mfmCT4anpd+L/vMDw=="
+  },
+  "attested_at": "2026-12-12T22:27:30Z",
+  "path": ".pose/review-attestations/rva-14514671e66fdc21.json"
+}

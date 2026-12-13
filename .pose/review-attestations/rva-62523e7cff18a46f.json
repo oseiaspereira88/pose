@@ -1,0 +1,252 @@
+{
+  "run": {
+    "run_id": "rrn-c2ff94f7c14128ed",
+    "proof_id": "rrp-130a03f6a4062979d1d75e05d80c62f57f8633e819d4ee8252d8f0cd3e958e96"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-62523e7cff18a46f",
+  "bundle_id": "rvb-6f3daaed717da69b",
+  "bundle_digest": "sha256:6f3daaed717da69b314445dd6efb04b89c6349e899fb13cc911c9801c3eacb96",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Anchor"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Reads"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "Seal"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Rename"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Seal"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Reason"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "Seal"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Live"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-3ce8f19fd04f9a4a",
+      "rationale": "D1 separates attributed blobs from shared tree drift. D2 checks subsequent trailers to detect unindexed work. The defects concern the snapshot and proof checks."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Manual"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Reason"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Batch"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-3ce8f19fd04f9a4a",
+      "rationale": "The attributed changes cover verification, proof reuse, regression tests and distributed manuals for in-progress specs. Closed retention stays separate."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Live"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "Seal"
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-approval-carries-over-other-scopes-changes --strict",
+      "rationale": "Matched cs-ceed5852e0bd."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-3ce8f19fd04f9a4a",
+      "rationale": "Observed the scoped design delta."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Discovered pose-mcp without persistence."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration",
+      "rationale": "Evaluated 70 contracts, 67 active."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Command succeeded with incomplete coverage of two unrelated specs and one uncovered item."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected backend-go."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/review-assurance-disclosure-reachability",
+      "rationale": "One target, 244 results, zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Sealed CLI unit result covers pose-mcp."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Sealed CLI unit result covers pose-mcp."
+    }
+  ],
+  "evidence_refs": [
+    "Anchor",
+    "Batch",
+    "Live",
+    "Manual",
+    "Reads",
+    "Reason",
+    "Rename",
+    "Seal",
+    "delegated-run:rrn-c2ff94f7c14128ed",
+    "structure:design-3ce8f19fd04f9a4a"
+  ],
+  "findings": [
+    {
+      "id": "Live",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:2450",
+      "action": "R1/D4. Live verification checks type and mode only (2763, 2790-2809). With assume-unchanged, local regular-file edits can pass status (review_bundle.go:877), change the prepared digest and carry without a committed change. Gitlinks skip recursive verification too. Compare live bytes and children to HEAD.",
+      "disposition": "open"
+    },
+    {
+      "id": "Seal",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/review_run_provenance.go:1082",
+      "action": "R1/D3. A new unattested seal with implementation identity has a different raw digest from preparation (review_bundle.go:2120-2127). Proof signing and verification can accept the older run. Check governingSealedBundle across the whole history before fallback, including exact matches.",
+      "disposition": "open"
+    },
+    {
+      "id": "Rename",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:2020",
+      "action": "R1. A rename populates OldPath and NewPath, leaving Path empty. Git rejected the empty pathspec. Check OldPath for absence and test carried proofs with a retained rename.",
+      "disposition": "open"
+    },
+    {
+      "id": "Batch",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_bundle.go:5089",
+      "action": "R1/D4. Both walks start from bundle refs even when batch dispatch selected a later SealedCommit (review_dispatch.go:783). An untrailed edit reverted before review blocks later eligible drift. Use the verified run checkout in both paths.",
+      "disposition": "open"
+    },
+    {
+      "id": "Anchor",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/review_bundle.go:5189",
+      "action": "R2. Ancestry allows equality and does not bind the advisory ref to reviewed content. If the first record commit includes an untrailed post-approval edit, moving CheckoutHead to that commit excludes it from both walks. Authenticate the snapshot or decline carry.",
+      "disposition": "open"
+    },
+    {
+      "id": "Reads",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:2450",
+      "action": "D4 and the governance read_view contract (POSE.md:403). The live check calls uncaptured git ls-tree via Output at 2780 without a timeout or byte limit. Use bounded operation capture for HEAD and live tree reads.",
+      "disposition": "open"
+    },
+    {
+      "id": "Reason",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_bundle.go:3717",
+      "action": "Shallow history, Git failures and untrailed touches all blame scope changes. Return distinct bounded reasons and recovery guidance.",
+      "disposition": "open"
+    },
+    {
+      "id": "Manual",
+      "severity": "low",
+      "evidence": "file:POSE.md:393",
+      "action": "The unconditional return-to-review rule omits D3 for exact restored content. Qualify it in both languages and scaffold copies.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:6f3daaed717da69b314445dd6efb04b89c6349e899fb13cc911c9801c3eacb96",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-c2ff94f7c14128ed",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-12T22:57:52Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-6f3daaed717da69b",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "vE6fjBloITqQTY45t24hu7p2yy5rkE0EReCqXHAY5Aq7UEHg+k/LFBYDW/qYh8Z/6vOMUCLzEa1rw87pXBFrDg=="
+  },
+  "attested_at": "2026-12-12T22:57:52Z",
+  "path": ".pose/review-attestations/rva-62523e7cff18a46f.json"
+}

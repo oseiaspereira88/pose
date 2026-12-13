@@ -1,0 +1,244 @@
+{
+  "run": {
+    "run_id": "rrn-0800dad5568b1b20",
+    "proof_id": "rrp-9a74608f450aba2b7ea733a4f2a259997682a917b02f133a85f63c53a940b822"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-c2d25153940be9b8",
+  "bundle_id": "rvb-248f5b8d2014dcbd",
+  "bundle_digest": "sha256:248f5b8d2014dcbde705526e01a928d0449134d975fabd09a351c38508f173e4",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-458849186d15620a",
+      "rationale": "Verified common lock and default serial order. Single operator, exclusive ledger and unlimited account remain deployment assumptions in J4-J9. No limits declared."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Lock at 693 and live child checks at 1665 and 2629 serialize writers. Partial cancellation remains J9."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Checked delegate group and single result shapes at 2142-62 and close output."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N1003"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N1002"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N1001"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Existing group and single JSON readers remain. Checkpoint exclusions and shell quoting change no CLI or MCP schema."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N1002"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-458849186d15620a",
+      "rationale": "D1 centralizes resume and commit order to preserve sessions and approvals across validation. The group record ordering gap is N1002."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "POSE.md:932 and scaffold POSE.md:919 agree on serial default and optional parallelism. J1 covers the thin trace."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N1004"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N1003",
+      "rationale": "R1 and R6 have resume coverage at review_batch_test.go:146-177. R2-R5 retain N1001-N1004."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-458849186d15620a",
+      "rationale": "The attributed run, status, close and recovery changes implement R1-R6 without deciding fixes for reviewers."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/closeout-plan-integration",
+      "rationale": "Checked checkpoint ownership and staged paths at 3182-3245 and quoted recovery at 2547. Stored branch trust remains J11."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-458849186d15620a",
+      "rationale": "Reusing delegate, conclude and close with a shared record is the smallest durable alternative to manual sequencing. Multiple independent writers would require stronger operation binding."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-batch-runs-and-closes --strict",
+      "rationale": "42 attributed commits."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-458849186d15620a",
+      "rationale": "Observed sealed design digest."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "One component."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Three unrelated HTTP consumer gaps."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "One uncovered marker and two unreadable unrelated specs. Scan incomplete."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected backend-go."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/closeout-plan-integration",
+      "rationale": "One target, 244 results, zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Sealed CLI tests."
+    }
+  ],
+  "evidence_refs": [
+    "N1001",
+    "N1002",
+    "N1003",
+    "N1004",
+    "delegated-run:rrn-0800dad5568b1b20",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/closeout-plan-integration",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "structure:design-458849186d15620a",
+    "unit:pose-mcp/go/test-cli-0"
+  ],
+  "findings": [
+    {
+      "id": "N1001",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:995",
+      "action": "List failed scopes and recovery before claiming completion.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R5. A refused conclusion sets failed at 2395, but 1966 leaves the group done. Status can declare every group reviewed and advise finish without a recorded conclusion.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N1002",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1959",
+      "action": "Commit verified group records before individual conclusions and test close order.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R4/D1. With two independent completed members, 2398 commits only the first member's records. The second's dirty records block close at 2457. Another group can start before retry at 2092, which a hold can bypass.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N1003",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:2144",
+      "action": "Stop on incomplete reports and reconcile the ledger before continuing.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R2/R3. A serial report truncated at 16 MiB (366-377) decodes as no members. Lines 1953-69 mark them not started and allow later dispatch despite possible durable limits and completed runs.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N1004",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:975",
+      "action": "Distinguish dependency waits and show the prerequisite fix and finish sequence.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R5. An approval waiting on a dependency needing changes gets a run recommendation that repeats the hold at 2438. Finish permits this wait at 2759.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:248f5b8d2014dcbde705526e01a928d0449134d975fabd09a351c38508f173e4",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-0800dad5568b1b20",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-12T22:29:18Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-248f5b8d2014dcbd",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "jZsEyZnuiFSSh7ZimWVi3+aVJLeXPHUh3UBC+pEll6URSXZlyZEApv1oK+kBIHNTdnAqgpC9AnQ0Q6tX8FS8CQ=="
+  },
+  "attested_at": "2026-12-12T22:29:18Z",
+  "path": ".pose/review-attestations/rva-c2d25153940be9b8.json"
+}

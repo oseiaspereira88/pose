@@ -1,0 +1,32 @@
+{
+  "batch": "20261212T213744-aacd81f7",
+  "follow_ups": [
+    {
+      "id": "Lookahead12",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:936 — disputes J2: After a cut prefetch, successful fallback lists at 328 remain charged outside the 64 MiB cap. With 80 MiB left, 26 later 3 MiB lists consume 78 MiB before A's first oversized patch fails. B's 3 MiB list then fails at 421 via governance_read_view_git.go:489-496. Sequential execution stops A at 438 and fits B.",
+      "disposition": "wait",
+      "reason": "charging fallback lists inside the 64 MiB cap depends on one shared byte ledger for index reads, phase B architecture work",
+      "decided_at": "2026-12-13T02:42:24Z"
+    },
+    {
+      "id": "Legacy12",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:918 — disputes J1: Under reuse bypass, lines 2386 and 2409 can stream six 100 MiB show/2 patches before a first-list failure. These individual reads bypass the 512 MiB waste cap.",
+      "disposition": "wait",
+      "reason": "bounding reuse-bypass show/2 streams needs the waste cap to cover individual reads, same shared-ledger redesign as Lookahead12 but for legacy reads",
+      "decided_at": "2026-12-13T02:42:24Z"
+    },
+    {
+      "id": "Parity12",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/index_path_failure_publication_test.go:30 — disputes J3: The test changes a local limit between two batched collections. R4 requires the same failure under reduced shared ceilings and comparison with sequential publication. Separate views need no refund API.",
+      "disposition": "fix",
+      "reason": "correct: the parity test must reduce the shared ceilings and compare with sequential publication",
+      "decided_at": "2026-12-13T02:42:24Z"
+    }
+  ],
+  "run": "rrn-e39fd13fe150b3e4",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-index-batched-reads-keep-the-individual-allowance"
+}

@@ -1,0 +1,16 @@
+{
+  "batch": "20261212T213744-aacd81f7",
+  "follow_ups": [
+    {
+      "id": "N9Cost",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:176 — Each rejected marker splits its whole prefix before bounding. For 5,000 copies of “worker waits for x ” this totals 49,995,000 field slots. Lines 179 and 185 also recurse over subject chains.",
+      "disposition": "fix",
+      "reason": "small: bound each marker prefix before splitting",
+      "decided_at": "2026-12-13T02:42:27Z"
+    }
+  ],
+  "run": "rrn-b1c6e8a4342d6fcf",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-brief-lists-judged-follow-ups"
+}

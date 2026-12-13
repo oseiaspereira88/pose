@@ -1,0 +1,32 @@
+{
+  "batch": "20261212T213744-aacd81f7",
+  "follow_ups": [
+    {
+      "id": "Severity",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/lintspec.go:1475 — The refusal claim still excludes only older specs. delivery_surface.go:737-741 permits warning severity even after adoption.",
+      "disposition": "fix",
+      "reason": "small: the refusal claim must hold for every spec after adoption",
+      "decided_at": "2026-12-13T02:42:24Z"
+    },
+    {
+      "id": "Privacy",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validate.go:2075 — Quoting stops forged lines but still sends the full absolute environment root to stderr.",
+      "disposition": "fix",
+      "reason": "small and correct: report the environment root relative or redacted on stderr",
+      "decided_at": "2026-12-13T02:42:24Z"
+    },
+    {
+      "id": "Evidence",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validate.go:1795 — D1 warns about the wrong evidence destination only after checks at 1613 and export at 1727. A successful run may already require a full rerun, missing the milestone timing goal.",
+      "disposition": "wait",
+      "reason": "moving the D1 warning before checks needs the evidence destination resolved earlier in validate, cost of reordering the matrix run",
+      "decided_at": "2026-12-13T02:42:24Z"
+    }
+  ],
+  "run": "rrn-5743647c0e33a3a4",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-engine-diagnoses-operating-pitfalls"
+}

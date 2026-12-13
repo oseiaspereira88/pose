@@ -1,0 +1,349 @@
+{
+  "run": {
+    "run_id": "rrn-a1db0bea3f69716e",
+    "proof_id": "rrp-79812dab0bbd8d521c2e4cf4f4c040eaa3d41456ed940ebdad115f3ef8e4b6b4"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-0bb065f52f5a38b6",
+  "bundle_id": "rvb-9da21fc41935b18c",
+  "bundle_digest": "sha256:9da21fc41935b18c3501cda2b5acbdeacf42d31e2cb62f5d339b91985e9f66b7",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-d0aec45089959e5a",
+      "rationale": "Verified the empty override and switch R3–R5. Ready tests assume hard links. Default readiness remains deferred under L1."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Lock14"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/project-identity-integration",
+      "rationale": "The optional layout field preserves implicit v1 and existing IDs."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Admission14"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/fresh-install-health-integration",
+      "rationale": "Native resolution and onboarding agree on the specs destination."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Warnings14"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/install-and-upgrade-journeys-integration",
+      "rationale": "Checked legacy installation, optional layout and unchanged CLI and MCP interfaces. Exclusive creation fails explicitly on filesystems without hard links."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Sync14"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "finding",
+      "evidence": "Journey14"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-d0aec45089959e5a",
+      "rationale": "D1 declares before ready writes. D2 canonicalizes appended index exceptions. D3 restricts Git exemptions to active paths."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Report14"
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/fresh-install-health-integration",
+      "rationale": "install.go:175–179 distinguishes contention from permission errors and line 234 advises inspecting retained files."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Switch14",
+      "rationale": "Ready R3 is covered by install_layout_ready_test.go:19–111 and instance_layout_test.go:200–234 in sealed CLI and pose shards. L1 defers the rest."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-d0aec45089959e5a",
+      "rationale": "D-batch and roadmap lines 36–44 separate conditional R3 from the switch. The changes support that split."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Admission14"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-d0aec45089959e5a",
+      "rationale": "A flag alone would misplace appended index files. Reusing native I/O avoids a second scaffold. Revisit hard-link publication if unsupported volumes become required."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-instance-layout-docs-and-scaffold --strict",
+      "rationale": "Checked attribution."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/install-and-upgrade-journeys-integration",
+      "rationale": "Three unobserved HTTP consumers outside scope."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/fresh-install-health-integration",
+      "rationale": "Checked install reachability."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-d0aec45089959e5a",
+      "rationale": "Checked design basis."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Inspected Go component."
+    },
+    {
+      "id": "assess-discover",
+      "component": "tests",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component tests",
+      "rationale": "Inspected journey component."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited zero with one uncovered marker and two unrelated unreadable specs. Scoped additions had no TODO, FIXME or panic."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected engine rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "tests",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path tests",
+      "rationale": "Selected journey rules."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/install-and-upgrade-journeys-integration",
+      "rationale": "Sealed matrix result."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/install-and-upgrade-journeys-integration",
+      "rationale": "Sealed matrix result."
+    },
+    {
+      "id": "validate",
+      "component": "tests",
+      "disposition": "not-used",
+      "rationale": "No matrix producer for tests. The journey runs under pose-mcp."
+    }
+  ],
+  "evidence_refs": [
+    "Admission14",
+    "Journey14",
+    "Lock14",
+    "Report14",
+    "Switch14",
+    "Sync14",
+    "Warnings14",
+    "delegated-run:rrn-a1db0bea3f69716e",
+    "integration:pose-mcp/go/fresh-install-health-integration",
+    "integration:pose-mcp/go/install-and-upgrade-journeys-integration",
+    "integration:pose-mcp/go/project-identity-integration",
+    "structure:design-d0aec45089959e5a"
+  ],
+  "findings": [
+    {
+      "id": "Switch14",
+      "severity": "medium",
+      "evidence": "file:.pose/specs/2026-12-02-pose-instance-layout-docs-and-scaffold.md:76",
+      "action": "L1 covers the default layout 1 install and pending R1, R2 and R4 while readiness is off. The switch spec retains all three at lines 38–40.",
+      "disposition": "within-limit",
+      "rationale": "L1 covers the default layout 1 install and pending R1, R2 and R4 while readiness is off. The switch spec retains all three at lines 38–40.",
+      "limit": "L1"
+    },
+    {
+      "id": "Journey14",
+      "severity": "low",
+      "evidence": "file:tests/journeys/install-and-upgrade.sh:106",
+      "action": "Run both builds and select attestation, spec and action paths by layout.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Git stages only the legacy attestation directory. Layout 2 uses evidence/review-attestations. Lines 172 and 193–194 also assume legacy review output and paths.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Name14",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/install.go:202",
+      "action": "Repeat doc identity recovery under lock when the display name is unusable.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "A forced waiter can render the old basename at line 376 when the winner chose Data_Platform. The display filter excludes underscores and the docs were read before locking.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Fixture14",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/install_layout_ready_test.go:146",
+      "action": "Validate identity and require effective layout 1.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The legacy check accepts null, an empty object and layout 3.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Wait14",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/install_layout_ready_test.go:81",
+      "action": "Drain both results before failing.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The first failed result can trigger cleanup while the other child is running.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Exit14",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/install_declared_name_test.go:22",
+      "action": "Require a zero exit before reading AGENTS.md.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "A failure after heading generation can pass the test.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Stage14",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/install_round20_test.go:29",
+      "action": "Assert successful install and unchanged contents.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "An early failure leaves the fixture present and passes preservation.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Report14",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-02-pose-instance-layout-docs-and-scaffold.md:124",
+      "action": "Qualify D1 and the report and correct the cleanup note.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The report generalizes early declaration to layout 1 and line 139 claims cleanup. Layout 1 writes after machinery and staging is retained.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Lock14",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal.go:356",
+      "action": "Use a stable shared lock location and distinguish lookup failure from absence.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Different TMPDIR values split non-Git locks. A Git lookup failure also changes lock location.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Admission14",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/install.go:185",
+      "action": "Recheck and pin the supported layout under lock before writes.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "A waiter discards admission. A replacement declaration with layout 99 and valid identity can reach machinery after the wait.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Sync14",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/operation_files.go:166",
+      "action": "Report directory sync failures on supported systems and test recovery.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "With sync requested, parent open and sync errors are discarded after linking. Success can leave the declaration name unconfirmed across a crash.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Warnings14",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/install.go:233",
+      "action": "Limit displayed paths and count omitted residues.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Every matching residue adds a retained path and a full warning, so a large directory produces unbounded diagnostic output.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:9da21fc41935b18c3501cda2b5acbdeacf42d31e2cb62f5d339b91985e9f66b7",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-a1db0bea3f69716e",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-12T22:43:07Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-9da21fc41935b18c",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "yHFT7Gl4VKRQHiOUdDQ3IODi65fPoZSAJchm4TxNUgWbhcf7aTX5a1liW54nVyk+qe7XK0wMYr2HnowjYsmwAA=="
+  },
+  "attested_at": "2026-12-12T22:43:07Z",
+  "path": ".pose/review-attestations/rva-0bb065f52f5a38b6.json"
+}

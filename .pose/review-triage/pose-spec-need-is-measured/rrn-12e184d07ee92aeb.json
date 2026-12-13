@@ -1,0 +1,32 @@
+{
+  "batch": "20261212T213744-aacd81f7",
+  "follow_ups": [
+    {
+      "id": "Q10",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/spec_need.go:565 — Full log bodies and paths are buffered and copied.",
+      "disposition": "fix",
+      "reason": "small: stream log bodies instead of buffering them whole",
+      "decided_at": "2026-12-13T02:42:28Z"
+    },
+    {
+      "id": "Q11",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/spec_need.go:362 — GetSpec relists the catalogue for every owner even on empty input.",
+      "disposition": "fix",
+      "reason": "small: list the catalogue once per call",
+      "decided_at": "2026-12-13T02:42:28Z"
+    },
+    {
+      "id": "Q12",
+      "severity": "low",
+      "text": ".pose/workflows/feature.md:20 — The workflow always creates for spec despite D6 and mandates a trailer at line 24 even for closed or none.",
+      "disposition": "fix",
+      "reason": "small: the feature workflow follows D6 for closed or none",
+      "decided_at": "2026-12-13T02:42:28Z"
+    }
+  ],
+  "run": "rrn-12e184d07ee92aeb",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-spec-need-is-measured"
+}

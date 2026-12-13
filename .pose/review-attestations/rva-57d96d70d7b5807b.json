@@ -1,0 +1,283 @@
+{
+  "run": {
+    "run_id": "rrn-06586cbd34a5f02b",
+    "proof_id": "rrp-eff35db182512c75bfeb11ad5e7647d809f571a2810c4ba8f38319d9191bacbc"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-57d96d70d7b5807b",
+  "bundle_id": "rvb-388419fea3a5ebcc",
+  "bundle_digest": "sha256:388419fea3a5ebcc46dd2b934f0ac2b235c67fbcb01badbd0e426081d9dd9e45",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Bound12Links"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Bound12Parent"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "Bound12Links"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Bound12Read"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Bound12Links"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Bound12Notice"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "Bound12Links"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Bound12Stage"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-ec26257b20ddab52",
+      "rationale": "R1 and D1 address path re-resolution through held roots and descriptor comparisons. D2 checks Git's path-only handoff at specs_parallel.go:300-352. The remaining implementation gaps are listed separately."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Bound12Notice"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Bound12Git"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Bound12Parent"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-ec26257b20ddab52",
+      "rationale": "The attributed edits implement R1-R4 across settings, locks, cache, transcript verification and worktree checks without adding CLI or MCP operations."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Bound12Parent"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-ec26257b20ddab52",
+      "rationale": "A repeated Lstat leaves the original race. Sharing the directory walk and publisher avoids four implementations. Git needs only D2 while it accepts paths. Revisit if Git accepts a pinned destination."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-instance-io-is-bound-to-the-checked-object --strict",
+      "rationale": "Checked attribution."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Checked delivery integration."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected Go rules."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-ec26257b20ddab52",
+      "rationale": "Checked design scope."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked component."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration",
+      "rationale": "Three HTTP consumer gaps outside this file I/O change."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited zero with an incomplete scan of two unrelated specs and one uncovered item."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed matrix."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed module tests."
+    }
+  ],
+  "evidence_refs": [
+    "Bound12Git",
+    "Bound12Links",
+    "Bound12Notice",
+    "Bound12Parent",
+    "Bound12Read",
+    "Bound12Stage",
+    "delegated-run:rrn-06586cbd34a5f02b",
+    "structure:design-ec26257b20ddab52"
+  ],
+  "findings": [
+    {
+      "id": "Bound12Parent",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal.go:343",
+      "action": "R1/R3. instanceLockDir creates by pathname at 487 and 507 before confinement. A changed .pose after 503 can cause external directory creation even on refusal. The Git common parent is reopened by name at 353, so both checks can see a replacement and writers can lock different files. Anchor before mkdir and retain through release.",
+      "disposition": "open"
+    },
+    {
+      "id": "Bound12Git",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal.go:366",
+      "action": "Regression of the latest fixes in 887c3197. The new code uses parent.OpenRoot after Lstat on the Git lock path even on Linux. Go 1.26.11 os/root_unix.go:67 opens without O_DIRECTORY or O_NONBLOCK. A substituted FIFO can hang before the lock timeout starts. Use the nonblocking directory walk here.",
+      "disposition": "open"
+    },
+    {
+      "id": "Bound12Links",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/instance_io.go:224",
+      "action": "Regression of the latest fixes in 887c3197. First publication makes hard links mandatory for first settings and cache ignore creation. Unsupported links now return an error where the preceding rename worked and writer_publication.go:163-174 supported exclusive fallback. Restore a confined no-replace fallback and test unsupported links.",
+      "disposition": "open"
+    },
+    {
+      "id": "Bound12Stage",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/instance_io.go:217",
+      "action": "Keep the staged object pinned, verify at publication and test replacement during comparison.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The staging check precedes the entire destination read and hash. Replacement during that read reaches Rename at 246 and can publish bytes other than those synced.",
+      "review_by": "2027-01-12"
+    },
+    {
+      "id": "Bound12Fallback",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/instance_io.go:82",
+      "action": "Use nonblocking directory-only opens and exercise the fallback.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Darwin and Linux without procfs still use a potentially blocking directory open that retries internal links.",
+      "review_by": "2027-01-12"
+    },
+    {
+      "id": "Bound12Notice",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/instance_io.go:51",
+      "action": "Emit the notice at fallback selection and test first writes.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "D1 disclosure is missing on Unix fallback and Windows first writes that open no existing file.",
+      "review_by": "2027-01-12"
+    },
+    {
+      "id": "Bound12Final",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/instance_io.go:134",
+      "action": "Enforce final no-follow semantics and test a same-object link.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Root.OpenFile retries confined final links. A link introduced after Lstat to the same inode passes SameFile, so a linked cache ignore file can be accepted.",
+      "review_by": "2027-01-12"
+    },
+    {
+      "id": "Bound12Tests",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/instance_io_descriptor_linux_test.go:51",
+      "action": "Check fixture errors and exercise a staged swap through the settings writer.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "A failed Mkfifo leaves absence sufficient to pass. Publication swaps still bypass UpdateProjectSettings.",
+      "review_by": "2027-01-12"
+    },
+    {
+      "id": "Bound12Sync",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/closeout_verdict_cache.go:433",
+      "action": "Distinguish ErrPublishUnsynced in save and test the reported effect.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "After a successful rename, instance_io.go:251-252 can return PublishDurabilityError. The cache reports no record kept even though the next reader can see it.",
+      "review_by": "2027-01-12"
+    },
+    {
+      "id": "Bound12Read",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/instance_io.go:237",
+      "action": "Regression of the latest fixes in 887c3197. A destination read error such as EIO becomes a digest conflict. settings.go:734 retries and can report repeated edits instead of the I/O failure. Preserve non-conflict errors as writer_publication.go:193-194 did.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:388419fea3a5ebcc46dd2b934f0ac2b235c67fbcb01badbd0e426081d9dd9e45",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-06586cbd34a5f02b",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-12T22:47:39Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-388419fea3a5ebcc",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "2wyLzyDdDjrK5aWBrS4TP/2FMM2jNE/2WWon5h0AmB931yooPHZ77Yxm4nDlG0Z0+XOjyt8bnWDf0Md0yT74AQ=="
+  },
+  "attested_at": "2026-12-12T22:47:39Z",
+  "path": ".pose/review-attestations/rva-57d96d70d7b5807b.json"
+}

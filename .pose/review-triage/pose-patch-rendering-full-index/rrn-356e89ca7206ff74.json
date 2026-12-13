@@ -1,0 +1,88 @@
+{
+  "batch": "20261212T213744-aacd81f7",
+  "follow_ups": [
+    {
+      "id": "Range15",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2349 — R5 checks the ID against recorded endpoints alone. With this digest and list, setting base to head and recomputing passes and artifact-check copies cs-e18f84916a0e while index derives cs-c56fdde37008 at line 468.",
+      "disposition": "wait",
+      "reason": "implemented under the new draft spec pose-patch-rendering-full-index-follow-ups R1: the reused id is checked against its patch and list",
+      "decided_at": "2026-12-13T03:09:42Z"
+    },
+    {
+      "id": "Origin15",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2375 — A previously unsafe show/3 record remains eligible after removing diff.default.binary. On 9963d6139 hashes start 3a997cfb and 2202a016. L2 covers refusal only. The later batch fix protects future writes.",
+      "disposition": "wait",
+      "reason": "implemented under the new draft spec pose-patch-rendering-full-index-follow-ups R2: a once-unsafe show/3 record stays ineligible",
+      "decided_at": "2026-12-13T03:09:42Z"
+    },
+    {
+      "id": "External15",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2275 — An outside attribute file and its missing parent can appear and vanish between host samples. Collection also ends before publication. A safe result can miss changed inputs.",
+      "disposition": "wait",
+      "reason": "implemented under the new draft spec pose-patch-rendering-full-index-follow-ups R3: transient outside attribute files invalidate the result",
+      "decided_at": "2026-12-13T03:09:42Z"
+    },
+    {
+      "id": "Queue15",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2412 — Overlapping roots and discarded attempts share a destructively drained warning queue. Artifact-check can enqueue without draining.",
+      "disposition": "wait",
+      "reason": "a per-root warning queue depends on the index warning namespace that Drift15 waits for in pose-index-streamed-budget-follows-history",
+      "decided_at": "2026-12-13T03:09:43Z"
+    },
+    {
+      "id": "Reads15",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2398 — Each legacy comparison scans all trailers and charges shared patch reads repeatedly against one budget.",
+      "disposition": "wait",
+      "reason": "repeated trailer scans per legacy comparison cost reads only; one trailer index per run is phase B performance work",
+      "decided_at": "2026-12-13T03:09:43Z"
+    },
+    {
+      "id": "Test15",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index_show2_seeded_round28_test.go:130 — The failed stream test accepts an early abort with the old generation intact.",
+      "disposition": "wait",
+      "reason": "implemented under the new draft spec pose-patch-rendering-full-index-follow-ups R4: the failed-stream test requires the intact old generation",
+      "decided_at": "2026-12-13T03:09:42Z"
+    },
+    {
+      "id": "Docs15",
+      "severity": "low",
+      "text": ".pose/adr/2026-12-06-patch-rendering-full-index.md:35 — Decision 5 excludes both versions from reuse while decision 3 and L2 retain unverified show/2 digests.",
+      "disposition": "wait",
+      "reason": "implemented under the new draft spec pose-patch-rendering-full-index-follow-ups R5: the ADR states that decision 3 and L2 retain show/2 digests",
+      "decided_at": "2026-12-13T03:09:43Z"
+    },
+    {
+      "id": "Cause15",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2442 — The warning states abbreviation growth as a fact even when a driver changed the patch.",
+      "disposition": "wait",
+      "reason": "the same warning is fixed under pose-index-streamed-budget-follows-history Cause15, triaged fix there",
+      "decided_at": "2026-12-13T03:09:43Z"
+    },
+    {
+      "id": "History15",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2006 — (cites limit L1) L1 covers the 538 replacements before the unreadable-publication guard. Restoring them would change closed identities again.",
+      "disposition": "wait",
+      "reason": "within declared limit L1 of pose-patch-rendering-full-index: restoring the 538 replacements would change closed identities",
+      "decided_at": "2026-12-13T03:09:43Z"
+    },
+    {
+      "id": "Unsafe15",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2377 — (cites limit L2) L2 covers guard refusal because fresh show/3 bytes determine identity while show/2 retains the published digest despite verification failure.",
+      "disposition": "wait",
+      "reason": "within declared limit L2 of pose-patch-rendering-full-index: guard refusal keeps the published show/2 digest",
+      "decided_at": "2026-12-13T03:09:43Z"
+    }
+  ],
+  "run": "rrn-356e89ca7206ff74",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-patch-rendering-full-index"
+}

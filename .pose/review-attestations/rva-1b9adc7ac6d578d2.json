@@ -1,0 +1,264 @@
+{
+  "run": {
+    "run_id": "rrn-8e362aa029eb2a7d",
+    "proof_id": "rrp-e1fe3d965b9db14cf9821b247f0a499eb9fcfe425f103260b343666a5b57e703"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-1b9adc7ac6d578d2",
+  "bundle_id": "rvb-43741e5d43c30320",
+  "bundle_digest": "sha256:43741e5d43c3032088fc69c6f21d40f2e3ff0d9a6d7b7c552f546c4affc55983",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-d4c26593acd78778",
+      "rationale": "Round 26 timings support member count as a duration proxy. The live proposal had 13 groups of at most three. Future speedup is unverified and no limits were declared."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Running and ledger names are protected before refitting. Dispatch still saves before launch and joins children."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "Fit41"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Fit44"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Fit44"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Fit44"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "Fit41"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Fit43"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "finding",
+      "evidence": "Fit44"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-d4c26593acd78778",
+      "rationale": "D1 targets the longest serial session. D3 uses internal edges to keep related members together. D4 makes preparation reversible before dispatch."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Fit41"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Fit44"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Fit42"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-d4c26593acd78778",
+      "rationale": "The attributed changes cover R1-R3, tests and manuals. Correlation thresholds and serial member review stay intact."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-and-dispatch-snapshot-integrity-integration",
+      "rationale": "Reviewed integer validation, slug checks, bounded names and group-qualified ledger lookup. No additional command authority or credential exposure found."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "Fit45"
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-batch-groups-fit-the-workers --strict",
+      "rationale": "Read-only plan check."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-d4c26593acd78778",
+      "rationale": "Read-only plan check."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Read-only plan check."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Read-only plan check."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration",
+      "rationale": "Read-only plan check."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exit 0, scan incomplete for two unrelated August specs. One uncovered item."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Read-only plan check."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Read-only plan check."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "Read-only plan check."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed matrix result."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "No matrix producer for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed matrix result."
+    }
+  ],
+  "evidence_refs": [
+    "Fit41",
+    "Fit42",
+    "Fit43",
+    "Fit44",
+    "Fit45",
+    "delegated-run:rrn-8e362aa029eb2a7d",
+    "integration:pose-mcp/go/git-and-dispatch-snapshot-integrity-integration",
+    "structure:design-d4c26593acd78778",
+    "unit:pose-mcp/go/test-cli-0"
+  ],
+  "findings": [
+    {
+      "id": "Fit41",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1620",
+      "action": "Public CLI contract (pose-review-batch-parallelism-follows-its-groups R1, POSE.md:932). With groups and two of three groups done, repeating review batch run --parallel 2 fails against 1 before recovery (review_batch_parallel.go:80-87). Validate against the batch group count and limit dispatch separately.",
+      "disposition": "open"
+    },
+    {
+      "id": "Fit42",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1643",
+      "action": "R2/D2/D4. Prepare one fresh quartet at numeric 4, then switch to groups. Line 1620 counts four parts, 3560 rejoins them and 3577 splits them back into four. Preserve groups mode and derive its worker count after fresh families rejoin.",
+      "disposition": "open"
+    },
+    {
+      "id": "Fit43",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1631",
+      "action": "R2. If the first ledger read fails transiently, refit is silently skipped. A successful second read at 1686 permits dispatch of the old four parts even with --parallel 1. Return the first error or refit after a successful retry.",
+      "disposition": "open"
+    },
+    {
+      "id": "Fit44",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:210",
+      "action": "Preserve the bounded cap diagnostic and default proposal for cap-only errors.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Invalid cap problems and default proposals go to JSON stdout on exit 1. Reading only stderr leaves empty parentheses and forces singletons.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Fit45",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:3426",
+      "action": "Store one original graph per family and test serialized size.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Every split part repeats the full original graph on each save at 329. A 200-member clique split 200 ways repeats 19900 edges 200 times.",
+      "review_by": "2027-01-15"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:43741e5d43c3032088fc69c6f21d40f2e3ff0d9a6d7b7c552f546c4affc55983",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-8e362aa029eb2a7d",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-12T22:31:04Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-43741e5d43c30320",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "iDaNJWTavh06UUG10rztb4f5k4dmceGCnW20tCw0JjX8+JWmc/8DGEsxh6bWCurZyRjhgp9Gfy8ivxF9uwfPCg=="
+  },
+  "attested_at": "2026-12-12T22:31:04Z",
+  "path": ".pose/review-attestations/rva-1b9adc7ac6d578d2.json"
+}

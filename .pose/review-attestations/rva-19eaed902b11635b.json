@@ -1,0 +1,296 @@
+{
+  "run": {
+    "run_id": "rrn-b43758912c619dc5",
+    "proof_id": "rrp-bd1433ac31e5144ab3d157f5dfa323c2a23cd4cd5cb81f3ddbdfaf22411e6967"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-19eaed902b11635b",
+  "bundle_id": "rvb-80396f1b95d647c5",
+  "bundle_digest": "sha256:80396f1b95d647c5f3587485fed8fde0117fabb75cc2033dee00ace0610a7504",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Life6"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Registry6"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "Report6"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Report6"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Capture6"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Status6"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "Order6"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Quota6"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "finding",
+      "evidence": "Life6"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-e498cd0489d061ed",
+      "rationale": "D1 supports shared checkout dispatch. Separate processes isolate batchStep chdir, and one coordinator serializes writes. D2 caps quota exposure."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Docs6"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Status6"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Drain6"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-e498cd0489d061ed",
+      "rationale": "The 19 attributed commits cover R1-R5 and D3. No intra-group parallelism or automatic quota selection was added."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Signal6"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-e498cd0489d061ed",
+      "rationale": "In-process workers would share chdir. Bounded child dispatch reuses delegate without a new service. Revisit if dispatch becomes directory-independent."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-batch-runs-groups-in-parallel --strict"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-adapter-containment-integration"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-e498cd0489d061ed"
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist"
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "No matrix check for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0"
+    }
+  ],
+  "evidence_refs": [
+    "Capture6",
+    "Docs6",
+    "Drain6",
+    "Life6",
+    "Order6",
+    "Quota6",
+    "Registry6",
+    "Report6",
+    "Signal6",
+    "Status6",
+    "delegated-run:rrn-b43758912c619dc5",
+    "structure:design-e498cd0489d061ed"
+  ],
+  "findings": [
+    {
+      "id": "Life6",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel.go:357",
+      "action": "R3/D3. Dispatcher exit skips descendant checks. After forced parent and dispatcher exit only the dispatcher PID is registered while review_shim_linux.go:87-95 can still be reaping. Retain ownership through verified adapter shutdown.",
+      "disposition": "open"
+    },
+    {
+      "id": "Registry6",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel.go:312",
+      "action": "R3/D3. Start permits work before registration at 318. A crash in between leaves no recovery record. Survivor writes at 403 also ignore errors after 336 removes the child record. Gate execution and preserve a durable unresolved marker on failure.",
+      "disposition": "open"
+    },
+    {
+      "id": "Signal6",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel.go:370",
+      "action": "The ancestry walk returns bare PIDs. Reuse before this second read captures the replacement's start time and proc_batch_linux.go:120 can kill an unrelated process. Bind identity at discovery and signal via stable handles. Group checks at 137 also skip unreadable members.",
+      "disposition": "open"
+    },
+    {
+      "id": "Quota6",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel.go:217",
+      "action": "R4. While Hint blocks on stderr after drain, a quota result can wait at 220. Line 218 launches anyway. Serialize publication and admission and test blocked stderr.",
+      "disposition": "open"
+    },
+    {
+      "id": "Report6",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1955",
+      "action": "R3/R4. Truncated stdout loses durable runs and reset advice. The ledger fallback only stops admission, then 2030 sweeps records into the pass commit. Recover matching dispatch runs before settlement.",
+      "disposition": "open"
+    },
+    {
+      "id": "Order6",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:2413",
+      "action": "R3. Later dirty records block the first close at 2457. The last independent approval can close before the first retries at 2092. Queue closes in group order after record commits and assert both commits.",
+      "disposition": "open"
+    },
+    {
+      "id": "Capture6",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:572",
+      "action": "R3. A valid 5 MiB later transcript fails the first member's 4 MiB read. A smaller one quoting its ID matches at 584. Resolve run-owned captures by filename before content.",
+      "disposition": "open"
+    },
+    {
+      "id": "Status6",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:747",
+      "action": "R5. A free lock hides surviving children that block run at 1665. An unrelated holder or lock error implies liveness. Check pass and child identity and report uncertainty.",
+      "disposition": "open"
+    },
+    {
+      "id": "Drain6",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel.go:207",
+      "action": "R5. If the last admission drains a success, its name is removed only in memory until another result at 233. Persist the corrected list before waiting.",
+      "disposition": "open"
+    },
+    {
+      "id": "Read6",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:505",
+      "action": "Bound the initial classifier read and test the commit path.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "splitReviewRecords decodes up to 64 MiB of JSON before the 4 MiB matcher bound.",
+      "review_by": "2027-01-12"
+    },
+    {
+      "id": "Docs6",
+      "severity": "low",
+      "evidence": "file:POSE.md:932",
+      "action": "Qualify parallel-only behavior in both languages and scaffold copies.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "The manual describes all runs as preparing every group and spawning subprocesses. Serial runs prepare individually and call batchStep at review_batch.go:2065.",
+      "review_by": "2027-01-12"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:80396f1b95d647c5f3587485fed8fde0117fabb75cc2033dee00ace0610a7504",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-b43758912c619dc5",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-12T22:33:46Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-80396f1b95d647c5",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "2ZvfxndIXsjt0/gbQClq+KVkthTwYDcZEyuKKOpEj5Qi1QWNydjVFfW2LHIUonaHeSg6w7NMPHNmDruLYZKKDw=="
+  },
+  "attested_at": "2026-12-12T22:33:46Z",
+  "path": ".pose/review-attestations/rva-19eaed902b11635b.json"
+}

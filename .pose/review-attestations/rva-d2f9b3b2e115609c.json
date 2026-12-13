@@ -1,0 +1,334 @@
+{
+  "run": {
+    "run_id": "rrn-43779438fa7833b2",
+    "proof_id": "rrp-7b167edb0d63d5933082c598310cd8bd140a90567b0099165d4033bbeec2629a"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-d2f9b3b2e115609c",
+  "bundle_id": "rvb-3f259099bc6979fd",
+  "bundle_digest": "sha256:3f259099bc6979fd4fe4d24b27d8ab60ade127430280179695877b46499d2ba5",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Proof"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Reuse"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Checked additive cleanup flags, settings and activity kind registration. Existing result fields remain available."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Owner"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Prune"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Report"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/help-lists-every-command-integration",
+      "rationale": "Checked CLI routing, help and the optional batch cleanup field. Existing CLI and MCP invocations keep their syntax."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Age"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "finding",
+      "evidence": "Windows"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-af9643eaefb7044f",
+      "rationale": "The ADR selects batch boundaries where reviews accumulate residue. A shared scanner serves doctor, explicit cleanup and automatic collection.",
+      "mappings": [
+        {
+          "delta": "SD-fcbee4b4",
+          "basis": "R3",
+          "disposition": "mapped",
+          "rationale": "The ADR authorizes automatic deletion at batch finish and subsequent prepare and sets proven as default."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Platform"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Status"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Guard"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-af9643eaefb7044f",
+      "rationale": "The feature covers the six specified areas. Adjacent wording changes to validation carry and group continuation do not change those behaviors."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Names"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-af9643eaefb7044f",
+      "rationale": "Manual cleanup alone misses R3. Two hooks and one scanner avoid a daemon and scans on every command. Revisit if most residue arises outside batches."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-reclaims-its-own-leftovers --strict",
+      "rationale": "Checked artifact-check for the scope."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-af9643eaefb7044f",
+      "rationale": "Checked assess-design for the scope."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Checked assess-discover for docs-site."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked assess-discover for pose-mcp."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Checked assess-integrate for the scope."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Ran successfully but reported two unreadable historical specs and one uncovered item."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Checked suggest-review for docs-site."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Checked suggest-review for pose-mcp."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "Checked surface-check for the scope."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed Go build covers the delivery."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "The matrix declares no docs-site check."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed Go build covers the delivery."
+    }
+  ],
+  "evidence_refs": [
+    "Age",
+    "Guard",
+    "Names",
+    "Owner",
+    "Platform",
+    "Proof",
+    "Prune",
+    "Report",
+    "Reuse",
+    "Status",
+    "Windows",
+    "delegated-run:rrn-43779438fa7833b2",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/help-lists-every-command-integration",
+    "structure:design-af9643eaefb7044f"
+  ],
+  "findings": [
+    {
+      "id": "Reuse",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/housekeeping.go:299",
+      "action": "R5. Two scans can select the same dead runtime. After one removes it and resume recreates it (review_dispatch.go 2889), the other deletes the live replacement. Bind deletion to the scanned object and serialize with creation. A missing entry must not count as freed.",
+      "disposition": "open"
+    },
+    {
+      "id": "Prune",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/cleanup.go:124",
+      "action": "R1/R2. Repository-wide git worktree prune includes unrelated missing worktrees, including temporarily unmounted user worktrees. Prove POSE ownership and target only verified registrations, preserving unrelated metadata.",
+      "disposition": "open"
+    },
+    {
+      "id": "Names",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/housekeeping.go:84",
+      "action": "R1. The resume regex accepts pose-review-run-backup and arbitrary alphanumeric suffixes up to 40 characters. Retention can delete unrelated directories. Restrict deletion to generated forms or require independent provenance.",
+      "disposition": "open"
+    },
+    {
+      "id": "Proof",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/housekeeping.go:217",
+      "action": "R3/R5. A copied dead owner record passes proven even in fresh scratch space. Validate schema, runtime resource and operation against the candidate and honor active markers and held locks before collection.",
+      "disposition": "open"
+    },
+    {
+      "id": "Age",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/housekeeping.go:253",
+      "action": "R5. Updating worktree/sub/file leaves the top two directory mtimes unchanged. Retention can delete recently modified data. Check descendants without following links and keep entries on traversal errors.",
+      "disposition": "open"
+    },
+    {
+      "id": "Owner",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:1169",
+      "action": "R5. Review and task dispatch (delegation_task.go 678) ignore owner publication errors. A live run without a marker file becomes eligible by age. Require successful publication or an equivalent lifetime lock before continuing.",
+      "disposition": "open"
+    },
+    {
+      "id": "Platform",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/housekeeping.go:224",
+      "action": "R5. start_lock_other.go 13 always returns unknown outside Linux. Recorded dead owners stay forever even with --apply. Supply portable proof of exit and document support.",
+      "disposition": "open"
+    },
+    {
+      "id": "Report",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:759",
+      "action": "R3. Prepare collects before preflight, then drops cleanup results if the batch is nil, for example on detached HEAD at line 1027. Report removals independently or defer them until preflight passes.",
+      "disposition": "open"
+    },
+    {
+      "id": "Guard",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/testgit/testgit_test.go:131",
+      "action": "R6. The test exercises Isolate alone. coverage_test.go only detects literal Git invocations. A package launching a runtime via the Go API without TestMain passes. Add a guard covering runtime producers and their children.",
+      "disposition": "open"
+    },
+    {
+      "id": "Windows",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/testgit/testgit.go:82",
+      "action": "R6. Windows os.TempDir uses GetTempPath, ignoring TMPDIR. Tests including TestCleanupListsThenApplies can apply cleanup to the real temp directory. Isolate TMP and TEMP too and verify the resolved path before destructive tests.",
+      "disposition": "open"
+    },
+    {
+      "id": "Journal",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:807",
+      "action": "R3. Prepare keys removals by empty batch and basename. Two incarnations of the same resumed path at unchanged HEAD get the same event ID. ReadActivity drops the second (activity.go 419). Include a removal identity.",
+      "disposition": "open"
+    },
+    {
+      "id": "Status",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/cleanup.go:91",
+      "action": "Return failure on prune errors and test both output modes.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "A failed Git prune populates Prune.Error while cleanup --apply returns success.",
+      "review_by": "2027-01-12"
+    },
+    {
+      "id": "Threshold",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/doctor.go:1672",
+      "action": "Align the documented boundary and test byte equality.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Doctor warns at exactly 20 entries or 1 GiB while docs-site/docs/cli.md says past those values.",
+      "review_by": "2027-01-12"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:3f259099bc6979fd4fe4d24b27d8ab60ade127430280179695877b46499d2ba5",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-43779438fa7833b2",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-12T22:50:29Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-3f259099bc6979fd",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "ynapxN0b3Q3u4OxL7tZ/YFExXkNGgSk7Ix1ZEpI1tHTBolaD/xOtxQCXaK5IJng/DmkXPgF5ecd3h9b/KThzAQ=="
+  },
+  "attested_at": "2026-12-12T22:50:29Z",
+  "path": ".pose/review-attestations/rva-d2f9b3b2e115609c.json"
+}

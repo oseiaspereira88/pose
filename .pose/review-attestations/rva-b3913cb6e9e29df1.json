@@ -1,0 +1,376 @@
+{
+  "run": {
+    "run_id": "rrn-742b04c478b2ab97",
+    "proof_id": "rrp-3df7a90889070a8284f2c0a9ed53c03d4a012463c482f31e15d92739765d8c2c"
+  },
+  "schema_version": 1,
+  "attestation_id": "rva-b3913cb6e9e29df1",
+  "bundle_id": "rvb-0114d0607a7f6a49",
+  "bundle_digest": "sha256:0114d0607a7f6a491a3359d4f92803494a190312be64d0e12107d0d55103dcef",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-58b07e497ff3c16a",
+      "rationale": "Verified refusal at layout_migration.go:630 and rehearsal counts. L1 and L2 support unchanged results only. Full historical success remains unverified."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "M14Rename"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/migrate-dryrun-integration",
+      "rationale": "Flag tests and schema 3 define the new CLI boundary."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "M14Journal"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Checked layout-aware delivery and validation report readers."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration",
+      "rationale": "Preview identifies moves and conflicts at migrate_dryrun.go:128-140."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "M14Mode"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "M14Replay"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/update-preview-integration",
+      "rationale": "maintenance.go:179 calls the migrator tested by update_layout_test.go:15."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-58b07e497ff3c16a",
+      "rationale": "Directory records preserve sealed bytes. Verifying destinations before declaration and gating adoption separately addresses interruption and older readers.",
+      "mappings": [
+        {
+          "delta": "SD-20709cda",
+          "basis": "R4",
+          "disposition": "mapped",
+          "rationale": "ADR section 4 separates directory records from sealed content verification."
+        },
+        {
+          "delta": "SD-d7bd0d2e",
+          "basis": "R2",
+          "disposition": "mapped",
+          "rationale": "ADR section 5 requires move verification before publication and separates the historical rehearsal."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Compared docs-site/docs/cli.md:171, both manuals and scaffold copies with the gated CLI."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "M14Retry"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "M14Source"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-58b07e497ff3c16a",
+      "rationale": "R1-R4 cover planning, recovery, update and historical identity. ADR section 5 reserves activation for the switch."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "M14Open"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-58b07e497ff3c16a",
+      "rationale": "Explicit-only migration would miss routine upgrades. Reusing the journal and plan avoids a second mover or sealed rewrites. Revisit automatic migration if reader exclusion cannot be guaranteed."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-instance-layout-migrator --strict",
+      "rationale": "Checked attribution."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/migrate-dryrun-integration",
+      "rationale": "Checked component contracts."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/migrate-dryrun-reachability",
+      "rationale": "Checked delivery reachability."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-58b07e497ff3c16a",
+      "rationale": "Inspected ADR changes."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Reviewed documentation context."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Reviewed engine context."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Command succeeded with one uncovered item and two unrelated unreadable specs. Direct search found no TODO, FIXME or panic in changed production Go files."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Selected documentation rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected engine rules."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review completion."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review completion."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed batch build."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "The matrix declares no docs-site check."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Sealed Go unit suite."
+    }
+  ],
+  "evidence_refs": [
+    "M14Journal",
+    "M14Mode",
+    "M14Open",
+    "M14Rename",
+    "M14Replay",
+    "M14Retry",
+    "M14Source",
+    "delegated-run:rrn-742b04c478b2ab97",
+    "integration:pose-mcp/go/delivery-integration",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/migrate-dryrun-integration",
+    "integration:pose-mcp/go/typed-diagnostics-integration",
+    "integration:pose-mcp/go/update-preview-integration",
+    "structure:design-58b07e497ff3c16a"
+  ],
+  "findings": [
+    {
+      "id": "M14Source",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:937",
+      "action": "Require the approved source or already published bytes.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Resume compares only final bytes. Editing /.pose/evidence/review-runs/ back to /.pose/review-runs/ yields the approved result and silently overwrites the edit.",
+      "review_by": "2026-12-19"
+    },
+    {
+      "id": "M14Replay",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:873",
+      "action": "Exclude only records added by this run or refuse prior matches.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "A matching prior non-self record passes 1288 and counts at 114. Excluding it at verification breaks every retry.",
+      "review_by": "2026-12-19"
+    },
+    {
+      "id": "M14Temp",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:593",
+      "action": "Recover owned declaration staging files on restart.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "A crash before declaration rename leaves .project.json.*.tmp that reconciliation rejects at 918.",
+      "review_by": "2026-12-19"
+    },
+    {
+      "id": "M14Glob",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:1120",
+      "action": "Refuse uncertain Git patterns or verify equivalent coverage.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "/[.]pose/review-runs/ matched 3083 tracked paths via git ls-files -ci. The prefix filter skips it and moved files lose coverage.",
+      "review_by": "2026-12-19"
+    },
+    {
+      "id": "M14Rename",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:792",
+      "action": "Use no-replace publication or refuse unsupported moves.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "A file arriving after the absence check at 751 can be replaced by rename outside writer coordination.",
+      "review_by": "2026-12-19"
+    },
+    {
+      "id": "M14Open",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:220",
+      "action": "Hash through a verified nonblocking handle.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "WalkDir checks type at 202, then hashing reopens by name. Substitution can redirect preview or block it on a FIFO.",
+      "review_by": "2026-12-19"
+    },
+    {
+      "id": "M14Retry",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/update_layout.go:35",
+      "action": "Distinguish restart and resume errors.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "A first-move mismatch removes the checkpoint at 774 but pending update still recommends the obsolete digest.",
+      "review_by": "2026-12-19"
+    },
+    {
+      "id": "M14Readers",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/update_layout.go:53",
+      "action": "Apply both exclusions before automatic migration.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Update checks Git status but omits the other-version worktree and resident MCP exclusions in ADR section 5.",
+      "review_by": "2026-12-19"
+    },
+    {
+      "id": "M14Journal",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:1230",
+      "action": "Verify both journal directories before enumeration.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "With another move planned, preview opens even a conflicting relocations FIFO or linked directory via relocation_journal.go:733. This can hang or read outside the instance.",
+      "review_by": "2026-12-19"
+    },
+    {
+      "id": "M14Empty",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:347",
+      "action": "Plan empty split directories or reject them upfront.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Empty indexes yields no move. Cleanup at 907 misses it and lateLegacyEntries at 1385 stops publication after other moves.",
+      "review_by": "2026-12-19"
+    },
+    {
+      "id": "M14Pending",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/migrate_dryrun.go:151",
+      "action": "Keep the digest visible and explain the required build.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Pending checkpoints still receive apply advice before the readiness check, although apply refuses at layout_migration.go:630.",
+      "review_by": "2026-12-19"
+    },
+    {
+      "id": "M14Project",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:1172",
+      "action": "Bind the original project file digest alongside the candidate.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Adding layout_version 1 to an existing declaration without that member leaves both the version and candidate unchanged. Fresh apply accepts a changed R1 input.",
+      "review_by": "2026-12-19"
+    },
+    {
+      "id": "M14Mode",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:609",
+      "action": "Preserve existing permissions for public files while keeping checkpoints private.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "CreateTemp replaces project.json and rewritten .gitignore with mode 0600, removing shared read access from 0644 files.",
+      "review_by": "2026-12-19"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:0114d0607a7f6a491a3359d4f92803494a190312be64d0e12107d0d55103dcef",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-742b04c478b2ab97",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-12T22:44:54Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-0114d0607a7f6a49",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "ayIkJHh3/fHCBCR7CFbbPcAodE/mT9O+opfKU0SEfQgIskXzPWEEmxT28UgJLFv8yQxYB1texVFUag1vTLXoBw=="
+  },
+  "attested_at": "2026-12-12T22:44:54Z",
+  "path": ".pose/review-attestations/rva-b3913cb6e9e29df1.json"
+}
