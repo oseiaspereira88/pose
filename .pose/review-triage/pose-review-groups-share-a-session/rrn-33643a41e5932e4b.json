@@ -36,7 +36,10 @@
     {
       "id": "Release51",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/review_group_release_combined_test.go:40 — Direct helper invocation bypasses actual checkout contention at review_dispatch.go:1135."
+      "text": "pose-mcp/internal/pose/review_group_release_combined_test.go:40 — Direct helper invocation bypasses actual checkout contention at review_dispatch.go:1135.",
+      "disposition": "wait",
+      "reason": "exercising real checkout contention needs two processes contending in the test, a fixture cost planned with the parallel batch tests",
+      "decided_at": "2026-12-13T17:51:54Z"
     },
     {
       "id": "Replay51",
