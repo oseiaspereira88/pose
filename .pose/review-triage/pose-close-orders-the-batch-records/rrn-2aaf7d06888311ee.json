@@ -60,7 +60,10 @@
     {
       "id": "Retry12",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/review_batch.go:2539 — D2 manual recovery exits 1, bypasses the zero-only branch at 2480 and still recommends another batch run."
+      "text": "pose-mcp/internal/cli/review_batch.go:2539 — D2 manual recovery exits 1, bypasses the zero-only branch at 2480 and still recommends another batch run.",
+      "disposition": "fix",
+      "reason": "small: manual recovery exit must follow the zero-only branch and not recommend another run",
+      "decided_at": "2026-12-13T02:42:24Z"
     },
     {
       "id": "Read12",
