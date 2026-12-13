@@ -107,25 +107,32 @@ func TestAListReadAheadNeverSpendsTheSharedBudget(t *testing.T) {
 	}
 }
 
-// Batch round 31, AuditGap12: a speculative path-list read that fails for
-// another reason than its own limit is not final: it leaves no observation,
-// so the spec is not excluded on it, and its stderr reaches no gap; the
-// resolver's observed read decides.
-func TestAFailedSpeculativePathListReadIsNotFinal(t *testing.T) {
+// Batch round 31, AuditGap12, and round 32, F1301: a speculative path-list
+// read that fails for another reason than its own limit is not final on its
+// own; an observed read confirms it before any patch is admitted, so a list
+// that still fails excludes the spec, and one that reads keeps it.
+func TestAFailedSpeculativePathListReadIsConfirmedObserved(t *testing.T) {
 	root := t.TempDir()
 	for _, args := range [][]string{{"init", "-q"}, {"-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", "commit", "-q", "--allow-empty", "-m", "base"}} {
 		if out, err := exec.Command("git", append([]string{"-C", root}, args...)...).CombinedOutput(); err != nil {
 			t.Fatalf("git %v: %v %s", args, err, out)
 		}
 	}
+	head, err := exec.Command("git", "-C", root, "rev-parse", "HEAD").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
 	missing := strings.Repeat("ab", 20)
-	err := (posemodel.Store{Root: root}).WithGovernanceReadView("index.delivery-integrity", func(s posemodel.Store) error {
-		if err := trailerPathListViable(s.FS, root, missing, map[string][]byte{}); err != nil {
-			t.Fatalf("AuditGap12: an unobserved failure excluded the spec: %v", err)
-		}
+	var confirmed, kept error
+	_ = (posemodel.Store{Root: root}).WithGovernanceReadView("index.delivery-integrity", func(s posemodel.Store) error {
+		confirmed = trailerPathListViable(s.FS, root, missing, map[string][]byte{})
+		kept = trailerPathListViable(s.FS, root, strings.TrimSpace(string(head)), map[string][]byte{})
 		return nil
 	})
-	if err != nil {
-		t.Fatalf("AuditGap12: %v", err)
+	if confirmed == nil {
+		t.Fatal("F1301: a path list that still fails when observed was admitted")
+	}
+	if kept != nil {
+		t.Fatalf("a readable path list excluded its spec: %v", kept)
 	}
 }

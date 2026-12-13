@@ -335,8 +335,12 @@ func trailerPathListViable(files posemodel.Files, root, sha string, nameStatusOf
 			// excludes the spec, so a Git that recovered keeps it and no
 			// refunded stderr reaches a gap (batch round 31, AuditGap12). A
 			// list past its own limit stays past it on every read.
+			// The failure is confirmed by an observed read before any patch
+			// is admitted, as the sequential resolver would: a list that
+			// still fails excludes the spec before its patches spend the
+			// allowance (batch round 32, F1301).
 			if err != nil && !errors.Is(err, posemodel.ErrStreamReadLimit) {
-				return nil
+				nameStatus, err = gitOutputBoundedIn(files, root, trailerPathListLimit, "diff-tree", "--root", "--no-commit-id", "--name-status", "-z", "-M", "-r", sha, "--")
 			}
 		}
 		if err != nil {
