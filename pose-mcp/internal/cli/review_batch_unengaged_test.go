@@ -126,11 +126,11 @@ func TestARecoveredUnengagedRunIsDispatchedAgain(t *testing.T) {
 	if !strings.Contains(s.Unengaged[0], recoveredRun) {
 		t.Fatalf("N606: the first retry slot is %q, not the recovered run %s", s.Unengaged[0], recoveredRun)
 	}
-	// The recovered run is dispatched again: at least the retries after it,
-	// and at most one more when the recovery did not count it (it may be
-	// read before or after the batch takes the member back).
+	// The recovered run took the first slot (N606), so the reviewer is
+	// launched once for it and once per retry after it: no fourth launch
+	// (batch round 32, Count10).
 	raw, _ := os.ReadFile(counter)
-	if n, _ := strconv.Atoi(strings.TrimSpace(string(raw))); n < batchUnengagedRetries+1 || n > batchUnengagedRetries+2 {
+	if n, _ := strconv.Atoi(strings.TrimSpace(string(raw))); n != batchUnengagedRetries+1 {
 		t.Fatalf("F1: the reviewer was called %d times; state %+v", n, s)
 	}
 }

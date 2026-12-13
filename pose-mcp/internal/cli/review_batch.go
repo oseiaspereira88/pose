@@ -1937,6 +1937,10 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 			// A run this batch already started for the member (a run whose
 			// record was not saved) is settled, never dispatched again.
 			if run := latestRunOf(runs, "spec:"+m, g.Name); run != nil && !instantAfter(b.CreatedAt, run.StartedAt) && !abandonedRun(run) && !s.unengaged(run.RunID) {
+				// A member's run establishes that the group executed: a
+				// failure recorded for it as a group no member ran in is
+				// stale (batch round 31, N901; round 32, Recover10).
+				delete(groupFailures, g.Name)
 				if err := settleScope(wt, b, s, g.Name, ""); err != nil {
 					return groupStepHalt, nil, nil, err
 				}
@@ -2088,8 +2092,10 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 				if step == groupStepHold {
 					return held()
 				}
+				// A halt keeps the other groups' outstanding dispatch
+				// failures (batch round 31, N902; round 32, Halt10).
 				if step == groupStepHalt {
-					return b, nil
+					return b, groupFailed()
 				}
 				if step == groupStepDispatch {
 					jobs = append(jobs, batchGroupJob{group: gi, pending: pending, args: args})
@@ -2135,7 +2141,7 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 				case groupStepHold:
 					return held()
 				case groupStepHalt:
-					return b, nil
+					return b, groupFailed()
 				case groupStepSkip:
 					continue
 				}
