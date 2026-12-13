@@ -70,6 +70,7 @@ Paralelizar membros dentro de um grupo (um grupo é uma sessão do agente). Esco
 - created: pose-mcp/internal/pose/review_dispatch_lifetime_other.go
 - created: pose-mcp/internal/cli/review_batch_round3_status_test.go
 - created: pose-mcp/internal/cli/review_batch_children_round30_linux_test.go
+- modified: pose-mcp/internal/cli/close_commit.go
 
 ### Delivery targets
 - capability:review-batch-parallel-groups module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
@@ -125,3 +126,4 @@ O agendador é provado com um despacho substituto que registra início e fim de 
 - 2026-12-12: Round 28 Round3Admission: g1's limit can arrive while g2's admission is saved, and g2 is then withdrawn; the R4 assertion only requires that g3 never starts.
 - 2026-12-12: Round 28 Round3BoundedRead: the record matcher opens each candidate without following a link, bounded at 4 MiB, and a record whose owner cannot be told stops the commit with its name. Round3CeilingDiagnostic: --parallel above a fallback ceiling says the setting problem that made it the fallback.
 - 2026-12-12: Round 30 Join5: the signal watcher is joined before the child registry is reset and the batch lock released, so a stop under way finishes recording survivors first (no dedicated test: the window is a race between two goroutines). Registry5: a pass that cannot locate its child records dispatches nothing; a child whose record cannot be written is stopped before it works; a record that cannot be read, or that names another pid, refuses the run instead of being deleted; /proc data that cannot be read is not taken for death. Finish5: finish, abandon included, checks for live recorded children before it changes anything. Kill5: after the grace, a descendant is killed only while it is the life the snapshot read, and its process group only when every member of the group is owned. Tests TestOnlyOwnedProcessesAreKilled and TestFinishWaitsForRecordedChildren; a mutation fails Kill5's group ownership, Registry5 and Finish5 (Kill5's identity check is doubled before the kill, so its mutation survives alone).
+- 2026-12-13: Round 31 Read6 (follow-up triaged fix): the batch's record split decodes no JSON record past the 4 MiB bound its owner match reads; a larger regular record under the 64 MiB ceiling stays a candidate the match keeps by its run's name or reports as unresolved, as before. Test TestTheBatchSplitDoesNotDecodeAnOversizedRecord (mutation: FAIL).

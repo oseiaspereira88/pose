@@ -59,6 +59,12 @@ var reviewRecordIDFields = map[string]string{
 // record named by its identifier holds that identifier (batch round 28,
 // Close9RecordAdmission).
 func isReviewRecordFile(root, path string) bool {
+	return isReviewRecordFileWithin(root, path, 64<<20)
+}
+
+// isReviewRecordFileWithin is isReviewRecordFile with a bound on the JSON
+// record it decodes.
+func isReviewRecordFileWithin(root, path string, limit int64) bool {
 	full := filepath.Join(root, filepath.FromSlash(path))
 	info, err := os.Lstat(full)
 	if err != nil || !info.Mode().IsRegular() {
@@ -70,8 +76,13 @@ func isReviewRecordFile(root, path string) bool {
 	if strings.HasSuffix(path, ".transcript") || strings.HasSuffix(path, ".events.ndjson") {
 		return info.Size() <= reviewCaptureMaxBytes
 	}
-	if info.Size() == 0 || info.Size() > 64<<20 {
+	if info.Size() == 0 {
 		return false
+	}
+	if info.Size() > limit {
+		// Past the caller's bound the record is not decoded: below the
+		// 64 MiB ceiling it stays a candidate the caller judges by name.
+		return limit < 64<<20 && info.Size() <= 64<<20
 	}
 	raw, err := os.ReadFile(full)
 	if err != nil {
@@ -147,9 +158,15 @@ func worktreeChanges(root string) ([]string, error) {
 // deletion of a record already in history is not one, and keeps the close
 // like any other change (batch round 14, close-orders F09).
 func splitReviewRecords(root string, paths []string) (records, others []string) {
+	return splitReviewRecordsWithin(root, paths, 64<<20)
+}
+
+// splitReviewRecordsWithin is splitReviewRecords decoding no JSON record
+// past limit.
+func splitReviewRecordsWithin(root string, paths []string, limit int64) (records, others []string) {
 	candidates := []string{}
 	for _, path := range paths {
-		if isReviewRecordPath(root, path) && isReviewRecordFile(root, path) {
+		if isReviewRecordPath(root, path) && isReviewRecordFileWithin(root, path, limit) {
 			candidates = append(candidates, path)
 		} else {
 			others = append(others, path)

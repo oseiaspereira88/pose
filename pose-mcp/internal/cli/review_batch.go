@@ -529,6 +529,9 @@ func sealingExecutionPresent(root, lead string) error {
 	return nil
 }
 
+// batchRecordMatchLimit bounds a record the batch reads to tell its run.
+const batchRecordMatchLimit = 4 << 20
+
 // commitRecordsUnder commits the worktree's review records under one trailer.
 func commitRecordsUnder(dir, subject, slug string, of ...posemodel.ReviewRun) (string, error) {
 	paths, err := worktreeChanges(dir)
@@ -540,6 +543,11 @@ func commitRecordsUnder(dir, subject, slug string, of ...posemodel.ReviewRun) (s
 	// groups' records are committed in their own group's turn, so the
 	// record commits follow the group order (batch round 27, parallel N3).
 	if len(of) > 0 {
+		// The owner match reads a record up to 4 MiB: a JSON record past
+		// that is not decoded here first; it stays a candidate the match
+		// keeps by its run's name or reports as unresolved (batch round 31,
+		// Read6).
+		records, _ = splitReviewRecordsWithin(dir, paths, batchRecordMatchLimit)
 		var unresolved []string
 		records, unresolved = recordsOfRunsChecked(dir, records, of)
 		if len(unresolved) > 0 {
@@ -576,7 +584,7 @@ func boundedRecordList(records []string) string {
 // bounded regular file, opened without following a link (batch round 28,
 // Round3BoundedRead).
 func recordsOfRunsChecked(dir string, records []string, runs []posemodel.ReviewRun) ([]string, []string) {
-	const recordLimit = 4 << 20
+	const recordLimit = batchRecordMatchLimit
 	unresolved := []string{}
 	seen := map[string]bool{}
 	names := []string{}

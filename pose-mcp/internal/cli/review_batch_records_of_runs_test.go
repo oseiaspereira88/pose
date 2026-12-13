@@ -104,3 +104,31 @@ func TestAMembersRecordCommitLeavesTheOtherGroups(t *testing.T) {
 		t.Fatalf("N3: the member's commit holds %q", got)
 	}
 }
+
+// Batch round 31, Read6: the batch's split does not decode a JSON record
+// past the 4 MiB owner-match bound; it stays a candidate the match judges
+// by its run's name.
+func TestTheBatchSplitDoesNotDecodeAnOversizedRecord(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root reads unreadable files")
+	}
+	dir := commitFixtureRepo(t)
+	rel := ".pose/review-runs/rrn-cccccccccccccccc.json"
+	full := filepath.Join(dir, filepath.FromSlash(rel))
+	if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(full, make([]byte, batchRecordMatchLimit+1), 0o000); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.Chmod(full, 0o644) })
+	// Unreadable on purpose: a decode would fail and leave it out.
+	records, _ := splitReviewRecordsWithin(dir, []string{rel}, batchRecordMatchLimit)
+	if !slices.Equal(records, []string{rel}) {
+		t.Fatalf("Read6: the oversized record was read before the owner match: %v", records)
+	}
+	kept, unresolved := recordsOfRunsChecked(dir, records, []posemodel.ReviewRun{{RunID: "rrn-cccccccccccccccc"}})
+	if !slices.Equal(kept, []string{rel}) || len(unresolved) != 0 {
+		t.Fatalf("a record named by its run was not kept by name: %v %v", kept, unresolved)
+	}
+}
