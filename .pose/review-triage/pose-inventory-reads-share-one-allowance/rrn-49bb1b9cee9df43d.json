@@ -52,7 +52,10 @@
     {
       "id": "N1209",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_inventory_mixed_test.go:40 — disputes J10: Concurrent hashes and unpaid directory batches escape the counter. Helper balances cannot establish R4 or unchanged scope and sweep findings."
+      "text": "pose-mcp/internal/pose/review_inventory_mixed_test.go:40 — disputes J10: Concurrent hashes and unpaid directory batches escape the counter. Helper balances cannot establish R4 or unchanged scope and sweep findings.",
+      "disposition": "wait",
+      "reason": "the counter for concurrent hashes depends on N1203's single-flight memo, test follows it",
+      "decided_at": "2026-12-13T02:42:26Z"
     },
     {
       "id": "N1210",
