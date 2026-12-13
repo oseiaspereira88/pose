@@ -202,7 +202,7 @@ When to change: add a sink to report activity to a board or service; leave it em
 
 The instance's contract surfaces. ` + "`" + `pose suggest --changes` + "`" + ` recommends a spec for a change that touches one, beside the providers the ` + "`" + `pose assess integrate` + "`" + ` detectors find in the file content. ` + "`" + `pose check` + "`" + ` warns about commits since the last release tag that touch one without a ` + "`" + `POSE-Spec:` + "`" + ` line.
 
-Interactions: none with other settings.
+Interactions: none with other settings. A value outside these rules, such as ` + "`" + `["../api"]` + "`" + `, is not ignored: ` + "`" + `pose suggest --changes` + "`" + ` stops with exit 1 and names the glob, so correct it to a path relative to the instance root, such as ` + "`" + `api/**` + "`" + `, or remove it.
 
 When to change: list the schemas, public APIs and command catalogs whose change is a contract change in this project.`,
 	},
