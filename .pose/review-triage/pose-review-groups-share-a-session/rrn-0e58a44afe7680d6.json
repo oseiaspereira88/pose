@@ -28,7 +28,10 @@
     {
       "id": "Json52",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/delegate.go:998 — Grouped empty cancellation suppresses JSON when last is set. Line 717 leaves scope and exit only."
+      "text": "pose-mcp/internal/cli/delegate.go:998 — Grouped empty cancellation suppresses JSON when last is set. Line 717 leaves scope and exit only.",
+      "disposition": "wait",
+      "reason": "waits because grouped cancellation JSON needs the delegate output contract revision",
+      "decided_at": "2026-12-13T22:18:46Z"
     },
     {
       "id": "Wait52",
