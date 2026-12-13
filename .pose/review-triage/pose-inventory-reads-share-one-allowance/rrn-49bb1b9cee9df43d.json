@@ -1,0 +1,71 @@
+{
+  "batch": "20261212T213744-aacd81f7",
+  "follow_ups": [
+    {
+      "id": "N1203",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:2548 — Parallel scopes can both miss at 2544 before publication at 2555 and hash twice for one debit.",
+      "disposition": "wait",
+      "reason": "double hashing under parallel scopes costs CPU only, single-flight memo planned with phase B",
+      "decided_at": "2026-12-13T02:42:25Z"
+    },
+    {
+      "id": "N1204",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:2664 — Standalone opens lack the charged witness at 2636. Growth or replacement can stream up to 256 MiB plus one despite a smaller debit."
+    },
+    {
+      "id": "N1205",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_inventory_id_other.go:10 — Windows cannot reuse transcript or replay keys. Frozen JSON stats also miss os.SameFile at review_inventory_budget.go:213, exhausting exact budgets."
+    },
+    {
+      "id": "N1206",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/read_closure.go:709 — Verify distinguishes exhaustion but its independent error cannot match errReviewLedgerBudget at review_attempt_ledger.go:149 under errors.Is."
+    },
+    {
+      "id": "N1207",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/read_closure.go:602 — Every distinct directory can return 1024 entries at zero credit before 608 refuses without debit."
+    },
+    {
+      "id": "N1208",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/read_closure.go:670 — Git and streamed Git at 681 always charge output again during confirmation, rejecting stable results at exact fit."
+    },
+    {
+      "id": "N1209",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_inventory_mixed_test.go:40 — disputes J10: Concurrent hashes and unpaid directory batches escape the counter. Helper balances cannot establish R4 or unchanged scope and sweep findings."
+    },
+    {
+      "id": "N1210",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/read_closure.go:306 — Replay shares only take. A JSON input captured at 141 and charged at 542 is paid again by the ledger at review_inventory_budget.go:178."
+    },
+    {
+      "id": "N1211",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/read_closure.go:284 — Two sufficient limits give different keys at 154. The first pass consults only confirms and debits the unchanged file twice."
+    },
+    {
+      "id": "N1212",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_ledger_memo.go:104 — The revised comment implies ctime is audited, but governance_read_view.go:3019-3056 checks metadata and identity without ctime."
+    },
+    {
+      "id": "N1213",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:372 — File-specific journal moves trigger digestConfined before admission at 379. relocation_journal.go:812,949,976 uses contentBound=true, contrary to spec task R1. The sweep repeats this at review_attempt_ledger.go:473."
+    },
+    {
+      "id": "N1214",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/read_closure.go:586 — Confirmation grants free enumeration from a path stat before opening. A replacement between 586 and 587 can supply a different listing without any debit at 608."
+    }
+  ],
+  "run": "rrn-49bb1b9cee9df43d",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-inventory-reads-share-one-allowance"
+}
