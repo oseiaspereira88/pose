@@ -60,7 +60,10 @@
     {
       "id": "N1508",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/read_closure.go:306 — Only take is shared. A captured JSON file charged at 542 is paid again by the sweep at review_inventory_budget.go:178."
+      "text": "pose-mcp/internal/pose/read_closure.go:306 — Only take is shared. A captured JSON file charged at 542 is paid again by the sweep at review_inventory_budget.go:178.",
+      "disposition": "wait",
+      "reason": "sharing the captured JSON charge with the sweep requires a single ledger entry per object across take and sweep, planned with the scope-keyed ledger spec",
+      "decided_at": "2026-12-13T17:42:49Z"
     },
     {
       "id": "N1509",
