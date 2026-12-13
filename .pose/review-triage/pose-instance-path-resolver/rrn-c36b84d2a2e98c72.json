@@ -52,7 +52,10 @@
     {
       "id": "Install17",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/install.go:102 — R3. Install checks before waiting for the lock, then forgets admission at 185. If a concurrent installer declares layout 99 with valid schema and ID, the check at 257 accepts it. InstanceRel treats 99 as layout 2 and installation can write at 354."
+      "text": "pose-mcp/internal/cli/install.go:102 — R3. Install checks before waiting for the lock, then forgets admission at 185. If a concurrent installer declares layout 99 with valid schema and ID, the check at 257 accepts it. InstanceRel treats 99 as layout 2 and installation can write at 354.",
+      "disposition": "wait",
+      "reason": "holding admission across the install lock wait needs install's check and write in one critical section, a restructure of install that needs its own spec and tests",
+      "decided_at": "2026-12-13T17:42:48Z"
     },
     {
       "id": "Probe17",
