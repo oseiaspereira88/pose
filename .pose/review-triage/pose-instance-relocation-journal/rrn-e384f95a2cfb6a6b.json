@@ -76,7 +76,10 @@
     {
       "id": "Temp17",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/relocation_journal.go:714 — Hex staging suffixes here and in publish_held_dir.go:61 can contain letters. IsPublisherStaging accepts only digits, so index_generation.go:1133 counts interrupted journal writes."
+      "text": "pose-mcp/internal/pose/relocation_journal.go:714 — Hex staging suffixes here and in publish_held_dir.go:61 can contain letters. IsPublisherStaging accepts only digits, so index_generation.go:1133 counts interrupted journal writes.",
+      "disposition": "fix",
+      "reason": "fixed now: staging suffixes are decimal, which the index recognizes, commit 474ae6461",
+      "decided_at": "2026-12-13T22:09:27Z"
     },
     {
       "id": "Link17",
