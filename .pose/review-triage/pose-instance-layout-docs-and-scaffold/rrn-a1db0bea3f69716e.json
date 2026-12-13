@@ -52,7 +52,10 @@
     {
       "id": "Stage14",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/install_round20_test.go:29 — An early failure leaves the fixture present and passes preservation."
+      "text": "pose-mcp/internal/cli/install_round20_test.go:29 — An early failure leaves the fixture present and passes preservation.",
+      "disposition": "wait",
+      "reason": "an early install failure leaving the fixture in place makes the preservation assertion vacuous for that run only, while the install error is still asserted",
+      "decided_at": "2026-12-13T01:05:14Z"
     },
     {
       "id": "Report14",
