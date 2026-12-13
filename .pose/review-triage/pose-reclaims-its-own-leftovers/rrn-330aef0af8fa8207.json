@@ -1,0 +1,46 @@
+{
+  "batch": "20261213T145716-9c628812",
+  "follow_ups": [
+    {
+      "id": "C12",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/cleanup.go:170 — Reading every registration gitdir via unbounded ReadFile can hang on a FIFO or exhaust memory on malformed metadata before reaching the candidate.",
+      "disposition": "wait",
+      "reason": "bounded no-follow reads of registration gitdirs need cleanup to use ReadRegularFileBounded with a FIFO check, a small change that depends on the registration reader shared with doctor (C13)",
+      "decided_at": "2026-12-13T17:55:18Z"
+    },
+    {
+      "id": "C13",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/doctor.go:1669 — A failed scan silently omits the check and partial scans can report OK."
+    },
+    {
+      "id": "C14",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:959 — Git failures are discarded so a failed registration removal can go unreported."
+    },
+    {
+      "id": "C15",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/housekeeping_test.go:153 — The live-owner test passes via the lock without exercising owner validation."
+    },
+    {
+      "id": "C16",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/settings.go:247 — Generated settings.md:114 says retention applies to non-Linux recorded owners, contradicting housekeeping.go:390 and settings.md:100."
+    },
+    {
+      "id": "C17",
+      "severity": "low",
+      "text": "pose-mcp/internal/testgit/testgit_test.go:133 — The fixture changes only TMPDIR and expects os.TempDir under it at 140. Windows uses TMP or TEMP. delegate_task_claim_round33_test.go:21 makes the same assumption."
+    },
+    {
+      "id": "C18",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/cleanup.go:67 — Any Git probe failure is reported as outside Git. A missing Git binary silently replaces a longer configured retention with 72 hours during apply."
+    }
+  ],
+  "run": "rrn-330aef0af8fa8207",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-reclaims-its-own-leftovers"
+}
