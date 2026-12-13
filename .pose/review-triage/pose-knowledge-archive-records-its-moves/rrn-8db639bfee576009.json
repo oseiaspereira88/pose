@@ -12,7 +12,10 @@
     {
       "id": "Cost5",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/maintenance.go:986 — Every candidate parses and serializes all entries. Each cold missing source also reloads them through relocation_journal.go:1015."
+      "text": "pose-mcp/internal/cli/maintenance.go:986 — Every candidate parses and serializes all entries. Each cold missing source also reloads them through relocation_journal.go:1015.",
+      "disposition": "wait",
+      "reason": "waits because parsing per candidate is a cost; caching waits for a measured need",
+      "decided_at": "2026-12-13T22:18:43Z"
     },
     {
       "id": "Trace5",
