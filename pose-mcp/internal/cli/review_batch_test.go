@@ -239,6 +239,9 @@ func TestAPrepareKeepsAResumableRunUnlessToldOtherwise(t *testing.T) {
 		t.Fatal(err)
 	}
 	root := batchInstance(t, limit)
+	// A module the matrix checks, so the carried validation holds a check
+	// it reuses (batch round 32, Proof4).
+	writeCloseoutCLIFile(t, root, "pose-mcp/go.mod", "module posemcp\n\ngo 1.22\n")
 	// The canonical result is declared, so the batch can carry it.
 	if err := os.WriteFile(filepath.Join(root, ".pose/policy/delivery.json"), []byte(`{"schema_version":1,"enabled":true,"results_path":".pose/results/delivery-validation.json"}`+"\n"), 0o644); err != nil {
 		t.Fatal(err)
@@ -275,14 +278,29 @@ func TestAPrepareKeepsAResumableRunUnlessToldOtherwise(t *testing.T) {
 	} else {
 		// The hint is an offer; the results say the carry was used (batch
 		// round 29, CarrySignal).
-		raw, err := os.ReadFile(filepath.Join(doc.Batch.Worktree, ".pose/results/delivery-validation.json"))
+		// The committed results, not the working copy, carry at least one
+		// check (batch round 32, Proof4).
+		committed, err := exec.Command("git", "-C", doc.Batch.Worktree, "show", "HEAD:.pose/results/delivery-validation.json").Output()
+		raw := committed
 		var results struct {
 			Carry *struct {
 				Used bool `json:"used"`
 			} `json:"carry"`
+			Checks []struct {
+				CarriedFrom string `json:"carried_from"`
+			} `json:"checks"`
 		}
 		if err != nil || json.Unmarshal(raw, &results) != nil || results.Carry == nil || !results.Carry.Used {
 			t.Fatalf("CarrySignal: the batch validation did not use the carry: %v %.600s", err, raw)
+		}
+		carried := 0
+		for _, c := range results.Checks {
+			if c.CarriedFrom != "" {
+				carried++
+			}
+		}
+		if carried == 0 {
+			t.Fatalf("Proof4: the committed validation carried no check: %s", raw)
 		}
 	}
 }
