@@ -1,0 +1,46 @@
+{
+  "batch": "20261213T145716-9c628812",
+  "follow_ups": [
+    {
+      "id": "B131",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch.go:992 — A refused conclusion at 2385 leaves the group done at 1956. Status can claim all reviewed and recommend finish without a conclusion.",
+      "disposition": "wait",
+      "reason": "marking a group done only after its conclusion needs the conclusion state recorded per member, a batch record change that needs its own spec",
+      "decided_at": "2026-12-13T17:42:50Z"
+    },
+    {
+      "id": "B132",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch.go:2388 — In a serial pair the second run stays dirty at the first close check (2457). Another dispatch at 2055 can precede retry at 2084."
+    },
+    {
+      "id": "B133",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch.go:2134 — A serial report cut at 16 MiB (370) decodes as no members. Lines 1943-69 allow another group despite a durable limit or completed review."
+    },
+    {
+      "id": "B134",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch.go:972 — Status promises run will close a scope whose dependency needs changes. Line 2429 repeats the hold and 2749 permits finish."
+    },
+    {
+      "id": "B135",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:2526 — A failed second close keeps stash identity only in Reason. Retry at 2084 can overwrite it before display."
+    },
+    {
+      "id": "B136",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch.go:2538 — Another worktree can push after 2508 and become stash@{0}, directing recovery to unrelated edits."
+    },
+    {
+      "id": "B137",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:2542 — Finish removes the worktree at 2820 but returns the saved recovery commands targeting that missing directory."
+    }
+  ],
+  "run": "rrn-5e23e68bcf4d19a7",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-runs-and-closes"
+}
