@@ -1,0 +1,31 @@
+{
+  "batch": "20261213T094223-15fde87c",
+  "follow_ups": [
+    {
+      "id": "Fit61",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:951 — reportBatch serializes expanded families. With 200 mutually linked 16-character slugs split 200 ways, original_edges alone exceeds 350 MB despite compact storage.",
+      "disposition": "wait",
+      "reason": "200 mutually linked members split 200 ways is far beyond real batches of about 30 scopes",
+      "decided_at": "2026-12-13T12:42:09Z"
+    },
+    {
+      "id": "Fit62",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:3700 — A star split to singletons takes quartic work. At 200 members, 1,328,247 failed candidates contain the hub and disconnect the remainder."
+    },
+    {
+      "id": "Fit63",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:3823 — A missing family and absent inline original rejoin fresh parts as an empty group. An unknown original member reaches a nil scope dereference at line 2004."
+    },
+    {
+      "id": "Fit64",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:657 — The reference attributes the final split to prepare. With four prepared parts, run --parallel 1 rejoins a fresh family while started parts keep their identity."
+    }
+  ],
+  "run": "rrn-a6c1183a7d9c76ac",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-groups-fit-the-workers"
+}
