@@ -44,7 +44,10 @@
     {
       "id": "Dot17",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/instance_layout.go:561 — R1. On layout 2 native ReadFile leaves .pose/./specs/x unmapped while ResolveInstanceRef at 521 selects .pose/project/specs/x."
+      "text": "pose-mcp/internal/pose/instance_layout.go:561 — R1. On layout 2 native ReadFile leaves .pose/./specs/x unmapped while ResolveInstanceRef at 521 selects .pose/project/specs/x.",
+      "disposition": "wait",
+      "reason": "cleaning .pose/./ spellings before mapping needs a canonical path step in native ReadFile, planned with Link17 since both change the native mapping",
+      "decided_at": "2026-12-13T17:42:48Z"
     },
     {
       "id": "Install17",
