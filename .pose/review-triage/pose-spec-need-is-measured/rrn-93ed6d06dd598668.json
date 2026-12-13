@@ -1,0 +1,26 @@
+{
+  "batch": "20261213T145716-9c628812",
+  "follow_ups": [
+    {
+      "id": "Log7",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/spec_need.go:605 — The full release log with bodies and paths is buffered and split again at 614.",
+      "disposition": "wait",
+      "reason": "streaming the release log needs the spec-need reader to parse incrementally, a refactor whose cost matters only past thousands of releases",
+      "decided_at": "2026-12-13T17:55:19Z"
+    },
+    {
+      "id": "Flow7",
+      "severity": "low",
+      "text": ".pose/workflows/feature.md:20 — Step 5 and parallel guidance require creation despite D6 candidates. Step 9 requires a trailer even for closed or none."
+    },
+    {
+      "id": "Manual7",
+      "severity": "low",
+      "text": "POSE.md:25 — R1. Both manuals and scaffold omit the execution log and judgment triggers from the planning rule."
+    }
+  ],
+  "run": "rrn-93ed6d06dd598668",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-spec-need-is-measured"
+}
