@@ -5156,11 +5156,20 @@ func boundedCarryReason(text string) string {
 // touching them without another known spec's trailer, or no such start,
 // makes it so (batch round 32 Anchor6, round 33 Anchor7).
 func unboundAnchorAmbiguity(git func(args ...string) ([]byte, error), slug, head string, paths []string, known map[string]bool) string {
-	last, err := git(append([]string{"log", "-1", "--full-history", "--no-renames", "--fixed-strings", "--grep=POSE-Spec: " + slug, "--format=%H", head, "--"}, paths...)...)
+	// The search is a prefilter: the start is the newest candidate whose
+	// trailer names exactly this scope, so "POSE-Spec: beta-extra" is no
+	// commit of beta's (batch round 34, Anchor8).
+	candidates, err := git(append([]string{"log", "--full-history", "--no-renames", "--fixed-strings", "--grep=POSE-Spec: " + slug, "--format=%H%x00%B%x00", head, "--"}, paths...)...)
 	if err != nil {
 		return "the scope's own history before its checkout could not be read: " + boundedCarryReason(err.Error())
 	}
-	start := strings.TrimSpace(string(last))
+	start := ""
+	for _, c := range splitCarryCommitsFull(candidates) {
+		if c.names(slug) {
+			start = c.hash
+			break
+		}
+	}
 	if !isGitRevision(start) {
 		return "no commit of this scope touches its paths before the approved checkout; the anchor is ambiguous"
 	}
@@ -5342,18 +5351,25 @@ func (s Store) reviewedCheckoutOf(bundle ReviewBundle, att *ReviewAttestation) s
 	}
 	for _, run := range runs {
 		if run.RunID == att.Run.RunID {
-			return reviewedCheckoutOfRun(run, bundle.BundleID)
+			return reviewedCheckoutOfRun(run, bundle)
 		}
 	}
 	return ""
 }
 
-// reviewedCheckoutOfRun is the batch-head checkout run reviewed for bundle.
-func reviewedCheckoutOfRun(run ReviewRun, bundle string) string {
-	if run.BundleID != bundle || run.CheckoutBasis != CheckoutBasisBatchHead || !isGitRevision(run.SealedCommit) {
+// reviewedCheckoutOfRun is the checkout run verifiably reviewed for
+// bundle: a batch head it checked out, or the bundle's own checkout commit
+// an ordinary run sealed, which binds the anchor as well; without it a
+// later administrative checkout head would leave the anchor unbound (batch
+// round 34, Checkout8).
+func reviewedCheckoutOfRun(run ReviewRun, bundle ReviewBundle) string {
+	if run.BundleID != bundle.BundleID || !isGitRevision(run.SealedCommit) {
 		return ""
 	}
-	return run.SealedCommit
+	if run.CheckoutBasis == CheckoutBasisBatchHead || run.SealedCommit == bundle.CheckoutCommit() {
+		return run.SealedCommit
+	}
+	return ""
 }
 
 // approvalAnchorHoldsReviewedContent reports whether the tree at head holds
@@ -5475,6 +5491,18 @@ type carryCommit struct {
 }
 
 func splitCarryCommits(out []byte) []carryCommit {
+	commits := splitCarryCommitsFull(out)
+	for i := range commits {
+		if len(commits[i].hash) > 12 {
+			commits[i].hash = commits[i].hash[:12]
+		}
+	}
+	return commits
+}
+
+// splitCarryCommitsFull is splitCarryCommits with each full commit id, for
+// a walk that goes on from the commit it finds.
+func splitCarryCommitsFull(out []byte) []carryCommit {
 	fields := strings.Split(string(out), "\x00")
 	commits := []carryCommit{}
 	for i := 0; i+1 < len(fields); i += 2 {
@@ -5482,9 +5510,6 @@ func splitCarryCommits(out []byte) []carryCommit {
 			continue
 		}
 		c := carryCommit{hash: strings.TrimSpace(fields[i])}
-		if len(c.hash) > 12 {
-			c.hash = c.hash[:12]
-		}
 		for _, line := range strings.Split(fields[i+1], "\n") {
 			if slug, ok := strings.CutPrefix(strings.TrimSpace(line), "POSE-Spec:"); ok && strings.TrimSpace(slug) != "" {
 				c.specs = append(c.specs, strings.TrimSpace(slug))

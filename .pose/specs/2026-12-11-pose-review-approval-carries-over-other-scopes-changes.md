@@ -62,6 +62,8 @@ Revisar, na spec aprovada, o efeito cruzado da mudança de outra spec no mesmo a
 - created: pose-mcp/internal/pose/hidden_index_round32_test.go
 - created: pose-mcp/internal/pose/review_live_checkout_round33_unix_test.go
 - created: pose-mcp/internal/pose/approval_carry_anchor_round33_test.go
+- created: pose-mcp/internal/pose/review_live_checkout_round34_unix_test.go
+- created: pose-mcp/internal/pose/approval_carry_checkout_round34_test.go
 
 ### Delivery targets
 - capability:review-approval-carry module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
@@ -112,6 +114,7 @@ Fixture de lote: beta é aprovada com o close retido. Um commit de alpha num arq
 - 2026-12-13: Round 33 Child7: the submodule status of a carried approval runs with core.fileMode=true, passed on to nested children, so a chmod in a child configured with core.fileMode=false is a change of its own. Test TestAChildModeChangeIsSeenWhateverItsFileMode; mutation fails.
 - 2026-12-13: Round 33 Anchor7: for a carry no run bound, the ambiguity walk starts at the last commit up to the anchor that carries the scope's own trailer and touches its paths, not at the subject head the digest leaves out; a subject head set to the revert of an untrailed edit no longer skips the walk, and no such commit is ambiguous. Extracted unboundAnchorAmbiguity; test TestAnUnboundAnchorIsJudgedFromTheScopesOwnCommit; mutation fails.
 - 2026-12-13: Round 33: the mediums of this scope not fixed in the round were judged on merit and recorded under ### Follow-ups, each with why it waits.
+- 2026-12-13: Batch round 34: Anchor8 (the walk's start is the newest candidate whose trailer names exactly the scope; beta-extra is not beta), Nested8 (a carry's live check follows nested submodule pins all the way down; the run-proof carry waives only a subject that drifted), Checkout8 (an ordinary run that sealed the bundle's checkout commit binds the anchor as a batch-head run does). The drift restriction has no discriminating test: its mutant survives.
 
 ### Follow-ups
 - [open] Round 33 Batch7: requiring every digest at both snapshots rejects a shared entry changed between them on the next eligible edit, waits because selecting the authenticated snapshot per entry changes the carry proof's contract, which needs its own decision record (owner:@pose-maintainers crit:medium review:2027-01-31)

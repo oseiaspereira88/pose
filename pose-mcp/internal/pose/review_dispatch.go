@@ -2881,6 +2881,57 @@ func liveCheckoutDiffersFromHead(files Files, root, head string, entries []Revie
 			}
 			return rel + " (the submodule marks " + hidden + " assume-unchanged or skip-worktree, so its working copy cannot be compared)"
 		}
+		// Its own pinned submodules are held to the same, all the way down:
+		// status sees a grandchild only through its gitlink, so an edit it
+		// hides is not shown (batch round 34, Nested8).
+		if why := nestedPinsDiffer(files, ctx, sub, rel, 1); why != "" {
+			return why
+		}
+	}
+	return ""
+}
+
+// nestedPinsDepthMax bounds how deep nested submodules are followed.
+const nestedPinsDepthMax = 16
+
+// nestedPinsDiffer reports the first submodule below dir whose checkout is
+// not the commit dir's index pins, or that holds an entry Git was told not
+// to compare, recursively.
+func nestedPinsDiffer(files Files, ctx context.Context, dir, rel string, depth int) string {
+	if depth > nestedPinsDepthMax {
+		return rel + " (its submodules nest deeper than " + fmt.Sprint(nestedPinsDepthMax) + " levels)"
+	}
+	capture := func(args ...string) ([]byte, error) {
+		return CaptureGovernanceRawHistoryGitContextIn(files, ctx, dir, "approval-carry-live", 1<<20, args...)
+	}
+	out, err := capture("ls-files", "-s", "-z")
+	if err != nil {
+		return rel + " (its index could not be read: " + err.Error() + ")"
+	}
+	for _, record := range strings.Split(string(out), "\x00") {
+		meta, path, ok := strings.Cut(record, "\t")
+		fields := strings.Fields(meta)
+		if !ok || len(fields) < 2 || fields[0] != "160000" {
+			continue
+		}
+		childRel := rel + "/" + path
+		child := filepath.Join(dir, filepath.FromSlash(path))
+		childCapture := func(args ...string) ([]byte, error) {
+			return CaptureGovernanceRawHistoryGitContextIn(files, ctx, child, "approval-carry-live", 1<<20, args...)
+		}
+		checked, err := childCapture("rev-parse", "HEAD")
+		if err != nil || strings.TrimSpace(string(checked)) != fields[1] {
+			return childRel + " (the nested submodule's checkout is not the commit its parent pins)"
+		}
+		if hidden, err := hiddenIndexEntry(childCapture); err != nil || hidden != "" {
+			if err != nil {
+				return childRel + " (the nested submodule's index could not be read: " + err.Error() + ")"
+			}
+			return childRel + " (the nested submodule marks " + hidden + " assume-unchanged or skip-worktree, so its working copy cannot be compared)"
+		}
+		if why := nestedPinsDiffer(files, ctx, child, childRel, depth+1); why != "" {
+			return why
+		}
 	}
 	return ""
 }

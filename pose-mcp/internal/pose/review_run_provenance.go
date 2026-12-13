@@ -1121,7 +1121,14 @@ func (s Store) runApprovalCarries(run ReviewRun) bool {
 	if err != nil || len(prepared.Blockers) > 0 {
 		return false
 	}
-	if !s.approvalCarriesHere(bundle, prepared, reviewedCheckoutOfRun(run, bundle.BundleID)) {
+	// The carry waives only a subject that drifted: when the scope still
+	// prepares the bundle the run reviewed, what failed is not drift, such
+	// as a live checkout the ordinary verification refused, and no carry
+	// waives it (batch round 34, Nested8).
+	if prepared.BundleDigest != "" && prepared.BundleDigest == bundle.BundleDigest {
+		return false
+	}
+	if !s.approvalCarriesHere(bundle, prepared, reviewedCheckoutOfRun(run, bundle)) {
 		return false
 	}
 	// The proof path keeps the authority checks review verification makes

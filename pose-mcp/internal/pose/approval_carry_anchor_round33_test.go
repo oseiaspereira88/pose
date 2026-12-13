@@ -51,3 +51,38 @@ func TestAnUnboundAnchorIsJudgedFromTheScopesOwnCommit(t *testing.T) {
 		t.Fatalf("Anchor7: a scope with no commit of its own carried: %q", why)
 	}
 }
+
+// Batch round 34, Anchor8: the start of the walk names exactly this scope:
+// a revert tagged with a slug that only begins with it, after an untrailed
+// edit, is no commit of the scope, so the edit stays in the walk.
+func TestAnUnboundAnchorStartNamesTheScopeExactly(t *testing.T) {
+	root := t.TempDir()
+	git := func(args ...string) string {
+		t.Helper()
+		out, err := exec.Command("git", append([]string{"-C", root, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"}, args...)...).CombinedOutput()
+		if err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+		return strings.TrimSpace(string(out))
+	}
+	write := func(body string) {
+		if err := os.WriteFile(filepath.Join(root, "a.go"), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	capture := func(args ...string) ([]byte, error) {
+		return exec.Command("git", append([]string{"-C", root, "--literal-pathspecs"}, args...)...).Output()
+	}
+	known := map[string]bool{"beta": true, "beta-extra": true}
+	git("init", "-q")
+	write("package a\n")
+	git("add", "-A")
+	git("commit", "-q", "-m", "feat: a", "-m", "POSE-Spec: beta")
+	write("package a\n// untrailed\n")
+	git("commit", "-qam", "untrailed")
+	write("package a\n")
+	git("commit", "-qam", "revert", "-m", "POSE-Spec: beta-extra")
+	if why := unboundAnchorAmbiguity(capture, "beta", git("rev-parse", "HEAD"), []string{"a.go"}, known); !strings.Contains(why, "ambiguous") {
+		t.Fatalf("Anchor8: a revert tagged beta-extra started beta's walk: %q", why)
+	}
+}
