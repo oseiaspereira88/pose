@@ -12,7 +12,10 @@
     {
       "id": "Glob19",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/layout_migration.go:1044 — The .pose/bi[n]/ pattern blocks preview before the cache exemption even when only bin moves, requiring a needless project ignore edit."
+      "text": "pose-mcp/internal/pose/layout_migration.go:1044 — The .pose/bi[n]/ pattern blocks preview before the cache exemption even when only bin moves, requiring a needless project ignore edit.",
+      "disposition": "wait",
+      "reason": "matching the bin pattern after the cache exemption needs the preview's ignore evaluation reordered; cost is small but it touches layout migration, which lands with the next layout release",
+      "decided_at": "2026-12-13T17:42:47Z"
     },
     {
       "id": "Migration19",
