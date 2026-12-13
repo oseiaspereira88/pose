@@ -3048,13 +3048,21 @@ func sameObservedStat(before, after fs.FileInfo) bool {
 	if before == nil || after == nil {
 		return true
 	}
-	if beforeC, ok := inventoryChangeTime(before); ok {
-		if afterC, ok := inventoryChangeTime(after); ok && beforeC != afterC {
-			return false
-		}
+	// A file identity without a status-change time to witness its content
+	// (AIX, among the Unix systems) is no proof the bytes are the same: the
+	// observation is not reused there (batch round 32, N1301).
+	beforeC, okBefore := inventoryChangeTimeOf(before)
+	afterC, okAfter := inventoryChangeTimeOf(after)
+	if !okBefore || !okAfter {
+		_, identified := inventoryFileID(before)
+		return !identified
 	}
-	return true
+	return beforeC == afterC
 }
+
+// inventoryChangeTimeOf reads the status-change time; a test replaces it to
+// stand for a platform that has none.
+var inventoryChangeTimeOf = inventoryChangeTime
 
 func sameObservedFile(before, after fs.FileInfo) bool {
 	if before == nil || after == nil {

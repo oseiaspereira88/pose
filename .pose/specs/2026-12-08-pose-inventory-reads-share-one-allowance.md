@@ -76,6 +76,7 @@ O que não está nos requisitos abaixo.
 - created: pose-mcp/internal/pose/inventory_ctime_bsd.go
 - created: pose-mcp/internal/pose/inventory_ctime_ctim.go
 - modified: pose-mcp/internal/pose/governance_read_view.go
+- created: pose-mcp/internal/pose/inventory_ctime_witness_round32_unix_test.go
 
 ### Delivery targets
 - capability:inventory-reads-shared-allowance module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
@@ -130,6 +131,7 @@ Ainda não implementada.
 - 2026-12-12: Round 31 N1202: linux/386 Stat_t holds int32 time fields; the change time is widened to int64 before scaling, and TestTheChangeTimeBuildsOnA32BitLinux cross-compiles the package (mutation: FAIL).
 - 2026-12-12: Round 31 N1201: sameObservedFile also compares the status-change time where both stats carry it, so a transcript rewritten in place with equal length and its modification time set back between its observation and the audit is a change the audit finds, and no verdict is reused for content it did not read; the change time is read on FreeBSD, NetBSD, OpenBSD, Solaris, illumos and DragonFly too (cross-compiled). Test TestAnEqualLengthRewriteWithRestoredTimeIsAChange (mutation: FAIL).
 - 2026-12-12: Round 31 N1201 follow-through: the ctime comparison moves from sameObservedFile to sameObservedStat, used by the final audits' stat, lstat and direntry-info observations of a path whose bytes the view did not capture; a captured path is judged by its bytes, so the content-equivalent A-B-A view TestReviewOperationViewSpecCatalogueChanges/body-ABA accepts again while TestAnEqualLengthRewriteWithRestoredTimeIsAChange still finds the stat-only rewrite (mutations: FAIL).
+- 2026-12-13: Round 32 blocker N1301 (high): where a file identity carries no status-change time (AIX, among the Unix systems), transcriptObjectKey refuses the key, so no verdict is reused for the object, and sameObservedStat treats an identified stat as changed; platforms with no identity keep their earlier behaviour. inventoryChangeTimeOf is a seam a test replaces to stand for such a platform. TestNoChangeTimeMeansNoReuse (mutations of both paths: FAIL). Not verified on AIX itself: the package does not build for aix/ppc64 today (unix.Flock and F_DUPFD_CLOEXEC are undefined there), a pre-existing gap.
 
 ### Follow-ups
 
