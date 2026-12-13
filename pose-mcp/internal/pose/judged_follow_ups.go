@@ -64,7 +64,10 @@ func ParseJudgedFollowUps(body string) []ReviewJudgedFollowUp {
 		// discard the item (batch round 32, N10Marker).
 		var loc []int
 		for _, at := range judgedFollowUpReasonRE.FindAllStringIndex(text, -1) {
-			if !judgedReasonClauseStart(text[:at[0]]) || !judgedFollowUpReasonHasWords(text[at[1]:]) {
+			if !judgedReasonClauseStart(text[:at[0]]) && !judgedCommaDeferral(text[:at[0]], text[at[1]:]) {
+				continue
+			}
+			if !judgedFollowUpReasonHasWords(text[at[1]:]) {
 				continue
 			}
 			loc = at
@@ -225,6 +228,13 @@ func judgedReasonClauseStartAt(before string, depth int) bool {
 		fields[i] = strings.TrimLeft(raw[i], "(")
 	}
 	last := strings.ToLower(fields[len(fields)-1])
+	// "(it waits" names no item: inside a parenthesis the pronoun is as
+	// likely the description's own subject ("the worker (it waits for a
+	// lease)"); only "this" names the item there (batch round 32,
+	// N10Pronoun).
+	if last == "it" && strings.HasPrefix(raw[len(raw)-1], "(") {
+		return false
+	}
 	if last == "it" || last == "this" || last == "isto" || last == "isso" {
 		return judgedSubjectClauseStartAt(strings.TrimSuffix(trimmed, fields[len(fields)-1]), depth+1)
 	}
@@ -250,6 +260,25 @@ func judgedSubjectClauseStartAt(before string, depth int) bool {
 	}
 	return judgedReasonClauseStartAt(before, depth)
 }
+
+// judgedCommaDeferral admits a marker right after a comma when its clause
+// is a deferral, not one verb of a series: "Add metrics, waits because the
+// schema changes" defers the item, while "the worker connects, waits for a
+// signal, then exits" coordinates the worker's verbs (batch round 32,
+// N10Comma).
+func judgedCommaDeferral(before, after string) bool {
+	if !strings.HasSuffix(strings.TrimRightFunc(before, unicode.IsSpace), ",") {
+		return false
+	}
+	clause := after
+	if end := judgedReasonSentenceEndRE.FindStringIndex(clause); end != nil {
+		clause = clause[:end[0]]
+	}
+	return !judgedCoordinationRE.MatchString(clause)
+}
+
+// judgedCoordinationRE is a further verb of the same series.
+var judgedCoordinationRE = regexp.MustCompile(`(?i)(,\s*(then|and|e|depois)\b)|\b(and then|e depois)\b`)
 
 // judgedSubjectNouns and judgedSubjectDeterminers name the follow-up
 // itself as a reason's subject.

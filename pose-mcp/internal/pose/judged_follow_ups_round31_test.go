@@ -51,3 +51,24 @@ func TestRejectedMarkersDoNotRescanTheText(t *testing.T) {
 		t.Fatalf("lastFields: %q", got)
 	}
 }
+
+// Batch round 32, N10Pronoun and N10Comma: "(it waits" is the description's
+// own subject, while a comma before a deferral without a further verb of the
+// series defers the item.
+func TestACommaDefersAndAParenthesizedPronounDoesNot(t *testing.T) {
+	body := "## 7. Final Report\n\n### Follow-ups\n" +
+		"- [open] Verify startup of the worker (it waits for a lease before connecting)\n" +
+		"- [open] Add cache metrics, waits because the follow-up depends on the new schema\n" +
+		"- [open] Verify the worker connects, waits because the queue is empty, then exits\n" +
+		"- [open] Bound the lock, waits because it is held for milliseconds\n"
+	got := ParseJudgedFollowUps(body)
+	want := []string{"Add cache metrics, waits because the follow-up depends on the new schema", "Bound the lock, waits because it is held for milliseconds"}
+	if len(got) != len(want) {
+		t.Fatalf("N10Pronoun/N10Comma: read %+v", got)
+	}
+	for i := range want {
+		if got[i].Text != want[i] {
+			t.Fatalf("follow-up %d is %q, want %q", i, got[i].Text, want[i])
+		}
+	}
+}
