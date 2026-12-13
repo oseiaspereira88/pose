@@ -83,3 +83,152 @@ func TestOnlyTheCommittedTriageIsAdoptedAndItIsAuthoritative(t *testing.T) {
 		t.Fatalf("Revision7: the committed decision did not replace the older one: %+v", s.Triage[0])
 	}
 }
+
+// publishFixture is a repository with a bare origin and a fake engine
+// whose steps call step with their name and directory.
+func publishFixture(t *testing.T, nested bool, step func(name, dir, project string) (int, string)) (string, string) {
+	t.Helper()
+	setCommitDate(t, "2026-12-15T12:00:00Z")
+	top := t.TempDir()
+	project := top
+	if nested {
+		project = filepath.Join(top, "proj")
+	}
+	git := func(args ...string) {
+		t.Helper()
+		out, err := exec.Command("git", append([]string{"-C", top, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"}, args...)...).CombinedOutput()
+		if err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+	}
+	for rel, body := range map[string]string{
+		".pose/specs/alpha.md":          "---\nslug: alpha\nstatus: in-progress\ncreated_at: 2026-12-01\ncompleted_at:\n---\n\n# Spec: alpha\n",
+		".pose/indexes/notes.json":      "{}\n",
+		".pose/indexes/spec-graph.json": "{}\n",
+		"lib/a.go":                      "package lib\n",
+	} {
+		p := filepath.Join(project, filepath.FromSlash(rel))
+		os.MkdirAll(filepath.Dir(p), 0o755)
+		if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	git("init", "-q", "-b", "main")
+	git("add", "-A")
+	git("commit", "-q", "-m", "base")
+	withCommitIdentity(t, top)
+	remote := filepath.Join(t.TempDir(), "remote.git")
+	if out, err := exec.Command("git", "init", "-q", "--bare", remote).CombinedOutput(); err != nil {
+		t.Fatal(err, string(out))
+	}
+	git("remote", "add", "origin", remote)
+	saved := publishRunner
+	t.Cleanup(func() { publishRunner = saved })
+	publishRunner = func(dir string, env []string, name string, args ...string) (int, string) {
+		if name == "git" {
+			return saved(dir, env, name, args...)
+		}
+		return step(args[0], dir, project)
+	}
+	return project, remote
+}
+
+// Batch round 34, operator Inventory7: a file under the index directory
+// that the index step did not produce, removed while the steps run, is not
+// committed as part of the index.
+func TestAnUnrelatedIndexRemovalIsNotCommitted(t *testing.T) {
+	var project string
+	project, _ = publishFixture(t, false, func(name, dir, p string) (int, string) {
+		if name == "index" {
+			os.WriteFile(filepath.Join(p, ".pose/indexes/spec-graph.json"), []byte("{\"n\":1}\n"), 0o644)
+			os.Remove(filepath.Join(p, ".pose/indexes/notes.json"))
+		}
+		return 0, "ok"
+	})
+	var lines publishLines
+	if code := publishSteps(project, "alpha", "origin", &lines); code == 0 || !strings.Contains(strings.Join(lines.lines, "\n"), "notes.json") {
+		t.Fatalf("Inventory7: an unrelated removal was committed: %d %v", code, lines.lines)
+	}
+}
+
+// Batch round 34, operator Checkout7: what validation edits in its
+// checkout does not reach check, even when the index did not change.
+func TestCheckRunsInAFreshCheckoutWhenTheIndexIsUnchanged(t *testing.T) {
+	var validated, checked string
+	project, _ := publishFixture(t, false, func(name, dir, p string) (int, string) {
+		switch name {
+		case "validate":
+			validated = dir
+			os.WriteFile(filepath.Join(dir, "lib/a.go"), []byte("package lib // edited by validation\n"), 0o644)
+		case "check":
+			checked = dir
+			raw, _ := os.ReadFile(filepath.Join(dir, "lib/a.go"))
+			if string(raw) != "package lib\n" {
+				return 1, "check saw validation's edit"
+			}
+		}
+		return 0, "ok"
+	})
+	var lines publishLines
+	if code := publishSteps(project, "", "origin", &lines); code != 0 || validated == "" || checked == validated {
+		t.Fatalf("Checkout7: check ran over validation's checkout: %d %v (%s, %s)", code, lines.lines, validated, checked)
+	}
+}
+
+// Batch round 34, operator Prefix7: in a project below its repository's
+// top, the index commit's changes are compared as the project's paths.
+func TestANestedProjectCommitsItsIndex(t *testing.T) {
+	project, remote := publishFixture(t, true, func(name, dir, p string) (int, string) {
+		if name == "index" {
+			os.WriteFile(filepath.Join(p, ".pose/indexes/spec-graph.json"), []byte("{\"n\":2}\n"), 0o644)
+		}
+		return 0, "ok"
+	})
+	var lines publishLines
+	if code := publishSteps(project, "alpha", "origin", &lines); code != 0 {
+		t.Fatalf("Prefix7: the nested index commit was refused: %v", lines.lines)
+	}
+	if out, err := exec.Command("git", "-C", remote, "show", "main:proj/.pose/indexes/spec-graph.json").Output(); err != nil || string(out) != "{\"n\":2}\n" {
+		t.Fatalf("Prefix7: the index commit was not pushed: %v %q", err, out)
+	}
+}
+
+// Batch round 34, operator Lane7: a lane of a project below its
+// repository's top publishes that project in the publishing checkout.
+func TestALaneOfANestedProjectPublishesTheProject(t *testing.T) {
+	top := t.TempDir()
+	for _, args := range [][]string{{"init", "-q", "-b", "main"}, {"-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-q", "--allow-empty", "-m", "base"}} {
+		if out, err := exec.Command("git", append([]string{"-C", top}, args...)...).CombinedOutput(); err != nil {
+			t.Fatal(err, string(out))
+		}
+	}
+	if err := os.MkdirAll(filepath.Join(top, "proj", "sub"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	main := filepath.Join(t.TempDir(), "main")
+	got, err := publishingProject(filepath.Join(top, "proj", "sub"), main)
+	if err != nil || got != filepath.Join(main, "proj", "sub") {
+		t.Fatalf("Lane7: the nested project publishes at %q (%v)", got, err)
+	}
+	if got, err := publishingProject(top, main); err != nil || got != main {
+		t.Fatalf("Lane7: a top-level project publishes at %q (%v)", got, err)
+	}
+}
+
+// Batch round 34, operator Claim7: below the repository's top, a project
+// file HEAD holds is modified, not created.
+func TestANestedProjectFileIsClaimedAsModified(t *testing.T) {
+	top := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(top, "proj", "lib"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	writeCloseoutCLIFile(t, filepath.Join(top, "proj"), "lib/a.go", "package lib\n")
+	for _, args := range [][]string{{"init", "-q", "-b", "main"}, {"add", "-A"}, {"-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "base"}} {
+		if out, err := exec.Command("git", append([]string{"-C", top}, args...)...).CombinedOutput(); err != nil {
+			t.Fatal(err, string(out))
+		}
+	}
+	if got := commitClaim(filepath.Join(top, "proj"), "lib/a.go"); got != "modified: lib/a.go" {
+		t.Fatalf("Claim7: %q", got)
+	}
+}

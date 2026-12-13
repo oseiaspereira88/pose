@@ -124,6 +124,16 @@ func publishingCheckout(root string) (string, error) {
 	return "", errors.New("git lists no worktree")
 }
 
+// publishingProject is the project root in the publishing checkout main:
+// the same place below the repository's top that root has in its own.
+func publishingProject(root, main string) (string, error) {
+	prefix, err := fixesGit(root, "rev-parse", "--show-prefix")
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(main, filepath.FromSlash(strings.TrimSuffix(prefix, "/"))), nil
+}
+
 // fixesLanePath is where a lane lives: beside the publishing checkout, as a
 // batch's worktree does, never inside it.
 func fixesLanePath(main, name string) string {
@@ -438,5 +448,12 @@ func fixesPublish(root, slug, remote string, r interface {
 		return fail("the publishing checkout is not at the lane's tip " + laneTip[:min(12, len(laneTip))] + " after the fast-forward (it holds commits the lane does not); nothing was published")
 	}
 	r.ContractLine("fixes.advanced=" + main)
-	return publishSteps(main, slug, remote, r)
+	// The project is published where it lives in the publishing checkout:
+	// below the repository's top as it is in the lane (batch round 34,
+	// operator Lane7).
+	project, err := publishingProject(root, main)
+	if err != nil {
+		return fail("the project's place in its repository cannot be read: " + err.Error())
+	}
+	return publishSteps(project, slug, remote, r)
 }

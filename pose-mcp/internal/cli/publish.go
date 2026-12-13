@@ -275,6 +275,10 @@ func publishSteps(root, slug, remote string, r publishReporter) int {
 	if slug != "" && !pose("lint-spec", "lint-spec", slug) {
 		return 1
 	}
+	// The index generation published before the step is what a removal is
+	// checked against: only a file of that generation, which the new one no
+	// longer lists, may go (batch round 34, operator Inventory7).
+	before := posemodel.PublishedIndexInventory(root)
 	if !poseIn(root, "index", "index") {
 		return 1
 	}
@@ -309,8 +313,20 @@ func publishSteps(root, slug, remote string, r publishReporter) int {
 		paths := []string{}
 		for _, p := range changed {
 			_, statErr := os.Lstat(filepath.Join(root, filepath.FromSlash(p)))
-			removedIndex := errors.Is(statErr, fs.ErrNotExist) && strings.HasPrefix(p, indexDir+"/")
-			if !published[p] && !posemodel.IndexGeneratedPath(root, p) && !removedIndex {
+			var belongs bool
+			switch {
+			case errors.Is(statErr, fs.ErrNotExist):
+				// A removal is a file of the generation published before,
+				// or, with none published, a name the index generates.
+				belongs = !published[p] && (before[p] || len(before) == 0 && posemodel.IndexGeneratedPath(root, p))
+			case len(published) > 0:
+				// A written file is one the new generation lists with its
+				// digest: a generated name alone is not enough (Inventory7).
+				belongs = published[p]
+			default:
+				belongs = posemodel.IndexGeneratedPath(root, p)
+			}
+			if !belongs {
 				return fail("index-commit", 1, p+" changed during the publication and is not part of the index it produced; nothing was committed")
 			}
 			paths = append(paths, p)
@@ -356,12 +372,23 @@ func publishSteps(root, slug, remote string, r publishReporter) int {
 		for _, p := range paths {
 			allowed[p] = true
 		}
-		code, diff := git("diff", "--name-only", "--no-renames", start, pinned)
+		// Git names the changes from the repository's top; the allowed
+		// paths are the project's, below its prefix there (batch round 34,
+		// operator Prefix7). A change outside the project is refused.
+		code, diff := git("diff", "--name-only", "-z", "--no-renames", start, pinned)
 		if code != 0 {
 			return fail("index-commit", code, diff)
 		}
-		for _, p := range strings.Split(strings.TrimSpace(diff), "\n") {
-			if p != "" && !allowed[p] {
+		top := filepath.ToSlash(prefix)
+		if top != "" {
+			top += "/"
+		}
+		for _, p := range strings.Split(diff, "\x00") {
+			if p == "" {
+				continue
+			}
+			rel, inside := strings.CutPrefix(p, top)
+			if !inside || !allowed[rel] {
 				return fail("index-commit", 1, "the index commit also changes "+sanitizeGitDiagnostic(p)+", which the index did not produce; nothing was pushed")
 			}
 		}
@@ -369,11 +396,16 @@ func publishSteps(root, slug, remote string, r publishReporter) int {
 	} else {
 		r.ContractLine("publish.step.index-commit=skipped (the index did not change)")
 	}
-	// The check judges the commit that is pushed, in its own checkout.
+	// The check judges the commit that is pushed, in a fresh checkout of
+	// its own: what validation may have edited in its checkout is not what
+	// check judges, whether or not the index changed (batch round 34,
+	// operator Checkout7).
+	tip := start
 	if indexCommitted {
-		if gates, err = isolated(pinned); err != nil {
-			return fail("check", 1, err.Error())
-		}
+		tip = pinned
+	}
+	if gates, err = isolated(tip); err != nil {
+		return fail("check", 1, err.Error())
 	}
 	if !pose("check", "check", "--strict") {
 		return 1

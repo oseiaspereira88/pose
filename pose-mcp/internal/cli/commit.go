@@ -112,7 +112,7 @@ func commitUnderSpec(root, slug, message, logText string, trailers, rels []strin
 		if info, err := os.Lstat(filepath.Join(root, filepath.FromSlash(rel))); err == nil && info.IsDir() {
 			return fail(rel + " is a directory: name each file to commit")
 		}
-		if out, err := posemodel.RawGit("-C", root, "cat-file", "-t", "HEAD:"+rel).Output(); err == nil && strings.TrimSpace(string(out)) == "tree" {
+		if out, err := posemodel.RawGit("-C", root, "cat-file", "-t", "HEAD:./"+rel).Output(); err == nil && strings.TrimSpace(string(out)) == "tree" {
 			return fail(rel + " is a directory in HEAD: name each file to commit")
 		}
 	}
@@ -492,7 +492,7 @@ func repoRelative(root, p string) (string, error) {
 // commitClaim is the ### Artifacts line of a path: created when HEAD lacks
 // it, removed when the working tree lacks it, modified otherwise.
 func commitClaim(root, rel string) string {
-	inHead := posemodel.RawGit("-C", root, "cat-file", "-e", "HEAD:"+rel).Run() == nil
+	inHead := posemodel.RawGit("-C", root, "cat-file", "-e", "HEAD:./"+rel).Run() == nil
 	_, statErr := os.Lstat(filepath.Join(root, filepath.FromSlash(rel)))
 	switch {
 	case !inHead:

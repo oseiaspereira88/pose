@@ -159,6 +159,7 @@ Os verbos `pose publish`, `pose commit` e `pose fixes start|commit|publish`, a t
 - 2026-12-13: Round 33: the mediums of this scope not fixed in the round were judged on merit and recorded under ### Follow-ups, each with why it waits.
 - 2026-12-13: Round 33 follow-up N15 (low, fixed on merit): the usage error names --remote for fixes start, as the parser accepts and the help documents.
 - 2026-12-13: Batch round 34: Output7 and Hook7 (step and hook diagnostics scrub URL credentials), Ignored7 (an ignored triage record is refused), Authority7 and Revision7 (the committed triage record is read from HEAD and is authoritative).
+- 2026-12-13: Batch round 34: Inventory7 (a removal belongs to the prior generation, a write to the new one with its digest), Checkout7 (check always runs in a fresh checkout of the tip), Prefix7 and Lane7 (a nested project's index commit and lane publish compare project paths), Claim7 (HEAD lookups are project-relative).
 
 ### Follow-ups
 - [open] Round 33 N1: spec writes, staging, fetches and triage writes precede an announced plan, waits because announcing paths, lanes and decisions first is a change to every verb's output contract (text and JSON), better done as one pass over the verbs than piecemeal in a review round (owner:@pose-maintainers crit:medium review:2027-01-31)
