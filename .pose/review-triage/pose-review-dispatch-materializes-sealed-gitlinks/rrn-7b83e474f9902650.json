@@ -20,7 +20,10 @@
     {
       "id": "J3",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:192 — Status captures all output and conversion at 525 can wait on inherited pipes past cancellation."
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:192 — Status captures all output and conversion at 525 can wait on inherited pipes past cancellation.",
+      "disposition": "wait",
+      "reason": "status capturing all output and waiting on inherited pipes past cancellation needs a child that keeps the pipe open; Git closes it on exit",
+      "decided_at": "2026-12-13T01:16:30Z"
     },
     {
       "id": "J4",
