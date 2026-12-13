@@ -150,19 +150,12 @@ func runMadeNoToolCall(store posemodel.Store, run posemodel.ReviewRun) bool {
 	// The adapter's configured format is the evidence: a structured
 	// stream that holds only its readable final message, with no turn
 	// event, still records tool calls (batch round 31, N903).
-	// The format alone is not the evidence: a stream the run recorded must
-	// hold at least one event it decoded, not only the final message the
-	// dispatch took from the transcript's tail, so a structured adapter
-	// that printed plain text is not read as tool-free (batch round 32,
-	// Stream10).
-	decoded := false
-	for _, e := range events {
-		if e.Kind != posemodel.DelegationEventFinal {
-			decoded = true
-		}
-	}
+	// A structured adapter that printed plain text records the incomplete
+	// error event, which is no evidence that no tool ran (batch round 32,
+	// Stream10); a decoded result alone, as a Claude result event, is a
+	// structured answer and is read (batch round 33, Claude11).
 	structured := false
-	if policy, _, found, perr := store.LoadDelegationPolicy(); perr == nil && found && decoded {
+	if policy, _, found, perr := store.LoadDelegationPolicy(); perr == nil && found {
 		if agent, ok := policy.Agents[run.Adapter]; ok && agent.Events != "" && agent.Events != posemodel.DelegationEventsPlain {
 			structured = true
 		}

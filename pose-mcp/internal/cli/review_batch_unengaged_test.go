@@ -23,20 +23,25 @@ func TestAnUnengagedRunIsDispatchedAgain(t *testing.T) {
 		plain    bool
 		bare     bool
 		text     bool
-	}{{"no tool call", false, false, batchUnengagedRetries, false, false, false, false}, {"a tool call", true, false, 0, false, false, false, false}, {"an unreadable event", false, true, 0, false, false, false, false},
+		claude   bool
+	}{{"no tool call", false, false, batchUnengagedRetries, false, false, false, false, false}, {"a tool call", true, false, 0, false, false, false, false, false}, {"an unreadable event", false, true, 0, false, false, false, false, false},
 		// Batch round 30, N804: a conclude that fails for want of an
 		// issuer recorded no refusal, and is not retried.
-		{"no conclusion issuer", false, false, 0, true, false, false, false},
+		{"no conclusion issuer", false, false, 0, true, false, false, false, false},
 		// Batch round 30, N803: a plain adapter's stream records no tool
 		// calls, so it shows nothing about them, and is not retried.
-		{"a plain stream", false, false, 0, false, true, false, false},
+		{"a plain stream", false, false, 0, false, true, false, false, false},
 		// Batch round 31, N903: a structured adapter whose stream holds
 		// only a readable agent_message, no turn events, is still read
 		// as structured: its format records tool calls.
-		{"a bare structured answer", false, false, batchUnengagedRetries, false, false, true, false},
+		{"a bare structured answer", false, false, batchUnengagedRetries, false, false, true, false, false},
 		// Batch round 32, Stream10: a structured adapter that printed only
 		// plain text decoded no event, and is not read as tool-free.
-		{"plain text from a structured adapter", false, false, 0, false, false, false, true}} {
+		{"plain text from a structured adapter", false, false, 0, false, false, false, true, false},
+		// Batch round 33, Claude11: a Claude adapter whose stream holds
+		// only a successful result decoded that result: it is read as a
+		// structured answer without tools and dispatched again.
+		{"a Claude result alone", false, false, batchUnengagedRetries, false, false, false, false, true}} {
 		t.Run(tc.name, func(t *testing.T) {
 			root := batchInstance(t, "")
 			counter := filepath.Join(t.TempDir(), "count")
@@ -57,11 +62,17 @@ func TestAnUnengagedRunIsDispatchedAgain(t *testing.T) {
 			if tc.text {
 				lines = []string{"I cannot complete this review."}
 			}
+			if tc.claude {
+				lines = []string{`{"type":"result","subtype":"success","is_error":false,"result":"I cannot complete this review."}`}
+			}
 			script := `n=$(cat '` + counter + `' 2>/dev/null || echo 0); echo $((n+1)) > '` + counter + `'; cat >/dev/null; printf '%s\n' '` + strings.Join(lines, `' '`) + `'`
 			argv, _ := json.Marshal([]string{"sh", "-c", script, "x"})
 			events := "codex-jsonl"
 			if tc.plain {
 				events = "plain"
+			}
+			if tc.claude {
+				events = "claude-stream-json"
 			}
 			refuser := `"refuser": {"vendor": "anthropic", "model": "review-model", "executor": "agent:reviewer", "timeout": "30s", "events": "` + events + `", "commands": {"read": ` + string(argv) + `}}`
 			conclusions := `"conclusions": {"issuer": "fixture-executor"}, `

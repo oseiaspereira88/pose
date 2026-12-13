@@ -185,6 +185,19 @@ func delegationStreamDecodes(transcript []byte) bool {
 	return true
 }
 
+// delegationStreamHasEvent reports whether the transcript holds at least one
+// JSON object line, an event the structured normalizer decoded.
+func delegationStreamHasEvent(transcript []byte) bool {
+	for _, line := range bytes.Split(transcript, []byte("\n")) {
+		line = bytes.TrimSpace(line)
+		var obj map[string]any
+		if len(line) > 0 && line[0] == '{' && json.Unmarshal(line, &obj) == nil {
+			return true
+		}
+	}
+	return false
+}
+
 // delegationEventShapeReadable reports whether a known event of either
 // structured stream carries its payload in the shape the normalizer reads.
 // Unknown events are not judged.
@@ -685,7 +698,10 @@ func redactedDelegationEvents(format string, raw []byte, final string, secrets [
 	// A structured stream with an event that does not decode is recorded
 	// as incomplete: the published events then never read as a run that
 	// called no tool (batch round 27, N501).
-	if format != "" && format != DelegationEventsPlain && !delegationStreamDecodes(raw) {
+	// One that holds no structured event at all, as an adapter that
+	// printed plain text, is incomplete too: its final is the transcript's
+	// tail, no proof of a run without tools (batch round 33, Claude11).
+	if format != "" && format != DelegationEventsPlain && (!delegationStreamDecodes(raw) || !delegationStreamHasEvent(raw)) {
 		seq := 1
 		if n := len(events); n > 0 {
 			seq = events[n-1].Seq + 1
