@@ -1,0 +1,662 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-285736e7e8",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-spec-need-is-measured",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:84ecaf89e01a866a4e99764d557f2c4187ac80eb7395bd716da28187bfdd832f",
+    "wire_bytes": 51979,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:ad487277d24bfde42cd4ea31f3492508a997d876c4dc464118ecaf2f24a3dc93",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.3-astra"
+    },
+    "config_digest": "sha256:8923a1a8ba64cb93b85aaa581ba7d0dd8d94af724deda0b6b1b00667b51228ba",
+    "command_template_digest": "sha256:22b702a726909ca70b6124496ae2255773f3db3008e51c35f0687131367af8d7",
+    "argv_digest": "sha256:dba1c52488b1b3b0fd5f2ca55c388eab13dc322333156180e472171744b5cc55",
+    "executable_digest": "sha256:f9b71b1aa583ce0044f5b064997068db96696706e1922eff0dd071e25d9e6004",
+    "template_version": "review-brief/23",
+    "wire_digest": "sha256:84ecaf89e01a866a4e99764d557f2c4187ac80eb7395bd716da28187bfdd832f",
+    "notes_digest": "sha256:b9d5701dd1f37f4fefa3d8cd662e0240551623f4da615e69b49c377b3f546f57",
+    "raw_transcript_digest": "sha256:296c534898026ff7ce35daefbaf4c8ce0860fa274a37493804bf405e0f23e3b7",
+    "raw_output_digest": "sha256:07fe4c96b13ddd36d1c3dc873cf7da7fd18171333c807ef93ff8b63671a9a16b",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:5eb00e47afb1f43883bfa0fa1e694911956ea71083912f98047381eaeab0bd4d",
+  "tree_digest": "sha256:1fc0a1c217eaadb074a0b69223ea011415775a5e1dbbb3cb520c251cb0ac7155",
+  "brief_notes": "Convergence rule (from the project's review policy, not from the implementer):\n- A finding is disposed `blocker` only when it is high, or medium and breaks a stated requirement (cite its R-id) or a public contract (name it); every other finding, low ones always, is a `follow-up` with `action`, `owner` and `review_by`.\n- From round 10 on, a review only confirms (this is round 5).\n- For each `follow-up`, say in its `action` the change you suggest and whether it is small and within this scope: the lead judges every follow-up on its merit and fixes now the ones worth it, whatever their severity.\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-285736e7e8d5064f8f67fad9080d9877e5207e09e8c516b545ca861ba0e5a782",
+  "reason": "batch review 20261213T035242-dfa2629d",
+  "schema_version": 1,
+  "run_id": "rrn-04c752271e71d4ad",
+  "scope": "spec:pose-spec-need-is-measured",
+  "bundle_id": "rvb-e45874a99cb1f252",
+  "bundle_digest": "sha256:e45874a99cb1f252660072fa736c156ac83de75fbc4e8dd633aa004fb1cae3ff",
+  "sealed_commit": "5987aeb732d41ab5758a4e28d296de42cdfebb39",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "89031ebf75aba9cc0527cd58cd39e73621bd60ef",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): a moved artifact whose destination changed is reported with that cause"
+    },
+    {
+      "commit": "3ad2205da7f284a782b145926f6ca53edc22f6d6",
+      "specs": [
+        "pose-review-batch-groups-fit-the-workers"
+      ],
+      "subject": "fix(pose): prepare keeps the groups proposal and its problems when review groups exits 1"
+    },
+    {
+      "commit": "5a4f8cea7feac2c00c5dbdb18538913e3b54bab4",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "perf(pose): the batch does not decode a review record past its 4 MiB owner-match bound"
+    },
+    {
+      "commit": "0b4cb70a181022c17d549695284e2a724ea07a37",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "chore(pose): index pose-review-batch-runs-groups-in-parallel"
+    },
+    {
+      "commit": "3a0bcd15b0454d7aeab7fdd317e7f7ef4b371160",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "3f63fd7754ffa2e7c7915ffaaea032d6c539aaee",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "5987aeb732d41ab5758a4e28d296de42cdfebb39",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:3f2cb37ee14e120872d7e1be7abac58ca37b8450071b0d23b7894775e2b29fa5",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.3-astra",
+  "started_at": "2026-12-13T04:33:37.977592782Z",
+  "ended_at": "2026-12-13T04:39:34.912871694Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:8bc60c71fe4bbec4f731ce2ad35abfb53d9e010e55f709e4b74a608ff7402295",
+  "transcript_path": ".pose/review-runs/rrn-04c752271e71d4ad.transcript",
+  "output": "decision: changes-requested\n\n**Nine medium blockers and four low-priority follow-ups.** The implementation still misses contract providers in working-tree and historical changes, and the trailer audit can miss commits carrying closed-spec trailers.\n\nI verified all 39 prior findings. The flat `status.md` correction is effective. The catalogue snapshot eliminates repeated disk listings, although repeated catalogue cloning and scanning remain.\n\n### Verification\n\n- Artifact attribution, integration assessment, skills and surface checks passed. The surface check reported 244 results and zero findings.\n- Direct CLI checks confirmed the empty-tree `none` result, historical `reuse` result and invalid-revision diagnostic.\n- The read-only sandbox prevented a fresh Go test run. I used the sealed build, unit and integration evidence as instructed.\n- The technical-debt assessment completed with one uncovered item and incomplete coverage of two unrelated specs.\n- The final draft passed `review draft-check`. No repository changes or attestation were made.\n\nI applied the repository review workflow and its security, documentation, delivery-evidence and knowledge-governance rules. The sealed bundle and the independently resolved plan share the same subject patch digest.\n\n```pose-draft\n{\n  \"schema\": \"pose.review.draft/v1\",\n  \"decision\": \"changes-requested\",\n  \"prior_findings\": [\n    {\"id\":\"R1-provider-version-mismatch\",\"status\":\"partial\",\"evidence\":\"spec_need.go:217 applies size bound, 298-321 miss HEAD and intermediate versions\"},\n    {\"id\":\"R1-closed-status-from-checkout\",\"status\":\"partial\",\"evidence\":\"spec_need.go:682-724 reads split status but uses current layout\"},\n    {\"id\":\"R1-audit-path-quoting\",\"status\":\"fixed\",\"evidence\":\"spec_need.go:568,588-593 use -z without whitespace trimming\"},\n    {\"id\":\"R1-unbounded-audit-read\",\"status\":\"not-fixed\",\"evidence\":\"spec_need.go:536,568,577 buffer and split the full log\"},\n    {\"id\":\"R2-N11\",\"status\":\"not-fixed\",\"evidence\":\"spec_need.go:536,568,577 buffer and split the full log\"},\n    {\"id\":\"R3-M13\",\"status\":\"not-fixed\",\"evidence\":\"spec_need.go:536,568,577 buffer and split the full log\"},\n    {\"id\":\"R4-Q10\",\"status\":\"not-fixed\",\"evidence\":\"spec_need.go:536,568,577 buffer and split the full log\"},\n    {\"id\":\"R2-N1\",\"status\":\"not-fixed\",\"evidence\":\"spec_need.go:298 returns nil for tree mode\"},\n    {\"id\":\"R3-M1\",\"status\":\"not-fixed\",\"evidence\":\"spec_need.go:298 returns nil for tree mode\"},\n    {\"id\":\"R4-Q1\",\"status\":\"not-fixed\",\"evidence\":\"spec_need.go:298 returns nil for tree mode\"},\n    {\"id\":\"R2-N2\",\"status\":\"not-fixed\",\"evidence\":\"spec_need.go:212,301 combine disk and endpoints\"},\n    {\"id\":\"R3-M2\",\"status\":\"not-fixed\",\"evidence\":\"spec_need.go:212,301 combine disk and endpoints\"},\n    {\"id\":\"R4-Q2\",\"status\":\"not-fixed\",\"evidence\":\"spec_need.go:212,301 combine disk and endpoints\"},\n    {\"id\":\"R2-N3\",\"status\":\"not-fixed\",\"evidence\":\"spec_need.go:208-220,318 omit extension, NUL and historical mode checks\"},\n    {\"id\":\"R3-M3\",\"status\":\"not-fixed\",\"evidence\":\"spec_need.go:208-220,318 omit extension, NUL and historical mode checks\"},\n    {\"id\":\"R4-Q3\",\"status\":\"not-fixed\",\"evidence\":\"spec_need.go:208-220,318 omit extension, NUL and historical mode checks\"},\n    {\"id\":\"R2-N5\",\"status\":\"not-fixed\",\"evidence\":\"spec_need.go:682 uses live InstanceRel\"},\n    {\"id\":\"R3-M5\",\"status\":\"not-fixed\",\"evidence\":\"spec_need.go:682 uses live InstanceRel\"},\n    {\"id\":\"R4-Q4\",\"status\":\"not-fixed\",\"evidence\":\"spec_need.go:682 uses live InstanceRel\"},\n    {\"id\":\"R2-N6\",\"status\":\"partial\",\"evidence\":\"spec_need.go:706-708 enforce exact stems and precedence but miss explicit aliases\"},\n    {\"id\":\"R3-M6\",\"status\":\"partial\",\"evidence\":\"spec_need.go:706-708 enforce exact stems and precedence but miss explicit aliases\"},\n    {\"id\":\"R4-Q5\",\"status\":\"not-fixed\",\"evidence\":\"spec_need.go:706 filters before reading slug\"},\n    {\"id\":\"R2-N8\",\"status\":\"not-fixed\",\"evidence\":\"spec_need.go:577 splits on RS before NUL\"},\n    {\"id\":\"R3-M8\",\"status\":\"not-fixed\",\"evidence\":\"spec_need.go:577 splits on RS before NUL\"},\n    {\"id\":\"R4-Q6\",\"status\":\"not-fixed\",\"evidence\":\"spec_need.go:577 splits on RS before NUL\"},\n    {\"id\":\"R2-N10\",\"status\":\"not-fixed\",\"evidence\":\"spec_need.go:679,718 suppress Git errors\"},\n    {\"id\":\"R3-M10\",\"status\":\"not-fixed\",\"evidence\":\"spec_need.go:679,718 suppress Git errors\"},\n    {\"id\":\"R4-Q7\",\"status\":\"not-fixed\",\"evidence\":\"spec_need.go:679,718 suppress Git errors\"},\n    {\"id\":\"R2-N12\",\"status\":\"partial\",\"evidence\":\"spec_need.go:339 snapshots once but 365 still clones and scans via spec.go:181,359\"},\n    {\"id\":\"R3-M14\",\"status\":\"partial\",\"evidence\":\"spec_need.go:339 snapshots once but 365 still clones and scans via spec.go:181,359\"},\n    {\"id\":\"R4-Q11\",\"status\":\"partial\",\"evidence\":\"spec_need.go:339 snapshots once but 365 still clones and scans via spec.go:181,359\"},\n    {\"id\":\"R2-N13\",\"status\":\"not-fixed\",\"evidence\":\".pose/workflows/feature.md:20,24 still require creation and trailer\"},\n    {\"id\":\"R3-M15\",\"status\":\"not-fixed\",\"evidence\":\".pose/workflows/feature.md:20,24 still require creation and trailer\"},\n    {\"id\":\"R4-Q12\",\"status\":\"not-fixed\",\"evidence\":\".pose/workflows/feature.md:20,24 still require creation and trailer\"},\n    {\"id\":\"R3-M11\",\"status\":\"not-fixed\",\"evidence\":\"spec_need.go:262,318 discard provider failures\"},\n    {\"id\":\"R4-Q8\",\"status\":\"not-fixed\",\"evidence\":\"spec_need.go:262,318 discard provider failures\"},\n    {\"id\":\"R3-M12\",\"status\":\"partial\",\"evidence\":\"spec_need.go:465-470 catch visible files but miss denied directory traversal\"},\n    {\"id\":\"R4-Q9\",\"status\":\"not-fixed\",\"evidence\":\"spec_need.go:465-470 ignore failed probes\"},\n    {\"id\":\"R4-Q13\",\"status\":\"fixed\",\"evidence\":\"spec_need.go:724 restricts STATUS to directories, spec_need_round31_test.go:12 covers both layouts\"}\n  ],\n  \"findings\": [\n    {\n      \"id\":\"N1\",\n      \"severity\":\"medium\",\n      \"disposition\":\"blocker\",\n      \"file\":\"pose-mcp/internal/pose/spec_need.go\",\n      \"line\":298,\n      \"summary\":\"R2/R3. Tree mode reads only disk. Deleting a provider or its last route loses the contract signal. Include HEAD.\"\n    },\n    {\n      \"id\":\"N2\",\n      \"severity\":\"medium\",\n      \"disposition\":\"blocker\",\n      \"file\":\"pose-mcp/internal/pose/spec_need.go\",\n      \"line\":301,\n      \"summary\":\"R2/R3. Endpoints miss routes added then removed inside a range. Line 212 also imports unrelated checkout routes. Inspect each commit and first parent in isolation.\"\n    },\n    {\n      \"id\":\"N3\",\n      \"severity\":\"medium\",\n      \"disposition\":\"blocker\",\n      \"file\":\"pose-mcp/internal/pose/spec_need.go\",\n      \"line\":208,\n      \"summary\":\"R3. Unlike assessment_scan.go:221-258, Markdown route examples, NUL content and historical proto symlinks can force spec. Share text and mode filters.\"\n    },\n    {\n      \"id\":\"N4\",\n      \"severity\":\"medium\",\n      \"disposition\":\"blocker\",\n      \"file\":\"pose-mcp/internal/pose/spec_need.go\",\n      \"line\":682,\n      \"summary\":\"R4/D5. InstanceRel searches today's specs directory in older parents. After layout migration closed trailers escape detection. Resolve layout per parent.\"\n    },\n    {\n      \"id\":\"N5\",\n      \"severity\":\"medium\",\n      \"disposition\":\"blocker\",\n      \"file\":\"pose-mcp/internal/pose/spec_need.go\",\n      \"line\":706,\n      \"summary\":\"R4/D5. Removed beta.md declaring slug alpha is filtered out before parsing. Conversely current beta.md for alpha can convict it from an unrelated slugless historical beta at 689,756. Use parent catalogue identity.\"\n    },\n    {\n      \"id\":\"N6\",\n      \"severity\":\"medium\",\n      \"disposition\":\"blocker\",\n      \"file\":\"pose-mcp/internal/pose/spec_need.go\",\n      \"line\":577,\n      \"summary\":\"R4. A legal path containing 0x1e drops subsequent paths. Message bytes 0x1e or 0x1f can hide trailers. Use unambiguous framing and regression tests.\"\n    },\n    {\n      \"id\":\"N7\",\n      \"severity\":\"medium\",\n      \"disposition\":\"blocker\",\n      \"file\":\"pose-mcp/internal/pose/spec_need.go\",\n      \"line\":679,\n      \"summary\":\"R4. All parent verification failures count as roots and 718 skips unreadable listed blobs. Distinguish absence and report incomplete history.\"\n    },\n    {\n      \"id\":\"N8\",\n      \"severity\":\"medium\",\n      \"disposition\":\"blocker\",\n      \"file\":\"pose-mcp/internal/pose/spec_need.go\",\n      \"line\":262,\n      \"summary\":\"R2/R3. Disk and blob errors at 311-320 silently remove provider evidence. Return an error or disclose incomplete coverage.\"\n    },\n    {\n      \"id\":\"N9\",\n      \"severity\":\"medium\",\n      \"disposition\":\"blocker\",\n      \"file\":\"pose-mcp/internal/pose/spec_need.go\",\n      \"line\":465,\n      \"summary\":\"R2. If directory traversal is denied, Lstat and splitSpecFiles probes all fail. The owner disappears without an incomplete warning. Report non-absence errors.\"\n    },\n    {\n      \"id\":\"N10\",\n      \"severity\":\"low\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/pose/spec_need.go\",\n      \"line\":568,\n      \"summary\":\"The full release log with bodies and paths is buffered and copied before processing.\",\n      \"action\":\"Stream bounded records. In scope, larger parser change.\",\n      \"owner\":\"pose-mcp\",\n      \"review_by\":\"2027-01-12\"\n    },\n    {\n      \"id\":\"N11\",\n      \"severity\":\"low\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/pose/spec_need.go\",\n      \"line\":365,\n      \"summary\":\"The snapshot saves disk listings but GetSpec still clones and scans all specs per owner (spec.go:181,359-369), quadratic even for empty input.\",\n      \"action\":\"Use SpecLookup once and test lookup cost. Small and in scope.\",\n      \"owner\":\"pose-mcp\",\n      \"review_by\":\"2027-01-12\"\n    },\n    {\n      \"id\":\"N12\",\n      \"severity\":\"low\",\n      \"disposition\":\"follow-up\",\n      \"file\":\".pose/workflows/feature.md\",\n      \"line\":20,\n      \"summary\":\"Step 5 and parallel skill and workflow text always open a spec despite D6 candidates. Step 9 requires a trailer even after closed or none.\",\n      \"action\":\"Allow candidate reuse and condition spec steps in both locales and scaffold. Small and in scope.\",\n      \"owner\":\"pose-mcp\",\n      \"review_by\":\"2027-01-12\"\n    },\n    {\n      \"id\":\"N13\",\n      \"severity\":\"low\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"POSE.md\",\n      \"line\":25,\n      \"summary\":\"R1. Both manuals and scaffold refer to AGENTS.md but omit the execution-log obligation and specific judgment triggers from their planning rule.\",\n      \"action\":\"Summarize the R1 cases in both languages and copies. Small and in scope.\",\n      \"owner\":\"pose-mcp\",\n      \"review_by\":\"2027-01-12\"\n    }\n  ],\n  \"sweep\":\"Reviewed R1-R5 across attributed commits, both CLI paths, settings, detector eligibility, parent identity, framing, tests, EN and pt-BR manuals, skills, workflows and scaffold.\",\n  \"criteria\":[\n    {\n      \"id\":\"assumption-integrity\",\n      \"disposition\":\"finding\",\n      \"evidence\":\"N2\",\n      \"rationale\":\"The range assumes stable providers between endpoints. No such invariant or accepted limit exists.\"\n    },\n    {\n      \"id\":\"backend-concurrency\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"integration:pose-mcp/go/check-workers-integration\",\n      \"rationale\":\"Operation-local snapshot and synchronous reads introduce no workers.\"\n    },\n    {\n      \"id\":\"backend-contracts\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"integration:pose-mcp/go/machine-channel-integration\",\n      \"rationale\":\"Additive changes mode and optional array preserve prior interfaces.\"\n    },\n    {\n      \"id\":\"backend-input-errors\",\n      \"disposition\":\"finding\",\n      \"evidence\":\"N7\"\n    },\n    {\n      \"id\":\"backend-integration-impact\",\n      \"disposition\":\"finding\",\n      \"evidence\":\"N3\"\n    },\n    {\n      \"id\":\"backend-observability\",\n      \"disposition\":\"finding\",\n      \"evidence\":\"N8\"\n    },\n    {\n      \"id\":\"compatibility\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"integration:pose-mcp/go/cli-profile-parity-integration\",\n      \"rationale\":\"Existing suggest review dispatch still works. The new schema is isolated and the setting defaults to an empty array. MCP is unchanged.\"\n    },\n    {\n      \"id\":\"correctness\",\n      \"disposition\":\"finding\",\n      \"evidence\":\"N1\"\n    },\n    {\n      \"id\":\"cross-component-integration\",\n      \"disposition\":\"finding\",\n      \"evidence\":\"N3\"\n    },\n    {\n      \"id\":\"design-causality\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"structure:design-39956ba8d1daf81c\",\n      \"rationale\":\"D1 measures paths and claims to avoid speculative specs. D2 retains judgment and D3 keeps path warnings advisory.\",\n      \"mappings\":[\n        {\"delta\":\"SD-26090005\",\"basis\":\"R3\",\"disposition\":\"mapped\",\"rationale\":\"Declare the four project contract surfaces.\"},\n        {\"delta\":\"SD-75af5008\",\"basis\":\"R5\",\"disposition\":\"mapped\",\"rationale\":\"Add preflight to feature workflow\"},\n        {\"delta\":\"SD-ae0ee1a0\",\"basis\":\"R5\",\"disposition\":\"mapped\",\"rationale\":\"Add preflight to bugfix skill\"},\n        {\"delta\":\"SD-da8bb22f\",\"basis\":\"R5\",\"disposition\":\"mapped\",\"rationale\":\"Add preflight to feature skill\"},\n        {\"delta\":\"SD-e96f45b5\",\"basis\":\"R5\",\"disposition\":\"mapped\",\"rationale\":\"Add preflight to bugfix workflow\"},\n        {\"delta\":\"SD-f1eaaae6\",\"basis\":\"R5\",\"disposition\":\"mapped\",\"rationale\":\"Add preflight to refactor workflow\"}\n      ]\n    },\n    {\n      \"id\":\"documentation\",\n      \"disposition\":\"finding\",\n      \"evidence\":\"N12\"\n    },\n    {\n      \"id\":\"operability\",\n      \"disposition\":\"finding\",\n      \"evidence\":\"N9\"\n    },\n    {\n      \"id\":\"requirements\",\n      \"disposition\":\"finding\",\n      \"evidence\":\"N4\"\n    },\n    {\n      \"id\":\"scope\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"structure:design-39956ba8d1daf81c\",\n      \"rationale\":\"The 11 attributed commits cover R1-R5 without changing batch review or deferred mode.\"\n    },\n    {\n      \"id\":\"security\",\n      \"disposition\":\"finding\",\n      \"evidence\":\"N6\"\n    },\n    {\n      \"id\":\"solution-proportionality\",\n      \"disposition\":\"finding\",\n      \"evidence\":\"N11\",\n      \"rationale\":\"Reuse SpecLookup for multiple owners. A linear scan suffices only for a single lookup. No persistent index is needed.\"\n    }\n  ],\n  \"tools\":[\n    {\"id\":\"artifact-check\",\"disposition\":\"passed\",\"evidence\":\"command:pose artifact-check --spec pose-spec-need-is-measured --strict\",\"rationale\":\"Checked attribution\"},\n    {\"id\":\"assess-integrate\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/delivery-integration\",\"rationale\":\"Checked integration gaps\"},\n    {\"id\":\"skills-check\",\"disposition\":\"passed\",\"evidence\":\"command:pose skills-check --strict\",\"rationale\":\"Checked skill consistency\"},\n    {\"id\":\"surface-check\",\"disposition\":\"passed\",\"evidence\":\"reachability:pose-mcp/go/spec-surface-reachability\",\"rationale\":\"Checked delivery target\"},\n    {\"id\":\"assess-design\",\"disposition\":\"passed\",\"evidence\":\"structure:design-39956ba8d1daf81c\",\"rationale\":\"Checked design basis\"},\n    {\"id\":\"assess-discover\",\"component\":\"docs-site\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess discover --no-persist --component docs-site\",\"rationale\":\"Checked docs scope\"},\n    {\"id\":\"assess-discover\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess discover --no-persist --component pose-mcp\",\"rationale\":\"Checked engine scope\"},\n    {\"id\":\"assess-tech-debt\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess tech-debt --no-persist\",\"rationale\":\"Command succeeded with one uncovered item and two unrelated unreadable specs.\"},\n    {\"id\":\"suggest-review\",\"component\":\"docs-site\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path docs-site\",\"rationale\":\"Selected docs rules\"},\n    {\"id\":\"suggest-review\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path pose-mcp\",\"rationale\":\"Selected engine rules\"},\n    {\"id\":\"closeout-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires completed review.\"},\n    {\"id\":\"review-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires completed review.\"},\n    {\"id\":\"validate\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\",\"rationale\":\"Sealed build passed.\"},\n    {\"id\":\"validate\",\"component\":\"docs-site\",\"disposition\":\"not-used\",\"rationale\":\"No matrix check for docs-site.\"},\n    {\"id\":\"validate\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\",\"rationale\":\"Sealed build passed.\"}\n  ]\n}\n```",
+  "policy_digest": "sha256:8dae37834ffa7e6eba4351a247785d44e43aad1b53c9ada1f9f0ba3c8d53f373",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:2bba1bfc059ced4d18bc7a908c8e0854b4fd896d9b070e9918e34ca670801487",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 5,
+  "brief_round": {
+    "number": 5,
+    "prior_run_id": "rrn-12e184d07ee92aeb",
+    "prior_bundle_id": "rvb-0c771d2021539c95",
+    "prior_head": "2189128899756216e3b7cc687938455f443afdba",
+    "prior_draft_digest": "sha256:c7a12f10c06448a812f8bb1f56696af7f0b90fecb03946e904a83108098db895",
+    "open": [
+      {
+        "id": "R1-provider-version-mismatch",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/spec_need.go",
+        "line": 169,
+        "summary": "R2 and R3. Detector input always comes from the current checkout. A deleted provider, a removed route with no remaining provider in that file, or a provider present only in a selected historical range can yield none. The 1 MiB filter skips providers the assessment can scan up to 4 MiB, and the direct scan omits its file eligibility rules. Use before and after file material with the same scan rules.",
+        "carried": "partial",
+        "source": "rrn-2abb27ec4b23d0bb",
+        "origin": "provider-version-mismatch"
+      },
+      {
+        "id": "R1-closed-status-from-checkout",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/spec_need.go",
+        "line": 378,
+        "summary": "R4 and D5. The audit starts with only specs classified done in the current checkout and looks up each current path in older parents. A relocated or removed spec can escape the check, and split specs use STATUS.md, so git show of their directory cannot return a spec's frontmatter. Resolve the slug and parse supported spec layouts at the commit parent. Report read failures.",
+        "carried": "partial",
+        "source": "rrn-2abb27ec4b23d0bb",
+        "origin": "closed-status-from-checkout"
+      },
+      {
+        "id": "R1-audit-path-quoting",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/spec_need.go",
+        "line": 370,
+        "summary": "R4. The audit splits line-oriented name-only output and trims paths. Git C-quotes names with tabs or newlines even with core.quotePath=false, and trimming changes names with edge whitespace. Declared globs can miss those paths. Read NUL-delimited path records and preserve the path bytes.",
+        "carried": "partial",
+        "source": "rrn-2abb27ec4b23d0bb",
+        "origin": "audit-path-quoting"
+      },
+      {
+        "id": "R1-unbounded-audit-read",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/spec_need.go",
+        "line": 349,
+        "summary": "The audit buffers the full post-tag Git log with every commit body and file list, then copies and splits it in memory. Release intervals and file lists have no operational limit.",
+        "carried": "not-fixed",
+        "source": "rrn-2abb27ec4b23d0bb",
+        "origin": "unbounded-audit-read"
+      },
+      {
+        "id": "R2-N1",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/spec_need.go",
+        "line": 299,
+        "summary": "R2/R3. An empty range skips HEAD, so deleting a provider or removing its last route in the working tree can yield none. Compare both HEAD and disk.",
+        "carried": "not-fixed",
+        "source": "rrn-9a18acb8baf24c10",
+        "origin": "N1"
+      },
+      {
+        "id": "R2-N2",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/spec_need.go",
+        "line": 301,
+        "summary": "R2/R3. Range endpoints miss a provider added and removed between them. Line 212 also mixes unrelated checkout content into historical results. Inspect each touched commit and its first parent independently of disk.",
+        "carried": "not-fixed",
+        "source": "rrn-9a18acb8baf24c10",
+        "origin": "N2"
+      },
+      {
+        "id": "R2-N3",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/spec_need.go",
+        "line": 208,
+        "summary": "R3. Assessment excludes non-text extensions, symlinks and NUL content (assessment_scan.go:221–258). Here a Markdown HandleFunc example or a historical .proto symlink can force spec. Share the scan filters and check blob modes.",
+        "carried": "not-fixed",
+        "source": "rrn-9a18acb8baf24c10",
+        "origin": "N3"
+      },
+      {
+        "id": "R2-N5",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/spec_need.go",
+        "line": 628,
+        "summary": "R4/D5. InstanceRel uses today's layout. After migration to .pose/project/specs, parents under .pose/specs are invisible. Resolve the layout in the parent tree.",
+        "carried": "not-fixed",
+        "source": "rrn-9a18acb8baf24c10",
+        "origin": "N5"
+      },
+      {
+        "id": "R2-N6",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/spec_need.go",
+        "line": 643,
+        "summary": "R4/D5. Suffix matching lets other-alpha/STATUS.md marked done convict an in-progress alpha. Conversely a removed file named beta.md with explicit slug alpha is missed. Resolve exact catalogue identities.",
+        "carried": "partial",
+        "source": "rrn-9a18acb8baf24c10",
+        "origin": "N6"
+      },
+      {
+        "id": "R2-N8",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/spec_need.go",
+        "line": 523,
+        "summary": "R4. Splitting on 0x1e before reading NUL paths truncates a legal name containing that byte and loses following paths. Message separators can also hide trailers. Frame all fields unambiguously.",
+        "carried": "not-fixed",
+        "source": "rrn-9a18acb8baf24c10",
+        "origin": "N8"
+      },
+      {
+        "id": "R2-N10",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/spec_need.go",
+        "line": 654,
+        "summary": "R4. Failed git show of a listed parent file silently counts as open, and line 625 treats all lookup failures as roots. Distinguish absence from incomplete history and surface failures.",
+        "carried": "not-fixed",
+        "source": "rrn-9a18acb8baf24c10",
+        "origin": "N10"
+      },
+      {
+        "id": "R2-N11",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/spec_need.go",
+        "line": 514,
+        "summary": "The complete log, bodies and path lists are buffered, copied and retained without a limit.",
+        "carried": "not-fixed",
+        "source": "rrn-9a18acb8baf24c10",
+        "origin": "N11"
+      },
+      {
+        "id": "R2-N12",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/spec_need.go",
+        "line": 359,
+        "summary": "GetSpec relists the catalogue per owner on the uncached CLI Store (spec.go:181,348). This makes even an empty preflight quadratic.",
+        "carried": "not-fixed",
+        "source": "rrn-9a18acb8baf24c10",
+        "origin": "N12"
+      },
+      {
+        "id": "R2-N13",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/workflows/feature.md",
+        "line": 20,
+        "summary": "The preflight says spec always opens a new spec although D6 and suggest.go:695 allow an existing candidate. Later steps mandate a trailer even after closed or none.",
+        "carried": "not-fixed",
+        "source": "rrn-9a18acb8baf24c10",
+        "origin": "N13"
+      },
+      {
+        "id": "R3-M1",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/spec_need.go",
+        "line": 298,
+        "summary": "R2/R3. A working-tree deletion or removal of the last route loses its provider because the empty range skips HEAD. Inspect both versions.",
+        "carried": "not-fixed",
+        "source": "rrn-691ae03bb726bddd",
+        "origin": "M1"
+      },
+      {
+        "id": "R3-M2",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/spec_need.go",
+        "line": 301,
+        "summary": "R2/R3. A provider introduced and removed inside A..B disappears at both endpoints. Line 212 also imports unrelated checkout providers. Read each changed commit and first parent without disk.",
+        "carried": "not-fixed",
+        "source": "rrn-691ae03bb726bddd",
+        "origin": "M2"
+      },
+      {
+        "id": "R3-M3",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/spec_need.go",
+        "line": 208,
+        "summary": "R3. Markdown route examples, NUL-bearing files and historical .proto symlinks can force spec. Apply assessment_scan.go:221–258 eligibility including Git modes.",
+        "carried": "not-fixed",
+        "source": "rrn-691ae03bb726bddd",
+        "origin": "M3"
+      },
+      {
+        "id": "R3-M5",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/spec_need.go",
+        "line": 628,
+        "summary": "R4/D5. After migration InstanceRel searches .pose/project/specs even in parents using .pose/specs. Resolve layout in the parent.",
+        "carried": "not-fixed",
+        "source": "rrn-691ae03bb726bddd",
+        "origin": "M5"
+      },
+      {
+        "id": "R3-M6",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/spec_need.go",
+        "line": 643,
+        "summary": "R4/D5. other-alpha/STATUS.md can convict open alpha. Removed beta.md declaring slug alpha is missed. Use canonical parent catalogue identities and spec.md precedence.",
+        "carried": "partial",
+        "source": "rrn-691ae03bb726bddd",
+        "origin": "M6"
+      },
+      {
+        "id": "R3-M8",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/spec_need.go",
+        "line": 523,
+        "summary": "R4. Splitting before decoding NUL paths loses paths containing 0x1e and subsequent files. Message separators can hide trailers. Frame all fields unambiguously and add adversarial coverage.",
+        "carried": "not-fixed",
+        "source": "rrn-691ae03bb726bddd",
+        "origin": "M8"
+      },
+      {
+        "id": "R3-M10",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/spec_need.go",
+        "line": 625,
+        "summary": "R4. Every failed parent lookup implies root and line 654 ignores unreadable listed blobs. Distinguish absence from incomplete history and propagate failures.",
+        "carried": "not-fixed",
+        "source": "rrn-691ae03bb726bddd",
+        "origin": "M10"
+      },
+      {
+        "id": "R3-M11",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/spec_need.go",
+        "line": 262,
+        "summary": "R2/R3. Permission or I/O failures on eligible providers and failed blob reads at 318 silently yield no surface. Report incomplete evidence or fail the measurement.",
+        "carried": "not-fixed",
+        "source": "rrn-691ae03bb726bddd",
+        "origin": "M11"
+      },
+      {
+        "id": "R3-M12",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/spec_need.go",
+        "line": 345,
+        "summary": "R2. ListSpecs skips unreadable files at spec.go:428–429 before Incomplete can include them. A sole unreadable owner yields an unqualified none. Surface catalogue losses.",
+        "carried": "partial",
+        "source": "rrn-691ae03bb726bddd",
+        "origin": "M12"
+      },
+      {
+        "id": "R3-M13",
+        "round": 3,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/spec_need.go",
+        "line": 514,
+        "summary": "The full release log, bodies and paths are buffered and copied.",
+        "carried": "not-fixed",
+        "source": "rrn-691ae03bb726bddd",
+        "origin": "M13"
+      },
+      {
+        "id": "R3-M14",
+        "round": 3,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/spec_need.go",
+        "line": 359,
+        "summary": "GetSpec relists the catalogue per spec on the uncached CLI store, even for zero changes.",
+        "carried": "not-fixed",
+        "source": "rrn-691ae03bb726bddd",
+        "origin": "M14"
+      },
+      {
+        "id": "R3-M15",
+        "round": 3,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/workflows/feature.md",
+        "line": 20,
+        "summary": "The workflow always opens a spec for spec despite D6 candidates and requires a trailer at step 9 even after closed or none.",
+        "carried": "not-fixed",
+        "source": "rrn-691ae03bb726bddd",
+        "origin": "M15"
+      },
+      {
+        "id": "R4-Q1",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/spec_need.go",
+        "line": 298,
+        "summary": "R2/R3. Tree mode skips HEAD. Deleting the last route loses the provider. Inspect both versions.",
+        "source": "rrn-12e184d07ee92aeb",
+        "origin": "Q1"
+      },
+      {
+        "id": "R4-Q2",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/spec_need.go",
+        "line": 301,
+        "summary": "R2/R3. Endpoints miss providers added and removed inside a range. Line 212 also imports unrelated disk providers. Use each commit and first parent.",
+        "source": "rrn-12e184d07ee92aeb",
+        "origin": "Q2"
+      },
+      {
+        "id": "R4-Q3",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/spec_need.go",
+        "line": 208,
+        "summary": "R3. Markdown route examples, NUL content and historical proto symlinks can force spec. Apply assessment_scan.go:221–258 and check Git modes.",
+        "source": "rrn-12e184d07ee92aeb",
+        "origin": "Q3"
+      },
+      {
+        "id": "R4-Q4",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/spec_need.go",
+        "line": 679,
+        "summary": "R4/D5. Current InstanceRel hides pre-migration parent specs. Resolve the parent layout.",
+        "source": "rrn-12e184d07ee92aeb",
+        "origin": "Q4"
+      },
+      {
+        "id": "R4-Q5",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/spec_need.go",
+        "line": 703,
+        "summary": "R4/D5. Removed beta.md declaring slug alpha fails filename selection. Resolve parent catalogue identities including explicit slugs.",
+        "source": "rrn-12e184d07ee92aeb",
+        "origin": "Q5"
+      },
+      {
+        "id": "R4-Q6",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/spec_need.go",
+        "line": 574,
+        "summary": "R4. Splitting on 0x1e before NUL decoding loses paths and later files. Message separators can hide closed trailers. Frame fields unambiguously and add an adversarial test.",
+        "source": "rrn-12e184d07ee92aeb",
+        "origin": "Q6"
+      },
+      {
+        "id": "R4-Q7",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/spec_need.go",
+        "line": 676,
+        "summary": "R4. Failed parent verification implies root and line 715 ignores unreadable listed blobs. Distinguish absence and report incomplete history.",
+        "source": "rrn-12e184d07ee92aeb",
+        "origin": "Q7"
+      },
+      {
+        "id": "R4-Q8",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/spec_need.go",
+        "line": 262,
+        "summary": "R2/R3. Disk and blob failures at 318 silently lose eligible providers. Return incomplete evidence or an error.",
+        "source": "rrn-12e184d07ee92aeb",
+        "origin": "Q8"
+      },
+      {
+        "id": "R4-Q9",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/spec_need.go",
+        "line": 466,
+        "summary": "R2. A non-searchable spec directory makes Lstat and every splitSpecFiles stat fail. Its owner disappears without an incomplete warning. Report non-absence errors.",
+        "source": "rrn-12e184d07ee92aeb",
+        "origin": "Q9"
+      },
+      {
+        "id": "R4-Q10",
+        "round": 4,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/spec_need.go",
+        "line": 565,
+        "summary": "Full log bodies and paths are buffered and copied.",
+        "source": "rrn-12e184d07ee92aeb",
+        "origin": "Q10"
+      },
+      {
+        "id": "R4-Q11",
+        "round": 4,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/spec_need.go",
+        "line": 362,
+        "summary": "GetSpec relists the catalogue for every owner even on empty input.",
+        "source": "rrn-12e184d07ee92aeb",
+        "origin": "Q11"
+      },
+      {
+        "id": "R4-Q12",
+        "round": 4,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/workflows/feature.md",
+        "line": 20,
+        "summary": "The workflow always creates for spec despite D6 and mandates a trailer at line 24 even for closed or none.",
+        "source": "rrn-12e184d07ee92aeb",
+        "origin": "Q12"
+      },
+      {
+        "id": "R4-Q13",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/spec_need.go",
+        "line": 718,
+        "summary": "R4/D5. A flat status.md with status in-progress and done in its body is judged closed by substring. Restrict STATUS handling to split directories as in spec.go:421–424.",
+        "source": "rrn-12e184d07ee92aeb",
+        "origin": "Q13"
+      }
+    ]
+  },
+  "thread": {
+    "round": 5,
+    "mode": "new",
+    "from": "rrn-34f6d980ba30f317",
+    "reason": "review group review-20261213-f073e66d6b12b762: routing.rounds is cold-session"
+  },
+  "group": "review-20261213-f073e66d6b12b762"
+}

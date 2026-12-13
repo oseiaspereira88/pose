@@ -1,0 +1,251 @@
+{
+  "run": {
+    "run_id": "rrn-34f6d980ba30f317",
+    "proof_id": "rrp-11b5473f489d75d5723a6678ee7559eca39ee53331081bee2c7dc3af3aadcd45",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-30eea61712dc6980",
+  "bundle_id": "rvb-8de17215c331bae0",
+  "bundle_digest": "sha256:8de17215c331bae0f246f4cf4f8dd7dae09b6182906fb5c887b178cae18a9255",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N41"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Local builder and copied definitions only. No new workers or cancellation paths."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/machine-channel-integration",
+      "rationale": "Reference is excluded from JSON."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N41"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Generator reports usage and write errors. Cleanup reasons include effective hours."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/machine-channel-integration",
+      "rationale": "Checked list descriptions, JSON exclusion and the D3 exception. No MCP schema change."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N42"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/help-lists-every-command-integration",
+      "rationale": "Verified settings --help URL and both scaffold pointers."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-b5978e614682ae39",
+      "rationale": "D1 puts text beside the registry and compares rendered bytes to detect drift. D2 reaches installed users through the published URL."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N42"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N41"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N42"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-b5978e614682ae39",
+      "rationale": "R1-R4 cover the page, tests and pointers. D3 authorizes the sole runtime change."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Checked sink origin and historical actor warnings, fixed generator destination and overflow guard. No credentials added."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-b5978e614682ae39",
+      "rationale": "A static page would miss registry drift. A single renderer and thin writer suffice unless independent locales require separate content."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-settings-reference-page --strict",
+      "rationale": "19 claims matched."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/configuration-review-integration",
+      "rationale": "70 contracts assessed, three gaps. No service endpoint changed."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "Checked settings reachability."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-b5978e614682ae39",
+      "rationale": "Checked D1-D3."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited 0. Two unrelated specs were unreadable. Direct diff scan found no added markers."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Checked component scope."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Selected review rules."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked component scope."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected review rules."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed Go suite."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "Matrix declares no docs-site check."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    }
+  ],
+  "evidence_refs": [
+    "N41",
+    "N42",
+    "delegated-run:rrn-34f6d980ba30f317",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/help-lists-every-command-integration",
+    "integration:pose-mcp/go/machine-channel-integration",
+    "structure:design-b5978e614682ae39",
+    "unit:pose-mcp/go/test-pose-0"
+  ],
+  "findings": [
+    {
+      "id": "N41",
+      "severity": "medium",
+      "evidence": "file:docs-site/docs/settings.md:17",
+      "action": "R1 still promises fallback for commands outside settings. Invalid activity.sinks fails activity status and flush (activity_delivery.go:250-252, cli/activity.go:164-170). Invalid review.independence_default stops routing (delegate_handoff.go:427-431). Describe reader-specific failures.",
+      "disposition": "open"
+    },
+    {
+      "id": "N42",
+      "severity": "medium",
+      "evidence": "file:docs-site/docs/settings.md:184",
+      "action": "R1 contradicts line 155. With batch and accumulation, settings.go:937-940 limits the deferred proposal only. At 5425a454 review_batch.go:1301-1304 still calls review groups and filters to sealed scopes. Qualify lines 29 and 184 without changing list output.",
+      "disposition": "open"
+    },
+    {
+      "id": "N43",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/settings.md:112",
+      "action": "Small in-scope clarification in settings.go distinguishing configured and effective retention. Regenerate the page.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Only the deletion comparison clamps hours. For 2562048, settings get and cleanup.retention_hours still report 2562048 (housekeeping.go:141-164,239-242 and cleanup.go:140 at 5425a454).",
+      "review_by": "2027-01-15"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:8de17215c331bae0f246f4cf4f8dd7dae09b6182906fb5c887b178cae18a9255",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-34f6d980ba30f317",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-13T05:04:17Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-8de17215c331bae0",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "bejDkhdRkiZn6iwme1+oKE7PZRVR7YbfReJQnFc6dHyjwNFVMGROCeiYWuERpJ3QkYq8IDttJ1/sCzGgiFxMDw=="
+  },
+  "attested_at": "2026-12-13T05:04:17Z",
+  "path": ".pose/review-attestations/rva-30eea61712dc6980.json"
+}
