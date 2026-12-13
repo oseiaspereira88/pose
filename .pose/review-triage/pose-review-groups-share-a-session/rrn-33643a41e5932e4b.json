@@ -20,7 +20,10 @@
     {
       "id": "Json51",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/delegate.go:998 — Grouped empty cancellation suppresses the interruption document when last is set. The wrapper reports scope and exit only."
+      "text": "pose-mcp/internal/cli/delegate.go:998 — Grouped empty cancellation suppresses the interruption document when last is set. The wrapper reports scope and exit only.",
+      "disposition": "wait",
+      "reason": "emitting the interruption document for an empty grouped cancellation needs the group wrapper to carry the last member's document, planned with the delegate JSON contract review",
+      "decided_at": "2026-12-13T17:51:54Z"
     },
     {
       "id": "Wait51",
