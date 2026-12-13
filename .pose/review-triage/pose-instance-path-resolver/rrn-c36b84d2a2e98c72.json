@@ -28,7 +28,10 @@
     {
       "id": "Profile17",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/check.go:179 — R1. On layout 2 with both parents present, --cpu-profile .pose/knowledge/reports/x and --json-out .pose/reports/x pass comparison. JSON at 357 maps through operation_files.go:173 and replaces the profile finished at 339."
+      "text": "pose-mcp/internal/cli/check.go:179 — R1. On layout 2 with both parents present, --cpu-profile .pose/knowledge/reports/x and --json-out .pose/reports/x pass comparison. JSON at 357 maps through operation_files.go:173 and replaces the profile finished at 339.",
+      "disposition": "wait",
+      "reason": "comparing output paths after layout mapping needs check's output admission to use the mapped paths, a change to the output contract planned with the layout 2 rollout",
+      "decided_at": "2026-12-13T17:42:48Z"
     },
     {
       "id": "Link17",
