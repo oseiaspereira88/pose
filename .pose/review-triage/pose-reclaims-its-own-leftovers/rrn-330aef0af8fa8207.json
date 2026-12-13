@@ -20,7 +20,10 @@
     {
       "id": "C14",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch.go:959 — Git failures are discarded so a failed registration removal can go unreported."
+      "text": "pose-mcp/internal/cli/review_batch.go:959 — Git failures are discarded so a failed registration removal can go unreported.",
+      "disposition": "wait",
+      "reason": "reporting failed registration removals in finish needs the batch result to carry cleanup errors, a JSON field addition that needs a schema review",
+      "decided_at": "2026-12-13T17:55:18Z"
     },
     {
       "id": "C15",
