@@ -12,7 +12,10 @@
     {
       "id": "Fit82",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch.go:997 — JSON output repeats the original graph per part. A 200-member clique split into singletons emits 3,980,000 edge pairs despite compact storage."
+      "text": "pose-mcp/internal/cli/review_batch.go:997 — JSON output repeats the original graph per part. A 200-member clique split into singletons emits 3,980,000 edge pairs despite compact storage.",
+      "disposition": "wait",
+      "reason": "waits because compact JSON edges change the output contract, which needs its own schema decision",
+      "decided_at": "2026-12-13T22:18:44Z"
     },
     {
       "id": "Fit83",
