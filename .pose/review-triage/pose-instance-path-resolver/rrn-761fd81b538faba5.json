@@ -20,7 +20,10 @@
     {
       "id": "Text14",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/artifact_ref.go:180 — Direct reference refusals populate Diagnostic, but cli/project_context.go:179-185 renders only state, revision and digest. Human readers get unavailable-project without the R3 update instruction."
+      "text": "pose-mcp/internal/pose/artifact_ref.go:180 — Direct reference refusals populate Diagnostic, but cli/project_context.go:179-185 renders only state, revision and digest. Human readers get unavailable-project without the R3 update instruction.",
+      "disposition": "wait",
+      "reason": "implemented under the new follow-up spec pose-instance-path-resolver-follow-ups: the human context output must render the refusal's diagnostic",
+      "decided_at": "2026-12-13T01:16:29Z"
     }
   ],
   "run": "rrn-761fd81b538faba5",
