@@ -1,0 +1,237 @@
+{
+  "run": {
+    "run_id": "rrn-66b0872331d6c8af",
+    "proof_id": "rrp-98342640f94276d4eee6e34a36bfb2e2355c8c1014a30202cc1cd0056bd321be",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-61ac6f3b283fe72e",
+  "bundle_id": "rvb-2502d5ec10fbc368",
+  "bundle_digest": "sha256:2502d5ec10fbc36823a946cec84078a7a71f68d1822f8fbc8d65424ea11a0aab",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N10Pronoun"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Parser state is local, lookup tables are read-only and no worker lifecycle changed."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-bundle-convergence",
+      "rationale": "Optional slices at review_plan.go:139 and review_bundle.go:147 preserve absent fields."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N10Cost"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-bundle-convergence",
+      "rationale": "review_plan.go:427-431 feeds review_bundle.go:547 and review_brief.go:677-678. The sealed plan contains both spec entries."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "judged_follow_ups.go:236-239 wraps read failures with scope and cause."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+      "rationale": "Compared template digests through /18 and optional plan fields. No CLI, MCP or draft schema change."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N10Pronoun"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-eba667186c3f6fb0",
+      "rationale": "D1 puts the missing deferral reasons in the sealed plan and shows them at review time. R2 uses the existing summary for disputes."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+      "rationale": "Checked the spec report, /19 section and /23 omission guidance against review_brief.go:666-685."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N10Comma"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N10Pronoun"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-eba667186c3f6fb0",
+      "rationale": "The declared parser, sealing, templates and tests implement R1-R3. J1 and J2 remain outside this change."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-bundle-convergence",
+      "rationale": "Inspected scope resolution and quoteLedgerText at the rendering boundary. Spec text stays single-line data without granting execution or attestation authority."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-eba667186c3f6fb0",
+      "rationale": "D1 reuses the accepted-limit pattern. A live spec lookup would lose reproducibility. A structured reason would merit reconsideration if prose keeps misclassifying items. No new matching service is needed."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-brief-lists-judged-follow-ups --strict",
+      "rationale": "Checked attribution."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability",
+      "rationale": "Checked capability reachability."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-eba667186c3f6fb0",
+      "rationale": "Checked D1 against structure."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked component coverage."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-bundle-convergence",
+      "rationale": "Three HTTP consumer gaps are outside this change."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited 0 with two unrelated unreadable specs. Checked the diff directly for new markers."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected review rules."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires attestation."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build per rule (n)."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Sealed component tests per rule (n)."
+    }
+  ],
+  "evidence_refs": [
+    "N10Comma",
+    "N10Cost",
+    "N10Pronoun",
+    "delegated-run:rrn-66b0872331d6c8af",
+    "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+    "integration:pose-mcp/go/review-bundle-convergence",
+    "structure:design-eba667186c3f6fb0",
+    "unit:pose-mcp/go/test-pose-0"
+  ],
+  "findings": [
+    {
+      "id": "N10Pronoun",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/judged_follow_ups.go:178",
+      "action": "R1/R2 regression in b04e08bf. In '- [open] Verify startup of the worker (it waits for a lease before connecting)', a2492930 rejected '(it'. Stripping '(' now admits 'it' and line 201 accepts the remaining parenthesis. The worker is waiting, yet review_brief.go:681 suppresses a repeat. Require an explicit item reference in ambiguous parentheses and test this negative.",
+      "disposition": "open"
+    },
+    {
+      "id": "N10Comma",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/judged_follow_ups.go:167",
+      "action": "R1 regression in b04e08bf. Removing the comma drops explicit deferrals such as '- [open] Add cache metrics, waits because the follow-up depends on the new schema'. The patch changed the previously positive comma case in judged_follow_ups_round30_test.go:13 to add 'it'. Preserve clear deferrals alongside the coordinated-worker negative.",
+      "disposition": "open"
+    },
+    {
+      "id": "N10Marker",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/judged_follow_ups.go:66",
+      "action": "Check for words inside the marker loop and test a later valid clause. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R1 stops at the first eligible marker even when it has no words. 'Repair cache: waits because. This follow-up waits for the schema release.' is discarded at line 70 despite its complete second reason.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N10Cost",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/judged_follow_ups.go:176",
+      "action": "Inspect trailing tokens iteratively and add a scaling test. Local and in scope, with a separate performance check.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Lines 61-62 split and scan every rejected prefix before the output bound. For 5000 repeats of 'worker waits for x ' this processes 49,995,000 fields. Subject chains also recurse via line 204.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:2502d5ec10fbc36823a946cec84078a7a71f68d1822f8fbc8d65424ea11a0aab",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-66b0872331d6c8af",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-13T05:09:09Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-2502d5ec10fbc368",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "Dm6Xv/tO0jg9Eu9kAegruQMC/GNs3m/8Rf6sizL8ercz9IUZxw7uyf+cJZ3aeitt3stO84JhM/RBoj6yTxihAA=="
+  },
+  "attested_at": "2026-12-13T05:09:09Z",
+  "path": ".pose/review-attestations/rva-61ac6f3b283fe72e.json"
+}
