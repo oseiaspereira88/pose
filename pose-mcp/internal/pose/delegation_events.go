@@ -656,8 +656,11 @@ func DelegationStreamFinal(format string, transcript []byte) string {
 			case str(e["type"]) == "item.completed" && kind == "agent_message":
 				final = str(item["text"])
 			// An update carrying tool work counts too: the normalizer reads
-			// item.updated as a tool call (batch round 32, N93).
-			case kind != "" && kind != "agent_message" && kind != "reasoning" && (str(e["type"]) == "item.started" || str(e["type"]) == "item.completed" || str(e["type"]) == "item.updated"):
+			// item.updated as a tool call (batch round 32, N93). Only tool
+			// work does: a todo_list or an error item is quiet, as the
+			// normalizer classifies it, and leaves the answer standing
+			// (batch round 33, N101).
+			case codexToolItems[kind] && (str(e["type"]) == "item.started" || str(e["type"]) == "item.completed" || str(e["type"]) == "item.updated"):
 				// A message the session went on working after is progress,
 				// not its final answer (batch round 25, resumes N3).
 				final = ""

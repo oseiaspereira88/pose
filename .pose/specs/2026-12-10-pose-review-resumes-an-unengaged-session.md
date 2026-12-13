@@ -77,6 +77,7 @@ Recording the reviewer's own explanation of the refusal.
 - created: pose-mcp/internal/pose/delegation_events_round32_test.go
 - modified: pose-mcp/internal/pose/delegation_list.go
 - modified: pose-mcp/internal/pose/delegation_wait.go
+- created: pose-mcp/internal/pose/delegation_events_round33_test.go
 
 ### Delivery targets
 - capability:review-unengaged-session-resume module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_batch.go
@@ -130,6 +131,7 @@ resume's input opens with the nudge.
 - 2026-12-12: Round 31 N81 follow-through: TestCopyReviewRunsCoversEveryUnexportedField lists answerSource among the fields copyReviewRuns copies; gofmt of governance_read_view.go.
 - 2026-12-13: Round 32 N95 (follow-up triaged fix): the dispatch's choice of answer (the output file, else the stream's final message within the bound) is selectReviewAnswer, which records the answer's source; TestTheSelectedAnswerIsReadWithoutProvenance now gets the source from it instead of setting answerSource itself, so dropping the assignment fails the test (mutation: FAIL).
 - 2026-12-13: Round 32 blockers N91-N94: a completed Codex agent_message whose text is null or absent makes the stream unreadable instead of vanishing (N91); a Claude result whose result is not a string, or whose is_error is not a boolean, does too (N92); an item.updated carrying tool work makes the message before it progress, as the normalizer reads it as a tool call (N93); delegate wait reports a run whose session was nudged and still ended unengaged or without a final as not resumable, as PlanReviewResume refuses it, keeping the interruption it records (N94). Tests TestUnreadableFinalsAndProgressUpdatesAreNotAnswers and TestAnExhaustedSessionIsNotResumable (mutations: FAIL).
+- 2026-12-13: Round 33 N101 (medium, regression of 5bd7a7072, fixed on merit): a Codex answer is cleared only by tool work after it (started, updated or completed); a todo_list or error item, quiet as the normalizer classifies it, leaves the answer standing, so dispatch no longer asks again for an answer the run gave. TestOnlyToolWorkAfterAnAnswerMakesItProgress; mutation fails.
 
 ### Follow-ups
 - [open] Nudge-R2-Group-Fixture: a recovery fixture in which an unsaved unengaged run is recovered, nudged and refused again, asserting its done group dispatches it once more: waits because the reopen is the same helper the abandoned-run requeue uses and the batch nudge suite covers the dispatch path (batch review round 24, Nudge-R2-Group). (owner:@pose-maintainers crit:low review:2027-01-31)
