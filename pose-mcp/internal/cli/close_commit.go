@@ -281,7 +281,9 @@ func closeGitOutput(cmd *exec.Cmd) (string, error) {
 	tail := &tailBuffer{capacity: closeGitDiagnosticBytes}
 	cmd.Stdout, cmd.Stderr = tail, tail
 	err := cmd.Run()
-	return strings.TrimSpace(tail.String()), err
+	// What Git and its hooks print loses URL credentials and terminal
+	// controls before any caller reports it (batch round 34, operator Hook7).
+	return strings.TrimSpace(scrubGitDiagnostic(tail.String())), err
 }
 
 // commitPaths commits exactly paths, whatever else the index holds, under

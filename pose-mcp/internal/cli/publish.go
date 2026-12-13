@@ -168,13 +168,21 @@ type publishReporter interface {
 	Failure(string)
 }
 
+// publishFailureText says which step failed and its last lines. Every
+// step's diagnostics, a build's or validation's included, lose URL
+// credentials and terminal controls before they show (batch round 34,
+// operator Output7).
+func publishFailureText(step string, code int, out string) string {
+	lines := strings.Split(strings.TrimRight(sanitizeGitDiagnostic(out), "\n"), "\n")
+	if len(lines) > 12 {
+		lines = lines[len(lines)-12:]
+	}
+	return fmt.Sprintf("pose publish: step %s failed (exit %d); nothing after it ran\n%s", step, code, strings.Join(lines, "\n"))
+}
+
 func publishSteps(root, slug, remote string, r publishReporter) int {
 	fail := func(step string, code int, out string) int {
-		lines := strings.Split(strings.TrimRight(out, "\n"), "\n")
-		if len(lines) > 12 {
-			lines = lines[len(lines)-12:]
-		}
-		r.Failure(fmt.Sprintf("pose publish: step %s failed (exit %d); nothing after it ran\n%s", step, code, strings.Join(lines, "\n")))
+		r.Failure(publishFailureText(step, code, out))
 		return 1
 	}
 	ok := func(step string) { r.ContractLine("publish.step." + step + "=ok") }
@@ -424,15 +432,21 @@ var gitURLCredentials = regexp.MustCompile(`([A-Za-z][A-Za-z0-9+.-]*://)[^/@\s]+
 // credentials redacted, terminal controls other than newline and tab
 // removed, and the text cut to its bound with the cut said.
 func sanitizeGitDiagnostic(s string) string {
+	s = scrubGitDiagnostic(s)
+	if len(s) > gitDiagnosticMaxBytes {
+		s = strings.ToValidUTF8(s[:gitDiagnosticMaxBytes], "") + fmt.Sprintf(" … (%d more bytes not shown)", len(s)-gitDiagnosticMaxBytes)
+	}
+	return s
+}
+
+// scrubGitDiagnostic redacts URL credentials and removes terminal controls
+// other than newline and tab, keeping the text's length.
+func scrubGitDiagnostic(s string) string {
 	s = gitURLCredentials.ReplaceAllString(s, "${1}***@")
-	s = strings.Map(func(r rune) rune {
+	return strings.Map(func(r rune) rune {
 		if r == '\n' || r == '\t' || (r >= 0x20 && r != 0x7f && !(r >= 0x80 && r < 0xa0)) {
 			return r
 		}
 		return -1
 	}, strings.ToValidUTF8(s, "?"))
-	if len(s) > gitDiagnosticMaxBytes {
-		s = strings.ToValidUTF8(s[:gitDiagnosticMaxBytes], "") + fmt.Sprintf(" … (%d more bytes not shown)", len(s)-gitDiagnosticMaxBytes)
-	}
-	return s
 }

@@ -85,6 +85,9 @@ Verbos finos sobre os comandos existentes. O R3 lê o registro do lote uma vez e
 - created: pose-mcp/internal/cli/fixes_alias_round33_unix_test.go
 - created: pose-mcp/internal/cli/review_batch_triage_round33_test.go
 - created: pose-mcp/internal/cli/commit_ita_round33_test.go
+- created: pose-mcp/internal/cli/operator_round34_test.go
+- modified: pose-mcp/internal/cli/close_commit.go
+- modified: pose-mcp/internal/cli/review_batch_triage_round20_test.go
 
 ### Delivery targets
 - capability:review-batch-triage-file module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
@@ -155,6 +158,7 @@ Os verbos `pose publish`, `pose commit` e `pose fixes start|commit|publish`, a t
 - 2026-12-13: Round 33 operator N12 (medium, fixed on merit): fixes start and sync fetch the remote's main by its full ref into a ref of the operation (refs/pose/fetch/main-<random>), without writing FETCH_HEAD, pin its object id and remove the ref, so another fetch in the same worktree cannot substitute a different branch before it is read. TestAFixLaneCommitsAndPublishesBesideABatch extended; mutation fails.
 - 2026-12-13: Round 33: the mediums of this scope not fixed in the round were judged on merit and recorded under ### Follow-ups, each with why it waits.
 - 2026-12-13: Round 33 follow-up N15 (low, fixed on merit): the usage error names --remote for fixes start, as the parser accepts and the help documents.
+- 2026-12-13: Batch round 34: Output7 and Hook7 (step and hook diagnostics scrub URL credentials), Ignored7 (an ignored triage record is refused), Authority7 and Revision7 (the committed triage record is read from HEAD and is authoritative).
 
 ### Follow-ups
 - [open] Round 33 N1: spec writes, staging, fetches and triage writes precede an announced plan, waits because announcing paths, lanes and decisions first is a change to every verb's output contract (text and JSON), better done as one pass over the verbs than piecemeal in a review round (owner:@pose-maintainers crit:medium review:2027-01-31)

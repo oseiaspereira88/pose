@@ -15,14 +15,17 @@ import (
 // when it is this scope's and run's, with a decision of the triage's own
 // vocabulary and a reason.
 func TestOnlyAValidCommittedTriageIsAdopted(t *testing.T) {
-	wt := t.TempDir()
+	wt := newGitRepo(t)
 	write := func(doc map[string]any) {
 		raw, _ := json.Marshal(doc)
-		path := filepath.Join(wt, filepath.FromSlash(triageRecordRel(wt, "s", "rrn-1")))
+		rel := triageRecordRel(wt, "s", "rrn-1")
+		path := filepath.Join(wt, filepath.FromSlash(rel))
 		os.MkdirAll(filepath.Dir(path), 0o755)
 		if err := os.WriteFile(path, raw, 0o644); err != nil {
 			t.Fatal(err)
 		}
+		groupGit(t, wt, "add", "-f", rel)
+		groupGit(t, wt, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-q", "--allow-empty", "-m", "record")
 	}
 	fresh := func() *reviewBatchScope {
 		return &reviewBatchScope{Slug: "s", Run: "rrn-1", Triage: []batchFollowUp{{ID: "F1"}}}

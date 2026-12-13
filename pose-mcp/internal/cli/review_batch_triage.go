@@ -246,9 +246,13 @@ func writeInsideRoot(root, rel string, data []byte) error {
 }
 
 // adoptCommittedTriage takes the decisions of the scope's committed triage
-// record that this copy of the batch does not hold.
+// record. The record is read as HEAD holds it: a record written but not
+// committed, left by an interrupted triage of another scope, is no
+// decision (batch round 34, operator Authority7). A committed decision is
+// authoritative over this copy's, which a failed batch save can leave
+// older (operator Revision7).
 func adoptCommittedTriage(wt, batchID string, s *reviewBatchScope) {
-	raw, err := readTriageRecord(wt, triageRecordRel(wt, s.Slug, s.Run))
+	raw, err := readCommittedTriageRecord(wt, triageRecordRel(wt, s.Slug, s.Run))
 	if err != nil {
 		return
 	}
@@ -292,7 +296,7 @@ func adoptCommittedTriage(wt, batchID string, s *reviewBatchScope) {
 			continue
 		}
 		for i := range s.Triage {
-			if s.Triage[i].ID == committed.ID && s.Triage[i].Disposition == "" {
+			if s.Triage[i].ID == committed.ID {
 				s.Triage[i].Disposition, s.Triage[i].Reason, s.Triage[i].DecidedAt = committed.Disposition, committed.Reason, committed.DecidedAt
 			}
 		}
@@ -485,7 +489,7 @@ func triageReviewBatchAll(root string, decisions []triageDecision) (*reviewBatch
 // triageRecordClean refuses a record whose worktree or index copy differs
 // from HEAD.
 func triageRecordClean(wt, rel string) error {
-	out, err := posemodel.RawGit("-C", wt, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--", rel).Output()
+	out, err := posemodel.RawGit("-C", wt, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--ignored=matching", "--", rel).Output()
 	if err != nil {
 		return fmt.Errorf("the triage record %s cannot be checked: %v", rel, err)
 	}
@@ -687,6 +691,20 @@ func fixList(b *reviewBatch) []string {
 // triageRecordMaxBytes bounds one triage record: a record holds a scope's
 // follow-up decisions, far below this.
 const triageRecordMaxBytes = 4 << 20
+
+// readCommittedTriageRecord reads the triage record at rel as wt's HEAD
+// holds it, bounded as the worktree copy is.
+func readCommittedTriageRecord(wt, rel string) ([]byte, error) {
+	obj := "HEAD:./" + filepath.ToSlash(rel)
+	size, err := posemodel.RawHistoryGit(wt, "cat-file", "-s", obj).Output()
+	if err != nil {
+		return nil, fmt.Errorf("%s is not committed: %v", rel, err)
+	}
+	if n, err := strconv.ParseInt(strings.TrimSpace(string(size)), 10, 64); err != nil || n > triageRecordMaxBytes {
+		return nil, fmt.Errorf("%s exceeds %d bytes", rel, triageRecordMaxBytes)
+	}
+	return posemodel.RawHistoryGit(wt, "cat-file", "blob", obj).Output()
+}
 
 // readTriageRecord reads a committed triage record under wt: a regular file
 // within the bound, never through a final link. A record that cannot be read
