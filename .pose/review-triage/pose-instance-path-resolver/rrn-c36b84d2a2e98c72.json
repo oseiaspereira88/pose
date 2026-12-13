@@ -36,7 +36,10 @@
     {
       "id": "Link17",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/operation_files.go:183 — R1. Native Symlink uses raw newname while preview maps it at 1392 and 540. With only .pose/project/specs present, .pose/specs/link succeeds only in preview."
+      "text": "pose-mcp/internal/pose/operation_files.go:183 — R1. Native Symlink uses raw newname while preview maps it at 1392 and 540. With only .pose/project/specs present, .pose/specs/link succeeds only in preview.",
+      "disposition": "wait",
+      "reason": "mapping native Symlink names needs the native files layer to adopt the preview's mapping, which requires auditing every Symlink caller first",
+      "decided_at": "2026-12-13T17:42:48Z"
     },
     {
       "id": "Dot17",
