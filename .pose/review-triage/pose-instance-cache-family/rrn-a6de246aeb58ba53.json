@@ -44,7 +44,10 @@
     {
       "id": "Trace19",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/instance_layout_test.go:28 — The R4 table omits results and line 286 only tests cache rejection. A wrong non-cache mapping passes both tests."
+      "text": "pose-mcp/internal/pose/instance_layout_test.go:28 — The R4 table omits results and line 286 only tests cache rejection. A wrong non-cache mapping passes both tests.",
+      "disposition": "wait",
+      "reason": "extending the R4 table to results needs the non-cache mapping fixtures that pose-instance-path-resolver is adding; cheaper after they land",
+      "decided_at": "2026-12-13T17:42:48Z"
     },
     {
       "id": "Timeout19",
