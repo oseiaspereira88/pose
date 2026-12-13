@@ -1,8 +1,10 @@
 package pose
 
 import (
+	"os"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 // Batch round 32, N3: only the names os.MkdirTemp and a review attempt
@@ -44,5 +46,38 @@ func TestOnlyTheProfileTempDirIsTheUsers(t *testing.T) {
 	}
 	if insideUserProfile(home, "") {
 		t.Error("N8: an unknown profile holds a directory")
+	}
+}
+
+// Batch round 32, N5: a change deep in the tree keeps an unowned entry, and
+// a tree that cannot be inspected is kept.
+func TestADeepChangeKeepsAnUnownedEntry(t *testing.T) {
+	tmp := t.TempDir()
+	entry := filepath.Join(tmp, "pose-index-4242")
+	deep := filepath.Join(entry, "worktree", "sub")
+	if err := os.MkdirAll(deep, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(deep, "file"), []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	old := time.Now().Add(-100 * time.Hour)
+	for _, p := range []string{deep, filepath.Join(entry, "worktree"), entry} {
+		if err := os.Chtimes(p, old, old); err != nil {
+			t.Fatal(err)
+		}
+	}
+	info, err := os.Lstat(entry)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d, _, reason := leftoverDecision(entry, info, 72, time.Now()); d != LeftoverKeep {
+		t.Fatalf("N5: a file changed now deep in the tree was collected: %s", reason)
+	}
+	if err := os.Chtimes(filepath.Join(deep, "file"), old, old); err != nil {
+		t.Fatal(err)
+	}
+	if d, _, reason := leftoverDecision(entry, info, 72, time.Now()); d != LeftoverCollect {
+		t.Fatalf("an unchanged tree is kept: %s", reason)
 	}
 }

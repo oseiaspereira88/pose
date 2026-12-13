@@ -250,7 +250,10 @@ func leftoverDecision(path string, info fs.FileInfo, retentionHours int, now tim
 	if !errors.Is(err, fs.ErrNotExist) {
 		return LeftoverKeep, LeftoverBasisOwner, "its owner file cannot be read: " + err.Error()
 	}
-	changed := latestChange(path, info.ModTime())
+	changed, complete := latestChange(path, info.ModTime())
+	if !complete {
+		return LeftoverKeep, LeftoverBasisRetention, "no owner recorded and its contents cannot all be inspected; remove it by hand once no run uses it"
+	}
 	age := now.Sub(changed)
 	// An hour count past what a duration holds would wrap negative and
 	// collect a fresh directory: it is the longest retention instead
@@ -265,20 +268,29 @@ func leftoverDecision(path string, info fs.FileInfo, retentionHours int, now tim
 	return LeftoverCollect, LeftoverBasisRetention, fmt.Sprintf("no owner recorded and unchanged for %s, past the %dh retention", age.Round(time.Hour), retentionHours)
 }
 
-// latestChange is the newest modification time among dir and its direct
-// entries: a run writes into its directory, rarely into the directory entry
-// itself.
-func latestChange(dir string, latest time.Time) time.Time {
-	entries, err := os.ReadDir(dir)
-	if err != nil {
-		return latest
-	}
-	for _, e := range entries {
-		if info, err := e.Info(); err == nil && info.ModTime().After(latest) {
+// latestChange is the newest modification time in the whole tree under
+// dir, links not followed: a run writes deep in its checkout, so a file
+// edited at worktree/sub/file leaves dir and its direct entries unchanged.
+// A tree that cannot be inspected in full reports ok false, and the entry is
+// kept (batch round 32, N5).
+func latestChange(dir string, latest time.Time) (time.Time, bool) {
+	complete := true
+	err := filepath.WalkDir(dir, func(_ string, d fs.DirEntry, err error) error {
+		if err != nil {
+			complete = false
+			return fs.SkipAll
+		}
+		info, err := d.Info()
+		if err != nil {
+			complete = false
+			return fs.SkipAll
+		}
+		if info.ModTime().After(latest) {
 			latest = info.ModTime()
 		}
-	}
-	return latest
+		return nil
+	})
+	return latest, complete && err == nil
 }
 
 // treeBytes is the size of the regular files under dir, links not followed.
