@@ -203,6 +203,46 @@ type reviewBatchGroup struct {
 	OriginalEdges [][2]string `json:"original_edges,omitempty"`
 }
 
+// reviewBatchFamily is a proposed group as it was before it was split.
+type reviewBatchFamily struct {
+	Members []string    `json:"members"`
+	Edges   [][2]string `json:"edges,omitempty"`
+}
+
+// recordedForm is b as its record holds it: each split family's original
+// members and links once, in SplitFamilies, and no copy in its parts.
+func (b *reviewBatch) recordedForm() reviewBatch {
+	out := *b
+	out.Groups = make([]reviewBatchGroup, len(b.Groups))
+	out.SplitFamilies = nil
+	for i, g := range b.Groups {
+		if g.SplitFrom != "" {
+			if out.SplitFamilies == nil {
+				out.SplitFamilies = map[string]reviewBatchFamily{}
+			}
+			if _, seen := out.SplitFamilies[g.SplitFrom]; !seen {
+				out.SplitFamilies[g.SplitFrom] = reviewBatchFamily{Members: g.Original, Edges: g.OriginalEdges}
+			}
+			g.Original, g.OriginalEdges = nil, nil
+		}
+		out.Groups[i] = g
+	}
+	return out
+}
+
+// restoreSplitFamilies gives every part its family's original members and
+// links again, from the record's SplitFamilies; a record written before
+// them carries its copies in the parts.
+func (b *reviewBatch) restoreSplitFamilies() {
+	for i := range b.Groups {
+		g := &b.Groups[i]
+		if f, ok := b.SplitFamilies[g.SplitFrom]; ok && g.SplitFrom != "" && len(g.Original) == 0 {
+			g.Original, g.OriginalEdges = append([]string(nil), f.Members...), f.Edges
+		}
+	}
+	b.SplitFamilies = nil
+}
+
 type reviewBatch struct {
 	Schema     string             `json:"schema"`
 	ID         string             `json:"id"`
@@ -217,6 +257,10 @@ type reviewBatch struct {
 	CreatedAt  string             `json:"created_at"`
 	Scopes     []reviewBatchScope `json:"scopes"`
 	Groups     []reviewBatchGroup `json:"groups"`
+	// SplitFamilies hold, once per proposed group that was split, its
+	// members in order and its links; the parts name it by split_from (batch
+	// round 32, Fit52: a copy per part outgrew the record).
+	SplitFamilies map[string]reviewBatchFamily `json:"split_families,omitempty"`
 	// PendingIndex is a merge whose regenerated index is not yet committed.
 	PendingIndex bool `json:"pending_index,omitempty"`
 	// Parallel is how many groups the last run dispatched at once, and
@@ -369,6 +413,7 @@ func loadOpenBatch(root string) (*reviewBatch, error) {
 			continue
 		}
 		if b.State == "open" || b.State == batchPreparing {
+			b.restoreSplitFamilies()
 			boundGroupNames(&b)
 			return &b, nil
 		}
@@ -388,7 +433,8 @@ const reviewBatchRecordMaxBytes = 16 << 20
 // it would be larger than it reads back: the next run or finish could not
 // open it (batch round 31, Record).
 func batchRecordBytes(b *reviewBatch) ([]byte, error) {
-	raw, err := json.MarshalIndent(b, "", "  ")
+	recorded := b.recordedForm()
+	raw, err := json.MarshalIndent(&recorded, "", "  ")
 	if err != nil {
 		return nil, err
 	}
@@ -3745,7 +3791,13 @@ func freshRefitPlan(b *reviewBatch, started map[string]bool) (kept, pending []re
 		}
 		for _, m := range g.Members {
 			s := b.scope(m)
-			if s == nil || s.State != batchSealed || s.Run != "" || s.Group != g.Name {
+			// A member a failed preflight left not started, with no run and
+			// no limit it waits for, never started either: its group is
+			// fitted again with the sealed ones (batch round 32, Fit51).
+			// The ledger and running guards above still keep a group any
+			// run reached.
+			neverStarted := s != nil && s.State == batchNotStarted && s.ResetAt == "" && !s.UsageLimited
+			if s == nil || (s.State != batchSealed && !neverStarted) || s.Run != "" || s.Group != g.Name {
 				return false
 			}
 		}
