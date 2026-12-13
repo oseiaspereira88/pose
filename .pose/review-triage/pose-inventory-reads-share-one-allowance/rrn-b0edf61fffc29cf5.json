@@ -28,7 +28,10 @@
     {
       "id": "N1504",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/read_closure.go:709 — Replay exhaustion cannot match errReviewLedgerBudget via errors.Is, breaking R3."
+      "text": "pose-mcp/internal/pose/read_closure.go:709 — Replay exhaustion cannot match errReviewLedgerBudget via errors.Is, breaking R3.",
+      "disposition": "wait",
+      "reason": "making replay exhaustion match errReviewLedgerBudget needs the replay error wrapped with the budget sentinel; the cost is in auditing every errors.Is caller, planned with N1508",
+      "decided_at": "2026-12-13T17:42:49Z"
     },
     {
       "id": "N1505",
