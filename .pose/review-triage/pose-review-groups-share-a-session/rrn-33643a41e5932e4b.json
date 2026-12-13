@@ -12,7 +12,10 @@
     {
       "id": "Slot51",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_attempt_ledger.go:392 — A competing attempt after review_rounds.go:1131 can leave one slot. Readmission ignores the count and can spend it on continuation."
+      "text": "pose-mcp/internal/pose/review_attempt_ledger.go:392 — A competing attempt after review_rounds.go:1131 can leave one slot. Readmission ignores the count and can spend it on continuation.",
+      "disposition": "wait",
+      "reason": "counting a competing attempt on readmission needs the ledger to reserve slots atomically, a ledger concurrency change that needs its own spec",
+      "decided_at": "2026-12-13T17:51:53Z"
     },
     {
       "id": "Json51",
