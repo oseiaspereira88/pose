@@ -120,3 +120,82 @@ func TestTheUnpinnedRetryStreamsASharedCommitOnce(t *testing.T) {
 		t.Fatal("Repeat18: the shared pass renders a set otherwise than on its own")
 	}
 }
+
+// Batch round 35, index-streamed Order19: a commit whose message repeats a
+// set's trailer is hashed whole once per repetition, ABAB, as the set's own
+// rendering does; a shared stream would interleave its chunks, AABB.
+func TestTheSharedPassReplaysARepeatedTrailerWhole(t *testing.T) {
+	root := t.TempDir()
+	groupGit(t, root, "init", "-q")
+	withCommitIdentity(t, root)
+	big := strings.Repeat("a line long enough to span several stream chunks\n", 8000)
+	os.WriteFile(filepath.Join(root, "big.txt"), []byte(big), 0o644)
+	groupGit(t, root, "add", "big.txt")
+	groupGit(t, root, "commit", "-q", "-m", "big", "-m", "POSE-Spec: s\nPOSE-Spec: s\nPOSE-Spec: u")
+	sha := strings.TrimSpace(groupGit(t, root, "rev-parse", "HEAD"))
+	order := []posemodel.SpecTrailerLogEntry{{SHA: sha, Specs: []string{"s", "s", "u"}}}
+	want, err := trailerPatchDigestWith(nil, root, order, "s", patchShowArgsBeforeThePin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, failed := trailerPatchDigestsSharedWith(nil, root, order, map[string]bool{"s": true, "u": true}, patchShowArgsBeforeThePin)
+	if len(failed) != 0 || string(got["s"]) != string(want) {
+		t.Fatalf("Order19: the repeated set's digest differs from its own rendering: %v", failed)
+	}
+	wantU, _ := trailerPatchDigestWith(nil, root, order, "u", patchShowArgsBeforeThePin)
+	if string(got["u"]) != string(wantU) {
+		t.Fatal("Order19: the single set's digest changed")
+	}
+}
+
+// Batch round 35, index-streamed Identity19: a commit that repeats a set's
+// trailer leaves the set to the per-spec path, and its show/3 origin is
+// still settled there: an attribute outside the commit fails the index
+// instead of deriving a new identity.
+func TestARepeatedTrailerSetIsStillVerified(t *testing.T) {
+	root, _ := installFreshInstance(t)
+	withCommitIdentity(t, root)
+	if code, out := runPose(t, root, "new-spec", "alpha"); code != 0 {
+		t.Fatalf("new-spec: %d %s", code, out)
+	}
+	matches, _ := filepath.Glob(filepath.Join(posemodel.InstancePath(root, "specs"), "*alpha*"))
+	if len(matches) != 1 {
+		t.Fatalf("spec not found: %v", matches)
+	}
+	specPath := matches[0]
+	if info, _ := os.Stat(specPath); info != nil && info.IsDir() {
+		specPath = filepath.Join(specPath, "spec.md")
+	}
+	raw, _ := os.ReadFile(specPath)
+	os.WriteFile(specPath, []byte(strings.Replace(string(raw), "### Artifacts\n", "### Artifacts\n- created: src/alpha.txt\n", 1)), 0o644)
+	os.MkdirAll(filepath.Join(root, "src"), 0o755)
+	os.WriteFile(filepath.Join(root, "src", "alpha.txt"), []byte("one\n"), 0o644)
+	groupGit(t, root, "add", "-A")
+	groupGit(t, root, "commit", "-q", "-m", "alpha", "-m", "POSE-Spec: alpha\nPOSE-Spec: alpha")
+	if code, out := runPose(t, root, "index"); code != 0 {
+		t.Fatalf("index: %d %s", code, out)
+	}
+	groupGit(t, root, "add", "-A")
+	groupGit(t, root, "commit", "-q", "-m", "index")
+	show3 := false
+	for _, set := range publishedChangeSetsUnconditionalIn(nil, root) {
+		show3 = show3 || set.Spec == "alpha" && set.DiffRendering == patchRenderingVersion
+	}
+	if !show3 {
+		t.Skip("the index published no show/3 trailer set for alpha")
+	}
+	if err := os.WriteFile(filepath.Join(root, ".git", "info", "attributes"), []byte("src/alpha.txt -diff\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	before := publishedChangeSetsUnconditionalIn(nil, root)
+	code, out := runPose(t, root, "index")
+	if code == 0 || !strings.Contains(strings.Join(strings.Fields(out), " "), "cannot be verified") {
+		t.Fatalf("Identity19: the index published past a repeated-trailer set it could not verify: %d %.2000s", code, out)
+	}
+	after := publishedChangeSetsUnconditionalIn(nil, root)
+	for i := range before {
+		if i >= len(after) || before[i].ID != after[i].ID {
+			t.Fatalf("Identity19: the published identity changed: %+v -> %+v", before, after)
+		}
+	}
+}

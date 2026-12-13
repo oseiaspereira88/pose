@@ -964,6 +964,20 @@ func collectArtifactGraphInputsWithGapsIn(files posemodel.Files, root string) ([
 	for spec, err := range pathFailures {
 		patchFailures[spec] = err
 	}
+	// A pending show/3 set the shared pass leaves to the per-spec path, one
+	// whose trailer a commit repeats, is rendered here on its own so its
+	// origin is still settled before it resolves (batch round 35,
+	// Identity19).
+	for spec := range pendingShow3 {
+		if !toRead[spec] || patchDigests[spec] != nil || patchFailures[spec] != nil {
+			continue
+		}
+		if digest, err := trailerPatchDigestWith(files, root, trailerOrder, spec, patchShowArgs); err != nil {
+			patchFailures[spec] = err
+		} else {
+			patchDigests[spec] = digest
+		}
+	}
 	settled, mismatched := settleShow3Origins(files, root, trailerOrder, pendingShow3, patchDigests)
 	for spec, digest := range settled {
 		recordedDigests[spec], renderingOf[spec] = digest, patchRenderingVersion
@@ -1213,9 +1227,12 @@ func cmdArtifactCheck(root string, args []string, stdout, stderr io.Writer) int 
 			digests, renderingOf, pending := recordedPatchDecisions(nil, root, trailerOrder, recorded, map[string]bool{spec: true}, reuse, patchDigestReuseDisabled.Load())
 			if len(pending) > 0 {
 				fresh := map[string][]byte{}
-				if digest, err := trailerPatchDigestWith(nil, root, trailerOrder, spec, patchShowArgs); err == nil {
-					fresh[spec] = digest
+				digest, err := trailerPatchDigestWith(nil, root, trailerOrder, spec, patchShowArgs)
+				if err != nil {
+					render(stdout, stderr).Failure("pose artifact-check: spec " + spec + ": its show/3 change set could not be read to verify its recorded digest: " + err.Error())
+					return 1
 				}
+				fresh[spec] = digest
 				settled, mismatched := settleShow3Origins(nil, root, trailerOrder, pending, fresh)
 				for s, digest := range settled {
 					digests[s], renderingOf[s] = digest, patchRenderingVersion
@@ -2511,26 +2528,48 @@ func trailerPatchDigestsSharedWith(files posemodel.Files, root string, order []p
 	stream := changeSetGitStream(files, root)
 	hashes, failed := map[string]hash.Hash{}, map[string]error{}
 	for _, entry := range order {
-		var writers []io.Writer
-		var specs []string
+		// A spec whose trailer the commit repeats takes the whole patch once
+		// per repetition, as trailerPatchDigestWith streams it: one shared
+		// stream would interleave its chunks, AABB for ABAB (batch round 35,
+		// Order19). It is streamed on its own; the rest share one stream.
+		repeats := map[string]int{}
 		for _, spec := range entry.Specs {
-			if !wanted[spec] || failed[spec] != nil {
+			repeats[spec]++
+		}
+		var writers []io.Writer
+		var specs, alone []string
+		for _, spec := range entry.Specs {
+			if !wanted[spec] || failed[spec] != nil || repeats[spec] <= 0 {
 				continue
 			}
 			if hashes[spec] == nil {
 				hashes[spec] = sha256.New()
 			}
-			writers, specs = append(writers, hashes[spec]), append(specs, spec)
+			if repeats[spec] > 1 {
+				alone = append(alone, spec)
+			} else {
+				writers, specs = append(writers, hashes[spec]), append(specs, spec)
+			}
+			repeats[spec] = -repeats[spec]
 		}
-		if len(writers) == 0 {
-			continue
+		if len(writers) > 0 {
+			if sharedRenderingStreamed != nil {
+				sharedRenderingStreamed(entry.SHA)
+			}
+			if err := stream(trailerPatchStreamLimit, io.MultiWriter(writers...), args("--format=", entry.SHA, "--")...); err != nil {
+				for _, spec := range specs {
+					failed[spec] = err
+				}
+			}
 		}
-		if sharedRenderingStreamed != nil {
-			sharedRenderingStreamed(entry.SHA)
-		}
-		if err := stream(trailerPatchStreamLimit, io.MultiWriter(writers...), args("--format=", entry.SHA, "--")...); err != nil {
-			for _, spec := range specs {
-				failed[spec] = err
+		for _, spec := range alone {
+			for n := -repeats[spec]; n > 0 && failed[spec] == nil; n-- {
+				if sharedRenderingStreamed != nil {
+					sharedRenderingStreamed(entry.SHA)
+				}
+				if err := stream(trailerPatchStreamLimit, hashes[spec], args("--format=", entry.SHA, "--")...); err != nil {
+					failed[spec] = err
+				}
 			}
 		}
 	}
