@@ -4,6 +4,8 @@ import (
 	"archive/tar"
 	"archive/zip"
 	"compress/gzip"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"github.com/harne8/pose-mcp/internal/cli/cliout"
@@ -849,18 +851,27 @@ func moveNoReplace(project *os.Root, from, to string) error {
 
 // lockKnowledgeArchive takes the lock the archive moves and the purges of
 // one project share.
+// The lock lives in the instance cache, which Git ignores: a purge or an
+// archive move leaves no untracked file in the checkout (batch round 32,
+// N9).
 func lockKnowledgeArchive(root string) (func(), error) {
-	return posemodel.LockFileAt(posemodel.InstancePath(root, "knowledge-archive.lock"), "the archive lock")
+	cache, err := posemodel.EnsureInstanceCache(root)
+	if err != nil {
+		return nil, err
+	}
+	return posemodel.LockFileAt(filepath.Join(cache, "knowledge-archive.lock"), "the archive lock")
 }
 
 // purgeLabel purges path when apply is set and the relocation journal does
 // not resolve a recorded path to it, and names what happened. The check and
 // the removal run under the archive lock, and the removal is confined to
-// the project root (batch round 31, Race and Escape).
+// the project root (batch round 31, Race and Escape). A failed removal and
+// a journal that cannot be read are said as such, never as PURGED or as a
+// resolution the journal confirmed (batch round 32, N5).
 func purgeLabel(root, path string, apply bool, err *error) (label, note string) {
 	if !apply {
-		if journaled(root, path) {
-			return "KEPT", "|the relocation journal resolves a recorded path to it"
+		if held, why := journaled(root, path); held {
+			return "KEPT", "|" + why
 		}
 		return "DRY-RUN PURGE", ""
 	}
@@ -870,8 +881,8 @@ func purgeLabel(root, path string, apply bool, err *error) (label, note string) 
 		return "KEPT", "|the archive lock could not be taken"
 	}
 	defer release()
-	if journaled(root, path) {
-		return "KEPT", "|the relocation journal resolves a recorded path to it"
+	if held, why := journaled(root, path); held {
+		return "KEPT", "|" + why
 	}
 	rel, rerr := projectRel(root, path)
 	if rerr != nil {
@@ -881,37 +892,61 @@ func purgeLabel(root, path string, apply bool, err *error) (label, note string) 
 	project, oerr := os.OpenRoot(root)
 	if oerr != nil {
 		*err = oerr
-		return "KEPT", ""
+		return "KEPT", "|the project root cannot be opened"
 	}
 	defer project.Close()
-	*err = project.Remove(rel)
+	if rmErr := project.Remove(rel); rmErr != nil {
+		*err = rmErr
+		return "FAILED", "|the removal failed"
+	}
 	return "PURGED", ""
+}
+
+// journalResolved memoizes, per journal content, the paths the relocation
+// journal resolves a recorded path to: each candidate reads the journal
+// once, and its chains are resolved once per content, not once per
+// candidate (batch round 32, N6).
+var journalResolved struct {
+	sync.Mutex
+	key      string
+	resolved map[string]bool
 }
 
 // journaled reports an archived file the relocation journal names as a
 // destination, or resolves a recorded path to through later moves, such as
-// its archive directory moved after it (batch round 31, Chain).
-func journaled(root, path string) bool {
+// its archive directory moved after it (batch round 31, Chain), with why it
+// is held.
+func journaled(root, path string) (bool, string) {
 	rel, err := filepath.Rel(root, path)
 	if err != nil {
-		return false
+		return false, ""
 	}
 	rel = filepath.ToSlash(rel)
 	store := posemodel.Store{Root: root}
 	entries, err := store.ReadRelocations()
 	if err != nil {
 		// An unreadable journal cannot rule a citation out.
-		return true
+		return true, "the relocation journal cannot be read, so whether a recorded path resolves to it is unknown: " + err.Error()
 	}
-	for _, e := range entries {
-		if e.To == rel {
-			return true
+	raw, _ := json.Marshal(entries)
+	sum := sha256.Sum256(raw)
+	key := filepath.Clean(root) + "\x00" + hex.EncodeToString(sum[:])
+	journalResolved.Lock()
+	defer journalResolved.Unlock()
+	if journalResolved.key != key {
+		resolved := map[string]bool{}
+		for _, e := range entries {
+			resolved[e.To] = true
+			if r, err := store.ResolveRelocatedPath(e.From); err == nil {
+				resolved[filepath.ToSlash(r)] = true
+			}
 		}
-		if resolved, err := store.ResolveRelocatedPath(e.From); err == nil && filepath.ToSlash(resolved) == rel {
-			return true
-		}
+		journalResolved.key, journalResolved.resolved = key, resolved
 	}
-	return false
+	if journalResolved.resolved[rel] {
+		return true, "the relocation journal resolves a recorded path to it"
+	}
+	return false, ""
 }
 
 func cmdReportsHousekeeping(root string, args []string, stdout, stderr io.Writer) int {

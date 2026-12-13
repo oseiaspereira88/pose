@@ -41,7 +41,7 @@ Consult this guide when creating, updating, reviewing, or removing artifacts und
 
 - Run biweekly triage to list expired artifacts.
 - Move expired artifacts to `.pose/knowledge/archive/` when they retain audit value.
-- Purge archived artifacts 180 days after expiration unless documented legal or compliance requirements apply.
+- Purge archived artifacts 180 days after expiration unless documented legal or compliance requirements apply. The purge keeps, and reports as KEPT, an archived file the relocation journal resolves a recorded path to, and one it cannot tell because the journal does not read: sealed evidence may still cite it.
 - Record every archive and purge action in the housekeeping log.
 
 ## Sensitive content

@@ -83,7 +83,7 @@ func TestAnArchivedFileMovedWithItsDirectoryIsKept(t *testing.T) {
 	if _, _, err := (posemodel.Store{Root: root}).RecordRelocationUndoable(".pose/knowledge/archive", ".pose/knowledge/moved", "test-move", true); err != nil {
 		t.Fatal(err)
 	}
-	if !journaled(root, filepath.Join(to, "2020-01-01-note-old.md")) {
+	if held, _ := journaled(root, filepath.Join(to, "2020-01-01-note-old.md")); !held {
 		t.Fatal("Chain: the file the recorded path resolves to after the directory hop is not protected")
 	}
 }

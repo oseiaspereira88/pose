@@ -42,7 +42,7 @@ Consulte este guia em tarefas que criam, atualizam, revisam ou removem artefatos
 
 - Rode triagem quinzenal para listar artefatos vencidos.
 - Mova artefatos vencidos para `.pose/knowledge/archive/` quando houver valor de auditoria.
-- Expurgue artefatos arquivados após 180 dias do vencimento, salvo exigência legal/compliance documentada.
+- Expurgue artefatos arquivados após 180 dias do vencimento, salvo exigência legal/compliance documentada. O expurgo mantém, e reporta como KEPT, o arquivo arquivado para o qual o journal de realocação resolve um caminho registrado, e também aquele que ele não consegue julgar porque o journal não pode ser lido: evidência selada ainda pode citá-lo.
 - Registre toda ação de arquivamento/expurgo em log de housekeeping.
 
 ## Conteúdo sensível
