@@ -92,7 +92,10 @@
     {
       "id": "Warnings14",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/install.go:233 — Every matching residue adds a retained path and a full warning, so a large directory produces unbounded diagnostic output."
+      "text": "pose-mcp/internal/cli/install.go:233 — Every matching residue adds a retained path and a full warning, so a large directory produces unbounded diagnostic output.",
+      "disposition": "wait",
+      "reason": "unbounded residue warnings need a directory of matching residues left by many failed installs; capping them is cosmetic output work",
+      "decided_at": "2026-12-13T01:05:14Z"
     }
   ],
   "run": "rrn-a1db0bea3f69716e",
