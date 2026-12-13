@@ -1,0 +1,36 @@
+{
+  "batch": "20261212T213744-aacd81f7",
+  "follow_ups": [
+    {
+      "id": "Lock16",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:933 — A symlink to a nested project can hide the physical ancestor .git from the lexical walk. A failed Git probe then selects .pose/.locks while another writer uses the common lock, allowing lost updates.",
+      "disposition": "wait",
+      "reason": "needs a project reached through a symlink into another repository and a failing Git probe at once; the physical-ancestor walk belongs to the lock-location rework, not to the cache family",
+      "decided_at": "2026-12-13T01:05:13Z"
+    },
+    {
+      "id": "Glob16",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/layout_migration.go:1044 — The glob preflight rejects .pose/bi[n]/ before exempting the bin move to self-ignored cache, requiring an unnecessary project ignore edit."
+    },
+    {
+      "id": "Migration16",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/layout_migration.go:279 — disputes J6: update_layout_test.go:31,83-89 demonstrates readiness publication. Inventory starts inside .pose, leaving a tracked root results file behind that delivery_surface.go:189 then rejects."
+    },
+    {
+      "id": "View16",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delivery_surface.go:189 — disputes J7: instance_layout.go:32,281 admits declared layout 2 today. A delivery subdirectory linked to governance passes the lexical prefix and native cache exclusion, so results can land outside delivery."
+    },
+    {
+      "id": "Recreate16",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/layout_migration.go:785 — Deleting cache after EnsureInstanceCache returns but before MkdirAll recreates the directory without its ignore rule. Rename can then publish bin files visible to Git. This occurs before the move, outside J5."
+    }
+  ],
+  "run": "rrn-e29ddd5c2e35f41b",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-cache-family"
+}
