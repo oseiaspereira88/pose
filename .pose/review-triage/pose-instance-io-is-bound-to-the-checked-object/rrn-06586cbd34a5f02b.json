@@ -44,7 +44,10 @@
     {
       "id": "Bound12Sync",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/closeout_verdict_cache.go:433 — After a successful rename, instance_io.go:251-252 can return PublishDurabilityError. The cache reports no record kept even though the next reader can see it."
+      "text": "pose-mcp/internal/cli/closeout_verdict_cache.go:433 — After a successful rename, instance_io.go:251-252 can return PublishDurabilityError. The cache reports no record kept even though the next reader can see it.",
+      "disposition": "fix",
+      "reason": "small and correct: a durability error after rename must report the record as kept",
+      "decided_at": "2026-12-13T02:42:25Z"
     }
   ],
   "run": "rrn-06586cbd34a5f02b",
