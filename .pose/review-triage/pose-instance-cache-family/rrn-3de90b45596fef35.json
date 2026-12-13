@@ -12,7 +12,10 @@
     {
       "id": "Glob18",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/layout_migration.go:1044 — The .pose/bi[n]/ glob stops preview before the cache exemption even when only bin moves. This needlessly requires editing the project ignore file."
+      "text": "pose-mcp/internal/pose/layout_migration.go:1044 — The .pose/bi[n]/ glob stops preview before the cache exemption even when only bin moves. This needlessly requires editing the project ignore file.",
+      "disposition": "wait",
+      "reason": "the bracket glob stopping preview only asks the user to edit their ignore file; supporting glob classes in the exemption check is low value",
+      "decided_at": "2026-12-13T12:42:05Z"
     },
     {
       "id": "Migration18",
