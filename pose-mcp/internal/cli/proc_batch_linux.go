@@ -9,6 +9,8 @@ import (
 	"strconv"
 	"strings"
 	"syscall"
+
+	"golang.org/x/sys/unix"
 )
 
 // bindChildLifetime makes a batch child stop when the batch command dies,
@@ -108,47 +110,23 @@ func processDescendants(pid int) []processHandle {
 	return out
 }
 
-// killOwnedProcess kills pid when it is still the life start names, and
-// its process group only when every member of the group is owned (batch
-// round 30, Kill5).
+// killOwnedProcess kills pid when it is still the life start names. The
+// signal is bound to that life: a pidfd is opened first, the start time is
+// checked after it, and the signal goes through the pidfd, so a pid reused
+// in between is never signalled. No process group is signalled: membership
+// can change between any check and a numeric group kill (batch round 30,
+// Kill5; batch round 33, N3). Each descendant is signalled on its own.
 func killOwnedProcess(pid int, start string, owned map[int]bool) {
-	f := procStat(pid)
-	if f == nil || start == "" || f[19] != start {
+	if start == "" || !owned[pid] {
 		return
 	}
-	if g, err := strconv.Atoi(f[2]); err == nil && g > 1 && owned[g] && groupOwned(g, owned) {
-		_ = syscall.Kill(-g, syscall.SIGKILL)
-	}
-	if again := procStat(pid); again != nil && again[19] == start {
-		_ = syscall.Kill(pid, syscall.SIGKILL)
-	}
-}
-
-// groupOwned reports whether every process in group g is owned; a /proc
-// that cannot be listed owns nothing.
-func groupOwned(g int, owned map[int]bool) bool {
-	entries, err := os.ReadDir("/proc")
+	fd, err := unix.PidfdOpen(pid, 0)
 	if err != nil {
-		return false
+		return
 	}
-	want := strconv.Itoa(g)
-	for _, e := range entries {
-		p, err := strconv.Atoi(e.Name())
-		if err != nil {
-			continue
-		}
-		// A member whose record cannot be read is not known to be owned:
-		// the group is not signalled (batch round 32, N3).
-		f, gone := procStatErr(p)
-		if f == nil {
-			if !gone {
-				return false
-			}
-			continue
-		}
-		if f[2] == want && !owned[p] {
-			return false
-		}
+	defer unix.Close(fd)
+	if f := procStat(pid); f == nil || f[19] != start {
+		return
 	}
-	return true
+	_ = unix.PidfdSendSignal(fd, unix.SIGKILL, nil, 0)
 }
