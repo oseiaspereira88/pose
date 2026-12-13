@@ -103,6 +103,7 @@ R6 sozinho resolve a maior parte do acúmulo desta máquina e não muda nenhum c
 - created: pose-mcp/internal/version/isolate_main_test.go
 - created: pose-mcp/internal/pose/housekeeping_round35_test.go
 - created: pose-mcp/internal/cli/cleanup_round35_test.go
+- created: pose-mcp/internal/cli/review_batch_cleanup_round35_test.go
 
 ### Delivery targets
 - capability:engine-reclaims-its-own-leftovers module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
@@ -158,6 +159,7 @@ Cada requisito tem um teste que reprova antes da mudança: uma entrada viva, ret
 - 2026-12-13: Batch round 35: J7 (only a directory Git calls no repository uses the default retention; Git missing, a refused project or an unreadable retention setting keep every retention-based entry), J16 (the listing and the prune share one eligibility check; a registration the prune would refuse, or whose administrative directory cannot be found, is said kept instead of listed with size zero).
 - 2026-12-13: Batch round 35: J6 (a batch worktree's registration is the engine's only if the record at its name parses as this batch's, with its branch, an origin and this worktree), J5 (forgetting the batch worktree uses the prune's check: a checkout present at the path, or a locked registration, is never removed), J17 (the recovery retires the gone worktree's registration before deleting the merged branch). J17 is tested on the helper, not the recovery path.
 - 2026-12-13: Batch round 35: J19 (a run that could not confirm its processes ended marks its runtime before its lock is released, and the collectors keep a marked runtime whatever its lock or age), J8 (the test isolation guard resolves the name os/exec is imported under, alias or dot import). J8 checks syntax only; no child creating a runtime outside isolation is run.
+- 2026-12-13: Batch round 35 J9: each automatic removal writes its intent (synced, exclusive) under the instance's housekeeping/removals before it runs; the intent is dropped once the removal's record is journaled, or once the removal did not happen. The next collection journals, under the removal's own identity, every intent whose entry is gone, and drops one whose entry is still there. An entry whose intent cannot be written is left in place. Also: the outside-Git cleanup test looked for 128 anywhere in the output, which a random temporary path can hold; it now looks for Git's exit status.
 
 ### Follow-ups
 - [open] Round 33 N9: a package calling delegation through Go without a literal Git command bypasses the coverage test, waits because it is a heuristic over the tests' own sources, and a producer fixture to exercise it is test-of-tests work with little to protect beyond the isolation the suites already have (owner:@pose-maintainers crit:medium review:2027-01-31)

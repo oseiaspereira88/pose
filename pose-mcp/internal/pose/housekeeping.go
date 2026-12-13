@@ -743,6 +743,16 @@ type AutoCleanup struct {
 // an interruption keeps every earlier removal's record (batch round 34,
 // reclaims C21).
 func AutoCollectLeftovers(root, dir string, now time.Time, onRemoved ...func(Leftover)) AutoCleanup {
+	return AutoCollectLeftoversWith(root, dir, now, func(Leftover) (func(bool), error) {
+		return func(bool) {}, nil
+	}, onRemoved...)
+}
+
+// AutoCollectLeftoversWith is AutoCollectLeftovers with before called ahead
+// of each removal: an entry before refuses is left in place, and the
+// function before returns is told whether the removal happened (batch
+// round 35, reclaims J9: a removal's intent is persisted before it runs).
+func AutoCollectLeftoversWith(root, dir string, now time.Time, before func(Leftover) (func(removed bool), error), onRemoved ...func(Leftover)) AutoCleanup {
 	mode, err := HousekeepingAutoCleanupMode(root)
 	result := AutoCleanup{Mode: mode, Removed: []Leftover{}}
 	notes := []string{}
@@ -773,7 +783,13 @@ func AutoCollectLeftovers(root, dir string, now time.Time, onRemoved ...func(Lef
 			result.Unproven++
 			continue
 		}
+		after, err := before(e)
+		if err != nil {
+			result.Failed = append(result.Failed, fmt.Sprintf("%s is left in place: %v", e.Path, err))
+			continue
+		}
 		if err := RemoveLeftover(scan.Dir, e); err != nil {
+			after(false)
 			if !errors.Is(err, ErrLeftoverGone) {
 				result.Failed = append(result.Failed, err.Error())
 			}
@@ -784,6 +800,7 @@ func AutoCollectLeftovers(root, dir string, now time.Time, onRemoved ...func(Lef
 		for _, record := range onRemoved {
 			record(e)
 		}
+		after(true)
 	}
 	return result
 }

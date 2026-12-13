@@ -61,7 +61,7 @@ func TestCleanupOutsideGitChecksNoRegistration(t *testing.T) {
 		var out, errB bytes.Buffer
 		code := 0
 		inDir(t, dir, func() { code = cmdCleanup(args, &out, &errB) })
-		if code != 0 || strings.Contains(out.String(), "128") {
+		if code != 0 || strings.Contains(out.String(), "exit status 128") {
 			t.Fatalf("N12 %v: exit %d: %s %s", args, code, out.String(), errB.String())
 		}
 	}

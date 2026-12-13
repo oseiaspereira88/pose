@@ -983,21 +983,114 @@ func removalID() string {
 // batch that ended (by the directory when a prepare collects).
 func collectBatchLeftovers(root, batch string, stderr io.Writer) *posemodel.AutoCleanup {
 	store := posemodel.Store{Root: root}
+	// A removal's intent is written before it runs and dropped once its
+	// record is journaled: a failed append, or a stop between the removal
+	// and its record, leaves the intent, which the next collection
+	// journals (batch round 35, reclaims J9).
+	reconcileRemovalIntents(store, stderr)
 	// Each removal is journaled as it succeeds, before the next starts
 	// (batch round 34, reclaims C21).
-	result := posemodel.AutoCollectLeftovers(root, "", time.Now(), func(e posemodel.Leftover) {
-		name := filepath.Base(e.Path)
+	result := posemodel.AutoCollectLeftoversWith(root, "", time.Now(), func(e posemodel.Leftover) (func(bool), error) {
 		// Each removal carries its own identity: the same resumed name
 		// removed again at an unchanged HEAD is a second record, not a
 		// repeat of the first (batch round 32, N12).
-		removal := removalID()
-		payload := map[string]string{"family": e.Family, "entry": name, "bytes": strconv.FormatInt(e.Bytes, 10), "removal": removal}
-		if batch != "" {
-			payload["batch"] = batch
+		intent := removalIntent{Removal: removalID(), Family: e.Family, Entry: filepath.Base(e.Path), Path: e.Path, Bytes: e.Bytes, Batch: batch}
+		path, err := writeRemovalIntent(root, intent)
+		if err != nil {
+			return nil, fmt.Errorf("its removal cannot be recorded first: %w", err)
 		}
-		warnActivity(stderr, store.RecordActivity(posemodel.ActivityLeftoverCollected, "", payload, batch, name, removal))
+		return func(removed bool) {
+			if !removed || journalRemoval(store, intent, stderr) {
+				_ = os.Remove(path)
+			}
+		}, nil
 	})
 	return &result
+}
+
+// removalIntent is a removal written down before it runs.
+type removalIntent struct {
+	Removal string `json:"removal"`
+	Family  string `json:"family"`
+	Entry   string `json:"entry"`
+	Path    string `json:"path"`
+	Bytes   int64  `json:"bytes"`
+	Batch   string `json:"batch,omitempty"`
+}
+
+// removalIntentDir holds the intents of root's removals.
+func removalIntentDir(root string) string {
+	return posemodel.InstancePath(root, "housekeeping/removals")
+}
+
+func writeRemovalIntent(root string, intent removalIntent) (string, error) {
+	dir := removalIntentDir(root)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return "", err
+	}
+	raw, err := json.Marshal(intent)
+	if err != nil {
+		return "", err
+	}
+	path := filepath.Join(dir, intent.Removal+".json")
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
+		return "", err
+	}
+	if _, err := f.Write(raw); err != nil {
+		f.Close()
+		os.Remove(path)
+		return "", err
+	}
+	if err := f.Sync(); err != nil {
+		f.Close()
+		os.Remove(path)
+		return "", err
+	}
+	return path, f.Close()
+}
+
+// journalRemoval records a removal, and reports whether it was recorded.
+func journalRemoval(store posemodel.Store, intent removalIntent, stderr io.Writer) bool {
+	payload := map[string]string{"family": intent.Family, "entry": intent.Entry, "bytes": strconv.FormatInt(intent.Bytes, 10), "removal": intent.Removal}
+	if intent.Batch != "" {
+		payload["batch"] = intent.Batch
+	}
+	err := store.RecordActivity(posemodel.ActivityLeftoverCollected, "", payload, intent.Batch, intent.Entry, intent.Removal)
+	warnActivity(stderr, err)
+	return err == nil
+}
+
+// reconcileRemovalIntents settles the intents an earlier collection left:
+// one whose entry is gone is journaled, under its own identity, so a
+// repeat records nothing twice; one whose entry is still there did not
+// remove it, and is dropped.
+func reconcileRemovalIntents(store posemodel.Store, stderr io.Writer) {
+	dir := removalIntentDir(store.Root)
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return
+	}
+	for _, e := range entries {
+		if !e.Type().IsRegular() || !strings.HasSuffix(e.Name(), ".json") {
+			continue
+		}
+		path := filepath.Join(dir, e.Name())
+		raw, err := os.ReadFile(path)
+		var intent removalIntent
+		if err != nil || json.Unmarshal(raw, &intent) != nil || intent.Removal+".json" != e.Name() || intent.Path == "" {
+			continue
+		}
+		if _, err := os.Lstat(intent.Path); err == nil {
+			_ = os.Remove(path)
+			continue
+		} else if !errors.Is(err, os.ErrNotExist) {
+			continue
+		}
+		if journalRemoval(store, intent, stderr) {
+			_ = os.Remove(path)
+		}
+	}
 }
 
 // reportBatch renders a batch verb's result, as text or JSON.
