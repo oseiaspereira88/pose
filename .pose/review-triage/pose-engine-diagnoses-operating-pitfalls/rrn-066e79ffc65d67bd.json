@@ -28,7 +28,10 @@
     {
       "id": "N504",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/settings_cmd.go:120 — With --json --apply the warning is held until line 141. A failed write returns at 137 without the open-batch advice."
+      "text": "pose-mcp/internal/cli/settings_cmd.go:120 — With --json --apply the warning is held until line 141. A failed write returns at 137 without the open-batch advice.",
+      "disposition": "wait",
+      "reason": "a failed settings write already exits nonzero with its cause; adding the open-batch advice there is cosmetic",
+      "decided_at": "2026-12-13T12:32:59Z"
     },
     {
       "id": "N505",
