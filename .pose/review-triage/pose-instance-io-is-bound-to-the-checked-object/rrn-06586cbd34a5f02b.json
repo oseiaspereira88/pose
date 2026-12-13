@@ -36,7 +36,10 @@
     {
       "id": "Bound12Tests",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/instance_io_descriptor_linux_test.go:51 — A failed Mkfifo leaves absence sufficient to pass. Publication swaps still bypass UpdateProjectSettings."
+      "text": "pose-mcp/internal/pose/instance_io_descriptor_linux_test.go:51 — A failed Mkfifo leaves absence sufficient to pass. Publication swaps still bypass UpdateProjectSettings.",
+      "disposition": "fix",
+      "reason": "small: a failed Mkfifo must skip, and publication swaps go through UpdateProjectSettings",
+      "decided_at": "2026-12-13T02:42:25Z"
     },
     {
       "id": "Bound12Sync",
