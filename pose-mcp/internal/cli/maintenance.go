@@ -13,6 +13,7 @@ import (
 	"io/fs"
 	"net/http"
 	"os"
+	pathpkg "path"
 	"path/filepath"
 	"runtime"
 	"sort"
@@ -801,6 +802,14 @@ func archiveRecorded(root, from, to, operation string) error {
 		return fmt.Errorf("%s: %w; nothing was moved", from, err)
 	}
 	defer release()
+	// A linked directory on either side would journal the move under an
+	// alias the purge does not resolve: the archive is refused (batch round
+	// 33, N1).
+	for _, p := range []string{from, to} {
+		if linked := linkedArchiveParent(root, p); linked != "" {
+			return fmt.Errorf("%s: its directory %s is a link or cannot be read; nothing was moved", from, linked)
+		}
+	}
 	project, err := os.OpenRoot(root)
 	if err != nil {
 		return err
@@ -831,22 +840,20 @@ func projectRel(root, path string) (string, error) {
 	return filepath.ToSlash(rel), nil
 }
 
-// moveNoReplace moves from to to inside project without replacing what is
-// at to: a link fails on an occupied name, then the source is removed.
+// moveNoReplace moves from to to inside project in one exclusive step: the
+// file is moved, not linked then removed, so a save of the source in
+// between is never deleted, and an occupied destination is never replaced
+// (batch round 33, N4).
 func moveNoReplace(project *os.Root, from, to string) error {
 	if info, err := project.Lstat(from); err != nil {
 		return err
 	} else if !info.Mode().IsRegular() {
 		return fmt.Errorf("%s is not a regular file", from)
 	}
-	if err := project.Link(from, to); err != nil {
+	if err := renameNoReplace(project, from, to); err != nil {
 		if errors.Is(err, fs.ErrExist) {
 			return fmt.Errorf("%s already exists: it is never replaced", to)
 		}
-		return err
-	}
-	if err := project.Remove(from); err != nil {
-		_ = project.Remove(to)
 		return err
 	}
 	return nil
@@ -898,13 +905,17 @@ func purgeLabel(root, path string, apply bool, err *error) (label, note string) 
 		*err = rerr
 		return "KEPT", "|it is outside the project"
 	}
-	project, oerr := os.OpenRoot(root)
+	// The removal goes through the archive directory opened one component
+	// at a time without following a link: a parent swapped for a link after
+	// the check above refuses the open instead of redirecting the removal
+	// (batch round 33, N2).
+	dir, oerr := posemodel.OpenInstanceDir(root, pathpkg.Dir(rel), false)
 	if oerr != nil {
 		*err = oerr
-		return "KEPT", "|the project root cannot be opened"
+		return "KEPT", "|its directory cannot be opened without following a link"
 	}
-	defer project.Close()
-	if rmErr := project.Remove(rel); rmErr != nil {
+	defer dir.Close()
+	if rmErr := dir.Remove(pathpkg.Base(rel)); rmErr != nil {
 		*err = rmErr
 		return "FAILED", "|the removal failed"
 	}

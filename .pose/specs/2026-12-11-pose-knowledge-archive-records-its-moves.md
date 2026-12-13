@@ -51,6 +51,7 @@ Mudar os prazos de vencimento ou de expurgo.
 - modified: locales/pt-BR/.pose/rules/knowledge-governance.md
 - modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/rules/knowledge-governance.md
 - created: pose-mcp/internal/cli/knowledge_archive_round32_unix_test.go
+- created: pose-mcp/internal/cli/knowledge_archive_round33_unix_test.go
 
 ### Delivery targets
 - capability:knowledge-archive-records-its-moves module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
@@ -79,5 +80,6 @@ Um repositório de fixture arquiva uma nota vencida, resolve o caminho antigo pe
 - 2026-12-13: Round 32 N5, N6, N7, N9 (follow-ups triaged fix): a failed removal prints FAILED, not PURGED, and an unreadable relocation journal is said as such instead of as a resolution; the journal's chains are resolved once per journal content, not once per candidate; the archive lock lives in the Git-ignored instance cache, so a purge leaves the checkout clean; the knowledge-governance rule says the purge keeps, as KEPT, what the journal holds or cannot rule out, in both languages and the scaffold. Tests TestAPurgeSaysWhatReallyHappened, TestThePurgeResolvesTheJournalOncePerContent, TestTheArchiveLockLeavesTheCheckoutClean (mutations: FAIL).
 - 2026-12-13: Round 32 N4 (follow-up triaged fix): the archive scan counts only regular files in a real archive directory, read without following a link or waiting on a FIFO and within 4 MiB, so an outside file cannot lend its slug to a citation and a FIFO cannot stall the check. Test TestAnArchivedLinkDoesNotResolveACitation (unix); the Lstat check and the bounded read are two layers: removing either alone is covered by the other, removing both FAILs.
 - 2026-12-13: Round 32 blockers N1-N3: journaled holds a file under any directory the journal recorded or resolved, so a pre-journal archive moved whole by a layout migration is not purged (N1); purgeLabel keeps, as KEPT, a file whose directory between the project root and it is a link or cannot be read, so the journal is checked against the path removed (N2); archiveRecorded refuses outside Git or before the first commit, before anything moves, since the move could not be recorded (N3). Tests TestAMovedDirectoryHoldsItsChildrenAndALinkedParentIsKept and TestAnUnrecordableArchiveMovesNothing (mutations: FAIL).
+- 2026-12-13: Round 33 N1/N2/N4: an archive move is refused when a directory on either side is a link, so nothing is journaled under an alias the purge does not resolve (N1, test TestArchivingThroughALinkedArchiveIsRefused, mutation fails); a purge removes through the archive directory opened component by component without following a link, so a parent swapped for a link after the check refuses the open (N2); the move is one exclusive step (renameNoReplace), not a link then a removal that would delete a save made in between (N4).
 
 ### Follow-ups
