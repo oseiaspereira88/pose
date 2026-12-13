@@ -1,0 +1,31 @@
+{
+  "batch": "20261213T035242-dfa2629d",
+  "follow_ups": [
+    {
+      "id": "N10",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/spec_need.go:568 — The full release log with bodies and paths is buffered and copied before processing.",
+      "disposition": "fix",
+      "reason": "worth fixing on merit in round 33",
+      "decided_at": "2026-12-13T05:20:27Z"
+    },
+    {
+      "id": "N11",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/spec_need.go:365 — The snapshot saves disk listings but GetSpec still clones and scans all specs per owner (spec.go:181,359-369), quadratic even for empty input."
+    },
+    {
+      "id": "N12",
+      "severity": "low",
+      "text": ".pose/workflows/feature.md:20 — Step 5 and parallel skill and workflow text always open a spec despite D6 candidates. Step 9 requires a trailer even after closed or none."
+    },
+    {
+      "id": "N13",
+      "severity": "low",
+      "text": "POSE.md:25 — R1. Both manuals and scaffold refer to AGENTS.md but omit the execution-log obligation and specific judgment triggers from their planning rule."
+    }
+  ],
+  "run": "rrn-04c752271e71d4ad",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-spec-need-is-measured"
+}
