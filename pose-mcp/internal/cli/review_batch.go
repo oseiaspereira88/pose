@@ -646,6 +646,19 @@ func commitRecordsUnder(dir, subject, slug string, of ...posemodel.ReviewRun) (s
 		if len(unresolved) > 0 {
 			return "", fmt.Errorf("the run that owns %s cannot be told: it is not a regular file of at most 4 MiB that can be read; move it out of the worktree or commit it by hand, then run again", boundedRecordList(unresolved))
 		}
+		// A record past the match bound was kept by its run's name alone:
+		// before it is committed it must still be one JSON object whose
+		// identifier is its name, as every other record is (batch round
+		// 32, runs N12).
+		malformed := []string{}
+		for _, r := range records {
+			if !oversizedReviewRecordValid(dir, r, batchRecordMatchLimit) {
+				malformed = append(malformed, r)
+			}
+		}
+		if len(malformed) > 0 {
+			return "", fmt.Errorf("%s is past the 4 MiB a record is matched within and does not read as the record its name says; move it out of the worktree or commit it by hand, then run again", boundedRecordList(malformed))
+		}
 	}
 	return commitPaths(dir, records, subject, slug)
 }

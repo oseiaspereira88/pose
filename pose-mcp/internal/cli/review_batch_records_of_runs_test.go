@@ -160,3 +160,24 @@ func TestAMembersRecordCommitDoesNotDecodeAnOversizedRecord(t *testing.T) {
 		t.Fatalf("the member's record was not committed by its run's name: %q", got)
 	}
 }
+
+// Batch round 32, runs N12: an oversized record kept by its run's name is
+// still decoded, after the match, before it is committed: one cut short,
+// one that is not an object, or one holding two documents is refused.
+func TestAnOversizedRecordIsValidatedBeforeItsCommit(t *testing.T) {
+	root := commitFixtureRepo(t)
+	rel := ".pose/review-runs/rrn-eeeeeeeeeeeeeeee.json"
+	full := filepath.Join(root, filepath.FromSlash(rel))
+	if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	pad := strings.Repeat(" ", batchRecordMatchLimit)
+	for _, body := range []string{`{"run_id":"rrn-eeeeeeeeeeeeeeee"` + pad, `["rrn-eeeeeeeeeeeeeeee"` + pad + "]\n", `{"run_id":"rrn-eeeeeeeeeeeeeeee"}` + pad + "{}\n"} {
+		if err := os.WriteFile(full, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := commitRecordsUnder(root, "record e", "batch", posemodel.ReviewRun{RunID: "rrn-eeeeeeeeeeeeeeee"}); err == nil {
+			t.Fatalf("N12: a malformed oversized record was committed: %.40q", body)
+		}
+	}
+}

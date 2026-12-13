@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -102,6 +103,49 @@ func isReviewRecordFileWithin(root, path string, limit int64) bool {
 		if strings.HasPrefix(stem, prefix) {
 			id, _ := doc[field].(string)
 			return id == stem
+		}
+	}
+	return true
+}
+
+// oversizedReviewRecordValid reports whether a JSON record larger than
+// limit, kept by its name, decodes, read in a stream up to the 64 MiB
+// ceiling, as one object whose identifier field, where its name prefix has
+// one, is its name. A record within limit, or not JSON, was judged when it
+// was split.
+func oversizedReviewRecordValid(root, path string, limit int64) bool {
+	if !strings.HasSuffix(path, ".json") {
+		return true
+	}
+	full := filepath.Join(root, filepath.FromSlash(path))
+	info, err := os.Lstat(full)
+	if err != nil || !info.Mode().IsRegular() {
+		return false
+	}
+	if info.Size() <= limit {
+		return true
+	}
+	if info.Size() > 64<<20 {
+		return false
+	}
+	f, err := os.Open(full)
+	if err != nil {
+		return false
+	}
+	defer f.Close()
+	dec := json.NewDecoder(io.LimitReader(f, 64<<20))
+	var doc map[string]json.RawMessage
+	if dec.Decode(&doc) != nil || len(doc) == 0 {
+		return false
+	}
+	if _, err := dec.Token(); err != io.EOF {
+		return false
+	}
+	stem := strings.TrimSuffix(filepath.Base(path), ".json")
+	for prefix, field := range reviewRecordIDFields {
+		if strings.HasPrefix(stem, prefix) {
+			var id string
+			return json.Unmarshal(doc[field], &id) == nil && id == stem
 		}
 	}
 	return true
