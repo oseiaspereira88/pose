@@ -12,7 +12,10 @@
     {
       "id": "Read15",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/instance_io.go:137 — Open EIO becomes a change and :377 misses ESTALE. Settings retries blame edits."
+      "text": "pose-mcp/internal/pose/instance_io.go:137 — Open EIO becomes a change and :377 misses ESTALE. Settings retries blame edits.",
+      "disposition": "wait",
+      "reason": "telling EIO and ESTALE from edits needs a typed read-failure classification in instance_io, planned with the settings retry diagnostics",
+      "decided_at": "2026-12-13T17:55:17Z"
     },
     {
       "id": "Fallback15",
