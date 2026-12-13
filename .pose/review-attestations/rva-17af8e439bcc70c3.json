@@ -1,0 +1,329 @@
+{
+  "run": {
+    "run_id": "rrn-fa1033484977eaf4",
+    "proof_id": "rrp-d4fe539133e960aa930949c3c4c415992aee9994bef0e168781665db16874eac",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-17af8e439bcc70c3",
+  "bundle_id": "rvb-ad848b86e89bf93a",
+  "bundle_digest": "sha256:ad848b86e89bf93af9c17b1db8f887b4a58a92baaa12c25d8765fc6753fde174",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Anchor16"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Child16"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "Link16"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Read16"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration",
+      "rationale": "Settings capture and transcript checks use native handles through the read view."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Sync16"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "Mode16"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Stage16"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-d6d5ad7d81287319",
+      "rationale": "R1–R3 use held parents and descriptor stats to avoid path re-resolution. D2 checks parent identity around Git because it takes a path. Lock discovery still has gaps."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Notice16"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Path16"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Tests16"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-d6d5ad7d81287319",
+      "rationale": "The helpers, locking and publication support the four R3 consumers. D2 covers the external worktree."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Anchor16"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-d6d5ad7d81287319",
+      "rationale": "A shared walk avoids duplicating four checks. Lstat alone cannot pin a directory. D2 remains sufficient while Git requires a path. A handle-based Git API would change that choice."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-instance-io-is-bound-to-the-checked-object --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-d6d5ad7d81287319"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration",
+      "rationale": "Three unobserved HTTP consumers outside this change."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Command succeeded with incomplete coverage of two unrelated specs."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review and attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review and attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "Anchor16",
+    "Child16",
+    "Link16",
+    "Mode16",
+    "Notice16",
+    "Path16",
+    "Read16",
+    "Stage16",
+    "Sync16",
+    "Tests16",
+    "delegated-run:rrn-fa1033484977eaf4",
+    "integration:pose-mcp/go/governance-read-view-integration",
+    "structure:design-d6d5ad7d81287319"
+  ],
+  "findings": [
+    {
+      "id": "Anchor16",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal.go:380",
+      "action": "Retain a stable repository identity across discovery and test before Lstat.",
+      "disposition": "open"
+    },
+    {
+      "id": "Child16",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal.go:445",
+      "action": "Reuse the 428 result and sample anew only after creation.",
+      "disposition": "open"
+    },
+    {
+      "id": "Stage16",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/instance_io.go:262",
+      "action": "Guard rename and cleanup with the staged identity after comparison. Small, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "The stage check at 218 precedes destination hashing at 243. A replacement can be published or deleted on conflict.",
+      "review_by": "2026-12-27"
+    },
+    {
+      "id": "Read16",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/instance_io.go:137",
+      "action": "Preserve I/O causes and retry only proven conflicts. Small, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Open EIO loses its cause and line 377 excludes ESTALE. Settings can retry eight times and blame edits.",
+      "review_by": "2026-12-27"
+    },
+    {
+      "id": "Fallback16",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/instance_io.go:83",
+      "action": "Use nonblocking no-follow component opens on Unix. In scope, larger platform change.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Root.OpenRoot can wait on a FIFO or retry a link on Darwin and procfs-less Linux. Go root_unix.go:67-69 lacks directory and nonblocking flags.",
+      "review_by": "2026-12-27"
+    },
+    {
+      "id": "Notice16",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/instance_io.go:52",
+      "action": "Emit the existing notice at fallback selection. Small, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "D1 fallback is silent on Unix and Windows creation without an existing file open. Only review_dispatch_windows.go:33 announces it.",
+      "review_by": "2026-12-27"
+    },
+    {
+      "id": "Link16",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/instance_io.go:135",
+      "action": "Use a final-component open that never retries links. In scope, larger platform change.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Go root_unix.go:91 retries confined links. A substituted link to the original inode passes SameFile and can count as the cache ignore rule.",
+      "review_by": "2026-12-27"
+    },
+    {
+      "id": "Lock16",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal.go:536",
+      "action": "Keep the first identity and open nonblocking. Small, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "The initial lock identity at 527 is lost. A replacement regular file passes both later checks and the existing-file open lacks O_NONBLOCK.",
+      "review_by": "2026-12-27"
+    },
+    {
+      "id": "Tests16",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/instance_io_descriptor_linux_test.go:51",
+      "action": "Check fixture operations and exercise the settings writer. Small, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Failed Mkfifo can leave absence sufficient to pass. Publication swaps bypass UpdateProjectSettings.",
+      "review_by": "2026-12-27"
+    },
+    {
+      "id": "Sync16",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/closeout_verdict_cache.go:433",
+      "action": "Handle PublishDurabilityError separately. Small, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Directory sync failure after rename reports no record kept despite a visible verdict.",
+      "review_by": "2026-12-27"
+    },
+    {
+      "id": "Path16",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal.go:584",
+      "action": "Carry the logical path for diagnostics and tests. Small, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Linux dir.Name retains a proc alias closed by instance_io_linux.go:69. Location tests and cleanup advice at 614 can name another object.",
+      "review_by": "2026-12-27"
+    },
+    {
+      "id": "Ignore16",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/instance_layout.go:445",
+      "action": "Distinguish oversize content and propagate read errors. Small, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Read EIO with regular metadata from instance_io.go:166 falls through to unconditional ignore replacement at 452.",
+      "review_by": "2026-12-27"
+    },
+    {
+      "id": "Parity16",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/writer_publication.go:240",
+      "action": "Stop before writing as publishExclusiveIn does. Small, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "After Stat failure the path publisher writes, skips sync and returns an ordinary error despite visible data.",
+      "review_by": "2026-12-27"
+    },
+    {
+      "id": "Mode16",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/settings.go:731",
+      "action": "Check current mode against the snapshot before publishing. Small, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "A permissions reduction during staging leaves the digest unchanged. The comparison at instance_io.go:243 ignores mode and rename restores broader permissions.",
+      "review_by": "2026-12-27"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:ad848b86e89bf93af9c17b1db8f887b4a58a92baaa12c25d8765fc6753fde174",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-fa1033484977eaf4",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-13T20:00:24Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-ad848b86e89bf93a",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "p/u6CK6jlFva2Zi3rvLtZI9SIUXqFCgvQsbZt13KJOecXhbz4xIy9WSLWzsXzmEesfiwNV69FursJQLOJEkcBw=="
+  },
+  "attested_at": "2026-12-13T20:00:24Z",
+  "path": ".pose/review-attestations/rva-17af8e439bcc70c3.json"
+}
