@@ -1,0 +1,322 @@
+{
+  "run": {
+    "run_id": "rrn-81b96ad7ac34dbfc",
+    "proof_id": "rrp-9b0d85c2e83d3532e1f2699cfc5287f667a5b43e6818b2a2074c510381e1edc0",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-3a0bf3539140aacd",
+  "bundle_id": "rvb-5e903955e1531f04",
+  "bundle_digest": "sha256:5e903955e1531f048c64bc9bfe66b90b76a5f1c724b4586650d363834e4ec6d8",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N1301"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N1302"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N1305"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N1309"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration",
+      "rationale": "closeout_verdict_cache.go:329 separates allowance misses."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-attempt-ledger-integration",
+      "rationale": "Ledger encodings, flags and MCP payloads remain unchanged."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N1303"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-2a9cecb5b48ced3e",
+      "rationale": "D1 places credit on the operation. review_operation_view.go:156 adopts it across scopes, addressing independent counters."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N1311"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N1305"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N1308"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-2a9cecb5b48ced3e",
+      "rationale": "Artifact check binds the reader, replay and audit changes to R1-R4 and the explicit 2304 MiB amendment."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N1301"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-2a9cecb5b48ced3e",
+      "rationale": "Passing a counter alone cannot deduplicate R2 reads. Operation-local memoization suffices without persistent state if object identity is reliable."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-inventory-reads-share-one-allowance --strict"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-ledger-is-read-once-per-operation-integration"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-2a9cecb5b48ced3e"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-ledger-is-read-once-per-operation-integration",
+      "rationale": "Three unobserved HTTP consumers outside this diff."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited zero with incomplete coverage of two unrelated specs. No added TODO, FIXME or panic in attributed Go changes."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test"
+    }
+  ],
+  "evidence_refs": [
+    "N1301",
+    "N1302",
+    "N1303",
+    "N1305",
+    "N1308",
+    "N1309",
+    "N1311",
+    "delegated-run:rrn-81b96ad7ac34dbfc",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/delegated-attempt-ledger-integration",
+    "integration:pose-mcp/go/typed-diagnostics-integration",
+    "structure:design-2a9cecb5b48ced3e"
+  ],
+  "findings": [
+    {
+      "id": "N1301",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:3287",
+      "action": "On AIX inventory_ctime_other.go:9 omits change time but Unix inode keys remain eligible. Equal-size rewrites with restored mtime can reuse success at 2558 and pass governance_read_view.go:3051. Require audited content or disable reuse without a reliable witness.",
+      "disposition": "open"
+    },
+    {
+      "id": "N1302",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:2558",
+      "action": "Small in scope. Coalesce concurrent verification by object.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Parallel scopes can miss before publication at 2569 and both hash for one debit.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N1303",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:2678",
+      "action": "In scope, moderate. Bind admission to the descriptor and bound the stream by credit.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Native opens lack the charged witness at 2650. Growth or replacement can stream 256 MiB plus one after a smaller charge.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N1304",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_inventory_id_other.go:10",
+      "action": "In scope, moderate. Preserve Windows object identity and test repeated reads.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Windows has no transcript or confirmation key and frozen JSON stats miss os.SameFile at review_inventory_budget.go:213. Exact-fit repeats fail.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N1305",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/read_closure.go:709",
+      "action": "Small in scope. Wrap the common cause.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Replay refusal is distinguishable but errors.Is cannot recover errReviewLedgerBudget as R3 requires.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N1306",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/read_closure.go:602",
+      "action": "In scope, moderate. Reserve listing work before enumeration.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Each distinct directory can return 1024 entries at zero credit before refusal at 608.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N1307",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/read_closure.go:670",
+      "action": "In scope, moderate. Credit confirmed matching output.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Git and streamed Git at 681 debit unchanged output again on confirmation, failing exact fit.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N1308",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_inventory_mixed_test.go:40",
+      "action": "In scope, moderate. Measure actual mixed scope and sweep reads and compare full findings with a generous control.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "disputes J10: Parallel hashes and unpaid batches escape the counter. Helper balances cannot establish R4 or unchanged findings.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N1309",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/read_closure.go:306",
+      "action": "In scope, moderate. Share paid file observations across readers.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Replay shares only take. A captured JSON file charged at 542 costs credit again in the sweep at review_inventory_budget.go:178.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N1310",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/read_closure.go:284",
+      "action": "Small in scope. Reuse the first paid object after checking each limit.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Two sufficient limits make separate keys at 154. Only confirms is consulted so the first pass charges one file twice.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N1311",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:377",
+      "action": "In scope, moderate. Admit before validating the journal digest.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "File moves invoke content-bound relocation before admission at 384 and in review_attempt_ledger.go:473. relocation_journal.go:861,1025 hashes the destination first.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N1312",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/read_closure.go:586",
+      "action": "Small in scope. Check the opened directory identity before credit.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Confirmation exempts a path before open. Replacement at 587 can yield an unpaid different listing at 608.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N1313",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_ledger_memo.go:106",
+      "action": "Small in scope. Document the witness requirement and fallback.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "The comment promises change-time auditing even where the key and audit omit it.",
+      "review_by": "2027-01-15"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:5e903955e1531f048c64bc9bfe66b90b76a5f1c724b4586650d363834e4ec6d8",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-81b96ad7ac34dbfc",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-13T05:01:21Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-5e903955e1531f04",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "9gTUGTag0FjXy2zrAzeQ19GL1Lhb7IbGkWQuIpnSgtghfeCqJe6fyuyzGcwGm+GfqMJ+LyUKrFb0YuG7LzoGBQ=="
+  },
+  "attested_at": "2026-12-13T05:01:21Z",
+  "path": ".pose/review-attestations/rva-3a0bf3539140aacd.json"
+}
