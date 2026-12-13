@@ -12,7 +12,10 @@
     {
       "id": "Read14",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/instance_io.go:137 — Open failures lose their cause and become changes. The whitelist at 365 also turns ESTALE into a retried settings conflict."
+      "text": "pose-mcp/internal/pose/instance_io.go:137 — Open failures lose their cause and become changes. The whitelist at 365 also turns ESTALE into a retried settings conflict.",
+      "disposition": "wait",
+      "reason": "keeping open-failure causes and excluding ESTALE from the retry whitelist is a diagnostics refinement on network filesystems",
+      "decided_at": "2026-12-13T12:42:06Z"
     },
     {
       "id": "Fallback14",
