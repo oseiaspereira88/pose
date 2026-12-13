@@ -20,7 +20,10 @@
     {
       "id": "J13Directory",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/relocation_journal.go:733 — A FIFO at the journal directory path passes the existence and confinement checks at 700-706. NativeFiles.Open uses blocking os.Open (operation_files.go:104), so the listing can hang before the entry bounds apply."
+      "text": "pose-mcp/internal/pose/relocation_journal.go:733 — A FIFO at the journal directory path passes the existence and confinement checks at 700-706. NativeFiles.Open uses blocking os.Open (operation_files.go:104), so the listing can hang before the entry bounds apply.",
+      "disposition": "fix",
+      "reason": "small: open the journal directory without blocking on a FIFO",
+      "decided_at": "2026-12-13T02:42:25Z"
     },
     {
       "id": "J13GitBounds",
