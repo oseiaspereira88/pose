@@ -1,0 +1,296 @@
+{
+  "run": {
+    "run_id": "rrn-7083f0706ef747c3",
+    "proof_id": "rrp-b682e5d504d86385ad4b5734b7bc462084f3eccb85ab4cb918b89c810b2d5424",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-be23e247846aebbb",
+  "bundle_id": "rvb-25a63d542ccb1259",
+  "bundle_digest": "sha256:25a63d542ccb12592dd19ae42bcdc178773c0afdd911dfba92ab0858ebe0cb16",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Blob8"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Blob8"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "Relative8"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Pipe8"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Recover8"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Tail8"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "Tag8"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Recover8"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "CLI routing, help and strict surface checks cover the file entrypoint."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-f9e90725ce17cef2",
+      "rationale": "D1-D5 replace repeated scripts with explicit commands and shared gates. D4 records stale index evidence for retaining per-close regeneration."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Compared CLI reference lines 54 and 164-166 with English and Portuguese scaffold commands and defaults. They agree."
+    },
+    {
+      "id": "milestone-exit-gate-pose-operating-knowledge-scripts-become-verbs",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Publish, commit and triage --from are callable engine verbs with repository fixtures and no session script dependency."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Last8"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Path8"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-f9e90725ce17cef2",
+      "rationale": "R1-R8 cover the verbs, lane lifecycle and batch waits. No remote CI or new gate was added."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Tail8"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-f9e90725ce17cef2",
+      "rationale": "Shared commit and publish helpers avoid duplicate gate logic. A shell wrapper would keep session dependencies. A new orchestrator would only be justified by broader workflow requirements."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-operator-scripts-become-verbs --strict",
+      "rationale": "Checked attribution."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-f9e90725ce17cef2",
+      "rationale": "Examined design."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Checked component."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Selected rules."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked component."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected rules."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "Checked integration."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exit 0. Incomplete scan, two unreadable sources and one uncovered marker."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed attestation."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability",
+      "rationale": "Checked strict reachability."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "Matrix declares no producer."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Sealed CLI tests."
+    }
+  ],
+  "evidence_refs": [
+    "Blob8",
+    "Last8",
+    "Path8",
+    "Pipe8",
+    "Recover8",
+    "Relative8",
+    "Tag8",
+    "Tail8",
+    "delegated-run:rrn-7083f0706ef747c3",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/spec-surface-integration",
+    "structure:design-f9e90725ce17cef2",
+    "unit:pose-mcp/go/test-cli-0"
+  ],
+  "findings": [
+    {
+      "id": "Tail8",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/publish.go:176",
+      "action": "At 64 KiB for steps or 8 KiB for hooks (close_commit.go:286), truncation can drop the URL scheme while retaining credentials. The regex at 461 then misses them. Redact before trimming or discard the incomplete leading token.",
+      "disposition": "open"
+    },
+    {
+      "id": "Blob8",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/publish.go:334",
+      "action": "R1. A generated file edited after inventory at 312 but before add enters the spec commit. The tree comparison checks only that same staging result. Missing descriptors also enable name-only checks at 327. Require verified generation digests for staged blobs before committing.",
+      "disposition": "open"
+    },
+    {
+      "id": "Recover8",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_triage.go:478",
+      "action": "R3. A changes its last fix to wait and commits before saveBatch fails. Retrying B adopts A at 384 but settles only B. A remains changes-requested and run skips it at review_batch.go:2330. Settle recovered approvals too.",
+      "disposition": "open"
+    },
+    {
+      "id": "Path8",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/fixes.go:338",
+      "action": "R7. From a module in a nested project, deleting a tracked file fails the HEAD:rel test against the Git top. The fallback can commit a same-named project file instead. Use HEAD:./rel as in commit.go:495.",
+      "disposition": "open"
+    },
+    {
+      "id": "Tag8",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/fixes.go:288",
+      "action": "R7/R8. A tag named pose-fixes/x makes symbolic-ref --short return heads/pose-fixes/x. A valid lane then fails both commit and publish. Read the full refs/heads/ prefix.",
+      "disposition": "open"
+    },
+    {
+      "id": "Relative8",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/publish.go:378",
+      "action": "R1. With diff.relative=true the nested diff drops the project prefix and hides outside changes. Line 390 rejects a valid index after committing. Force --no-relative and test both path sets.",
+      "disposition": "open"
+    },
+    {
+      "id": "Pipe8",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_triage.go:526",
+      "action": "Small and in scope. Reject nonregular inputs using the bounded regular file reader.",
+      "disposition": "accepted-risk",
+      "owner": "CLI maintainers",
+      "rationale": "A FIFO with no writer blocks --from before the byte limit applies.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Last8",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/publish.go:176",
+      "action": "Small and in scope. Take the sanitized suffix and test a final error after 5 KiB.",
+      "disposition": "accepted-risk",
+      "owner": "CLI maintainers",
+      "rationale": "The 4 KiB prefix cut precedes selection of the last twelve lines. A 5 KiB validation log loses its final error.",
+      "review_by": "2027-01-15"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:25a63d542ccb12592dd19ae42bcdc178773c0afdd911dfba92ab0858ebe0cb16",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-7083f0706ef747c3",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-13T20:09:42Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-25a63d542ccb1259",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "rofP1qDOFwTpQhu81JSL5mWzwVjhhS+itag4yKfQB4VhwEodQr+0zPvChIN5CcLPtcu5kkqWhaRBfZssI6ZvAA=="
+  },
+  "attested_at": "2026-12-13T20:09:42Z",
+  "path": ".pose/review-attestations/rva-be23e247846aebbb.json"
+}
