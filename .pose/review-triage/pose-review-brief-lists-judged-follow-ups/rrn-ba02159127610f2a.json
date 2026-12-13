@@ -36,7 +36,10 @@
     {
       "id": "N12Wrap",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/judged_follow_ups.go:109 — Joining continuation lines with pending += copies every accumulated prefix. A single bullet with 10000 ten-byte continuations copies about 550 MB before the output bound applies."
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:109 — Joining continuation lines with pending += copies every accumulated prefix. A single bullet with 10000 ten-byte continuations copies about 550 MB before the output bound applies.",
+      "disposition": "wait",
+      "reason": "joining continuations with a builder bounded by the output cap needs the bullet reader restructured, planned with N12Cost's parser refactor",
+      "decided_at": "2026-12-13T17:55:19Z"
     }
   ],
   "run": "rrn-ba02159127610f2a",
