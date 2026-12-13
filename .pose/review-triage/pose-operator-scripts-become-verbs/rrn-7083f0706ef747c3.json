@@ -1,0 +1,21 @@
+{
+  "batch": "20261213T185840-ae1e1799",
+  "follow_ups": [
+    {
+      "id": "Pipe8",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_triage.go:526 — A FIFO with no writer blocks --from before the byte limit applies.",
+      "disposition": "wait",
+      "reason": "waits because a nonblocking --from open is platform-specific and the operator supplies the path",
+      "decided_at": "2026-12-13T22:18:43Z"
+    },
+    {
+      "id": "Last8",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/publish.go:176 — The 4 KiB prefix cut precedes selection of the last twelve lines. A 5 KiB validation log loses its final error."
+    }
+  ],
+  "run": "rrn-7083f0706ef747c3",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-operator-scripts-become-verbs"
+}
