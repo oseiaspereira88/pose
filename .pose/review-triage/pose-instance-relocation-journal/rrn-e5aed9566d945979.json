@@ -20,7 +20,10 @@
     {
       "id": "N166",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/relocation_journal.go:862 — A FIFO at the journal root blocks Open before enumeration."
+      "text": "pose-mcp/internal/pose/relocation_journal.go:862 — A FIFO at the journal root blocks Open before enumeration.",
+      "disposition": "wait",
+      "reason": "opening the journal root without blocking needs the descriptor walk with O_NONBLOCK in the pose package, the same move as instance-io Fallback15",
+      "decided_at": "2026-12-13T17:55:17Z"
     },
     {
       "id": "N167",
