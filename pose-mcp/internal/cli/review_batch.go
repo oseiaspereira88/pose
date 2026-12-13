@@ -1112,11 +1112,29 @@ func renderBatch(out interface{ Field(string, string) }, b *reviewBatch) {
 			break
 		}
 	}
+	// The verdict is called inconsistent with the convergence rule only
+	// where the project adopted one (batch round 33, N4).
+	adopted := batchConvergenceAdopted(b)
 	for _, slug := range batchVerdictsWithoutBlocker(b) {
-		out.Field("review_batch.verdict_without_blocker."+slug, tr("the review asked for changes and named no blocker, against the convergence rule: what does not block is a follow-up; read its findings, judge each follow-up on its merit, and say the inconsistency in the next round",
-			"a revisão pediu mudanças sem nomear bloqueante, contra a regra de convergência: o que não bloqueia é follow-up; leia os achados, julgue cada follow-up pelo mérito e aponte a inconsistência na próxima rodada"))
+		if adopted {
+			out.Field("review_batch.verdict_without_blocker."+slug, tr("the review asked for changes and named no blocker, against the convergence rule: what does not block is a follow-up; read its findings, judge each follow-up on its merit, and say the inconsistency in the next round",
+				"a revisão pediu mudanças sem nomear bloqueante, contra a regra de convergência: o que não bloqueia é follow-up; leia os achados, julgue cada follow-up pelo mérito e aponte a inconsistência na próxima rodada"))
+		} else {
+			out.Field("review_batch.verdict_without_blocker."+slug, tr("the review asked for changes and named no blocker: read its findings and judge each follow-up on its merit",
+				"a revisão pediu mudanças sem nomear bloqueante: leia os achados e julgue cada follow-up pelo mérito"))
+		}
 	}
 	out.Field("review_batch.next_action", batchNextAction(b))
+}
+
+// batchConvergenceAdopted reports whether the project's review policy, as
+// the batch's worktree holds it, declares a convergence rule.
+func batchConvergenceAdopted(b *reviewBatch) bool {
+	if b == nil || b.Worktree == "" {
+		return false
+	}
+	policy, err := (posemodel.Store{Root: b.Worktree}).GetReviewPolicy()
+	return err == nil && policy.Convergence != nil
 }
 
 // batchVerdictsWithoutBlocker names the members whose recorded conclusion
@@ -1199,7 +1217,14 @@ func batchNextAction(b *reviewBatch) string {
 	default:
 		action := "every group is reviewed and every follow-up has a decision: "
 		if fix := fixList(b); len(fix) > 0 {
-			action += "fix " + strings.Join(fix, "; ") + ", recording the follow-ups that wait under ### Follow-ups with their reason; then "
+			// A named blocker is rechecked before it is fixed: the rule
+			// decides what blocks, and the rest is judged on its merit
+			// (batch round 33, N2).
+			recheck := "recheck each named blocker against the reviewer's severity and impact, "
+			if batchConvergenceAdopted(b) {
+				recheck = "recheck each named blocker against the review policy's convergence rule (what it says blocks is fixed; anything else is a follow-up), "
+			}
+			action += recheck + "judge every follow-up on its merit, and fix " + strings.Join(fix, "; ") + ", recording the follow-ups that wait under ### Follow-ups with their reason; then "
 		}
 		return action + "`pose review batch finish` brings the batch into " + b.Origin
 	}

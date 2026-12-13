@@ -147,7 +147,11 @@ func ReviewConvergenceContradiction(p ReviewPolicy) string {
 	// Under any rule a low finding is a follow-up, never a blocker (batch
 	// round 32, Flow3).
 	need := []string{"low"}
-	if blocks == ConvergenceBlocksHighOrContract || blocks == ConvergenceBlocksHigh {
+	// A confirmation round makes every medium that is no regression a
+	// follow-up, whatever the rule: once confirmation can begin, medium is
+	// accepted as risk under any rule (batch round 33, N1).
+	confirming := p.Convergence.ConfirmationAfterRound > 0
+	if blocks == ConvergenceBlocksHighOrContract || blocks == ConvergenceBlocksHigh || confirming {
 		need = []string{"low", "medium"}
 	}
 	var missing []string
@@ -162,8 +166,12 @@ func ReviewConvergenceContradiction(p ReviewPolicy) string {
 	// Only a remedy that clears the contradiction is offered: any still
 	// needs low accepted.
 	remedy := "add " + strings.Join(missing, " and ") + " to accepted_risk_severities"
-	if blocks != ConvergenceBlocksAny && accepted["low"] {
+	if blocks != ConvergenceBlocksAny && accepted["low"] && !confirming {
 		remedy += ", or set convergence.blocks to any"
 	}
-	return fmt.Sprintf("review policy convergence.blocks is %s, which makes %s findings follow-ups, but accepted_risk_severities does not accept %s: an approval with one open could not close; %s", blocks, strings.Join(need, " and "), strings.Join(missing, " or "), remedy)
+	rule := "convergence.blocks is " + blocks
+	if confirming {
+		rule += fmt.Sprintf(" with confirmation from round %d", p.Convergence.ConfirmationAfterRound)
+	}
+	return fmt.Sprintf("review policy %s, which makes %s findings follow-ups, but accepted_risk_severities does not accept %s: an approval with one open could not close; %s", rule, strings.Join(need, " and "), strings.Join(missing, " or "), remedy)
 }

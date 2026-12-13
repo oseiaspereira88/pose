@@ -177,6 +177,16 @@ func policyChangeOpenBatchWarning(root, what string) string {
 const settingsUsage = "Usage: pose settings [list] [--json] | pose settings get <key> [--json] | pose settings set <key> <value> [--apply] [--json] | pose settings unset <key> [--apply] [--json]"
 
 func settingsList(out *cliout.Renderer, root string, settings posemodel.ProjectSettings, asJSON bool) int {
+	// The review policy's convergence rule is refused here as pose check
+	// refuses it (spec pose-review-convergence-rule-in-the-flow R1; batch
+	// round 33, N5): loading the policy still accepts it, so no other
+	// command stops.
+	if policy, err := (posemodel.Store{Root: root}).GetReviewPolicy(); err == nil {
+		if why := posemodel.ReviewConvergenceContradiction(policy); why != "" {
+			out.Failure("pose settings: review policy: " + why)
+			return 1
+		}
+	}
 	values := []posemodel.SettingValue{}
 	for _, def := range posemodel.SettingDefinitions() {
 		value, err := settings.Resolve(def.Key)

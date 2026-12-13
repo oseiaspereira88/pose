@@ -666,7 +666,13 @@ func fixList(b *reviewBatch) []string {
 			// No blocker named: a verdict inconsistent with the
 			// convergence rule, not a list of fixes (batch round 32,
 			// Flow1).
-			parts = append(parts, "no blocker named, a verdict inconsistent with the review policy's convergence rule: recheck its findings against the rule, fix only what the rule says blocks, and judge the rest on its merit")
+			// Inconsistent with a rule only where the project adopted one
+			// (batch round 33, N4).
+			if batchConvergenceAdopted(b) {
+				parts = append(parts, "no blocker named, a verdict inconsistent with the review policy's convergence rule: recheck its findings against the rule, fix only what the rule says blocks, and judge the rest on its merit")
+			} else {
+				parts = append(parts, "no blocker named: read its findings, fix what blocks by its severity and impact, and judge the rest on its merit")
+			}
 		}
 		if fix := s.toFix(); len(fix) > 0 {
 			parts = append(parts, "follow-ups chosen to fix "+strings.Join(fix, ", "))

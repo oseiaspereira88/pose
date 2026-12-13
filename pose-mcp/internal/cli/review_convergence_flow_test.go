@@ -26,11 +26,18 @@ func TestCheckRefusesAContradictoryConvergenceRule(t *testing.T) {
 	if _, out := runPose(t, root, "check"); !strings.Contains(out, "accepted_risk_severities does not accept medium") {
 		t.Fatalf("R1: the contradiction was not reported: %s", out)
 	}
+	// Batch round 33, N5: pose settings refuses it too.
+	if code, out := runPose(t, root, "settings"); code == 0 || !strings.Contains(out, "accepted_risk_severities does not accept medium") {
+		t.Fatalf("N5: pose settings accepted the contradiction: %d %s", code, out)
+	}
 	doc["accepted_risk_severities"] = []string{"low", "medium"}
 	raw, _ = json.MarshalIndent(doc, "", "  ")
 	os.WriteFile(filepath.Join(root, ".pose", "policy", "review.json"), raw, 0o644)
 	if _, out := runPose(t, root, "check"); strings.Contains(out, "accepted_risk_severities does not accept") {
 		t.Fatalf("R1: an agreeing policy was reported: %s", out)
+	}
+	if code, out := runPose(t, root, "settings"); code != 0 {
+		t.Fatalf("pose settings refused an agreeing policy: %d %s", code, out)
 	}
 	// Batch round 32, Flow6: a convergence rule of the wrong type does not
 	// decode, and check says so instead of passing silently.
