@@ -43,8 +43,11 @@ func TestAWaitReasonNamesARealCause(t *testing.T) {
 		"not a blocker; it depends on pose-instance-layout-switch":        true,
 		"not a blocker; the upstream fix is planned for the next release": true,
 		"low: it neither breaks a requirement nor a contract":             false,
+		// Batch round 34, Wait16: doubled spacing hides nothing.
+		"not  a blocker":               false,
+		"it  is\ta low; nothing  else": false,
 	} {
-		refused := waitClassificationOnly.MatchString(reason) && !waitConcreteCause.MatchString(reason)
+		refused := waitRestatesOnly(reason)
 		if refused == concrete {
 			t.Errorf("Wait12: %q refused=%v, want %v", reason, refused, !concrete)
 		}

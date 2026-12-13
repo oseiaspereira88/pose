@@ -117,6 +117,14 @@ var waitClassificationOnly = regexp.MustCompile(`(?i)convergence rule|not a bloc
 // Wait12).
 var waitConcreteCause = regexp.MustCompile(`(?i)\b(depends? on|dependency|waits? (for|on)|until|after (the )?(spec|switch|release|rollout|migration)|rollout|precondition|requires?|needs?|blocked by|cost|spec:? ?[a-z0-9-]{6,}|pose(-[a-z0-9]+){2,}|ships?|lands?|scheduled|planned|upstream|(on|by|next) (monday|tuesday|wednesday|thursday|friday|saturday|sunday|week|month|release))\b`)
 
+// waitRestatesOnly reports whether a wait reason only restates why its
+// follow-up does not block. The reason is normalized before it is matched,
+// so doubled spacing does not hide a restatement (batch round 34, Wait16).
+func waitRestatesOnly(reason string) bool {
+	spaced := strings.Join(strings.Fields(reason), " ")
+	return waitClassificationOnly.MatchString(spaced) && !waitConcreteCause.MatchString(spaced)
+}
+
 func normalizedReason(reason string) string {
 	return strings.ToLower(strings.Join(strings.Fields(reason), " "))
 }
@@ -140,7 +148,7 @@ func checkWaitReasons(b *reviewBatch, decisions []triageDecision) error {
 		key := d.Slug + " " + d.ID
 		// A reason that also names why it waits (a dependency, a rollout,
 		// its cost) is no restatement (batch round 28, Triage10Reason).
-		if waitClassificationOnly.MatchString(d.Reason) && !waitConcreteCause.MatchString(d.Reason) {
+		if waitRestatesOnly(d.Reason) {
 			return fmt.Errorf("%s: the reason restates why it does not block; a wait says why this follow-up is better done later (its cost, a dependency, a rollout), or it is fixed now", key)
 		}
 		n := normalizedReason(d.Reason)
