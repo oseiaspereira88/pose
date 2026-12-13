@@ -44,7 +44,10 @@
     {
       "id": "N126",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/review_batch.go:2538 — A stash pushed by another worktree after 2508 can become stash@{0}. The restore command then points to unrelated edits."
+      "text": "pose-mcp/internal/cli/review_batch.go:2538 — A stash pushed by another worktree after 2508 can become stash@{0}. The restore command then points to unrelated edits.",
+      "disposition": "wait",
+      "reason": "pinning the stash by object id needs a stash pushed concurrently by another worktree, a rare window",
+      "decided_at": "2026-12-13T12:42:10Z"
     }
   ],
   "run": "rrn-eb5337e63f1eb313",
