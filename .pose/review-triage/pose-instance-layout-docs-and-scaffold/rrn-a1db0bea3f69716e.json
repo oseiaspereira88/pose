@@ -20,7 +20,10 @@
     {
       "id": "Name14",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/install.go:202 — A forced waiter can render the old basename at line 376 when the winner chose Data_Platform. The display filter excludes underscores and the docs were read before locking."
+      "text": "pose-mcp/internal/cli/install.go:202 — A forced waiter can render the old basename at line 376 when the winner chose Data_Platform. The display filter excludes underscores and the docs were read before locking.",
+      "disposition": "wait",
+      "reason": "a forced install waiter only renders the losing basename in its own output; the winner's declaration on disk is the one every later command reads",
+      "decided_at": "2026-12-13T01:05:13Z"
     },
     {
       "id": "Fixture14",
