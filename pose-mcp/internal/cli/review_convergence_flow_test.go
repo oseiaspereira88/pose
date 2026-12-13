@@ -125,6 +125,12 @@ func TestTheManualsStateTheConvergenceRule(t *testing.T) {
 		if err != nil || !strings.Contains(string(raw), "(`convergence.blocks`;") {
 			t.Fatalf("R4: %s does not state the convergence rule: %v", path, err)
 		}
+		// Batch round 33, N3: as an opt-in, with the concrete scenario a
+		// medium needs to block, as the skills and the brief say.
+		text := string(raw)
+		if !(strings.Contains(text, "when the project declares it") || strings.Contains(text, "quando o projeto a declara")) || !(strings.Contains(text, "with a concrete scenario") || strings.Contains(text, "com cenário concreto")) {
+			t.Fatalf("N3: %s states the rule without its opt-in or its concrete scenario", path)
+		}
 	}
 }
 
