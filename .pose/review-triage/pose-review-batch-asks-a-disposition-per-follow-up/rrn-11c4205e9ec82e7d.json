@@ -1,0 +1,41 @@
+{
+  "batch": "20261213T035242-dfa2629d",
+  "follow_ups": [
+    {
+      "id": "Recovery14",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch_triage.go:377 — disputes J2: A single writer suffices. After F1 wait is written, a failed commit undoes only memory (433-440). Triaging F2 adopts the refused F1 from disk and commits both, potentially closing the scope. Finish checks cleanliness at review_batch.go:2895 and cannot detect that substitution.",
+      "disposition": "wait",
+      "reason": "implemented under the new draft spec pose-review-batch-asks-a-disposition-per-follow-up-follow-ups R1 (Recovery14)",
+      "decided_at": "2026-12-13T05:20:01Z"
+    },
+    {
+      "id": "List14",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:1042 — R4. With all decisions made, an approval waiting on a changes-requested dependency returns run advice before fixList at 1059. Close waits at 2502, hiding the corrections needed first."
+    },
+    {
+      "id": "Read14",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_triage.go:251 — Read and decode failures silently look like missing decisions here, at 261 and in review_batch.go:1386,1419,1448,1473."
+    },
+    {
+      "id": "Legacy14",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_finish_round22_test.go:43 — The legacy fixture exercises finish and abandon only, leaving status and run guidance untested."
+    },
+    {
+      "id": "Wait14",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_triage.go:142 — A classification alone passes with two spaces in 'not  a blocker'. Normalization occurs only after matching. The adversarial corpus lacks this case."
+    },
+    {
+      "id": "Docs14",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:53 — Run promises closure after decisions and dependencies, as does bilingual help_catalog.go:408 after decisions. A fix sends the scope back at review_batch_triage.go:95."
+    }
+  ],
+  "run": "rrn-11c4205e9ec82e7d",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-asks-a-disposition-per-follow-up"
+}
