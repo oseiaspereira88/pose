@@ -68,7 +68,10 @@
     {
       "id": "Lock14",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/relocation_journal.go:356 — Different TMPDIR values split non-Git locks. A Git lookup failure also changes lock location."
+      "text": "pose-mcp/internal/pose/relocation_journal.go:356 — Different TMPDIR values split non-Git locks. A Git lookup failure also changes lock location.",
+      "disposition": "wait",
+      "reason": "non-Git installs under different TMPDIR values run as different users or sessions; a shared non-Git lock location needs a per-project anchor outside .pose that does not exist yet",
+      "decided_at": "2026-12-13T01:05:14Z"
     },
     {
       "id": "Admission14",
