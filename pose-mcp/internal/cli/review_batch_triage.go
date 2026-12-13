@@ -371,11 +371,13 @@ func triageReviewBatchAll(root string, decisions []triageDecision) (*reviewBatch
 	// with one sentence about the convergence rule).
 	// The decisions already committed are adopted before the reasons are
 	// checked, so a reason is compared with the authoritative record (F09).
-	adopted := map[*reviewBatchScope]bool{}
-	for _, t := range targets {
-		if !adopted[t.s] {
-			adopted[t.s] = true
-			adoptCommittedTriage(b.Worktree, b.ID, t.s)
+	// Every scope's committed record is adopted, not only the targeted
+	// ones: a decision another scope committed before its batch record was
+	// saved is a reason already given, and a retry for this scope cannot
+	// reuse it (batch round 33, operator N2).
+	for i := range b.Scopes {
+		if len(b.Scopes[i].Triage) > 0 {
+			adoptCommittedTriage(b.Worktree, b.ID, &b.Scopes[i])
 		}
 	}
 	if err := checkWaitReasons(b, decisions); err != nil {
