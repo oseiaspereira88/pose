@@ -3,6 +3,7 @@ package pose
 import (
 	"errors"
 	"os"
+	"runtime"
 	"syscall"
 	"testing"
 )
@@ -19,7 +20,7 @@ func TestAFirstPublicationWorksWithoutHardLinks(t *testing.T) {
 	old := linkInstanceFile
 	t.Cleanup(func() { linkInstanceFile = old })
 	linkInstanceFile = func(*os.Root, string, string) error {
-		return &os.LinkError{Op: "link", Err: syscall.ENOTSUP}
+		return &os.LinkError{Op: "link", Err: linkUnsupportedForTest()}
 	}
 	if err := PublishInExpecting(dir, "settings.json", []byte("first\n"), 0o644, PublishExpectation{Mode: ExpectAbsent}); err != nil {
 		t.Fatalf("Bound12Links: the first publication failed without links: %v", err)
@@ -56,5 +57,43 @@ func TestAnUnreadableDestinationIsNotAConflict(t *testing.T) {
 	var conflict *PublishConflictError
 	if errors.As(err, &conflict) || !errors.Is(err, syscall.EIO) {
 		t.Fatalf("Bound12Read: an I/O failure was reported as %v", err)
+	}
+}
+
+// linkUnsupportedForTest is the error the platform gives for a file system
+// without hard links, one linkUnsupported recognizes on it: Windows has no
+// ENOTSUP in that sense (batch round 32, Windows13).
+func linkUnsupportedForTest() error {
+	if runtime.GOOS == "windows" {
+		return syscall.Errno(50) // ERROR_NOT_SUPPORTED
+	}
+	return syscall.ENOTSUP
+}
+
+// Batch round 32, Publish13: a complete record whose sync fails stays
+// published and reports a durability failure.
+func TestAnExclusivePublicationKeepsItsDurabilityFailure(t *testing.T) {
+	dir, err := os.OpenRoot(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer dir.Close()
+	old, oldSync := linkInstanceFile, PublishSyncHook
+	t.Cleanup(func() { linkInstanceFile, PublishSyncHook = old, oldSync })
+	linkInstanceFile = func(*os.Root, string, string) error {
+		return &os.LinkError{Op: "link", Err: linkUnsupportedForTest()}
+	}
+	PublishSyncHook = func(stage, path string) error {
+		if stage == "exclusive" {
+			return syscall.EIO
+		}
+		return nil
+	}
+	var durability *PublishDurabilityError
+	if err := PublishInExpecting(dir, "settings.json", []byte("first\n"), 0o644, PublishExpectation{Mode: ExpectAbsent}); !errors.As(err, &durability) {
+		t.Fatalf("Publish13: a failed sync after a complete write: %v", err)
+	}
+	if raw, _, _, err := ReadRegularIn(dir, "settings.json", 64); err != nil || string(raw) != "first\n" {
+		t.Fatalf("Publish13: the complete record is not published: %q %v", raw, err)
 	}
 }

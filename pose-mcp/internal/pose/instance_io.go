@@ -327,10 +327,35 @@ func publishExclusiveIn(dir *os.Root, name string, data []byte, perm os.FileMode
 		}
 		return err
 	}
-	_, werr := f.Write(data)
-	serr := f.Sync()
+	created, ierr := f.Stat()
+	n, werr := f.Write(data)
+	if werr == nil && n != len(data) {
+		werr = io.ErrShortWrite
+	}
+	if werr != nil || ierr != nil {
+		// A write cut short leaves no partial record behind: the name is
+		// removed only while it is still the file this call created (batch
+		// round 32, Publish13).
+		f.Close()
+		if now, err := dir.Lstat(name); err == nil && ierr == nil && os.SameFile(created, now) {
+			dir.Remove(name)
+		}
+		return errors.Join(werr, ierr)
+	}
+	// The whole record is at its name: from here a failure is one of
+	// durability, and the record stays published.
+	serr := error(nil)
+	if PublishSyncHook != nil {
+		serr = PublishSyncHook("exclusive", name)
+	}
+	if serr == nil {
+		serr = f.Sync()
+	}
 	cerr := f.Close()
-	return errors.Join(werr, serr, cerr)
+	if err := errors.Join(serr, cerr); err != nil {
+		return &PublishDurabilityError{Path: name, Err: err}
+	}
+	return nil
 }
 
 // readFailedOnIO reports a read that failed for another reason than the

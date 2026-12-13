@@ -353,6 +353,10 @@ func lockInstanceFile(root, name string) (func(), error) {
 // released through that handle: a lock parent replaced after its check
 // cannot redirect the creation or split writers between two objects (batch
 // round 30, IO11Parent).
+// afterCommonDirDiscovered is a test seam between Git naming the common
+// directory and the lock opening it.
+var afterCommonDirDiscovered func(common string)
+
 func instanceLockRoot(root string) (*os.Root, error) {
 	// Nothing is made by pathname before the anchor is held: the common Git
 	// directory, or the project root, is opened first, and the lock
@@ -361,7 +365,14 @@ func instanceLockRoot(root string) (*os.Root, error) {
 	// on a FIFO put in its place (batch round 31, Bound12Parent and
 	// Bound12Git). The handle is the lock's until its release.
 	if out, err := RawHistoryGit(root, "rev-parse", "--path-format=absolute", "--git-common-dir").Output(); err == nil {
-		return OpenInstanceDir(strings.TrimSpace(string(out)), "pose-locks", true)
+		// The common directory itself is walked from its parent like
+		// every component below it: a .git replaced by a link after Git
+		// named it is refused, never followed (batch round 32, Anchor13).
+		common := filepath.Clean(strings.TrimSpace(string(out)))
+		if afterCommonDirDiscovered != nil {
+			afterCommonDirDiscovered(common)
+		}
+		return OpenInstanceDir(filepath.Dir(common), filepath.Base(common)+"/pose-locks", true)
 	}
 	// A project inside a Git work tree whose Git lookup failed is refused,
 	// not sent to .pose/.locks: a writer there and one holding the

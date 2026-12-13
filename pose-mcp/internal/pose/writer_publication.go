@@ -3,6 +3,7 @@ package pose
 import (
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -235,9 +236,20 @@ func publishExclusive(path string, data []byte, perm os.FileMode, class string) 
 		}
 		return err
 	}
-	if _, err = f.Write(data); err != nil {
+	created, serr := f.Stat()
+	n, err := f.Write(data)
+	if err == nil && n != len(data) {
+		err = io.ErrShortWrite
+	}
+	if err != nil || serr != nil {
+		// A write cut short leaves no partial record: the name is removed
+		// only while it is still the file this call created (batch round
+		// 32, Publish13).
 		f.Close()
-		return err
+		if now, lerr := os.Lstat(path); lerr == nil && serr == nil && os.SameFile(created, now) {
+			os.Remove(path)
+		}
+		return errors.Join(err, serr)
 	}
 	// The whole record is at its name: from here a failure is one of durability.
 	if class == PublishAuthoritative {
