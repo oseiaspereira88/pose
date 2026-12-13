@@ -68,7 +68,10 @@
     {
       "id": "Read12",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/index_generation.go:1202 — PublishedIndexInventory reads generation files and aliases with unrestricted os.ReadFile. A FIFO can stall the guarded records preflight at close_commit.go:349 even before other changes are refused."
+      "text": "pose-mcp/internal/pose/index_generation.go:1202 — PublishedIndexInventory reads generation files and aliases with unrestricted os.ReadFile. A FIFO can stall the guarded records preflight at close_commit.go:349 even before other changes are refused.",
+      "disposition": "fix",
+      "reason": "small and correct: generation files are read bounded and regular-only, so a FIFO cannot stall the preflight",
+      "decided_at": "2026-12-13T02:42:24Z"
     }
   ],
   "run": "rrn-2aaf7d06888311ee",
