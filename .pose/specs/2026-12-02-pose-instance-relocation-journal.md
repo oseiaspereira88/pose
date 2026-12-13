@@ -69,6 +69,8 @@ O que não está nos requisitos abaixo.
 - created: pose-mcp/internal/pose/relocation_publication_round31_test.go
 - created: pose-mcp/internal/pose/relocation_authority_round31_test.go
 - created: pose-mcp/internal/pose/relocation_recovery_round32_test.go
+- created: pose-mcp/internal/cli/rename_noreplace_linux.go
+- created: pose-mcp/internal/cli/rename_noreplace_other.go
 
 ### Delivery targets
 - capability:instance-relocation-journal module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/relocation_journal.go
@@ -130,6 +132,7 @@ As mutações de N1, N2, N3, N4 e N8 reprovam.
 - 2026-12-12: Round 31 J13Snapshot and J13Inherited: a chain's tracked destination resolves only when the worktree holds there a bounded regular file with the digest the chain's first file move carried, so a directory hop to other bytes or an index name over a deleted file is no destination. J13Fork: a committed record changed or removed in the worktree is read from HEAD and still counts for a source moved to two places. J13Fallback: a source whose own file record is not resolved through is not resolved by a containing directory move. Tests TestAnUntrustedFileRecordIsNotReplacedByItsDirectoryMove, TestAChainEndsAtTheBytesItsFileMoveCarried, TestDeletingOneSideOfACommittedForkKeepsItAmbiguous (mutations: FAIL).
 - 2026-12-13: Round 31 J13Reason (follow-up triaged fix): a committed move whose destination holds other content, or cannot be read as a bounded regular file, keeps that cause; the existence finding names where the journal moved the artifact and why, and its remedy is to restore the destination's content or record the change, not to commit a missing file. Tests TestAChangedDestinationIsNamedAsTheCause, TestAJournalReadNamesAChangedDestination (mutations: FAIL).
 - 2026-12-13: Round 32 blocker N1405 (regression of b53008035): the recovery of a committed record changed in the worktree reads only direct records of the relocation journal, never a nested file, and reads the blob's size before its bytes, so a large file is refused without being buffered and an unrelated nested file cannot poison the journal. TestANestedJournalFileIsNotRecovered (mutation: FAIL).
+- 2026-12-13: Round 32 blocker N1403: on Linux a spec-format move, and its rollback, is renameat2 with RENAME_NOREPLACE through the descriptors of both parents inside the project: nothing is linked and then removed by name, so an editor saving a new source meanwhile keeps it and no cleanup deletes a destination by name. A file system without the flag, and other platforms, keep the claimed move of 587e11b91 (TestAFileMoveIsOneStepWhereThePlatformHasIt; vet for darwin passes).
 
 ## 7. Final Report
 

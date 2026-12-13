@@ -472,6 +472,14 @@ func cmdSpecFormatStatus(root string, args []string, stdout, stderr io.Writer, l
 // takes to by an exclusive Mkdir, and the rename then replaces only that
 // empty directory of its own, failing if anything was put in it.
 func renameNoReplace(project *os.Root, from, to string) error {
+	if betweenClaimAndRename != nil {
+		if info, err := project.Lstat(from); err == nil && info.IsDir() {
+			betweenClaimAndRename(to)
+		}
+	}
+	if handled, err := renameNoReplaceAtomic(project, from, to); handled {
+		return err
+	}
 	info, err := project.Lstat(from)
 	if err != nil {
 		return err

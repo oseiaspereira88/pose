@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"testing"
@@ -31,6 +33,7 @@ func TestASpecFormatRenameNeverReplaces(t *testing.T) {
 	os.WriteFile(filepath.Join(dir, "spec", "spec.md"), []byte("spec\n"), 0o644)
 	t.Cleanup(func() { betweenClaimAndRename = nil })
 	betweenClaimAndRename = func(to string) {
+		os.MkdirAll(filepath.Join(dir, to), 0o755)
 		os.WriteFile(filepath.Join(dir, to, "late.md"), []byte("late\n"), 0o644)
 	}
 	if err := renameNoReplace(project, "spec", "moved"); err == nil {
@@ -41,5 +44,35 @@ func TestASpecFormatRenameNeverReplaces(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(dir, "spec", "spec.md")); err != nil {
 		t.Fatalf("J13Replace: the source directory was lost: %v", err)
+	}
+}
+
+// Batch round 32, N1403: where the platform moves without replacing in one
+// step, a file move is that step: the source is never linked at the
+// destination and then removed by name.
+func TestAFileMoveIsOneStepWhereThePlatformHasIt(t *testing.T) {
+	dir := t.TempDir()
+	project, err := os.OpenRoot(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer project.Close()
+	os.WriteFile(filepath.Join(dir, "a.md"), []byte("source\n"), 0o644)
+	handled, err := renameNoReplaceAtomic(project, "a.md", "b.md")
+	if !handled {
+		t.Skip("no one-step move on this platform or file system")
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	if raw, _ := os.ReadFile(filepath.Join(dir, "b.md")); string(raw) != "source\n" {
+		t.Fatalf("N1403: the moved file reads %q", raw)
+	}
+	os.WriteFile(filepath.Join(dir, "a.md"), []byte("new source\n"), 0o644)
+	if handled, err := renameNoReplaceAtomic(project, "a.md", "b.md"); !handled || !errors.Is(err, fs.ErrExist) {
+		t.Fatalf("N1403: an occupied destination: %v %v", handled, err)
+	}
+	if raw, _ := os.ReadFile(filepath.Join(dir, "a.md")); string(raw) != "new source\n" {
+		t.Fatalf("N1403: the source was touched: %q", raw)
 	}
 }
