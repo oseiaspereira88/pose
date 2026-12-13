@@ -28,6 +28,12 @@ func Main(args []string, stdout, stderr io.Writer) int {
 	if len(args) > 0 && args[0] == posemodel.ReviewShimArg {
 		return posemodel.RunReviewShim(args[1:])
 	}
+	// A batch child starts its work only once its pass registered it
+	// (batch round 32, N2).
+	if !awaitBatchChildGate() {
+		_, _ = io.WriteString(stderr, "pose: the review batch that started this command ended before registering it; nothing was done\n")
+		return 1
+	}
 	return mainWithUsage(args, stdout, stderr)
 }
 

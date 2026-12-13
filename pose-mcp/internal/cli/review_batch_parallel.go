@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"sort"
 	"strconv"
@@ -309,20 +310,79 @@ func (r *batchChildRegistry) start(cmd *exec.Cmd) error {
 	}
 	setProcessGroup(cmd)
 	bindChildLifetime(cmd)
+	// The child waits at a gate until it is registered: a pass that dies
+	// between the start and the record closes the gate unopened, and the
+	// child ends without doing any work no record shows (batch round 32,
+	// N2).
+	// Windows passes no extra descriptor to a child: there the record
+	// still precedes the registration, without the gate.
+	var gate, release *os.File
+	if runtime.GOOS != "windows" {
+		var err error
+		if gate, release, err = os.Pipe(); err != nil {
+			return err
+		}
+		if cmd.Env == nil {
+			cmd.Env = os.Environ()
+		}
+		cmd.Env = append(cmd.Env, batchChildGateEnv+"="+strconv.Itoa(3+len(cmd.ExtraFiles)))
+		cmd.ExtraFiles = append(cmd.ExtraFiles, gate)
+	}
 	if err := cmd.Start(); err != nil {
+		if gate != nil {
+			gate.Close()
+			release.Close()
+		}
 		return err
+	}
+	if gate != nil {
+		gate.Close()
 	}
 	// A child that cannot be recorded is stopped before it does any work
 	// the next run could not see (batch round 30, Registry5).
 	if r.dir != "" {
 		if err := writeBatchChildRecord(r.dir, cmd.Process.Pid); err != nil {
+			if release != nil {
+				release.Close()
+			}
 			_ = killProcessGroup(cmd)
 			_ = cmd.Wait()
 			return fmt.Errorf("the child could not be recorded, so it was stopped: %w", err)
 		}
 	}
 	r.cmds[cmd] = make(chan struct{})
+	if release != nil {
+		_, _ = release.Write([]byte{1})
+		release.Close()
+	}
 	return nil
+}
+
+// batchChildGateEnv names the descriptor a batch child reads its start
+// from: one byte once the pass registered it, end of file if it never will.
+const batchChildGateEnv = "POSE_BATCH_CHILD_GATE"
+
+// awaitBatchChildGate holds a batch child until its pass registered it. It
+// reports false when the gate closed without the byte: the pass that
+// started it ended before recording it.
+func awaitBatchChildGate() bool {
+	value, ok := os.LookupEnv(batchChildGateEnv)
+	if !ok {
+		return true
+	}
+	_ = os.Unsetenv(batchChildGateEnv)
+	fd, err := strconv.Atoi(value)
+	if err != nil || fd < 3 {
+		return false
+	}
+	gate := os.NewFile(uintptr(fd), "batch-child-gate")
+	if gate == nil {
+		return false
+	}
+	defer gate.Close()
+	var b [1]byte
+	n, _ := gate.Read(b[:])
+	return n == 1 && b[0] == 1
 }
 
 func (r *batchChildRegistry) done(cmd *exec.Cmd) {
