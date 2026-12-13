@@ -38,3 +38,19 @@ func TestAFlatStatusSpecIsReadByItsFrontmatter(t *testing.T) {
 		t.Fatalf("Q13: a split directory's STATUS.md is no longer read: %v %v", done, err)
 	}
 }
+
+// Batch round 31, Q11: a measurement lists the spec catalogue once, not
+// once more for every owner whose body it reads.
+func TestSpecNeedListsTheCatalogueOnce(t *testing.T) {
+	root, _ := specNeedRepo(t)
+	listings := 0
+	previous := specCatalogueListed
+	specCatalogueListed = func(string) { listings++ }
+	t.Cleanup(func() { specCatalogueListed = previous })
+	if _, err := (Store{Root: root}).SpecNeedFor("paths", []string{"lib/a.go", "lib/shared.go"}); err != nil {
+		t.Fatal(err)
+	}
+	if listings > 1 {
+		t.Fatalf("Q11: the catalogue was listed %d times for one measurement", listings)
+	}
+}

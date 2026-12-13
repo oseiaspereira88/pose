@@ -334,6 +334,9 @@ func (s Store) SpecNeedFor(source string, paths []string) (SpecNeed, error) {
 // status is read from its versions at the range's boundaries as well as
 // from the checkout.
 func (s Store) SpecNeedForRange(source, rangeSpec string, paths []string) (SpecNeed, error) {
+	// The catalogue is listed once for the measurement: each owner's body
+	// is read without listing it again (batch round 31, Q11).
+	s = s.withSpecSnapshot()
 	globs, err := s.ContractSurfaceGlobs()
 	if err != nil {
 		return SpecNeed{}, err
