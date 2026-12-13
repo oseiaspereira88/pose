@@ -1,0 +1,255 @@
+{
+  "run": {
+    "run_id": "rrn-09c71474f2b92523",
+    "proof_id": "rrp-a432a3ba0773e8ec490632288e83462e29e3fed0f376d18dd6d0dfb449140036",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-54fcd8918bbd49f1",
+  "bundle_id": "rvb-4ec3f6fdd541f90f",
+  "bundle_digest": "sha256:4ec3f6fdd541f90fca8d08ef87a271a8e46df883f2c8d29ee3f5301e2a286798",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-a6ea6a875c33d943",
+      "rationale": "Compared the registry with live CLI output. Byte equality proves freshness only. Reader semantics need separate checks, which exposed N61. No limits declared."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "The renderer uses a local builder and the clamp uses local integers. Neither changes lock lifetime."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/machine-channel-integration",
+      "rationale": "Page fields are excluded from JSON."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Invalid retention retains its error and fallback. Oversize hours are capped before multiplication."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Help, navigation and scaffold pointers agree."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration",
+      "rationale": "Cleanup reports the applied hours and the generator reports write failures."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/machine-channel-integration",
+      "rationale": "Inspected SettingDefinition JSON exclusions and settings output. CLI and MCP shapes are preserved. D3 authorizes the cap."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N62"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Checked CLI help and installed links against the site URL and navigation."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-a6ea6a875c33d943",
+      "rationale": "D1 links rendering and drift checks to the registry to catch stale pages. D2 gives installed users a reachable address. D3 bounds conversion before overflow."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N61"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N61"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N61"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-a6ea6a875c33d943",
+      "rationale": "Checked artifact attribution against R1-R4. The sole runtime adjustment is authorized by D3."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/configuration-review-integration",
+      "rationale": "The generator uses registry metadata and a fixed generation target. It reads no project credentials. The cap prevents early deletion by overflow."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-a6ea6a875c33d943",
+      "rationale": "A handwritten page would lose drift detection. A single renderer and thin writer suffice while there is one output format. No runtime endpoint is needed."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-settings-reference-page --strict",
+      "rationale": "20 claims and observations."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Three unrelated HTTP gaps."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability",
+      "rationale": "244 results, zero findings."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-a6ea6a875c33d943",
+      "rationale": "Reviewed D1-D3."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Site inventory."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Go inventory."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited zero. Two unrelated specs unreadable. No markers in changed code."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Site rules selected."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Go rules selected."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the completed review."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed Go build."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "No matrix check for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed Go build."
+    }
+  ],
+  "evidence_refs": [
+    "N61",
+    "N62",
+    "delegated-run:rrn-09c71474f2b92523",
+    "integration:pose-mcp/go/configuration-review-integration",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/machine-channel-integration",
+    "integration:pose-mcp/go/typed-diagnostics-integration",
+    "structure:design-a6ea6a875c33d943",
+    "unit:pose-mcp/go/test-pose-0"
+  ],
+  "findings": [
+    {
+      "id": "N61",
+      "severity": "medium",
+      "evidence": "file:docs-site/docs/settings.md:114",
+      "action": "R1 incorrectly says retention applies to owned directories outside Linux. With no runtime lock and an unverifiable owner, cleanup keeps a 100-hour-old directory even at 72 hours (start_lock_other.go:13-14, housekeeping.go:380-396, TestAnUnprovableOwnerWithoutALockIsKept). Explain lock precedence and that only ownerless, lockless entries age out, then regenerate.",
+      "disposition": "open"
+    },
+    {
+      "id": "N62",
+      "severity": "medium",
+      "evidence": "file:docs-site/docs/settings.md:155",
+      "action": "R1 says only a dependency can link two open specs. With cap 6 and only shared.go in common, the initial overlap pass excludes it, but singleton placement counts it and joins the pair (review_groups.go:161-172,245-279). Describe both passes and update settings_reference_round31_test.go to check the resulting group.",
+      "disposition": "open"
+    },
+    {
+      "id": "N63",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/settings.md:195",
+      "action": "Small in-scope clarification distinguishing writes from routing in the summary and reference.",
+      "disposition": "accepted-risk",
+      "owner": "POSE maintainers",
+      "rationale": "Refusal below the floor applies to settings set (settings_cmd.go:100-109). If the floor rises from session to model after configuration, routing starts at model without refusing (delegate_handoff.go:445-453).",
+      "review_by": "2027-01-13"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:4ec3f6fdd541f90fca8d08ef87a271a8e46df883f2c8d29ee3f5301e2a286798",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-09c71474f2b92523",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-13T16:20:35Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-4ec3f6fdd541f90f",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "DOLZeC9wY/S0IUdT+1TJIqQd+Bu67X7zXpL06GWAF3c1nqhApgXTDECW6RW1vk6EXV2ZbtJzX4yv3nZqApX5Bg=="
+  },
+  "attested_at": "2026-12-13T16:20:35Z",
+  "path": ".pose/review-attestations/rva-54fcd8918bbd49f1.json"
+}
