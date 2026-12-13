@@ -40,7 +40,9 @@ func TestAFailedCorrectionSaveStopsAdmission(t *testing.T) {
 }
 
 // Batch round 34, runs N2: a dispatch that ends while the review process
-// it recorded still runs keeps its slot until that process ends.
+// it recorded still runs keeps its slot until that process ends. The shim
+// confirms its cleanup as it ends, which a dead shim's release requires
+// (batch round 35, runs Proof10).
 func TestADispatchKeepsItsSlotWhileItsShimRuns(t *testing.T) {
 	if runtime.GOOS != "linux" {
 		t.Skip("process liveness is read from /proc")
@@ -52,7 +54,7 @@ func TestADispatchKeepsItsSlotWhileItsShimRuns(t *testing.T) {
 	batchChildren.reset(dir)
 	t.Cleanup(func() { batchChildren.reset(saved) })
 	start := time.Now()
-	code, _, errOut := batchChildStep("sh", dir, "-c", `sleep 0.6 & printf '{"pid":%d,"parent":%d}' $! $$ > "$1/$!.json"; exit 0`, "sh", dir)
+	code, _, errOut := batchChildStep("sh", dir, "-c", `sh -c 'sleep 0.6; : > "$1/$$.cleaned"' sh "$1" & printf '{"pid":%d,"parent":%d}' $! $$ > "$1/$!.json"; exit 0`, "sh", dir)
 	if code != 0 {
 		t.Fatalf("fixture: %d %s", code, errOut)
 	}
