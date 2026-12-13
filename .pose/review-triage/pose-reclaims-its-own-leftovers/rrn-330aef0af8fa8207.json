@@ -52,7 +52,10 @@
     {
       "id": "C18",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/cleanup.go:67 — Any Git probe failure is reported as outside Git. A missing Git binary silently replaces a longer configured retention with 72 hours during apply."
+      "text": "pose-mcp/internal/cli/cleanup.go:67 — Any Git probe failure is reported as outside Git. A missing Git binary silently replaces a longer configured retention with 72 hours during apply.",
+      "disposition": "wait",
+      "reason": "telling a missing Git from outside Git needs cleanup's probe to classify exec errors, planned with C14's error reporting",
+      "decided_at": "2026-12-13T17:55:18Z"
     }
   ],
   "run": "rrn-330aef0af8fa8207",
