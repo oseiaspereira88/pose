@@ -1,0 +1,26 @@
+{
+  "batch": "20261213T145716-9c628812",
+  "follow_ups": [
+    {
+      "id": "Parent4",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/knowledge_usage.go:118 — A linked knowledge directory still lets an external archive supply a matching slug. Lstat and the prefix reader protect only the final components.",
+      "disposition": "wait",
+      "reason": "confining the whole knowledge path needs the archive scan to walk from the project root without following links, which depends on moving the descriptor walk into a shared package",
+      "decided_at": "2026-12-13T17:55:18Z"
+    },
+    {
+      "id": "Cost4",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/maintenance.go:946 — Every candidate parses and serializes the journal. Cold resolution also rereads it for each absent source at relocation_journal.go:992."
+    },
+    {
+      "id": "Trace4",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/knowledge_archive_journal_test.go:17 — The trace misses reports and rollback after publication failure. The malformed journal case exercises preview only."
+    }
+  ],
+  "run": "rrn-f9d0ba923601f6bd",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-knowledge-archive-records-its-moves"
+}
