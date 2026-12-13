@@ -69,3 +69,40 @@ func TestEachRemovalIsItsOwnRecord(t *testing.T) {
 		t.Fatalf("N12: two removals are recorded %d times", recorded)
 	}
 }
+
+// Batch round 32, N10: a prepare its preflight refuses collects nothing.
+func TestARefusedPrepareCollectsNothing(t *testing.T) {
+	root := batchInstance(t, "")
+	writeCloseoutCLIFile(t, root, ".pose/policy/settings.json", `{"schema_version":1,"values":{"`+posemodel.SettingHousekeepingAutoCleanup+`":"retention"}}`+"\n")
+	groupGit(t, root, "add", "-A")
+	groupGit(t, root, "commit", "-q", "-m", "collect by retention", "-m", "POSE-Spec: batchspec")
+	dir, err := batchGitDir(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "rb-x.json"), []byte(`{"schema":"`+reviewBatchSchema+`","id":"rb-x","state":"finished"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	tmp := t.TempDir()
+	isolateTempDir(t, tmp)
+	leftover := filepath.Join(tmp, "pose-index-424242")
+	if err := os.Mkdir(leftover, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	then := time.Now().Add(-100 * time.Hour)
+	if err := os.Chtimes(leftover, then, then); err != nil {
+		t.Fatal(err)
+	}
+	if code, _, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "not-a-lead"); code == 0 {
+		t.Fatalf("fixture: the prepare was not refused: %s", out)
+	}
+	if _, err := os.Stat(leftover); err != nil {
+		t.Fatalf("N10: a refused prepare collected: %v", err)
+	}
+	if code, doc, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model"); code != 0 || doc.Batch.Cleanup == nil || len(doc.Batch.Cleanup.Removed) != 1 {
+		t.Fatalf("the prepare that succeeds collects and reports it: %d %s", code, out)
+	}
+}

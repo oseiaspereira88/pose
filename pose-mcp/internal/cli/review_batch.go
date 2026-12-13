@@ -834,14 +834,19 @@ func cmdReviewBatch(root string, args []string, stdout, stderr io.Writer) int {
 	// A prepare that finds the previous batch finished collects what its
 	// runs left, as that batch's finish does (spec
 	// pose-reclaims-its-own-leftovers R3).
+	// The collection waits for the prepare to succeed: a prepare its
+	// preflight refuses removes nothing, and one that returns no batch
+	// would have no result to report the removals in (batch round 32,
+	// N10).
 	var cleanup *posemodel.AutoCleanup
-	if err == nil && args[0] == "prepare" && previousBatchFinished(root) {
-		cleanup = collectBatchLeftovers(root, "", stderr)
-	}
+	collectAfterPrepare := err == nil && args[0] == "prepare" && previousBatchFinished(root)
 	if err == nil {
 		switch args[0] {
 		case "prepare":
 			b, err = prepareReviewBatch(root, strings.TrimPrefix(opts["--trailer"], "spec:"), opts["--lead"], flags["--supersede-interrupted"], stderr)
+			if collectAfterPrepare && err == nil && b != nil {
+				cleanup = collectBatchLeftovers(root, "", stderr)
+			}
 		case "run":
 			independence, given := opts["--independence"]
 			reviewBatchIndependence = independence
