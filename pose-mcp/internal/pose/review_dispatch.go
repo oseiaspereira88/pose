@@ -1173,17 +1173,22 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	// removes it with the rest of the directory.
 	// A run whose owner is not recorded would age out under the retention
 	// while it runs quietly: it does not start (batch round 32, N6).
-	if err := writeRuntimeOwner(tmp, s.Root, runtimeOwnerReviewOperation); err != nil {
+	// The run holds its runtime lock for its whole life, released before
+	// its cleanup removes the directory (batch round 33, N4 and N5).
+	releaseOwner, err := writeRuntimeOwner(tmp, s.Root, runtimeOwnerReviewOperation)
+	if err != nil {
 		runtimeRoot.Close()
 		_ = os.RemoveAll(tmp)
 		return finish(ReviewRunFailed, "runtime owner not recorded: "+err.Error())
 	}
+	defer releaseOwner()
 	defer runtimeRoot.Close()
 	var worktreeOwned os.FileInfo
 	var gitMarker []byte
 	var ownership *reviewCleanupOwnership
 	worktree := filepath.Join(tmp, "worktree")
 	cleanup = func() error {
+		releaseOwner()
 		return s.cleanupReviewResources(tmp, owned, worktree, worktreeOwned, gitMarker, ownership)
 	}
 	hooks := filepath.Join(tmp, "empty-hooks")

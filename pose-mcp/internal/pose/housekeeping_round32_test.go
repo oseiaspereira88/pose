@@ -153,7 +153,7 @@ func TestARemovalTakesOnlyTheScannedObject(t *testing.T) {
 
 // Batch round 32, N9: where an owner's exit cannot be proven, the retention
 // judges a directory with an owner file.
-func TestAnUnprovableOwnerFallsToTheRetention(t *testing.T) {
+func TestAnUnprovableOwnerWithoutALockIsKept(t *testing.T) {
 	tmp := t.TempDir()
 	dir := mkLeftover(t, tmp, "pose-review-run-0000000009", 100*time.Hour)
 	writeOwnerFor(t, dir, func(o *StartLockOwner) { o.Host = "another-host.invalid"; o.MachineID = "another-machine" })
@@ -175,17 +175,10 @@ func TestAnUnprovableOwnerFallsToTheRetention(t *testing.T) {
 	}()); liveness != LockOwnerUnknown {
 		t.Skipf("fixture: the owner probes %s here", liveness)
 	}
-	prior := ownerLivenessProvable
-	t.Cleanup(func() { ownerLivenessProvable = prior })
-	ownerLivenessProvable = true
-	if d, _, _ := leftoverDecision(dir, info, 72, time.Now()); d != LeftoverKeep {
-		t.Fatal("an unknown owner is collected where liveness is provable")
-	}
-	ownerLivenessProvable = false
-	if d, basis, reason := leftoverDecision(dir, info, 72, time.Now()); d != LeftoverCollect || basis != LeftoverBasisRetention {
-		t.Fatalf("N9: an owner no platform proof judges never expires: %s %s", basis, reason)
-	}
-	if d, _, _ := leftoverDecision(dir, info, 200, time.Now()); d != LeftoverKeep {
-		t.Fatal("N9: the retention does not hold an unprovable owner's directory")
+	// Batch round 33, N5: without a runtime lock, an owner no platform
+	// proof judges is kept, whatever its age: the retention would delete
+	// a quiet live run.
+	if d, basis, reason := leftoverDecision(dir, info, 72, time.Now()); d != LeftoverKeep || basis != LeftoverBasisOwner {
+		t.Fatalf("N5: an unprovable owner's directory was collected: %s %s", basis, reason)
 	}
 }

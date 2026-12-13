@@ -29,10 +29,10 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"runtime"
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -110,6 +110,10 @@ type Leftover struct {
 	// object, never one created at the same name since (batch round 32,
 	// N1).
 	scanned fs.FileInfo
+	// scannedChange is the newest change the scan saw in the tree: a
+	// removal revalidates the tree against it once the entry is excluded
+	// (batch round 33, N6).
+	scannedChange time.Time
 }
 
 // ErrLeftoverGone is an entry no longer there when its removal came: another
@@ -138,9 +142,6 @@ func (s LeftoverScan) Collectable() (count int, bytes int64) {
 
 // writeRuntimeOwner records in dir the process creating it, so housekeeping
 // can tell a live run's directory from a dead one's.
-// ownerLivenessProvable says whether this platform can prove a recorded
-// owner gone; elsewhere the retention judges a directory with an owner too.
-var ownerLivenessProvable = runtime.GOOS == "linux"
 
 // The operations a runtime owner records, one per runtime family.
 const (
@@ -165,13 +166,83 @@ func ownerFitsEntry(owner StartLockOwner, entry string) bool {
 	return false
 }
 
-func writeRuntimeOwner(dir, root, operation string) error {
+// writeRuntimeOwner records the run that owns dir and takes the runtime
+// lock it holds until the returned release: the lock is the run's lifetime
+// on every platform, so a collector can tell a live run from an ended one
+// where no process proof exists, and a current lock is never overridden by
+// an owner whose process is gone (batch round 33, N4 and N5). The release
+// comes before the run removes dir.
+func writeRuntimeOwner(dir, root, operation string) (func(), error) {
 	owner := currentStartLockOwner(root, "runtime:"+filepath.Base(dir), operation)
 	raw, err := json.Marshal(owner)
 	if err != nil {
-		return err
+		return func() {}, err
 	}
-	return os.WriteFile(filepath.Join(dir, runtimeOwnerFile), append(raw, '\n'), 0o600)
+	release, err := holdRuntimeLock(dir)
+	if err != nil {
+		return func() {}, fmt.Errorf("the runtime lock cannot be taken: %w", err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, runtimeOwnerFile), append(raw, '\n'), 0o600); err != nil {
+		release()
+		return func() {}, err
+	}
+	return release, nil
+}
+
+// runtimeLockFile is the file a live run keeps locked in its directory.
+const runtimeLockFile = ".pose-runtime.lock"
+
+// holdRuntimeLock takes dir's runtime lock without waiting.
+func holdRuntimeLock(dir string) (func(), error) {
+	f, err := os.OpenFile(filepath.Join(dir, runtimeLockFile), os.O_CREATE|os.O_RDWR, 0o600)
+	if err != nil {
+		return nil, err
+	}
+	release, err := lockSpecTransferFile(f)
+	if err != nil {
+		_ = f.Close()
+		return nil, err
+	}
+	var once sync.Once
+	return func() { once.Do(func() { release(); _ = f.Close() }) }, nil
+}
+
+// Runtime lock states.
+const (
+	runtimeLockAbsent  = "absent"
+	runtimeLockHeld    = "held"
+	runtimeLockFree    = "free"
+	runtimeLockUnknown = "unknown"
+)
+
+// takeRuntimeLock takes dir's runtime lock when a run left one and none
+// holds it: the state, and the release while it is taken.
+func takeRuntimeLock(dir string) (string, func()) {
+	path := filepath.Join(dir, runtimeLockFile)
+	info, err := os.Lstat(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return runtimeLockAbsent, nil
+	}
+	if err != nil || !info.Mode().IsRegular() {
+		return runtimeLockUnknown, nil
+	}
+	f, err := os.OpenFile(path, os.O_RDWR, 0)
+	if err != nil {
+		return runtimeLockUnknown, nil
+	}
+	if opened, err := f.Stat(); err != nil || !os.SameFile(info, opened) {
+		_ = f.Close()
+		return runtimeLockUnknown, nil
+	}
+	release, err := lockSpecTransferFile(f)
+	if err != nil {
+		_ = f.Close()
+		if lockContended(err) {
+			return runtimeLockHeld, nil
+		}
+		return runtimeLockUnknown, nil
+	}
+	return runtimeLockFree, func() { release(); _ = f.Close() }
 }
 
 // HousekeepingRetentionHours is the retention the settings of root give, or
@@ -228,6 +299,7 @@ func ScanLeftovers(dir string, retentionHours int, now time.Time) (LeftoverScan,
 			continue // not something this engine, as this user, created
 		}
 		entry := Leftover{Family: family, Path: path, scanned: info}
+		entry.scannedChange, _ = latestChange(path, info.ModTime())
 		entry.Decision, entry.Basis, entry.Reason = leftoverDecision(path, info, retentionHours, now)
 		entry.Bytes = treeBytes(path)
 		scan.Entries = append(scan.Entries, entry)
@@ -268,6 +340,18 @@ const maxRetentionHours = int(math.MaxInt64 / int64(time.Hour))
 // leftoverDecision judges one directory: by its owner when it names one,
 // otherwise by how long it has gone unchanged.
 func leftoverDecision(path string, info fs.FileInfo, retentionHours int, now time.Time) (decision, basis, reason string) {
+	// A run's lock is its lifetime on every platform: held, the run is
+	// live whatever its recorded process says; free, the run ended (batch
+	// round 33, N4 and N5).
+	switch state, release := takeRuntimeLock(path); state {
+	case runtimeLockHeld:
+		return LeftoverKeep, LeftoverBasisOwner, "in use: its run holds the runtime lock"
+	case runtimeLockFree:
+		release()
+		return LeftoverCollect, LeftoverBasisOwner, "the run that created it ended: its runtime lock is free"
+	case runtimeLockUnknown:
+		return LeftoverKeep, LeftoverBasisOwner, "its runtime lock cannot be checked; remove it by hand once no run uses it"
+	}
 	ownerPath := filepath.Join(path, runtimeOwnerFile)
 	ownerInfo, err := os.Lstat(ownerPath)
 	var raw []byte
@@ -289,12 +373,10 @@ func leftoverDecision(path string, info fs.FileInfo, retentionHours int, now tim
 		case LockOwnerActive:
 			return LeftoverKeep, LeftoverBasisOwner, "in use: " + detail
 		default:
-			// Where no platform proof of an exit exists, a recorded owner
-			// would keep its directory forever: the retention judges it,
-			// as it judges one without an owner (batch round 32, N9).
-			if ownerLivenessProvable {
-				return LeftoverKeep, LeftoverBasisOwner, "its owner cannot be checked: " + detail
-			}
+			// An owner from before the runtime lock whose liveness cannot
+			// be proven here is kept: the retention would delete a quiet
+			// live run (batch round 33, N5).
+			return LeftoverKeep, LeftoverBasisOwner, "its owner cannot be checked, and it records no runtime lock; remove it by hand once no run uses it: " + detail
 		}
 	}
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
@@ -378,6 +460,32 @@ func RemoveLeftover(scanDir string, entry Leftover) error {
 	// checked to be the very object the scan judged: a second collector
 	// that removed it, and a resume that created a new directory at the
 	// name since, leave the new one in place (batch round 32, N1).
+	// The object at the name is checked before anything moves: a live
+	// replacement is never renamed (batch round 33, N1). A run's lock is
+	// taken and held through the move, so a run of the entry cannot be
+	// live meanwhile.
+	current, err := os.Lstat(entry.Path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("%s %w", entry.Path, ErrLeftoverGone)
+	}
+	if err != nil || !current.IsDir() || current.Mode()&fs.ModeSymlink != 0 || !os.SameFile(entry.scanned, current) || !current.ModTime().Equal(entry.scanned.ModTime()) {
+		return fmt.Errorf("%s changed since the scan; it is left in place", entry.Path)
+	}
+	state, unlock := takeRuntimeLock(entry.Path)
+	switch state {
+	case runtimeLockHeld:
+		return fmt.Errorf("%s is in use: its run holds the runtime lock; it is left in place", entry.Path)
+	case runtimeLockUnknown:
+		return fmt.Errorf("%s: its runtime lock cannot be checked; it is left in place", entry.Path)
+	}
+	released := false
+	release := func() {
+		if unlock != nil && !released {
+			unlock()
+			released = true
+		}
+	}
+	defer release()
 	var suffix [6]byte
 	if _, err := rand.Read(suffix[:]); err != nil {
 		return err
@@ -389,13 +497,24 @@ func RemoveLeftover(scanDir string, entry Leftover) error {
 		}
 		return err
 	}
+	putBack := func(why string) error {
+		release()
+		if rerr := os.Rename(aside, entry.Path); rerr != nil {
+			return fmt.Errorf("%s %s and could not be put back from %s: %v", entry.Path, why, aside, rerr)
+		}
+		return fmt.Errorf("%s %s; it is left in place", entry.Path, why)
+	}
 	info, err := os.Lstat(aside)
 	if err != nil || !info.IsDir() || info.Mode()&fs.ModeSymlink != 0 || !os.SameFile(entry.scanned, info) || !info.ModTime().Equal(entry.scanned.ModTime()) || !ownedByCurrentUser(entry.Path, info) {
-		if rerr := os.Rename(aside, entry.Path); rerr != nil {
-			return fmt.Errorf("%s changed since the scan and could not be put back from %s: %v", entry.Path, aside, rerr)
-		}
-		return fmt.Errorf("%s changed since the scan; it is left in place", entry.Path)
+		return putBack("changed since the scan")
 	}
+	// Excluded from new writes by its name, the tree is judged again: a
+	// write deep in it after the scan, which leaves the entry's own time
+	// unchanged, keeps it (batch round 33, N6).
+	if changed, complete := latestChange(aside, info.ModTime()); !complete || changed.After(entry.scannedChange) {
+		return putBack("was written to since the scan")
+	}
+	release()
 	if err := os.RemoveAll(aside); err == nil {
 		return nil
 	}
@@ -500,6 +619,20 @@ func AutoCollectLeftovers(root, dir string, now time.Time) AutoCleanup {
 // insideUserProfile reports whether dir is home or below it: where the
 // platform cannot name an entry's owner, only a temporary directory in the
 // user's own profile is the user's (batch round 32, N8).
+// resolvedInsideProfile reports whether path, its links and junctions
+// resolved, stays in home resolved the same way.
+func resolvedInsideProfile(path, home string) bool {
+	realHome, err := filepath.EvalSymlinks(home)
+	if err != nil {
+		return false
+	}
+	realPath, err := filepath.EvalSymlinks(path)
+	if err != nil {
+		return false
+	}
+	return insideUserProfile(filepath.Dir(realPath), realHome) && filepath.Base(realPath) == filepath.Base(path)
+}
+
 func insideUserProfile(dir, home string) bool {
 	if home == "" || !filepath.IsAbs(dir) || !filepath.IsAbs(home) {
 		return false

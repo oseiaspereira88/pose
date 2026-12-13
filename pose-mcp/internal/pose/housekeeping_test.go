@@ -112,7 +112,8 @@ func TestRemoveLeftoverIsConfined(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	entry := Leftover{Family: "index-scratch", Path: dir, Decision: LeftoverCollect, scanned: scanned}
+	change, _ := latestChange(dir, scanned.ModTime())
+	entry := Leftover{Family: "index-scratch", Path: dir, Decision: LeftoverCollect, scanned: scanned, scannedChange: change}
 
 	if err := RemoveLeftover(tmp, Leftover{Path: dir, Decision: LeftoverKeep, Reason: "in use"}); err == nil {
 		t.Fatal("a kept entry was removed")
@@ -150,9 +151,11 @@ func TestRuntimeOwnerNamesThisProcess(t *testing.T) {
 		t.Skip("owner liveness is proven only on Linux")
 	}
 	dir := t.TempDir()
-	if err := writeRuntimeOwner(dir, t.TempDir(), "test run"); err != nil {
+	release, err := writeRuntimeOwner(dir, t.TempDir(), "test run")
+	if err != nil {
 		t.Fatal(err)
 	}
+	defer release()
 	info, _ := os.Lstat(dir)
 	if decision, _, reason := leftoverDecision(dir, info, 1, time.Now().Add(1000*time.Hour)); decision != LeftoverKeep {
 		t.Fatalf("a running owner's directory is %s: %s", decision, reason)

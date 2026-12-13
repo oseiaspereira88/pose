@@ -677,9 +677,13 @@ func (s Store) RunDelegationTask(parent context.Context, plan DelegationTaskPlan
 	// for the retention.
 	// A run whose owner is not recorded would age out under the retention
 	// while it runs quietly: it does not start (batch round 32, N6).
-	if err := writeRuntimeOwner(tmp, s.Root, runtimeOwnerTaskOperation); err != nil {
+	// Held for the run's life and released before the directory is removed
+	// (batch round 33, N4 and N5): deferred after the removal, it runs first.
+	releaseOwner, err := writeRuntimeOwner(tmp, s.Root, runtimeOwnerTaskOperation)
+	if err != nil {
 		return ReviewRun{}, fmt.Errorf("pose: the task run's owner is not recorded in %s: %w", tmp, err)
 	}
+	defer releaseOwner()
 	var stdout, stderr []byte
 	// argvSafe is set once the recorded argv was redacted with the session
 	// the run printed; a run that ends before that records no argv, which a
