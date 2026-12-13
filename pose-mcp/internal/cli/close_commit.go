@@ -467,23 +467,29 @@ func recordsCommitHint(store posemodel.Store, root, ref string) string {
 	if len(records) == 0 {
 		return ""
 	}
-	// An ignored record is not committed by --commit-records: the advice is
-	// to stop ignoring it first (batch round 31, Ignore12).
-	if ignored, err := gitIgnoredPaths(root, records); err == nil && len(ignored) > 0 {
-		return ignoredRecordsAdvice(ignored)
-	}
 	// Records beside other changes are still named, with what to do first
 	// (batch round 14, close-orders F10).
+	guidance := ""
 	if len(others) > 0 {
 		shown := others
 		if len(shown) > 5 {
 			shown = append(append([]string{}, shown[:5]...), fmt.Sprintf("and %d more", len(others)-5))
 		}
-		return fmt.Sprintf("the uncommitted changes are %d review record(s) and other changes (%s): commit or discard the other changes, then commit the records under the batch's trailer with `pose close %s --apply --commit-records <batch spec slug>`", len(records), strings.Join(shown, ", "), ref)
+		guidance = fmt.Sprintf("the uncommitted changes are %d review record(s) and other changes (%s): commit or discard the other changes, then commit the records under the batch's trailer with `pose close %s --apply --commit-records <batch spec slug>`", len(records), strings.Join(shown, ", "), ref)
+	} else {
+		// Outside a batch there is no other trailer to name: the records are
+		// committed under the spec's own (batch round 15, a single-spec
+		// project). Never under the closed spec's own trailer: that commit
+		// would join the change set its delivery evidence names (batch round
+		// 24, N503).
+		guidance = fmt.Sprintf("the uncommitted changes are %d review record(s): an approval closes a spec only once it is in history; commit them under another spec's trailer, the batch's or the one tracking the review, with `pose close %s --apply --commit-records <batch spec slug>` (never under POSE-Spec: %s, whose change set the delivery evidence names), then resume", len(records), ref, strings.TrimPrefix(ref, "spec:"))
 	}
-	// Outside a batch there is no other trailer to name: the records are
-	// committed under the spec's own (batch round 15, a single-spec project).
-	// Never under the closed spec's own trailer: that commit would join the
-	// change set its delivery evidence names (batch round 24, N503).
-	return fmt.Sprintf("the uncommitted changes are %d review record(s): an approval closes a spec only once it is in history; commit them under another spec's trailer, the batch's or the one tracking the review, with `pose close %s --apply --commit-records <batch spec slug>` (never under POSE-Spec: %s, whose change set the delivery evidence names), then resume", len(records), ref, strings.TrimPrefix(ref, "spec:"))
+	// An ignored record is not committed by --commit-records: the advice is
+	// to stop ignoring it first (batch round 31, Ignore12), and then still
+	// names the batch command and what to do with the other changes (batch
+	// round 32, Advice13).
+	if ignored, err := gitIgnoredPaths(root, records); err == nil && len(ignored) > 0 {
+		return ignoredRecordsAdvice(ignored) + "; once Git no longer ignores them, " + guidance
+	}
+	return guidance
 }

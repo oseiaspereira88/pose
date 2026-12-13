@@ -435,8 +435,10 @@ func TestAnIgnoredAttestationKeepsTheClose(t *testing.T) {
 	}
 	// Batch round 31, Ignore12: the advice says the record is ignored and
 	// how to resolve it, and --commit-records refuses before staging.
-	if !strings.Contains(out, "ignored by Git") || strings.Contains(out, "--commit-records <batch spec slug>`") {
-		t.Fatalf("Ignore12: the ignored record's advice: %s", out)
+	// Batch round 32, Advice13: after the exclusion, the advice still names
+	// the batch command to run once the records can be committed.
+	if !strings.Contains(out, "ignored by Git") || !strings.Contains(out, "once Git no longer ignores them") || !strings.Contains(out, "--commit-records <batch spec slug>`") {
+		t.Fatalf("Ignore12/Advice13: the ignored record's advice: %s", out)
 	}
 	code, out = runPose(t, root, "close", "spec:bundle", "--apply", "--reviewer", "agent:closeout-reviewer", "--commit-records", "batch")
 	if code == 0 || !strings.Contains(out, "ignored by Git") {
