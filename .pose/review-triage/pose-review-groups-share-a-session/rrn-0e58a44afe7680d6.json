@@ -36,7 +36,10 @@
     {
       "id": "Wait52",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/delegate.go:825 — Routing and planning at 912 can delay cancellation inside both calls."
+      "text": "pose-mcp/internal/cli/delegate.go:825 — Routing and planning at 912 can delay cancellation inside both calls.",
+      "disposition": "wait",
+      "reason": "waits because cancelling inside routing needs context plumbing in the delegate planner",
+      "decided_at": "2026-12-13T22:18:46Z"
     },
     {
       "id": "Release52",
