@@ -1,0 +1,264 @@
+{
+  "run": {
+    "run_id": "rrn-398371747e047bdc",
+    "proof_id": "rrp-e1ef69204fc2516dce57408d0442fcead1cf7931f62059d34a7c235b121bf9c5",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-99e2b230ecaa8670",
+  "bundle_id": "rvb-fd6dfe568ee128e4",
+  "bundle_digest": "sha256:fd6dfe568ee128e4b9c7b119000ad46ebed59ac17dc42b240321c785eabf86fa",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-34cf365c1d9ca46c",
+      "rationale": "D1 keeps configuration in review policy despite R1 naming settings. I used D1 for ownership. D2 assumes any mandates no follow-up severity, contradicted by Flow3. No limits were declared."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/check-workers-integration",
+      "rationale": "The new check reads through the existing filesystem and the status helper uses local slices without new workers."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/machine-channel-integration",
+      "rationale": "The JSON result adds an optional slug list. Stored batch and MCP schemas are unchanged."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Flow3"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Flow1"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration",
+      "rationale": "The check identifies missing severities and status identifies affected slugs without exposing transcripts."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "D3 keeps the versioned template and records the new guidance in run notes. Existing policy and batch files remain readable."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Flow3"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-34cf365c1d9ca46c",
+      "rationale": "D1 checks risk eligibility where inconsistent policy prevented approval. D3 uses recorded notes and D4 excludes returned approvals and unread conclusions.",
+      "mappings": [
+        {
+          "delta": "SD-495cdfeb",
+          "basis": "R4",
+          "disposition": "mapped",
+          "rationale": "Workflow step 13 states the blocking threshold and separates it from the lead’s merit decision."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Flow2"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Flow1"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Flow4"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-34cf365c1d9ca46c",
+      "rationale": "The attributed diff stays within policy diagnostics, reviewer notes, batch reporting, tests and distributed guidance. Approval authority stays independent."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-bundle-convergence",
+      "rationale": "The changes read existing policy and batch fields without new paths, commands, credentials or authority to change verdicts."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-34cf365c1d9ca46c",
+      "rationale": "A manual edit alone cannot diagnose policy conflicts. Reusing policy, notes and batch state avoids another schema. A requirement to enforce classification at attestation would require a different design."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-convergence-rule-in-the-flow --strict",
+      "rationale": "Checked attribution."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-34cf365c1d9ca46c",
+      "rationale": "Checked the workflow delta."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked component scope."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-bundle-convergence",
+      "rationale": "Three HTTP consumer gaps are outside the changed paths."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited zero with two unrelated unreadable specs. The scoped diff adds no debt markers."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded attestation."
+    },
+    {
+      "id": "skills-check",
+      "disposition": "passed",
+      "evidence": "command:pose skills-check --strict",
+      "rationale": "Checked skill structure."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected review rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability",
+      "rationale": "Checked declared delivery."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed batch build."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed component build."
+    }
+  ],
+  "evidence_refs": [
+    "Flow1",
+    "Flow2",
+    "Flow3",
+    "Flow4",
+    "delegated-run:rrn-398371747e047bdc",
+    "integration:pose-mcp/go/check-workers-integration",
+    "integration:pose-mcp/go/machine-channel-integration",
+    "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+    "integration:pose-mcp/go/review-bundle-convergence",
+    "integration:pose-mcp/go/typed-diagnostics-integration",
+    "structure:design-34cf365c1d9ca46c"
+  ],
+  "findings": [
+    {
+      "id": "Flow1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:936",
+      "action": "R3: The warning is separate from next_action. With all groups done and no blockers or pending triage, fixList still directs the lead to fix unspecified requested changes. Approved members with pending triage get merit advice alone. Include the policy recheck in both next_action renderings and distinguish inconsistent verdicts from actual fixes.",
+      "disposition": "open"
+    },
+    {
+      "id": "Flow2",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_convergence_flow_test.go:83",
+      "action": "R4: The parity test checks tokens and same-language copies, never the review skills or the policy semantics. The pose-review skill at step 9 omits the rule. Include the skills and verify the blocking conditions and merit guidance against a shared source across both locales.",
+      "disposition": "open"
+    },
+    {
+      "id": "Flow3",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_convergence.go:158",
+      "action": "R1: With high and only medium accepted, the error recommends any. That passes check but line 71 still makes every low a follow-up, so a low accepted risk still prevents approval. Reconcile D2 with the actual any brief and recommend only remedies that work.",
+      "disposition": "open"
+    },
+    {
+      "id": "Flow4",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_convergence.go:69",
+      "action": "R2: The high-or-contract note asks for an R-id or contract name but omits the concrete scenario required by R1. A reviewer following the brief can block on a bare citation. Ask for the failing scenario alongside the citation.",
+      "disposition": "open"
+    },
+    {
+      "id": "Flow5",
+      "severity": "medium",
+      "evidence": "file:POSE.md:934",
+      "action": "R4: The manual promises the rule in every brief. The shipped policy omits convergence and RenderDispatchBrief returns without the note when it is absent. Clarify opt-in and the default within an enabled rule in both languages and scaffold copies.",
+      "disposition": "open"
+    },
+    {
+      "id": "Flow6",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/check.go:1733",
+      "action": "Small and within scope. Report a bounded policy decoding error and test a mistyped blocks field with no closed specs.",
+      "disposition": "accepted-risk",
+      "owner": "pose-maintainers",
+      "rationale": "The checker discards policy decoding errors. A numeric convergence.blocks fails typed decoding but the closeout precheck at lines 542–549 reads only enabled and adopted_at, so it cannot supply the promised diagnostic on a fresh project.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:fd6dfe568ee128e4b9c7b119000ad46ebed59ac17dc42b240321c785eabf86fa",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-398371747e047bdc",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-13T05:11:05Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-fd6dfe568ee128e4",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "mkTXrrvJbhSkkdXDei6MbNfVh9f41fitv0fs0iUdce3GA2+h0+zsA8uygwpTJyAi+aqw4RhjC8VutyEwvV8UBA=="
+  },
+  "attested_at": "2026-12-13T05:11:05Z",
+  "path": ".pose/review-attestations/rva-99e2b230ecaa8670.json"
+}
