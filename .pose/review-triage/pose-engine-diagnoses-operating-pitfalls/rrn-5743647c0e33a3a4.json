@@ -20,7 +20,10 @@
     {
       "id": "Evidence",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/validate.go:1795 — D1 warns about the wrong evidence destination only after checks at 1613 and export at 1727. A successful run may already require a full rerun, missing the milestone timing goal."
+      "text": "pose-mcp/internal/cli/validate.go:1795 — D1 warns about the wrong evidence destination only after checks at 1613 and export at 1727. A successful run may already require a full rerun, missing the milestone timing goal.",
+      "disposition": "wait",
+      "reason": "moving the D1 warning before checks needs the evidence destination resolved earlier in validate, cost of reordering the matrix run",
+      "decided_at": "2026-12-13T02:42:24Z"
     }
   ],
   "run": "rrn-5743647c0e33a3a4",
