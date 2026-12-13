@@ -44,6 +44,7 @@ Mudar os prazos de vencimento ou de expurgo.
 - created: pose-mcp/internal/cli/knowledge_archive_journal_test.go
 - modified: pose-mcp/internal/cli/testdata/direct-print-sites.json
 - created: pose-mcp/internal/cli/knowledge_archive_round31_test.go
+- created: pose-mcp/internal/cli/knowledge_archive_moves_round31_test.go
 
 ### Delivery targets
 - capability:knowledge-archive-records-its-moves module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
@@ -68,5 +69,6 @@ Um repositório de fixture arquiva uma nota vencida, resolve o caminho antigo pe
 - 2026-12-12: Round 29 could not seal the spec: b6d0bd158 changed testdata/direct-print-sites.json without a claim.
 - 2026-12-12: Round 30 seal refused the scope: pose-mcp/internal/cli changed without a delivery declaration.
 - 2026-12-12: Round 31 Slug: archived artifacts are read with readFlatFrontmatter, as live ones are, so a quoted slug still matches knowledge:<slug>. Test TestAQuotedArchivedSlugStillResolves (mutation: FAIL).
+- 2026-12-12: Round 31 Overwrite, Race, Escape and Chain: the archive move and its rollback are a link that fails on an occupied name then the source's removal, both through an os.Root of the project, so a linked archive directory takes nothing out and no prior archive is replaced; the move through its rollback and each purge's check through its removal run under one knowledge-archive lock; and the purge keeps a file the journal resolves a recorded path to through later moves, a directory hop included. Tests in knowledge_archive_moves_round31_test.go (mutations: FAIL).
 
 ### Follow-ups

@@ -768,27 +768,44 @@ func knowledgeHousekeepingAt(root string, args []string, stdout, stderr io.Write
 // the move in the relocation journal, so sealed evidence that cites the old
 // path still resolves it; a move that cannot be recorded is undone (spec
 // pose-knowledge-archive-records-its-moves).
+//
+// The move and its rollback run under the archive lock the purge takes too,
+// so a purge never sees a moved file before its entry exists (batch round
+// 31, Race); both renames are confined to the project root, so a linked
+// archive directory cannot take them outside it (Escape); and neither
+// replaces a file already at its target: the move is a link that fails on
+// an occupied name, then the removal of the source (Overwrite).
 func archiveRecorded(root, from, to, operation string) error {
 	recordable, err := posemodel.RelocationRecordable(root)
 	if err != nil {
 		return fmt.Errorf("%s: the move cannot be recorded (%w); nothing was moved", from, err)
 	}
-	relFrom, err := filepath.Rel(root, from)
+	relFrom, err := projectRel(root, from)
 	if err != nil {
 		return err
 	}
-	relTo, err := filepath.Rel(root, to)
+	relTo, err := projectRel(root, to)
 	if err != nil {
 		return err
 	}
-	if err := os.Rename(from, to); err != nil {
+	release, err := lockKnowledgeArchive(root)
+	if err != nil {
+		return fmt.Errorf("%s: %w; nothing was moved", from, err)
+	}
+	defer release()
+	project, err := os.OpenRoot(root)
+	if err != nil {
 		return err
+	}
+	defer project.Close()
+	if err := moveNoReplace(project, relFrom, relTo); err != nil {
+		return fmt.Errorf("%s: %w; nothing was moved", from, err)
 	}
 	if !recordable {
 		return nil
 	}
-	if _, _, err := (posemodel.Store{Root: root}).RecordRelocationUndoable(filepath.ToSlash(relFrom), filepath.ToSlash(relTo), operation, false); err != nil {
-		if back := os.Rename(to, from); back != nil {
+	if _, _, err := (posemodel.Store{Root: root}).RecordRelocationUndoable(relFrom, relTo, operation, false); err != nil {
+		if back := moveNoReplace(project, relTo, relFrom); back != nil {
 			return fmt.Errorf("%s: %v; the move could not be undone: %v", from, err, back)
 		}
 		return fmt.Errorf("%s: %v; the move was undone", from, err)
@@ -796,34 +813,101 @@ func archiveRecorded(root, from, to, operation string) error {
 	return nil
 }
 
+// projectRel is path relative to root, slash-separated, refusing one that
+// leaves it.
+func projectRel(root, path string) (string, error) {
+	rel, err := filepath.Rel(root, path)
+	if err != nil {
+		return "", err
+	}
+	if rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) || filepath.IsAbs(rel) {
+		return "", fmt.Errorf("%s is outside the project", path)
+	}
+	return filepath.ToSlash(rel), nil
+}
+
+// moveNoReplace moves from to to inside project without replacing what is
+// at to: a link fails on an occupied name, then the source is removed.
+func moveNoReplace(project *os.Root, from, to string) error {
+	if info, err := project.Lstat(from); err != nil {
+		return err
+	} else if !info.Mode().IsRegular() {
+		return fmt.Errorf("%s is not a regular file", from)
+	}
+	if err := project.Link(from, to); err != nil {
+		if errors.Is(err, fs.ErrExist) {
+			return fmt.Errorf("%s already exists: it is never replaced", to)
+		}
+		return err
+	}
+	if err := project.Remove(from); err != nil {
+		_ = project.Remove(to)
+		return err
+	}
+	return nil
+}
+
+// lockKnowledgeArchive takes the lock the archive moves and the purges of
+// one project share.
+func lockKnowledgeArchive(root string) (func(), error) {
+	return posemodel.LockFileAt(posemodel.InstancePath(root, "knowledge-archive.lock"), "the archive lock")
+}
+
 // purgeLabel purges path when apply is set and the relocation journal does
-// not resolve a recorded path to it, and names what happened.
+// not resolve a recorded path to it, and names what happened. The check and
+// the removal run under the archive lock, and the removal is confined to
+// the project root (batch round 31, Race and Escape).
 func purgeLabel(root, path string, apply bool, err *error) (label, note string) {
-	switch {
-	case journaled(root, path):
-		return "KEPT", "|the relocation journal resolves a recorded path to it"
-	case apply:
-		*err = os.Remove(path)
-		return "PURGED", ""
-	default:
+	if !apply {
+		if journaled(root, path) {
+			return "KEPT", "|the relocation journal resolves a recorded path to it"
+		}
 		return "DRY-RUN PURGE", ""
 	}
+	release, lerr := lockKnowledgeArchive(root)
+	if lerr != nil {
+		*err = lerr
+		return "KEPT", "|the archive lock could not be taken"
+	}
+	defer release()
+	if journaled(root, path) {
+		return "KEPT", "|the relocation journal resolves a recorded path to it"
+	}
+	rel, rerr := projectRel(root, path)
+	if rerr != nil {
+		*err = rerr
+		return "KEPT", "|it is outside the project"
+	}
+	project, oerr := os.OpenRoot(root)
+	if oerr != nil {
+		*err = oerr
+		return "KEPT", ""
+	}
+	defer project.Close()
+	*err = project.Remove(rel)
+	return "PURGED", ""
 }
 
 // journaled reports an archived file the relocation journal names as a
-// destination.
+// destination, or resolves a recorded path to through later moves, such as
+// its archive directory moved after it (batch round 31, Chain).
 func journaled(root, path string) bool {
 	rel, err := filepath.Rel(root, path)
 	if err != nil {
 		return false
 	}
-	entries, err := (posemodel.Store{Root: root}).ReadRelocations()
+	rel = filepath.ToSlash(rel)
+	store := posemodel.Store{Root: root}
+	entries, err := store.ReadRelocations()
 	if err != nil {
 		// An unreadable journal cannot rule a citation out.
 		return true
 	}
 	for _, e := range entries {
-		if e.To == filepath.ToSlash(rel) {
+		if e.To == rel {
+			return true
+		}
+		if resolved, err := store.ResolveRelocatedPath(e.From); err == nil && filepath.ToSlash(resolved) == rel {
 			return true
 		}
 	}
