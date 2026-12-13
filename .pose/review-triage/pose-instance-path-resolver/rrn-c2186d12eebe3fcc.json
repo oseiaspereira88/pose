@@ -36,7 +36,10 @@
     {
       "id": "Link16",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/operation_files.go:183 — R1. Native Symlink uses the raw destination while preview resolves it at 1392 and 540. With only .pose/project/specs present on layout 2, preview can create .pose/specs/link but live creation fails for a missing parent."
+      "text": "pose-mcp/internal/pose/operation_files.go:183 — R1. Native Symlink uses the raw destination while preview resolves it at 1392 and 540. With only .pose/project/specs present on layout 2, preview can create .pose/specs/link but live creation fails for a missing parent.",
+      "disposition": "wait",
+      "reason": "resolving symlink destinations alike in preview and live is the same unpublished layout 2 surface as Profile16",
+      "decided_at": "2026-12-13T12:42:07Z"
     },
     {
       "id": "Dot16",
