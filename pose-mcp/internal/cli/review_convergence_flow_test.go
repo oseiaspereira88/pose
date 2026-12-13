@@ -79,7 +79,11 @@ func TestAChangesRequestedWithoutBlockerIsNamed(t *testing.T) {
 	b.State = "open"
 	b.Scopes = b.Scopes[:3] // no unreadable member, whose recovery comes first
 	next := batchNextAction(b)
-	if !strings.Contains(next, "odd (no blocker named, a verdict inconsistent with the review policy's convergence rule") || strings.Contains(next, "the requested changes") {
+	// With no convergence rule adopted (the fixture has no worktree) the
+	// verdict is named and its findings are to be read; the adopted wording
+	// is covered by TestTheNextActionRechecksBlockersByTheAdoptedRule (batch
+	// round 33, convergence N2).
+	if !strings.Contains(next, "odd (no blocker named: read its findings") || strings.Contains(next, "the requested changes") || strings.Contains(next, "convergence rule") {
 		t.Fatalf("Flow1: the next action: %s", next)
 	}
 	// An approved member with a follow-up to decide is told to recheck the
