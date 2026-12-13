@@ -28,7 +28,10 @@
     {
       "id": "N606",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/validate.go:2307 — Cache lock and publication errors disappear silently at lines 2307-2313. A persistent lock failure looks like an empty cache on every subsequent prepare."
+      "text": "pose-mcp/internal/cli/validate.go:2307 — Cache lock and publication errors disappear silently at lines 2307-2313. A persistent lock failure looks like an empty cache on every subsequent prepare.",
+      "disposition": "wait",
+      "reason": "reporting cache lock and publication errors needs prepare's result to carry a cache warning, a JSON field addition that needs a schema review",
+      "decided_at": "2026-12-13T17:55:19Z"
     }
   ],
   "run": "rrn-01eff3555909e7e5",
