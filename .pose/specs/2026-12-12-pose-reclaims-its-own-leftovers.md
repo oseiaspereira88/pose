@@ -102,6 +102,7 @@ R6 sozinho resolve a maior parte do acúmulo desta máquina e não muda nenhum c
 - created: pose-mcp/internal/scaffold/isolate_main_test.go
 - created: pose-mcp/internal/version/isolate_main_test.go
 - created: pose-mcp/internal/pose/housekeeping_round35_test.go
+- created: pose-mcp/internal/cli/cleanup_round35_test.go
 
 ### Delivery targets
 - capability:engine-reclaims-its-own-leftovers module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
@@ -154,6 +155,7 @@ Cada requisito tem um teste que reprova antes da mudança: uma entrada viva, ret
 - 2026-12-13: Batch round 34: C1 (a free lock proves an end only with the published owner; a start waits out a probe), C2 (collectors serialized, put back never replaces), C3 (teardown holds the lock until the registration is gone), C4 (registrations removed with git, locks kept), C5 and C8 (batch and publish registrations recognized by place and record), C6 (no forced removal in recovery), C7 and C10 (ownership read at the moved object; Windows owner SID), C9 (any child or engine use requires isolation), C11 (scratch producers hold an owner and lock), C19 (registration size and reason), C20 (a prelaunch failure frees the attempt), C21 (each removal journaled as it succeeds).
 - 2026-12-13: Batch round 34 C2 follow-through: TestARemovalTakesOnlyTheScannedObject counts the entries other than the collectors' lock, as the round 33 test already does.
 - 2026-12-13: Batch round 35: J1 (the collectors' lock is per account, so a shared TMPDIR's first user never refuses the others), J2 (the review teardown holds the runtime lock until the runtime is removed, except on Windows, which cannot unlink a locked file), J3 (the collectors' lock is held through the deletion of the aside), J4 (a lockless runtime an active delegation marker of the project names is kept, whatever owner or age it shows; cleanup, doctor and the batch's auto-collection scan for their project). J3 has no dedicated test.
+- 2026-12-13: Batch round 35: J7 (only a directory Git calls no repository uses the default retention; Git missing, a refused project or an unreadable retention setting keep every retention-based entry), J16 (the listing and the prune share one eligibility check; a registration the prune would refuse, or whose administrative directory cannot be found, is said kept instead of listed with size zero).
 
 ### Follow-ups
 - [open] Round 33 N9: a package calling delegation through Go without a literal Git command bypasses the coverage test, waits because it is a heuristic over the tests' own sources, and a producer fixture to exercise it is test-of-tests work with little to protect beyond the isolation the suites already have (owner:@pose-maintainers crit:medium review:2027-01-31)

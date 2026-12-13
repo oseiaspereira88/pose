@@ -11,6 +11,7 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -38,7 +39,9 @@ type cleanupWorktreeRegistrations struct {
 	// and why each is the engine's (batch round 34, reclaims C19).
 	Entries []cleanupRegistration `json:"entries"`
 	Pruned  bool                  `json:"pruned"`
-	Error   string                `json:"error,omitempty"`
+	// Kept names the engine's gone registrations the prune would refuse.
+	Kept  []string `json:"kept,omitempty"`
+	Error string   `json:"error,omitempty"`
 }
 
 // cleanupRegistration is one prunable registration.
@@ -72,10 +75,19 @@ func cmdCleanup(args []string, stdout, stderr io.Writer) int {
 	root, rootErr := projectRoot()
 	// Outside Git the project root falls back to the working directory:
 	// there is no registration to check, so none is listed or pruned
-	// (batch round 33, reclaims N12).
-	if rootErr == nil {
-		if err := posemodel.RawHistoryGit(root, "rev-parse", "--git-dir").Run(); err != nil {
-			rootErr = err
+	// (batch round 33, reclaims N12). Only a directory Git says is no
+	// repository is that: Git missing, or a project layout or setting
+	// refused, leaves the retention unknown, and nothing is collected by
+	// age then, a project's longer retention never being cut to the
+	// default (batch round 35, reclaims J7).
+	retentionUnknown := ""
+	if rootErr != nil {
+		retentionUnknown = "the project cannot be resolved: " + rootErr.Error()
+	} else if out, err := posemodel.RawHistoryGit(root, "rev-parse", "--git-dir").CombinedOutput(); err != nil {
+		rootErr = err
+		var exitErr *exec.ExitError
+		if !errors.As(err, &exitErr) || !strings.Contains(string(out), "not a git repository") {
+			retentionUnknown = "Git cannot tell whether this is a repository: " + strings.TrimSpace(err.Error()+" "+string(out))
 		}
 	}
 	retention := 72
@@ -83,15 +95,26 @@ func cmdCleanup(args []string, stdout, stderr io.Writer) int {
 		var err error
 		retention, err = posemodel.HousekeepingRetentionHours(root)
 		if err != nil {
-			report.Note = fmt.Sprintf("the retention is the default %dh: %v", retention, err)
+			retentionUnknown = "the retention setting cannot be read: " + err.Error()
 		}
-	} else {
+	}
+	switch {
+	case retentionUnknown != "":
+		report.Note = fmt.Sprintf("%s; nothing is collected by age, only what an ended run proves", retentionUnknown)
+	case rootErr != nil:
 		report.Note = fmt.Sprintf("outside a repository the retention is the default %dh and no worktree registration is checked", retention)
 	}
 	scan, err := posemodel.ScanLeftoversFor(root, "", retention, time.Now())
 	if err != nil {
 		_, _ = io.WriteString(stderr, fmt.Sprintf(text("Error: pose cleanup: %v\n", "Erro: pose cleanup: %v\n"), err))
 		return 1
+	}
+	if retentionUnknown != "" {
+		for i := range scan.Entries {
+			if e := &scan.Entries[i]; e.Decision == posemodel.LeftoverCollect && e.Basis == posemodel.LeftoverBasisRetention {
+				e.Decision, e.Reason = posemodel.LeftoverKeep, "kept: "+retentionUnknown
+			}
+		}
 	}
 	report.Scan = scan
 	if apply {
@@ -135,7 +158,7 @@ func cmdCleanup(args []string, stdout, stderr io.Writer) int {
 // one behind in the repository that dispatched it.
 func cleanupPrunableRegistrations(root string, apply bool) *cleanupWorktreeRegistrations {
 	out := &cleanupWorktreeRegistrations{Prunable: []string{}, Entries: []cleanupRegistration{}}
-	entries, err := listPrunableRegistrationEntries(root)
+	entries, err := listPrunableRegistrationEntries(root, &out.Kept)
 	if err != nil {
 		out.Error = err.Error()
 		return out
@@ -168,19 +191,30 @@ func cleanupPrunableRegistrations(root string, apply bool) *cleanupWorktreeRegis
 // locked, or holds an index or HEAD lock, is uncertain and kept. A test
 // replaces it to make the removal fail.
 var pruneWorktreeRegistration = func(root, worktree string) ([]byte, error) {
+	if _, err := registrationPrunable(root, worktree); err != nil {
+		return nil, err
+	}
+	return posemodel.RawHistoryGit(root, "worktree", "remove", "--", worktree).CombinedOutput()
+}
+
+// registrationPrunable is the one check the listing and the prune share
+// (batch round 35, reclaims J16): the registration's administrative
+// directory is found, holds no lock, and its worktree is gone. It returns
+// the directory.
+func registrationPrunable(root, worktree string) (string, error) {
 	dir, err := worktreeAdminDir(root, worktree)
 	if err != nil {
-		return nil, err
+		return "", fmt.Errorf("the registration of %s cannot be found: %v; it is kept", worktree, err)
 	}
 	for _, lock := range []string{"locked", "index.lock", "HEAD.lock"} {
 		if _, err := os.Lstat(filepath.Join(dir, lock)); !errors.Is(err, fs.ErrNotExist) {
-			return nil, fmt.Errorf("the registration of %s holds %s, or it cannot be checked; it is kept", worktree, lock)
+			return "", fmt.Errorf("the registration of %s holds %s, or it cannot be checked; it is kept", worktree, lock)
 		}
 	}
 	if _, err := os.Lstat(worktree); !errors.Is(err, fs.ErrNotExist) {
-		return nil, fmt.Errorf("%s is present again; its registration is kept", worktree)
+		return "", fmt.Errorf("%s is present again; its registration is kept", worktree)
 	}
-	return posemodel.RawHistoryGit(root, "worktree", "remove", "--", worktree).CombinedOutput()
+	return dir, nil
 }
 
 // worktreeAdminDir is the administrative directory of the registration of
@@ -260,7 +294,7 @@ var poseBatchWorktreeName = regexp.MustCompile(`^\..+\.pose-batch-([0-9]{8}T[0-9
 // listPrunableRegistrations lists the worktrees of root's repository Git
 // marks prunable.
 func listPrunableRegistrations(root string) ([]string, error) {
-	entries, err := listPrunableRegistrationEntries(root)
+	entries, err := listPrunableRegistrationEntries(root, new([]string))
 	paths := []string{}
 	for _, e := range entries {
 		paths = append(paths, e.Path)
@@ -270,7 +304,7 @@ func listPrunableRegistrations(root string) ([]string, error) {
 
 // listPrunableRegistrationEntries lists the engine's prunable registrations
 // with the size of each one's metadata and why it is the engine's.
-func listPrunableRegistrationEntries(root string) ([]cleanupRegistration, error) {
+func listPrunableRegistrationEntries(root string, kept *[]string) ([]cleanupRegistration, error) {
 	raw, err := posemodel.RawHistoryGit(root, "worktree", "list", "--porcelain").Output()
 	if err != nil {
 		return nil, fmt.Errorf("git worktree list: %w", err)
@@ -287,11 +321,14 @@ func listPrunableRegistrationEntries(root string) ([]cleanupRegistration, error)
 		if !ok {
 			return
 		}
-		var size int64
-		if dir, err := worktreeAdminDir(root, current); err == nil {
-			size = posemodel.TreeBytes(dir)
+		// What the prune would refuse is not listed as prunable: it is
+		// said kept, with why (batch round 35, reclaims J16).
+		dir, err := registrationPrunable(root, current)
+		if err != nil {
+			*kept = append(*kept, err.Error())
+			return
 		}
-		prunable = append(prunable, cleanupRegistration{Path: current, Bytes: size, Reason: reason + "; its registration is unlocked"})
+		prunable = append(prunable, cleanupRegistration{Path: current, Bytes: posemodel.TreeBytes(dir), Reason: reason + "; its registration is unlocked"})
 	}
 	for _, line := range strings.Split(string(raw), "\n") {
 		switch {
@@ -330,6 +367,9 @@ func cleanupPrint(w io.Writer, r cleanupReport, locale cliLocale) {
 		// can be inspected first (batch round 33, N14).
 		for _, registration := range r.Prune.Entries {
 			b.WriteString(fmt.Sprintf("cleanup.worktree_registrations.candidate=%q size=%s reason=%q\n", registration.Path, humanBytes(registration.Bytes), registration.Reason))
+		}
+		for _, k := range r.Prune.Kept {
+			b.WriteString(fmt.Sprintf("cleanup.worktree_registrations.kept=%q\n", k))
 		}
 		if r.Prune.Error != "" {
 			b.WriteString(fmt.Sprintf("cleanup.worktree_registrations.error=%s\n", r.Prune.Error))
