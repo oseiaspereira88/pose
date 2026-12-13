@@ -1,0 +1,46 @@
+{
+  "batch": "20261213T185840-ae1e1799",
+  "follow_ups": [
+    {
+      "id": "J10",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/cleanup.go:201 — A FIFO or oversized gitdir can stall or exhaust the registration scan.",
+      "disposition": "wait",
+      "reason": "waits because bounding the gitdir read needs the registration scan rewrite J18 also asks for",
+      "decided_at": "2026-12-13T22:18:43Z"
+    },
+    {
+      "id": "J11",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/doctor.go:1669 — An unreadable temp root hides the check and scan problems can yield OK."
+    },
+    {
+      "id": "J12",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:962 — Registration removal errors are discarded, so recovery can report success with metadata left behind."
+    },
+    {
+      "id": "J13",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/housekeeping_test.go:154 — The live-owner test uses an unrelated name and operation and passes on the held lock alone."
+    },
+    {
+      "id": "J14",
+      "severity": "low",
+      "text": "pose-mcp/internal/testgit/testgit_test.go:133 — Windows ignores TMPDIR for the outer fixture. Both resume fixtures also set it alone at delegate_task_claim_round33_test.go:21 and delegate_task_retry_round34_test.go:23."
+    },
+    {
+      "id": "J15",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:458 — The CLI reference describes scratch as ownerless and subject to retention. Current publishers, index copies and catalog fetches publish owners and qualify immediately on release."
+    },
+    {
+      "id": "J18",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/cleanup.go:200 — Each candidate rescans all admin directories and starts Git again at 189, repeated on apply. Thousands of stale registrations cause quadratic filesystem work."
+    }
+  ],
+  "run": "rrn-b7e7839463d99917",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-reclaims-its-own-leftovers"
+}
