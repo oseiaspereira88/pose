@@ -1,0 +1,71 @@
+{
+  "batch": "20261212T213744-aacd81f7",
+  "follow_ups": [
+    {
+      "id": "Switch14",
+      "severity": "medium",
+      "text": ".pose/specs/2026-12-02-pose-instance-layout-docs-and-scaffold.md:76 — (cites limit L1) L1 covers the default layout 1 install and pending R1, R2 and R4 while readiness is off. The switch spec retains all three at lines 38–40.",
+      "disposition": "wait",
+      "reason": "the readiness-switch spec owns R1, R2 and R4 while readiness is off; L1's wording is aligned when that spec closes and takes them over",
+      "decided_at": "2026-12-13T01:05:13Z"
+    },
+    {
+      "id": "Journey14",
+      "severity": "low",
+      "text": "tests/journeys/install-and-upgrade.sh:106 — Git stages only the legacy attestation directory. Layout 2 uses evidence/review-attestations. Lines 172 and 193–194 also assume legacy review output and paths."
+    },
+    {
+      "id": "Name14",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/install.go:202 — A forced waiter can render the old basename at line 376 when the winner chose Data_Platform. The display filter excludes underscores and the docs were read before locking."
+    },
+    {
+      "id": "Fixture14",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/install_layout_ready_test.go:146 — The legacy check accepts null, an empty object and layout 3."
+    },
+    {
+      "id": "Wait14",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/install_layout_ready_test.go:81 — The first failed result can trigger cleanup while the other child is running."
+    },
+    {
+      "id": "Exit14",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/install_declared_name_test.go:22 — A failure after heading generation can pass the test."
+    },
+    {
+      "id": "Stage14",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/install_round20_test.go:29 — An early failure leaves the fixture present and passes preservation."
+    },
+    {
+      "id": "Report14",
+      "severity": "low",
+      "text": ".pose/specs/2026-12-02-pose-instance-layout-docs-and-scaffold.md:124 — The report generalizes early declaration to layout 1 and line 139 claims cleanup. Layout 1 writes after machinery and staging is retained."
+    },
+    {
+      "id": "Lock14",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:356 — Different TMPDIR values split non-Git locks. A Git lookup failure also changes lock location."
+    },
+    {
+      "id": "Admission14",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/install.go:185 — A waiter discards admission. A replacement declaration with layout 99 and valid identity can reach machinery after the wait."
+    },
+    {
+      "id": "Sync14",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/operation_files.go:166 — With sync requested, parent open and sync errors are discarded after linking. Success can leave the declaration name unconfirmed across a crash."
+    },
+    {
+      "id": "Warnings14",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/install.go:233 — Every matching residue adds a retained path and a full warning, so a large directory produces unbounded diagnostic output."
+    }
+  ],
+  "run": "rrn-a1db0bea3f69716e",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-layout-docs-and-scaffold"
+}
