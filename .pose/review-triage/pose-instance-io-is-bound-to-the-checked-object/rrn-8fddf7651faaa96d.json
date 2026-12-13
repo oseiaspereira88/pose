@@ -68,7 +68,10 @@
     {
       "id": "Path14",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/relocation_journal.go:510 — On Linux dir.Name() names a closed proc descriptor. Location tests can pass for a misplaced lock and line 540 can direct cleanup to a stale alias."
+      "text": "pose-mcp/internal/pose/relocation_journal.go:510 — On Linux dir.Name() names a closed proc descriptor. Location tests can pass for a misplaced lock and line 540 can direct cleanup to a stale alias.",
+      "disposition": "wait",
+      "reason": "the proc descriptor name in lock location tests affects diagnostics only; it goes with the lock work of Lock14",
+      "decided_at": "2026-12-13T12:42:06Z"
     },
     {
       "id": "Ignore14",
