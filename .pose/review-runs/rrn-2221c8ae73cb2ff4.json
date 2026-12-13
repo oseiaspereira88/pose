@@ -1,0 +1,262 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-820f0d7e0b",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-review-batch-retries-an-unengaged-run",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:732b34f6c56859a9383301ef2870394b2165962d680a54445104173fd3c4ec9a",
+    "wire_bytes": 42455,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:21006c8da700ed768d7ebc69b0373806f2976937c6a89fd39c3ba90d938907a4",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.3-astra"
+    },
+    "config_digest": "sha256:8923a1a8ba64cb93b85aaa581ba7d0dd8d94af724deda0b6b1b00667b51228ba",
+    "command_template_digest": "sha256:22b702a726909ca70b6124496ae2255773f3db3008e51c35f0687131367af8d7",
+    "argv_digest": "sha256:929337de1bf3dfe719242c773c78c03a6b5314c4bb95b8414ab18166846c0d85",
+    "executable_digest": "sha256:f9b71b1aa583ce0044f5b064997068db96696706e1922eff0dd071e25d9e6004",
+    "template_version": "review-brief/23",
+    "wire_digest": "sha256:732b34f6c56859a9383301ef2870394b2165962d680a54445104173fd3c4ec9a",
+    "notes_digest": "sha256:e1a372a20c34faddda1a9801bd95de26108949ea3356b18ca6eae98b73e2a3dc",
+    "raw_transcript_digest": "sha256:c8089e41cf2c6b5cc7881d33f1126a6ce9afc91d2ede4f5179cacf439b1361ec",
+    "raw_output_digest": "sha256:6181c0146c3a8e83040136f9a4c6528885177e275f27872275c2f9ab326f9369",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:4515c1e0d3eccb94eb82952a51af9503c713073ea51148fb1beb58d4259e8d46",
+  "tree_digest": "sha256:f584248e60702b1b785f02ce81011e03d168a66f5076470dc48e8834ed187237",
+  "brief_notes": "Convergence rule (from the project's review policy, not from the implementer):\n- This is a confirmation round (round 13; the policy confirms from round 10 on), and this rule replaces the ordinary one: state what became of each blocker of the previous round, and dispose as `blocker` only a high finding or a regression of the latest fixes, of any severity but low (say which change introduced it). Every other finding, and one raised and deferred before, is a `follow-up` with `action`, `owner` and `review_by`.\n- For each `follow-up`, say in its `action` the change you suggest and whether it is small and within this scope: the lead judges every follow-up on its merit and fixes now the ones worth it, whatever their severity.\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-820f0d7e0b109db55de14479062365e6d1ec13d2d905cd51add0a0cfaf813f7a",
+  "reason": "batch review 20261213T185840-ae1e1799",
+  "schema_version": 1,
+  "run_id": "rrn-2221c8ae73cb2ff4",
+  "scope": "spec:pose-review-batch-retries-an-unengaged-run",
+  "bundle_id": "rvb-18bf85adfa987a0f",
+  "bundle_digest": "sha256:18bf85adfa987a0f7ebe0b7d67d0703ab173a6206738b23181688b3d0e21a2cb",
+  "sealed_commit": "96b7aff49583e78c72bca77f539882a0f5b3313c",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "fabcf54bc74b4a635638354bcde3fda020ea6de2",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "test(pose): the collectors' lock stays beside the entries"
+    },
+    {
+      "commit": "1e754bc170e91632183dfd237a28bb586cb09b65",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "chore(pose): index pose-review-batch-runs-groups-in-parallel"
+    },
+    {
+      "commit": "95d9796c88e6617e459d45b4132344bc09990e5f",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "ed7d838b22303761655aea4b3fb7180d3e34afab",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "96b7aff49583e78c72bca77f539882a0f5b3313c",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:6e64c46211055422c755076e815972bdddcac9bb88d42e23199804d0b3a9b420",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.3-astra",
+  "started_at": "2026-12-13T19:33:41.285351408Z",
+  "ended_at": "2026-12-13T19:40:21.924441691Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:32719f7565463f5005cfd8e769b78a0f1d965bf254a7d404c09c0efebbc248fe",
+  "transcript_path": ".pose/review-runs/rrn-2221c8ae73cb2ff4.transcript",
+  "output": "decision: changes-requested\n\nTwo medium regressions in `dc041f6e5` violate R2. Both allow tool activity to disappear from the evidence used to authorize retries.\n\n| Severity | Location | Finding |\n|---|---|---|\n| Medium — blocker | `pose-mcp/internal/pose/delegation_events.go:217` | A recognized Codex header can mask Claude tool events in a mixed stream. |\n| Medium — blocker | `pose-mcp/internal/pose/delegation_events.go:228` | Claude streaming tool blocks count as structured evidence even though the normalizer ignores their tool activity. |\n| Low — follow-up | `docs-site/docs/cli.md:53` | The six-run ceiling excludes additional launches caused by other interruptions and continuation retries. |\n\n**Previous findings:** Five are fixed. R12-Format12 is partially fixed because the pure wrong-format fixture passes while mixed streams remain unsafe.\n\n**Verification:** Artifact and surface checks passed. The integration assessment reported three unrelated HTTP consumer gaps. The sandbox prevented a focused Go rerun by denying build-directory creation, so I relied on sealed validation and static execution traces. The final draft passed `review draft-check`.\n\nI applied the Go, security, delivery evidence and documentation rules to the dispatched bundle `rvb-18bf85adfa987a0f`. No repository changes or attestations were made.\n\n```pose-draft\n{\n  \"schema\": \"pose.review.draft/v1\",\n  \"decision\": \"changes-requested\",\n  \"prior_findings\": [\n    {\n      \"id\": \"R10-Stream10\",\n      \"status\": \"fixed\",\n      \"evidence\": \"delegation_events.go:741 marks text-only streams incomplete. review_batch_unengaged_test.go:35-44 retains bare structured answers.\"\n    },\n    {\n      \"id\": \"R10-Docs10\",\n      \"status\": \"fixed\",\n      \"evidence\": \"cli.md:53 names fresh sessions, two retries and unengaged_runs.\"\n    },\n    {\n      \"id\": \"R11-Guide11\",\n      \"status\": \"fixed\",\n      \"evidence\": \"cli.md:53 distinguishes three sessions from six runs and excludes same-session nudges.\"\n    },\n    {\n      \"id\": \"R12-Format12\",\n      \"status\": \"partial\",\n      \"evidence\": \"delegation_events_round34_test.go:11-38 covers pure Claude input under Codex. dc041f6e5 lets a single ignored header mask those same events.\"\n    },\n    {\n      \"id\": \"R12-File12\",\n      \"status\": \"fixed\",\n      \"evidence\": \"review_run_continuity.go:997 checks the stream before using file output. delegation_events_round34_test.go:43-49 exercises plain logs.\"\n    },\n    {\n      \"id\": \"R12-Cost12\",\n      \"status\": \"fixed\",\n      \"evidence\": \"cli.md:53 separates nudges from requeued IDs and counts both attempts per session. Separate interruptions affect the total.\"\n    }\n  ],\n  \"sweep\": \"Reviewed the 25 attributed commits for R1/R2 across group passes, recovery, timestamps, refusal, retry accounting, stops, event validation, publication, resume, fixtures and CLI documentation. Compared cb7077496 with dc041f6e5 and traced mixed streams through both consumers.\",\n  \"findings\": [\n    {\n      \"id\": \"Mix13\",\n      \"severity\": \"medium\",\n      \"disposition\": \"blocker\",\n      \"file\": \"pose-mcp/internal/pose/delegation_events.go\",\n      \"line\": 217,\n      \"summary\": \"R2 regression in dc041f6e5 relative to cb7077496. Prefix the Format12 Claude tool_use and result fixture with a Codex thread.started line. The type check succeeds although codexEventsWith emits nothing for any line. The synthetic final passes publication at 741 and a recorded refusal buys two retries at review_batch.go:2651. Reject foreign tool events throughout the stream and test both consumers.\"\n    },\n    {\n      \"id\": \"Block13\",\n      \"severity\": \"medium\",\n      \"disposition\": \"blocker\",\n      \"file\": \"pose-mcp/internal/pose/delegation_events.go\",\n      \"line\": 228,\n      \"summary\": \"R2 regression in dc041f6e5. A Claude stream_event carrying content_block_start with content_block.type tool_use now counts as readable evidence by itself. claudeEventsWith at 467 ignores it. A refusal in the output file therefore triggers unengagedReviewRun at review_run_continuity.go:997 where cb7077496 rejected it. Normalize the nested call or mark unhandled tool fragments incomplete.\"\n    },\n    {\n      \"id\": \"Bound13\",\n      \"severity\": \"low\",\n      \"disposition\": \"follow-up\",\n      \"file\": \"docs-site/docs/cli.md\",\n      \"line\": 53,\n      \"summary\": \"The six-run ceiling only bounds unengaged dispatches plus nudges. A usage-limit resume still gets its nudge (review_batch.go:2539-2552), and a refused group continuation can add a launch (delegate.go:690-702).\",\n      \"action\": \"Small in-scope edit. Qualify six runs as excluding other interruptions and continuation retries.\",\n      \"owner\": \"pose-mcp maintainers\",\n      \"review_by\": \"2027-01-13\"\n    }\n  ],\n  \"criteria\": [\n    {\n      \"id\": \"assumption-integrity\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"Mix13\"\n    },\n    {\n      \"id\": \"backend-concurrency\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"unit:pose-mcp/go/test-cli-1\",\n      \"rationale\": \"Settlement is serialized after dispatch. Another pass requires an increase in bounded per-member history at review_batch.go:2228-2348.\"\n    },\n    {\n      \"id\": \"backend-contracts\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/delegated-run-continuity-integration\",\n      \"rationale\": \"Optional unengaged_runs and existing error events preserve wire shapes.\"\n    },\n    {\n      \"id\": \"backend-input-errors\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"Block13\"\n    },\n    {\n      \"id\": \"backend-integration-impact\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"Mix13\"\n    },\n    {\n      \"id\": \"backend-observability\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"unit:pose-mcp/go/test-cli-2\",\n      \"rationale\": \"Run IDs, retry counts and group failures remain visible at review_batch.go:2047-2060 and 2654.\"\n    },\n    {\n      \"id\": \"compatibility\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/machine-channel-integration\",\n      \"rationale\": \"Checked batch JSON, event versions and CLI arguments. The history field is optional and no MCP signature changes.\"\n    },\n    {\n      \"id\": \"correctness\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"Mix13\"\n    },\n    {\n      \"id\": \"cross-component-integration\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"Block13\"\n    },\n    {\n      \"id\": \"design-causality\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-d0b135f86de3872d\",\n      \"rationale\": \"D1 uses normalized calls to distinguish work from a brief-only response. D2 limits wasted launches to two fresh retries. The pass counter implements that bound independently of vendor wording.\"\n    },\n    {\n      \"id\": \"documentation\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"Bound13\"\n    },\n    {\n      \"id\": \"operability\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"unit:pose-mcp/go/test-cli-0\",\n      \"rationale\": \"The saved reason identifies the refused run and retry slot. Exhaustion retains the conclusion error at review_batch.go:2657.\"\n    },\n    {\n      \"id\": \"requirements\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"Mix13\",\n      \"rationale\": \"R1 has dispatch and recovery fixtures at review_batch_unengaged_test.go:16,103. R2 fails for hidden tool events.\"\n    },\n    {\n      \"id\": \"scope\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-d0b135f86de3872d\",\n      \"rationale\": \"Checked the artifact set against R1 and R2. Changes concern retry eligibility, accounting, diagnostic evidence and documentation. Reviewer routing stays unchanged.\"\n    },\n    {\n      \"id\": \"security\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/delegated-output-redaction-diagnostics-integration\",\n      \"rationale\": \"ReadDelegationEvents checks size, digest and version at delegation_events.go:648-674. The new marker is constant and retry grants no approval authority.\"\n    },\n    {\n      \"id\": \"solution-proportionality\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-d0b135f86de3872d\",\n      \"rationale\": \"Reusing the group loop and member history is sufficient. A global pass cap would cut off late recoveries. A separate queue would only be justified by independent scheduling needs.\"\n    }\n  ],\n  \"tools\": [\n    {\n      \"id\": \"artifact-check\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose artifact-check --spec pose-review-batch-retries-an-unengaged-run --strict\",\n      \"rationale\": \"25 attributed commits.\"\n    },\n    {\n      \"id\": \"assess-design\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-d0b135f86de3872d\",\n      \"rationale\": \"Checked the scoped design.\"\n    },\n    {\n      \"id\": \"assess-discover\",\n      \"component\": \"docs-site\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose assess discover --no-persist --component docs-site\",\n      \"rationale\": \"Checked component coverage.\"\n    },\n    {\n      \"id\": \"assess-discover\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose assess discover --no-persist --component pose-mcp\",\n      \"rationale\": \"Checked component coverage.\"\n    },\n    {\n      \"id\": \"assess-integrate\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/delegated-run-continuity-integration\",\n      \"rationale\": \"Three unobserved HTTP consumers are outside the retry path.\"\n    },\n    {\n      \"id\": \"assess-tech-debt\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose assess tech-debt --no-persist\",\n      \"rationale\": \"Checked markers against the subject.\"\n    },\n    {\n      \"id\": \"closeout-check\",\n      \"disposition\": \"deferred\",\n      \"rationale\": \"Requires the completed review.\"\n    },\n    {\n      \"id\": \"review-check\",\n      \"disposition\": \"deferred\",\n      \"rationale\": \"Requires the completed review.\"\n    },\n    {\n      \"id\": \"suggest-review\",\n      \"component\": \"docs-site\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose suggest review --path docs-site\",\n      \"rationale\": \"Checked applicable review rules.\"\n    },\n    {\n      \"id\": \"suggest-review\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose suggest review --path pose-mcp\",\n      \"rationale\": \"Checked applicable review rules.\"\n    },\n    {\n      \"id\": \"surface-check\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"reachability:pose-mcp/go/spec-surface-reachability\",\n      \"rationale\": \"Checked the declared capability.\"\n    },\n    {\n      \"id\": \"validate\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"build:pose-mcp/go/build\",\n      \"rationale\": \"Sealed build and test matrix.\"\n    },\n    {\n      \"id\": \"validate\",\n      \"component\": \"docs-site\",\n      \"disposition\": \"not-used\",\n      \"rationale\": \"The matrix declares no docs-site check.\"\n    },\n    {\n      \"id\": \"validate\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"unit:pose-mcp/go/test-cli-0\",\n      \"rationale\": \"Sealed Go and CLI suites.\"\n    }\n  ]\n}\n```",
+  "policy_digest": "sha256:8dae37834ffa7e6eba4351a247785d44e43aad1b53c9ada1f9f0ba3c8d53f373",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:c3fbd17644227d38ea47cca80b4b2c6d04b72ca1e527ba3c25b03702b7343ce1",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 13,
+  "brief_round": {
+    "number": 13,
+    "prior_run_id": "rrn-6009676ae0d65fee",
+    "prior_bundle_id": "rvb-7201c3b62f2dc39f",
+    "prior_head": "33cf41040030d5c31eb667988a67193edf26d844",
+    "prior_draft_digest": "sha256:092d69939135eb2b22e4dca063f324fd860d9e00bd60aa540dd19b70fba7a750",
+    "open": [
+      {
+        "id": "R10-Stream10",
+        "round": 10,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/review_batch.go",
+        "line": 154,
+        "summary": "R2 regression introduced by 9db86ff. A non-resumable codex-jsonl adapter emitting only plain text gets a transcript-tail final (review_dispatch.go:1606,1661). delegation_events.go:171 skips every line and 116 appends that synthetic final. The new policy lookup alone authorizes two retries after refusal with zero decoded events. Require run-bound structured evidence while preserving bare agent_message and Claude result support.",
+        "carried": "partial",
+        "source": "rrn-71e132a9f4f9672f",
+        "origin": "Stream10"
+      },
+      {
+        "id": "R10-Docs10",
+        "round": 10,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "docs-site/docs/cli.md",
+        "line": 53,
+        "summary": "The batch run reference omits automatic fresh sessions, their two-retry cost bound and unengaged_runs.",
+        "carried": "partial",
+        "source": "rrn-71e132a9f4f9672f",
+        "origin": "Docs10"
+      },
+      {
+        "id": "R11-Guide11",
+        "round": 11,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "docs-site/docs/cli.md",
+        "line": 53,
+        "summary": "The three-run ceiling conflates fresh sessions with runs. A resumable member can also receive a nudge per session (review_batch.go:2506-2524). Only requeued IDs enter unengaged_runs.",
+        "carried": "not-fixed",
+        "source": "rrn-75c7e51c35854268",
+        "origin": "Guide11"
+      },
+      {
+        "id": "R12-Format12",
+        "round": 12,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/delegation_events.go",
+        "line": 194,
+        "summary": "R2 regression in c507958bf. A non-resumable codex-jsonl adapter emitting a Claude assistant tool_use and result passes the format-blind JSON check. codexEvents drops both, dispatch uses the transcript tail and review_batch.go:155 accepts the synthetic final alone for two retries. Require evidence decoded by the configured format, preserving Claude result-only answers.",
+        "source": "rrn-6009676ae0d65fee",
+        "origin": "Format12"
+      },
+      {
+        "id": "R12-File12",
+        "round": 12,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_run_continuity.go",
+        "line": 996,
+        "summary": "A resumable structured adapter with only plain logs and a refusal in its output file passes delegationStreamDecodes. The injected final triggers an unengaged interruption before publication marks the stream incomplete at delegation_events.go:708. The batch nudges or requeues it despite R2.",
+        "source": "rrn-6009676ae0d65fee",
+        "origin": "File12"
+      },
+      {
+        "id": "R12-Cost12",
+        "round": 12,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "docs-site/docs/cli.md",
+        "line": 53,
+        "summary": "Three sessions can include nudged resumes. Only requeued run IDs enter unengaged_runs.",
+        "source": "rrn-6009676ae0d65fee",
+        "origin": "Cost12"
+      }
+    ]
+  },
+  "thread": {
+    "round": 13,
+    "mode": "new",
+    "from": "rrn-0503306daa6feac3",
+    "reason": "review group review-20261213-eaa955b8b3214476: routing.rounds is cold-session"
+  },
+  "group": "review-20261213-eaa955b8b3214476"
+}
