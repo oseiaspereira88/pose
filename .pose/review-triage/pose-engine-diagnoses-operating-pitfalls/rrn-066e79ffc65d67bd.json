@@ -12,7 +12,10 @@
     {
       "id": "N502",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/lintspec.go:1483 — Lint predicts post-adoption refusal even when undeclared-delivery is warning or omitted. delivery_surface.go:739-743 defaults to warning."
+      "text": "pose-mcp/internal/cli/lintspec.go:1483 — Lint predicts post-adoption refusal even when undeclared-delivery is warning or omitted. delivery_surface.go:739-743 defaults to warning.",
+      "disposition": "wait",
+      "reason": "the lint prediction is advice; making it read the severity needs the adopted policy in lint, which lint deliberately does not load",
+      "decided_at": "2026-12-13T12:32:59Z"
     },
     {
       "id": "N503",
