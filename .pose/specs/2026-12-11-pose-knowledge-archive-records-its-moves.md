@@ -57,6 +57,7 @@ Mudar os prazos de vencimento ou de expurgo.
 - created: pose-mcp/internal/cli/archive_move_linux.go
 - created: pose-mcp/internal/cli/archive_move_other.go
 - created: pose-mcp/internal/cli/knowledge_archive_round34_linux_test.go
+- modified: pose-mcp/internal/pose/relocation_journal.go
 
 ### Delivery targets
 - capability:knowledge-archive-records-its-moves module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
@@ -88,5 +89,6 @@ Um repositório de fixture arquiva uma nota vencida, resolve o caminho antigo pe
 - 2026-12-13: Round 33 N1/N2/N4: an archive move is refused when a directory on either side is a link, so nothing is journaled under an alias the purge does not resolve (N1, test TestArchivingThroughALinkedArchiveIsRefused, mutation fails); a purge removes through the archive directory opened component by component without following a link, so a parent swapped for a link after the check refuses the open (N2); the move is one exclusive step (renameNoReplace), not a link then a removal that would delete a save made in between (N4).
 - 2026-12-13: Round 33 N3 (medium, fixed on merit): the citation check reads the first 64 KiB of an archived artifact, through the new ReadRegularFilePrefix (no link followed, no FIFO waited on, the opened object the one listed), so a cited note larger than the former 4 MiB whole-file bound keeps resolving; a frontmatter longer than the bound leaves the citation reported, never dropped silently. TestALargeArchivedNoteStillResolves; mutation fails.
 - 2026-12-13: Batch round 34: Move4 (on Linux both parents are opened without following a link and the move and its undo go through those descriptors; after the move both paths are checked again on every platform), Header4 (an archived note's frontmatter is streamed through its closing line within the relocation bound, not cut at 64 KiB), Encoding4 (a path that is not valid UTF-8 is refused before anything moves). The check after the move has no test of its own on Linux, where the pinned parents refuse first.
+- 2026-12-13: Batch round 35 Identity5: on Linux the source is opened without following a link and held through the move; the journal records the digest read through that descriptor (new posemodel RecordRelocationOfDigest), the entry is retracted when the destination no longer holds the moved object after publication, and the undo moves back only that object, leaving a replacement in place and failing.
 
 ### Follow-ups

@@ -832,15 +832,20 @@ func archiveRecorded(root, from, to, operation string) error {
 	// replaced by a link after the check above is refused, not followed
 	// (batch round 34, Move4).
 	move, err := moveArchive(project, relFrom, relTo)
-	if err != nil {
+	if err != nil && move.undo == nil {
 		return fmt.Errorf("%s: %w; nothing was moved", from, err)
 	}
-	defer move.release()
+	if move.release != nil {
+		defer move.release()
+	}
 	undone := func(err error) error {
 		if back := move.undo(); back != nil {
 			return fmt.Errorf("%s: %v; the move could not be undone: %v", from, err, back)
 		}
 		return fmt.Errorf("%s: %v; the move was undone", from, err)
+	}
+	if err != nil {
+		return undone(err)
 	}
 	// The journal names the paths: they still reach the moved file through
 	// no link, or the move is undone.
@@ -849,11 +854,41 @@ func archiveRecorded(root, from, to, operation string) error {
 			return undone(fmt.Errorf("its directory %s became a link or cannot be read", linked))
 		}
 	}
-	if _, _, err := (posemodel.Store{Root: root}).RecordRelocationUndoable(relFrom, relTo, operation, false); err != nil {
+	// The journal records the moved object's own content, read through the
+	// descriptor held since before the move, never what the destination's
+	// name holds by then (batch round 35, knowledge Identity5).
+	store := posemodel.Store{Root: root}
+	var retract func() error
+	if move.digest != "" {
+		_, retract, err = store.RecordRelocationOfDigest(relFrom, relTo, operation, move.digest)
+	} else {
+		_, retract, err = store.RecordRelocationUndoable(relFrom, relTo, operation, false)
+	}
+	if err != nil {
 		return undone(err)
+	}
+	if betweenArchiveRecordAndCheck != nil {
+		betweenArchiveRecordAndCheck()
+	}
+	// The destination still holds the moved object once the entry is
+	// published, or the entry is retracted: a replacement would be resolved
+	// under the old path.
+	if move.stillMoved != nil {
+		if err := move.stillMoved(); err != nil {
+			if retract != nil {
+				if rerr := retract(); rerr != nil {
+					return fmt.Errorf("%s: %v; its journal entry could not be retracted: %v", from, err, rerr)
+				}
+			}
+			return fmt.Errorf("%s: %v; its journal entry was retracted and the replacement left in place", from, err)
+		}
 	}
 	return nil
 }
+
+// betweenArchiveRecordAndCheck is a test seam run after the move is
+// journaled and before the destination is checked again.
+var betweenArchiveRecordAndCheck func()
 
 // betweenArchiveCheckAndMove is a test seam run after the parents are
 // checked and before the move.

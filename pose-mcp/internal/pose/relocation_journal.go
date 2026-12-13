@@ -771,6 +771,21 @@ func (s Store) RecordRelocation(from, to, operation string) (RelocationEntry, er
 // move: nil when the entry was already there, since it is not this call's
 // (batch round 20, N2, N6).
 func (s Store) RecordRelocationUndoable(from, to, operation string, directory bool) (RelocationEntry, func() error, error) {
+	return s.recordRelocationUndoable(from, to, operation, directory, "")
+}
+
+// RecordRelocationOfDigest records a file move whose content digest the
+// caller took from the moved object itself, held open through the move: the
+// journal never hashes what the destination's name holds by then, which
+// another writer may have replaced (batch round 35, knowledge Identity5).
+func (s Store) RecordRelocationOfDigest(from, to, operation, digest string) (RelocationEntry, func() error, error) {
+	if !strings.HasPrefix(digest, "sha256:") {
+		return RelocationEntry{}, nil, fmt.Errorf("pose: a relocation digest must be sha256, got %q", digest)
+	}
+	return s.recordRelocationUndoable(from, to, operation, false, digest)
+}
+
+func (s Store) recordRelocationUndoable(from, to, operation string, directory bool, digest string) (RelocationEntry, func() error, error) {
 	var err error
 	if from, err = cleanRelocationPath(from); err != nil {
 		return RelocationEntry{}, nil, err
@@ -784,6 +799,8 @@ func (s Store) RecordRelocationUndoable(from, to, operation string, directory bo
 	entry := RelocationEntry{SchemaVersion: relocationEntrySchema, From: from, To: to, Operation: operation}
 	if directory {
 		entry.Digest, entry.Kind = RelocationDirectoryDigest, "directory"
+	} else if digest != "" {
+		entry.Digest = digest
 	} else if entry.Digest, err = digestConfined(NativeFiles(), s.Root, to); err != nil {
 		return RelocationEntry{}, nil, fmt.Errorf("pose: the relocated content cannot be read at %s: %w", to, err)
 	}

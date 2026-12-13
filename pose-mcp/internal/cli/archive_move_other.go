@@ -6,8 +6,10 @@ import "os"
 
 // archiveMove is a move of one knowledge file and its undo.
 type archiveMove struct {
-	undo    func() error
-	release func()
+	undo       func() error
+	release    func()
+	digest     string
+	stillMoved func() error
 }
 
 // moveArchive is the portable move: the parents were checked before it and
