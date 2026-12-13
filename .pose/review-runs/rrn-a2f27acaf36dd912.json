@@ -1,0 +1,371 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-8772485f7b",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-reclaims-its-own-leftovers",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:75620be14cbb2d6b375c85d197623c5f0be56366c08f7ace0ad183c35cb11471",
+    "wire_bytes": 44522,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:ad487277d24bfde42cd4ea31f3492508a997d876c4dc464118ecaf2f24a3dc93",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.3-astra"
+    },
+    "config_digest": "sha256:8923a1a8ba64cb93b85aaa581ba7d0dd8d94af724deda0b6b1b00667b51228ba",
+    "command_template_digest": "sha256:22b702a726909ca70b6124496ae2255773f3db3008e51c35f0687131367af8d7",
+    "argv_digest": "sha256:431c248fb184742ab9215c863843750ec57ba253eca788dc87f731f68c953f0c",
+    "executable_digest": "sha256:f9b71b1aa583ce0044f5b064997068db96696706e1922eff0dd071e25d9e6004",
+    "template_version": "review-brief/23",
+    "wire_digest": "sha256:75620be14cbb2d6b375c85d197623c5f0be56366c08f7ace0ad183c35cb11471",
+    "notes_digest": "sha256:55fac19e80f81d3d385dfa928dc09312dc642258ca190c883c12eb098ba59a65",
+    "raw_transcript_digest": "sha256:e14bcd5a421215cfd79f9baa9345cb1eec44bbf4575d96fb1fae7711a8799cc0",
+    "raw_output_digest": "sha256:d8cccc4637a97ae923114668f2cc1009f0fc133fc2b29c893955020d70e39884",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:ec3069c09502f3455ecc82f49f5a9bc3222c2edac6c91d91da85a322cf1bd7e6",
+  "tree_digest": "sha256:1fc0a1c217eaadb074a0b69223ea011415775a5e1dbbb3cb520c251cb0ac7155",
+  "brief_notes": "Convergence rule (from the project's review policy, not from the implementer):\n- A finding is disposed `blocker` only when it is high, or medium and breaks a stated requirement (cite its R-id) or a public contract (name it); every other finding, low ones always, is a `follow-up` with `action`, `owner` and `review_by`.\n- From round 10 on, a review only confirms (this is round 2).\n- For each `follow-up`, say in its `action` the change you suggest and whether it is small and within this scope: the lead judges every follow-up on its merit and fixes now the ones worth it, whatever their severity.\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-8772485f7bd88a8289eb4a6a750c4503b046748c325622d8ec88e003208d21d8",
+  "reason": "batch review 20261213T035242-dfa2629d",
+  "schema_version": 1,
+  "run_id": "rrn-a2f27acaf36dd912",
+  "scope": "spec:pose-reclaims-its-own-leftovers",
+  "bundle_id": "rvb-1b604320963f7687",
+  "bundle_digest": "sha256:1b604320963f7687fdbc7c6876f8ec198bfd51f27bbf55a4b454c1f12c461f63",
+  "sealed_commit": "5987aeb732d41ab5758a4e28d296de42cdfebb39",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "8a41f05cae5eb2ff68aa3c2924f504a120537eef",
+      "specs": [
+        "pose-close-orders-the-batch-records"
+      ],
+      "subject": "fix(pose): a close's publication is confirmed only from a readable spec and a clean git diff"
+    },
+    {
+      "commit": "91c7f740e5864b4c1382e8ebedc7e2f35f096166",
+      "specs": [
+        "pose-patch-rendering-full-index-follow-ups"
+      ],
+      "subject": "docs(pose): open the patch-rendering follow-ups as a draft spec"
+    },
+    {
+      "commit": "49b8725c1511485f946b5bb6f6eeffc030ac10e8",
+      "specs": [
+        "pose-spec-need-is-measured"
+      ],
+      "subject": "perf(pose): a spec-need measurement lists the catalogue once"
+    },
+    {
+      "commit": "89031ebf75aba9cc0527cd58cd39e73621bd60ef",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): a moved artifact whose destination changed is reported with that cause"
+    },
+    {
+      "commit": "3ad2205da7f284a782b145926f6ca53edc22f6d6",
+      "specs": [
+        "pose-review-batch-groups-fit-the-workers"
+      ],
+      "subject": "fix(pose): prepare keeps the groups proposal and its problems when review groups exits 1"
+    },
+    {
+      "commit": "5a4f8cea7feac2c00c5dbdb18538913e3b54bab4",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "perf(pose): the batch does not decode a review record past its 4 MiB owner-match bound"
+    },
+    {
+      "commit": "0b4cb70a181022c17d549695284e2a724ea07a37",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "chore(pose): index pose-review-batch-runs-groups-in-parallel"
+    },
+    {
+      "commit": "3a0bcd15b0454d7aeab7fdd317e7f7ef4b371160",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "3f63fd7754ffa2e7c7915ffaaea032d6c539aaee",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "5987aeb732d41ab5758a4e28d296de42cdfebb39",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:342d5e897ee03e42780ca4b86e35895e0d2863c363025afdac1d4326d315b340",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.3-astra",
+  "started_at": "2026-12-13T04:16:35.089707675Z",
+  "ended_at": "2026-12-13T04:25:53.751158761Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:3f31bf4a2d7013c681704fb0ede4006dea4a8d0385cfba371c360217d8865cac",
+  "transcript_path": ".pose/review-runs/rrn-a2f27acaf36dd912.transcript",
+  "output": "**Changes requested.** Cleanup can delete a live replacement or unrelated worktree metadata. Of 13 previous findings, two are fixed, one is partial and ten remain.\n\n**Rules applied during review** — Feature review under the POSE review workflow. I applied security and backend-go to deletion authority and concurrency, documentation-style to CLI and scaffold parity, and delivery-evidence to the sealed checks.\n\nI used sealed bundle `rvb-1b604320963f7687` and plan `4b7cd92a3831225260df7b7f541c762a5e4f28689e23b6a45ed7cde42b6d89e2`. The batch-head explanation produced a different prepared bundle. Strict artifact and surface checks passed. Integration reported three unrelated HTTP gaps. The debt scan skipped two unrelated specs. The read-only sandbox blocked Go build-directory creation, so test evidence comes from the sealed results. I made no repository changes and recorded no attestation.\n\ndecision: changes-requested\n\n```pose-draft\n{\n  \"schema\": \"pose.review.draft/v1\",\n  \"decision\": \"changes-requested\",\n  \"prior_findings\": [\n    {\"id\":\"R1-Reuse\",\"status\":\"not-fixed\",\"evidence\":\"housekeeping.go:293-303 rechecks type and uid only. review_dispatch.go:2978 recreates the same path.\"},\n    {\"id\":\"R1-Prune\",\"status\":\"not-fixed\",\"evidence\":\"cleanup.go:130 still runs repository-wide prune.\"},\n    {\"id\":\"R1-Names\",\"status\":\"partial\",\"evidence\":\"housekeeping.go:88 rejects backup but permits 20 decimal digits. Go os/tempfile.go nextRandom formats uint32.\"},\n    {\"id\":\"R1-Proof\",\"status\":\"not-fixed\",\"evidence\":\"housekeeping.go:218-224 passes decoded data directly to the process probe.\"},\n    {\"id\":\"R1-Age\",\"status\":\"not-fixed\",\"evidence\":\"housekeeping.go:253-262 checks only immediate children.\"},\n    {\"id\":\"R1-Owner\",\"status\":\"not-fixed\",\"evidence\":\"review_dispatch.go:1174 and delegation_task.go:678 discard write errors.\"},\n    {\"id\":\"R1-Platform\",\"status\":\"not-fixed\",\"evidence\":\"housekeeping.go:221 and start_lock_other.go:13-14 still return unknown outside Linux.\"},\n    {\"id\":\"R1-Report\",\"status\":\"not-fixed\",\"evidence\":\"review_batch.go:746,800,1090 still discard cleanup on nil batch.\"},\n    {\"id\":\"R1-Guard\",\"status\":\"not-fixed\",\"evidence\":\"testgit_test.go:131 tests Isolate alone. coverage_test.go:60-87 detects literal Git only.\"},\n    {\"id\":\"R1-Windows\",\"status\":\"not-fixed\",\"evidence\":\"testgit.go:82 sets only TMPDIR. Go file_windows.go:288 uses GetTempPath or GetTempPath2.\"},\n    {\"id\":\"R1-Journal\",\"status\":\"not-fixed\",\"evidence\":\"review_batch.go:848 keys by batch and basename. activity.go:116-120,419 deduplicates at equal HEAD.\"},\n    {\"id\":\"R1-Status\",\"status\":\"fixed\",\"evidence\":\"cleanup.go:93 propagates apply prune errors. cleanup_test.go:104 injects refusal.\"},\n    {\"id\":\"R1-Threshold\",\"status\":\"fixed\",\"evidence\":\"doctor.go:1674 accepts equality at both limits. cleanup_test.go:81 checks 20 and 21.\"}\n  ],\n  \"findings\": [\n    {\n      \"id\":\"N1\",\n      \"severity\":\"high\",\n      \"disposition\":\"blocker\",\n      \"file\":\"pose-mcp/internal/pose/housekeeping.go\",\n      \"line\":303,\n      \"summary\":\"R5. Two collectors select a dead runtime. After one removes it and resume recreates it, the other deletes the live replacement. Serialize with creation, verify the scanned identity and count only actual removals.\"\n    },\n    {\n      \"id\":\"N2\",\n      \"severity\":\"high\",\n      \"disposition\":\"blocker\",\n      \"file\":\"pose-mcp/internal/cli/cleanup.go\",\n      \"line\":130,\n      \"summary\":\"R1/R2. Unfiltered git worktree prune can discard unrelated registrations, including temporarily unmounted user worktrees. Target only verified POSE registrations.\"\n    },\n    {\n      \"id\":\"N3\",\n      \"severity\":\"high\",\n      \"disposition\":\"blocker\",\n      \"file\":\"pose-mcp/internal/pose/housekeeping.go\",\n      \"line\":88,\n      \"summary\":\"R1. All five patterns accept impossible decimal names such as pose-index-123456789012345. Retention deletes unrelated directories. Match canonical uint32 decimal or the review-specific ten hex digits.\"\n    },\n    {\n      \"id\":\"N4\",\n      \"severity\":\"high\",\n      \"disposition\":\"blocker\",\n      \"file\":\"pose-mcp/internal/pose/housekeeping.go\",\n      \"line\":221,\n      \"summary\":\"R3/R5. A copied dead owner file on fresh scratch authorizes proven deletion. Validate family, schema, resource and operation and check active markers and locks before collection.\"\n    },\n    {\n      \"id\":\"N5\",\n      \"severity\":\"high\",\n      \"disposition\":\"blocker\",\n      \"file\":\"pose-mcp/internal/pose/housekeeping.go\",\n      \"line\":253,\n      \"summary\":\"R5. Editing worktree/sub/file leaves the sampled mtimes unchanged. Inspect descendants without following links and keep on inspection errors.\"\n    },\n    {\n      \"id\":\"N6\",\n      \"severity\":\"high\",\n      \"disposition\":\"blocker\",\n      \"file\":\"pose-mcp/internal/pose/review_dispatch.go\",\n      \"line\":1174,\n      \"summary\":\"R5. Review and task dispatch (delegation_task.go:678) continue after owner write failure. Quiet live runs can age out. Require publication or a lifetime lock.\"\n    },\n    {\n      \"id\":\"N7\",\n      \"severity\":\"high\",\n      \"disposition\":\"blocker\",\n      \"file\":\"pose-mcp/internal/testgit/testgit.go\",\n      \"line\":82,\n      \"summary\":\"R6. Windows ignores TMPDIR. cleanup_test.go:106 invokes apply against the real temp area. Isolate TMP and TEMP and verify os.TempDir before destructive tests.\"\n    },\n    {\n      \"id\":\"N8\",\n      \"severity\":\"high\",\n      \"disposition\":\"blocker\",\n      \"file\":\"pose-mcp/internal/pose/housekeeping_other.go\",\n      \"line\":8,\n      \"summary\":\"R1. On non-Unix systems ownedByCurrentUser always returns true. Shared temp overrides let cleanup remove writable directories of other users. Verify ownership or skip uncertain entries.\"\n    },\n    {\n      \"id\":\"N9\",\n      \"severity\":\"medium\",\n      \"disposition\":\"blocker\",\n      \"file\":\"pose-mcp/internal/pose/housekeeping.go\",\n      \"line\":221,\n      \"summary\":\"R5. start_lock_other.go:13 always returns unknown, so recorded dead runtimes never expire outside Linux. Provide portable exit proof and document support.\"\n    },\n    {\n      \"id\":\"N10\",\n      \"severity\":\"medium\",\n      \"disposition\":\"blocker\",\n      \"file\":\"pose-mcp/internal/cli/review_batch.go\",\n      \"line\":746,\n      \"summary\":\"R3. Prepare removes entries before preflight. Detached HEAD returns nil at 1090, dropping totals from both outputs at 800. Delay collection or report independently.\"\n    },\n    {\n      \"id\":\"N11\",\n      \"severity\":\"medium\",\n      \"disposition\":\"blocker\",\n      \"file\":\"pose-mcp/internal/testgit/testgit_test.go\",\n      \"line\":131,\n      \"summary\":\"R6. A package dispatching through Go without literal Git bypasses the guard. Cover runtime producers and their children with a failing isolation fixture.\"\n    },\n    {\n      \"id\":\"N12\",\n      \"severity\":\"medium\",\n      \"disposition\":\"blocker\",\n      \"file\":\"pose-mcp/internal/cli/review_batch.go\",\n      \"line\":848,\n      \"summary\":\"R3. Prepare passes an empty batch ID. Repeated removals of the same resumed name at unchanged HEAD collapse in ReadActivity. Include a unique removal ID.\"\n    },\n    {\n      \"id\":\"N13\",\n      \"severity\":\"medium\",\n      \"disposition\":\"blocker\",\n      \"file\":\"pose-mcp/internal/cli/review_batch.go\",\n      \"line\":829,\n      \"summary\":\"R3. Any schema-matching JSON without a state passes loadOpenBatch at 346-356 and triggers prepare cleanup. Require a verified finished record.\"\n    },\n    {\n      \"id\":\"N14\",\n      \"severity\":\"low\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/cli/cleanup.go\",\n      \"line\":88,\n      \"summary\":\"Outside Git, projectRootAt falls back to cwd (cli.go:483). Dry-run from / returned Git exit 128 and apply would report failure after deleting entries.\",\n      \"action\":\"Detect absence of Git separately and skip registration checks. Small and in scope.\",\n      \"owner\":\"pose-mcp\",\n      \"review_by\":\"2027-01-12\"\n    },\n    {\n      \"id\":\"N15\",\n      \"severity\":\"low\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/pose/housekeeping.go\",\n      \"line\":380,\n      \"summary\":\"Auto collection drops scan.Problems, hiding skipped entries even though manual cleanup reports them.\",\n      \"action\":\"Include bounded scan errors in Failed. Small and in scope.\",\n      \"owner\":\"pose-mcp\",\n      \"review_by\":\"2027-01-12\"\n    }\n  ],\n  \"sweep\":\"Reviewed R1-R6 across producers, scan and removal, Git, batch hooks, journal, settings, doctor, test isolation, CLI, ADR, both manuals and scaffold. Checked prior fixes and negative cases against sealed tests.\",\n  \"criteria\": [\n    {\"id\":\"assumption-integrity\",\"disposition\":\"finding\",\"evidence\":\"N4\"},\n    {\"id\":\"backend-concurrency\",\"disposition\":\"finding\",\"evidence\":\"N1\"},\n    {\"id\":\"backend-contracts\",\"disposition\":\"finding\",\"evidence\":\"N10\"},\n    {\"id\":\"backend-input-errors\",\"disposition\":\"finding\",\"evidence\":\"N6\"},\n    {\"id\":\"backend-integration-impact\",\"disposition\":\"finding\",\"evidence\":\"N12\"},\n    {\"id\":\"backend-observability\",\"disposition\":\"finding\",\"evidence\":\"N10\"},\n    {\n      \"id\":\"compatibility\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"integration:pose-mcp/go/help-lists-every-command-integration\",\n      \"rationale\":\"CLI registration, settings and optional batch JSON are additive. Existing MCP signatures are unchanged.\"\n    },\n    {\"id\":\"correctness\",\"disposition\":\"finding\",\"evidence\":\"N5\"},\n    {\"id\":\"cross-component-integration\",\"disposition\":\"finding\",\"evidence\":\"N12\"},\n    {\n      \"id\":\"design-causality\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"structure:design-cf91205979c21df8\",\n      \"rationale\":\"The ADR targets interrupted jobs at batch boundaries and isolates test waste at its source. The proof gaps remain open.\",\n      \"mappings\":[\n        {\n          \"delta\":\"SD-fcbee4b4\",\n          \"basis\":\"R3\",\n          \"disposition\":\"mapped\",\n          \"rationale\":\"The ADR authorizes automatic deletion at finish and subsequent prepare with proven as default.\"\n        }\n      ]\n    },\n    {\"id\":\"documentation\",\"disposition\":\"finding\",\"evidence\":\"N9\"},\n    {\"id\":\"operability\",\"disposition\":\"finding\",\"evidence\":\"N10\"},\n    {\"id\":\"requirements\",\"disposition\":\"finding\",\"evidence\":\"N11\"},\n    {\"id\":\"scope\",\"disposition\":\"finding\",\"evidence\":\"N2\"},\n    {\"id\":\"security\",\"disposition\":\"finding\",\"evidence\":\"N8\"},\n    {\n      \"id\":\"solution-proportionality\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"structure:design-cf91205979c21df8\",\n      \"rationale\":\"One shared scanner and batch hooks avoid a daemon. Manual cleanup alone misses R3. Revisit synchronous scanning if measured batch cost becomes excessive.\"\n    }\n  ],\n  \"tools\": [\n    {\"id\":\"artifact-check\",\"disposition\":\"passed\",\"evidence\":\"command:pose artifact-check --spec pose-reclaims-its-own-leftovers --strict\"},\n    {\"id\":\"assess-design\",\"disposition\":\"passed\",\"evidence\":\"structure:design-cf91205979c21df8\"},\n    {\"id\":\"assess-discover\",\"component\":\"docs-site\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess discover --no-persist --component docs-site\"},\n    {\"id\":\"assess-discover\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess discover --no-persist --component pose-mcp\"},\n    {\"id\":\"assess-integrate\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/delegation-surface-integration\"},\n    {\"id\":\"assess-tech-debt\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess tech-debt --no-persist\",\"rationale\":\"Exited zero. Two unrelated specs unreadable. No new debt markers in scoped Go diff.\"},\n    {\"id\":\"closeout-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires completed review.\"},\n    {\"id\":\"review-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires completed review.\"},\n    {\"id\":\"suggest-review\",\"component\":\"docs-site\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path docs-site\"},\n    {\"id\":\"suggest-review\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path pose-mcp\"},\n    {\"id\":\"surface-check\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/delivery-integration\"},\n    {\"id\":\"validate\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\"},\n    {\"id\":\"validate\",\"component\":\"docs-site\",\"disposition\":\"not-used\",\"rationale\":\"No matrix producer for docs-site.\"},\n    {\"id\":\"validate\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\"}\n  ]\n}\n```",
+  "policy_digest": "sha256:8dae37834ffa7e6eba4351a247785d44e43aad1b53c9ada1f9f0ba3c8d53f373",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:084fa5541d2d30cdef38c8d8b74ea7772f6a4b9234a2ec6f9381432064b72541",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 2,
+  "brief_round": {
+    "number": 2,
+    "prior_run_id": "rrn-43779438fa7833b2",
+    "prior_bundle_id": "rvb-3f259099bc6979fd",
+    "prior_head": "0c0d5711558918f4a376375462e5adcc6cc2e563",
+    "prior_draft_digest": "sha256:827e984a77da6128f4c02bd51d3cf9703e622f2d544cfb1d7786ba62d7042cfe",
+    "open": [
+      {
+        "id": "R1-Reuse",
+        "round": 1,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/housekeeping.go",
+        "line": 299,
+        "summary": "R5. Two scans can select the same dead runtime. After one removes it and resume recreates it (review_dispatch.go 2889), the other deletes the live replacement. Bind deletion to the scanned object and serialize with creation. A missing entry must not count as freed.",
+        "source": "rrn-43779438fa7833b2",
+        "origin": "Reuse"
+      },
+      {
+        "id": "R1-Prune",
+        "round": 1,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/cleanup.go",
+        "line": 124,
+        "summary": "R1/R2. Repository-wide git worktree prune includes unrelated missing worktrees, including temporarily unmounted user worktrees. Prove POSE ownership and target only verified registrations, preserving unrelated metadata.",
+        "source": "rrn-43779438fa7833b2",
+        "origin": "Prune"
+      },
+      {
+        "id": "R1-Names",
+        "round": 1,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/housekeeping.go",
+        "line": 84,
+        "summary": "R1. The resume regex accepts pose-review-run-backup and arbitrary alphanumeric suffixes up to 40 characters. Retention can delete unrelated directories. Restrict deletion to generated forms or require independent provenance.",
+        "source": "rrn-43779438fa7833b2",
+        "origin": "Names"
+      },
+      {
+        "id": "R1-Proof",
+        "round": 1,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/housekeeping.go",
+        "line": 217,
+        "summary": "R3/R5. A copied dead owner record passes proven even in fresh scratch space. Validate schema, runtime resource and operation against the candidate and honor active markers and held locks before collection.",
+        "source": "rrn-43779438fa7833b2",
+        "origin": "Proof"
+      },
+      {
+        "id": "R1-Age",
+        "round": 1,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/housekeeping.go",
+        "line": 253,
+        "summary": "R5. Updating worktree/sub/file leaves the top two directory mtimes unchanged. Retention can delete recently modified data. Check descendants without following links and keep entries on traversal errors.",
+        "source": "rrn-43779438fa7833b2",
+        "origin": "Age"
+      },
+      {
+        "id": "R1-Owner",
+        "round": 1,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_dispatch.go",
+        "line": 1169,
+        "summary": "R5. Review and task dispatch (delegation_task.go 678) ignore owner publication errors. A live run without a marker file becomes eligible by age. Require successful publication or an equivalent lifetime lock before continuing.",
+        "source": "rrn-43779438fa7833b2",
+        "origin": "Owner"
+      },
+      {
+        "id": "R1-Platform",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/housekeeping.go",
+        "line": 224,
+        "summary": "R5. start_lock_other.go 13 always returns unknown outside Linux. Recorded dead owners stay forever even with --apply. Supply portable proof of exit and document support.",
+        "source": "rrn-43779438fa7833b2",
+        "origin": "Platform"
+      },
+      {
+        "id": "R1-Report",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/review_batch.go",
+        "line": 759,
+        "summary": "R3. Prepare collects before preflight, then drops cleanup results if the batch is nil, for example on detached HEAD at line 1027. Report removals independently or defer them until preflight passes.",
+        "source": "rrn-43779438fa7833b2",
+        "origin": "Report"
+      },
+      {
+        "id": "R1-Guard",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/testgit/testgit_test.go",
+        "line": 131,
+        "summary": "R6. The test exercises Isolate alone. coverage_test.go only detects literal Git invocations. A package launching a runtime via the Go API without TestMain passes. Add a guard covering runtime producers and their children.",
+        "source": "rrn-43779438fa7833b2",
+        "origin": "Guard"
+      },
+      {
+        "id": "R1-Windows",
+        "round": 1,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/testgit/testgit.go",
+        "line": 82,
+        "summary": "R6. Windows os.TempDir uses GetTempPath, ignoring TMPDIR. Tests including TestCleanupListsThenApplies can apply cleanup to the real temp directory. Isolate TMP and TEMP too and verify the resolved path before destructive tests.",
+        "source": "rrn-43779438fa7833b2",
+        "origin": "Windows"
+      },
+      {
+        "id": "R1-Journal",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/review_batch.go",
+        "line": 807,
+        "summary": "R3. Prepare keys removals by empty batch and basename. Two incarnations of the same resumed path at unchanged HEAD get the same event ID. ReadActivity drops the second (activity.go 419). Include a removal identity.",
+        "source": "rrn-43779438fa7833b2",
+        "origin": "Journal"
+      },
+      {
+        "id": "R1-Status",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/cleanup.go",
+        "line": 91,
+        "summary": "A failed Git prune populates Prune.Error while cleanup --apply returns success.",
+        "source": "rrn-43779438fa7833b2",
+        "origin": "Status"
+      },
+      {
+        "id": "R1-Threshold",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/doctor.go",
+        "line": 1672,
+        "summary": "Doctor warns at exactly 20 entries or 1 GiB while docs-site/docs/cli.md says past those values.",
+        "source": "rrn-43779438fa7833b2",
+        "origin": "Threshold"
+      }
+    ]
+  },
+  "thread": {
+    "round": 2,
+    "mode": "new",
+    "from": "rrn-43779438fa7833b2",
+    "reason": "review group review-20261213-f073e66d6b12b762: a member run on its own opens its own session"
+  },
+  "group": "review-20261213-f073e66d6b12b762"
+}
