@@ -9,6 +9,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
+	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -138,27 +140,65 @@ func cleanupPrunableRegistrations(root string, apply bool) *cleanupWorktreeRegis
 }
 
 // pruneWorktreeRegistration forgets one registration whose worktree is
-// gone, and no other: git worktree prune would also drop the registration
-// of a user's worktree on a volume that is only unmounted. One --force
-// removes a missing worktree's registration and still refuses a locked one
-// (batch round 32, N2). A test replaces it to make the removal fail.
+// gone, and no other. It removes only the registration's administrative
+// directory in the common Git directory, once the worktree is checked absent
+// again and the registration unlocked: never the checkout, so a volume
+// remounted at that path meanwhile keeps every file (batch round 33, N3).
+// git worktree remove --force would delete a remounted checkout's files. A
+// test replaces it to make the removal fail.
 var pruneWorktreeRegistration = func(root, worktree string) ([]byte, error) {
-	return posemodel.RawHistoryGit(root, "worktree", "remove", "--force", worktree).CombinedOutput()
+	out, err := posemodel.RawHistoryGit(root, "rev-parse", "--path-format=absolute", "--git-common-dir").Output()
+	if err != nil {
+		return nil, fmt.Errorf("the common Git directory cannot be read: %w", err)
+	}
+	admin := filepath.Join(gitOutputLine(out), "worktrees")
+	entries, err := os.ReadDir(admin)
+	if err != nil {
+		return nil, err
+	}
+	want := filepath.Join(worktree, ".git")
+	for _, e := range entries {
+		dir := filepath.Join(admin, e.Name())
+		raw, err := os.ReadFile(filepath.Join(dir, "gitdir"))
+		if err != nil || filepath.Clean(gitOutputLine(raw)) != want {
+			continue
+		}
+		if _, err := os.Lstat(filepath.Join(dir, "locked")); err == nil {
+			return nil, fmt.Errorf("the registration of %s is locked", worktree)
+		}
+		if _, err := os.Lstat(worktree); !errors.Is(err, fs.ErrNotExist) {
+			return nil, fmt.Errorf("%s is present again; its registration is kept", worktree)
+		}
+		return nil, os.RemoveAll(dir)
+	}
+	return nil, fmt.Errorf("no registration of %s was found", worktree)
 }
 
 // poseRegistration reports whether a registered worktree path is one the
-// engine creates: a review runtime's checkout under a leftover directory, or
-// a batch worktree beside the project (batch round 32, N2).
+// engine creates: a review runtime's checkout, the worktree directory of a
+// review-runtime leftover directly in the temporary directory, or a batch
+// worktree beside the project. Another ancestor of the engine's family
+// name does not qualify a user's worktree (batch round 33, N2).
 func poseRegistration(worktree string) bool {
 	if poseBatchWorktreeName.MatchString(filepath.Base(worktree)) {
 		return true
 	}
-	for dir := filepath.Dir(worktree); dir != filepath.Dir(dir); dir = filepath.Dir(dir) {
-		if posemodel.LeftoverFamilyOf(filepath.Base(dir)) != "" {
-			return true
-		}
+	runtime := filepath.Dir(worktree)
+	if filepath.Base(worktree) != "worktree" || posemodel.LeftoverFamilyOf(filepath.Base(runtime)) != "review-runtime" {
+		return false
 	}
-	return false
+	return sameDirectory(filepath.Dir(runtime), os.TempDir())
+}
+
+// sameDirectory reports whether a and b name one directory, compared
+// after resolving links, or lexically when either cannot be resolved.
+func sameDirectory(a, b string) bool {
+	ra, aerr := filepath.EvalSymlinks(a)
+	rb, berr := filepath.EvalSymlinks(b)
+	if aerr != nil || berr != nil {
+		return filepath.Clean(a) == filepath.Clean(b)
+	}
+	return ra == rb
 }
 
 // poseBatchWorktreeName is the name prepare gives a batch worktree.

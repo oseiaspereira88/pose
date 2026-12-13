@@ -104,8 +104,9 @@ func TestDoctorWarnsAboutLeftovers(t *testing.T) {
 // Batch round 31, Status: a prune Git refused fails cleanup --apply.
 func TestCleanupFailsWhenThePruneFails(t *testing.T) {
 	root := newGitRepo(t)
-	isolateTempDir(t, t.TempDir())
-	gone := filepath.Join(t.TempDir(), "pose-review-run-77", "checkout")
+	tmp := t.TempDir()
+	isolateTempDir(t, tmp)
+	gone := filepath.Join(tmp, "pose-review-run-77", "worktree")
 	if out, err := exec.Command("git", "-C", root, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-q", "--allow-empty", "-m", "base").CombinedOutput(); err != nil {
 		t.Fatalf("%v %s", err, out)
 	}
@@ -151,15 +152,21 @@ func isolateTempDir(t *testing.T, dir string) {
 // stay registered.
 func TestCleanupForgetsOnlyTheEnginesRegistrations(t *testing.T) {
 	root := newGitRepo(t)
-	isolateTempDir(t, t.TempDir())
+	tmp := t.TempDir()
+	isolateTempDir(t, tmp)
 	if out, err := exec.Command("git", "-C", root, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-q", "--allow-empty", "-m", "base").CombinedOutput(); err != nil {
 		t.Fatalf("%v %s", err, out)
 	}
 	base := t.TempDir()
-	engine := filepath.Join(base, "pose-review-run-77", "checkout")
-	locked := filepath.Join(base, "pose-review-run-78", "checkout")
+	// The engine's review runtime checkout is the worktree directory of a
+	// review-runtime leftover directly in the temporary directory; an
+	// engine-shaped ancestor elsewhere does not qualify a user's worktree
+	// (batch round 33, N2).
+	engine := filepath.Join(tmp, "pose-review-run-77", "worktree")
+	locked := filepath.Join(tmp, "pose-review-run-78", "worktree")
 	user := filepath.Join(base, "unmounted", "work")
-	for _, w := range []string{engine, locked, user} {
+	shaped := filepath.Join(base, "pose-review-run-80", "worktree")
+	for _, w := range []string{engine, locked, user, shaped} {
 		if out, err := exec.Command("git", "-C", root, "worktree", "add", "-q", "--detach", w).CombinedOutput(); err != nil {
 			t.Fatalf("%v %s", err, out)
 		}
@@ -167,7 +174,7 @@ func TestCleanupForgetsOnlyTheEnginesRegistrations(t *testing.T) {
 	if out, err := exec.Command("git", "-C", root, "worktree", "lock", locked).CombinedOutput(); err != nil {
 		t.Fatalf("%v %s", err, out)
 	}
-	for _, w := range []string{engine, locked, user} {
+	for _, w := range []string{engine, locked, user, shaped} {
 		os.RemoveAll(w)
 	}
 	var out, errB bytes.Buffer
@@ -183,7 +190,7 @@ func TestCleanupForgetsOnlyTheEnginesRegistrations(t *testing.T) {
 	if strings.Contains(string(list), engine+"\n") {
 		t.Fatalf("the engine's gone registration is still there:\n%s", list)
 	}
-	if !strings.Contains(string(list), user+"\n") || !strings.Contains(string(list), locked+"\n") {
+	if !strings.Contains(string(list), user+"\n") || !strings.Contains(string(list), locked+"\n") || !strings.Contains(string(list), shaped+"\n") {
 		t.Fatalf("N2: cleanup forgot a user's or a locked registration:\n%s", list)
 	}
 }

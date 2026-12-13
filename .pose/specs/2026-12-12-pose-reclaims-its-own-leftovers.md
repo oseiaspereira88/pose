@@ -84,6 +84,7 @@ R6 sozinho resolve a maior parte do acúmulo desta máquina e não muda nenhum c
 - created: pose-mcp/internal/pose/housekeeping_names_round31_test.go
 - created: pose-mcp/internal/pose/housekeeping_round32_test.go
 - created: pose-mcp/internal/cli/review_batch_cleanup_round32_test.go
+- created: pose-mcp/internal/cli/cleanup_round33_test.go
 
 ### Delivery targets
 - capability:engine-reclaims-its-own-leftovers module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
@@ -128,3 +129,4 @@ Cada requisito tem um teste que reprova antes da mudança: uma entrada viva, ret
 - 2026-12-13: Round 32 blocker N1: a scan keeps the object it judged; the removal first moves the entry aside under a name no run creates, then checks it is that very object, same file and unchanged modification time, and otherwise puts it back, so a directory a resume created at the name after another collector removed the first is never deleted; an entry already gone is ErrLeftoverGone, neither counted as a removal nor reported as a failure (TestARemovalTakesOnlyTheScannedObject; mutations of the identity check and of the gone report: FAIL). The move aside is the serialization; no lock is shared with the creation.
 - 2026-12-13: Round 32 blocker N10: a prepare that finds the previous batch finished collects after its preflight and preparation succeed, so a refused prepare removes nothing and every removal is reported in the result of the batch it opened (TestARefusedPrepareCollectsNothing, mutation: FAIL).
 - 2026-12-13: Round 32 blocker N9: where the platform cannot prove a recorded owner gone, a runtime directory with an owner file is judged by housekeeping.unowned_retention_hours instead of being kept forever; on Linux an owner that cannot be checked is still kept. The settings reference states the platform limit and that the age reads the whole tree (N5); the page is regenerated (TestAnUnprovableOwnerFallsToTheRetention, mutation: FAIL).
+- 2026-12-13: Round 33 N2/N3: a registration qualifies only as a batch worktree by name or as the worktree directory of a review-runtime leftover directly in the temporary directory; an engine-shaped ancestor elsewhere no longer qualifies a user's worktree (N2). The prune removes only the registration's administrative directory, after checking it unlocked and the worktree absent again, never the checkout: a volume remounted meanwhile keeps its files (N3). Tests TestCleanupForgetsOnlyTheEnginesRegistrations (extended) and TestAWorktreePresentAgainKeepsItsRegistrationAndFiles; mutations fail.
