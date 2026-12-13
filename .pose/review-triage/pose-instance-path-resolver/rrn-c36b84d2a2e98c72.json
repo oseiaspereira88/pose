@@ -60,7 +60,10 @@
     {
       "id": "Probe17",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/operation_files.go:173 — R1. On layout 2 check --json-out .pose/reports/x creates and probes the old directory in cli/output.go:163-178, then publishes under knowledge/reports. A directory at the real destination goes undetected until publication."
+      "text": "pose-mcp/internal/pose/operation_files.go:173 — R1. On layout 2 check --json-out .pose/reports/x creates and probes the old directory in cli/output.go:163-178, then publishes under knowledge/reports. A directory at the real destination goes undetected until publication.",
+      "disposition": "wait",
+      "reason": "probing the mapped destination needs output.go to resolve through the layout before creating directories; depends on Profile17's mapped admission",
+      "decided_at": "2026-12-13T17:42:48Z"
     }
   ],
   "run": "rrn-c36b84d2a2e98c72",
