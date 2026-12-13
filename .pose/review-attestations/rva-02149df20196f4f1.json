@@ -1,0 +1,281 @@
+{
+  "run": {
+    "run_id": "rrn-a7546032a7980d37",
+    "proof_id": "rrp-ee160953af58f5b1c57984f6137e1d40421569afc3a9df17f6725429ed0a49a8",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-02149df20196f4f1",
+  "bundle_id": "rvb-d24d2049a8f6d0cc",
+  "bundle_digest": "sha256:d24d2049a8f6d0cc0538fbcdb9afa5cdf7571013e8fe993586d1317b646d97b2",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+      "rationale": "Both apply paths serialize cooperating writers through rollback and deletion."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N4"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N5"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/machine-channel-integration",
+      "rationale": "Compared both CLI modes, flags, thresholds and record formats. KEPT is specified by R2. No MCP or journal schema changes."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-a6090de4712d3e93",
+      "rationale": "R1 pairs moves with journal publication and rollback to preserve historical bytes. R2 consults the resolver before deletion and R3 reuses live parsing. N1 identifies an incomplete lookup."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N7"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N5"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-a6090de4712d3e93",
+      "rationale": "The six entries cover the two housekeeping commands, citation lookup, fixtures and print baseline. Retention periods are unchanged."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-a6090de4712d3e93",
+      "rationale": "A bare rename can overwrite evidence. One shared exclusive move helper and existing journal suffice without a new format. Filesystems without hard links would need another exclusive move primitive."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-knowledge-archive-records-its-moves --strict",
+      "rationale": "Ran the dispatched CLI against the batch checkout."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-a6090de4712d3e93",
+      "rationale": "Ran the dispatched CLI against the batch checkout."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Ran the dispatched CLI against the batch checkout."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Exit 0. Three HTTP consumer gaps are outside the diff."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exit 0. Two unrelated specs were unreadable and one marker uncovered. No markers added in this diff."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the completed review and attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the completed review and attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Ran the dispatched CLI against the batch checkout."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability",
+      "rationale": "Ran the dispatched CLI against the batch checkout."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed pose-mcp validation under rule (n)."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Sealed pose-mcp validation under rule (n)."
+    }
+  ],
+  "evidence_refs": [
+    "N1",
+    "N2",
+    "N3",
+    "N4",
+    "N5",
+    "N7",
+    "delegated-run:rrn-a7546032a7980d37",
+    "integration:pose-mcp/go/machine-channel-integration",
+    "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+    "structure:design-a6090de4712d3e93"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/maintenance.go:906",
+      "action": "R2. A directory-only relocation from reports to knowledge/reports resolves old archive children by suffix (relocation_journal.go:932-943). Checking only entry roots misses those files and purge deletes them. Check inherited child paths and test a pre-journal archive through layout migration.",
+      "disposition": "open"
+    },
+    {
+      "id": "N2",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/maintenance.go:887",
+      "action": "R2. A relative reports/archive link to ../knowledge/archive exposes dated journaled notes under a different lexical path. The hold misses them and project.Remove follows the in-project parent link. Reject linked archive parents and delete through the verified archive directory.",
+      "disposition": "open"
+    },
+    {
+      "id": "N3",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/maintenance.go:804",
+      "action": "R1. Outside Git or with unborn HEAD, RelocationRecordable returns false without error (relocation_journal.go:196-202). The move succeeds without a record and becomes purgeable. Refuse before moving when recording is unavailable.",
+      "disposition": "open"
+    },
+    {
+      "id": "N4",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/knowledge_usage.go:113",
+      "action": "Use confined bounded regular-file reads and test links and FIFOs. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The archive scan accepts external symlinks and reads entire files through maintenance.go:1123 and operation_files.go:103. A FIFO can stall knowledge-check and unrelated content can satisfy a citation.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N5",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/maintenance.go:888",
+      "action": "Distinguish unreadable journals and print PURGED only on success. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Removal errors still print PURGED. Journal errors at 902-904 are reported as confirmed resolution at 863 and 874.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N6",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/maintenance.go:910",
+      "action": "Resolve against one snapshot per locked purge and retain on uncertainty. In scope, requires resolver changes.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Each candidate loads the journal and each absent source loads it again at relocation_journal.go:912, giving quadratic journal parsing per candidate.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N7",
+      "severity": "low",
+      "evidence": "file:.pose/rules/knowledge-governance.md:44",
+      "action": "Document both holds and KEPT in all copies. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The 180-day purge instruction omits journal holds and KEPT in the rule and English and Portuguese scaffolds.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N8",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/knowledge_archive_journal_test.go:17",
+      "action": "Add command fixtures asserting status, bytes and output. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The trace and companion tests omit reports, rollback after failed publication and unreadable journals.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N9",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/maintenance.go:853",
+      "action": "Use the existing instance lock directory for this lock. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "LockFileAt leaves .pose/knowledge-archive.lock after release (relocation_journal.go:458-462). git check-ignore finds no rule, so even a KEPT-only purge dirties the checkout.",
+      "review_by": "2027-01-15"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:d24d2049a8f6d0cc0538fbcdb9afa5cdf7571013e8fe993586d1317b646d97b2",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-a7546032a7980d37",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-13T05:02:20Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-d24d2049a8f6d0cc",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "JWaK9XmU6GuzYBN/fEy+YWQivQp1tqkXdiyUPBo+tqw2rSWNrzNDtf7T2k75jSAl3UwKlfHQnWoR4giH8WBbBw=="
+  },
+  "attested_at": "2026-12-13T05:02:20Z",
+  "path": ".pose/review-attestations/rva-02149df20196f4f1.json"
+}
