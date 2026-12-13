@@ -36,7 +36,10 @@
     {
       "id": "Subset14",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/closeout_plan.go:1193 — disputes J9: Failed observations skip outputs instead of failing publication. Edited retry outputs become baseline at 1238. The spec alone can confirm success at 1139."
+      "text": "pose-mcp/internal/cli/closeout_plan.go:1193 — disputes J9: Failed observations skip outputs instead of failing publication. Edited retry outputs become baseline at 1238. The spec alone can confirm success at 1139.",
+      "disposition": "wait",
+      "reason": "failing publication on a failed observation changes retry semantics of closeout outputs and needs its own decision record",
+      "decided_at": "2026-12-13T12:24:36Z"
     },
     {
       "id": "Index14",
