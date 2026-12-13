@@ -52,7 +52,10 @@
     {
       "id": "M14Retry",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/update_layout.go:35 — A first-move mismatch removes the checkpoint at 774 but pending update still recommends the obsolete digest."
+      "text": "pose-mcp/internal/cli/update_layout.go:35 — A first-move mismatch removes the checkpoint at 774 but pending update still recommends the obsolete digest.",
+      "disposition": "wait",
+      "reason": "after a first-move mismatch the pending advice names a stale digest, and the next dry run prints the current one; the operator is never led to apply the stale plan",
+      "decided_at": "2026-12-13T01:05:14Z"
     },
     {
       "id": "M14Readers",
