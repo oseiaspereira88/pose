@@ -1,8 +1,8 @@
 ---
 slug: pose-index-batched-reads-keep-the-individual-allowance
-status: in-progress
+status: done
 created_at: 2026-12-08
-completed_at:
+completed_at: 2026-12-13
 supersedes:
 depends_on:
 remediates:
