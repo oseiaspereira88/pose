@@ -52,7 +52,10 @@
     {
       "id": "Inputs18",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/artifact_integrity.go:1012 — (cites limit L3) L3 permits restored external changes between guard samples because only endpoint stability is promised."
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:1012 — (cites limit L3) L3 permits restored external changes between guard samples because only endpoint stability is promised.",
+      "disposition": "wait",
+      "reason": "detecting external changes restored between guard samples needs continuous attribute watching, which the L3 limit excludes; a rollout of inotify-based guards would be needed first",
+      "decided_at": "2026-12-13T17:55:16Z"
     }
   ],
   "run": "rrn-209b38dfae0965b8",
