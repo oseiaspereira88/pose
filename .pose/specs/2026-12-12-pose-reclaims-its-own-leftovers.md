@@ -83,6 +83,7 @@ R6 sozinho resolve a maior parte do acúmulo desta máquina e não muda nenhum c
 - modified: pose-mcp/internal/pose/activity_delivery.go
 - created: pose-mcp/internal/pose/housekeeping_names_round31_test.go
 - created: pose-mcp/internal/pose/housekeeping_round32_test.go
+- created: pose-mcp/internal/cli/review_batch_cleanup_round32_test.go
 
 ### Delivery targets
 - capability:engine-reclaims-its-own-leftovers module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
@@ -118,3 +119,4 @@ Cada requisito tem um teste que reprova antes da mudança: uma entrada viva, ret
 - 2026-12-12: Round 31 follow-ups triaged fix. Status: a git worktree prune that fails makes cleanup --apply exit 1 (TestCleanupFailsWhenThePruneFails, mutation: FAIL). Threshold: doctor warns past 20 entries or 1 GiB, as docs-site/docs/cli.md says, not at them (TestDoctorWarnsAboutLeftovers extended, mutation: FAIL).
 - 2026-12-13: Round 32 N15 (follow-up triaged fix): AutoCollectLeftovers carries the scan's problems, the entries it kept without judging, and the batch renders them as review_batch.cleanup.kept, as pose cleanup already reports them. Test TestAutoCollectReportsWhatItCannotJudge (mutation: FAIL).
 - 2026-12-13: Round 32 blocker N3: a leftover family takes only os.MkdirTemp's canonical uint32 decimal suffix, and the ten hex digits of an attempt only for review runtimes; a longer decimal, one past uint32 or with a leading zero is not the engine's (TestOnlyCanonicalLeftoverNamesBelongToAFamily, mutation: FAIL). The doctor fixture names canonical leftovers.
+- 2026-12-13: Round 32 blockers N12 and N13: each leftover removal carries a fresh removal identity in its payload and its event identity, so the same resumed name removed again at an unchanged HEAD is recorded again (N12, TestEachRemovalIsItsOwnRecord, mutation: FAIL); a prepare collects only when a record reads as a finished batch, beside loadOpenBatch's refusal of a record with no state (N406), which already stopped the reported case; the new check is defense in depth and its mutation survives behind that refusal (N13, TestOnlyAFinishedRecordLetsThePrepareCollect).

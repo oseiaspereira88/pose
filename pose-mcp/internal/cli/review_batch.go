@@ -918,12 +918,35 @@ func previousBatchFinished(root string) bool {
 	if err != nil {
 		return false
 	}
+	// Only a record that reads as a finished batch says one ended: any
+	// other JSON there is no such proof (batch round 32, N13).
 	for _, e := range entries {
-		if strings.HasSuffix(e.Name(), ".json") {
+		if !strings.HasSuffix(e.Name(), ".json") || !e.Type().IsRegular() {
+			continue
+		}
+		info, err := e.Info()
+		if err != nil {
+			continue
+		}
+		raw, err := posemodel.ReadRegularFileBounded(filepath.Join(dir, e.Name()), info, reviewBatchRecordMaxBytes)
+		if err != nil {
+			continue
+		}
+		var b reviewBatch
+		if json.Unmarshal(raw, &b) == nil && b.Schema == reviewBatchSchema && b.State == "finished" && b.ID != "" {
 			return true
 		}
 	}
 	return false
+}
+
+// removalID is a fresh identity for one recorded removal.
+func removalID() string {
+	var b [8]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		return strconv.FormatInt(time.Now().UnixNano(), 16)
+	}
+	return hex.EncodeToString(b[:])
 }
 
 // collectBatchLeftovers collects under TMPDIR what housekeeping.auto_cleanup
@@ -934,11 +957,15 @@ func collectBatchLeftovers(root, batch string, stderr io.Writer) *posemodel.Auto
 	store := posemodel.Store{Root: root}
 	for _, e := range result.Removed {
 		name := filepath.Base(e.Path)
-		payload := map[string]string{"family": e.Family, "entry": name, "bytes": strconv.FormatInt(e.Bytes, 10)}
+		// Each removal carries its own identity: the same resumed name
+		// removed again at an unchanged HEAD is a second record, not a
+		// repeat of the first (batch round 32, N12).
+		removal := removalID()
+		payload := map[string]string{"family": e.Family, "entry": name, "bytes": strconv.FormatInt(e.Bytes, 10), "removal": removal}
 		if batch != "" {
 			payload["batch"] = batch
 		}
-		warnActivity(stderr, store.RecordActivity(posemodel.ActivityLeftoverCollected, "", payload, batch, name))
+		warnActivity(stderr, store.RecordActivity(posemodel.ActivityLeftoverCollected, "", payload, batch, name, removal))
 	}
 	return &result
 }
