@@ -76,7 +76,10 @@
     {
       "id": "Ignore14",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/instance_layout.go:445 — A read EIO with non-nil regular file info from instance_io.go:166 skips the error branch. The zero expectation then overwrites an unreadable .gitignore unconditionally."
+      "text": "pose-mcp/internal/pose/instance_layout.go:445 — A read EIO with non-nil regular file info from instance_io.go:166 skips the error branch. The zero expectation then overwrites an unreadable .gitignore unconditionally.",
+      "disposition": "wait",
+      "reason": "an EIO with regular file info on .gitignore needs a failing disk; treating it as an error goes with the read cause work of Read14",
+      "decided_at": "2026-12-13T12:42:06Z"
     }
   ],
   "run": "rrn-8fddf7651faaa96d",
