@@ -1,0 +1,31 @@
+{
+  "batch": "20261213T185840-ae1e1799",
+  "follow_ups": [
+    {
+      "id": "Parent5",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/knowledge_usage.go:111 — A symlink at knowledge can supply an external archive. Lstat checks only archive and the leaf, so an unrelated regular file can satisfy a governed citation.",
+      "disposition": "wait",
+      "reason": "waits because confining the knowledge parent needs the governed citation resolver change still under review",
+      "decided_at": "2026-12-13T22:18:42Z"
+    },
+    {
+      "id": "Cost5",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/maintenance.go:986 — Every candidate parses and serializes all entries. Each cold missing source also reloads them through relocation_journal.go:1015."
+    },
+    {
+      "id": "Trace5",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/knowledge_archive_journal_test.go:17 — The trace omits report archival and rollback after failed publication. The corrupt journal test at knowledge_purge_round32_test.go:32 covers preview only."
+    },
+    {
+      "id": "Prefix5",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/read_closure.go:759 — ReadRegularFilePrefix has no callers after switching to ReadRegularFrontmatter and duplicates the open and identity checks."
+    }
+  ],
+  "run": "rrn-8db639bfee576009",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-knowledge-archive-records-its-moves"
+}
