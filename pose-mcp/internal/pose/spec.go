@@ -354,6 +354,7 @@ func (s Store) ListSpecs(status, components string) ([]Spec, error) {
 	if s.specs.err != nil {
 		return nil, s.specs.err
 	}
+	specSnapshotServed(len(s.specs.specs))
 	wantedStatus := splitStatusFilter(status)
 	wantedComponents := splitCommaFilter(components)
 	specs := []Spec{}
@@ -368,6 +369,10 @@ func (s Store) ListSpecs(status, components string) ([]Spec, error) {
 	}
 	return specs, nil
 }
+
+// specSnapshotServed observes each scan of a memoized listing; tests count
+// the specs one operation copies.
+var specSnapshotServed = func(n int) {}
 
 // specCatalogueListed observes catalogue parsing; regression tests count CPU
 // work separately from read-view byte capture and final audit I/O.

@@ -54,3 +54,19 @@ func TestSpecNeedListsTheCatalogueOnce(t *testing.T) {
 		t.Fatalf("Q11: the catalogue was listed %d times for one measurement", listings)
 	}
 }
+
+// Batch round 32, N11: reading each owner's body does not scan the whole
+// memoized catalogue again per owner.
+func TestSpecNeedScansTheCatalogueOnce(t *testing.T) {
+	root, _ := specNeedRepo(t)
+	scanned, scans := 0, 0
+	previous := specSnapshotServed
+	specSnapshotServed = func(n int) { scanned += n; scans++ }
+	t.Cleanup(func() { specSnapshotServed = previous })
+	if _, err := (Store{Root: root}).SpecNeedFor("paths", []string{"lib/a.go"}); err != nil {
+		t.Fatal(err)
+	}
+	if scans > 2 {
+		t.Fatalf("N11: the catalogue was scanned %d times (%d specs copied) for one measurement", scans, scanned)
+	}
+}

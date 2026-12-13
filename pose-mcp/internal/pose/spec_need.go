@@ -354,6 +354,9 @@ func (s Store) SpecNeedForRange(source, rangeSpec string, paths []string) (SpecN
 	// are unknown, and that is said, never taken for no owner (batch round
 	// 30, M12).
 	incomplete := s.unlistedSpecEntries(specs)
+	// Each owner's body is read through one lookup over the listing, not a
+	// relisting and scan of the catalogue per owner (batch round 32, N11).
+	lookup, lookupErr := s.SpecLookup()
 	for _, sp := range specs {
 		if sp.Status != "in-progress" && sp.Status != "done" {
 			continue
@@ -362,7 +365,10 @@ func (s Store) SpecNeedForRange(source, rangeSpec string, paths []string) (SpecN
 		// ownership evidence incomplete, and that is said (batch round 28,
 		// malformed-claims-ignored).
 		if sp.Body == "" {
-			full, err := s.GetSpec(sp.Slug)
+			full, err := (*Spec)(nil), lookupErr
+			if lookupErr == nil {
+				full, err = lookup(sp.Slug)
+			}
 			if err != nil || full == nil {
 				why := "the spec cannot be read"
 				if err != nil {
