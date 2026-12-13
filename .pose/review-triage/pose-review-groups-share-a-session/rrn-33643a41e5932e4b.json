@@ -1,0 +1,81 @@
+{
+  "batch": "20261213T145716-9c628812",
+  "follow_ups": [
+    {
+      "id": "Answer51",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/delegate.go:1863 — Plain authentication output or a message alone at 1884 still triggers retry and can mask failure.",
+      "disposition": "wait",
+      "reason": "telling authentication output from an answer needs a per-vendor failure classifier, a cost that needs vendor transcripts to calibrate first",
+      "decided_at": "2026-12-13T17:51:53Z"
+    },
+    {
+      "id": "Slot51",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_attempt_ledger.go:392 — A competing attempt after review_rounds.go:1131 can leave one slot. Readmission ignores the count and can spend it on continuation."
+    },
+    {
+      "id": "Json51",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate.go:998 — Grouped empty cancellation suppresses the interruption document when last is set. The wrapper reports scope and exit only."
+    },
+    {
+      "id": "Wait51",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate.go:825 — Routing and planning at 912 can delay cancellation inside both calls."
+    },
+    {
+      "id": "Release51",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_group_release_combined_test.go:40 — Direct helper invocation bypasses actual checkout contention at review_dispatch.go:1135."
+    },
+    {
+      "id": "Replay51",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate_review_group_signed_test.go:71 — Signed beta follows alpha. Historical same-scope grouped replay remains uncovered."
+    },
+    {
+      "id": "Cost51",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_groups.go:249 — Global rescoring after every merge can take cubic work for dense slug affinity."
+    },
+    {
+      "id": "Scope51",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/module_discovery.go:318 — Formatting in abc5b1327 serves no group requirement."
+    },
+    {
+      "id": "Ledger51",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_rounds.go:468 — (cites limit L1) Global loss blocks planning because missing witnesses cannot safely be scoped."
+    },
+    {
+      "id": "Root51",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:3084 — (cites limit L2) Different temporary roots yield independent checkout exclusion paths."
+    },
+    {
+      "id": "Launch51",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_rounds.go:1177 — (cites limit L3) Ambiguous failures without provenance count as launched to avoid unsafe reuse."
+    },
+    {
+      "id": "Reader51",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_run_provenance.go:571 — (cites limit L4) Older readers omit grouped brief bytes so rollback requires compatible verification."
+    },
+    {
+      "id": "Window51",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_rounds.go:1081 — (cites limit L8) An ordinary continuation after history observation can escape the check outside single-owner use."
+    },
+    {
+      "id": "Typed51",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/delegate.go:1823 — The typed error Invalid session: model-v2 not found still matches because model-v2 contains a digit. It can retry a missing model."
+    }
+  ],
+  "run": "rrn-33643a41e5932e4b",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-groups-share-a-session"
+}
