@@ -20,7 +20,10 @@
     {
       "id": "Fallback16",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/instance_io.go:83 — Root.OpenRoot can wait on a FIFO or retry a link on Darwin and procfs-less Linux. Go root_unix.go:67-69 lacks directory and nonblocking flags."
+      "text": "pose-mcp/internal/pose/instance_io.go:83 — Root.OpenRoot can wait on a FIFO or retry a link on Darwin and procfs-less Linux. Go root_unix.go:67-69 lacks directory and nonblocking flags.",
+      "disposition": "wait",
+      "reason": "waits because the Root.OpenRoot flags are Go runtime behavior this spec documents as a platform limit",
+      "decided_at": "2026-12-13T22:09:24Z"
     },
     {
       "id": "Notice16",
