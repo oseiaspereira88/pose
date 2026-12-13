@@ -44,7 +44,10 @@
     {
       "id": "Wrap13",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/judged_follow_ups.go:109 — Each wrapped line copies the accumulated bullet, making total copying quadratic."
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:109 — Each wrapped line copies the accumulated bullet, making total copying quadratic.",
+      "disposition": "wait",
+      "reason": "waits because quadratic copying on long bullets is a cost; a builder waits for a measured need",
+      "decided_at": "2026-12-13T22:18:46Z"
     }
   ],
   "run": "rrn-854c1620a7fb7fb0",
