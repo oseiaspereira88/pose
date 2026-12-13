@@ -1,0 +1,51 @@
+{
+  "batch": "20261212T213744-aacd81f7",
+  "follow_ups": [
+    {
+      "id": "J1",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:863 — Initial probe precedes setup at 1186 and origin recheck at 1801 uses a background guard.",
+      "disposition": "wait",
+      "reason": "the initial probe before setup and the background-guarded origin recheck bound only a dispatch the operator started; a stuck probe is visible and interruptible",
+      "decided_at": "2026-12-13T01:16:30Z"
+    },
+    {
+      "id": "J2",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:99 — Listing cancellation is ignored and hashing at 137, reads at 427 and bundle preparation at review_dispatch.go:1267 can outlast setup."
+    },
+    {
+      "id": "J3",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:192 — Status captures all output and conversion at 525 can wait on inherited pipes past cancellation."
+    },
+    {
+      "id": "J4",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:304 — Store listing precedes the timer and the last read at 387 has no cancellation."
+    },
+    {
+      "id": "J5",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:1148 — Legacy index scans unrelated stores and loads whole directories. The 4 MiB listing at 1175 can reject a complete root. Probes lack group handling."
+    },
+    {
+      "id": "J6",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:318 — Private index and packs escape comparison before verification. Large controls use size and mtime at 384. Same-user writes can go unnoticed."
+    },
+    {
+      "id": "J7",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:231 — Nested remedies at 142, 156, 180 and 231 resolve from the wrong parent."
+    },
+    {
+      "id": "J8",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:83 — TrimSpace removes trailing whitespace from valid child directory names, causing false origin conflicts here and at review_dispatch.go:1900."
+    }
+  ],
+  "run": "rrn-7b83e474f9902650",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-dispatch-materializes-sealed-gitlinks"
+}
