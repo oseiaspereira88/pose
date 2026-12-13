@@ -1,0 +1,36 @@
+{
+  "batch": "20261213T035242-dfa2629d",
+  "follow_ups": [
+    {
+      "id": "Recover10",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch.go:1941 — Recovery can settle the only member after a failed dispatch reported no runs. The empty pending path skips deletion at 2041 and 2164 reports a stale failure.",
+      "disposition": "fix",
+      "reason": "worth fixing on merit in round 33",
+      "decided_at": "2026-12-13T05:20:25Z"
+    },
+    {
+      "id": "Halt10",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch.go:1929 — A recovered interruption returns a nil halt. Both callers at 2072 and 2118 discard outstanding failures from other groups."
+    },
+    {
+      "id": "Count10",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_unengaged_test.go:133 — The fixture counts the recovered launch and verifies its first slot but accepts a fourth launch."
+    },
+    {
+      "id": "Docs10",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:53 — The batch run reference omits automatic fresh sessions, their two-retry cost bound and unengaged_runs."
+    },
+    {
+      "id": "Shape10",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delegation_events.go:260 — R2. A Claude content block with a whitespace-only type, Bash name and command input passes the empty-string check and disappears at 405. With init and a subsequent refusal the unreadable event permits retries even before the latest fix."
+    }
+  ],
+  "run": "rrn-71e132a9f4f9672f",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-retries-an-unengaged-run"
+}
