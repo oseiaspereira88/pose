@@ -79,6 +79,7 @@ Recording the reviewer's own explanation of the refusal.
 - modified: pose-mcp/internal/pose/delegation_wait.go
 - created: pose-mcp/internal/pose/delegation_events_round33_test.go
 - modified: docs-site/docs/cli.md
+- modified: pose-mcp/internal/pose/delegation_events_round34_test.go
 
 ### Delivery targets
 - capability:review-unengaged-session-resume module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_batch.go
@@ -134,6 +135,7 @@ resume's input opens with the nudge.
 - 2026-12-13: Round 32 blockers N91-N94: a completed Codex agent_message whose text is null or absent makes the stream unreadable instead of vanishing (N91); a Claude result whose result is not a string, or whose is_error is not a boolean, does too (N92); an item.updated carrying tool work makes the message before it progress, as the normalizer reads it as a tool call (N93); delegate wait reports a run whose session was nudged and still ended unengaged or without a final as not resumable, as PlanReviewResume refuses it, keeping the interruption it records (N94). Tests TestUnreadableFinalsAndProgressUpdatesAreNotAnswers and TestAnExhaustedSessionIsNotResumable (mutations: FAIL).
 - 2026-12-13: Round 33 N101 (medium, regression of 5bd7a7072, fixed on merit): a Codex answer is cleared only by tool work after it (started, updated or completed); a todo_list or error item, quiet as the normalizer classifies it, leaves the answer standing, so dispatch no longer asks again for an answer the run gave. TestOnlyToolWorkAfterAnAnswerMakesItProgress; mutation fails.
 - 2026-12-13: Batch round 34 follow-up N113: with two retries and one nudge per session, the CLI reference says at most six runs, as review_batch_nudge_test expects.
+- 2026-12-13: Batch round 34 follow-up N112: Format12 (cb7077496) requires an event of the configured format before a run is read as unengaged; this test pins that a structured adapter printing only plain logs, with a refusal in its output file, is not unengaged.
 
 ### Follow-ups
 - [open] Nudge-R2-Group-Fixture: a recovery fixture in which an unsaved unengaged run is recovered, nudged and refused again, asserting its done group dispatches it once more: waits because the reopen is the same helper the abandoned-run requeue uses and the batch nudge suite covers the dispatch path (batch review round 24, Nudge-R2-Group). (owner:@pose-maintainers crit:low review:2027-01-31)
