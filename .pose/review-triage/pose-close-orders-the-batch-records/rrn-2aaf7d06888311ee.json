@@ -36,7 +36,10 @@
     {
       "id": "Verify12",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/closeout_plan.go:1380 — A spec read failure or git diff error other than exit 1 returns false, which 1137 interprets as confirmed publication."
+      "text": "pose-mcp/internal/cli/closeout_plan.go:1380 — A spec read failure or git diff error other than exit 1 returns false, which 1137 interprets as confirmed publication.",
+      "disposition": "fix",
+      "reason": "small and correct: a read or git diff error must not read as confirmed publication",
+      "decided_at": "2026-12-13T02:42:24Z"
     },
     {
       "id": "Index12",
