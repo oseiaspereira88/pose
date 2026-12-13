@@ -36,7 +36,10 @@
     {
       "id": "Recreate16",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/layout_migration.go:785 — Deleting cache after EnsureInstanceCache returns but before MkdirAll recreates the directory without its ignore rule. Rename can then publish bin files visible to Git. This occurs before the move, outside J5."
+      "text": "pose-mcp/internal/pose/layout_migration.go:785 — Deleting cache after EnsureInstanceCache returns but before MkdirAll recreates the directory without its ignore rule. Rename can then publish bin files visible to Git. This occurs before the move, outside J5.",
+      "disposition": "wait",
+      "reason": "the cache must be deleted by another process in the instant between EnsureInstanceCache and MkdirAll during a migration the operator is running",
+      "decided_at": "2026-12-13T01:05:13Z"
     }
   ],
   "run": "rrn-e29ddd5c2e35f41b",
