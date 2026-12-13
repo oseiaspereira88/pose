@@ -36,7 +36,10 @@
     {
       "id": "Wait14",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/install_layout_ready_test.go:81 — The first failed result can trigger cleanup while the other child is running."
+      "text": "pose-mcp/internal/cli/install_layout_ready_test.go:81 — The first failed result can trigger cleanup while the other child is running.",
+      "disposition": "wait",
+      "reason": "the concurrent-install test's cleanup on the first failure only matters when that test already fails; it cannot turn a failure into a pass",
+      "decided_at": "2026-12-13T01:05:13Z"
     },
     {
       "id": "Exit14",
