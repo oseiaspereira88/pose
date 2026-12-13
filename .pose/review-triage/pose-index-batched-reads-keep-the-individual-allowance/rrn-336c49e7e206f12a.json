@@ -28,7 +28,10 @@
     {
       "id": "N145",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/index_path_failure_publication_test.go:127 — The confirmation test discards the view error and checks two different SHAs. Returning the original speculative error without observing it also passes these assertions."
+      "text": "pose-mcp/internal/cli/index_path_failure_publication_test.go:127 — The confirmation test discards the view error and checks two different SHAs. Returning the original speculative error without observing it also passes these assertions.",
+      "disposition": "wait",
+      "reason": "tightening the confirmation test's error assertion is test hardening for the same paths N141 will change",
+      "decided_at": "2026-12-13T12:42:05Z"
     }
   ],
   "run": "rrn-336c49e7e206f12a",
