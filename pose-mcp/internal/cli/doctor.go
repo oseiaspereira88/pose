@@ -1669,7 +1669,9 @@ func doctorLeftovers(root string, locale cliLocale) (level, message, hint string
 		return "", "", ""
 	}
 	count, bytes := scan.Collectable()
-	if count < doctorLeftoverWarnCount && bytes < doctorLeftoverWarnBytes {
+	// Past the thresholds, as the CLI reference says: at exactly them it is
+	// still fine (batch round 31, Threshold).
+	if count <= doctorLeftoverWarnCount && bytes <= doctorLeftoverWarnBytes {
 		return "ok", fmt.Sprintf(cliText(locale, "engine leftovers under %s: %d collectable (%s)", "sobras do motor em %s: %d recolhíveis (%s)"), scan.Dir, count, humanBytes(bytes)), ""
 	}
 	return "warn", fmt.Sprintf(cliText(locale, "the engine left %d collectable directories (%s) under %s", "o motor deixou %d diretórios recolhíveis (%s) em %s"), count, humanBytes(bytes), scan.Dir),

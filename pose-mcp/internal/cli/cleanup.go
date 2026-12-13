@@ -88,7 +88,9 @@ func cmdCleanup(args []string, stdout, stderr io.Writer) int {
 		report.Prune = cleanupPrunableRegistrations(root, apply)
 	}
 	code := 0
-	if len(report.Failed) > 0 {
+	// A prune --apply asked for and Git refused is a failure too (batch
+	// round 31, Status).
+	if len(report.Failed) > 0 || apply && report.Prune != nil && report.Prune.Error != "" {
 		code = 1
 	}
 	if jsonOut {
@@ -106,28 +108,46 @@ func cmdCleanup(args []string, stdout, stderr io.Writer) int {
 // one behind in the repository that dispatched it.
 func cleanupPrunableRegistrations(root string, apply bool) *cleanupWorktreeRegistrations {
 	out := &cleanupWorktreeRegistrations{Prunable: []string{}}
-	raw, err := posemodel.RawHistoryGit(root, "worktree", "list", "--porcelain").Output()
+	prunable, err := listPrunableRegistrations(root)
 	if err != nil {
-		out.Error = "git worktree list: " + err.Error()
+		out.Error = err.Error()
 		return out
 	}
-	current := ""
-	for _, line := range strings.Split(string(raw), "\n") {
-		switch {
-		case strings.HasPrefix(line, "worktree "):
-			current = strings.TrimPrefix(line, "worktree ")
-		case line == "prunable" || strings.HasPrefix(line, "prunable "):
-			out.Prunable = append(out.Prunable, current)
-		}
-	}
+	out.Prunable = prunable
 	if apply && len(out.Prunable) > 0 {
-		if msg, err := posemodel.RawHistoryGit(root, "worktree", "prune").CombinedOutput(); err != nil {
+		if msg, err := pruneWorktreeRegistrations(root); err != nil {
 			out.Error = "git worktree prune: " + err.Error() + ": " + strings.TrimSpace(string(msg))
 		} else {
 			out.Pruned = true
 		}
 	}
 	return out
+}
+
+// pruneWorktreeRegistrations runs git worktree prune in root; a test
+// replaces it to make the prune fail.
+var pruneWorktreeRegistrations = func(root string) ([]byte, error) {
+	return posemodel.RawHistoryGit(root, "worktree", "prune").CombinedOutput()
+}
+
+// listPrunableRegistrations lists the worktrees of root's repository Git
+// marks prunable.
+func listPrunableRegistrations(root string) ([]string, error) {
+	raw, err := posemodel.RawHistoryGit(root, "worktree", "list", "--porcelain").Output()
+	if err != nil {
+		return nil, fmt.Errorf("git worktree list: %w", err)
+	}
+	prunable := []string{}
+	current := ""
+	for _, line := range strings.Split(string(raw), "\n") {
+		switch {
+		case strings.HasPrefix(line, "worktree "):
+			current = strings.TrimPrefix(line, "worktree ")
+		case line == "prunable" || strings.HasPrefix(line, "prunable "):
+			prunable = append(prunable, current)
+		}
+	}
+	return prunable, nil
 }
 
 func cleanupPrint(w io.Writer, r cleanupReport, locale cliLocale) {

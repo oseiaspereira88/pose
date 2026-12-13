@@ -3,7 +3,9 @@ package cli
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -86,8 +88,46 @@ func TestDoctorWarnsAboutLeftovers(t *testing.T) {
 	for i := 0; i < doctorLeftoverWarnCount; i++ {
 		oldLeftover(t, tmp, "pose-index-"+strings.Repeat("1", i+1))
 	}
+	// At exactly the threshold it is still fine: the reference says the
+	// warning comes past it (batch round 31, Threshold).
+	if level, _, _ := doctorLeftovers(root, localeEN); level != "ok" {
+		t.Fatalf("Threshold: exactly %d entries is %q, want ok", doctorLeftoverWarnCount, level)
+	}
+	oldLeftover(t, tmp, "pose-index-2")
 	level, message, hint := doctorLeftovers(root, localeEN)
-	if level != "warn" || !strings.Contains(hint, "pose cleanup --apply") || !strings.Contains(message, "20 collectable") {
+	if level != "warn" || !strings.Contains(hint, "pose cleanup --apply") || !strings.Contains(message, "21 collectable") {
 		t.Fatalf("doctor = %q %q %q, want a warning naming pose cleanup --apply", level, message, hint)
+	}
+}
+
+// Batch round 31, Status: a prune Git refused fails cleanup --apply.
+func TestCleanupFailsWhenThePruneFails(t *testing.T) {
+	root := newGitRepo(t)
+	t.Setenv("TMPDIR", t.TempDir())
+	gone := filepath.Join(t.TempDir(), "gone")
+	if out, err := exec.Command("git", "-C", root, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-q", "--allow-empty", "-m", "base").CombinedOutput(); err != nil {
+		t.Fatalf("%v %s", err, out)
+	}
+	if out, err := exec.Command("git", "-C", root, "worktree", "add", "-q", "--detach", gone).CombinedOutput(); err != nil {
+		t.Fatalf("%v %s", err, out)
+	}
+	os.RemoveAll(gone)
+	prior := pruneWorktreeRegistrations
+	t.Cleanup(func() { pruneWorktreeRegistrations = prior })
+	pruneWorktreeRegistrations = func(string) ([]byte, error) {
+		return []byte("fatal: refused"), errors.New("exit status 128")
+	}
+	var code int
+	var out, errB bytes.Buffer
+	inDir(t, root, func() { code = cmdCleanup([]string{"--apply", "--json"}, &out, &errB) })
+	var report cleanupReport
+	if err := json.Unmarshal(out.Bytes(), &report); err != nil {
+		t.Fatalf("json: %v %s", err, out.String())
+	}
+	if report.Prune == nil || report.Prune.Error == "" || len(report.Prune.Prunable) == 0 {
+		t.Fatalf("fixture: the prune did not fail: %+v", report.Prune)
+	}
+	if code == 0 {
+		t.Fatal("Status: cleanup --apply succeeded with a failed prune")
 	}
 }
