@@ -1,0 +1,76 @@
+{
+  "batch": "20261212T213744-aacd81f7",
+  "follow_ups": [
+    {
+      "id": "Answer48",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/delegate.go:1816 — Plain authentication output or a message alone still qualifies for retry.",
+      "disposition": "fix",
+      "reason": "correct: plain authentication output must not qualify a run for retry",
+      "decided_at": "2026-12-13T02:42:27Z"
+    },
+    {
+      "id": "Slot48",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_attempt_ledger.go:392 — A competing attempt after planning can leave just one slot for continuation, exhausting fallback capacity."
+    },
+    {
+      "id": "Json48",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate.go:983 — Grouped empty cancellation suppresses the interruption document and leaves only scope and exit."
+    },
+    {
+      "id": "Wait48",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate.go:810 — Routing and planning at 897 can delay cancellation inside both calls."
+    },
+    {
+      "id": "Release48",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_group_release_combined_test.go:40 — Direct helper call bypasses checkout contention."
+    },
+    {
+      "id": "Replay48",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate_review_group_signed_test.go:71 — Signed beta follows alpha, leaving legacy same-scope grouped replay uncovered."
+    },
+    {
+      "id": "Cost48",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_groups.go:249 — Repeated global scoring can take cubic work with dense slug affinity."
+    },
+    {
+      "id": "Scope48",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/module_discovery.go:318 — Formatting in abc5b1327 serves no group requirement."
+    },
+    {
+      "id": "Ledger48",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_rounds.go:468 — (cites limit L1) Missing global witnesses block planning because loss cannot safely be scoped."
+    },
+    {
+      "id": "Root48",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:2909 — (cites limit L2) Checkout exclusion uses process temporary roots, so different roots do not coordinate."
+    },
+    {
+      "id": "Launch48",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_rounds.go:1177 — (cites limit L3) Absent provenance makes failure ambiguous so launch is conservatively assumed."
+    },
+    {
+      "id": "Reader48",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_run_provenance.go:560 — (cites limit L4) Older engines cannot reproduce grouped brief bytes on rollback."
+    },
+    {
+      "id": "Window48",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_rounds.go:1081 — (cites limit L8) External ordinary continuation after history observation escapes the serial check outside single-owner use."
+    }
+  ],
+  "run": "rrn-dbd0289a4416dc23",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-groups-share-a-session"
+}
