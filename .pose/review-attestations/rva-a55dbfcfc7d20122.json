@@ -1,0 +1,254 @@
+{
+  "run": {
+    "run_id": "rrn-6009676ae0d65fee",
+    "proof_id": "rrp-71958db189959cfc9143f23a16d269e2f2cf824dc90296c4497853e66a6297e0",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-a55dbfcfc7d20122",
+  "bundle_id": "rvb-7201c3b62f2dc39f",
+  "bundle_digest": "sha256:7201c3b62f2dc39fbc2683a6da17eae21d12aae4655a7f3572290911e19bcf92",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Format12"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/parallel-gate-integration",
+      "rationale": "review_batch.go:2223-2264 settles after dispatch joins and respects stops."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration",
+      "rationale": "Optional run history and existing event kinds preserve record readers."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "File12"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Format12"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "review_batch.go:2612-2632 retains refusal reasons and retry IDs."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration",
+      "rationale": "Checked optional unengaged_runs and existing event versions. CLI flags and MCP signatures are unchanged."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Format12"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "finding",
+      "evidence": "Format12"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-9c7e1337030063d0",
+      "rationale": "D1 uses normalized tool activity independent of wording. D2 caps cost after 13 of 37 refusals. Independence of repeated failures remains unverified."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Cost12"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Cost12"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Format12"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-9c7e1337030063d0",
+      "rationale": "R1 and R2 cover dispatch and event integrity. No new routing policy or fallback model."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-output-redaction-diagnostics-integration",
+      "rationale": "Checked field redaction and bounded digest verification at delegation_events.go:618-644,692-715. Retries grant no approval."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-9c7e1337030063d0",
+      "rationale": "A simple retry on refusal would repeat engaged work. Reusing normalized events and member history avoids a scheduler and needs revisiting if adapters cannot report calls."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-batch-retries-an-unengaged-run --strict",
+      "rationale": "Attribution"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration",
+      "rationale": "Integration"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability",
+      "rationale": "Delivery"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-9c7e1337030063d0",
+      "rationale": "D1 and D2"
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Docs scope"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Go scope"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited 0 with one uncovered item and two unreadable unrelated August specs. No clean scan claimed."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Docs rules"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Go rules"
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed attestation."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed attestation."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "Matrix declares no check for docs-site."
+    }
+  ],
+  "evidence_refs": [
+    "Cost12",
+    "File12",
+    "Format12",
+    "delegated-run:rrn-6009676ae0d65fee",
+    "integration:pose-mcp/go/delegated-output-redaction-diagnostics-integration",
+    "integration:pose-mcp/go/delegation-surface-integration",
+    "integration:pose-mcp/go/parallel-gate-integration",
+    "structure:design-9c7e1337030063d0",
+    "unit:pose-mcp/go/test-cli-0"
+  ],
+  "findings": [
+    {
+      "id": "Format12",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/delegation_events.go:194",
+      "action": "R2 regression in c507958bf. A non-resumable codex-jsonl adapter emitting a Claude assistant tool_use and result passes the format-blind JSON check. codexEvents drops both, dispatch uses the transcript tail and review_batch.go:155 accepts the synthetic final alone for two retries. Require evidence decoded by the configured format, preserving Claude result-only answers.",
+      "disposition": "open"
+    },
+    {
+      "id": "File12",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_run_continuity.go:996",
+      "action": "Share the publication completeness check with unengagedReviewRun and test a file refusal without events. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "A resumable structured adapter with only plain logs and a refusal in its output file passes delegationStreamDecodes. The injected final triggers an unengaged interruption before publication marks the stream incomplete at delegation_events.go:708. The batch nudges or requeues it despite R2.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Cost12",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/cli.md:53",
+      "action": "Describe two fresh retries, separate nudges and requeued IDs. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Three sessions can include nudged resumes. Only requeued run IDs enter unengaged_runs.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:7201c3b62f2dc39fbc2683a6da17eae21d12aae4655a7f3572290911e19bcf92",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-6009676ae0d65fee",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-13T16:22:40Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-7201c3b62f2dc39f",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "9Vvb/mKEzsQaQqROOU7es2hXWwYjKgaOpjWUvVKhs2rfN5LeYiw4MP0bLPU60/4EgFUN99/Zh4eX5yFAUSYeBg=="
+  },
+  "attested_at": "2026-12-13T16:22:40Z",
+  "path": ".pose/review-attestations/rva-a55dbfcfc7d20122.json"
+}
