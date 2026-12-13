@@ -52,7 +52,10 @@
     {
       "id": "Cost51",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/review_groups.go:249 — Global rescoring after every merge can take cubic work for dense slug affinity."
+      "text": "pose-mcp/internal/pose/review_groups.go:249 — Global rescoring after every merge can take cubic work for dense slug affinity.",
+      "disposition": "wait",
+      "reason": "incremental rescoring needs an affinity index updated per merge; the cubic case needs dense slugs at a scale this instance does not reach, so the cost waits for need",
+      "decided_at": "2026-12-13T17:51:54Z"
     },
     {
       "id": "Scope51",
