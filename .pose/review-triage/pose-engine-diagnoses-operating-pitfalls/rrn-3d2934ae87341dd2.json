@@ -1,0 +1,41 @@
+{
+  "batch": "20261213T035242-dfa2629d",
+  "follow_ups": [
+    {
+      "id": "N403",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:1064 — R8 misses empty list items. TrimSpace at 1074 leaves a bare marker, which neither reader nor this pattern recognizes. A marker followed by indented prose also escapes lint in both sections.",
+      "disposition": "fix",
+      "reason": "worth fixing on merit in round 33",
+      "decided_at": "2026-12-13T05:20:22Z"
+    },
+    {
+      "id": "N404",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/lintspec.go:1483 — The warning still predicts refusal after adoption even when undeclared-delivery is configured as warning or omitted (delivery_surface.go:734–739)."
+    },
+    {
+      "id": "N405",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validate.go:2075 — Quoted foreign roots still expose full private paths on stderr here and at 2124. Quoting only prevents line injection."
+    },
+    {
+      "id": "N406",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:331 — A record with schema pose.review.batch/v1 and missing or unknown state is silently treated as closed. With no other record, settings and identity receive nil, nil and give no uncertainty warning."
+    },
+    {
+      "id": "N407",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/doctor.go:1693 — Both successful and low-space messages interpolate TMPDIR verbatim. An existing directory with a newline can add apparent findings in the text renderer at 1434."
+    },
+    {
+      "id": "N408",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/settings_cmd.go:169 — The policy warning interpolates an unchecked batch ID. A JSON string containing a newline can forge another stderr line. Lookup errors at 167 also include raw filenames."
+    }
+  ],
+  "run": "rrn-3d2934ae87341dd2",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-engine-diagnoses-operating-pitfalls"
+}
