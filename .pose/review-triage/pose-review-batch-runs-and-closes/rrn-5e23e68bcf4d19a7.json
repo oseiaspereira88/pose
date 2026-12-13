@@ -12,7 +12,10 @@
     {
       "id": "B132",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/review_batch.go:2388 — In a serial pair the second run stays dirty at the first close check (2457). Another dispatch at 2055 can precede retry at 2084."
+      "text": "pose-mcp/internal/cli/review_batch.go:2388 — In a serial pair the second run stays dirty at the first close check (2457). Another dispatch at 2055 can precede retry at 2084.",
+      "disposition": "wait",
+      "reason": "ordering the second close before another dispatch needs serial settlement to retry inline, which depends on pose-review-batch-runs-groups-in-parallel's settlement order",
+      "decided_at": "2026-12-13T17:42:50Z"
     },
     {
       "id": "B133",
