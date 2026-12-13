@@ -20,7 +20,10 @@
     {
       "id": "N605",
       "severity": "low",
-      "text": ".pose/specs/2026-12-11-pose-review-batch-prepare-reuses-and-parallelizes.md:25 — The process-per-seal cost claim conflicts with the previous batchStep calling Main in process. Direct store calls remove CLI setup. Additional memoization savings remain unverified."
+      "text": ".pose/specs/2026-12-11-pose-review-batch-prepare-reuses-and-parallelizes.md:25 — The process-per-seal cost claim conflicts with the previous batchStep calling Main in process. Direct store calls remove CLI setup. Additional memoization savings remain unverified.",
+      "disposition": "wait",
+      "reason": "correcting the cost claim needs a measurement of in-process seals against direct store calls, planned with the prepare profiling run",
+      "decided_at": "2026-12-13T17:55:19Z"
     },
     {
       "id": "N606",
