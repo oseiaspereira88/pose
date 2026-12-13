@@ -92,7 +92,10 @@
     {
       "id": "Mode16",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/settings.go:731 — A permissions reduction during staging leaves the digest unchanged. The comparison at instance_io.go:243 ignores mode and rename restores broader permissions."
+      "text": "pose-mcp/internal/pose/settings.go:731 — A permissions reduction during staging leaves the digest unchanged. The comparison at instance_io.go:243 ignores mode and rename restores broader permissions.",
+      "disposition": "wait",
+      "reason": "waits because binding permissions in the digest changes the digest format, part of the settings staging rework",
+      "decided_at": "2026-12-13T22:09:25Z"
     }
   ],
   "run": "rrn-fa1033484977eaf4",
