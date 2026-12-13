@@ -71,6 +71,7 @@ Paralelizar membros dentro de um grupo (um grupo é uma sessão do agente). Esco
 - created: pose-mcp/internal/cli/review_batch_round3_status_test.go
 - created: pose-mcp/internal/cli/review_batch_children_round30_linux_test.go
 - modified: pose-mcp/internal/cli/close_commit.go
+- created: pose-mcp/internal/cli/proc_descendants_round32_linux_test.go
 
 ### Delivery targets
 - capability:review-batch-parallel-groups module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
@@ -129,3 +130,4 @@ O agendador é provado com um despacho substituto que registra início e fim de 
 - 2026-12-13: Round 31 Read6 (follow-up triaged fix): the batch's record split decodes no JSON record past the 4 MiB bound its owner match reads; a larger regular record under the 64 MiB ceiling stays a candidate the match keeps by its run's name or reports as unresolved, as before. Test TestTheBatchSplitDoesNotDecodeAnOversizedRecord (mutation: FAIL).
 - 2026-12-13: Round 32 N10 (follow-up triaged fix): commitRecordsUnder no longer runs the 64 MiB split before the 4 MiB one when it commits a member's runs, so no oversized record is decoded first. Test TestAMembersRecordCommitDoesNotDecodeAnOversizedRecord (mutation: FAIL).
 - 2026-12-13: Round 32 N11 (follow-up triaged fix): the parallel batch groups paragraph says the upfront preparation and the subprocess dispatches are the parallel run's, and that with one group at a time (the default) each group is prepared, dispatched, concluded and committed before the next; in English and Portuguese and the scaffold copies.
+- 2026-12-13: Round 32 blocker N3: the descendant scan returns each process with the start time read in the same pass as its parent link; the kill, the survivor wait and the survivor record use that start, never one read later, so a PID reused before the kill is not signalled nor recorded; a process group with a member whose record cannot be read is not owned, and is not signalled (TestTheDescendantScanBindsEachLife, mutation: FAIL; the unreadable-member path has no dedicated test).

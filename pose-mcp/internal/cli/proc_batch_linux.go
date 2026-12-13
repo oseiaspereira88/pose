@@ -71,12 +71,15 @@ func processAlive(pid int, start string) bool {
 
 // processDescendants lists every process under pid, read before pid is
 // killed: once it dies, its descendants are reparented and lost to the walk.
-func processDescendants(pid int) []int {
+// Each is returned with the start time read in the same pass as its parent
+// link, so a PID reused before the kill is never taken for the descendant
+// (batch round 32, N3).
+func processDescendants(pid int) []processHandle {
 	entries, err := os.ReadDir("/proc")
 	if err != nil {
 		return nil
 	}
-	children := map[int][]int{}
+	children := map[int][]processHandle{}
 	for _, e := range entries {
 		p, err := strconv.Atoi(e.Name())
 		if err != nil {
@@ -84,21 +87,21 @@ func processDescendants(pid int) []int {
 		}
 		if f := procStat(p); f != nil {
 			if pp, err := strconv.Atoi(f[1]); err == nil {
-				children[pp] = append(children[pp], p)
+				children[pp] = append(children[pp], processHandle{pid: p, start: f[19]})
 			}
 		}
 	}
-	out := []int{}
+	out := []processHandle{}
 	queue := []int{pid}
 	seen := map[int]bool{pid: true}
 	for len(queue) > 0 {
 		next := queue[0]
 		queue = queue[1:]
 		for _, c := range children[next] {
-			if !seen[c] {
-				seen[c] = true
+			if !seen[c.pid] {
+				seen[c.pid] = true
 				out = append(out, c)
-				queue = append(queue, c)
+				queue = append(queue, c.pid)
 			}
 		}
 	}
@@ -134,7 +137,16 @@ func groupOwned(g int, owned map[int]bool) bool {
 		if err != nil {
 			continue
 		}
-		if f := procStat(p); f != nil && f[2] == want && !owned[p] {
+		// A member whose record cannot be read is not known to be owned:
+		// the group is not signalled (batch round 32, N3).
+		f, gone := procStatErr(p)
+		if f == nil {
+			if !gone {
+				return false
+			}
+			continue
+		}
+		if f[2] == want && !owned[p] {
 			return false
 		}
 	}

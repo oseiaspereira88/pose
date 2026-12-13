@@ -364,18 +364,16 @@ func (r *batchChildRegistry) stopAll() {
 			// run does not settle over it (batch round 28,
 			// Round3Ownership).
 			descendants := processDescendants(cmd.Process.Pid)
-			starts := map[int]string{}
 			owned := map[int]bool{cmd.Process.Pid: true}
-			for _, pid := range descendants {
-				starts[pid] = processStartTime(pid)
-				owned[pid] = true
+			for _, d := range descendants {
+				owned[d.pid] = true
 			}
 			_ = killProcessGroup(cmd)
-			// Only a process still the life the snapshot read is signalled,
-			// and its group only when every member of it is owned (batch
-			// round 30, Kill5).
-			for _, pid := range descendants {
-				killOwnedProcess(pid, starts[pid], owned)
+			// Only a process still the life the scan read, with its parent
+			// link, is signalled, and its group only when every member of
+			// it is owned (batch round 30, Kill5; batch round 32, N3).
+			for _, d := range descendants {
+				killOwnedProcess(d.pid, d.start, owned)
 			}
 			<-ended
 			r.recordSurvivors(descendants)
@@ -383,15 +381,25 @@ func (r *batchChildRegistry) stopAll() {
 	}
 }
 
+// processHandle is a process as one scan read it: its PID and the start
+// time that tells its life from a later one reusing the PID.
+type processHandle struct {
+	pid   int
+	start string
+}
+
 // recordSurvivors waits briefly for killed descendants to end and records
 // the ones still alive beside the batch lock.
-func (r *batchChildRegistry) recordSurvivors(pids []int) {
+func (r *batchChildRegistry) recordSurvivors(handles []processHandle) {
 	until := time.Now().Add(2 * time.Second)
 	for {
-		alive := []int{}
-		for _, pid := range pids {
-			if processAlive(pid, "") {
-				alive = append(alive, pid)
+		alive := []processHandle{}
+		for _, h := range handles {
+			// The life the scan read, not whatever holds the PID now; a
+			// handle without a start is taken as alive (batch round 32,
+			// N3).
+			if processAlive(h.pid, h.start) {
+				alive = append(alive, h)
 			}
 		}
 		if len(alive) == 0 {
@@ -399,8 +407,8 @@ func (r *batchChildRegistry) recordSurvivors(pids []int) {
 		}
 		if time.Now().After(until) {
 			if r.dir != "" {
-				for _, pid := range alive {
-					_ = writeBatchChildRecord(r.dir, pid)
+				for _, h := range alive {
+					_ = writeBatchChildRecordOf(r.dir, h)
 				}
 			}
 			return
@@ -426,14 +434,21 @@ func batchChildrenDir(root string) (string, error) {
 }
 
 func writeBatchChildRecord(dir string, pid int) error {
+	return writeBatchChildRecordOf(dir, processHandle{pid: pid, start: processStartTime(pid)})
+}
+
+// writeBatchChildRecordOf records h with the start time it was read with, so
+// a survivor's record never binds a later process that reused its PID
+// (batch round 32, N3).
+func writeBatchChildRecordOf(dir string, h processHandle) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	raw, err := json.Marshal(batchChildRecord{PID: pid, Start: processStartTime(pid)})
+	raw, err := json.Marshal(batchChildRecord{PID: h.pid, Start: h.start})
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(dir, strconv.Itoa(pid)+".json"), raw, 0o644)
+	return os.WriteFile(filepath.Join(dir, strconv.Itoa(h.pid)+".json"), raw, 0o644)
 }
 
 // liveBatchChildren lists the recorded children of root's batch still
