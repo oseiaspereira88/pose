@@ -1,0 +1,16 @@
+{
+  "batch": "20261213T145716-9c628812",
+  "follow_ups": [
+    {
+      "id": "Reason8",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_bundle.go:3787 — An untrailed edit can invalidate run proof before the warning. Verification then says no earlier approval was found despite a recorded approval.",
+      "disposition": "wait",
+      "reason": "keeping the approval named after an untrailed edit needs the carry reason computed before run proof fails, a reordering of verification that depends on this spec's current round",
+      "decided_at": "2026-12-13T17:55:18Z"
+    }
+  ],
+  "run": "rrn-9e5f560b0abbc442",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-approval-carries-over-other-scopes-changes"
+}

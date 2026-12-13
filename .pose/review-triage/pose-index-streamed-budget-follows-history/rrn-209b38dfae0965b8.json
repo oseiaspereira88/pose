@@ -1,0 +1,64 @@
+{
+  "batch": "20261213T145716-9c628812",
+  "follow_ups": [
+    {
+      "id": "Split18",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/index_batched_reads.go:111 — R4 still skips fitting descendants. Eight cuts 32 KiB below 64 MiB hold 480 MiB and waste 31.75 MiB. Only 0.25 MiB remains for the other 32 of 64 15 MiB patches.",
+      "disposition": "wait",
+      "reason": "packing fitting descendants after cuts needs the batch splitter to search beyond the first misfit, a planner change that depends on the allowance redesign this spec still has under review",
+      "decided_at": "2026-12-13T17:55:16Z"
+    },
+    {
+      "id": "Budget18",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:657 — A 129 MiB patch fails individually after prefetch of its 40 MiB sibling. Skipping the sibling leaves its successful charge, exhausting 32 MiB of sequential slack.",
+      "disposition": "wait",
+      "reason": "refunding a skipped sibling's charge needs the prefetch ledger to track per-commit debits, which requires the same allowance redesign as Split18",
+      "decided_at": "2026-12-13T17:55:16Z"
+    },
+    {
+      "id": "Memory18",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index_batched_reads.go:160 — Two 60 MiB groups coexist before hashing despite D2's 64 MiB rationale.",
+      "disposition": "wait",
+      "reason": "hashing a group before reading the next needs the batch reader to stream per group; the peak is bounded at two groups, so the cost of restructuring waits for a measured need",
+      "decided_at": "2026-12-13T17:55:16Z"
+    },
+    {
+      "id": "Drift18",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2512 — Concurrent index and check reset and drain each other's warnings at index.go:63 and check.go:309.",
+      "disposition": "wait",
+      "reason": "keeping warnings per operation needs the drift collector moved from a global into the operation context, a plumbing change across index and check planned with the next collector refactor",
+      "decided_at": "2026-12-13T17:55:16Z"
+    },
+    {
+      "id": "Cause18",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2542 — A changed driver can alter show/2 without abbreviation growth.",
+      "disposition": "wait",
+      "reason": "naming a driver change as the cause needs the show/2 comparison to probe attributes, which depends on the guard's attribute inventory work",
+      "decided_at": "2026-12-13T17:55:16Z"
+    },
+    {
+      "id": "Legacy18",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2424 — (cites limit L2) L2 allows ending a failed show/2 comparison because the warning and identity survive.",
+      "disposition": "wait",
+      "reason": "verifying a failed show/2 comparison further needs the legacy reader moved to the shared collector, owned by pose-index-legacy-patch-reads-are-bounded",
+      "decided_at": "2026-12-13T17:55:16Z"
+    },
+    {
+      "id": "Inputs18",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:1012 — (cites limit L3) L3 permits restored external changes between guard samples because only endpoint stability is promised.",
+      "disposition": "wait",
+      "reason": "detecting external changes restored between guard samples needs continuous attribute watching, which the L3 limit excludes; a rollout of inotify-based guards would be needed first",
+      "decided_at": "2026-12-13T17:55:16Z"
+    }
+  ],
+  "run": "rrn-209b38dfae0965b8",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-index-streamed-budget-follows-history"
+}

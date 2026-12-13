@@ -1,0 +1,64 @@
+{
+  "batch": "20261213T145716-9c628812",
+  "follow_ups": [
+    {
+      "id": "N164",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:458 — HEAD can change between size and blob reads or between journal and stopping file at 582, defeating bounds and mixing snapshots.",
+      "disposition": "wait",
+      "reason": "reading size, blob and stopping file from one HEAD needs the journal reader pinned to a resolved commit id, a reader change that needs its own tests across delivery integrity",
+      "decided_at": "2026-12-13T17:55:17Z"
+    },
+    {
+      "id": "N165",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/spec_format.go:316 — Interruption before 323 leaves a move that retry skips at 218. Release also moves before recording at release_lifecycle.go:366-393.",
+      "disposition": "wait",
+      "reason": "a recoverable spec move needs an intent record written before the rename, the same journal-first design release_lifecycle needs; it needs its own spec",
+      "decided_at": "2026-12-13T17:55:17Z"
+    },
+    {
+      "id": "N166",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:862 — A FIFO at the journal root blocks Open before enumeration.",
+      "disposition": "wait",
+      "reason": "opening the journal root without blocking needs the descriptor walk with O_NONBLOCK in the pose package, the same move as instance-io Fallback15",
+      "decided_at": "2026-12-13T17:55:17Z"
+    },
+    {
+      "id": "N167",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:660 — Swapping directories after SameFile hides conflicts from the listing while 715 links into the original.",
+      "disposition": "wait",
+      "reason": "listing conflicts through the held directory needs the enumeration done on the descriptor that links, a change to the journal writer planned with N166",
+      "decided_at": "2026-12-13T17:55:17Z"
+    },
+    {
+      "id": "N168",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:494 — Equivalent entries repeat pairwise comparisons and hashes. Cycles and ancestor scans scale with journal size.",
+      "disposition": "wait",
+      "reason": "deduplicating equivalent entries and indexing ancestors needs a journal index structure; the cost waits until journals grow past the tens of entries this instance has",
+      "decided_at": "2026-12-13T17:55:18Z"
+    },
+    {
+      "id": "N169",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:412 — Recursive ls-tree and diff buffer nested names before filtering.",
+      "disposition": "wait",
+      "reason": "filtering ls-tree and diff by pathspec needs the scope paths passed into delivery integrity's reads, a signature change planned with N164's pinned reader",
+      "decided_at": "2026-12-13T17:55:18Z"
+    },
+    {
+      "id": "N1610",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/spec_format.go:512 — On directory fallback a regular file replacing the mkdir reservation makes Rename fail and Remove deletes the replacement.",
+      "disposition": "wait",
+      "reason": "refusing a replaced mkdir reservation needs the directory fallback to hold the reservation by descriptor, which depends on the confined move helpers of N162 reaching spec_format",
+      "decided_at": "2026-12-13T17:55:18Z"
+    }
+  ],
+  "run": "rrn-e5aed9566d945979",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-relocation-journal"
+}

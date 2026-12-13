@@ -1,0 +1,271 @@
+{
+  "run": {
+    "run_id": "rrn-5e23e68bcf4d19a7",
+    "proof_id": "rrp-ba8de0b8ca60c193e3ac57e54b1fce93c6c90e95a82e06df7e972874bf3c9b2a",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-281fa816335f1422",
+  "bundle_id": "rvb-73ce708149468a40",
+  "bundle_digest": "sha256:73ce708149468a401f5e505958a75f3dcb9b193c152337967d6b9c911e76ae53",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "B136"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "B136"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Batch JSON retains member states and optional usage metadata."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "B133"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "B132"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "B135"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/closeout-plan-integration",
+      "rationale": "Checked batch flags, optional JSON fields and close marker reads. Existing CLI and MCP consumers require no migration."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "B131"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-79b1bdff82eaa5ee",
+      "rationale": "D1 puts resume before dispatch and record commits before close to preserve sessions and approvals. B132 identifies the multi-member gap."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "B137"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "B134"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "B133"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-79b1bdff82eaa5ee",
+      "rationale": "R1-R6 cover run, recovery and status. Triage consumes the decision and leaves judgment to the operator."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "B136"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-79b1bdff82eaa5ee",
+      "rationale": "Reusing delegate, conclude and close with batch state is sufficient. A script cannot enforce recovery order. Multiple independent writers would require stronger coordination."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-batch-runs-and-closes --strict",
+      "rationale": "Strict attribution"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability",
+      "rationale": "Strict capability reachability"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-79b1bdff82eaa5ee",
+      "rationale": "D1 structure"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Component inventory"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/closeout-plan-integration",
+      "rationale": "Three HTTP consumer gaps outside this CLI change."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Incomplete on two unrelated specs. No added markers in attributed Go diff."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Review rules"
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review"
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Sealed CLI tests"
+    }
+  ],
+  "evidence_refs": [
+    "B131",
+    "B132",
+    "B133",
+    "B134",
+    "B135",
+    "B136",
+    "B137",
+    "delegated-run:rrn-5e23e68bcf4d19a7",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/closeout-plan-integration",
+    "structure:design-79b1bdff82eaa5ee"
+  ],
+  "findings": [
+    {
+      "id": "B131",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:992",
+      "action": "Small, in scope. List failed members and recovery before finish advice.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "A refused conclusion at 2385 leaves the group done at 1956. Status can claim all reviewed and recommend finish without a conclusion.",
+      "review_by": "2027-01-12"
+    },
+    {
+      "id": "B132",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:2388",
+      "action": "In scope, multi-step. Commit verified group runs before individual conclusions.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "In a serial pair the second run stays dirty at the first close check (2457). Another dispatch at 2055 can precede retry at 2084.",
+      "review_by": "2027-01-12"
+    },
+    {
+      "id": "B133",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:2134",
+      "action": "In scope, multi-step. Halt on incomplete reports and reconcile the ledger before dispatch.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "A serial report cut at 16 MiB (370) decodes as no members. Lines 1943-69 allow another group despite a durable limit or completed review.",
+      "review_by": "2027-01-12"
+    },
+    {
+      "id": "B134",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:972",
+      "action": "Small, in scope. Show dependency fixes and finish guidance.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Status promises run will close a scope whose dependency needs changes. Line 2429 repeats the hold and 2749 permits finish.",
+      "review_by": "2027-01-12"
+    },
+    {
+      "id": "B135",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:2526",
+      "action": "Small, in scope. Preserve recovery notes independently across retries.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "A failed second close keeps stash identity only in Reason. Retry at 2084 can overwrite it before display.",
+      "review_by": "2027-01-12"
+    },
+    {
+      "id": "B136",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:2538",
+      "action": "In scope, multi-step. Identify and verify the stash by unique operation token.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Another worktree can push after 2508 and become stash@{0}, directing recovery to unrelated edits.",
+      "review_by": "2027-01-12"
+    },
+    {
+      "id": "B137",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:2542",
+      "action": "Small, in scope. Show post-finish recovery from a surviving checkout.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Finish removes the worktree at 2820 but returns the saved recovery commands targeting that missing directory.",
+      "review_by": "2027-01-12"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:73ce708149468a401f5e505958a75f3dcb9b193c152337967d6b9c911e76ae53",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-5e23e68bcf4d19a7",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-13T16:13:43Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-73ce708149468a40",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "wMGV7Csdu82HUspB1NJ04FXR/Hxs9Rw6eFeUMpTmxd9kMKgk6QOX6qPWcMuktjQx69rIxFelGiQ/HWu+ioiJCw=="
+  },
+  "attested_at": "2026-12-13T16:13:43Z",
+  "path": ".pose/review-attestations/rva-281fa816335f1422.json"
+}

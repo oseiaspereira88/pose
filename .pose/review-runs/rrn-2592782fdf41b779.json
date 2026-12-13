@@ -1,0 +1,153 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-d018f7b786",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-check-workers-fit-memory",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:58d21d03c068775db546e9a4b46ba4431dfcdd225835672633089520121ec14b",
+    "wire_bytes": 36290,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:801d0065d30024502d6fcaa22c88cd156965bcdee17c520406493945f867a706",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.3-astra"
+    },
+    "config_digest": "sha256:8923a1a8ba64cb93b85aaa581ba7d0dd8d94af724deda0b6b1b00667b51228ba",
+    "command_template_digest": "sha256:22b702a726909ca70b6124496ae2255773f3db3008e51c35f0687131367af8d7",
+    "argv_digest": "sha256:f59cde7b0f9d1ee883c0538c8ea3ba30b785a82a50729aacdfd157ef12a48aa0",
+    "executable_digest": "sha256:f9b71b1aa583ce0044f5b064997068db96696706e1922eff0dd071e25d9e6004",
+    "template_version": "review-brief/23",
+    "wire_digest": "sha256:58d21d03c068775db546e9a4b46ba4431dfcdd225835672633089520121ec14b",
+    "notes_digest": "sha256:74d1097ceda34b5b65b7f74348ff2d49fd808ad3eecef40ea0954a784b95f85f",
+    "raw_transcript_digest": "sha256:948c70d1c8f9cebe963477e72be54d1505adbdf24505f401802fc6374764d624",
+    "raw_output_digest": "sha256:2155647c1ee3c0abef8540530e37399e9a38734104f10609e986a024c6c0a677",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:87f5564c64dac0b455c621298f3d4535ac82dd8302bcaa68d90352bbcdf6f339",
+  "tree_digest": "sha256:6ad4c86f49338bf7e99f34ba800e3ab79727ac80da244db8b719286728672260",
+  "brief_notes": "Convergence rule (from the project's review policy, not from the implementer):\n- A finding is disposed `blocker` only when it is high, or medium and breaks a stated requirement (cite its R-id) or a public contract (name it), with the concrete scenario that breaks it; every other finding, low ones always, is a `follow-up` with `action`, `owner` and `review_by`.\n- From round 10 on, a review only confirms (this is round 1).\n- For each `follow-up`, say in its `action` the change you suggest and whether it is small and within this scope: the lead judges every follow-up on its merit and fixes now the ones worth it, whatever their severity.\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-d018f7b7862282d24c09940b2657ee0d8cac45b2c23fd0c5044fc538c83a9260",
+  "reason": "batch review 20261213T145716-9c628812",
+  "schema_version": 1,
+  "run_id": "rrn-2592782fdf41b779",
+  "scope": "spec:pose-check-workers-fit-memory",
+  "bundle_id": "rvb-6de9acc461596e69",
+  "bundle_digest": "sha256:6de9acc461596e694a8d633dbddad099d999e3830886f4ee3a4ea161e9f4eb32",
+  "sealed_commit": "25bcf060600a5b671259cf1607f6fb7201fc8d4d",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "25bcf060600a5b671259cf1607f6fb7201fc8d4d",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:7931b15e8a54b98617a7d9316b22d6b165b13d4f19592aac321212da89c4474b",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.3-astra",
+  "started_at": "2026-12-13T15:24:32.070653147Z",
+  "ended_at": "2026-12-13T15:33:02.894414668Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:4b585737ef603c16e76e6895e822758f641c99560abee0a161bb798850a23969",
+  "transcript_path": ".pose/review-runs/rrn-2592782fdf41b779.transcript",
+  "output": "decision: approved\n\nThe default worker count and override precedence meet R1 and R2. D3 allows the floor to exceed available memory. On constrained machines, set a smaller positive `POSE_CHECK_WORKERS` or numeric `machine.jobs`. Three low-severity follow-ups cover misleading worker explanations, R3 wording and fixture portability.\n\nI applied the Go, security, documentation and delivery evidence rules. The read-only sandbox blocked a fresh Go test work directory, so I checked the sealed results and shard inventories. The debt scan was incomplete for two unrelated specs. The worktree stayed clean and I recorded no attestation.\n\nI used sealed bundle `rvb-6de9acc461596e69` and plan `9066b9a184144d6b3e45fa177df164503dce46e3c4a53209a466109fada4b167`. The batch-head preview had a different bundle ID. The draft check passed against the dispatched bundle.\n\n```pose-draft\n{\"schema\":\"pose.review.draft/v1\",\"decision\":\"approved\",\"findings\":[{\"id\":\"F1\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/check_parallel.go\",\"line\":155,\"summary\":\"With 16 CPUs and 1 GiB known, the zero quotient leaves workers_source as available memory although the floor picks 8. With 4 CPUs and 4 GiB it reports a floor of 8 for 4 workers. check.go:295-306 exposes both explanations.\",\"action\":\"Small and in scope. Report the effective floor whenever it raises a known budget, preserve the unknown reason and assert both counts and sources.\",\"owner\":\"pose-mcp maintainers\",\"review_by\":\"2027-01-13\"},\n{\"id\":\"F2\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/pose/settings.go\",\"line\":145,\"summary\":\"The reference ends with an unconditional 8 for unknown memory. Four effective cores with unknown memory get 4. The generated page repeats this at docs-site/docs/settings.md:130.\",\"action\":\"Small and in scope. Describe the unknown fallback as the same core-limited floor and regenerate the page.\",\"owner\":\"pose-mcp maintainers\",\"review_by\":\"2027-01-13\"},\n{\"id\":\"F3\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/check_workers_test.go\",\"line\":115,\"summary\":\"The ample-memory fixture supplies 1 TiB, enough for 512 workers. On a 640-CPU host the default and invalid-override tests expect 640 but get 512.\",\"action\":\"Small and in scope. Compute the fixture budget from the CPU count times checkWorkerMemory.\",\"owner\":\"pose-mcp maintainers\",\"review_by\":\"2027-01-13\"}],\"criteria\":[{\"id\":\"assumption-integrity\",\"disposition\":\"passed\",\"evidence\":\"structure:design-79b128c7c7a4c89b\",\"rationale\":\"D1 cites measured RSS around 1.6 GB per worker. The 2 GiB estimate is workload dependent. D3 explicitly permits budget overruns at the floor. Future ledger growth remains uncertain.\"},\n{\"id\":\"backend-concurrency\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/parallel-gate-integration\",\"rationale\":\"check.go:293 chooses once. check_parallel.go:34-68 caps by item count, joins workers and replays results in order. No lifecycle change.\"},\n{\"id\":\"backend-contracts\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/check-workers-integration\",\"rationale\":\"Existing environment precedence, item clamp and numeric setting path remain intact.\"},\n{\"id\":\"backend-input-errors\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/check-workers-integration\",\"rationale\":\"Invalid environment values fall through. MachineJobsIn validates settings and unresolved resources use the floor.\"},\n{\"id\":\"backend-integration-impact\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/update-preview-integration\",\"rationale\":\"Preview and apply share the same chooser. The fixture pins the count to isolate gate output.\"},\n{\"id\":\"backend-observability\",\"disposition\":\"finding\",\"evidence\":\"F1\"},\n{\"id\":\"compatibility\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/check-workers-integration\",\"rationale\":\"The setting syntax, CLI flags and result fields remain compatible. Only default sizing and its source text change. No MCP schema changes.\"},\n{\"id\":\"correctness\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test-cli-2\",\"rationale\":\"The resource table covers 21 GiB on 16 CPUs giving 10, low memory, fewer cores, ample memory and both unknown paths. F3 affects fixture portability only.\"},\n{\"id\":\"cross-component-integration\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/check-workers-integration\",\"rationale\":\"The CLI reads the existing settings resolver. The registry and generated page are compared by TestTheSettingsPageFollowsTheRegistry in test-pose-1.\"},\n{\"id\":\"design-causality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-79b128c7c7a4c89b\",\"rationale\":\"D1 addresses concurrent ledger retention by limiting simultaneous scopes using the existing validation probe. D2 preserves overrides and D3 trades memory for latency.\"},\n{\"id\":\"documentation\",\"disposition\":\"finding\",\"evidence\":\"F2\"},\n{\"id\":\"operability\",\"disposition\":\"finding\",\"evidence\":\"F1\"},\n{\"id\":\"requirements\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test-cli-2\",\"rationale\":\"R1 is covered by test-cli-2, R2 by test-cli-0 and the override integration tests. R3 adds the registry reference and generated page checked by test-pose-1, with the wording issue in F2.\"},\n{\"id\":\"scope\",\"disposition\":\"passed\",\"evidence\":\"structure:design-79b128c7c7a4c89b\",\"rationale\":\"The attributed changes cover the chooser, settings reference and deterministic fixtures. Ledger indexing stays in Phase B.\"},\n{\"id\":\"security\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/check-workers-integration\",\"rationale\":\"Positive integer parsing and phase caps bound the pool. The shared resource reader uses OS metadata. Diagnostics expose only counts and fixed labels. No new dependencies or authority.\"},\n{\"id\":\"solution-proportionality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-79b128c7c7a4c89b\",\"rationale\":\"A constant cap would waste ample memory and miss R1. One sizing helper reuses validation discovery without a new setting or scheduler. Revisit the estimate when indexed ledger reads change per-worker RSS.\"}],\"tools\":[{\"id\":\"artifact-check\",\"disposition\":\"passed\",\"evidence\":\"command:pose artifact-check --spec pose-check-workers-fit-memory --strict\",\"rationale\":\"10 claims and 10 observed artifacts. Strict check passed with repository-wide provenance warnings.\"},\n{\"id\":\"assess-design\",\"disposition\":\"passed\",\"evidence\":\"structure:design-79b128c7c7a4c89b\",\"rationale\":\"Checked the sizing design against D1-D3.\"},\n{\"id\":\"assess-discover\",\"component\":\"docs-site\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess discover --no-persist --component docs-site\",\"rationale\":\"Checked component boundaries.\"},\n{\"id\":\"assess-discover\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess discover --no-persist --component pose-mcp\",\"rationale\":\"Checked component boundaries.\"},\n{\"id\":\"assess-integrate\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/check-workers-integration\",\"rationale\":\"Three unobserved consumers among 70 contracts. No affected endpoints.\"},\n{\"id\":\"assess-tech-debt\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess tech-debt --no-persist\",\"rationale\":\"Exited 0 with two unrelated unreadable specs. A direct scan of additions in all seven attributed commits found no new markers.\"},\n{\"id\":\"closeout-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires the completed review and recorded attestation.\"},\n{\"id\":\"review-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires the completed review and recorded attestation.\"},\n{\"id\":\"suggest-review\",\"component\":\"docs-site\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path docs-site\",\"rationale\":\"Selected applicable review rules.\"},\n{\"id\":\"suggest-review\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path pose-mcp\",\"rationale\":\"Selected applicable review rules.\"},\n{\"id\":\"surface-check\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/check-workers-integration\",\"rationale\":\"Checked the declared check-workers-fit-memory entrypoint.\"},\n{\"id\":\"validate\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\",\"rationale\":\"Sealed build passed.\"},\n{\"id\":\"validate\",\"component\":\"docs-site\",\"disposition\":\"not-used\",\"rationale\":\"The matrix declares no docs-site producer.\"},\n{\"id\":\"validate\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test-cli-2\",\"rationale\":\"Sealed worker sizing tests passed.\"}]}\n```",
+  "policy_digest": "sha256:8dae37834ffa7e6eba4351a247785d44e43aad1b53c9ada1f9f0ba3c8d53f373",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:6ae527771f8d1b6177e70505df2afb8775c547a3ae3b516fd50ace6f7270f647",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 1,
+  "brief_round": {
+    "number": 1
+  },
+  "group": "review-20261213-1761800324069964"
+}

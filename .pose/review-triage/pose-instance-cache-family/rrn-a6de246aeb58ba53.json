@@ -1,0 +1,64 @@
+{
+  "batch": "20261213T145716-9c628812",
+  "follow_ups": [
+    {
+      "id": "Lock19",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:933 — A symlink to a nested project hides the physical parent .git. Failed Git discovery permits a local writer alongside the common lock holder, risking lost updates.",
+      "disposition": "wait",
+      "reason": "resolving the physical parent .git through a symlinked nested project requires the lock discovery rework of pose-instance-io-is-bound-to-the-checked-object, still under review",
+      "decided_at": "2026-12-13T17:42:47Z"
+    },
+    {
+      "id": "Glob19",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/layout_migration.go:1044 — The .pose/bi[n]/ pattern blocks preview before the cache exemption even when only bin moves, requiring a needless project ignore edit.",
+      "disposition": "wait",
+      "reason": "matching the bin pattern after the cache exemption needs the preview's ignore evaluation reordered; cost is small but it touches layout migration, which lands with the next layout release",
+      "decided_at": "2026-12-13T17:42:47Z"
+    },
+    {
+      "id": "Migration19",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/layout_migration.go:279 — disputes J6: update_layout_test.go:31,83-89 proves readiness publication. Inventory skips tracked root reports that delivery_surface.go:189 then rejects.",
+      "disposition": "wait",
+      "reason": "listing tracked root reports in the inventory depends on delivery_surface's rejection rules, which pose-instance-path-resolver is revising",
+      "decided_at": "2026-12-13T17:42:47Z"
+    },
+    {
+      "id": "View19",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delivery_surface.go:189 — disputes J7: instance_layout.go:32,281 admits layout 2 today. A delivery subdirectory linked to governance passes the lexical test and native cache exclusion, placing proof outside delivery.",
+      "disposition": "wait",
+      "reason": "refusing a delivery subdirectory linked into governance requires a no-follow walk in the delivery surface, planned with the confined-path work of pose-instance-relocation-journal",
+      "decided_at": "2026-12-13T17:42:48Z"
+    },
+    {
+      "id": "Recreate19",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/layout_migration.go:785 — Deletion after initialization lets MkdirAll recreate cache without its ignore rule. Rename exposes bin to Git before checkpointing.",
+      "disposition": "wait",
+      "reason": "recreating the cache with its ignore rule needs the migration checkpoint to own the cache directory, a migration ordering change that needs its own rollout",
+      "decided_at": "2026-12-13T17:42:48Z"
+    },
+    {
+      "id": "Trace19",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/instance_layout_test.go:28 — The R4 table omits results and line 286 only tests cache rejection. A wrong non-cache mapping passes both tests.",
+      "disposition": "wait",
+      "reason": "extending the R4 table to results needs the non-cache mapping fixtures that pose-instance-path-resolver is adding; cheaper after they land",
+      "decided_at": "2026-12-13T17:42:48Z"
+    },
+    {
+      "id": "Timeout19",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:413 — RawHistoryGit runs with a background context. Stalled Git can block indefinitely before the lock wait begins.",
+      "disposition": "wait",
+      "reason": "bounding RawHistoryGit in lock discovery needs a context threaded through instanceLockRoot's callers, a signature change across the writers that needs its own spec",
+      "decided_at": "2026-12-13T17:42:48Z"
+    }
+  ],
+  "run": "rrn-a6de246aeb58ba53",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-cache-family"
+}

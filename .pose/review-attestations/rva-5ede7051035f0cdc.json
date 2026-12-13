@@ -1,0 +1,261 @@
+{
+  "run": {
+    "run_id": "rrn-672e50aaee4d7fd7",
+    "proof_id": "rrp-2718db77d759feb8f6c78e7c92760954310b7d3b8ca74c4f0b74f69343c96010",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-5ede7051035f0cdc",
+  "bundle_id": "rvb-cf8683e935fb8da0",
+  "bundle_digest": "sha256:cf8683e935fb8da0a9fa7bc34556c9d653a60869083d6e2f51bd6e2e293691e7",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "NTriage"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Synchronous reads and local maps introduce no worker or cancellation lifecycle."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-policy-adoption-integration",
+      "rationale": "Existing policy shape and additive status field."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "NRead"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "NStatus"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "NStatus"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+      "rationale": "D3 preserves recorded notes. No file or MCP migration, and D1 specifies the CLI rejection."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "NTriage"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-45c3430d259a0c38",
+      "rationale": "D1 checks risk eligibility at both entry points. D3 carries project guidance into the recorded brief without changing historical templates.",
+      "mappings": [
+        {
+          "delta": "SD-304864b0",
+          "basis": "R4",
+          "disposition": "mapped",
+          "rationale": "The workflow assigns merit decisions to the implementer."
+        },
+        {
+          "delta": "SD-3ff432ad",
+          "basis": "R4",
+          "disposition": "mapped",
+          "rationale": "The skill teaches reviewers the adopted blocking test."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "NManual"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "NTriage"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "NParity"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-45c3430d259a0c38",
+      "rationale": "Attributed changes cover R1-R4 and related fixtures. Reviewer authority stays intact."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-approval-domain-preflight-integration",
+      "rationale": "Policy reads and status advice confer no approval authority. Scoped diff scan found no credentials."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-45c3430d259a0c38",
+      "rationale": "A shared validator and existing notes suffice. A separate setting would duplicate policy unless independent overrides become required."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-convergence-rule-in-the-flow --strict",
+      "rationale": "Checked attribution."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-45c3430d259a0c38",
+      "rationale": "Mapped governance changes."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked component scope."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-policy-adoption-integration",
+      "rationale": "Checked consumers."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Ran successfully with incomplete coverage of two older specs."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires attestation."
+    },
+    {
+      "id": "skills-check",
+      "disposition": "passed",
+      "evidence": "command:pose skills-check --strict",
+      "rationale": "Checked skill contracts."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected Go rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "Verified delivery surface."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build per rule n."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed component build."
+    }
+  ],
+  "evidence_refs": [
+    "NManual",
+    "NParity",
+    "NRead",
+    "NStatus",
+    "NTriage",
+    "delegated-run:rrn-672e50aaee4d7fd7",
+    "integration:pose-mcp/go/review-approval-domain-preflight-integration",
+    "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+    "integration:pose-mcp/go/review-policy-adoption-integration",
+    "structure:design-45c3430d259a0c38",
+    "unit:pose-mcp/go/test-cli-0"
+  ],
+  "findings": [
+    {
+      "id": "NTriage",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_triage.go:647",
+      "action": "R3 and opt-in: an approved member with an undecided low follow-up on the shipped policy is told to recheck a nonexistent convergence rule. Branch on adoption here too and correct the no-worktree expectation at review_convergence_flow_test.go:92.",
+      "disposition": "open"
+    },
+    {
+      "id": "NStatus",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1215",
+      "action": "R3: under high, a changes-requested member with only an undecided low follow-up returns generic triage advice before fixList. JSON line 1008 gives the same slug list as an unadopted project. Include the adopted verdict inconsistency in next_action even while triage is pending.",
+      "disposition": "open"
+    },
+    {
+      "id": "NManual",
+      "severity": "medium",
+      "evidence": "file:POSE.md:936",
+      "action": "R4: the four manuals give only low as the minimum for any. With confirmation_after_round=10 this configuration fails settings and check at review_convergence.go:154. Document the additional medium requirement in both locales and scaffold copies.",
+      "disposition": "open"
+    },
+    {
+      "id": "NParity",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_convergence_flow_test.go:160",
+      "action": "R4 requires common verification. Reversing the medium blocking condition or deleting merit guidance in a skill and its scaffold passes the key check. Lines 129-136 and 165-192 also leave those clauses disconnected from the policy. Verify both locales against shared rule cases including confirmation.",
+      "disposition": "open"
+    },
+    {
+      "id": "NRead",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/settings_cmd.go:184",
+      "action": "Small, in scope. Report the policy read error and cover the malformed fixture in settings list.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "A numeric convergence.blocks fails check but settings list silently skips validation on a policy decode error.",
+      "review_by": "2027-01-12"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:cf8683e935fb8da0a9fa7bc34556c9d653a60869083d6e2f51bd6e2e293691e7",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-672e50aaee4d7fd7",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-13T16:27:44Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-cf8683e935fb8da0",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "KdYeAfRNQ8p+PMjayqPzLe3vCZGKAuwQkruGwQmcIrNVhLWiwx0XUm6de7rkeKkN/TM+l0Aox7lEeS1rh/uFDA=="
+  },
+  "attested_at": "2026-12-13T16:27:44Z",
+  "path": ".pose/review-attestations/rva-5ede7051035f0cdc.json"
+}

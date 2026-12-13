@@ -1,0 +1,32 @@
+{
+  "batch": "20261213T145716-9c628812",
+  "follow_ups": [
+    {
+      "id": "N111",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delegation_events.go:305 — R10-N102 persists. Claude assistant refusal text followed by a success with missing or null result passes validation. The empty final leaves that text to trigger unengaged. An explicit null is_error also passes.",
+      "disposition": "wait",
+      "reason": "rejecting refusal text with a null result needs the Claude result decoder to treat explicit nulls as absent, a decoder change that needs vendor fixtures to calibrate",
+      "decided_at": "2026-12-13T17:51:54Z"
+    },
+    {
+      "id": "N112",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_run_continuity.go:996 — A structured adapter that emits only plain logs and writes a refusal file is classified unengaged. delegationStreamDecodes skips every line and normalization appends the file answer. The published events mark that same capture incomplete at delegation_events.go:708. R1 cannot infer that no tool ran.",
+      "disposition": "fix",
+      "reason": "fixed in cb7077496 (Format12): no event of the configured format means not unengaged; pinned by a test in 10df08e86",
+      "decided_at": "2026-12-13T17:51:55Z"
+    },
+    {
+      "id": "N113",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:53 — The CLI reference promises at most three runs. With two retries and one nudge per session, review_batch_nudge_test.go:25 expects six invocations for persistent refusal.",
+      "disposition": "fix",
+      "reason": "fixed in 55f2bfe5c: the CLI reference says at most six runs",
+      "decided_at": "2026-12-13T17:51:55Z"
+    }
+  ],
+  "run": "rrn-7cfa01c11e0713a8",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-resumes-an-unengaged-session"
+}

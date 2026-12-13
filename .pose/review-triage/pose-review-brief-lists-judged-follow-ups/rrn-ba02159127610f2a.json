@@ -1,0 +1,48 @@
+{
+  "batch": "20261213T145716-9c628812",
+  "follow_ups": [
+    {
+      "id": "N12Series",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:291 — R1/R2. 'Verify the worker connects, waits because the queue is empty and exits.' still passes the causal check. Plain and exits misses the coordination pattern, so review_brief.go:681 suppresses a report without a deferral.",
+      "disposition": "wait",
+      "reason": "recognizing 'and exits' as coordination after a causal marker needs the coordination pattern to accept a bare conjunction, which risks dropping real causes; it needs a corpus of reviewer phrasings first",
+      "decided_at": "2026-12-13T17:55:19Z"
+    },
+    {
+      "id": "N12List",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:291 — A comma before and in schema, API, and UI changes still drops the explicit cause in R11-N11NounList.",
+      "disposition": "wait",
+      "reason": "telling a noun list from a verb series after a comma needs part-of-speech cues the parser lacks; planned with N12Series's corpus",
+      "decided_at": "2026-12-13T17:55:19Z"
+    },
+    {
+      "id": "N12Space",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:235 — Whitespace between ( and it still bypasses the pronoun guard in R11-N11SpacedIt and wrongly labels worker behavior as judged.",
+      "disposition": "wait",
+      "reason": "trimming whitespace after the opening parenthesis is a small parser change, but it touches the pronoun guard that N12Series's corpus will retest; it lands with that corpus",
+      "decided_at": "2026-12-13T17:55:19Z"
+    },
+    {
+      "id": "N12Cost",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:281 — Repeating 'x, waits because y, then ' 5000 times still scans each suffix for a sentence end before rejecting coordination. The 1200-byte output cap comes later.",
+      "disposition": "wait",
+      "reason": "a linear scan for sentence ends needs the clause end precomputed once per item, a parser refactor whose cost matters only for adversarial inputs past the output bound",
+      "decided_at": "2026-12-13T17:55:19Z"
+    },
+    {
+      "id": "N12Wrap",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:109 — Joining continuation lines with pending += copies every accumulated prefix. A single bullet with 10000 ten-byte continuations copies about 550 MB before the output bound applies.",
+      "disposition": "wait",
+      "reason": "joining continuations with a builder bounded by the output cap needs the bullet reader restructured, planned with N12Cost's parser refactor",
+      "decided_at": "2026-12-13T17:55:19Z"
+    }
+  ],
+  "run": "rrn-ba02159127610f2a",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-brief-lists-judged-follow-ups"
+}

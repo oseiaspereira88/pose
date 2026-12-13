@@ -1,0 +1,40 @@
+{
+  "batch": "20261213T145716-9c628812",
+  "follow_ups": [
+    {
+      "id": "N1101",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_attestation_level_round33_test.go:11 — The vendor fixture passes even without session derivation. Section 6 still lacks signed same-model capture through approval and refusal.",
+      "disposition": "wait",
+      "reason": "signed same-model capture through approval and refusal needs a session-capturing agent fixture with signing keys, a fixture cost planned with the signed attestation corpus",
+      "decided_at": "2026-12-13T17:51:55Z"
+    },
+    {
+      "id": "N1102",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate_handoff.go:497 — Here and at line 518, resealing unchanged content automatically or with the identical declared lead retains the missing digest under review_bundle.go:2059,2255.",
+      "disposition": "wait",
+      "reason": "dropping the missing digest on reseal needs the reseal path to derive the session digest, which depends on the handoff provenance work",
+      "decided_at": "2026-12-13T17:51:55Z"
+    },
+    {
+      "id": "N1103",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_closeout.go:645 — An agent of the same model without session capture is shown as reaching session here and at delegate.go:1728-1730. Routing excludes it at delegate_handoff.go:520 for a declared session floor.",
+      "disposition": "wait",
+      "reason": "showing session only with session capture needs closeout and delegate to share the reachable-level function with routing, a refactor planned with N1102",
+      "decided_at": "2026-12-13T17:51:55Z"
+    },
+    {
+      "id": "N1104",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate.go:1744 — When settings or policy loading fails, agents --json silently omits reviewer_levels and exits successfully, hiding the R6 floor and default.",
+      "disposition": "fix",
+      "reason": "fixed in 4eff6b7a9: agents --json reports reviewer_levels_error and exits 1",
+      "decided_at": "2026-12-13T17:51:55Z"
+    }
+  ],
+  "run": "rrn-0ba46f14b148f1ac",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-reviewer-independence-levels"
+}

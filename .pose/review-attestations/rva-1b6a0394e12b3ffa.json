@@ -1,0 +1,232 @@
+{
+  "run": {
+    "run_id": "rrn-9e5f560b0abbc442",
+    "proof_id": "rrp-2e7f05b356dba357f889b0b887b2a68fd88febc3aa56358d1787d56b10800737",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-1b6a0394e12b3ffa",
+  "bundle_id": "rvb-6ff1a4988987c58a",
+  "bundle_digest": "sha256:6ff1a4988987c58aaf63a68c3a72410ff5841e2a89fc546c1458665d25ff2551",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Anchor8"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration",
+      "rationale": "No new workers or shared mutable state. History contexts defer cancellation. J3 remains separately tracked."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Reason8"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Checkout8"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Reason8"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/mcp-review-attest-integration",
+      "rationale": "Compared CLI and MCP readers and persisted bundle fields. Carry uses existing states and warnings without schema changes."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Nested8"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-61a7dc32dfe4640e",
+      "rationale": "D1 separates attributed blobs from shared file digests. D2 checks intervening commits for edits attribution cannot see. The anchor lookup weakens that check."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Both manuals and scaffold copies describe carried approval and the D3 exact-content exception consistently."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Reason8"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Checkout8"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-61a7dc32dfe4640e",
+      "rationale": "The attributed changes stay within review verification, run proof, regression tests and operating guidance."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Anchor8"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-61a7dc32dfe4640e",
+      "rationale": "Attribution alone misses unindexed touches. The history walk adds the necessary check without a new record format. It requires an authenticated start or conservative refusal."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-approval-carries-over-other-scopes-changes --strict",
+      "rationale": "Strict check returned 0 for cs-004848e199c8."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-61a7dc32dfe4640e",
+      "rationale": "Checked against the scope plan."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked against the scope plan."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Exited 0. Three HTTP consumer gaps outside this change."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited 0. Two unrelated specs unreadable and one uncovered marker reported."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review and attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review and attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Checked against the scope plan."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/review-attribution-roles-reachability",
+      "rationale": "244 results and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Passing sealed module result."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Passing sealed module result."
+    }
+  ],
+  "evidence_refs": [
+    "Anchor8",
+    "Checkout8",
+    "Nested8",
+    "Reason8",
+    "delegated-run:rrn-9e5f560b0abbc442",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/governance-read-view-integration",
+    "integration:pose-mcp/go/mcp-review-attest-integration",
+    "structure:design-61a7dc32dfe4640e"
+  ],
+  "findings": [
+    {
+      "id": "Anchor8",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/review_bundle.go:5159",
+      "action": "R2. The unbound start uses a substring search. After beta approval, an untrailed edit followed by a revert tagged POSE-Spec: beta-extra before record landing can be hidden by pointing CheckoutHead at the revert. It matches beta, so the ambiguity range is empty and a later alpha edit carries. Bind the start to reviewed history and compare exact trailer values.",
+      "disposition": "open"
+    },
+    {
+      "id": "Nested8",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:2872",
+      "action": "R1/D4. An assume-unchanged edit inside a grandchild leaves child status clean and ls-files -v sees only its gitlink. Ordinary recursive verification at 1993 fails, but the retry at review_run_provenance.go:870 accepts that checkout even on identical content. Verify pinned descendants recursively and restrict retries to drift.",
+      "disposition": "open"
+    },
+    {
+      "id": "Checkout8",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_bundle.go:5353",
+      "action": "R1. An ordinary run binds its sealed checkout via review_batch_head.go:249. After an untrailed edit and revert plus an index refresh before sealing, administrativeCheckoutHead can select that later checkout. Discarding the run commit makes 5276 reject those pre-review touches on the next eligible alpha edit. Use the verified ordinary checkout too.",
+      "disposition": "open"
+    },
+    {
+      "id": "Reason8",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_bundle.go:3787",
+      "action": "Preserve a bounded proof refusal through candidate selection. Small diagnostic change within scope.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "An untrailed edit can invalidate run proof before the warning. Verification then says no earlier approval was found despite a recorded approval.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:6ff1a4988987c58aaf63a68c3a72410ff5841e2a89fc546c1458665d25ff2551",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-9e5f560b0abbc442",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-13T16:26:42Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-6ff1a4988987c58a",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "TKahXUXuQXYuZ/hyILNsBhUF1+4y6xjAIeZH2ha4DAJdW+np85j8qtCuQXZOPjQmw6zIb3sOM0FbhfxFIhj/Cg=="
+  },
+  "attested_at": "2026-12-13T16:26:42Z",
+  "path": ".pose/review-attestations/rva-1b6a0394e12b3ffa.json"
+}

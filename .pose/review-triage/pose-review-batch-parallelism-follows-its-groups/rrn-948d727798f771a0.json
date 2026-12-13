@@ -1,0 +1,16 @@
+{
+  "batch": "20261213T145716-9c628812",
+  "follow_ups": [
+    {
+      "id": "N801Isolation",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_parallel_groups_run_test.go:42 — The lowered subtest leaves reviewBatchParallel at 1. runBatch invokes Main in process, so later preparation can inherit a one-worker cap before the next run resets it.",
+      "disposition": "fix",
+      "reason": "fixed in 82f229938: each subtest resets the run's --parallel",
+      "decided_at": "2026-12-13T17:42:50Z"
+    }
+  ],
+  "run": "rrn-948d727798f771a0",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-parallelism-follows-its-groups"
+}

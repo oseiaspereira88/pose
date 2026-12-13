@@ -1,0 +1,304 @@
+{
+  "run": {
+    "run_id": "rrn-2c3c5ed5bd5579e4",
+    "proof_id": "rrp-5214a7274f6aab7839fdc4411ad71116dd8827445dd0280ab134ca9960a2316a",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-6fbdde0752409f90",
+  "bundle_id": "rvb-c02349b8fd089631",
+  "bundle_digest": "sha256:c02349b8fd0896310659727875ab487c108d170b5f4012d34a53bd44fa2e5b4a",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-d14ed86138c5153a",
+      "rationale": "D6 defines invocation as consent. D4 records stale inputs after close. J1–J5 are judged deferrals. I verified path semantics and treated timing scenarios as code traces."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Checkout7"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "Revision7"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Ignored7"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Prefix7"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Hook7"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "Claim7"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Inventory7"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "finding",
+      "evidence": "Lane7"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Prefix7"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Revision7"
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Output7"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-d14ed86138c5153a",
+      "rationale": "D1–D5 put ordering, claims and worktree isolation in the CLI. Grouping decisions removes repeated batch loads. D4 justifies retaining per-close indexing."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Compared CLI reference, bilingual manuals, help and scaffold. They describe the verb forms and intended ordering. Runtime exceptions are filed separately."
+    },
+    {
+      "id": "milestone-exit-gate-pose-operating-knowledge-scripts-become-verbs",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "CLI dispatch and fixtures expose publish, commit and triage --from without session scripts. Reliability issues remain separately."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-d14ed86138c5153a",
+      "rationale": "Reviewed R1–R8 and D5. Fix lanes are explicitly included. No remote CI or whole-batch orchestrator was added."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-d14ed86138c5153a",
+      "rationale": "A loop over single decisions would reload the batch and write before full validation. One grouped pass suffices. Revisit if transactions across scopes become required."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-operator-scripts-become-verbs --strict",
+      "rationale": "37 claims and 41 observed paths including four generated indexes. Strict check exited zero."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Three HTTP consumer gaps outside this change."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "Checked capability."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-d14ed86138c5153a",
+      "rationale": "Examined design."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Inspected documentation."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Inspected Go component."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited zero. Two unrelated specs were unreadable and one marker uncovered."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Selected documentation rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected backend rules."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "No matrix producer."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Sealed CLI tests."
+    }
+  ],
+  "evidence_refs": [
+    "Checkout7",
+    "Claim7",
+    "Hook7",
+    "Ignored7",
+    "Inventory7",
+    "Lane7",
+    "Output7",
+    "Prefix7",
+    "Revision7",
+    "delegated-run:rrn-2c3c5ed5bd5579e4",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "structure:design-d14ed86138c5153a",
+    "unit:pose-mcp/go/test-cli-0"
+  ],
+  "findings": [
+    {
+      "id": "Revision7",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_triage.go:295",
+      "action": "R3. If A changes fix to wait and saveBatch fails after commit, retrying B can reuse A’s new reason because recovery skips populated decisions. Reconcile revisions before checking uniqueness.",
+      "disposition": "open"
+    },
+    {
+      "id": "Authority7",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_triage.go:380",
+      "action": "R3. After interruption before A commits, a retry targeting B adopts A’s worktree decision via lines 251 and 696. Only B is checked at 445 and saveBatch persists both. Recover from HEAD.",
+      "disposition": "open"
+    },
+    {
+      "id": "Ignored7",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_triage.go:488",
+      "action": "Git status omits ignored untracked files. An existing ignored triage file is overwritten at 452, refused by close_commit.go:315 and deleted at 510. Refuse existing untracked records including ignored ones before writing.",
+      "disposition": "open"
+    },
+    {
+      "id": "Inventory7",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/publish.go:305",
+      "action": "R1. An unrelated file deleted under indexes during validation passes removedIndex. A generated name also bypasses digest checks. Verify removals against prior inventory and staged writes against the new generation.",
+      "disposition": "open"
+    },
+    {
+      "id": "Checkout7",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/publish.go:365",
+      "action": "R1/D6. With unchanged indexes, a validator’s tracked edits survive into check while line 376 inspects only the live tree. Check a fresh checkout of the pinned tip on both paths.",
+      "disposition": "open"
+    },
+    {
+      "id": "Claim7",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/commit.go:495",
+      "action": "R2/D2. Below the Git root, HEAD:rel looks at the repository top. An existing project file absent there is declared created on modification or deletion. Use HEAD:./rel for project-relative lookups, including line 115.",
+      "disposition": "open"
+    },
+    {
+      "id": "Prefix7",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/publish.go:351",
+      "action": "R1. In a nested project git diff returns repository-relative names while allowed uses project-relative paths. Every changed index fails after commit. Use --relative and NUL-delimited names with a separate check for changes outside the project.",
+      "disposition": "open"
+    },
+    {
+      "id": "Lane7",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/fixes.go:441",
+      "action": "R8. For a nested project publishingCheckout returns the Git top. After fast-forward, publishSteps runs there, skipping the nested engine build and using the wrong project for validation. Carry the project prefix across worktrees.",
+      "disposition": "open"
+    },
+    {
+      "id": "Output7",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/publish.go:177",
+      "action": "A failed build or validation printing a URL with credentials reaches Failure through publishTail.String without URL redaction. Apply credential filtering to step diagnostics before rendering.",
+      "disposition": "open"
+    },
+    {
+      "id": "Hook7",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_triage.go:465",
+      "action": "File triage returns rejected hook output from close_commit.go:355-357 through reportBatch without sanitizing it. A credential-bearing URL reaches JSON and stderr. Redact Git errors before reporting.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:c02349b8fd0896310659727875ab487c108d170b5f4012d34a53bd44fa2e5b4a",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-2c3c5ed5bd5579e4",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-13T16:08:36Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-c02349b8fd089631",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "ePYEQ3xYVXE4ogtKh+M9Hc0vkKaV3W88pbhWH0ALMJhJa5CmHFmlDWVD+rYKf5h4l3ajOoHf6ABxrjEFs+jOAQ=="
+  },
+  "attested_at": "2026-12-13T16:08:36Z",
+  "path": ".pose/review-attestations/rva-6fbdde0752409f90.json"
+}
