@@ -132,3 +132,31 @@ func TestTheBatchSplitDoesNotDecodeAnOversizedRecord(t *testing.T) {
 		t.Fatalf("a record named by its run was not kept by name: %v %v", kept, unresolved)
 	}
 }
+
+// Batch round 32, N10: a member's record commit decodes no record past the
+// 4 MiB owner-match bound, not even in a first, wider split.
+func TestAMembersRecordCommitDoesNotDecodeAnOversizedRecord(t *testing.T) {
+	root := commitFixtureRepo(t)
+	rel := ".pose/review-runs/rrn-dddddddddddddddd.json"
+	full := filepath.Join(root, filepath.FromSlash(rel))
+	if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	pad := strings.Repeat(" ", batchRecordMatchLimit)
+	if err := os.WriteFile(full, []byte(`{"run_id":"rrn-dddddddddddddddd"`+pad+"}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	decoded := []string{}
+	previous := reviewRecordDecoded
+	reviewRecordDecoded = func(p string) { decoded = append(decoded, p) }
+	t.Cleanup(func() { reviewRecordDecoded = previous })
+	if _, err := commitRecordsUnder(root, "record d", "batch", posemodel.ReviewRun{RunID: "rrn-dddddddddddddddd"}); err != nil {
+		t.Fatal(err)
+	}
+	if slices.Contains(decoded, rel) {
+		t.Fatalf("N10: the oversized record was decoded before the owner match: %v", decoded)
+	}
+	if got := fixtureGit(t, root, "show", "--name-only", "--format=", "HEAD"); got != rel {
+		t.Fatalf("the member's record was not committed by its run's name: %q", got)
+	}
+}

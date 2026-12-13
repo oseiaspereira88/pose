@@ -538,7 +538,10 @@ func commitRecordsUnder(dir, subject, slug string, of ...posemodel.ReviewRun) (s
 	if err != nil {
 		return "", err
 	}
-	records, _ := splitReviewRecords(dir, paths)
+	var records []string
+	if len(of) == 0 {
+		records, _ = splitReviewRecords(dir, paths)
+	}
 	// A member's records are its runs': in a parallel pass the other
 	// groups' records are committed in their own group's turn, so the
 	// record commits follow the group order (batch round 27, parallel N3).

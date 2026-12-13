@@ -62,6 +62,10 @@ func isReviewRecordFile(root, path string) bool {
 	return isReviewRecordFileWithin(root, path, 64<<20)
 }
 
+// reviewRecordDecoded is told each record read whole to be decoded; tests
+// watch it.
+var reviewRecordDecoded = func(string) {}
+
 // isReviewRecordFileWithin is isReviewRecordFile with a bound on the JSON
 // record it decodes.
 func isReviewRecordFileWithin(root, path string, limit int64) bool {
@@ -84,6 +88,7 @@ func isReviewRecordFileWithin(root, path string, limit int64) bool {
 		// 64 MiB ceiling it stays a candidate the caller judges by name.
 		return limit < 64<<20 && info.Size() <= 64<<20
 	}
+	reviewRecordDecoded(path)
 	raw, err := os.ReadFile(full)
 	if err != nil {
 		return false
