@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -86,7 +87,7 @@ func TestDoctorWarnsAboutLeftovers(t *testing.T) {
 		t.Fatalf("an empty TMPDIR is %q, want ok", level)
 	}
 	for i := 0; i < doctorLeftoverWarnCount; i++ {
-		oldLeftover(t, tmp, "pose-index-"+strings.Repeat("1", i+1))
+		oldLeftover(t, tmp, fmt.Sprintf("pose-index-%d", 1000+i))
 	}
 	// At exactly the threshold it is still fine: the reference says the
 	// warning comes past it (batch round 31, Threshold).

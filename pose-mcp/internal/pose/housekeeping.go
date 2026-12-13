@@ -85,11 +85,11 @@ var leftoverFamilies = []leftoverFamily{
 	// suffix and an attempt's ten hex digits; a recorded name of any other
 	// form is no proof the directory is the engine's (batch round 31,
 	// Names).
-	{"review-runtime", regexp.MustCompile(`^pose-review-run-([0-9]{1,20}|[0-9a-f]{10})$`)},
-	{"task-runtime", regexp.MustCompile(`^pose-task-run-[0-9]{1,20}$`)},
-	{"index-scratch", regexp.MustCompile(`^pose-index-[0-9]{1,20}$`)},
-	{"extension-catalog-scratch", regexp.MustCompile(`^pose-extension-catalog-[0-9]{1,20}$`)},
-	{"publish-scratch", regexp.MustCompile(`^pose-publish-[0-9]{1,20}$`)},
+	{"review-runtime", regexp.MustCompile(`^pose-review-run-([0-9]{1,10}|[0-9a-f]{10})$`)},
+	{"task-runtime", regexp.MustCompile(`^pose-task-run-[0-9]{1,10}$`)},
+	{"index-scratch", regexp.MustCompile(`^pose-index-[0-9]{1,10}$`)},
+	{"extension-catalog-scratch", regexp.MustCompile(`^pose-extension-catalog-[0-9]{1,10}$`)},
+	{"publish-scratch", regexp.MustCompile(`^pose-publish-[0-9]{1,10}$`)},
 }
 
 // Leftover is one directory the engine left under TMPDIR, with what
@@ -200,11 +200,24 @@ func ScanLeftovers(dir string, retentionHours int, now time.Time) (LeftoverScan,
 
 func leftoverFamilyOf(name string) string {
 	for _, f := range leftoverFamilies {
-		if f.Form.MatchString(name) {
+		if f.Form.MatchString(name) && mkdirTempSuffix(f.Name, name) {
 			return f.Name
 		}
 	}
 	return ""
+}
+
+// mkdirTempSuffix reports whether name ends as os.MkdirTemp names it, a
+// canonical uint32 in decimal, or as an attempt's ten hex digits: a
+// decimal no MkdirTemp can produce, such as pose-index-123456789012345 or
+// one with a leading zero, is not the engine's (batch round 32, N3).
+func mkdirTempSuffix(family, name string) bool {
+	suffix := name[strings.LastIndexByte(name, '-')+1:]
+	if family == "review-runtime" && len(suffix) == 10 && strings.Trim(suffix, "0123456789abcdef") == "" {
+		return true // an attempt's hex digits
+	}
+	n, err := strconv.ParseUint(suffix, 10, 32)
+	return err == nil && strconv.FormatUint(n, 10) == suffix
 }
 
 // maxRetentionHours is the longest retention a duration holds.

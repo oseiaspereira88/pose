@@ -82,6 +82,7 @@ R6 sozinho resolve a maior parte do acúmulo desta máquina e não muda nenhum c
 - modified: pose-mcp/internal/pose/activity.go
 - modified: pose-mcp/internal/pose/activity_delivery.go
 - created: pose-mcp/internal/pose/housekeeping_names_round31_test.go
+- created: pose-mcp/internal/pose/housekeeping_round32_test.go
 
 ### Delivery targets
 - capability:engine-reclaims-its-own-leftovers module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
@@ -116,3 +117,4 @@ Cada requisito tem um teste que reprova antes da mudança: uma entrada viva, ret
 - 2026-12-12: Round 31 Names: the review-runtime leftover family is a MkdirTemp decimal suffix or an attempt's ten hex digits, so pose-review-run-backup and long alphanumeric suffixes are never collected. Test TestRetentionTakesOnlyGeneratedReviewRuntimeNames (mutation: FAIL).
 - 2026-12-12: Round 31 follow-ups triaged fix. Status: a git worktree prune that fails makes cleanup --apply exit 1 (TestCleanupFailsWhenThePruneFails, mutation: FAIL). Threshold: doctor warns past 20 entries or 1 GiB, as docs-site/docs/cli.md says, not at them (TestDoctorWarnsAboutLeftovers extended, mutation: FAIL).
 - 2026-12-13: Round 32 N15 (follow-up triaged fix): AutoCollectLeftovers carries the scan's problems, the entries it kept without judging, and the batch renders them as review_batch.cleanup.kept, as pose cleanup already reports them. Test TestAutoCollectReportsWhatItCannotJudge (mutation: FAIL).
+- 2026-12-13: Round 32 blocker N3: a leftover family takes only os.MkdirTemp's canonical uint32 decimal suffix, and the ten hex digits of an attempt only for review runtimes; a longer decimal, one past uint32 or with a leading zero is not the engine's (TestOnlyCanonicalLeftoverNamesBelongToAFamily, mutation: FAIL). The doctor fixture names canonical leftovers.
