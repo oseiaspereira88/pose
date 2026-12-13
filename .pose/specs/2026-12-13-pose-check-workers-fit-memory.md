@@ -10,7 +10,7 @@ priority: 1
 components: pose-mcp
 task_type: bugfix
 surface: minimal
-delivers:
+delivers: capability:check-workers-fit-memory
 ---
 
 # Spec: Os workers do check cabem na memória disponível
@@ -52,6 +52,9 @@ Reduzir o que cada escopo retém. Isso é a correção estrutural da Fase B: a s
 - modified: pose-mcp/internal/cli/check_workers_test.go
 - modified: pose-mcp/internal/pose/settings.go
 - modified: docs-site/docs/settings.md
+
+### Delivery targets
+- capability:check-workers-fit-memory module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/check_parallel.go
 - created: .pose/starts/pose-check-workers-fit-memory.json
 
 ## 5. Decisions
@@ -79,6 +82,7 @@ Testes unitários com recursos simulados para cada caso de R1 e R2, mais uma mut
 - 2026-12-13: Piso de 8 workers a pedido do operador (D3); também se aplica quando o orçamento de memória é desconhecido. Mutação que remove o piso: FAIL.
 - 2026-12-13: Opened and started at the operator's decision (both, in stages). check --strict on pose-dist peaked at 25 GB resident with sixteen workers and the machine ran out of memory; each closeout scope keeps the review ledger it judges, about 1.6 GB a worker. The default pool is now every core bounded at 2 GiB a worker of available memory (the validation's own reading, cgroups included), at most 4 when the budget is unknown; POSE_CHECK_WORKERS and a fixed machine.jobs are kept as given. Mutations of the bound and of the fixed choice fail the tests.
 - 2026-12-13: Operator decision (D3): the memory-bound default never goes below 8 workers, or the core count where fewer; an unknown memory budget gets that floor. Mutation removing the floor fails TestTheCheckWorkersFitTheAvailableMemory.
+- 2026-12-13: The batch seal refused the spec: its changed roots had no delivery declaration. Declares capability:check-workers-fit-memory with its entrypoint.
 
 ### Follow-ups
 
