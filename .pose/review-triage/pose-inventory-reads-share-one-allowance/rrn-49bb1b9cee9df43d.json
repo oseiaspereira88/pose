@@ -84,7 +84,10 @@
     {
       "id": "N1213",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_dispatch.go:372 — File-specific journal moves trigger digestConfined before admission at 379. relocation_journal.go:812,949,976 uses contentBound=true, contrary to spec task R1. The sweep repeats this at review_attempt_ledger.go:473."
+      "text": "pose-mcp/internal/pose/review_dispatch.go:372 — File-specific journal moves trigger digestConfined before admission at 379. relocation_journal.go:812,949,976 uses contentBound=true, contrary to spec task R1. The sweep repeats this at review_attempt_ledger.go:473.",
+      "disposition": "fix",
+      "reason": "correct: file-specific journal moves must not hash before admission",
+      "decided_at": "2026-12-13T02:42:26Z"
     },
     {
       "id": "N1214",
