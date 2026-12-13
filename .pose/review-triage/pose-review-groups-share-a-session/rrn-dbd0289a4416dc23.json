@@ -28,7 +28,10 @@
     {
       "id": "Wait48",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/delegate.go:810 — Routing and planning at 897 can delay cancellation inside both calls."
+      "text": "pose-mcp/internal/cli/delegate.go:810 — Routing and planning at 897 can delay cancellation inside both calls.",
+      "disposition": "wait",
+      "reason": "cancellable routing and planning need a context through delegate planning, cost of threading it through review_rounds",
+      "decided_at": "2026-12-13T02:42:27Z"
     },
     {
       "id": "Release48",
