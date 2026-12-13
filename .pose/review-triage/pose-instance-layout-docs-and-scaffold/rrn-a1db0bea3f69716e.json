@@ -44,7 +44,10 @@
     {
       "id": "Exit14",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/install_declared_name_test.go:22 — A failure after heading generation can pass the test."
+      "text": "pose-mcp/internal/cli/install_declared_name_test.go:22 — A failure after heading generation can pass the test.",
+      "disposition": "wait",
+      "reason": "the declared-name test passing after a late failure needs a regression that writes the heading and then fails; the install's own exit code is asserted elsewhere",
+      "decided_at": "2026-12-13T01:05:14Z"
     },
     {
       "id": "Stage14",
