@@ -3791,9 +3791,6 @@ type batchSealJob struct {
 	out, errOut string
 }
 
-// batchSealer runs one seal when set; tests set it.
-var batchSealer func(wt, ref, lead string) (int, string, string)
-
 // sealInBatch seals ref in this process, as `pose review bundle <ref> --seal
 // --lead <lead>` does in the worktree, and answers with its exit code and
 // output. One process seals every scope of the batch, so what each seal
@@ -3801,9 +3798,6 @@ var batchSealer func(wt, ref, lead string) (int, string, string)
 // once and not once per process (spec
 // pose-review-batch-prepare-reuses-and-parallelizes R3).
 func sealInBatch(store posemodel.Store, ref, lead string) (int, string, string) {
-	if batchSealer != nil {
-		return batchSealer(store.Root, ref, lead)
-	}
 	bundle, err := store.SealReviewBundleLead(ref, lead, time.Now())
 	var out, errOut strings.Builder
 	if err != nil {
