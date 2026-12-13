@@ -83,6 +83,7 @@ Verbos finos sobre os comandos existentes. O R3 lê o registro do lote uma vez e
 - created: pose-mcp/internal/cli/commit_index_round32_test.go
 - created: pose-mcp/internal/cli/commit_hook_output_round33_test.go
 - created: pose-mcp/internal/cli/fixes_alias_round33_unix_test.go
+- created: pose-mcp/internal/cli/review_batch_triage_round33_test.go
 
 ### Delivery targets
 - capability:review-batch-triage-file module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
@@ -147,3 +148,4 @@ Os verbos `pose publish`, `pose commit` e `pose fixes start|commit|publish`, a t
 - 2026-12-13: Round 32 N3: a commit a hook rejects restores the staged entries of its paths (ls-files -s snapshot, update-index --index-info), not a reset to HEAD; both the spec commit and the closed-spec plain commit. Mutations of either restore fail TestARejectedCommitRestoresTheIndexEntries.
 - 2026-12-13: Round 33 N9: git add and git commit failures, hook output included, go through sanitizeGitDiagnostic (URL credentials redacted, terminal controls removed, bounded). Test TestARejectingHookIsShownSanitized; mutation fails.
 - 2026-12-13: Round 33 N11: fixes start refuses a lane path that is a link, and one resolving to the publishing checkout, before any merge. Test TestALaneLinkToThePublishingCheckoutIsRefused; mutation fails.
+- 2026-12-13: Round 33 N4: before any triage record is written, each record path is checked against HEAD (status, staged and untracked); a dirty one is refused, so the rollback of a rejected commit cannot discard it. Test TestATriageRefusesADirtyRecord; mutation fails.

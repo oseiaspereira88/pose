@@ -437,6 +437,15 @@ func triageReviewBatchAll(root string, decisions []triageDecision) (*reviewBatch
 		undo()
 		return b, err
 	}
+	// A record with uncommitted changes, staged or not, is refused before
+	// any is written: the rollback puts a record back as HEAD holds it, and
+	// would otherwise discard that work (batch round 33, N4).
+	for _, s := range order {
+		if err := triageRecordClean(b.Worktree, triageRecordRel(b.Worktree, s.Slug, s.Run)); err != nil {
+			undo()
+			return b, err
+		}
+	}
 	for _, s := range order {
 		rel, err := writeTriageRecord(b.Worktree, b, s)
 		if err != nil {
@@ -469,6 +478,19 @@ func triageReviewBatchAll(root string, decisions []triageDecision) (*reviewBatch
 		}
 	}
 	return b, nil
+}
+
+// triageRecordClean refuses a record whose worktree or index copy differs
+// from HEAD.
+func triageRecordClean(wt, rel string) error {
+	out, err := posemodel.RawGit("-C", wt, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--", rel).Output()
+	if err != nil {
+		return fmt.Errorf("the triage record %s cannot be checked: %v", rel, err)
+	}
+	if len(out) > 0 {
+		return fmt.Errorf("the triage record %s has uncommitted changes: commit or set them aside, then triage again", rel)
+	}
+	return nil
 }
 
 // restoreTriageRecord puts the record at rel back as HEAD holds it, in the
