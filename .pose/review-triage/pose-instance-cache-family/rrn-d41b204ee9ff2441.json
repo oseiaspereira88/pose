@@ -52,7 +52,10 @@
     {
       "id": "Timeout20",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/relocation_journal.go:413 — RawHistoryGit uses a background context. A stalled common-directory probe can block indefinitely before the lock wait starts."
+      "text": "pose-mcp/internal/pose/relocation_journal.go:413 — RawHistoryGit uses a background context. A stalled common-directory probe can block indefinitely before the lock wait starts.",
+      "disposition": "wait",
+      "reason": "waits because a bounded probe context needs the Git timeout plumbing the relocation journal shares with the resolver spec",
+      "decided_at": "2026-12-13T22:09:24Z"
     },
     {
       "id": "Diagnostic20",
