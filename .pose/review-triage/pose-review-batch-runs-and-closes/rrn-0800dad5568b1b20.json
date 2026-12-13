@@ -1,0 +1,31 @@
+{
+  "batch": "20261212T213744-aacd81f7",
+  "follow_ups": [
+    {
+      "id": "N1001",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch.go:995 — R5. A refused conclusion sets failed at 2395, but 1966 leaves the group done. Status can declare every group reviewed and advise finish without a recorded conclusion.",
+      "disposition": "wait",
+      "reason": "implemented under the new follow-up spec pose-review-batch-run-settles-every-member: a refused conclusion must leave its group not done",
+      "decided_at": "2026-12-13T01:16:29Z"
+    },
+    {
+      "id": "N1002",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch.go:1959 — R4/D1. With two independent completed members, 2398 commits only the first member's records. The second's dirty records block close at 2457. Another group can start before retry at 2092, which a hold can bypass."
+    },
+    {
+      "id": "N1003",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch.go:2144 — R2/R3. A serial report truncated at 16 MiB (366-377) decodes as no members. Lines 1953-69 mark them not started and allow later dispatch despite possible durable limits and completed runs."
+    },
+    {
+      "id": "N1004",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch.go:975 — R5. An approval waiting on a dependency needing changes gets a run recommendation that repeats the hold at 2438. Finish permits this wait at 2759."
+    }
+  ],
+  "run": "rrn-0800dad5568b1b20",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-runs-and-closes"
+}
