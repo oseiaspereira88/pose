@@ -1,0 +1,26 @@
+{
+  "batch": "20261213T094223-15fde87c",
+  "follow_ups": [
+    {
+      "id": "N11NounList",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:281 — R1. '[open] Add cache metrics, waits because the follow-up requires schema, API, and UI changes.' is dropped because ', and' in a noun list is treated as another worker verb. This omission also existed under the previous blanket comma rejection.",
+      "disposition": "wait",
+      "reason": "telling noun lists from worker verbs after a comma needs a grammar beyond the brief's heuristic; the entry is dropped, not misjudged",
+      "decided_at": "2026-12-13T12:54:31Z"
+    },
+    {
+      "id": "N11SpacedIt",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:235 — R1/R2. In '[open] Verify startup of the worker ( it waits for a lease before connecting)', lastFields separates '(' from 'it'. The guard misses it and line 258 accepts the remaining parenthesis, falsely judging the worker description."
+    },
+    {
+      "id": "N11SuffixCost",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:274 — The new comma fallback rescans each remaining suffix for a sentence end. Repeating 'x, waits for y, then ' 5000 times yields 105000 bytes and 262492500 bytes of suffix searches before rejection. The line 79 output limit comes later."
+    }
+  ],
+  "run": "rrn-76a2df8f1105261f",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-brief-lists-judged-follow-ups"
+}
