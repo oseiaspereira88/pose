@@ -1,9 +1,11 @@
 package cli
 
 import (
+	"bytes"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -34,5 +36,16 @@ func TestAWorktreePresentAgainKeepsItsRegistrationAndFiles(t *testing.T) {
 	os.RemoveAll(w)
 	if _, err := pruneWorktreeRegistration(root, w); err != nil {
 		t.Fatalf("a gone worktree's registration was not removed: %v", err)
+	}
+}
+
+// Batch round 33, N14: the text output names each registration --apply
+// would forget.
+func TestCleanupTextNamesEachCandidate(t *testing.T) {
+	r := cleanupReport{Prune: &cleanupWorktreeRegistrations{Prunable: []string{"/tmp/pose-review-run-1/worktree"}}}
+	var out bytes.Buffer
+	cleanupPrint(&out, r, cliLocale(""))
+	if text := out.String(); !strings.Contains(text, `candidate="/tmp/pose-review-run-1/worktree"`) {
+		t.Fatalf("N14: the candidate is not named:\n%s", text)
 	}
 }

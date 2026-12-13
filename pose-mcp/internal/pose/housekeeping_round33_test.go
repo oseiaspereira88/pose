@@ -97,3 +97,24 @@ func TestALinkedProfileLocationIsNotTheUsers(t *testing.T) {
 		t.Fatal("an entry in the profile was not taken as the user's")
 	}
 }
+
+// Batch round 33, N11: a tree a removal moved aside and could not finish is
+// found again and collected by the next scan.
+func TestAStrandedCollectingTreeIsFoundAgain(t *testing.T) {
+	tmp := t.TempDir()
+	dir := mkLeftover(t, tmp, "pose-index-4243.pose-collecting-0123456789ab", 100*time.Hour)
+	scan, err := ScanLeftovers(tmp, 1, time.Now())
+	if err != nil || len(scan.Entries) != 1 || scan.Entries[0].Decision != LeftoverCollect {
+		t.Fatalf("N11: the stranded tree was not found or not collectable: %+v %v", scan, err)
+	}
+	if err := RemoveLeftover(tmp, scan.Entries[0]); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Lstat(dir); !os.IsNotExist(err) {
+		t.Fatalf("the stranded tree is still there: %v", err)
+	}
+	entries, _ := os.ReadDir(tmp)
+	if len(entries) != 0 {
+		t.Fatalf("the removal left %d entries", len(entries))
+	}
+}

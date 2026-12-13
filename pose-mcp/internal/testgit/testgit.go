@@ -12,6 +12,7 @@
 package testgit
 
 import (
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -73,16 +74,41 @@ func Isolate() (func(), error) {
 		return func() {}, err
 	}
 	tmp := filepath.Join(dir, "tmp")
-	previousTmp, hadTmp := os.LookupEnv("TMPDIR")
 	if err := os.Mkdir(tmp, 0o700); err != nil {
 		restoreEnv("GIT_CONFIG_GLOBAL", previous, had)
 		_ = os.RemoveAll(dir)
 		return func() {}, err
 	}
-	if err := os.Setenv("TMPDIR", tmp); err != nil {
+	// os.TempDir reads TMPDIR on Unix and TMP or TEMP on Windows: all three
+	// point at the isolated directory, so no platform's suite writes to the
+	// real one (batch round 33, N8).
+	type saved struct {
+		value string
+		had   bool
+	}
+	prior := map[string]saved{}
+	restoreTemp := func() {
+		for name, p := range prior {
+			if os.Getenv(name) == tmp {
+				restoreEnv(name, p.value, p.had)
+			}
+		}
+	}
+	for _, name := range tempVariables {
+		value, set := os.LookupEnv(name)
+		prior[name] = saved{value, set}
+		if err := os.Setenv(name, tmp); err != nil {
+			restoreTemp()
+			restoreEnv("GIT_CONFIG_GLOBAL", previous, had)
+			_ = os.RemoveAll(dir)
+			return func() {}, err
+		}
+	}
+	if filepath.Clean(os.TempDir()) != filepath.Clean(tmp) {
+		restoreTemp()
 		restoreEnv("GIT_CONFIG_GLOBAL", previous, had)
 		_ = os.RemoveAll(dir)
-		return func() {}, err
+		return func() {}, fmt.Errorf("testgit: the temporary directory is %s, not the isolated %s", os.TempDir(), tmp)
 	}
 	// The cleanup gives back the configuration it replaced, so nothing
 	// after it points at the removed file (batch round 28,
@@ -91,12 +117,13 @@ func Isolate() (func(), error) {
 		if os.Getenv("GIT_CONFIG_GLOBAL") == path {
 			restoreEnv("GIT_CONFIG_GLOBAL", previous, had)
 		}
-		if os.Getenv("TMPDIR") == tmp {
-			restoreEnv("TMPDIR", previousTmp, hadTmp)
-		}
+		restoreTemp()
 		removeTree(dir)
 	}, nil
 }
+
+// tempVariables are the variables os.TempDir reads on some platform.
+var tempVariables = []string{"TMPDIR", "TMP", "TEMP"}
 
 // restoreEnv sets name back to previous, or unsets it when it was not set.
 func restoreEnv(name, previous string, had bool) {

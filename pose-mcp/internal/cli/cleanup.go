@@ -253,6 +253,11 @@ func cleanupPrint(w io.Writer, r cleanupReport, locale cliLocale) {
 	b.WriteString(fmt.Sprintf("cleanup.kept=%d\n", kept))
 	if r.Prune != nil {
 		b.WriteString(fmt.Sprintf("cleanup.worktree_registrations.prunable=%d\n", len(r.Prune.Prunable)))
+		// Each candidate is named, so the registrations --apply forgets
+		// can be inspected first (batch round 33, N14).
+		for _, registration := range r.Prune.Prunable {
+			b.WriteString(fmt.Sprintf("cleanup.worktree_registrations.candidate=%q reason=%q\n", registration, "the engine's checkout is gone and its registration is unlocked"))
+		}
 		if r.Prune.Error != "" {
 			b.WriteString(fmt.Sprintf("cleanup.worktree_registrations.error=%s\n", r.Prune.Error))
 		}

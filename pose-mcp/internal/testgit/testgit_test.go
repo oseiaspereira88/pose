@@ -171,3 +171,30 @@ func TestIsolateGivesTheSuiteAPrivateTempDir(t *testing.T) {
 		t.Fatalf("R6: the cleanup left %v in the caller's TMPDIR", names)
 	}
 }
+
+// Batch round 33, N8: TMP and TEMP, which os.TempDir reads on Windows, point
+// at the isolated directory too and come back with the cleanup.
+func TestIsolateSetsEveryTempVariable(t *testing.T) {
+	outer := t.TempDir()
+	for _, name := range []string{"TMPDIR", "TMP", "TEMP"} {
+		t.Setenv(name, outer)
+	}
+	t.Setenv("GIT_CONFIG_GLOBAL", os.Getenv("GIT_CONFIG_GLOBAL"))
+	cleanup, err := Isolate()
+	if err != nil {
+		t.Fatal(err)
+	}
+	private := os.Getenv("TMPDIR")
+	for _, name := range []string{"TMP", "TEMP"} {
+		if got := os.Getenv(name); got != private {
+			cleanup()
+			t.Fatalf("N8: %s is %q under Isolate, want the isolated %q", name, got, private)
+		}
+	}
+	cleanup()
+	for _, name := range []string{"TMPDIR", "TMP", "TEMP"} {
+		if got := os.Getenv(name); got != outer {
+			t.Fatalf("%s is %q after the cleanup, want %q", name, got, outer)
+		}
+	}
+}

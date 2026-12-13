@@ -658,9 +658,21 @@ func (s Store) RunDelegationTask(parent context.Context, plan DelegationTaskPlan
 		}
 		// A run is continued once, by a resume or a handoff (as review runs are).
 		claim := filepath.Join(filepath.Dir(prior.Path), prior.RunID+".continued")
-		if err := PublishFile(claim, []byte(run.StartedAt+"\n"), 0600, PublishAuthoritative, PublishExpectation{Mode: ExpectAbsent}); err != nil {
+		mark := []byte(run.StartedAt + "\n")
+		if err := PublishFile(claim, mark, 0600, PublishAuthoritative, PublishExpectation{Mode: ExpectAbsent}); err != nil {
 			return ReviewRun{}, fmt.Errorf("pose: run %s is already being continued", prior.RunID)
 		}
+		// A continuation that stops before any run of it is recorded, as
+		// when its runtime owner cannot be published, gives its claim back
+		// while the claim is still its own: no successor exists, and a
+		// retry must be able to continue the run (batch round 33, N10).
+		defer func() {
+			if result.RunID == "" {
+				if raw, err := os.ReadFile(claim); err == nil && bytes.Equal(raw, mark) {
+					_ = os.Remove(claim)
+				}
+			}
+		}()
 	}
 	stopActive, cancelled, err := s.markDelegationActive(run, cancelRun)
 	if err != nil {

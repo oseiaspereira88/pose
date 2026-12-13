@@ -312,7 +312,18 @@ func ScanLeftovers(dir string, retentionHours int, now time.Time) (LeftoverScan,
 // TMPDIR, or "" for any other name.
 func LeftoverFamilyOf(name string) string { return leftoverFamilyOf(name) }
 
+// collectingSuffix marks an entry a removal moved aside: one a removal that
+// failed or was interrupted left behind is still its run's leftover, found
+// by cleanup and doctor again (batch round 33, N11).
+var collectingSuffix = regexp.MustCompile(`\.pose-collecting-[0-9a-f]{12}$`)
+
+// leftoverRunName is an entry's name without the mark of a removal.
+func leftoverRunName(name string) string {
+	return collectingSuffix.ReplaceAllString(name, "")
+}
+
 func leftoverFamilyOf(name string) string {
+	name = leftoverRunName(name)
 	for _, f := range leftoverFamilies {
 		if f.Form.MatchString(name) && mkdirTempSuffix(f.Name, name) {
 			return f.Name
@@ -363,7 +374,7 @@ func leftoverDecision(path string, info fs.FileInfo, retentionHours int, now tim
 		if json.Unmarshal(raw, &owner) != nil {
 			return LeftoverKeep, LeftoverBasisOwner, "its owner file cannot be read; remove it by hand once no run uses it"
 		}
-		if !ownerFitsEntry(owner, filepath.Base(path)) {
+		if !ownerFitsEntry(owner, leftoverRunName(filepath.Base(path))) {
 			return LeftoverKeep, LeftoverBasisOwner, "its owner file does not name this directory's run; remove it by hand once no run uses it"
 		}
 		liveness, detail := probeStartLockOwner(owner)
@@ -490,7 +501,7 @@ func RemoveLeftover(scanDir string, entry Leftover) error {
 	if _, err := rand.Read(suffix[:]); err != nil {
 		return err
 	}
-	aside := entry.Path + ".pose-collecting-" + hex.EncodeToString(suffix[:])
+	aside := filepath.Join(filepath.Dir(entry.Path), leftoverRunName(filepath.Base(entry.Path))) + ".pose-collecting-" + hex.EncodeToString(suffix[:])
 	if err := os.Rename(entry.Path, aside); err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
 			return fmt.Errorf("%s %w", entry.Path, ErrLeftoverGone)
