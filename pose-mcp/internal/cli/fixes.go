@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -90,6 +92,23 @@ func fixesGit(dir string, args ...string) (string, error) {
 	return strings.TrimSpace(string(out)), nil
 }
 
+// fetchRemoteMain fetches remote's main by its full ref into a ref of this
+// operation alone and returns the object id it pinned: another fetch in the
+// same worktree rewrites FETCH_HEAD, never this ref (batch round 33, N12).
+// The ref is removed once read.
+func fetchRemoteMain(dir, remote string) (string, error) {
+	var suffix [8]byte
+	if _, err := rand.Read(suffix[:]); err != nil {
+		return "", err
+	}
+	ref := "refs/pose/fetch/main-" + hex.EncodeToString(suffix[:])
+	defer func() { _, _ = fixesGit(dir, "update-ref", "-d", ref) }()
+	if _, err := fixesGit(dir, "fetch", "-q", "--no-tags", "--no-write-fetch-head", remote, "+refs/heads/main:"+ref); err != nil {
+		return "", err
+	}
+	return fixesGit(dir, "rev-parse", "--verify", ref+"^{commit}")
+}
+
 // publishingCheckout is the repository's main worktree: the checkout a fix
 // lane is published through.
 func publishingCheckout(root string) (string, error) {
@@ -141,10 +160,7 @@ func fixesStart(root, name, remote string, r interface {
 	// The remote's main is fetched by its full ref and used by the object
 	// id fetched, so a local ref shaped like the remote-tracking shorthand
 	// cannot stand in for it (batch round 32, N10).
-	if _, err := fixesGit(main, "fetch", "-q", "--no-tags", remote, "refs/heads/main"); err != nil {
-		return fail(err.Error())
-	}
-	remoteMain, err := fixesGit(main, "rev-parse", "--verify", "FETCH_HEAD^{commit}")
+	remoteMain, err := fetchRemoteMain(main, remote)
 	if err != nil {
 		return fail(err.Error())
 	}
@@ -368,10 +384,7 @@ func fixesPublish(root, slug, remote string, r interface {
 	// The remote's main is fetched by its full ref and merged by the
 	// object id fetched, so no local branch named like the remote-tracking
 	// shorthand can stand in for it (batch round 30, N18).
-	if _, err := fixesGit(root, "fetch", "-q", "--no-tags", remote, "refs/heads/main"); err != nil {
-		return fail(err.Error())
-	}
-	remoteMain, err := fixesGit(root, "rev-parse", "--verify", "FETCH_HEAD^{commit}")
+	remoteMain, err := fetchRemoteMain(root, remote)
 	if err != nil {
 		return fail(err.Error())
 	}

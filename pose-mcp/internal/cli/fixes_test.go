@@ -59,6 +59,22 @@ func TestAFixLaneCommitsAndPublishesBesideABatch(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(lane, "lib/up2.go")); err != nil {
 		t.Fatal("a resumed lane is not brought up to date")
 	}
+	// Batch round 33, N12: the remote's main is fetched into a ref of the
+	// operation, never through FETCH_HEAD, and the ref is gone afterwards.
+	for _, dir := range []string{root, lane} {
+		if out, _ := exec.Command("git", "-C", dir, "for-each-ref", "refs/pose/fetch/").Output(); strings.TrimSpace(string(out)) != "" {
+			t.Fatalf("N12: the operation's fetch ref stayed in %s: %s", dir, out)
+		}
+	}
+	if gitDir, err := exec.Command("git", "-C", root, "rev-parse", "--git-common-dir").Output(); err == nil {
+		common := strings.TrimSpace(string(gitDir))
+		if !filepath.IsAbs(common) {
+			common = filepath.Join(root, common)
+		}
+		if _, err := os.Stat(filepath.Join(common, "FETCH_HEAD")); err == nil {
+			t.Fatal("N12: the fetch wrote FETCH_HEAD")
+		}
+	}
 	// A closed spec takes the commit with none of its trailer.
 	os.WriteFile(filepath.Join(lane, "lib/old.go"), []byte("package lib // fixed\n"), 0o644)
 	var cl captureLines
