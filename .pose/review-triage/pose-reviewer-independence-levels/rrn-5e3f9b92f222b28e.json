@@ -12,7 +12,10 @@
     {
       "id": "N1004",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/delegate_handoff.go:475 — Repeated automatic sealing or an identical declared lead retains the missing execution digest under review_bundle.go:2059,2255. The advice here and at line 496 can loop."
+      "text": "pose-mcp/internal/cli/delegate_handoff.go:475 — Repeated automatic sealing or an identical declared lead retains the missing execution digest under review_bundle.go:2059,2255. The advice here and at line 496 can loop.",
+      "disposition": "wait",
+      "reason": "the advice loop on repeated sealing is a diagnostics refinement; sealing itself is correct",
+      "decided_at": "2026-12-13T12:54:32Z"
     }
   ],
   "run": "rrn-5e3f9b92f222b28e",
