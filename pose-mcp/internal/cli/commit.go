@@ -145,7 +145,19 @@ func commitUnderSpec(root, slug, message, logText string, trailers, rels []strin
 				body += strings.TrimSpace(t) + "\n"
 			}
 		}
-		return gitCommitPaths(root, rels, body, r, fail)
+		// A rejected commit gives back the index entries it replaced,
+		// partial stages included (batch round 32, operator N3).
+		restoreIndex, serr := snapshotIndexEntries(root, rels)
+		if serr != nil {
+			return fail("the index entries of the paths cannot be read: " + serr.Error())
+		}
+		code := gitCommitPaths(root, rels, body, r, fail)
+		if code != 0 {
+			if rerr := restoreIndex(); rerr != nil {
+				r.Hint("the index entries of the paths could not be restored: " + rerr.Error())
+			}
+		}
+		return code
 	}
 	// A split spec is a directory of section files: the claims go to the
 	// file holding ### Artifacts and the log to the one holding ### Execution
@@ -268,10 +280,12 @@ func commitUnderSpec(root, slug, message, logText string, trailers, rels []strin
 	if out, err := posemodel.RawGit(append([]string{"-C", root, "--literal-pathspecs", "add", "--dry-run", "-A", "--"}, all...)...).CombinedOutput(); err != nil {
 		return fail("git add: " + strings.TrimSpace(string(out)))
 	}
-	staged, _ := posemodel.RawGit("-C", root, "diff", "--cached", "--name-only", "-z").Output()
-	stagedBefore := map[string]bool{}
-	for _, p := range strings.Split(string(staged), "\x00") {
-		stagedBefore[p] = true
+	// The exact index entries of every path are kept, not only which were
+	// staged: a rejected commit puts a partial stage back as it was, not
+	// the full edit it staged over it (batch round 32, operator N3).
+	restoreIndex, serr := snapshotIndexEntries(root, all)
+	if serr != nil {
+		return fail("the index entries of the paths cannot be read: " + serr.Error())
 	}
 	var written []*specFile
 	restore := func() {
@@ -314,17 +328,73 @@ func commitUnderSpec(root, slug, message, logText string, trailers, rels []strin
 		// A failed commit gives back the spec it read and unstages what it
 		// staged (F06).
 		restore()
-		unstage := []string{}
-		for _, p := range all {
-			if !stagedBefore[p] {
-				unstage = append(unstage, p)
-			}
-		}
-		if len(unstage) > 0 {
-			_ = posemodel.RawGit(append([]string{"-C", root, "--literal-pathspecs", "reset", "-q", "--"}, unstage...)...).Run()
+		if rerr := restoreIndex(); rerr != nil {
+			r.Hint("the index entries of the paths could not be restored: " + rerr.Error())
 		}
 	}
 	return code
+}
+
+// snapshotIndexEntries reads the index entries of paths, every stage, and
+// returns what puts exactly those entries back: a path that had none is
+// removed from the index again, one that had a partial stage gets that
+// blob back.
+func snapshotIndexEntries(root string, paths []string) (func() error, error) {
+	if len(paths) == 0 {
+		return func() error { return nil }, nil
+	}
+	out, err := posemodel.RawGit(append([]string{"-C", root, "--literal-pathspecs", "ls-files", "-s", "-z", "--full-name", "--"}, paths...)...).Output()
+	if err != nil {
+		return nil, err
+	}
+	prefixOut, err := posemodel.RawGit("-C", root, "rev-parse", "--show-prefix").Output()
+	if err != nil {
+		return nil, err
+	}
+	prefix := strings.TrimSpace(string(prefixOut))
+	format, err := posemodel.RawGit("-C", root, "rev-parse", "--show-object-format").Output()
+	if err != nil {
+		return nil, err
+	}
+	zero := strings.Repeat("0", 40)
+	if strings.TrimSpace(string(format)) == "sha256" {
+		zero = strings.Repeat("0", 64)
+	}
+	had := map[string]bool{}
+	var info strings.Builder
+	for _, record := range strings.Split(string(out), "\x00") {
+		if record == "" {
+			continue
+		}
+		meta, full, ok := strings.Cut(record, "\t")
+		if !ok {
+			return nil, fmt.Errorf("an index entry does not read: %q", record)
+		}
+		had[full] = true
+		info.WriteString(meta + "\t" + full + "\x00")
+	}
+	removals := strings.Builder{}
+	for _, p := range paths {
+		full := prefix + filepath.ToSlash(p)
+		if !had[full] {
+			removals.WriteString("0 " + zero + "\t" + full + "\x00")
+		}
+	}
+	return func() error {
+		// Every entry of the paths is removed first, so a stage the
+		// commit added beside the kept ones does not stay.
+		clear := strings.Builder{}
+		for full := range had {
+			clear.WriteString("0 " + zero + "\t" + full + "\x00")
+		}
+		input := clear.String() + removals.String() + info.String()
+		cmd := posemodel.RawGit("-C", root, "update-index", "-z", "--index-info")
+		cmd.Stdin = strings.NewReader(input)
+		if out, err := cmd.CombinedOutput(); err != nil {
+			return fmt.Errorf("%v: %s", err, sanitizeGitDiagnostic(string(out)))
+		}
+		return nil
+	}, nil
 }
 
 // gitCommitPaths stages and commits exactly the paths with body.
