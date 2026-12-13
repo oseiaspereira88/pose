@@ -50,10 +50,11 @@ Selos simultâneos: o guard de escrita de governança admite um selo por projeto
 - created: pose-mcp/internal/cli/validate_carry_cache_test.go
 - created: .pose/starts/pose-review-batch-prepare-reuses-and-parallelizes.json
 - created: pose-mcp/internal/cli/validate_carry_cache_round30_unix_test.go
-- created: pose-mcp/internal/cli/review_batch_parallel_round31_test.go
+- modified: pose-mcp/internal/cli/review_batch_parallel_round31_test.go
 - created: pose-mcp/internal/cli/validate_carry_base_round31_test.go
 - created: pose-mcp/internal/cli/validate_carry_cache_round31_test.go
 - modified: pose-mcp/internal/pose/relocation_journal.go
+- created: pose-mcp/internal/cli/validate_prefix_round32_test.go
 
 ### Delivery targets
 - capability:review-batch-prepare-reuse module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_batch.go
@@ -95,3 +96,4 @@ O cache de validações inteiras no diretório Git comum e a semente do carry no
 - 2026-12-12: Round 31 Root3, Dir3 and Prune3: a project below the Git top keeps its runs in a directory keyed by its path from the top (git rev-parse --show-prefix), so sub/ never seeds the top; each cache directory opened must be the one Lstat checked (os.SameFile), refusing a link swapped in between; and publication with retention runs under the pose-validations.lock beside the cache (posemodel.LockFileAt), so a keep never prunes the entry another keep republished. Tests in validate_carry_cache_round31_test.go (mutations: FAIL).
 - 2026-12-13: Round 32 Hook4 (follow-up triaged fix): sealInBatch no longer checks a batchSealer hook no test sets; the batchSeal variable remains the one seam the fatal-stop test replaces.
 - 2026-12-13: Round 32 Proof4 (follow-up triaged fix): TestAPrepareKeepsAResumableRunUnlessToldOtherwise reads the results the batch committed, not the working copy, and requires at least one check carried from the kept validation; the fixture gains a module the matrix checks, since without one carry.used held with nothing carried (the stricter assertion failed on the old fixture).
+- 2026-12-13: Round 32 blockers Prefix4, Distance4, Base4 and Claim4: the validation cache key strips only Git's line terminator from --show-prefix, so a directory named with spaces never shares the top-level key (Prefix4, TestASpacedPrefixKeepsItsOwnKey); candidates are ranked by the shortest parent path from HEAD, so at a merge the parent outranks a grandparent on a long side (Distance4); a kept run that is not of the current schema, filtered, cancelled or unclean gives way to the next candidate instead of being published as a seed the carry refuses (Base4); fixtures keep whole runs, and TestTheSeedIsTheNearestWholeRunByParentPath covers both (mutations: FAIL); the Artifacts list declares review_batch_parallel_round31_test.go as modified, since another spec created it (Claim4).

@@ -20,7 +20,7 @@ func TestAKeptRunIsBoundToTheProjectPath(t *testing.T) {
 	carryCacheGit(t, top, "add", "-A")
 	carryCacheGit(t, top, "commit", "-q", "-m", "x")
 	head := carryCacheGit(t, top, "rev-parse", "HEAD")
-	keepValidationForCarry(sub, validationRunResult{Mode: "strict", GitHead: head, Outcome: "pass"})
+	keepValidationForCarry(sub, validationRunResult{SchemaVersion: validationResultSchema, MaterialClean: true, Mode: "strict", GitHead: head, Outcome: "pass"})
 	cache, err := openValidationCarryCache(sub, false)
 	if err != nil {
 		t.Fatal(err)
@@ -77,7 +77,7 @@ func TestAKeepNeverPrunesAnotherKeepsFreshEntry(t *testing.T) {
 	}
 	head := func(i int) string { return fmt.Sprintf("%040x", i) }
 	for i := 1; i <= validationCarryCacheKeep; i++ {
-		keepValidationForCarry(root, validationRunResult{Mode: "strict", GitHead: head(i)})
+		keepValidationForCarry(root, validationRunResult{SchemaVersion: validationResultSchema, MaterialClean: true, Mode: "strict", GitHead: head(i)})
 		at := time.Now().Add(-time.Duration(100-i) * time.Minute)
 		os.Chtimes(filepath.Join(dir, head(i)+"-strict.json"), at, at)
 	}
@@ -91,7 +91,7 @@ func TestAKeepNeverPrunesAnotherKeepsFreshEntry(t *testing.T) {
 		}
 		once = true
 		go func() {
-			keepValidationForCarry(root, validationRunResult{Mode: "strict", GitHead: head(1)})
+			keepValidationForCarry(root, validationRunResult{SchemaVersion: validationResultSchema, MaterialClean: true, Mode: "strict", GitHead: head(1)})
 			close(done)
 		}()
 		select {
@@ -99,7 +99,7 @@ func TestAKeepNeverPrunesAnotherKeepsFreshEntry(t *testing.T) {
 		case <-time.After(300 * time.Millisecond):
 		}
 	}
-	keepValidationForCarry(root, validationRunResult{Mode: "strict", GitHead: head(50)})
+	keepValidationForCarry(root, validationRunResult{SchemaVersion: validationResultSchema, MaterialClean: true, Mode: "strict", GitHead: head(50)})
 	<-done
 	if _, err := os.Stat(oldest); err != nil {
 		t.Fatalf("Prune3: the entry another keep republished was pruned: %v", err)

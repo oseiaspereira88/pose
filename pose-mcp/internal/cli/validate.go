@@ -2208,7 +2208,7 @@ func openValidationCarryCache(root string, create bool) (*os.Root, error) {
 	if err != nil {
 		return nil, err
 	}
-	sub := strings.TrimSuffix(strings.TrimSpace(string(prefix)), "/")
+	sub := gitPrefixKey(prefix)
 	if sub == "" {
 		return cache, nil
 	}
@@ -2222,6 +2222,16 @@ func openValidationCarryCache(root string, create bool) (*os.Root, error) {
 	}
 	defer cache.Close()
 	return openCheckedDir(name, cache, name)
+}
+
+// gitPrefixKey is the subdirectory git rev-parse --show-prefix printed,
+// without its trailing slash: only Git's line terminator is stripped, so a
+// directory named with spaces keeps its own key and never shares the
+// top-level one (batch round 32, Prefix4).
+func gitPrefixKey(out []byte) string {
+	p := strings.TrimSuffix(string(out), "\n")
+	p = strings.TrimSuffix(p, "\r")
+	return strings.TrimSuffix(p, "/")
 }
 
 // openCheckedDir opens dir (in parent when given) as a root only when it is
@@ -2350,7 +2360,68 @@ func readKeptValidation(cache *os.Root, head, mode string) (validationRunResult,
 	if err != nil || len(raw) > validationCarryCacheMaxBytes || json.Unmarshal(raw, &run) != nil {
 		return run, false
 	}
-	return run, run.GitHead == head && run.Mode == mode
+	return run, run.GitHead == head && run.Mode == mode && keptRunWhole(run)
+}
+
+// keptRunWhole reports whether a kept run is one the carry can use: of the
+// current schema, unfiltered, not cancelled and over a clean working copy. A
+// closer file that is not is skipped for the next candidate, rather than
+// published as the seed the carry would then refuse (batch round 32,
+// Base4).
+func keptRunWhole(run validationRunResult) bool {
+	if run.SchemaVersion != validationResultSchema || run.ModuleFilter != "" || run.StackFilter != "" || run.Cancelled || !run.MaterialClean {
+		return false
+	}
+	for _, check := range run.Checks {
+		if check.LimitState == "cancelled" {
+			return false
+		}
+	}
+	return true
+}
+
+// parentPathDistance is the length of the shortest parent path from HEAD
+// back to head, the nearest-ancestor measure: rev-list --count counts every
+// commit of the range, so at a merge a grandparent on a short side could
+// outrank a parent on a long one (batch round 32, Distance4).
+func parentPathDistance(root, head string) (int, bool) {
+	top, err := posemodel.RawHistoryGit(root, "rev-parse", "HEAD").Output()
+	if err != nil {
+		return 0, false
+	}
+	start := strings.TrimSpace(string(top))
+	if start == head {
+		return 0, true
+	}
+	out, err := posemodel.RawHistoryGit(root, "rev-list", "--parents", "--ancestry-path", head+"..HEAD").Output()
+	if err != nil {
+		return 0, false
+	}
+	parents := map[string][]string{}
+	for _, line := range strings.Split(strings.TrimSpace(string(out)), "\n") {
+		fields := strings.Fields(line)
+		if len(fields) > 0 {
+			parents[fields[0]] = fields[1:]
+		}
+	}
+	dist := map[string]int{start: 0}
+	queue := []string{start}
+	for len(queue) > 0 {
+		c := queue[0]
+		queue = queue[1:]
+		for _, p := range parents[c] {
+			if p == head {
+				return dist[c] + 1, true
+			}
+			if _, seen := dist[p]; !seen {
+				if _, inRange := parents[p]; inRange {
+					dist[p] = dist[c] + 1
+					queue = append(queue, p)
+				}
+			}
+		}
+	}
+	return 0, false
 }
 
 // seedValidationCarry copies into root's results path the kept run, in
@@ -2397,12 +2468,8 @@ func seedValidationCarry(root, resultsPath, mode string) string {
 		if posemodel.RawHistoryGit(root, "merge-base", "--is-ancestor", head, "HEAD").Run() != nil {
 			continue
 		}
-		out, err := posemodel.RawHistoryGit(root, "rev-list", "--count", head+"..HEAD").Output()
-		if err != nil {
-			continue
-		}
-		distance, err := strconv.Atoi(strings.TrimSpace(string(out)))
-		if err != nil {
+		distance, ok := parentPathDistance(root, head)
+		if !ok {
 			continue
 		}
 		candidates = append(candidates, candidate{head, distance})
