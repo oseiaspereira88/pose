@@ -1,0 +1,278 @@
+{
+  "run": {
+    "run_id": "rrn-3d2934ae87341dd2",
+    "proof_id": "rrp-a63c904f75bedf5d43657f4e333f0d32343bbb9ff5821f2703457a4d9e2e87ae",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-09ded3afbae57ca9",
+  "bundle_id": "rvb-f32dbf4788d18f1a",
+  "bundle_digest": "sha256:f32dbf4788d18f1a6d84bef33e0de04ce99ae2db3232897195fcab0299f08bd3",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N401"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/validate-concurrent-steps-integration",
+      "rationale": "Locale is per command. Batch reads check the opened file and size without introducing workers."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N401"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N406"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N401"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N405"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N401"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N401"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-59f49a590649e7dc",
+      "rationale": "R1 checks SealingIdentity before validation. R2 reuses delivery roots, D2 excludes unreachable commits and D5 uses a 4 GiB free-space heuristic on Linux and macOS. These address the stated causes."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N404"
+    },
+    {
+      "id": "milestone-exit-gate-pose-operating-knowledge-engine-knows-it",
+      "disposition": "finding",
+      "evidence": "N402"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N402"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N402"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "The attributed changes address preparation, lint, environment, storage and policy warnings. The additional limit warning preserves plain lint exit status. No evidence or approval semantics changed."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N408"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-59f49a590649e7dc",
+      "rationale": "Local checks reuse the existing parsers and Git environment. Documentation alone misses unattended runs. No new service is needed. Revisit the fixed threshold if workloads or quota measurements diverge."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-engine-diagnoses-operating-pitfalls --strict",
+      "rationale": "Checked attribution."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-59f49a590649e7dc",
+      "rationale": "Checked structure."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Inspected Go component."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Exited 0. Three unobserved HTTP consumers are outside this change."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited 0. One uncovered marker. Scan incomplete for two unrelated August specs."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires a completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires a recorded review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected component rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Checked capability evidence."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build under rule n."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Sealed pose-mcp unit run under rule n."
+    }
+  ],
+  "evidence_refs": [
+    "N401",
+    "N402",
+    "N404",
+    "N405",
+    "N406",
+    "N408",
+    "delegated-run:rrn-3d2934ae87341dd2",
+    "integration:pose-mcp/go/delivery-integration",
+    "integration:pose-mcp/go/validate-concurrent-steps-integration",
+    "structure:design-59f49a590649e7dc"
+  ],
+  "findings": [
+    {
+      "id": "N401",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1172",
+      "action": "R5/D1 relies on automatic regeneration. For a valid layout-1 --results.json, batch prepare and closeout_plan.go:745 pass the raw path. validate.go:1098 rejects it as an option. Prefix both internal operands with ./ and test regeneration.",
+      "disposition": "open"
+    },
+    {
+      "id": "N402",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:1795",
+      "action": "R5/D1 advice comes after checks (1613) and export (1723). If off-path JSON succeeds and --emit-plan then fails at 1789, the operator gets no canonical command at all. Warn before dispatch and test that failure path.",
+      "disposition": "open"
+    },
+    {
+      "id": "N403",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/delivery_integrity.go:1064",
+      "action": "Small and in scope. Warn on standalone markers in both sections and test continuation lines.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "R8 misses empty list items. TrimSpace at 1074 leaves a bare marker, which neither reader nor this pattern recognizes. A marker followed by indented prose also escapes lint in both sections.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N404",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/lintspec.go:1483",
+      "action": "Small and in scope. Remove the refusal parenthesis in both locales.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "The warning still predicts refusal after adoption even when undeclared-delivery is configured as warning or omitted (delivery_surface.go:734–739).",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N405",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:2075",
+      "action": "Small and in scope. Report the variable and mismatch without its path and test redaction.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Quoted foreign roots still expose full private paths on stderr here and at 2124. Quoting only prevents line injection.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N406",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:331",
+      "action": "Small and in scope. Recognize finished explicitly and flag unknown states while continuing the scan.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "A record with schema pose.review.batch/v1 and missing or unknown state is silently treated as closed. With no other record, settings and identity receive nil, nil and give no uncertainty warning.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N407",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/doctor.go:1693",
+      "action": "Small and in scope. Escape and bound the directory or omit it in both messages.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Both successful and low-space messages interpolate TMPDIR verbatim. An existing directory with a newline can add apparent findings in the text renderer at 1434.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N408",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/settings_cmd.go:169",
+      "action": "Small and in scope. Bound and escape record-derived text before rendering hints.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "The policy warning interpolates an unchecked batch ID. A JSON string containing a newline can forge another stderr line. Lookup errors at 167 also include raw filenames.",
+      "review_by": "2027-01-15"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:f32dbf4788d18f1a6d84bef33e0de04ce99ae2db3232897195fcab0299f08bd3",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-3d2934ae87341dd2",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-13T04:51:40Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-f32dbf4788d18f1a",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "pduV0Nl+Vhht+4JEQTcZTyLqnPllyX6PKn+SXBCsThw2Isan+2xJOHPs1S9TMW9WoGxAD9smRN+iIiZT22a1AA=="
+  },
+  "attested_at": "2026-12-13T04:51:40Z",
+  "path": ".pose/review-attestations/rva-09ded3afbae57ca9.json"
+}
