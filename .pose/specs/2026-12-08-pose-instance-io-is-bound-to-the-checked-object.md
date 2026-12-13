@@ -70,6 +70,7 @@ O que não está nos requisitos abaixo.
 - created: pose-mcp/internal/pose/instance_lock_anchor_round32_test.go
 - modified: pose-mcp/internal/pose/writer_publication.go
 - created: pose-mcp/internal/pose/instance_lock_anchor_round33_test.go
+- created: pose-mcp/internal/pose/instance_publish_round33_test.go
 
 ### Delivery targets
 - capability:instance-io-bound-to-checked-object module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
@@ -127,3 +128,4 @@ As mutações reprovam.
 - 2026-12-12: Round 31 Bound12Links and Bound12Read: PublishInExpecting with ExpectAbsent falls back, where links are unsupported, to an exclusive create in the checked directory (publishExclusiveIn), never replacing; with ExpectDigest a destination read that failed on the device (EIO, permission) is returned as itself instead of an unreadable-digest conflict a writer retries. Tests in instance_publish_round31_test.go (mutations: FAIL).
 - 2026-12-13: Round 32 blockers Anchor13, Publish13 and Windows13: the common Git directory is opened from its parent like every component below it, without following a link, so a .git replaced after Git named it never anchors the lock (Anchor13, TestALinkedCommonDirectoryIsNotTheLockAnchor through a seam between discovery and opening); the exclusive fallback publication removes a short or failed write only while the name is still the file it created, and after a complete write reports a sync or close failure as PublishDurabilityError with the record kept, in both publishers (Publish13, TestAnExclusivePublicationKeepsItsDurabilityFailure); the hard-link tests inject the platform's own unsupported error, ERROR_NOT_SUPPORTED on Windows (Windows13; vet passes for windows, not run natively). Mutations: FAIL.
 - 2026-12-13: Round 33 Anchor14: the common Git directory is opened as it exists, never made; Git is asked again and the held handle must be the directory it names; pose-locks is made through the handle and the opened lock directory must be the anchor's own child. A .git moved after discovery is not recreated, a replacement directory is refused. Test TestAMovedCommonDirectoryIsNotRecreatedForTheLock; both mutations fail.
+- 2026-12-13: Round 33 Publish14 (medium, regression of 84d2005d4, fixed on merit): when the identity of the file just created cannot be read, the publication stops before writing and says an empty file it created may remain at the name; it no longer writes a complete record whose failure reads as ordinary. TestAPublicationWithoutItsIdentityWritesNothing; mutation fails.

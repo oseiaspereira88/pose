@@ -319,6 +319,10 @@ var linkInstanceFile = func(dir *os.Root, staging, name string) error { return d
 
 // publishExclusiveIn creates name in dir only if there is none, and writes
 // and syncs data into it.
+// statCreatedFile reads the identity of a file just created; a variable so
+// a test can make it fail.
+var statCreatedFile = (*os.File).Stat
+
 func publishExclusiveIn(dir *os.Root, name string, data []byte, perm os.FileMode) error {
 	f, err := dir.OpenFile(name, os.O_WRONLY|os.O_CREATE|os.O_EXCL, perm)
 	if err != nil {
@@ -327,20 +331,28 @@ func publishExclusiveIn(dir *os.Root, name string, data []byte, perm os.FileMode
 		}
 		return err
 	}
-	created, ierr := f.Stat()
+	created, ierr := statCreatedFile(f)
+	if ierr != nil {
+		// Without the identity of what it created, the call could neither
+		// remove a cut record safely nor tell it from another file: it
+		// stops before writing, and says the name may hold the empty file
+		// it created (batch round 33, Publish14).
+		f.Close()
+		return fmt.Errorf("the identity of the newly created %s could not be read, so nothing was written; an empty file this call created may remain at the name and can be removed once no other writer uses it: %w", name, ierr)
+	}
 	n, werr := f.Write(data)
 	if werr == nil && n != len(data) {
 		werr = io.ErrShortWrite
 	}
-	if werr != nil || ierr != nil {
+	if werr != nil {
 		// A write cut short leaves no partial record behind: the name is
 		// removed only while it is still the file this call created (batch
 		// round 32, Publish13).
 		f.Close()
-		if now, err := dir.Lstat(name); err == nil && ierr == nil && os.SameFile(created, now) {
+		if now, err := dir.Lstat(name); err == nil && os.SameFile(created, now) {
 			dir.Remove(name)
 		}
-		return errors.Join(werr, ierr)
+		return werr
 	}
 	// The whole record is at its name: from here a failure is one of
 	// durability, and the record stays published.
