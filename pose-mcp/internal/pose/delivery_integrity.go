@@ -481,7 +481,12 @@ func authoritativeRelocations(files Files, root string, entries []RelocationEntr
 		if kept[i].untrusted || sources[e.To] {
 			continue
 		}
-		if why := committedDestinationProblem(root, e); why != "" {
+		// A destination a later directory move carried on is not the
+		// chain's end: its inherited hops are resolved first, and the
+		// final path is held to HEAD (batch round 33, N1502).
+		end := e
+		end.To = inheritedDestination(kept, e)
+		if why := committedDestinationProblem(root, end); why != "" {
 			kept[i].untrusted, kept[i].untrustedWhy = true, why
 		}
 	}
@@ -507,6 +512,30 @@ func authoritativeRelocations(files Files, root string, entries []RelocationEntr
 		}
 	}
 	return kept, nil
+}
+
+// inheritedDestination is where e's destination ended after the directory
+// moves of entries that carried it on: each one whose source is a parent
+// directory of the path moves it under its destination, a bounded number of
+// times so a cycle of records ends.
+func inheritedDestination(entries []RelocationEntry, e RelocationEntry) string {
+	path := e.To
+	for step := 0; step < len(entries); step++ {
+		moved := false
+		for _, d := range entries {
+			if d.Kind != "directory" || d.untrusted || d.From == e.From && d.To == e.To {
+				continue
+			}
+			if rest, ok := strings.CutPrefix(path, d.From+"/"); ok {
+				path, moved = d.To+"/"+rest, true
+				break
+			}
+		}
+		if !moved {
+			break
+		}
+	}
+	return path
 }
 
 // committedDestinationProblem says why the end of e's chain is not what HEAD
