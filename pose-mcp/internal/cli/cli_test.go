@@ -771,7 +771,9 @@ func TestInstallSeedsReviewPolicyAndProfilesWithoutOverwriting(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	custom = bytes.Replace(custom, []byte("\n}"), []byte(",\n  \"review_bundles\": false\n}"), 1)
+	// The customization changes a value the seed holds, so the policy stays
+	// valid: a duplicated field is refused by check (batch round 32, Flow6).
+	custom = bytes.Replace(custom, []byte(`"review_bundles": true`), []byte(`"review_bundles": false`), 1)
 	if err := os.WriteFile(policyPath, custom, 0o644); err != nil {
 		t.Fatal(err)
 	}

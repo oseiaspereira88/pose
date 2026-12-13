@@ -4,10 +4,12 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"github.com/harne8/pose-mcp/internal/version"
 	"golang.org/x/text/unicode/norm"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -1727,10 +1729,15 @@ func findSpecFiles(root string) []string {
 // checkReviewConvergence refuses a review policy whose convergence rule
 // makes findings follow-ups that its accepted risk severities would keep
 // from closing (spec pose-review-convergence-rule-in-the-flow R1). A policy
-// that cannot be read is reported by the checks that read it.
+// that does not decode, a convergence rule of the wrong type included, is
+// reported here: the closeout precheck reads only its adoption fields
+// (batch round 32, Flow6).
 func (checker *nativeChecker) checkReviewConvergence() {
 	policy, err := pose.Store{Root: checker.root, FS: checker.fsys()}.GetReviewPolicy()
 	if err != nil {
+		if !errors.Is(err, fs.ErrNotExist) {
+			checker.issue(cliout.StateError, checker.message("review policy: "+err.Error(), "política de revisão: "+err.Error()))
+		}
 		return
 	}
 	if why := pose.ReviewConvergenceContradiction(policy); why != "" {

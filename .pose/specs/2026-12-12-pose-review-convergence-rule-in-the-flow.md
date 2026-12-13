@@ -61,6 +61,7 @@ A setting fica em `pose settings` (`review.blocking_rule`), ou deriva de `accept
 - modified: locales/pt-BR/.pose/workflows/review.md
 - modified: pose-mcp/internal/scaffold/dist/.pose/workflows/review.md
 - modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/workflows/review.md
+- modified: pose-mcp/internal/cli/cli_test.go
 
 ### Delivery targets
 - capability:review-convergence-rule-in-the-flow module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/review_convergence.go
@@ -97,3 +98,4 @@ Cada requisito tem um teste que reprova antes da mudança: um brief sem a regra,
 - 2026-12-12: Opened as a draft at the operator's request during round 30: the rule that decides what blocks an approval lived only in agent memory and contradicted accepted_risk_severities.
 - 2026-12-12: Opened from draft and implemented. R1: pose check refuses a convergence rule (high-or-contract or high) whose follow-up severities, low and medium, are not accepted as risk. R2: the brief's convergence note asks, for each follow-up, the change suggested and whether it is small and within the scope, for the lead's merit judgment. R3: pose review batch status names, in text and JSON, a member whose review asked for changes with no blocker. R4: the four POSE.md state the rule and the review workflow's step 13 cites it in its four copies. Decisions D1-D4 record why the rule stays in the review policy and the note stays the vehicle. A mutation fails each requirement's test.
 - 2026-12-12: lint-spec: one trace line per requirement and the delivers frontmatter matching the Delivery targets.
+- 2026-12-13: Round 32 Flow6 (follow-up triaged fix): checkReviewConvergence reports a review policy that cannot be read, other than a missing one, since the closeout precheck reads only its adoption fields; a convergence.blocks of the wrong type is now said instead of passing silently. TestCheckRefusesAContradictoryConvergenceRule extended (mutation: FAIL). The install test's customization duplicated the review_bundles field, an invalid policy check now reports; it changes the seeded value instead.

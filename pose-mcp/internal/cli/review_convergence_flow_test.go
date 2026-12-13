@@ -29,6 +29,14 @@ func TestCheckRefusesAContradictoryConvergenceRule(t *testing.T) {
 	if _, out := runPose(t, root, "check"); strings.Contains(out, "accepted_risk_severities does not accept") {
 		t.Fatalf("R1: an agreeing policy was reported: %s", out)
 	}
+	// Batch round 32, Flow6: a convergence rule of the wrong type does not
+	// decode, and check says so instead of passing silently.
+	doc["convergence"] = map[string]any{"blocks": 3}
+	raw, _ = json.MarshalIndent(doc, "", "  ")
+	os.WriteFile(filepath.Join(root, ".pose", "policy", "review.json"), raw, 0o644)
+	if _, out := runPose(t, root, "check"); !strings.Contains(out, "review policy:") {
+		t.Fatalf("Flow6: an undecodable convergence rule was not reported: %s", out)
+	}
 }
 
 // Spec pose-review-convergence-rule-in-the-flow R3: a conclusion that asked
