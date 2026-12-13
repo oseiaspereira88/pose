@@ -1,0 +1,21 @@
+{
+  "batch": "20261213T094223-15fde87c",
+  "follow_ups": [
+    {
+      "id": "N52",
+      "severity": "low",
+      "text": "docs-site/docs/settings.md:29 — Lines 29 and 155 imply pose check shows proposed groups. Even with deferred accumulation, check.go:1774–1780 prints only count, ceiling and due status. settings_cmd.go:221–231 prints the proposal.",
+      "disposition": "wait",
+      "reason": "the page's wording about proposed groups is a documentation refinement; settings shows the proposal",
+      "decided_at": "2026-12-13T12:54:32Z"
+    },
+    {
+      "id": "N53",
+      "severity": "low",
+      "text": "docs-site/docs/settings.md:112 — For 2562048 hours, housekeeping.go:158–161 clamps cleanup reports and decisions, while settings.go:621 and settings_cmd.go:58–66 still return 2562048 from settings get. The page leaves the two readings indistinguishable."
+    }
+  ],
+  "run": "rrn-a9e8ae846269a6e7",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-settings-reference-page"
+}
