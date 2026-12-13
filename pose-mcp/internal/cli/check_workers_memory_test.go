@@ -62,3 +62,19 @@ func TestAnExplicitCheckWorkerChoiceIsKept(t *testing.T) {
 		t.Fatalf("fixed setting: %d %s", got, source)
 	}
 }
+
+// Batch round 34, F1: the source names the floor whenever the floor raised
+// the count, with the floor it applied: a memory that affords no worker
+// included, and the core count where it is below 8.
+func TestTheWorkerSourceNamesTheFloorItApplied(t *testing.T) {
+	const gib = 1 << 30
+	if n, source := memoryBoundCheckWorkers(validationResources{cpus: 16, memory: 1 * gib, memoryKnown: true}); n != 8 || source != "default: floor of 8 workers" {
+		t.Fatalf("F1: 16 CPUs, 1 GiB: %d %q", n, source)
+	}
+	if n, source := memoryBoundCheckWorkers(validationResources{cpus: 4, memory: 4 * gib, memoryKnown: true}); n != 4 || source != "default: floor of 4 workers" {
+		t.Fatalf("F1: 4 CPUs, 4 GiB: %d %q", n, source)
+	}
+	if n, source := memoryBoundCheckWorkers(validationResources{cpus: 4}); n != 4 || source != "default: memory budget unknown" {
+		t.Fatalf("F2: 4 CPUs, unknown memory: %d %q", n, source)
+	}
+}

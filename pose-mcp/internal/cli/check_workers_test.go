@@ -112,7 +112,8 @@ func ampleCheckMemory(t *testing.T) {
 	t.Helper()
 	old := checkResources
 	checkResources = func() validationResources {
-		return validationResources{cpus: float64(runtime.NumCPU()), memory: 1 << 40, memoryKnown: true}
+		// Enough for every core whatever the host (batch round 34, F3).
+		return validationResources{cpus: float64(runtime.NumCPU()), memory: uint64(runtime.NumCPU()+1) * checkWorkerMemory, memoryKnown: true}
 	}
 	t.Cleanup(func() { checkResources = old })
 }

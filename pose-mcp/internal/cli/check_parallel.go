@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"fmt"
 	"os"
 	"runtime"
 	"strconv"
@@ -146,14 +147,18 @@ func memoryBoundCheckWorkers(available validationResources) (int, string) {
 		}
 	}
 	// Without an established memory budget the floor is all the check takes.
-	if !available.memoryKnown || available.unresolved {
+	unknown := !available.memoryKnown || available.unresolved
+	if unknown {
 		workers, source = 0, "default: memory budget unknown"
 	}
 	// The operator's floor: never fewer than 8 workers, or every core where
-	// there are fewer (spec pose-check-workers-fit-memory R1, D3).
+	// there are fewer (spec pose-check-workers-fit-memory R1, D3). The
+	// source names the floor whenever it raised the count, a memory that
+	// affords no worker at all included, with the floor it applied (batch
+	// round 34, F1).
 	if floor := min(checkWorkerFloor, max(int(available.cpus), 1)); workers < floor {
-		if workers > 0 {
-			source = "default: floor of 8 workers"
+		if !unknown {
+			source = fmt.Sprintf("default: floor of %d workers", floor)
 		}
 		workers = floor
 	}
