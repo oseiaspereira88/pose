@@ -12,7 +12,10 @@
     {
       "id": "Fit72",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch.go:997 — The JSON result expands original_edges per part. A 200-member clique split 200 ways emits 3,980,000 edge pairs despite compact storage."
+      "text": "pose-mcp/internal/cli/review_batch.go:997 — The JSON result expands original_edges per part. A 200-member clique split 200 ways emits 3,980,000 edge pairs despite compact storage.",
+      "disposition": "wait",
+      "reason": "compacting original_edges in JSON needs a changed result shape, a JSON contract change that needs a schema version bump",
+      "decided_at": "2026-12-13T17:42:50Z"
     },
     {
       "id": "Fit73",
