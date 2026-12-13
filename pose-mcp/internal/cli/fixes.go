@@ -22,7 +22,7 @@ const fixesBranchPrefix = "pose-fixes/"
 var fixesLaneName = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,63}$`)
 
 func cmdFixes(root string, args []string, stdout, stderr io.Writer) int {
-	const usage = "Usage: pose fixes start [--name <lane>] | pose fixes commit --spec <slug> -m <message> [--log <text>] [--trailer <Key: value>]... <path>... | pose fixes publish [--spec <slug>] [--remote <name>]"
+	const usage = "Usage: pose fixes start [--name <lane>] [--remote <name>] | pose fixes commit --spec <slug> -m <message> [--log <text>] [--trailer <Key: value>]... <path>... | pose fixes publish [--spec <slug>] [--remote <name>]"
 	if len(args) == 0 {
 		return usageError(stderr, usage)
 	}
