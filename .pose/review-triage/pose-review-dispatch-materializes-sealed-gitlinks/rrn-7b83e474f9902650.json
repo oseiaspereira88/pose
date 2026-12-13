@@ -12,7 +12,10 @@
     {
       "id": "J2",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:99 — Listing cancellation is ignored and hashing at 137, reads at 427 and bundle preparation at review_dispatch.go:1267 can outlast setup."
+      "text": "pose-mcp/internal/pose/git_snapshot_integrity.go:99 — Listing cancellation is ignored and hashing at 137, reads at 427 and bundle preparation at review_dispatch.go:1267 can outlast setup.",
+      "disposition": "wait",
+      "reason": "listing, hashing and bundle reads outlasting setup cancellation delay the end of a cancelled dispatch, never its result",
+      "decided_at": "2026-12-13T01:16:30Z"
     },
     {
       "id": "J3",
