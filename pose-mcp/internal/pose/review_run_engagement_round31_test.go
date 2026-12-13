@@ -20,7 +20,12 @@ func TestTheSelectedAnswerIsReadWithoutProvenance(t *testing.T) {
 		{"a tool call and a file answer", tool, "the review is done", ""},
 		{"a file draft beside a stream message", message, draft, ""},
 	} {
-		run := ReviewRun{Output: c.output, answerSource: "file"}
+		// The answer is selected as the dispatch selects it, not supplied
+		// with its source (batch round 32, N95).
+		run := ReviewRun{}
+		if _, selected := selectReviewAnswer(&run, []byte(c.output), nil, a.Events, []byte(c.stream), 1<<20); !selected || run.Output != c.output {
+			t.Fatalf("N95: %s: the output file was not selected: %q", c.name, run.Output)
+		}
 		s.classifyReviewInterruption(&run, DispatchPlan{Config: a}, []byte(c.stream), nil, nil)
 		got := ""
 		if run.Interruption != nil {

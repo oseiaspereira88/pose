@@ -1574,21 +1574,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	if outputErr != nil && !errors.Is(outputErr, os.ErrNotExist) {
 		safety.CaptureComplete = false
 	}
-	if outputErr == nil && len(bytes.TrimSpace(raw)) > 0 {
-		run.Output = string(raw)
-		run.answerSource = "file"
-		if run.Provenance != nil {
-			run.Provenance.OutputComplete = true
-			run.Provenance.OutputSource = "file"
-		}
-	} else if final := DelegationStreamFinal(plan.Config.Events, transcript); strings.TrimSpace(final) != "" && int64(len(final)) <= safety.OutputBytes {
-		// The agent writes no output file; its stream names its final message.
-		run.Output = final
-		run.answerSource = "stream-final"
-		if run.Provenance != nil {
-			run.Provenance.OutputComplete = true
-			run.Provenance.OutputSource = "stream-final"
-		}
+	if final, selected := selectReviewAnswer(&run, raw, outputErr, plan.Config.Events, transcript, safety.OutputBytes); selected {
 	} else if strings.TrimSpace(final) == "" && !overflow && plan.Config.Events != "" && plan.Config.Events != DelegationEventsPlain && plan.Config.Resume != nil && len(plan.Config.Resume.Command) > 0 && outputFileIsNoAnswer(raw, outputErr) {
 		// An output file that is empty or only whitespace is no answer, as
 		// a missing one is (batch round 28, N54).
@@ -3413,4 +3399,33 @@ func setupFailure(setupCtx context.Context, safety *ReviewExecutionSafety, err e
 		return "sealed checkout setup ended (its time bound or a cancellation) during the checkout's verification"
 	}
 	return err.Error()
+}
+
+// selectReviewAnswer takes the run's answer as the dispatch does: the
+// output file when it holds anything, otherwise the stream's final message
+// within the output bound, and records which one it took; the classifiers
+// read the answer through that source (batch round 31, N81; round 32, N95).
+// It returns the stream's final message and whether an answer was taken.
+func selectReviewAnswer(run *ReviewRun, raw []byte, outputErr error, events string, transcript []byte, outputBytes int64) (string, bool) {
+	if outputErr == nil && len(bytes.TrimSpace(raw)) > 0 {
+		run.Output = string(raw)
+		run.answerSource = "file"
+		if run.Provenance != nil {
+			run.Provenance.OutputComplete = true
+			run.Provenance.OutputSource = "file"
+		}
+		return "", true
+	}
+	final := DelegationStreamFinal(events, transcript)
+	if strings.TrimSpace(final) != "" && int64(len(final)) <= outputBytes {
+		// The agent writes no output file; its stream names its final message.
+		run.Output = final
+		run.answerSource = "stream-final"
+		if run.Provenance != nil {
+			run.Provenance.OutputComplete = true
+			run.Provenance.OutputSource = "stream-final"
+		}
+		return final, true
+	}
+	return final, false
 }
