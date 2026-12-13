@@ -28,7 +28,10 @@
     {
       "id": "Crash17",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/spec_format.go:316 — Interruption before 323 or between release_lifecycle.go:366 and 393 leaves moves unrecorded. Retry can skip converted items."
+      "text": "pose-mcp/internal/cli/spec_format.go:316 — Interruption before 323 or between release_lifecycle.go:366 and 393 leaves moves unrecorded. Retry can skip converted items.",
+      "disposition": "wait",
+      "reason": "waits because recording moves before conversion needs the release lifecycle journal ordering change",
+      "decided_at": "2026-12-13T22:09:26Z"
     },
     {
       "id": "Open17",
