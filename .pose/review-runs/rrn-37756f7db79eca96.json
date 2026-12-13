@@ -1,0 +1,296 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-b86a28a1fa",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-review-batch-groups-fit-the-workers",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:7eeab1479edb2cc3396e4ba614f6d9f1182d8be55f8b1f8753a01747124a1e9a",
+    "wire_bytes": 41881,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:ad487277d24bfde42cd4ea31f3492508a997d876c4dc464118ecaf2f24a3dc93",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.3-astra"
+    },
+    "config_digest": "sha256:8923a1a8ba64cb93b85aaa581ba7d0dd8d94af724deda0b6b1b00667b51228ba",
+    "command_template_digest": "sha256:22b702a726909ca70b6124496ae2255773f3db3008e51c35f0687131367af8d7",
+    "argv_digest": "sha256:f9a25627d67a2a7d38a456c53354e1941c56ddd812f07bbfe3283dcda474e940",
+    "executable_digest": "sha256:f9b71b1aa583ce0044f5b064997068db96696706e1922eff0dd071e25d9e6004",
+    "template_version": "review-brief/23",
+    "wire_digest": "sha256:7eeab1479edb2cc3396e4ba614f6d9f1182d8be55f8b1f8753a01747124a1e9a",
+    "notes_digest": "sha256:b9d5701dd1f37f4fefa3d8cd662e0240551623f4da615e69b49c377b3f546f57",
+    "raw_transcript_digest": "sha256:c9e801d1afa54ee274e50cee4bfe8e7a5c1dddb0feda539c6bcddb55d40066d9",
+    "raw_output_digest": "sha256:1877b1fafce0cf09fe41f5c1d4d5b6a35e7eb959fd68a64ef409abbf658711a3",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:8d7581a16e04c9557faec09ef5cea0d417b7e0f804269615e8de0bcbcb29ba9e",
+  "tree_digest": "sha256:1fc0a1c217eaadb074a0b69223ea011415775a5e1dbbb3cb520c251cb0ac7155",
+  "brief_notes": "Convergence rule (from the project's review policy, not from the implementer):\n- A finding is disposed `blocker` only when it is high, or medium and breaks a stated requirement (cite its R-id) or a public contract (name it); every other finding, low ones always, is a `follow-up` with `action`, `owner` and `review_by`.\n- From round 10 on, a review only confirms (this is round 5).\n- For each `follow-up`, say in its `action` the change you suggest and whether it is small and within this scope: the lead judges every follow-up on its merit and fixes now the ones worth it, whatever their severity.\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-b86a28a1fa7ba12b1194632462905d6dd453f5e09cac5afb8a999aceb66f135b",
+  "reason": "batch review 20261213T035242-dfa2629d",
+  "schema_version": 1,
+  "run_id": "rrn-37756f7db79eca96",
+  "scope": "spec:pose-review-batch-groups-fit-the-workers",
+  "bundle_id": "rvb-8493b5964112a9bc",
+  "bundle_digest": "sha256:8493b5964112a9bc137732cccce1257c37b48e504915cd03b5373fc1b4779143",
+  "sealed_commit": "5987aeb732d41ab5758a4e28d296de42cdfebb39",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "5a4f8cea7feac2c00c5dbdb18538913e3b54bab4",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "perf(pose): the batch does not decode a review record past its 4 MiB owner-match bound"
+    },
+    {
+      "commit": "0b4cb70a181022c17d549695284e2a724ea07a37",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "chore(pose): index pose-review-batch-runs-groups-in-parallel"
+    },
+    {
+      "commit": "3a0bcd15b0454d7aeab7fdd317e7f7ef4b371160",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "3f63fd7754ffa2e7c7915ffaaea032d6c539aaee",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "5987aeb732d41ab5758a4e28d296de42cdfebb39",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:67d10d72abcf25b007fc0a4004b88e149f2d4aa1e8a4b8bae373ca66ab37c9a9",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.3-astra",
+  "started_at": "2026-12-13T04:16:35.089629778Z",
+  "ended_at": "2026-12-13T04:23:54.714050957Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:27d564b508272080c97884b9e27459c9832b2336bd5890dfaba60d978ab23f33",
+  "transcript_path": ".pose/review-runs/rrn-37756f7db79eca96.transcript",
+  "output": "decision: changes-requested\n\n**Fit51** leaves workers idle after preflight failure. **Fit52** turns the earlier graph-size concern into a reproducible failure to save the batch. **Fit53** is a diagnostic follow-up.\n\nI applied the POSE review workflow and Go, security, documentation and delivery-evidence rules to the mixed change. I used sealed bundle `rvb-8493b5964112a9bc` and plan `70ef5d743f04df8d481cc10715ccc68ddd3b0abc25137032e492bd5009d3d11c`. The targeted Go rerun could not create a build directory in the read-only sandbox. I used sealed validation, source traces and an independent JSON size calculation. All 16 file digests match the sealed entries. Line numbers refer to that checkout.\n\nThe draft checker accepted the conclusion. No repository changes or attestations were made.\n\n```pose-draft\n{\n  \"schema\": \"pose.review.draft/v1\",\n  \"decision\": \"changes-requested\",\n  \"prior_findings\": [\n    {\"id\":\"R1-F1\",\"status\":\"partial\",\"evidence\":\"review_batch.go:1720-1724 refits sealed groups but 3692 excludes untouched preflight failures.\"},\n    {\"id\":\"R2-N4\",\"status\":\"fixed\",\"evidence\":\"review_batch.go:241-248 keeps JSON problems and groups. TestAnUnreadableGroupsProposalIsExplained covers both.\"},\n    {\"id\":\"R3-G34\",\"status\":\"fixed\",\"evidence\":\"review_batch.go:241-248 keeps JSON problems and groups. TestAnUnreadableGroupsProposalIsExplained covers both.\"},\n    {\"id\":\"R3-G35\",\"status\":\"not-fixed\",\"evidence\":\"review_batch.go:3579 still repeats OriginalEdges on every part, serialized at 370.\"},\n    {\"id\":\"R4-Fit41\",\"status\":\"fixed\",\"evidence\":\"review_batch.go:2617-2631 validates all groups before limiting dispatch to unfinished work.\"},\n    {\"id\":\"R4-Fit42\",\"status\":\"fixed\",\"evidence\":\"review_batch.go:2617 and 3712-3715 rejoin fresh families before counting groups.\"},\n    {\"id\":\"R4-Fit43\",\"status\":\"fixed\",\"evidence\":\"review_batch.go:1705-1708 returns the first ledger error before dispatch.\"},\n    {\"id\":\"R4-Fit44\",\"status\":\"fixed\",\"evidence\":\"review_batch.go:241-248 keeps JSON problems and groups. TestAnUnreadableGroupsProposalIsExplained covers both.\"},\n    {\"id\":\"R4-Fit45\",\"status\":\"not-fixed\",\"evidence\":\"review_batch.go:3579 still repeats OriginalEdges on every part, serialized at 370.\"}\n  ],\n  \"findings\": [\n    {\n      \"id\":\"Fit51\",\n      \"severity\":\"medium\",\n      \"disposition\":\"blocker\",\n      \"file\":\"pose-mcp/internal/cli/review_batch.go\",\n      \"line\":3692,\n      \"summary\":\"R2/D4. A failed group preflight leaves every member not-started with no run (delegate.go:600-619, review_batch.go:2017-2032). Retry a quartet first attempted with --parallel 1 at four workers. The sealed-only check keeps it as one job. Allow verified never-started groups to refit while retaining ledger and running guards.\"\n    },\n    {\n      \"id\":\"Fit52\",\n      \"severity\":\"medium\",\n      \"disposition\":\"blocker\",\n      \"file\":\"pose-mcp/internal/cli/review_batch.go\",\n      \"line\":3579,\n      \"summary\":\"R2/R3. With cap and workers both 80, a complete dependency graph has 3160 edges. With 16-character slugs, 80 copies of original_edges alone take 20227700 bytes in indented group JSON. saveBatch refuses above 16777216 at lines 360-377 before any triage exists. Store the original graph once per family and test the record round trip.\"\n    },\n    {\n      \"id\":\"Fit53\",\n      \"severity\":\"low\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/cli/review_batch.go\",\n      \"line\":231,\n      \"summary\":\"Fatal JSON failures use error (review_groups.go:125-129). With empty stderr and no problems, line 250 still prints empty parentheses and loses the reason for singleton fallback.\",\n      \"action\":\"Small and in scope. Decode and bound the error field and test empty stderr.\",\n      \"owner\":\"pose-mcp maintainers\",\n      \"review_by\":\"2027-01-15\"\n    }\n  ],\n  \"sweep\":\"Reviewed R1-R3 and D1-D4 across settings, accumulation, affinity edges, filtered splits, worker ceilings, ledger recovery, retry, persistence, status, tests and both scaffold locales.\",\n  \"tools\": [\n    {\"id\":\"artifact-check\",\"disposition\":\"passed\",\"evidence\":\"command:pose artifact-check --spec pose-review-batch-groups-fit-the-workers --strict\",\"rationale\":\"Checked against the sealed scope.\"},\n    {\"id\":\"assess-design\",\"disposition\":\"passed\",\"evidence\":\"structure:design-211b968fca68f60b\",\"rationale\":\"Checked against the sealed scope.\"},\n    {\"id\":\"assess-discover\",\"component\":\"docs-site\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess discover --no-persist --component docs-site\",\"rationale\":\"Checked against the sealed scope.\"},\n    {\"id\":\"assess-discover\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess discover --no-persist --component pose-mcp\",\"rationale\":\"Checked against the sealed scope.\"},\n    {\"id\":\"assess-integrate\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/cli-mcp-operation-results-integration\",\"rationale\":\"Three unobserved HTTP consumers outside this change.\"},\n    {\"id\":\"assess-tech-debt\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess tech-debt --no-persist\",\"rationale\":\"Completed with two unrelated unreadable specs. No new debt markers in scoped Go additions.\"},\n    {\"id\":\"closeout-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires the recorded review.\"},\n    {\"id\":\"review-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires the recorded review.\"},\n    {\"id\":\"suggest-review\",\"component\":\"docs-site\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path docs-site\",\"rationale\":\"Checked against the sealed scope.\"},\n    {\"id\":\"suggest-review\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path pose-mcp\",\"rationale\":\"Checked against the sealed scope.\"},\n    {\"id\":\"surface-check\",\"disposition\":\"passed\",\"evidence\":\"reachability:pose-mcp/go/spec-surface-reachability\",\"rationale\":\"Checked against the sealed scope.\"},\n    {\"id\":\"validate\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test\",\"rationale\":\"Checked against the sealed scope.\"},\n    {\"id\":\"validate\",\"component\":\"docs-site\",\"disposition\":\"not-used\",\"rationale\":\"No matrix producer for docs-site.\"},\n    {\"id\":\"validate\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test\",\"rationale\":\"Checked against the sealed scope.\"}\n  ],\n  \"criteria\": [\n    {\"id\":\"assumption-integrity\",\"disposition\":\"passed\",\"evidence\":\"structure:design-211b968fca68f60b\",\"rationale\":\"Round 26 measured 47 minutes for six versus nine for one. Size is a plausible proxy, not a guaranteed speedup. No accepted limits.\"},\n    {\"id\":\"backend-concurrency\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test\",\"rationale\":\"Both dispatch paths save running identities before launch. The first failed ledger read stops dispatch.\"},\n    {\"id\":\"backend-contracts\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/cli-mcp-operation-results-integration\",\"rationale\":\"Optional JSON fields preserve legacy records.\"},\n    {\"id\":\"backend-input-errors\",\"disposition\":\"finding\",\"evidence\":\"Fit53\"},\n    {\"id\":\"backend-integration-impact\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/cli-mcp-operation-results-integration\",\"rationale\":\"Traced proposal edges into prepare and group arguments into delegate.\"},\n    {\"id\":\"backend-observability\",\"disposition\":\"finding\",\"evidence\":\"Fit53\"},\n    {\"id\":\"compatibility\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/cli-mcp-operation-results-integration\",\"rationale\":\"The default stays six, the old proposal API remains and new fields are optional.\"},\n    {\"id\":\"correctness\",\"disposition\":\"finding\",\"evidence\":\"Fit51\"},\n    {\"id\":\"cross-component-integration\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/distributed-instructions-parity-integration\",\"rationale\":\"Checked the CLI and shipped manual copies.\"},\n    {\"id\":\"design-causality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-211b968fca68f60b\",\"rationale\":\"D1 targets the longest serial session. D2 avoids unnecessary splits. D3 preserves links and D4 protects started sessions. No structural deltas listed.\"},\n    {\"id\":\"documentation\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/distributed-instructions-parity-integration\",\"rationale\":\"English, Portuguese, scaffold and CLI reference agree on the cap and status reason.\"},\n    {\"id\":\"operability\",\"disposition\":\"finding\",\"evidence\":\"Fit52\"},\n    {\"id\":\"requirements\",\"disposition\":\"finding\",\"evidence\":\"Fit51\",\"rationale\":\"R1 covered by TestTheGroupSizeFollowsTheSetting. R2 fails on retry and Fit52 prevents R3 persistence.\"},\n    {\"id\":\"scope\",\"disposition\":\"passed\",\"evidence\":\"structure:design-211b968fca68f60b\",\"rationale\":\"Only group sizing, fitting, status and related tests and guidance changed in the attributed work.\"},\n    {\"id\":\"security\",\"disposition\":\"passed\",\"evidence\":\"structure:design-211b968fca68f60b\",\"rationale\":\"Checked sealed membership filtering, validated group names and separate argv operands. No new authority or secrets.\"},\n    {\"id\":\"solution-proportionality\",\"disposition\":\"finding\",\"evidence\":\"Fit52\",\"rationale\":\"A midpoint alone loses links. One graph per family suffices while started groups keep their identities.\"}\n  ]\n}\n```",
+  "policy_digest": "sha256:8dae37834ffa7e6eba4351a247785d44e43aad1b53c9ada1f9f0ba3c8d53f373",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:e6c5859f90b1c4048f01e2ca0370f4c9b04e0a2382bd7de6af73ef1f22240197",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 5,
+  "brief_round": {
+    "number": 5,
+    "prior_run_id": "rrn-8e362aa029eb2a7d",
+    "prior_bundle_id": "rvb-43741e5d43c30320",
+    "prior_head": "37cbac0b3c9a9d99b1c44f5e531106be6882d8ec",
+    "prior_draft_digest": "sha256:a2a895bc152cd35cac991abefd28e6ef716367c11e795df16586108d83b0b2b2",
+    "open": [
+      {
+        "id": "R1-F1",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/review_batch.go",
+        "line": 2882,
+        "summary": "R2 uses the run's resolved worker count. prepare uses the configured ceiling, but only run accepts --parallel and it keeps the stored layout. A ceiling of 4 and run --parallel 1 still split a related group into four sessions. Raising the numeric setting after prepare leaves workers unused. Resolve and persist the fit against the effective dispatch count before starting fresh groups, preserving started group identities.",
+        "carried": "partial",
+        "source": "rrn-268790507606a87d",
+        "origin": "F1"
+      },
+      {
+        "id": "R2-N4",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/review_batch.go",
+        "line": 207,
+        "summary": "On an invalid cap, review groups --json emits the diagnostic in stdout and exits 1 (review_groups.go:82-96). Preparation reads only stderr on failure, leaving an empty explanation and replacing the default proposal with singletons.",
+        "carried": "not-fixed",
+        "source": "rrn-77ac7b4b47df1e3f",
+        "origin": "N4"
+      },
+      {
+        "id": "R3-G34",
+        "round": 3,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/review_batch.go",
+        "line": 207,
+        "summary": "Invalid cap diagnostics and default groups are lost when preparation discards JSON stdout on exit 1. The note gives empty parentheses and all scopes run alone.",
+        "carried": "not-fixed",
+        "source": "rrn-ddc59f325c714acc",
+        "origin": "G34"
+      },
+      {
+        "id": "R3-G35",
+        "round": 3,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/review_batch.go",
+        "line": 3280,
+        "summary": "Each part serializes the entire original graph on every save at line 304. For 200 mutually linked 16-character slugs and 200 parts, compact edge arrays alone total 159200200 bytes. Dense groups can produce cubic record growth.",
+        "carried": "not-fixed",
+        "source": "rrn-ddc59f325c714acc",
+        "origin": "G35"
+      },
+      {
+        "id": "R4-Fit41",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/review_batch.go",
+        "line": 1620,
+        "summary": "Public CLI contract (pose-review-batch-parallelism-follows-its-groups R1, POSE.md:932). With groups and two of three groups done, repeating review batch run --parallel 2 fails against 1 before recovery (review_batch_parallel.go:80-87). Validate against the batch group count and limit dispatch separately.",
+        "source": "rrn-8e362aa029eb2a7d",
+        "origin": "Fit41"
+      },
+      {
+        "id": "R4-Fit42",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/review_batch.go",
+        "line": 1643,
+        "summary": "R2/D2/D4. Prepare one fresh quartet at numeric 4, then switch to groups. Line 1620 counts four parts, 3560 rejoins them and 3577 splits them back into four. Preserve groups mode and derive its worker count after fresh families rejoin.",
+        "source": "rrn-8e362aa029eb2a7d",
+        "origin": "Fit42"
+      },
+      {
+        "id": "R4-Fit43",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/review_batch.go",
+        "line": 1631,
+        "summary": "R2. If the first ledger read fails transiently, refit is silently skipped. A successful second read at 1686 permits dispatch of the old four parts even with --parallel 1. Return the first error or refit after a successful retry.",
+        "source": "rrn-8e362aa029eb2a7d",
+        "origin": "Fit43"
+      },
+      {
+        "id": "R4-Fit44",
+        "round": 4,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/review_batch.go",
+        "line": 210,
+        "summary": "Invalid cap problems and default proposals go to JSON stdout on exit 1. Reading only stderr leaves empty parentheses and forces singletons.",
+        "source": "rrn-8e362aa029eb2a7d",
+        "origin": "Fit44"
+      },
+      {
+        "id": "R4-Fit45",
+        "round": 4,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/review_batch.go",
+        "line": 3426,
+        "summary": "Every split part repeats the full original graph on each save at 329. A 200-member clique split 200 ways repeats 19900 edges 200 times.",
+        "source": "rrn-8e362aa029eb2a7d",
+        "origin": "Fit45"
+      }
+    ]
+  },
+  "thread": {
+    "round": 5,
+    "mode": "new",
+    "from": "rrn-8e362aa029eb2a7d",
+    "reason": "review group review-20261213-02b8daa72eeac836: a member run on its own opens its own session"
+  },
+  "group": "review-20261213-02b8daa72eeac836"
+}

@@ -1,0 +1,254 @@
+{
+  "run": {
+    "run_id": "rrn-37756f7db79eca96",
+    "proof_id": "rrp-0f3c9da8b79f7f15a0409684cf0a4f4d4a3b33bda48b7639941ee80f63377e33",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-535f756790977f52",
+  "bundle_id": "rvb-8493b5964112a9bc",
+  "bundle_digest": "sha256:8493b5964112a9bc137732cccce1257c37b48e504915cd03b5373fc1b4779143",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-211b968fca68f60b",
+      "rationale": "Round 26 measured 47 minutes for six versus nine for one. Size is a plausible proxy, not a guaranteed speedup. No accepted limits."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Both dispatch paths save running identities before launch. The first failed ledger read stops dispatch."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Optional JSON fields preserve legacy records."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Fit53"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Traced proposal edges into prepare and group arguments into delegate."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Fit53"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "The default stays six, the old proposal API remains and new fields are optional."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Fit51"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Checked the CLI and shipped manual copies."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-211b968fca68f60b",
+      "rationale": "D1 targets the longest serial session. D2 avoids unnecessary splits. D3 preserves links and D4 protects started sessions. No structural deltas listed."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "English, Portuguese, scaffold and CLI reference agree on the cap and status reason."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Fit52"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Fit51",
+      "rationale": "R1 covered by TestTheGroupSizeFollowsTheSetting. R2 fails on retry and Fit52 prevents R3 persistence."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-211b968fca68f60b",
+      "rationale": "Only group sizing, fitting, status and related tests and guidance changed in the attributed work."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "structure:design-211b968fca68f60b",
+      "rationale": "Checked sealed membership filtering, validated group names and separate argv operands. No new authority or secrets."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "Fit52",
+      "rationale": "A midpoint alone loses links. One graph per family suffices while started groups keep their identities."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-batch-groups-fit-the-workers --strict",
+      "rationale": "Checked against the sealed scope."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-211b968fca68f60b",
+      "rationale": "Checked against the sealed scope."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Checked against the sealed scope."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked against the sealed scope."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Three unobserved HTTP consumers outside this change."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Completed with two unrelated unreadable specs. No new debt markers in scoped Go additions."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Checked against the sealed scope."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Checked against the sealed scope."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability",
+      "rationale": "Checked against the sealed scope."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Checked against the sealed scope."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "No matrix producer for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Checked against the sealed scope."
+    }
+  ],
+  "evidence_refs": [
+    "Fit51",
+    "Fit52",
+    "Fit53",
+    "delegated-run:rrn-37756f7db79eca96",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "structure:design-211b968fca68f60b",
+    "unit:pose-mcp/go/test"
+  ],
+  "findings": [
+    {
+      "id": "Fit51",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:3692",
+      "action": "R2/D4. A failed group preflight leaves every member not-started with no run (delegate.go:600-619, review_batch.go:2017-2032). Retry a quartet first attempted with --parallel 1 at four workers. The sealed-only check keeps it as one job. Allow verified never-started groups to refit while retaining ledger and running guards.",
+      "disposition": "open"
+    },
+    {
+      "id": "Fit52",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:3579",
+      "action": "R2/R3. With cap and workers both 80, a complete dependency graph has 3160 edges. With 16-character slugs, 80 copies of original_edges alone take 20227700 bytes in indented group JSON. saveBatch refuses above 16777216 at lines 360-377 before any triage exists. Store the original graph once per family and test the record round trip.",
+      "disposition": "open"
+    },
+    {
+      "id": "Fit53",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:231",
+      "action": "Small and in scope. Decode and bound the error field and test empty stderr.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Fatal JSON failures use error (review_groups.go:125-129). With empty stderr and no problems, line 250 still prints empty parentheses and loses the reason for singleton fallback.",
+      "review_by": "2027-01-15"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:8493b5964112a9bc137732cccce1257c37b48e504915cd03b5373fc1b4779143",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-37756f7db79eca96",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-13T04:47:53Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-8493b5964112a9bc",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "XoKw0MkjrGWG8uZs4OmMAWTfBTlRgC04O3VHMlxUrCDJhq2jmFxcI0lsro7LN47E0T88VyXiBdFDl4LTnFSuCA=="
+  },
+  "attested_at": "2026-12-13T04:47:53Z",
+  "path": ".pose/review-attestations/rva-535f756790977f52.json"
+}
