@@ -20,7 +20,10 @@
     {
       "id": "Budget19",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/artifact_integrity.go:657 — R2 recovery can lose 40 MiB of successful prefetch when a 129 MiB sibling fails individually. The skipped charge exceeds 32 MiB slack."
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:657 — R2 recovery can lose 40 MiB of successful prefetch when a 129 MiB sibling fails individually. The skipped charge exceeds 32 MiB slack.",
+      "disposition": "wait",
+      "reason": "waits because refunding a failed sibling needs per-commit debits in the prefetch ledger, as Budget18",
+      "decided_at": "2026-12-13T22:09:23Z"
     },
     {
       "id": "Memory19",
