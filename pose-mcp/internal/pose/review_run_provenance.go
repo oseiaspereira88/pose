@@ -1079,7 +1079,7 @@ func (s Store) runApprovalCarries(run ReviewRun) bool {
 	if err != nil || len(prepared.Blockers) > 0 {
 		return false
 	}
-	if !s.approvalCarriesHere(bundle, prepared) {
+	if !s.approvalCarriesHere(bundle, prepared, reviewedCheckoutOfRun(run, bundle.BundleID)) {
 		return false
 	}
 	// The proof path keeps the authority checks review verification makes

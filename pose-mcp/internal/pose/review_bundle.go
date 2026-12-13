@@ -3724,7 +3724,7 @@ func (s Store) computeReviewVerification(scope string) (ReviewBundleVerification
 				// 30, C47).
 				case !carryableDecision(*bundle, *att):
 					why = "the latest attestation of bundle " + bundle.BundleID + " is " + att.Decision
-				case !s.approvalCarriesHere(*bundle, prepared):
+				case !s.approvalCarriesHere(*bundle, prepared, s.reviewedCheckoutOf(*bundle, att)):
 					why = "this scope's own commits, sections, plan or change sets moved since bundle " + bundle.BundleID
 				case !s.retainedApprovalStands(bundle, prepared.Payload.FederatedManifest):
 					why = "the approval of bundle " + bundle.BundleID + " no longer stands"
@@ -5088,7 +5088,13 @@ func boundedCarryReason(text string) string {
 // bundle's head that touched one of the scope's attributed paths names
 // another spec and not this one: a commit of the scope itself, attributed or
 // not yet indexed, sends it back to review (R2).
-func (s Store) approvalCarriesHere(approved, prepared ReviewBundle) bool {
+//
+// reviewed is the checkout the approving run verifiably reviewed, when a
+// batch dispatch selected one later than the bundle's head; both walks then
+// start there, once it descends from the bundle's anchor and holds the
+// reviewed content, so an untrailed edit reverted before the review does
+// not block later drift (batch round 31, Batch).
+func (s Store) approvalCarriesHere(approved, prepared ReviewBundle, reviewed string) bool {
 	if !approvalCarries(approved, prepared) {
 		return false
 	}
@@ -5153,6 +5159,18 @@ func (s Store) approvalCarriesHere(approved, prepared ReviewBundle) bool {
 	if !approvalAnchorHoldsReviewedContent(git, approved, head) {
 		return false
 	}
+	if reviewed != "" && reviewed != head && isGitRevision(reviewed) {
+		if _, err := git("merge-base", "--is-ancestor", head, reviewed); err != nil {
+			return false
+		}
+		if _, err := git("merge-base", "--is-ancestor", reviewed, "HEAD"); err != nil {
+			return false
+		}
+		if !approvalAnchorHoldsReviewedContent(git, approved, reviewed) {
+			return false
+		}
+		head = reviewed
+	}
 	// No commit since the approval belongs to the scope, whatever path it
 	// touched: a rename or a path the attribution does not hold is still the
 	// scope's change (RC-01).
@@ -5180,6 +5198,32 @@ func (s Store) approvalCarriesHere(approved, prepared ReviewBundle) bool {
 		}
 	}
 	return true
+}
+
+// reviewedCheckoutOf is the batch-head checkout the run behind att reviewed,
+// or "" when att names no run of bundle that checked one out.
+func (s Store) reviewedCheckoutOf(bundle ReviewBundle, att *ReviewAttestation) string {
+	if att == nil || att.Run == nil || att.Run.RunID == "" {
+		return ""
+	}
+	runs, _, err := s.ReadReviewRuns(bundle.BundleID)
+	if err != nil {
+		return ""
+	}
+	for _, run := range runs {
+		if run.RunID == att.Run.RunID {
+			return reviewedCheckoutOfRun(run, bundle.BundleID)
+		}
+	}
+	return ""
+}
+
+// reviewedCheckoutOfRun is the batch-head checkout run reviewed for bundle.
+func reviewedCheckoutOfRun(run ReviewRun, bundle string) string {
+	if run.BundleID != bundle || run.CheckoutBasis != CheckoutBasisBatchHead || !isGitRevision(run.SealedCommit) {
+		return ""
+	}
+	return run.SealedCommit
 }
 
 // approvalAnchorHoldsReviewedContent reports whether the tree at head holds
