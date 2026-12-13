@@ -12,7 +12,10 @@
     {
       "id": "N122",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/review_batch.go:2388 — R4. With two independent approvals in a serial group, the second run stays dirty and blocks the first close at 2447. Dispatch at 2055 can precede retry at 2084."
+      "text": "pose-mcp/internal/cli/review_batch.go:2388 — R4. With two independent approvals in a serial group, the second run stays dirty and blocks the first close at 2447. Dispatch at 2055 can precede retry at 2084.",
+      "disposition": "wait",
+      "reason": "ordering serial closes is the same settlement reordering as runs-groups N6",
+      "decided_at": "2026-12-13T12:42:10Z"
     },
     {
       "id": "N123",
