@@ -1,0 +1,104 @@
+{
+  "batch": "20261213T185840-ae1e1799",
+  "follow_ups": [
+    {
+      "id": "Stage16",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/instance_io.go:262 — The stage check at 218 precedes destination hashing at 243. A replacement can be published or deleted on conflict.",
+      "disposition": "wait",
+      "reason": "waits because hashing the destination before the stage check needs the instance-io staging redesign this spec defers",
+      "decided_at": "2026-12-13T22:09:24Z"
+    },
+    {
+      "id": "Read16",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/instance_io.go:137 — Open EIO loses its cause and line 377 excludes ESTALE. Settings can retry eight times and blame edits.",
+      "disposition": "wait",
+      "reason": "waits because keeping EIO and ESTALE causes needs the error taxonomy of the instance-io redesign",
+      "decided_at": "2026-12-13T22:09:24Z"
+    },
+    {
+      "id": "Fallback16",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/instance_io.go:83 — Root.OpenRoot can wait on a FIFO or retry a link on Darwin and procfs-less Linux. Go root_unix.go:67-69 lacks directory and nonblocking flags.",
+      "disposition": "wait",
+      "reason": "waits because the Root.OpenRoot flags are Go runtime behavior this spec documents as a platform limit",
+      "decided_at": "2026-12-13T22:09:24Z"
+    },
+    {
+      "id": "Notice16",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/instance_io.go:52 — D1 fallback is silent on Unix and Windows creation without an existing file open. Only review_dispatch_windows.go:33 announces it.",
+      "disposition": "wait",
+      "reason": "waits because announcing the D1 fallback everywhere needs the notice channel the instance-io redesign introduces",
+      "decided_at": "2026-12-13T22:09:24Z"
+    },
+    {
+      "id": "Link16",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/instance_io.go:135 — Go root_unix.go:91 retries confined links. A substituted link to the original inode passes SameFile and can count as the cache ignore rule.",
+      "disposition": "wait",
+      "reason": "waits because confined-link retries are Go runtime behavior; binding the inode further needs the instance-io redesign",
+      "decided_at": "2026-12-13T22:09:24Z"
+    },
+    {
+      "id": "Lock16",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:536 — The initial lock identity at 527 is lost. A replacement regular file passes both later checks and the existing-file open lacks O_NONBLOCK.",
+      "disposition": "wait",
+      "reason": "waits because keeping the first lock identity needs the lock-file rework of the relocation journal redesign",
+      "decided_at": "2026-12-13T22:09:24Z"
+    },
+    {
+      "id": "Tests16",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/instance_io_descriptor_linux_test.go:51 — Failed Mkfifo can leave absence sufficient to pass. Publication swaps bypass UpdateProjectSettings.",
+      "disposition": "wait",
+      "reason": "waits because hardening the FIFO and swap fixtures belongs to the instance-io test refactor of the redesign",
+      "decided_at": "2026-12-13T22:09:24Z"
+    },
+    {
+      "id": "Sync16",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/closeout_verdict_cache.go:433 — Directory sync failure after rename reports no record kept despite a visible verdict.",
+      "disposition": "wait",
+      "reason": "waits because reporting a visible verdict after a failed directory sync needs the closeout verdict cache rework",
+      "decided_at": "2026-12-13T22:09:25Z"
+    },
+    {
+      "id": "Path16",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:584 — Linux dir.Name retains a proc alias closed by instance_io_linux.go:69. Location tests and cleanup advice at 614 can name another object.",
+      "disposition": "wait",
+      "reason": "waits because the proc alias naming needs the location reporting change of the relocation journal redesign",
+      "decided_at": "2026-12-13T22:09:25Z"
+    },
+    {
+      "id": "Ignore16",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/instance_layout.go:445 — Read EIO with regular metadata from instance_io.go:166 falls through to unconditional ignore replacement at 452.",
+      "disposition": "wait",
+      "reason": "waits because the EIO fallback needs the error taxonomy of the instance-io redesign",
+      "decided_at": "2026-12-13T22:09:25Z"
+    },
+    {
+      "id": "Parity16",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/writer_publication.go:240 — After Stat failure the path publisher writes, skips sync and returns an ordinary error despite visible data.",
+      "disposition": "wait",
+      "reason": "waits because aligning the path publisher after a Stat failure needs the writer publication rework",
+      "decided_at": "2026-12-13T22:09:25Z"
+    },
+    {
+      "id": "Mode16",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/settings.go:731 — A permissions reduction during staging leaves the digest unchanged. The comparison at instance_io.go:243 ignores mode and rename restores broader permissions.",
+      "disposition": "wait",
+      "reason": "waits because binding permissions in the digest changes the digest format, part of the settings staging rework",
+      "decided_at": "2026-12-13T22:09:25Z"
+    }
+  ],
+  "run": "rrn-fa1033484977eaf4",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-io-is-bound-to-the-checked-object"
+}

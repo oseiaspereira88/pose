@@ -1,0 +1,40 @@
+{
+  "batch": "20261213T185840-ae1e1799",
+  "follow_ups": [
+    {
+      "id": "Fit81",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:3885 — A damaged local family with fresh parts [a] and [b] but original [a] passes the scope lookup. Rejoining at 3909 drops b from dispatch.",
+      "disposition": "wait",
+      "reason": "waits because a damaged local family needs the family repair the batch record rework defines",
+      "decided_at": "2026-12-13T22:18:44Z"
+    },
+    {
+      "id": "Fit82",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:997 — JSON output repeats the original graph per part. A 200-member clique split into singletons emits 3,980,000 edge pairs despite compact storage.",
+      "disposition": "wait",
+      "reason": "waits because compact JSON edges change the output contract, which needs its own schema decision",
+      "decided_at": "2026-12-13T22:18:44Z"
+    },
+    {
+      "id": "Fit83",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:3771 — On a star each candidate of size two through half contains the hub and leaves disconnected leaves for n \u003e= 4. Splitting to singletons takes quartic work.",
+      "disposition": "wait",
+      "reason": "waits because quartic work on a star is a cost for large groups; a cheaper split waits for a measured need",
+      "decided_at": "2026-12-13T22:18:45Z"
+    },
+    {
+      "id": "Fit84",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:657 — The CLI reference and both distributed manuals describe prepare alone. Run with --parallel 1 can reunite four fresh parts while started parts keep their identities.",
+      "disposition": "wait",
+      "reason": "waits because the run regrouping text goes with the next distributed manual change",
+      "decided_at": "2026-12-13T22:18:45Z"
+    }
+  ],
+  "run": "rrn-70046ae0ad333302",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-groups-fit-the-workers"
+}

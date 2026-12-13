@@ -1,0 +1,16 @@
+{
+  "batch": "20261213T185840-ae1e1799",
+  "follow_ups": [
+    {
+      "id": "N1",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/check_workers_memory_test.go:57 — R2 works in production, but the fixed setting test uses 5 when the effective default is 8. Capping machine.jobs at the computed default would still pass this test and the existing fixed-value case of 2.",
+      "disposition": "wait",
+      "reason": "waits because the memory stage 2 rework of the worker setting rewrites these fixtures; R2 holds in production",
+      "decided_at": "2026-12-13T22:00:22Z"
+    }
+  ],
+  "run": "rrn-857205ef9dfe84c1",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-check-workers-fit-memory"
+}

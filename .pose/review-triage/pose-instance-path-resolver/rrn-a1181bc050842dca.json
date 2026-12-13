@@ -1,0 +1,80 @@
+{
+  "batch": "20261213T185840-ae1e1799",
+  "follow_ups": [
+    {
+      "id": "Select18",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/agent_project_context.go:64 — R3. From layout 1, context --project-id B without a task reads B revision and policy digests at 125-126 even for layout 99. StoreFor only selects B.",
+      "disposition": "wait",
+      "reason": "waits for the instance-path resolver redesign still under review, which changes project selection",
+      "decided_at": "2026-12-13T22:09:25Z"
+    },
+    {
+      "id": "Redirect18",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/artifact_ref.go:257 — R3. Redirect to layout 99 returns redirect-target-unavailable-project but drops the target upgrade diagnostic in JSON.",
+      "disposition": "wait",
+      "reason": "waits for the instance-path resolver redesign still under review, which carries the upgrade diagnostic in its JSON contract change",
+      "decided_at": "2026-12-13T22:09:25Z"
+    },
+    {
+      "id": "Text18",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/artifact_ref.go:180 — R3. Direct refusal sets Diagnostic but cli/project_context.go:179-185 omits the upgrade remedy from text.",
+      "disposition": "wait",
+      "reason": "waits for the instance-path resolver redesign still under review, which adds the remedy with Redirect18",
+      "decided_at": "2026-12-13T22:09:25Z"
+    },
+    {
+      "id": "Profile18",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/check.go:179 — R1. With both parents present on layout 2, --cpu-profile .pose/knowledge/reports/x and --json-out .pose/reports/x pass comparison. JSON at 357 maps through operation_files.go:173 and replaces the profile finished at 339.",
+      "disposition": "wait",
+      "reason": "waits for the instance-path resolver redesign still under review, which provides the mapping function the comparison needs",
+      "decided_at": "2026-12-13T22:09:25Z"
+    },
+    {
+      "id": "Link18",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/operation_files.go:183 — R1. Native Symlink uses raw newname while preview maps it at 1392 and 540. With only .pose/project/specs present, .pose/specs/link succeeds only in preview.",
+      "disposition": "wait",
+      "reason": "waits for the instance-path resolver redesign still under review, which maps native symlinks",
+      "decided_at": "2026-12-13T22:09:25Z"
+    },
+    {
+      "id": "Dot18",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/instance_layout.go:561 — R1. On layout 2 native ReadFile leaves .pose/./specs/x unmapped while ResolveInstanceRef at 521 selects .pose/project/specs/x.",
+      "disposition": "wait",
+      "reason": "waits for the instance-path resolver redesign still under review, which normalizes dot segments",
+      "decided_at": "2026-12-13T22:09:25Z"
+    },
+    {
+      "id": "Install18",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/install.go:185 — R3. Install forgets admission after acquiring the lock. If another installer published layout 99 after line 102, project_file.go:37-56 accepts a valid ID and schema at 257 and writes can proceed at 354.",
+      "disposition": "wait",
+      "reason": "waits for the instance-path resolver redesign still under review, which re-admits under the install lock",
+      "decided_at": "2026-12-13T22:09:26Z"
+    },
+    {
+      "id": "Probe18",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/operation_files.go:173 — R1. On layout 2 check --json-out .pose/reports/x probes and creates the legacy parent in cli/output.go:163-178. A directory at knowledge/reports/x goes undetected until mapped publication.",
+      "disposition": "wait",
+      "reason": "waits for the instance-path resolver redesign still under review, which maps the output parent, as Profile18",
+      "decided_at": "2026-12-13T22:09:26Z"
+    },
+    {
+      "id": "Hint18",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/skills_check.go:123 — R4. A layout 1 link to missing .pose/project/specs/x.md with .pose/specs/x.md present gains a hint absent at c7aca36:115-117. This changes both the usage ID at 261 and output at 266. skills_link_layout_test.go:50 requires the difference.",
+      "disposition": "wait",
+      "reason": "waits for the instance-path resolver redesign still under review, which decides the skills hint by its mapping",
+      "decided_at": "2026-12-13T22:09:26Z"
+    }
+  ],
+  "run": "rrn-a1181bc050842dca",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-path-resolver"
+}

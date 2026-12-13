@@ -1,0 +1,64 @@
+{
+  "batch": "20261213T185840-ae1e1799",
+  "follow_ups": [
+    {
+      "id": "J10",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/cleanup.go:201 — A FIFO or oversized gitdir can stall or exhaust the registration scan.",
+      "disposition": "wait",
+      "reason": "waits because bounding the gitdir read needs the registration scan rewrite J18 also asks for",
+      "decided_at": "2026-12-13T22:18:43Z"
+    },
+    {
+      "id": "J11",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/doctor.go:1669 — An unreadable temp root hides the check and scan problems can yield OK.",
+      "disposition": "wait",
+      "reason": "waits because doctor reporting scan problems needs the doctor check rework",
+      "decided_at": "2026-12-13T22:18:43Z"
+    },
+    {
+      "id": "J12",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:962 — Registration removal errors are discarded, so recovery can report success with metadata left behind.",
+      "disposition": "fix",
+      "reason": "fixed now: the recovery reports a registration it could not retire, commit bec721f25",
+      "decided_at": "2026-12-13T22:18:43Z"
+    },
+    {
+      "id": "J13",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/housekeeping_test.go:154 — The live-owner test uses an unrelated name and operation and passes on the held lock alone.",
+      "disposition": "wait",
+      "reason": "waits because renaming the live-owner fixture belongs to the housekeeping test refactor",
+      "decided_at": "2026-12-13T22:18:43Z"
+    },
+    {
+      "id": "J14",
+      "severity": "low",
+      "text": "pose-mcp/internal/testgit/testgit_test.go:133 — Windows ignores TMPDIR for the outer fixture. Both resume fixtures also set it alone at delegate_task_claim_round33_test.go:21 and delegate_task_retry_round34_test.go:23.",
+      "disposition": "wait",
+      "reason": "waits because Windows TMPDIR isolation needs the Windows fixture work this spec defers",
+      "decided_at": "2026-12-13T22:18:43Z"
+    },
+    {
+      "id": "J15",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:458 — The CLI reference describes scratch as ownerless and subject to retention. Current publishers, index copies and catalog fetches publish owners and qualify immediately on release.",
+      "disposition": "fix",
+      "reason": "fixed now: the reference describes owned scratch and kept unconfirmed runtimes, commit bec721f25",
+      "decided_at": "2026-12-13T22:18:44Z"
+    },
+    {
+      "id": "J18",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/cleanup.go:200 — Each candidate rescans all admin directories and starts Git again at 189, repeated on apply. Thousands of stale registrations cause quadratic filesystem work.",
+      "disposition": "wait",
+      "reason": "waits because one admin-directory scan per run needs the registration scan rewrite; it is a cost with no failure today",
+      "decided_at": "2026-12-13T22:18:44Z"
+    }
+  ],
+  "run": "rrn-b7e7839463d99917",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-reclaims-its-own-leftovers"
+}

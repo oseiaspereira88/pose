@@ -1,0 +1,72 @@
+{
+  "batch": "20261213T185840-ae1e1799",
+  "follow_ups": [
+    {
+      "id": "Size19",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:981 — One shared retry failure is expanded per spec at 2493 and joined without a total bound. A 64 KiB diagnostic across 100 affected specs can exceed 6 MiB.",
+      "disposition": "wait",
+      "reason": "waits because a total cap on joined retry diagnostics needs the allowance redesign this spec still has under review",
+      "decided_at": "2026-12-13T22:09:22Z"
+    },
+    {
+      "id": "Split19",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/index_batched_reads.go:111 — R4 remains partial. Eight cuts 32 KiB below 64 MiB leave 0.25 MiB after holding 32 of 64 patches of 15 MiB. Fitting quartets fall to singles.",
+      "disposition": "wait",
+      "reason": "waits because packing fitting quartets after cuts needs the splitter search beyond the first misfit, as Split18",
+      "decided_at": "2026-12-13T22:09:23Z"
+    },
+    {
+      "id": "Budget19",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:657 — R2 recovery can lose 40 MiB of successful prefetch when a 129 MiB sibling fails individually. The skipped charge exceeds 32 MiB slack.",
+      "disposition": "wait",
+      "reason": "waits because refunding a failed sibling needs per-commit debits in the prefetch ledger, as Budget18",
+      "decided_at": "2026-12-13T22:09:23Z"
+    },
+    {
+      "id": "Memory19",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index_batched_reads.go:160 — Two 60 MiB children coexist before hashing despite D2.",
+      "disposition": "wait",
+      "reason": "waits because two children coexisting stays within the two-group peak D2 documents; streaming per group waits for a measured need",
+      "decided_at": "2026-12-13T22:09:23Z"
+    },
+    {
+      "id": "Drift19",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2607 — Concurrent index and check can clear or drain another operation’s warnings at index.go:63 and check.go:309.",
+      "disposition": "wait",
+      "reason": "waits because per-operation warnings need the drift collector moved into the operation context, planned with the next collector refactor",
+      "decided_at": "2026-12-13T22:09:23Z"
+    },
+    {
+      "id": "Cause19",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2621 — A changed driver can alter show/2 without the claimed abbreviation growth.",
+      "disposition": "wait",
+      "reason": "waits because naming the cause of a driver change needs driver provenance the index does not record yet; the drift itself is reported",
+      "decided_at": "2026-12-13T22:09:23Z"
+    },
+    {
+      "id": "Legacy19",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2446 — (cites limit L2) L2 allows a failed show/2 reread to end comparison because the warning and published identity survive.",
+      "disposition": "wait",
+      "reason": "waits because it is the accepted limit L2 of this spec, cited rather than a broken requirement",
+      "decided_at": "2026-12-13T22:09:23Z"
+    },
+    {
+      "id": "Inputs19",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:1025 — (cites limit L3) L3 accepts external changes restored between samples at 928 and 1025 because only endpoint stability is promised.",
+      "disposition": "wait",
+      "reason": "waits because it is the accepted limit L3 of this spec: only endpoint stability is promised",
+      "decided_at": "2026-12-13T22:09:23Z"
+    }
+  ],
+  "run": "rrn-eacee44676168e66",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-index-streamed-budget-follows-history"
+}

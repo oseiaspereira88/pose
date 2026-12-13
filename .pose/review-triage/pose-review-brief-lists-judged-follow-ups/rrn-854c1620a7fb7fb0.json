@@ -1,0 +1,56 @@
+{
+  "batch": "20261213T185840-ae1e1799",
+  "follow_ups": [
+    {
+      "id": "Names13",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:294 — R1. 'Add metrics, waits with N12Dependency because both depend on the schema release.' is omitted because the ID must end in digits. Qualified cache#J2 also fails.",
+      "disposition": "wait",
+      "reason": "waits because widening judged IDs changes which follow-ups the brief lists, which needs the next brief rule revision",
+      "decided_at": "2026-12-13T22:18:45Z"
+    },
+    {
+      "id": "Series13",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:300 — 'Verify the worker connects, waits because the queue is empty and exits.' still qualifies without a deferral.",
+      "disposition": "wait",
+      "reason": "waits because the deferral check goes with the next brief rule revision, as Names13",
+      "decided_at": "2026-12-13T22:18:46Z"
+    },
+    {
+      "id": "List13",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:289 — The explicit cause in 'Add cache metrics, waits because the follow-up requires schema, API, and UI changes.' is lost at ', and'.",
+      "disposition": "wait",
+      "reason": "waits because keeping causes past a list goes with the next brief rule revision, as Names13",
+      "decided_at": "2026-12-13T22:18:46Z"
+    },
+    {
+      "id": "Space13",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:235 — 'Verify startup of the worker ( it waits for a lease before connecting)' passes because the parenthesis is a separate field.",
+      "disposition": "wait",
+      "reason": "waits because parenthesis spacing goes with the next brief rule revision, as Names13",
+      "decided_at": "2026-12-13T22:18:46Z"
+    },
+    {
+      "id": "Cost13",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:286 — Repeating 'x, waits because y, then ' causes a full sentence search per rejected suffix before the output cap.",
+      "disposition": "wait",
+      "reason": "waits because the search cost is bounded by the output cap; a cheaper scan waits for a measured need",
+      "decided_at": "2026-12-13T22:18:46Z"
+    },
+    {
+      "id": "Wrap13",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:109 — Each wrapped line copies the accumulated bullet, making total copying quadratic.",
+      "disposition": "wait",
+      "reason": "waits because quadratic copying on long bullets is a cost; a builder waits for a measured need",
+      "decided_at": "2026-12-13T22:18:46Z"
+    }
+  ],
+  "run": "rrn-854c1620a7fb7fb0",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-brief-lists-judged-follow-ups"
+}

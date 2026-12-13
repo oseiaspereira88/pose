@@ -1,0 +1,264 @@
+{
+  "run": {
+    "run_id": "rrn-8db639bfee576009",
+    "proof_id": "rrp-7cfac523b7ef9d71674e8586ad88393598730455ef0b76a6f85c7308394e56ee",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-d13d9a24f9a19b93",
+  "bundle_id": "rvb-2b425f8a0a6e355e",
+  "bundle_digest": "sha256:2b425f8a0a6e355e0dfd52a86b7f76d89bd823c86cb9274399eeed6d43c10567",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Identity5",
+      "rationale": "Directory identity is protected on Linux. Leaf stability during publication is unverified and no limit accepts substitution."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Identity5",
+      "rationale": "The archive lock serializes cooperating purges but cannot ensure leaf identity."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/machine-channel-integration",
+      "rationale": "Checked both housekeeping command signatures, status fields and existing journal format."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "maintenance.go:783-822 rejects unrecordable moves, invalid encodings and linked parents before mutation."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Identity5",
+      "rationale": "The journal receives a path whose content can differ from the moved file."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Identity5",
+      "rationale": "An undo can report success for the wrong object."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Both commands retain their flags and reuse the existing relocation schema. KEPT implements R2 and no MCP signature changes."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Identity5",
+      "rationale": "The recorded digest can describe a substitute."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-57582819b6222c93",
+      "rationale": "A bare rename loses historical lookup. Shared journal publication restores it, purge checks protect evidence and the archive scan preserves slug lookup.",
+      "mappings": [
+        {
+          "delta": "SD-d4c03d67",
+          "basis": "R2",
+          "disposition": "mapped",
+          "rationale": "The retention rule documents KEPT for journal holds and unreadable journals."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Compared both languages and their scaffold copies with cmp. Line 44 describes the retention exception and leaves the 180-day threshold intact."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Identity5",
+      "rationale": "A false undo confirmation hides the need to recover the original."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Identity5",
+      "rationale": "R1 fails under substitution. The trace covers ordinary R2 retention and R3 lookup."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-57582819b6222c93",
+      "rationale": "The changes serve archival, purge, citation validation and related tests and rules. The expiry periods remain unchanged."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Parent5",
+      "rationale": "The archive scan trusts an unchecked ancestor."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "Prefix5",
+      "rationale": "The shared move and journal guard are justified because a simple rename cannot restore lookup. The prefix API has no remaining consumer."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-knowledge-archive-records-its-moves --strict",
+      "rationale": "Checked the 13 attributed commits."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "Checked the composed capability."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-57582819b6222c93",
+      "rationale": "Reviewed governance delta."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked component inventory."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Three unrelated HTTP consumer gaps."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Command succeeded with incomplete coverage of two older specs. No markers added in the attributed Go changes."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected component rules."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires a completed review and recorded attestation."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires a completed review and recorded attestation."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Used sealed Go build under rule (n)."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Used sealed Go build under rule (n)."
+    }
+  ],
+  "evidence_refs": [
+    "Identity5",
+    "Parent5",
+    "Prefix5",
+    "delegated-run:rrn-8db639bfee576009",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/machine-channel-integration",
+    "structure:design-57582819b6222c93",
+    "unit:pose-mcp/go/test-cli-0"
+  ],
+  "findings": [
+    {
+      "id": "Identity5",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/maintenance.go:852",
+      "action": "R1. After rename, another writer can move the archive leaf aside and put a different regular file there. The parent checks pass and relocation_journal.go:787 hashes the replacement, so ARCHIVED resolves the old path to unrelated bytes. On publication failure archive_move_linux.go:62 instead restores the replacement and reports a successful undo. Bind publication and rollback to the moved object and test both outcomes.",
+      "disposition": "open"
+    },
+    {
+      "id": "Parent5",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/knowledge_usage.go:111",
+      "action": "Small and in scope. Enumerate and read through a confined no-follow directory and test a linked ancestor.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "A symlink at knowledge can supply an external archive. Lstat checks only archive and the leaf, so an unrelated regular file can satisfy a governed citation.",
+      "review_by": "2027-01-13"
+    },
+    {
+      "id": "Cost5",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/maintenance.go:986",
+      "action": "In scope but larger. Resolve from one snapshot per protected purge and test read counts.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Every candidate parses and serializes all entries. Each cold missing source also reloads them through relocation_journal.go:1015.",
+      "review_by": "2027-01-13"
+    },
+    {
+      "id": "Trace5",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/knowledge_archive_journal_test.go:17",
+      "action": "Small and in scope. Exercise reports, force publication failure after rename and check retained bytes on corrupt-journal apply.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The trace omits report archival and rollback after failed publication. The corrupt journal test at knowledge_purge_round32_test.go:32 covers preview only.",
+      "review_by": "2027-01-13"
+    },
+    {
+      "id": "Prefix5",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/read_closure.go:759",
+      "action": "Small and in scope. Remove the unused helper and update its reference in the adjacent comment.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "ReadRegularFilePrefix has no callers after switching to ReadRegularFrontmatter and duplicates the open and identity checks.",
+      "review_by": "2027-01-13"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:2b425f8a0a6e355e0dfd52a86b7f76d89bd823c86cb9274399eeed6d43c10567",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-8db639bfee576009",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-13T20:03:32Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-2b425f8a0a6e355e",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "4rtW5IVO/D4jVgqUXL/TcjvhnLs7sCu/GPO95MNw7xdDepMmOHyh/RW5Kq3XEXg3TUTnPu0iKYYOeOWsv0HJAA=="
+  },
+  "attested_at": "2026-12-13T20:03:32Z",
+  "path": ".pose/review-attestations/rva-d13d9a24f9a19b93.json"
+}

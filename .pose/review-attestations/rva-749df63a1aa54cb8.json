@@ -1,0 +1,245 @@
+{
+  "run": {
+    "run_id": "rrn-857205ef9dfe84c1",
+    "proof_id": "rrp-99923226eefba4a9eafef937d24f4816bd3c77012aadf483cf49cc894041d3ca",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-749df63a1aa54cb8",
+  "bundle_id": "rvb-b5e6ab18683c381b",
+  "bundle_digest": "sha256:b5e6ab18683c381ba93370da55355e7d3a049a0e2bc20c6059d0e560169723c3",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-8a51f515f73cc095",
+      "rationale": "D1 extrapolates 2 GiB from reported RSS. The arithmetic is verified, future ledger size is unknown and D3 deliberately allows overcommit."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/parallel-gate-integration",
+      "rationale": "check_parallel.go:43-67 clamps to items, assigns distinct indices and joins before replay. No lifecycle change."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/check-workers-integration",
+      "rationale": "check.go:293-306 preserves the count and source fields."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/check-workers-integration",
+      "rationale": "Invalid overrides fall through. Unknown or unresolved memory selects the core-limited floor."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/update-preview-integration",
+      "rationale": "The gate still consumes one worker choice. Comparison fixtures pin volatile counts."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "The source distinguishes memory, unknown budget and the applied floor."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/check-workers-integration",
+      "rationale": "The CLI keeps environment precedence and fixed numeric settings. No schema, flag or MCP change."
+    },
+    {
+      "id": "correctness",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-3",
+      "rationale": "check_parallel.go:142-165 implements R1 including zero affordable workers and fractional CPUs with a minimum of one."
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/check-workers-integration",
+      "rationale": "The CLI reads MachineJobsIn through the operation view. The registry is compared to the site by settings_reference_test.go:11-26."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-8a51f515f73cc095",
+      "rationale": "Concurrent closeout views multiply ledger retention. D1 limits simultaneous work using validation resources, D2 preserves overrides and D3 trades memory for throughput."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-3",
+      "rationale": "Registry line 145 and generated settings.md:130 agree on 2 GiB, the floor and precedence."
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "check.go:293-306 exposes the choice and source. Operators can lower the floor with an explicit count."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N1",
+      "rationale": "R1 and R3 match the resource cases and registry parity test. R2 is implemented, with a nonblocking test gap."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-8a51f515f73cc095",
+      "rationale": "The bugfix changes default sizing, its reference and deterministic fixtures. Ledger storage remains separate."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/check-workers-integration",
+      "rationale": "The existing resource reader uses OS metadata. Overrides are positive integers and diagnostics expose only counts and source labels."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-8a51f515f73cc095",
+      "rationale": "A fixed cap would waste ample memory or exceed smaller budgets. Reusing the existing probe avoids a second detector. Revisit the estimate when ledger retention changes."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-check-workers-fit-memory --strict",
+      "rationale": "Eight commits, 10 claims and 10 observed paths. Strict check passed."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-8a51f515f73cc095",
+      "rationale": "Checked design against D1-D3."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Checked component scope."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked component scope."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/check-workers-integration",
+      "rationale": "Checked integration boundaries."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Command passed with incomplete coverage of two unrelated specs. Checked the scoped diff separately."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Selected review rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected review rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/check-workers-integration",
+      "rationale": "One target, 244 results, zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build passed."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "No docs-site producer in the matrix."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/check-workers-integration",
+      "rationale": "Sealed worker integration passed."
+    }
+  ],
+  "evidence_refs": [
+    "N1",
+    "delegated-run:rrn-857205ef9dfe84c1",
+    "integration:pose-mcp/go/check-workers-integration",
+    "integration:pose-mcp/go/parallel-gate-integration",
+    "integration:pose-mcp/go/update-preview-integration",
+    "structure:design-8a51f515f73cc095",
+    "unit:pose-mcp/go/test-cli-0",
+    "unit:pose-mcp/go/test-cli-3",
+    "unit:pose-mcp/go/test-pose-3"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/check_workers_memory_test.go:57",
+      "action": "Small, within scope. Add machine.jobs=12 with the same 16 CPUs and 1 GiB and assert 12 and the setting source. Keep the below-floor case.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "R2 works in production, but the fixed setting test uses 5 when the effective default is 8. Capping machine.jobs at the computed default would still pass this test and the existing fixed-value case of 2.",
+      "review_by": "2027-01-12"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:b5e6ab18683c381ba93370da55355e7d3a049a0e2bc20c6059d0e560169723c3",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-857205ef9dfe84c1",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-13T19:58:25Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-b5e6ab18683c381b",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "ltwXNxdblmNwkn4PUYZf6YwmnZD3pimyJbMBD2/8D6EW7YXnRA0yAdhtU4gBINISgZTYdYBPmm3ubnHskQeoDQ=="
+  },
+  "attested_at": "2026-12-13T19:58:25Z",
+  "path": ".pose/review-attestations/rva-749df63a1aa54cb8.json"
+}

@@ -1,0 +1,267 @@
+{
+  "run": {
+    "run_id": "rrn-1a813d4ccd811c56",
+    "proof_id": "rrp-61a3479c3fcb97e6e5b11710ac58b54e8a4812dee96fee1f9ba3d209e7e637bf",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-b38fa7b230cd24c1",
+  "bundle_id": "rvb-e05fbb825fa8ef3c",
+  "bundle_digest": "sha256:e05fbb825fa8ef3cb46f924c399783b9bbb408608ee88046f0e7d1332e55dc79",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Proof10"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Life10"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Slot10"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Proof10"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Stop10"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/configuration-review-integration",
+      "rationale": "The default stays one, the flag only lowers the ceiling and status fields are additive. No MCP signature changed."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Order10"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "finding",
+      "evidence": "Proof10"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-f64ae568fcab105a",
+      "rationale": "D1 separates process-wide working directories. D2 caps admission and R3 gives one coordinator ownership of writes. D3 still lacks shutdown proof."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "The CLI reference, both manuals and their scaffold copies agree on defaults, override and intended ordering. Order10 is a runtime defect."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Stop10"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Slot10"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-f64ae568fcab105a",
+      "rationale": "Checked the attributed CLI, settings, shim, tests and manuals against R1-R5 and D3. No member parallelism or automatic quota selection."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Life10"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-f64ae568fcab105a",
+      "rationale": "A goroutine per in-process dispatch would share cwd. Child processes plus one writer suffice without a service. Reconsider if dispatch becomes directory-independent."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" artifact-check --spec pose-review-batch-runs-groups-in-parallel --strict",
+      "rationale": "Checked attribution."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Checked contracts."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability",
+      "rationale": "Checked reachability."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-f64ae568fcab105a",
+      "rationale": "Checked structure."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component docs-site",
+      "rationale": "Checked docs."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked module."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" assess tech-debt --no-persist",
+      "rationale": "Command succeeded. Two unrelated specs unreadable."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path docs-site",
+      "rationale": "Selected rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:\"$POSE_REVIEW_CLI\" suggest review --path pose-mcp",
+      "rationale": "Selected rules."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires attestation."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "No matrix producer."
+    }
+  ],
+  "evidence_refs": [
+    "Life10",
+    "Order10",
+    "Proof10",
+    "Slot10",
+    "Stop10",
+    "delegated-run:rrn-1a813d4ccd811c56",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/configuration-review-integration",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "structure:design-f64ae568fcab105a"
+  ],
+  "findings": [
+    {
+      "id": "Life10",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel.go:539",
+      "action": "Timeout checks ended before locking reap. Between 537 and 539 wait can reap, close ended and delete exited (350-354). The stale snapshot then passes hasExited and can SIGKILL a reused process group at 570. Recheck ended under reap and fail closed if Waitid fails.",
+      "disposition": "open"
+    },
+    {
+      "id": "Slot10",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel.go:653",
+      "action": "After dispatcher loss, ReadDir failure returns and unreadable or malformed shim records are skipped at 659-665. A live shim then costs no slot and settlement can start. Propagate uncertainty to stop admission and settlement, tolerating concurrent removal of finished records.",
+      "disposition": "open"
+    },
+    {
+      "id": "Proof10",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel.go:671",
+      "action": "A dead shim is treated as proof of cleanup. On dispatcher loss a shim can time out ending a separate-session process (review_shim_linux.go:106-113,212-214) and exit with only a pipe report. Removing its record permits refill and recovery over that survivor. Require durable cleanup confirmation or retain an unresolved hold.",
+      "disposition": "open"
+    },
+    {
+      "id": "Order10",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:2289",
+      "action": "Regression of the latest fixes in 855b4da1c queues closes using historical Members. A resealed scope stays listed in its old group (3345-3365). If that group dispatches a remaining sibling, the resealed approval closes there ahead of intervening groups. Iterate job.pending and test actual close commit order.",
+      "disposition": "open"
+    },
+    {
+      "id": "Stop10",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel.go:568",
+      "action": "Regression of the latest fixes in 855b4da1c leaves a TERM-ignoring child alive on hold failure. The coordinator still waits for its result at 255, which requires Wait at 350. The diagnostic at 288 is unreachable while needed. Report the PID immediately and provide a bounded stop with durable ownership.",
+      "disposition": "open"
+    },
+    {
+      "id": "Scan10",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/proc_batch_linux.go:90",
+      "action": "A failed stat silently drops a live descendant from the kill inventory. If its shim is inventoried, stopAll kills the shim at review_batch_parallel.go:575 and releases the hold after checking only visible PIDs. A missed adapter can survive unregistered. Treat incomplete scans as uncertain before killing the supervisor.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:e05fbb825fa8ef3cb46f924c399783b9bbb408608ee88046f0e7d1332e55dc79",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-1a813d4ccd811c56",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-13T20:08:37Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-e05fbb825fa8ef3c",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "TTKiKP5C4vTR6MWtkQN1eK1mkl0KRNJ0kEGcyngwtyd1ke0+cYr5TqC8av0xde6l3mazlpJH2Xk8N8Fk+YGyCg=="
+  },
+  "attested_at": "2026-12-13T20:08:37Z",
+  "path": ".pose/review-attestations/rva-b38fa7b230cd24c1.json"
+}

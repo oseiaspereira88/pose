@@ -1,0 +1,323 @@
+{
+  "run": {
+    "run_id": "rrn-8ce2f95fd246cf32",
+    "proof_id": "rrp-5b4a9424005214d5d3056eeb6c8090d990109ad927ca78d2c03596c308c4a365",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-4bd2615f29adb501",
+  "bundle_id": "rvb-3151aa2cf061caa4",
+  "bundle_digest": "sha256:3151aa2cf061caa48a8f8449cc447be762b15e446661559fabc94c68e431828c",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-ba7b922bb611000b",
+      "rationale": "Verified authority, adoption date and stable tag predicate. J1-J6 are judged waits, not proof of complete history. No blanket limit assumed."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Operation-local maps and deferred closes at spec_need.go:265,284. No worker lifecycle added."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-profile-parity-integration",
+      "rationale": "Existing suggest mode retained. Changes JSON is versioned and globs default empty."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Probe8"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "Checked settings resolution, detector calls and check registration at check.go:334."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Probe8"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/machine-channel-integration",
+      "rationale": "Checked suggest.go:27-65,659, settings.go:199 and D5 cutoff. Additive CLI mode and setting, unchanged MCP interface."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Delimiter8"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Compared source and embedded workflows, CLI table and help."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-ba7b922bb611000b",
+      "rationale": "D1 measures ownership and providers, D2 leaves judgment to users, D3 avoids cosmetic specs and D5 tests closure in the parent.",
+      "mappings": [
+        {
+          "delta": "SD-26090005",
+          "basis": "R3",
+          "disposition": "mapped",
+          "rationale": "Declares four surface patterns"
+        },
+        {
+          "delta": "SD-75af5008",
+          "basis": "R5",
+          "disposition": "mapped",
+          "rationale": "Feature workflow preflight"
+        },
+        {
+          "delta": "SD-ae0ee1a0",
+          "basis": "R5",
+          "disposition": "mapped",
+          "rationale": "Bugfix skill preflight"
+        },
+        {
+          "delta": "SD-da8bb22f",
+          "basis": "R5",
+          "disposition": "mapped",
+          "rationale": "Feature skill preflight"
+        },
+        {
+          "delta": "SD-e96f45b5",
+          "basis": "R5",
+          "disposition": "mapped",
+          "rationale": "Bugfix workflow preflight"
+        },
+        {
+          "delta": "SD-f1eaaae6",
+          "basis": "R5",
+          "disposition": "mapped",
+          "rationale": "Refactor workflow preflight"
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Manual8"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Flow8"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Delimiter8"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-ba7b922bb611000b",
+      "rationale": "R1-R5 cover manuals, measurement, settings, audit and preflight. No batch policy changes attributed."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/history-readers-read-raw-integration",
+      "rationale": "Checked raw Git, flag rejection, confined nonblocking reads and identity checks. Log memory remains a follow-up."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-ba7b922bb611000b",
+      "rationale": "A prose rule alone cannot measure claims or enforce R4. Reusing detectors and Git avoids a new index or service. Revisit per-path calls if range cost dominates."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-spec-need-is-measured --strict",
+      "rationale": "Verified range and attribution"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-ba7b922bb611000b",
+      "rationale": "Mapped governance changes"
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Checked component scope"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked component scope"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "Checked detector integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exit 0. Two unreadable sources and one uncovered item. No new TODO, FIXME or panic in reviewed Go diff."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review"
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review"
+    },
+    {
+      "id": "skills-check",
+      "disposition": "passed",
+      "evidence": "command:pose skills-check --strict",
+      "rationale": "24 skills passed"
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Selected review rules"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected review rules"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability",
+      "rationale": "Checked capability entrypoint"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build"
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "No matrix producer for docs-site"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed module build"
+    }
+  ],
+  "evidence_refs": [
+    "Delimiter8",
+    "Flow8",
+    "Manual8",
+    "Probe8",
+    "delegated-run:rrn-8ce2f95fd246cf32",
+    "integration:pose-mcp/go/cli-profile-parity-integration",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/history-readers-read-raw-integration",
+    "integration:pose-mcp/go/machine-channel-integration",
+    "integration:pose-mcp/go/spec-surface-integration",
+    "structure:design-ba7b922bb611000b",
+    "unit:pose-mcp/go/test-pose-0"
+  ],
+  "findings": [
+    {
+      "id": "Delimiter8",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/spec_need.go:801",
+      "action": "R4/D5. A parent alpha.md starting with three dashes, a space and newline, then slug alpha and status done, passes lintspec.go:40 and spec.go:642. This exact prefix test rejects it. A post-adoption source commit after a release with POSE-Spec: alpha escapes the error. Share delimiter parsing and test this case.",
+      "disposition": "open"
+    },
+    {
+      "id": "Probe8",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/spec_need.go:338",
+      "action": "Small and in scope. Report failed HEAD verification as incomplete.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "After diff HEAD succeeds, any failed HEAD verification silently drops the prior provider version. A transient Git failure can turn a deletion into none.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Log8",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/spec_need.go:635",
+      "action": "Stream records with J5 framing work. Larger than this patch.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The full release log including bodies and paths is buffered and copied at 644.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Flow8",
+      "severity": "low",
+      "evidence": "file:.pose/workflows/feature.md:20",
+      "action": "Small and in scope. Move preflight before creation and condition creation and trailer steps across locales, skills and scaffold.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Step 5 always opens for spec despite D6 candidates. Step 9 mandates a trailer after closed or none. Line 11 already calls for creation before preflight.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Manual8",
+      "severity": "low",
+      "evidence": "file:POSE.md:25",
+      "action": "Small and in scope. Spell out the triggers and reuse log in both manuals and copies.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R1. Both manuals and scaffold omit the reuse execution log and specific judgment triggers at the planning rule and command description.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:3151aa2cf061caa48a8f8449cc447be762b15e446661559fabc94c68e431828c",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-8ce2f95fd246cf32",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-13T20:23:28Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-3151aa2cf061caa4",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "wPXu1qJh1VZaGgd+5Scn1PR1JilhhRKStvUzjqNEoqC1s04nycOuD15GMq42BGFgmBzlmX6YrT5NrkmnnmzZAQ=="
+  },
+  "attested_at": "2026-12-13T20:23:28Z",
+  "path": ".pose/review-attestations/rva-4bd2615f29adb501.json"
+}

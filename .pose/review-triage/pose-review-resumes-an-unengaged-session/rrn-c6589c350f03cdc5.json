@@ -1,0 +1,32 @@
+{
+  "batch": "20261213T185840-ae1e1799",
+  "follow_ups": [
+    {
+      "id": "N121",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delegation_events.go:335 — R10-N102 and R11-N111 persist. A Claude success with absent or null result after assistant refusal text passes validation. Lines 693-694 lose the final, so review_run_continuity.go:1016 counts the earlier refusal and schedules a nudge on incomplete evidence. Explicit null is_error also passes.",
+      "disposition": "wait",
+      "reason": "waits because validating a null final needs the delegation event decoder rework this spec defers",
+      "decided_at": "2026-12-13T22:28:54Z"
+    },
+    {
+      "id": "N122",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delegation_events.go:217 — One matching event masks tool work in another format. A Codex turn.started, Claude assistant tool_use and Codex refusal pass the shape and format checks. Lines 108-111 decode only Codex, so R1 infers no tool ran and line 741 publishes no incomplete marker.",
+      "disposition": "wait",
+      "reason": "waits because per-format tool evidence needs the delegation event decoder rework",
+      "decided_at": "2026-12-13T22:28:55Z"
+    },
+    {
+      "id": "N123",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delegation_events.go:467 — Claude stream_event counts as format evidence at line 228 but the decoder ignores it. A stream_event carrying content_block_start for tool_use followed by a refusal result without a duplicate assistant block is classified unengaged despite tool evidence.",
+      "disposition": "wait",
+      "reason": "waits because stream_event decoding needs the delegation event decoder rework",
+      "decided_at": "2026-12-13T22:28:55Z"
+    }
+  ],
+  "run": "rrn-c6589c350f03cdc5",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-resumes-an-unengaged-session"
+}

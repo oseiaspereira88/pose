@@ -1,0 +1,255 @@
+{
+  "run": {
+    "run_id": "rrn-2221c8ae73cb2ff4",
+    "proof_id": "rrp-6da5cfd8e34f603a5d17a5a385bb333c87fbf2771e6729a0262455a923d017c5",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-021f94c1553284fd",
+  "bundle_id": "rvb-18bf85adfa987a0f",
+  "bundle_digest": "sha256:18bf85adfa987a0f7ebe0b7d67d0703ab173a6206738b23181688b3d0e21a2cb",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Mix13"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-1",
+      "rationale": "Settlement is serialized after dispatch. Another pass requires an increase in bounded per-member history at review_batch.go:2228-2348."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Optional unengaged_runs and existing error events preserve wire shapes."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Block13"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Mix13"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-2",
+      "rationale": "Run IDs, retry counts and group failures remain visible at review_batch.go:2047-2060 and 2654."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/machine-channel-integration",
+      "rationale": "Checked batch JSON, event versions and CLI arguments. The history field is optional and no MCP signature changes."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Mix13"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "finding",
+      "evidence": "Block13"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-d0b135f86de3872d",
+      "rationale": "D1 uses normalized calls to distinguish work from a brief-only response. D2 limits wasted launches to two fresh retries. The pass counter implements that bound independently of vendor wording."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Bound13"
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "The saved reason identifies the refused run and retry slot. Exhaustion retains the conclusion error at review_batch.go:2657."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Mix13",
+      "rationale": "R1 has dispatch and recovery fixtures at review_batch_unengaged_test.go:16,103. R2 fails for hidden tool events."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-d0b135f86de3872d",
+      "rationale": "Checked the artifact set against R1 and R2. Changes concern retry eligibility, accounting, diagnostic evidence and documentation. Reviewer routing stays unchanged."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-output-redaction-diagnostics-integration",
+      "rationale": "ReadDelegationEvents checks size, digest and version at delegation_events.go:648-674. The new marker is constant and retry grants no approval authority."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-d0b135f86de3872d",
+      "rationale": "Reusing the group loop and member history is sufficient. A global pass cap would cut off late recoveries. A separate queue would only be justified by independent scheduling needs."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-batch-retries-an-unengaged-run --strict",
+      "rationale": "25 attributed commits."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-d0b135f86de3872d",
+      "rationale": "Checked the scoped design."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Checked component coverage."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked component coverage."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Three unobserved HTTP consumers are outside the retry path."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Checked markers against the subject."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the completed review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Checked applicable review rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Checked applicable review rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability",
+      "rationale": "Checked the declared capability."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build and test matrix."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "The matrix declares no docs-site check."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Sealed Go and CLI suites."
+    }
+  ],
+  "evidence_refs": [
+    "Block13",
+    "Bound13",
+    "Mix13",
+    "delegated-run:rrn-2221c8ae73cb2ff4",
+    "integration:pose-mcp/go/delegated-output-redaction-diagnostics-integration",
+    "integration:pose-mcp/go/delegated-run-continuity-integration",
+    "integration:pose-mcp/go/machine-channel-integration",
+    "structure:design-d0b135f86de3872d",
+    "unit:pose-mcp/go/test-cli-0",
+    "unit:pose-mcp/go/test-cli-1",
+    "unit:pose-mcp/go/test-cli-2"
+  ],
+  "findings": [
+    {
+      "id": "Mix13",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/delegation_events.go:217",
+      "action": "R2 regression in dc041f6e5 relative to cb7077496. Prefix the Format12 Claude tool_use and result fixture with a Codex thread.started line. The type check succeeds although codexEventsWith emits nothing for any line. The synthetic final passes publication at 741 and a recorded refusal buys two retries at review_batch.go:2651. Reject foreign tool events throughout the stream and test both consumers.",
+      "disposition": "open"
+    },
+    {
+      "id": "Block13",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/delegation_events.go:228",
+      "action": "R2 regression in dc041f6e5. A Claude stream_event carrying content_block_start with content_block.type tool_use now counts as readable evidence by itself. claudeEventsWith at 467 ignores it. A refusal in the output file therefore triggers unengagedReviewRun at review_run_continuity.go:997 where cb7077496 rejected it. Normalize the nested call or mark unhandled tool fragments incomplete.",
+      "disposition": "open"
+    },
+    {
+      "id": "Bound13",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/cli.md:53",
+      "action": "Small in-scope edit. Qualify six runs as excluding other interruptions and continuation retries.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The six-run ceiling only bounds unengaged dispatches plus nudges. A usage-limit resume still gets its nudge (review_batch.go:2539-2552), and a refused group continuation can add a launch (delegate.go:690-702).",
+      "review_by": "2027-01-13"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:18bf85adfa987a0f7ebe0b7d67d0703ab173a6206738b23181688b3d0e21a2cb",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-2221c8ae73cb2ff4",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-13T20:14:01Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-18bf85adfa987a0f",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "6dwJDkfIdcraP86rYlzGGz6VbbH6LpeK7NLnu+L5r7LcnjANp8F2x90OO7Y2hbUjureUBha/gwfx6caYl3UQAQ=="
+  },
+  "attested_at": "2026-12-13T20:14:01Z",
+  "path": ".pose/review-attestations/rva-021f94c1553284fd.json"
+}

@@ -1,0 +1,241 @@
+{
+  "run": {
+    "run_id": "rrn-8d03f79e64e6cb76",
+    "proof_id": "rrp-78342e8ffe3a489f4a39afa077b7e6ac54ca7ae9b65878c65d9b9ec5ce8e745d",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-221ce92bbbb3d955",
+  "bundle_id": "rvb-85ebe4e5d8524198",
+  "bundle_digest": "sha256:85ebe4e5d85241981cc40e90d4c07a780439a0bbf6bfad2e835684d48eb10bc8",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Identity9"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration",
+      "rationale": "Timeouts are cancelled at review_dispatch.go:2838. J3 remains deferred."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Spacing9"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Reason9"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/mcp-review-attest-integration",
+      "rationale": "The verify branch reuses existing states, warning fields and attestation schemas."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Mode9"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-43dd5af9b8213758",
+      "rationale": "D1 isolates attributed blobs from unrelated edits. D2 adds history for touches absent from the index. D4 retains policy and lineage checks."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Both manuals and scaffold copies describe the R1 warning and D3 exact-content exception."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Reason9"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Spacing9"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-43dd5af9b8213758",
+      "rationale": "The feature touches in-progress verification, approving proof, tests and manuals. Completed retention remains separate at review_bundle.go:3735."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Anchor9"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "Mode9",
+      "rationale": "Reusing recursive worktree comparison would avoid duplicating status checks. Blob equality alone misses R2. A separate traversal needs evidence that existing comparison cannot meet capture limits."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-approval-carries-over-other-scopes-changes --strict",
+      "rationale": "Checked attribution."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/review-attribution-roles-reachability",
+      "rationale": "Checked delivery surface."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected module rules."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-43dd5af9b8213758",
+      "rationale": "Checked structural scope."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Inspected module assessment."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration",
+      "rationale": "Three HTTP consumer gaps outside this change."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited zero with incomplete coverage of two unrelated specs."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded conclusion."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded conclusion."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed component build passed."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed component build passed."
+    }
+  ],
+  "evidence_refs": [
+    "Anchor9",
+    "Identity9",
+    "Mode9",
+    "Reason9",
+    "Spacing9",
+    "delegated-run:rrn-8d03f79e64e6cb76",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/delegated-run-provenance-integration",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/governance-read-view-integration",
+    "integration:pose-mcp/go/mcp-review-attest-integration",
+    "structure:design-43dd5af9b8213758"
+  ],
+  "findings": [
+    {
+      "id": "Anchor9",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/review_bundle.go:5169",
+      "action": "R2. For a non-run approval, an untrailed edit followed by an unindexed revert tagged exactly beta before first record landing can itself become start. Point CheckoutHead at that revert. The bytes match, the indexed attribution is unchanged (559, 921), and both touches fall outside the walks on a later alpha edit. Bind start to the approved change set or refuse ambiguity.",
+      "disposition": "open"
+    },
+    {
+      "id": "Mode9",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:2871",
+      "action": "R1/D4. After eligible shared-file drift, chmod 0654 on a pinned child's 0644 file leaves Git's owner execute bit unchanged and ls-files flags normal. Ordinary verification rejects the added group execute bit (git_snapshot_integrity.go:418), but carry checks status and index flags only. Compare recursive materialized modes and bytes against pins.",
+      "disposition": "open"
+    },
+    {
+      "id": "Identity9",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/review_run_provenance.go:1128",
+      "action": "D3. A declared implementation changes the sealed digest (review_bundle.go:2085) while preparation omits it. Equal content can therefore retry a failed live check, including Mode9 without shared-file drift. Use sealedBundleMatches (review_bundle.go:2138) to exclude exact matches and test an identity-bearing seal.",
+      "disposition": "open"
+    },
+    {
+      "id": "Spacing9",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_bundle.go:5162",
+      "action": "R1. A non-run approval whose sole subject commit uses POSE-Spec:beta or two spaces is attributed by spec_trailers.go:43 but omitted by the literal single-space grep. A later qualifying alpha edit then fails for lack of a start. Filter on the prefix alone before exact parsing.",
+      "disposition": "open"
+    },
+    {
+      "id": "Reason9",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_bundle.go:3787",
+      "action": "Preserve the bounded proof refusal through candidate selection and test the CLI. This is a small in-scope change.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "An untrailed edit invalidates run proof before diagnosis. review_closeout.go:2550-2566 drops the candidate and verify reports no earlier approval despite the record.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:85ebe4e5d85241981cc40e90d4c07a780439a0bbf6bfad2e835684d48eb10bc8",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-8d03f79e64e6cb76",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-13T20:18:11Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-85ebe4e5d8524198",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "AHF3SL7gglO1Y2GM7/+4oGo7Sdg9GUE0XFjPvj+Dmyp5oyyfcqPRwBc9/OXNpJ5gzmif5yDzAio1PlOQuH1ZAg=="
+  },
+  "attested_at": "2026-12-13T20:18:11Z",
+  "path": ".pose/review-attestations/rva-221ce92bbbb3d955.json"
+}

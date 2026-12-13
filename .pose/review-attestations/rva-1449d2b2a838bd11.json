@@ -1,0 +1,353 @@
+{
+  "run": {
+    "run_id": "rrn-24f0aa7921dc9295",
+    "proof_id": "rrp-74192e2943dd186b255874e60e79c983ce53822207533a94366375dbdbee5e1c",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-1449d2b2a838bd11",
+  "bundle_id": "rvb-62e66e9b3e04633a",
+  "bundle_digest": "sha256:62e66e9b3e04633acd8769eeec35290bdb8669a5cd6ae3e53f13b6127c140973",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-8c69365c57bade39",
+      "rationale": "Verified shared ownership at review_operation_view.go:701. Windows compilation does not establish runtime reuse. AIX remains deferred under J1 and J2."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N1601"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N1604"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N1608"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N1612"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-profile-parity-integration",
+      "rationale": "Checked command surfaces, record encoding and MCP result shapes. No schema migration is needed."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N1609"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-8c69365c57bade39",
+      "rationale": "D1 places the counter in the operation so federated scopes share credit at review_inventory_budget.go:64. Separate replay state still duplicates charges."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N1615"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N1612"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N1607"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-ledger-is-read-once-per-operation-integration",
+      "rationale": "Compared the declared inventory readers, replay wiring and tests with R1 through R4 and the amended 2304 MiB ceiling. Changes stay within scope."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N1613"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-8c69365c57bade39",
+      "rationale": "A counter alone cannot deduplicate R2 reads. An operation-local memo with per-view observations suffices while identity is reliable. Unstable identities require fresh verification. No persistent cache is needed."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-inventory-reads-share-one-allowance --strict",
+      "rationale": "Matched cs-ebcfe3a39dfb."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-8c69365c57bade39",
+      "rationale": "Inspected D1 and R1-R4."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Found pose-mcp."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-ledger-is-read-once-per-operation-integration",
+      "rationale": "70 contracts evaluated, three gaps reported."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Scan incomplete for two unrelated specs. No new TODO, FIXME or panic in attributed Go changes."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review and attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review and attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected backend-go."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "244 results, zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build passed."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Sealed module tests passed."
+    }
+  ],
+  "evidence_refs": [
+    "N1601",
+    "N1604",
+    "N1607",
+    "N1608",
+    "N1609",
+    "N1612",
+    "N1613",
+    "N1615",
+    "delegated-run:rrn-24f0aa7921dc9295",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/cli-profile-parity-integration",
+    "integration:pose-mcp/go/review-ledger-is-read-once-per-operation-integration",
+    "structure:design-8c69365c57bade39"
+  ],
+  "findings": [
+    {
+      "id": "N1601",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:2612",
+      "action": "Share one digest computation per object across views. In scope, moderate.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Parallel views can miss before publication at 2623. Digest-specific answers also allow two hashes for one debit at 3465.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N1602",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:2732",
+      "action": "Bind the open to admission and cap reads at admitted size. In scope, moderate.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Native verification has no charged witness at 2704. Growth or replacement can stream beyond the debit up to 256 MiB plus one.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N1603",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_inventory_id_other.go:10",
+      "action": "Implement stable Windows witnesses and run mixed tests there. In scope, substantial.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Windows lacks keys for transcript and replay reuse. Frozen JSON stats miss SameFile at review_inventory_budget.go:213. Exact-fit repeats fail.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N1604",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/read_closure.go:710",
+      "action": "Wrap the common sentinel in the replay error. Small, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Verify distinguishes refusal but errors.Is cannot match errReviewLedgerBudget under R3.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N1605",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/read_closure.go:603",
+      "action": "Reserve before enumeration and settle incremental costs. In scope, moderate.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Each distinct directory can yield 1024 entries at zero credit before refusal at 609 without debit.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N1606",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/read_closure.go:671",
+      "action": "Credit matching confirmed Git output while independently checking it. In scope, moderate.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Confirmation charges stable Git and streamed output again at 682, refusing exact fit.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N1607",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_inventory_mixed_test.go:40",
+      "action": "Measure I/O for real scopes plus sweep and replay against a control. In scope, moderate.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "disputes J12: Duplicate hashes and unpaid directory batches escape the counter. Helper balances cannot prove R4 or full findings equality.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N1608",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/read_closure.go:307",
+      "action": "Share admitted file observations across replay and inventory. In scope, substantial.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Only take is shared. JSON captured at 142 costs credit at 543 and again in the sweep at review_inventory_budget.go:178.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N1609",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/read_closure.go:285",
+      "action": "Reuse first-pass object results after checking each limit. Small, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Two sufficient limits split keys at 155. Only confirms is consulted so the first pass charges one unchanged file twice.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N1610",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:377",
+      "action": "Admit before hashing and preserve journal digest checks. In scope, moderate.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "File moves invoke content-bound resolution before 384 and at review_attempt_ledger.go:473. relocation_journal.go:964,1128 hashes first.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N1611",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/read_closure.go:587",
+      "action": "Verify the opened directory against the paid witness. Small, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Confirmation grants free enumeration before open at 588. Replacement can supply an unpaid listing.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N1612",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:285",
+      "action": "Propagate typed exhaustion through listing and settlement. Small, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "disputes J6: ListReviewRuns drops losses after a budget break at 477. Partial success can make cli/review_batch.go:2473 report a dispatched run missing.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N1613",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_inventory_budget.go:207",
+      "action": "Compare change times on standalone hits and test restored mtime. Small, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Standalone JSON reuse ignores ctime. Equal-length rewrites with restored mtime can leave witness verification at review_attempt_ledger.go:517 using stale bytes without audit.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N1614",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:3473",
+      "action": "Reject nonregular inputs before debit. Small, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "A directory at a transcript path costs its stat size before type rejection. This can deny a later valid read despite zero content consumed.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N1615",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_inventory_id_other.go:9",
+      "action": "Correct the fallback comment. Small, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "The fallback comment says metadata decides, but JSON requires SameFile and transcripts refuse the key.",
+      "review_by": "2027-01-15"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:62e66e9b3e04633acd8769eeec35290bdb8669a5cd6ae3e53f13b6127c140973",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-24f0aa7921dc9295",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-13T20:01:30Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-62e66e9b3e04633a",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "PLkmB3W168NqGuMcu5qBcWzgJ5NmvVQjpmiYcf76jRX0GL7UuM3huiWim5idBaoEd5WtutB7SMhpz6X7aaXvBQ=="
+  },
+  "attested_at": "2026-12-13T20:01:30Z",
+  "path": ".pose/review-attestations/rva-1449d2b2a838bd11.json"
+}

@@ -1,0 +1,128 @@
+{
+  "batch": "20261213T185840-ae1e1799",
+  "follow_ups": [
+    {
+      "id": "N1601",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:2612 — Parallel views can miss before publication at 2623. Digest-specific answers also allow two hashes for one debit at 3465.",
+      "disposition": "wait",
+      "reason": "waits for the inventory allowance redesign this spec defers, because shared views need one debit ledger",
+      "decided_at": "2026-12-13T22:09:27Z"
+    },
+    {
+      "id": "N1602",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:2732 — Native verification has no charged witness at 2704. Growth or replacement can stream beyond the debit up to 256 MiB plus one.",
+      "disposition": "wait",
+      "reason": "waits for the inventory allowance redesign this spec defers, because native verification needs a charged witness",
+      "decided_at": "2026-12-13T22:09:27Z"
+    },
+    {
+      "id": "N1603",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_inventory_id_other.go:10 — Windows lacks keys for transcript and replay reuse. Frozen JSON stats miss SameFile at review_inventory_budget.go:213. Exact-fit repeats fail.",
+      "disposition": "wait",
+      "reason": "waits because Windows identity keys need the platform identity work this spec documents as a limit",
+      "decided_at": "2026-12-13T22:09:27Z"
+    },
+    {
+      "id": "N1604",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/read_closure.go:710 — Verify distinguishes refusal but errors.Is cannot match errReviewLedgerBudget under R3.",
+      "disposition": "wait",
+      "reason": "waits for the inventory allowance redesign this spec defers, because it defines the error identity",
+      "decided_at": "2026-12-13T22:09:27Z"
+    },
+    {
+      "id": "N1605",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/read_closure.go:603 — Each distinct directory can yield 1024 entries at zero credit before refusal at 609 without debit.",
+      "disposition": "wait",
+      "reason": "waits for the inventory allowance redesign this spec defers, because directory entries need their own debit",
+      "decided_at": "2026-12-13T22:09:27Z"
+    },
+    {
+      "id": "N1606",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/read_closure.go:671 — Confirmation charges stable Git and streamed output again at 682, refusing exact fit.",
+      "disposition": "wait",
+      "reason": "waits for the inventory allowance redesign this spec defers, because confirmation reuse needs the ledger",
+      "decided_at": "2026-12-13T22:09:27Z"
+    },
+    {
+      "id": "N1607",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_inventory_mixed_test.go:40 — disputes J12: Duplicate hashes and unpaid directory batches escape the counter. Helper balances cannot prove R4 or full findings equality.",
+      "disposition": "wait",
+      "reason": "waits because the reviewer disputes J12 with helper balances, which needs its own reproduction first",
+      "decided_at": "2026-12-13T22:09:28Z"
+    },
+    {
+      "id": "N1608",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/read_closure.go:307 — Only take is shared. JSON captured at 142 costs credit at 543 and again in the sweep at review_inventory_budget.go:178.",
+      "disposition": "wait",
+      "reason": "waits for the inventory allowance redesign this spec defers, because captured JSON needs one charge",
+      "decided_at": "2026-12-13T22:09:28Z"
+    },
+    {
+      "id": "N1609",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/read_closure.go:285 — Two sufficient limits split keys at 155. Only confirms is consulted so the first pass charges one unchanged file twice.",
+      "disposition": "wait",
+      "reason": "waits for the inventory allowance redesign this spec defers, because split keys need one charge, as N1608",
+      "decided_at": "2026-12-13T22:09:28Z"
+    },
+    {
+      "id": "N1610",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:377 — File moves invoke content-bound resolution before 384 and at review_attempt_ledger.go:473. relocation_journal.go:964,1128 hashes first.",
+      "disposition": "wait",
+      "reason": "waits for the inventory allowance redesign this spec defers, because content-bound resolution order depends on it",
+      "decided_at": "2026-12-13T22:09:28Z"
+    },
+    {
+      "id": "N1611",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/read_closure.go:587 — Confirmation grants free enumeration before open at 588. Replacement can supply an unpaid listing.",
+      "disposition": "wait",
+      "reason": "waits for the inventory allowance redesign this spec defers, because enumeration needs a debit",
+      "decided_at": "2026-12-13T22:09:28Z"
+    },
+    {
+      "id": "N1612",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:285 — disputes J6: ListReviewRuns drops losses after a budget break at 477. Partial success can make cli/review_batch.go:2473 report a dispatched run missing.",
+      "disposition": "wait",
+      "reason": "waits because the reviewer disputes J6 with a partial listing, which needs its own reproduction first",
+      "decided_at": "2026-12-13T22:09:28Z"
+    },
+    {
+      "id": "N1613",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_inventory_budget.go:207 — Standalone JSON reuse ignores ctime. Equal-length rewrites with restored mtime can leave witness verification at review_attempt_ledger.go:517 using stale bytes without audit.",
+      "disposition": "wait",
+      "reason": "waits for the inventory allowance redesign this spec defers, because reuse needs ctime in the witness",
+      "decided_at": "2026-12-13T22:09:28Z"
+    },
+    {
+      "id": "N1614",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:3473 — A directory at a transcript path costs its stat size before type rejection. This can deny a later valid read despite zero content consumed.",
+      "disposition": "wait",
+      "reason": "waits for the inventory allowance redesign this spec defers, because type rejection must come before the charge",
+      "decided_at": "2026-12-13T22:09:28Z"
+    },
+    {
+      "id": "N1615",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_inventory_id_other.go:9 — The fallback comment says metadata decides, but JSON requires SameFile and transcripts refuse the key.",
+      "disposition": "wait",
+      "reason": "waits for the inventory allowance redesign this spec defers, because it rewrites the fallback and its comment",
+      "decided_at": "2026-12-13T22:09:28Z"
+    }
+  ],
+  "run": "rrn-24f0aa7921dc9295",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-inventory-reads-share-one-allowance"
+}
