@@ -1010,6 +1010,9 @@ func reportBatch(stdout, stderr io.Writer, command string, b *reviewBatch, err e
 			}
 			if odd := batchVerdictsWithoutBlocker(b); len(odd) > 0 {
 				doc["verdicts_without_blocker"] = odd
+				// Whether they are against an adopted rule is said too
+				// (batch round 34, convergence NStatus).
+				doc["verdicts_against_convergence_rule"] = batchConvergenceAdopted(b)
 			}
 		}
 		if err != nil {

@@ -647,8 +647,19 @@ func triageNextAction(b *reviewBatch) string {
 		}
 	}
 	parts := []string{}
+	// The rule is cited only where the project adopted one (batch round
+	// 34, convergence NTriage); there, a verdict that named no blocker is
+	// said even while the triage is pending (NStatus).
+	adopted := batchConvergenceAdopted(b)
 	if len(open) > 0 {
-		parts = append(parts, fmt.Sprintf("recheck the reviewer's dispositions against the review policy's convergence rule and judge each follow-up on its merit, whatever its severity: `pose review batch triage <slug> <follow-up> fix|wait --reason <why>` for %d without a decision (%s)", len(open), strings.Join(open, ", ")))
+		recheck := "recheck the reviewer's dispositions against their severity and impact"
+		if adopted {
+			recheck = "recheck the reviewer's dispositions against the review policy's convergence rule"
+		}
+		parts = append(parts, fmt.Sprintf("%s and judge each follow-up on its merit, whatever its severity: `pose review batch triage <slug> <follow-up> fix|wait --reason <why>` for %d without a decision (%s)", recheck, len(open), strings.Join(open, ", ")))
+		if odd := batchVerdictsWithoutBlocker(b); adopted && len(odd) > 0 {
+			parts = append(parts, "the review of "+strings.Join(odd, ", ")+" asked for changes and named no blocker, against the convergence rule: read its findings, judge each follow-up on its merit, and say the inconsistency in the next round")
+		}
 	}
 	if len(unknown) > 0 {
 		parts = append(parts, fmt.Sprintf("the follow-ups of %s could not be read from its recorded conclusion: repair the conclusion document and review it again in the next batch, or `pose review batch finish --abandon` leaves them undecided", strings.Join(unknown, ", ")))

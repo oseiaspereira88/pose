@@ -87,9 +87,10 @@ func TestAChangesRequestedWithoutBlockerIsNamed(t *testing.T) {
 		t.Fatalf("Flow1: the next action: %s", next)
 	}
 	// An approved member with a follow-up to decide is told to recheck the
-	// rule too, not only to judge merit.
+	// dispositions, not only to judge merit; with no rule adopted, none is
+	// cited (batch round 34, convergence NTriage).
 	b.Scopes = append(b.Scopes, reviewBatchScope{Slug: "ok", State: batchApproved, Run: "rrn-5", Approved: true, Triage: []batchFollowUp{{ID: "F1", Severity: "low", Text: "x"}}})
-	if next := batchNextAction(b); !strings.Contains(next, "recheck the reviewer's dispositions against the review policy's convergence rule") {
+	if next := batchNextAction(b); !strings.Contains(next, "recheck the reviewer's dispositions against their severity and impact") || strings.Contains(next, "convergence rule") {
 		t.Fatalf("Flow1: the triage advice: %s", next)
 	}
 }
