@@ -5,6 +5,7 @@ import (
 	"regexp"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 )
 
 // ReviewJudgedFollowUp is an open follow-up of the scope's spec that says
@@ -57,17 +58,19 @@ func ParseJudgedFollowUps(body string) []ReviewJudgedFollowUp {
 		// The marker opens a reason clause attached to the follow-up: at its
 		// start or after a clause boundary, never inside the description
 		// ("the worker waits for a lease"; batch round 28, N6MarkerContext).
+		// A marker with no explanation after it is no reason (batch round
+		// 24, N2Empty): the first marker that opens a clause and has words
+		// is the reason, so an empty one before a complete one does not
+		// discard the item (batch round 32, N10Marker).
 		var loc []int
 		for _, at := range judgedFollowUpReasonRE.FindAllStringIndex(text, -1) {
-			if !judgedReasonClauseStart(text[:at[0]]) {
+			if !judgedReasonClauseStart(text[:at[0]]) || !judgedFollowUpReasonHasWords(text[at[1]:]) {
 				continue
 			}
 			loc = at
 			break
 		}
-		// A marker with no explanation after it is no reason: the item is
-		// not judged (batch round 24, N2Empty).
-		if loc == nil || !judgedFollowUpReasonHasWords(text[loc[1]:]) {
+		if loc == nil {
 			return
 		}
 		bounded, whole := boundJudgedText(text, loc[0])
@@ -160,6 +163,46 @@ func boundJudgedText(text string, reason int) (string, bool) {
 // (waits for a lease)"), so only a named subject makes it a reason there
 // (batch round 30, N8Worker; batch round 31, N9Parenthesis).
 func judgedReasonClauseStart(before string) bool {
+	return judgedReasonClauseStartAt(before, 0)
+}
+
+// judgedSubjectDepth bounds how many named subjects a clause start looks
+// through ("this follow-up", then "it"): a chain of them is not read word
+// by word to its start (batch round 32, N10Cost).
+const judgedSubjectDepth = 2
+
+// lastFields returns at most n of the last whitespace-separated fields of
+// s, read from its end, without splitting the whole text (batch round 32,
+// N10Cost).
+func lastFields(s string, n int) []string {
+	var out []string
+	end := len(s)
+	for len(out) < n {
+		for end > 0 {
+			r, size := utf8.DecodeLastRuneInString(s[:end])
+			if !unicode.IsSpace(r) {
+				break
+			}
+			end -= size
+		}
+		if end == 0 {
+			break
+		}
+		start := end
+		for start > 0 {
+			r, size := utf8.DecodeLastRuneInString(s[:start])
+			if unicode.IsSpace(r) {
+				break
+			}
+			start -= size
+		}
+		out = append([]string{s[start:end]}, out...)
+		end = start
+	}
+	return out
+}
+
+func judgedReasonClauseStartAt(before string, depth int) bool {
 	trimmed := strings.TrimRightFunc(before, unicode.IsSpace)
 	if trimmed == "" {
 		return true
@@ -173,13 +216,17 @@ func judgedReasonClauseStart(before string) bool {
 	// subject, after a sentence boundary or at the start.
 	// A word opening a parenthesis is read without it: "(this waits for"
 	// names the subject as "this waits for" does.
-	fields := strings.Fields(trimmed)
-	for i := range fields {
-		fields[i] = strings.TrimLeft(fields[i], "(")
+	if depth >= judgedSubjectDepth {
+		return false
+	}
+	raw := lastFields(trimmed, 2)
+	fields := make([]string, len(raw))
+	for i := range raw {
+		fields[i] = strings.TrimLeft(raw[i], "(")
 	}
 	last := strings.ToLower(fields[len(fields)-1])
 	if last == "it" || last == "this" || last == "isto" || last == "isso" {
-		return judgedSubjectClauseStart(strings.TrimSuffix(trimmed, fields[len(fields)-1]))
+		return judgedSubjectClauseStartAt(strings.TrimSuffix(trimmed, fields[len(fields)-1]), depth+1)
 	}
 	// "This follow-up waits because" and "o item espera porque": the
 	// follow-up named as the subject (batch round 30, N8Missing).
@@ -188,7 +235,7 @@ func judgedReasonClauseStart(before string) bool {
 		// "o" of "o follow-up" is not found inside "follow-up" (batch round
 		// 31, N9Subject).
 		withoutNoun := strings.TrimRightFunc(strings.TrimSuffix(trimmed, fields[len(fields)-1]), unicode.IsSpace)
-		return judgedSubjectClauseStart(strings.TrimSuffix(withoutNoun, fields[len(fields)-2]))
+		return judgedSubjectClauseStartAt(strings.TrimSuffix(withoutNoun, fields[len(fields)-2]), depth+1)
 	}
 	return false
 }
@@ -196,12 +243,12 @@ func judgedReasonClauseStart(before string) bool {
 // judgedSubjectClauseStart tells whether a named subject opens a clause:
 // what judgedReasonClauseStart takes, or a comma or an opening parenthesis,
 // since the subject itself ties the reason to the follow-up.
-func judgedSubjectClauseStart(before string) bool {
+func judgedSubjectClauseStartAt(before string, depth int) bool {
 	trimmed := strings.TrimRightFunc(before, unicode.IsSpace)
 	if strings.HasSuffix(trimmed, ",") || strings.HasSuffix(trimmed, "(") {
 		return true
 	}
-	return judgedReasonClauseStart(before)
+	return judgedReasonClauseStartAt(before, depth)
 }
 
 // judgedSubjectNouns and judgedSubjectDeterminers name the follow-up
