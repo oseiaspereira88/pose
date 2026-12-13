@@ -52,7 +52,10 @@
     {
       "id": "Cost17",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/delivery_integrity.go:506 — Equivalent moves repeat comparisons and hashes. Ancestor searches and cycles rescan the journal."
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:506 — Equivalent moves repeat comparisons and hashes. Ancestor searches and cycles rescan the journal.",
+      "disposition": "wait",
+      "reason": "waits because repeated comparisons are a cost, not a fault; memoizing waits for a measured need",
+      "decided_at": "2026-12-13T22:09:26Z"
     },
     {
       "id": "Git17",
