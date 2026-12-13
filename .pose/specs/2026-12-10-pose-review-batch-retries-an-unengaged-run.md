@@ -52,6 +52,7 @@ Trocar de modelo ou de fornecedor depois das novas tentativas.
 - created: pose-mcp/internal/pose/delegation_events_incomplete_test.go
 - created: pose-mcp/internal/pose/delegation_events_round30_test.go
 - created: pose-mcp/internal/pose/delegation_events_n904_round31_test.go
+- modified: docs-site/docs/cli.md
 
 ### Delivery targets
 - capability:review-batch-unengaged-retry module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_batch.go
@@ -95,6 +96,7 @@ O lote devolve o membro cujo run não fez nenhuma chamada de ferramenta e o desp
 - 2026-12-12: Round 31 N905 and N908 are fixed in 92adc259e (spec pose-review-resume-an-unengaged-session's commit): an update-only tool item is a call, and only an emitted call is remembered, so a reasoning start never hides a later tool item with its id.
 - 2026-12-12: Round 31 N903: runMadeNoToolCall reads the adapter's configured events format as the evidence that its stream records tool calls, besides any turn event, so a Codex stream holding only its readable agent_message is retried on a refusal; a plain adapter still never is. TestAnUnengagedRunIsDispatchedAgain gains the bare structured case (mutation: FAIL).
 - 2026-12-13: Round 32 Recover10, Halt10, Count10 (follow-ups triaged fix; the same defects as round 31 N901 and N902): a run the batch already started for a member clears the dispatch failure recorded for its group, so a retry pass that recovers it no longer reports a stale failure; a halt a recovered interruption causes returns the other groups' outstanding dispatch failures instead of nil, in the serial and the parallel pass. TestARecoveredUnengagedRunIsDispatchedAgain now requires exactly one launch per slot (Count10). No dedicated test for Recover10 and Halt10: reaching them needs a group dispatch that exits non-zero after recording a run, which the batch fixtures cannot produce yet.
+- 2026-12-13: Round 32 Docs10 (follow-up triaged fix): docs-site/docs/cli.md says a member whose reviewer made no tool call is dispatched again in a fresh session at most twice (three runs at most), that status lists them under unengaged_runs, and that one still unengaged is failed.
 
 ### Follow-ups
 - [open] Route a member that stays unengaged after the retries to another reviewer the policy allows (spec pose-review-batch-retries-an-unengaged-run, non-goal): waits because the routing of pose-reviewer-independence-levels (R3) descends a level only when an agent is unavailable, not when its run stays unengaged; treating the unengaged run as unavailable changes that spec's routing contract and goes there (corrected 2026-12-11: the instance policy does allow another model of the same vendor, so the earlier reason, a same-vendor refusal, was wrong — batch round 26, N403) (owner:@pose-maintainers crit:low review:2027-01-31)
