@@ -84,7 +84,10 @@
     {
       "id": "Sync14",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/operation_files.go:166 — With sync requested, parent open and sync errors are discarded after linking. Success can leave the declaration name unconfirmed across a crash."
+      "text": "pose-mcp/internal/pose/operation_files.go:166 — With sync requested, parent open and sync errors are discarded after linking. Success can leave the declaration name unconfirmed across a crash.",
+      "disposition": "wait",
+      "reason": "the declaration's parent-directory sync error is lost only after a successful link; confirming it across a power loss needs a durability contract the install does not promise",
+      "decided_at": "2026-12-13T01:05:14Z"
     },
     {
       "id": "Warnings14",
