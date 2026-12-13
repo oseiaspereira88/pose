@@ -12,7 +12,10 @@
     {
       "id": "Slot48",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_attempt_ledger.go:392 — A competing attempt after planning can leave just one slot for continuation, exhausting fallback capacity."
+      "text": "pose-mcp/internal/pose/review_attempt_ledger.go:392 — A competing attempt after planning can leave just one slot for continuation, exhausting fallback capacity.",
+      "disposition": "wait",
+      "reason": "reserving the continuation slot at planning needs an attempt-ledger reservation record, depends on pose-review-resumes-an-unengaged-session",
+      "decided_at": "2026-12-13T02:42:27Z"
     },
     {
       "id": "Json48",
