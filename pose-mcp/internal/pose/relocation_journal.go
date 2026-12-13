@@ -340,39 +340,30 @@ func lockInstanceFile(root, name string) (func(), error) {
 // cannot redirect the creation or split writers between two objects (batch
 // round 30, IO11Parent).
 func instanceLockRoot(root string) (*os.Root, error) {
-	dir, err := instanceLockDir(root)
-	if err != nil {
-		return nil, err
+	// Nothing is made by pathname before the anchor is held: the common Git
+	// directory, or the project root, is opened first, and the lock
+	// directory below it is made and opened through that handle, one
+	// component at a time, without following a link and without blocking
+	// on a FIFO put in its place (batch round 31, Bound12Parent and
+	// Bound12Git). The handle is the lock's until its release.
+	if out, err := RawHistoryGit(root, "rev-parse", "--path-format=absolute", "--git-common-dir").Output(); err == nil {
+		return OpenInstanceDir(strings.TrimSpace(string(out)), "pose-locks", true)
 	}
-	// The instance's own lock directory is reached from the project root,
-	// component by component; the common Git directory, wherever Git keeps
-	// it, from its checked parent.
-	if rel, err := filepath.Rel(root, dir); err == nil && filepath.IsLocal(rel) && filepath.Base(dir) == ".locks" {
-		return OpenInstanceDir(root, filepath.ToSlash(rel), true)
+	// A project inside a Git work tree whose Git lookup failed is refused,
+	// not sent to .pose/.locks: a writer there and one holding the
+	// common-directory lock would both enter (batch round 28,
+	// Cache13LockSplit).
+	if inside := enclosingGitEntry(root); inside != "" {
+		return nil, fmt.Errorf("pose: %s is in a Git work tree (%s) but Git could not resolve its common directory; the writer lock is not taken elsewhere", root, inside)
 	}
-	parent, err := os.OpenRoot(filepath.Dir(dir))
-	if err != nil {
-		return nil, err
+	// Outside Git the locks live beside the instance, never in the cache,
+	// which may be deleted at any time: a lock deleted with it would let a
+	// second writer in (batch round 20, CacheFallbackLock).
+	instance, err := filepath.Rel(root, filepath.Dir(InstancePath(root, "project.json")))
+	if err != nil || !filepath.IsLocal(instance) {
+		return nil, fmt.Errorf("pose: the instance directory is not a directory of the project")
 	}
-	defer parent.Close()
-	base := filepath.Base(dir)
-	checked, err := parent.Lstat(base)
-	if err != nil {
-		return nil, err
-	}
-	if !checked.IsDir() || checked.Mode()&os.ModeSymlink != 0 {
-		return nil, fmt.Errorf("pose: the lock directory %s is not a plain directory", dir)
-	}
-	locks, err := parent.OpenRoot(base)
-	if err != nil {
-		return nil, err
-	}
-	opened, err := locks.Stat(".")
-	if err != nil || !os.SameFile(checked, opened) {
-		locks.Close()
-		return nil, fmt.Errorf("pose: the lock directory %s changed while it was opened", dir)
-	}
-	return locks, nil
+	return OpenInstanceDir(root, filepath.ToSlash(filepath.Join(instance, ".locks")), true)
 }
 
 // LockInstall serializes the installs of one project, so a concurrent or a
@@ -486,35 +477,12 @@ func lockFileIn(dir *os.Root, base, name string) (func(), error) {
 // for a project that is not a Git repository, .pose/.locks, beside the
 // instance and outside the disposable cache (batch round 26, Cache11Lock).
 func instanceLockDir(root string) (string, error) {
-	if out, err := RawHistoryGit(root, "rev-parse", "--path-format=absolute", "--git-common-dir").Output(); err == nil {
-		dir := filepath.Join(strings.TrimSpace(string(out)), "pose-locks")
-		if err := os.MkdirAll(dir, 0o755); err != nil {
-			return "", err
-		}
-		return dir, nil
-	}
-	// A project inside a Git work tree whose Git lookup failed is refused,
-	// not sent to .pose/.locks: a writer there and one holding the
-	// common-directory lock would both enter (batch round 28,
-	// Cache13LockSplit).
-	if inside := enclosingGitEntry(root); inside != "" {
-		return "", fmt.Errorf("pose: %s is in a Git work tree (%s) but Git could not resolve its common directory; the writer lock is not taken elsewhere", root, inside)
-	}
-	// Outside Git the locks live beside the instance, never in the cache,
-	// which may be deleted at any time: a lock deleted with it would let a
-	// second writer in (batch round 20, CacheFallbackLock).
-	instance := filepath.Dir(InstancePath(root, "project.json"))
-	if info, err := os.Lstat(instance); err == nil && (!info.IsDir() || info.Mode()&os.ModeSymlink != 0) {
-		return "", fmt.Errorf("pose: the instance directory is not a directory of the project")
-	}
-	dir := filepath.Join(instance, ".locks")
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	dir, err := instanceLockRoot(root)
+	if err != nil {
 		return "", err
 	}
-	if info, err := os.Lstat(dir); err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
-		return "", fmt.Errorf("pose: the instance lock directory %s is not a plain directory", dir)
-	}
-	return dir, nil
+	defer dir.Close()
+	return dir.Name(), nil
 }
 
 // lockInstanceDir is the lock where files cannot be locked.
