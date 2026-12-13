@@ -52,7 +52,10 @@
     {
       "id": "J18",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/cleanup.go:200 — Each candidate rescans all admin directories and starts Git again at 189, repeated on apply. Thousands of stale registrations cause quadratic filesystem work."
+      "text": "pose-mcp/internal/cli/cleanup.go:200 — Each candidate rescans all admin directories and starts Git again at 189, repeated on apply. Thousands of stale registrations cause quadratic filesystem work.",
+      "disposition": "wait",
+      "reason": "waits because one admin-directory scan per run needs the registration scan rewrite; it is a cost with no failure today",
+      "decided_at": "2026-12-13T22:18:44Z"
     }
   ],
   "run": "rrn-b7e7839463d99917",
