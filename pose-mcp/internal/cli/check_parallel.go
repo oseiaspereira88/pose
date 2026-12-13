@@ -136,8 +136,8 @@ var checkResources = func() validationResources {
 const checkWorkerMemory = 2 << 30
 
 // memoryBoundCheckWorkers is every core, bounded by the memory available at
-// checkWorkerMemory a worker, never below 1; without an established memory
-// budget it stays at 4 or below, as the validation does.
+// checkWorkerMemory a worker, never below 8 or the core count where that is
+// fewer; an unknown memory budget gets the floor.
 func memoryBoundCheckWorkers(available validationResources) (int, string) {
 	workers, source := int(available.cpus), "default: every core"
 	if available.memoryKnown {
@@ -145,14 +145,24 @@ func memoryBoundCheckWorkers(available validationResources) (int, string) {
 			workers, source = byMemory, "default: available memory"
 		}
 	}
-	if (!available.memoryKnown || available.unresolved) && workers > 4 {
-		workers, source = 4, "default: memory budget unknown"
+	// Without an established memory budget the floor is all the check takes.
+	if !available.memoryKnown || available.unresolved {
+		workers, source = 0, "default: memory budget unknown"
 	}
-	if workers < 1 {
-		workers = 1
+	// The operator's floor: never fewer than 8 workers, or every core where
+	// there are fewer (spec pose-check-workers-fit-memory R1, D3).
+	if floor := min(checkWorkerFloor, max(int(available.cpus), 1)); workers < floor {
+		if workers > 0 {
+			source = "default: floor of 8 workers"
+		}
+		workers = floor
 	}
 	return workers, source
 }
+
+// checkWorkerFloor is the fewest workers the default gives a machine with
+// that many cores.
+const checkWorkerFloor = 8
 
 // checkWorkerCountWithFiles sizes the workers from the settings the check's
 // own operation view reads, so a preview sized by staged settings checks

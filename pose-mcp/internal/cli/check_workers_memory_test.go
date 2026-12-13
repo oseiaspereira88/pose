@@ -8,7 +8,8 @@ import (
 
 // The check's default pool fits the memory available: each closeout scope
 // keeps the review ledger it judges, and sixteen of them exhausted a 31 GB
-// machine (spec pose-check-workers-fit-memory R1).
+// machine, and never below the floor of 8 workers the operator set (spec
+// pose-check-workers-fit-memory R1).
 func TestTheCheckWorkersFitTheAvailableMemory(t *testing.T) {
 	t.Setenv("POSE_CHECK_WORKERS", "")
 	cases := []struct {
@@ -16,11 +17,13 @@ func TestTheCheckWorkersFitTheAvailableMemory(t *testing.T) {
 		resources validationResources
 		want      int
 	}{
-		{"memory bounds the cores", validationResources{cpus: 16, memory: 9 << 30, memoryKnown: true}, 4},
+		{"memory bounds the cores", validationResources{cpus: 16, memory: 21 << 30, memoryKnown: true}, 10},
+		{"the floor is eight workers", validationResources{cpus: 16, memory: 9 << 30, memoryKnown: true}, 8},
+		{"fewer cores than the floor", validationResources{cpus: 4, memory: 1 << 30, memoryKnown: true}, 4},
 		{"cores bound ample memory", validationResources{cpus: 16, memory: 64 << 30, memoryKnown: true}, 16},
-		{"never below one", validationResources{cpus: 16, memory: 1 << 30, memoryKnown: true}, 1},
-		{"an unknown budget stays at four", validationResources{cpus: 16}, 4},
-		{"an unresolved cgroup stays at four", validationResources{cpus: 16, memory: 64 << 30, memoryKnown: true, unresolved: true}, 4},
+		{"never below the floor", validationResources{cpus: 16, memory: 1 << 30, memoryKnown: true}, 8},
+		{"an unknown budget gets the floor", validationResources{cpus: 16}, 8},
+		{"an unresolved cgroup gets the floor", validationResources{cpus: 16, memory: 64 << 30, memoryKnown: true, unresolved: true}, 8},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

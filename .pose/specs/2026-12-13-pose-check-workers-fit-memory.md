@@ -37,7 +37,7 @@ Reduzir o que cada escopo retém. Isso é a correção estrutural da Fase B: a s
 
 ## 2. Requirements
 
-- R1: Sem escolha explícita, o check usa os núcleos limitados à memória disponível, a cerca de 2 GiB por worker, nunca menos de 1. Quando o orçamento de memória não pode ser estabelecido (cgroup não resolvido ou plataforma sem leitura), usa no máximo 4.
+- R1: Sem escolha explícita, o check usa os núcleos limitados à memória disponível, a cerca de 2 GiB por worker, mas nunca menos de 8 workers (ou o número de núcleos, se for menor). Quando o orçamento de memória não pode ser estabelecido (cgroup não resolvido ou plataforma sem leitura), usa esse piso.
 - R2: `POSE_CHECK_WORKERS` e um número em `machine.jobs` continuam sendo usados como dados, acima desse limite.
 - R3: A referência da setting `machine.jobs` descreve o novo padrão do check.
 
@@ -57,6 +57,7 @@ Reduzir o que cada escopo retém. Isso é a correção estrutural da Fase B: a s
 ## 5. Decisions
 
 - D1: 2 GiB por worker, e não 1,5 GiB como no validate. A medição deu cerca de 1,6 GB por worker, e o ledger cresce a cada rodada de review. A folga vale até a correção estrutural.
+- D3: Piso de 8 workers, por decisão do operador em 2026-12-13 ("Põe pelo menos 8 workers"): abaixo disso o check fica lento demais (792 s com 4 workers), e 8 workers mediram cerca de 13 GB no pose-dist. Numa máquina com pouca memória, o piso pode passar do orçamento; quem precisa de menos usa `POSE_CHECK_WORKERS` ou um número em `machine.jobs`.
 - D2: Uma escolha explícita não é limitada. Quem fixa um número assume a memória que ele exige, como no validate com `--jobs`.
 
 ## 6. Validation
@@ -75,7 +76,9 @@ Testes unitários com recursos simulados para cada caso de R1 e R2, mais uma mut
 ### Execution log
 
 - 2026-12-13: Aberta e implementada por decisão do operador ("Ambos, em etapas"): esta é a etapa imediata, e a estrutural fica para a Fase B. Medição: o `check --strict` no pose-dist chegou a 25 GB de RSS com 16 workers e a 6,4 GB com 4 workers (792 s, `POSE_CHECK_WORKERS=4`). O perfil de heap aponta `governanceReadView.readFile` e a leitura dos runs de review por escopo. Mutações: as duas falham nos testes.
+- 2026-12-13: Piso de 8 workers a pedido do operador (D3); também se aplica quando o orçamento de memória é desconhecido. Mutação que remove o piso: FAIL.
 - 2026-12-13: Opened and started at the operator's decision (both, in stages). check --strict on pose-dist peaked at 25 GB resident with sixteen workers and the machine ran out of memory; each closeout scope keeps the review ledger it judges, about 1.6 GB a worker. The default pool is now every core bounded at 2 GiB a worker of available memory (the validation's own reading, cgroups included), at most 4 when the budget is unknown; POSE_CHECK_WORKERS and a fixed machine.jobs are kept as given. Mutations of the bound and of the fixed choice fail the tests.
+- 2026-12-13: Operator decision (D3): the memory-bound default never goes below 8 workers, or the core count where fewer; an unknown memory budget gets that floor. Mutation removing the floor fails TestTheCheckWorkersFitTheAvailableMemory.
 
 ### Follow-ups
 
