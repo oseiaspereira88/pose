@@ -5273,6 +5273,18 @@ func (s Store) approvalCarriesHereWhy(approved, prepared ReviewBundle, reviewed 
 			return false, "commit " + c.hash + " changed this scope's paths without another spec's trailer"
 		}
 	}
+	// Every carry, with a run or not, holds the prepared files to HEAD's
+	// blobs byte for byte: an edit Git does not report (assume-unchanged,
+	// skip-worktree) leaves status clean and both logs empty, and would
+	// otherwise carry an approval over content nobody reviewed (batch round
+	// 32, Local6). HEAD is read through the same capture.
+	current, err := git("rev-parse", "--verify", "HEAD^{commit}")
+	if err != nil || !isGitRevision(strings.TrimSpace(string(current))) {
+		return false, "HEAD could not be read to compare the checkout with it"
+	}
+	if mismatch := liveCheckoutDiffersFromHead(s.fsys(), s.Root, strings.TrimSpace(string(current)), prepared.Payload.Subject.Entries); mismatch != "" {
+		return false, "the checkout differs from HEAD at " + boundedCarryReason(mismatch)
+	}
 	return true, ""
 }
 
