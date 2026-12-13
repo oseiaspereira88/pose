@@ -28,7 +28,10 @@
     {
       "id": "N1406",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/read_closure.go:709 — Replay refusal has its own error but cannot match errReviewLedgerBudget under errors.Is as R3 requires."
+      "text": "pose-mcp/internal/pose/read_closure.go:709 — Replay refusal has its own error but cannot match errReviewLedgerBudget under errors.Is as R3 requires.",
+      "disposition": "wait",
+      "reason": "wrapping the replay refusal under errReviewLedgerBudget changes only how callers classify it; the refusal itself happens",
+      "decided_at": "2026-12-13T12:42:07Z"
     },
     {
       "id": "N1407",
