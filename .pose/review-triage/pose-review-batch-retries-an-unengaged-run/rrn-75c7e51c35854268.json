@@ -1,0 +1,26 @@
+{
+  "batch": "20261213T094223-15fde87c",
+  "follow_ups": [
+    {
+      "id": "Tools11",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delegation_events.go:273 — R2. The validator accepts server_tool_use and mcp_tool_use, but the switch at 442 only emits calls for tool_use. With init and a refusal these calls vanish and the batch can retry twice.",
+      "disposition": "fix",
+      "reason": "fixed in 33cf41040: server and MCP tool uses emit calls",
+      "decided_at": "2026-12-13T12:42:09Z"
+    },
+    {
+      "id": "Type11",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delegation_events.go:204 — R2. A padded top-level type such as 'item.started ' with a command_execution item passes validation and misses the switch at 376. A subsequent readable refusal permits two retries."
+    },
+    {
+      "id": "Guide11",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:53 — The three-run ceiling conflates fresh sessions with runs. A resumable member can also receive a nudge per session (review_batch.go:2506-2524). Only requeued IDs enter unengaged_runs."
+    }
+  ],
+  "run": "rrn-75c7e51c35854268",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-retries-an-unengaged-run"
+}
