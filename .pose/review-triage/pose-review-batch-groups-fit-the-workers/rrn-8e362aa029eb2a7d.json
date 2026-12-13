@@ -1,0 +1,21 @@
+{
+  "batch": "20261212T213744-aacd81f7",
+  "follow_ups": [
+    {
+      "id": "Fit44",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:210 — Invalid cap problems and default proposals go to JSON stdout on exit 1. Reading only stderr leaves empty parentheses and forces singletons.",
+      "disposition": "fix",
+      "reason": "small: cap problems go to stderr so the message is not empty",
+      "decided_at": "2026-12-13T02:42:27Z"
+    },
+    {
+      "id": "Fit45",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:3426 — Every split part repeats the full original graph on each save at 329. A 200-member clique split 200 ways repeats 19900 edges 200 times."
+    }
+  ],
+  "run": "rrn-8e362aa029eb2a7d",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-groups-fit-the-workers"
+}
