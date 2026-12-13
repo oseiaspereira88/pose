@@ -60,6 +60,14 @@ func cmdCleanup(args []string, stdout, stderr io.Writer) int {
 	}
 	report := cleanupReport{Applied: apply}
 	root, rootErr := projectRoot()
+	// Outside Git the project root falls back to the working directory:
+	// there is no registration to check, so none is listed or pruned
+	// (batch round 33, reclaims N12).
+	if rootErr == nil {
+		if err := posemodel.RawHistoryGit(root, "rev-parse", "--git-dir").Run(); err != nil {
+			rootErr = err
+		}
+	}
 	retention := 72
 	if rootErr == nil {
 		var err error

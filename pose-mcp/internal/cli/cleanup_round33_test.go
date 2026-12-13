@@ -49,3 +49,20 @@ func TestCleanupTextNamesEachCandidate(t *testing.T) {
 		t.Fatalf("N14: the candidate is not named:\n%s", text)
 	}
 }
+
+// Batch round 33, reclaims N12: outside Git, cleanup lists and applies
+// without asking Git for registrations, so neither exits for a Git error.
+func TestCleanupOutsideGitChecksNoRegistration(t *testing.T) {
+	dir := t.TempDir()
+	tmp := t.TempDir()
+	isolateTempDir(t, tmp)
+	t.Setenv("GIT_CEILING_DIRECTORIES", filepath.Dir(dir))
+	for _, args := range [][]string{{"--json"}, {"--apply", "--json"}} {
+		var out, errB bytes.Buffer
+		code := 0
+		inDir(t, dir, func() { code = cmdCleanup(args, &out, &errB) })
+		if code != 0 || strings.Contains(out.String(), "128") {
+			t.Fatalf("N12 %v: exit %d: %s %s", args, code, out.String(), errB.String())
+		}
+	}
+}
