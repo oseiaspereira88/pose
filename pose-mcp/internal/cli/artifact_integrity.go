@@ -931,7 +931,7 @@ func collectArtifactGraphInputsWithGapsIn(files posemodel.Files, root string) ([
 	// with; a show/2 set is never re-identified under show/3 (ADR
 	// patch-rendering-full-index). Where a fresh read could differ — a
 	// promisor, attributes outside the commit — nothing is reused.
-	recordedDigests, renderingOf := recordedPatchDecisions(files, root, trailerOrder, recorded, wanted, safe, bypass)
+	recordedDigests, renderingOf, pendingShow3 := recordedPatchDecisions(files, root, trailerOrder, recorded, wanted, safe, bypass)
 	// The path lists come first, as the sequential resolver reads them: a
 	// spec whose list cannot be read fails before any of its patches is
 	// streamed, so its patches never spend the allowance a later spec needs
@@ -963,6 +963,9 @@ func collectArtifactGraphInputsWithGapsIn(files posemodel.Files, root string) ([
 	patchDigests, patchFailures := trailerPatchDigests(files, root, trailerOrder, toRead)
 	for spec, err := range pathFailures {
 		patchFailures[spec] = err
+	}
+	for spec, digest := range settleShow3Origins(files, root, trailerOrder, pendingShow3, patchDigests) {
+		recordedDigests[spec], renderingOf[spec] = digest, patchRenderingVersion
 	}
 	for spec, digest := range recordedDigests {
 		if wanted[spec] {
@@ -1194,7 +1197,16 @@ func cmdArtifactCheck(root string, args []string, stdout, stderr io.Writer) int 
 			own := map[string][]string{spec: specTrailers[spec]}
 			recorded := recordedTrailerPatches(publishedSets, own)
 			reuse := len(recorded) > 0 && guardSafe
-			digests, renderingOf := recordedPatchDecisions(nil, root, trailerOrder, recorded, map[string]bool{spec: true}, reuse, patchDigestReuseDisabled.Load())
+			digests, renderingOf, pending := recordedPatchDecisions(nil, root, trailerOrder, recorded, map[string]bool{spec: true}, reuse, patchDigestReuseDisabled.Load())
+			if len(pending) > 0 {
+				fresh := map[string][]byte{}
+				if digest, err := trailerPatchDigestWith(nil, root, trailerOrder, spec, patchShowArgs); err == nil {
+					fresh[spec] = digest
+				}
+				for s, digest := range settleShow3Origins(nil, root, trailerOrder, pending, fresh) {
+					digests[s], renderingOf[s] = digest, patchRenderingVersion
+				}
+			}
 			recordedDigest, recordedRendering = digests[spec], renderingOf[spec]
 		}
 		set, err := resolveGitChangeSetWithPatchDigest(nil, root, spec, "", "", specTrailers[spec], recordedDigest)
@@ -1221,7 +1233,7 @@ func cmdArtifactCheck(root string, args []string, stdout, stderr io.Writer) int 
 			matchedPublished := false
 			// The same decision as the index's (recordedPatchDecisions): a
 			// show/2 set keeps its identity and digest even where the guard
-			// refuses reuse; a show/3 set the guard refuses is read fresh
+			// refuses reuse; a show/3 set the guard refuses is read fresh once and settled against its recorded digest (batch round 33, Origin17)
 			// (batch round 23, R7Parity).
 			// A publication that cannot be read stopped the check above, as it
 			// stops index (batch round 15, patch-rendering N6).
@@ -2398,9 +2410,12 @@ func recordedDiffDigest(set posemodel.ChangeSet) ([]byte, bool) {
 // refuses reuse, it is rendered again as show/2 — equal, it is confirmed;
 // different or unreadable, its digest and identity stand and the drift is
 // reported (batch round 15 of pose-patch-rendering-full-index, N3). A show/3
-// set the guard refuses is read fresh.
-func recordedPatchDecisions(files posemodel.Files, root string, trailerOrder []posemodel.SpecTrailerLogEntry, recorded map[string]recordedPatch, wanted map[string]bool, safe, bypass bool) (map[string][]byte, map[string]string) {
-	digests, renderingOf := map[string][]byte{}, map[string]string{}
+// set the guard refuses, or --no-reuse bypasses, is pending: it is read
+// fresh with the other specs, through the shared collector and after the
+// path checks, and settleShow3Origins decides with that fresh digest (batch
+// round 33, Repeat17).
+func recordedPatchDecisions(files posemodel.Files, root string, trailerOrder []posemodel.SpecTrailerLogEntry, recorded map[string]recordedPatch, wanted map[string]bool, safe, bypass bool) (map[string][]byte, map[string]string, map[string][]byte) {
+	digests, renderingOf, pending := map[string][]byte{}, map[string]string{}, map[string][]byte{}
 	for spec, r := range recorded {
 		switch {
 		case safe && !bypass:
@@ -2414,33 +2429,39 @@ func recordedPatchDecisions(files posemodel.Files, root string, trailerOrder []p
 			}
 			digests[spec], renderingOf[spec] = r.digest, patchRenderingLegacy
 		case r.rendering == patchRenderingVersion && wanted[spec]:
-			// A show/3 digest published before the compression pin was
-			// rendered at the repository's own compression: rendered again
-			// both ways, a match keeps the recorded digest and identity, so
-			// an upgrade does not re-identify an unchanged change set
-			// (batch round 32, Upgrade16). No match is read fresh.
-			if show3OriginHolds(files, root, trailerOrder, spec, r.digest) {
-				digests[spec], renderingOf[spec] = r.digest, patchRenderingVersion
-			}
+			pending[spec] = r.digest
 		}
 	}
-	return digests, renderingOf
+	return digests, renderingOf, pending
 }
 
-// show3OriginHolds reports whether spec's trailer commits render to digest
-// under show/3, with the compression pin or, as a digest published before
-// the pin was, without it.
-func show3OriginHolds(files posemodel.Files, root string, order []posemodel.SpecTrailerLogEntry, spec string, digest []byte) bool {
-	for _, args := range []func(rest ...string) []string{patchShowArgs, patchShowArgsBeforeThePin} {
-		fresh, err := trailerPatchDigestWith(files, root, order, spec, args)
-		if err != nil {
-			return false
+// settleShow3Origins decides each pending show/3 set with the digest just
+// read fresh under the pinned rendering, which is kept, never read again. A
+// match keeps the recorded digest and identity. A digest published before
+// the compression pin was rendered at the repository's compression of that
+// time, which no setting records: the unpinned rendering is tried once, and
+// when neither matches, the recorded digest and identity stand and the
+// drift is reported, as for show/2, so a changed core.compression never
+// re-identifies an unchanged change set (batch round 33, Origin17). A spec
+// whose fresh read failed is left to that failure. It returns the specs
+// that keep their recorded digest.
+func settleShow3Origins(files posemodel.Files, root string, order []posemodel.SpecTrailerLogEntry, pending, fresh map[string][]byte) map[string][]byte {
+	kept := map[string][]byte{}
+	for spec, digest := range pending {
+		now, ok := fresh[spec]
+		if !ok || now == nil {
+			continue
 		}
-		if bytes.Equal(fresh, digest) {
-			return true
+		kept[spec] = digest
+		if bytes.Equal(now, digest) {
+			continue
 		}
+		if unpinned, err := trailerPatchDigestWith(files, root, order, spec, patchShowArgsBeforeThePin); err == nil && bytes.Equal(unpinned, digest) {
+			continue
+		}
+		notePatchRenderingDrift(spec)
 	}
-	return false
+	return kept
 }
 
 // patchShowArgsBeforeThePin is show/3 as it ran before the compression pin

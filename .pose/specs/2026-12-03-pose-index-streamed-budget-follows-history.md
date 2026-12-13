@@ -61,6 +61,7 @@ Mudar a definição do digest de patch (excluir registros administrativos dele):
 - modified: pose-mcp/internal/cli/index_batched_allowance_test.go
 - created: pose-mcp/internal/cli/index_unsafe_rendering_round30_test.go
 - created: pose-mcp/internal/cli/patch_compression_round31_test.go
+- created: pose-mcp/internal/cli/patch_origin_round33_test.go
 
 ### Delivery targets
 - capability:index-streamed-budget module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/governance_read_view_stream.go
@@ -116,6 +117,7 @@ O `pose index` do pose-dist fecha com o limite novo; a suíte do pacote passa.
 - 2026-12-12: Round 30 Origin14: the patch-reuse guard is read wherever a trailer set is published, and a fresh digest read while a local configuration shapes git show (diff.default.binary) is published without a rendering, so the run after the configuration is gone reads it again and publishes what --no-reuse publishes. The guard costs ten Git launches per operation, not per spec. Audit14 is fixed by the round 30 Refund11 change (a cut read keeps nothing). Help14: the --no-reuse help says a show/2 set keeps its digest. Test TestAFreshDigestReadUnderAnUnsafeRenderingIsNotReused; a mutation of the unsafe branch fails it.
 - 2026-12-12: Round 31 Compression15: patchRenderingConfig pins core.loosecompression=1, Git's default deflate level for binary patches, which overrides core.compression and core.loosecompression; measured: levels 0 and 9 changed the patch digest and the pin restores the default bytes, so digests rendered under the default stay valid. Test TestABinaryPatchIgnoresTheConfiguredCompression (mutation: FAIL).
 - 2026-12-13: Round 32 blocker Upgrade16 (high): where reuse is refused or bypassed (--no-reuse), a recorded show/3 digest is rendered again from the trailer commits, with the compression pin and, as a publication from before the pin was, at the repository's own compression; a match keeps the recorded digest and identity, so an upgrade does not re-identify an unchanged change set under core.compression=0, and no match is read fresh as before. legacyTrailerPatchDigest shares trailerPatchDigestWith. TestAShow3DigestFromBeforeThePinKeepsItsIdentity (mutations: FAIL).
+- 2026-12-13: Round 33 Origin17 and Repeat17 (high): a recorded show/3 digest that reuse refuses or --no-reuse bypasses is no longer rendered inside the reuse decision; it is read once, with the other specs, through the shared collector and after the path checks, and settleShow3Origins compares that pinned digest, trying the unpinned rendering only on a mismatch (Repeat17). A digest neither rendering derives, as one published before the pin at a core.compression that has since changed, keeps its recorded digest and identity with the drift reported, as a show/2 set does (Origin17). Tests patch_origin_round33_test.go, patch_compression_round31_test.go and index_recorded_digests_test.go updated; mutations fail.
 
 ## 7. Final Report
 

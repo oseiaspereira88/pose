@@ -83,12 +83,19 @@ func TestAShow3DigestFromBeforeThePinKeepsItsIdentity(t *testing.T) {
 	}
 	for name, tc := range map[string]struct {
 		digest []byte
-		kept   bool
-	}{"before the pin": {before[:], true}, "pinned": {pinned[:], true}, "neither": {make([]byte, 32), false}} {
+		drift  bool
+	}{"before the pin": {before[:], false}, "pinned": {pinned[:], false}, "neither": {make([]byte, 32), true}} {
 		recorded := map[string]recordedPatch{"s": {digest: tc.digest, rendering: patchRenderingVersion}}
-		digests, renderingOf := recordedPatchDecisions(nil, root, order, recorded, map[string]bool{"s": true}, true, true)
-		if got := digests["s"] != nil && bytes.Equal(digests["s"], tc.digest) && renderingOf["s"] == patchRenderingVersion; got != tc.kept {
-			t.Errorf("Upgrade16 %s: kept=%v, want %v", name, got, tc.kept)
+		_, _, pending := recordedPatchDecisions(nil, root, order, recorded, map[string]bool{"s": true}, true, true)
+		takePatchRenderingDrift()
+		kept := settleShow3Origins(nil, root, order, pending, map[string][]byte{"s": pinned[:]})
+		// Batch round 33, Origin17: a digest no rendering derives now keeps
+		// its identity too, with the drift reported.
+		if !bytes.Equal(kept["s"], tc.digest) {
+			t.Errorf("Upgrade16 %s: the recorded digest was not kept: %x", name, kept["s"])
+		}
+		if drift := len(takePatchRenderingDrift()) > 0; drift != tc.drift {
+			t.Errorf("Upgrade16 %s: drift=%v, want %v", name, drift, tc.drift)
 		}
 	}
 }

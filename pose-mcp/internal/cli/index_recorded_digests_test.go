@@ -140,10 +140,10 @@ func TestRecordedTrailerPatchDigestsReuseOnlyTheSameList(t *testing.T) {
 	if len(got) != 1 || got["alpha"].digest == nil {
 		t.Fatalf("reused: %v", got)
 	}
-	if digests, _ := recordedPatchDecisions(nil, t.TempDir(), nil, got, map[string]bool{}, true, false); digests["alpha"] == nil {
+	if digests, _, _ := recordedPatchDecisions(nil, t.TempDir(), nil, got, map[string]bool{}, true, false); digests["alpha"] == nil {
 		t.Fatalf("a safe, unbypassed decision did not reuse: %v", digests)
 	}
-	if digests, _ := recordedPatchDecisions(nil, t.TempDir(), nil, got, map[string]bool{}, true, true); len(digests) != 0 {
+	if digests, _, _ := recordedPatchDecisions(nil, t.TempDir(), nil, got, map[string]bool{}, true, true); len(digests) != 0 {
 		t.Fatalf("--no-reuse reused: %v", digests)
 	}
 	// The flags reach the bypass the collector reads.
@@ -237,17 +237,17 @@ func TestARefusedGuardNeverReidentifiesAShow2Set(t *testing.T) {
 	}
 	wanted := map[string]bool{"alpha": true, "beta": true}
 	takePatchRenderingDrift()
-	digests, rendering := recordedPatchDecisions(nil, root, nil, recorded, wanted, false, false)
+	digests, rendering, pending := recordedPatchDecisions(nil, root, nil, recorded, wanted, false, false)
 	if string(digests["alpha"]) != string(legacy) || rendering["alpha"] != patchRenderingLegacy {
 		t.Fatalf("a show/2 set lost its identity when the guard refused reuse: %v %v", digests, rendering)
 	}
-	if digests["beta"] != nil {
-		t.Fatal("a show/3 set was reused where the guard refused it")
+	if digests["beta"] != nil || pending["beta"] == nil {
+		t.Fatal("a show/3 set the guard refused was reused instead of read fresh and settled")
 	}
 	if len(takePatchRenderingDrift()) == 0 {
 		t.Fatal("the show/2 set was kept without being rendered again")
 	}
-	digests, _ = recordedPatchDecisions(nil, root, nil, recorded, wanted, true, false)
+	digests, _, _ = recordedPatchDecisions(nil, root, nil, recorded, wanted, true, false)
 	if len(digests) != 2 {
 		t.Fatalf("safe reuse kept %d sets, want 2", len(digests))
 	}
