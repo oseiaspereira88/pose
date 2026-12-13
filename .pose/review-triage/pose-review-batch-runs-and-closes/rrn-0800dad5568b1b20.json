@@ -28,7 +28,10 @@
     {
       "id": "N1004",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/review_batch.go:975 — R5. An approval waiting on a dependency needing changes gets a run recommendation that repeats the hold at 2438. Finish permits this wait at 2759."
+      "text": "pose-mcp/internal/cli/review_batch.go:975 — R5. An approval waiting on a dependency needing changes gets a run recommendation that repeats the hold at 2438. Finish permits this wait at 2759.",
+      "disposition": "wait",
+      "reason": "implemented under the new follow-up spec pose-review-batch-run-settles-every-member: an approval held by a dependency must get the dependency's advice, not run",
+      "decided_at": "2026-12-13T01:16:30Z"
     }
   ],
   "run": "rrn-0800dad5568b1b20",
