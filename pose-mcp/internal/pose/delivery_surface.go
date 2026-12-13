@@ -951,10 +951,11 @@ func UndeclaredDeliveryClaims(spec Spec, policy DeliveryPolicy) []string {
 // round 32, N1402).
 func resultsDestinationAuthorized(root, recorded, moved string) bool {
 	v1 := slashpath.Clean(filepath.ToSlash(recorded))
-	if !strings.HasPrefix(v1, ".pose/") {
+	v1Instance := slashpath.Dir(layoutDeclarationRel) + "/"
+	if !strings.HasPrefix(v1, v1Instance) {
 		return false
 	}
-	inner := strings.TrimPrefix(v1, ".pose/")
+	inner := strings.TrimPrefix(v1, v1Instance)
 	current := slashpath.Clean(filepath.ToSlash(ResolveInstanceRef(root, v1)))
 	instance := slashpath.Dir(filepath.ToSlash(InstanceRel(root, "project.json")))
 	archive := slashpath.Clean(filepath.ToSlash(InstanceRel(root, "archive")))
