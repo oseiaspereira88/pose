@@ -12,7 +12,10 @@
     {
       "id": "N122",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/delegation_events.go:217 — One matching event masks tool work in another format. A Codex turn.started, Claude assistant tool_use and Codex refusal pass the shape and format checks. Lines 108-111 decode only Codex, so R1 infers no tool ran and line 741 publishes no incomplete marker."
+      "text": "pose-mcp/internal/pose/delegation_events.go:217 — One matching event masks tool work in another format. A Codex turn.started, Claude assistant tool_use and Codex refusal pass the shape and format checks. Lines 108-111 decode only Codex, so R1 infers no tool ran and line 741 publishes no incomplete marker.",
+      "disposition": "wait",
+      "reason": "waits because per-format tool evidence needs the delegation event decoder rework",
+      "decided_at": "2026-12-13T22:28:55Z"
     },
     {
       "id": "N123",
