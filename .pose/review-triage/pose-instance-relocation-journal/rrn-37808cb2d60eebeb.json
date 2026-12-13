@@ -12,7 +12,10 @@
     {
       "id": "J13Cost",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/delivery_integrity.go:441 — Equivalent records still incur quadratic comparisons and repeated hashes. Cycles run to the index size and inherited hops scan every directory."
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:441 — Equivalent records still incur quadratic comparisons and repeated hashes. Cycles run to the index size and inherited hops scan every directory.",
+      "disposition": "wait",
+      "reason": "quadratic record comparison is a cost for phase B, journals hold few records today",
+      "decided_at": "2026-12-13T02:42:25Z"
     },
     {
       "id": "J13Directory",
