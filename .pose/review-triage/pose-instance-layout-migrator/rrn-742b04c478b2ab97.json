@@ -68,7 +68,10 @@
     {
       "id": "M14Journal",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/layout_migration.go:1230 — With another move planned, preview opens even a conflicting relocations FIFO or linked directory via relocation_journal.go:733. This can hang or read outside the instance."
+      "text": "pose-mcp/internal/pose/layout_migration.go:1230 — With another move planned, preview opens even a conflicting relocations FIFO or linked directory via relocation_journal.go:733. This can hang or read outside the instance.",
+      "disposition": "wait",
+      "reason": "the preview opening a relocations FIFO or a linked directory needs that entry planted inside .pose; the apply path opens it confined",
+      "decided_at": "2026-12-13T01:05:14Z"
     },
     {
       "id": "M14Empty",
