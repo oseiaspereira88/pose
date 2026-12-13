@@ -1,0 +1,36 @@
+{
+  "batch": "20261212T213744-aacd81f7",
+  "follow_ups": [
+    {
+      "id": "List13",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:979 — R4. With groups done and all decisions recorded, an approval waiting on a changes-requested dependency returns close retry guidance before fixList. Run cannot close it until the hidden corrections are made (2438).",
+      "disposition": "wait",
+      "reason": "the close retry returning before fixList for an approval waiting on a changes-requested dependency is the run-ordering defect N1004 records; it is fixed there",
+      "decided_at": "2026-12-13T01:16:29Z"
+    },
+    {
+      "id": "Read13",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_triage.go:251 — Recovery silently treats unreadable or malformed records as absent here and at 261 and review_batch.go:1356,1385,1410. Operators cannot distinguish corruption from pending work."
+    },
+    {
+      "id": "Legacy13",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_finish_round22_test.go:43 — The legacy fixture exercises finish and abandon only. It leaves status and run coverage of the supported hold missing."
+    },
+    {
+      "id": "Wait13",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_triage.go:142 — The classification check accepts 'not  a blocker' with two spaces because it tests raw text before normalization. There is no triage case in the adversarial corpus."
+    },
+    {
+      "id": "Docs13",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:53 — Run still promises closure after decisions and dependencies. Bilingual help_catalog.go:408 repeats this, but a fix sends the scope back for review (review_batch_triage.go:95)."
+    }
+  ],
+  "run": "rrn-d4ba3ccf2b86ff0c",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-asks-a-disposition-per-follow-up"
+}
