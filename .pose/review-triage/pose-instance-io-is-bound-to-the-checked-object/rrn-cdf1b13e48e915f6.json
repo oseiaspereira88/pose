@@ -44,7 +44,10 @@
     {
       "id": "Lock15",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/relocation_journal.go:513 — The initial lock witness at :504 is discarded. A regular replacement passes both later checks and the open lacks O_NONBLOCK."
+      "text": "pose-mcp/internal/pose/relocation_journal.go:513 — The initial lock witness at :504 is discarded. A regular replacement passes both later checks and the open lacks O_NONBLOCK.",
+      "disposition": "wait",
+      "reason": "keeping the initial lock witness and opening with O_NONBLOCK continues Child15's fix at the lock file level; it needs the lock open moved onto the held anchor, its own change",
+      "decided_at": "2026-12-13T17:55:17Z"
     },
     {
       "id": "Tests15",
