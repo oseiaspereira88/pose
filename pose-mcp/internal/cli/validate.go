@@ -2284,6 +2284,10 @@ func openCheckedDir(dir string, parent *os.Root, name string) (*os.Root, error) 
 // check and its opening.
 var betweenCacheCheckAndOpen func()
 
+// beforeCarryList lets a test act once a keep published its entry, before
+// it lists the cache.
+var beforeCarryList func()
+
 // betweenCarryListAndPrune lets a test act while a keep holds the cache lock,
 // between listing the entries and pruning them.
 var betweenCarryListAndPrune func()
@@ -2318,6 +2322,9 @@ func keepValidationForCarry(root string, run validationRunResult) {
 	if err != nil || posemodel.PublishIn(cache, name, payload, 0o644) != nil {
 		return
 	}
+	if beforeCarryList != nil {
+		beforeCarryList()
+	}
 	dir, err := cache.Open(".")
 	if err != nil {
 		return
@@ -2328,8 +2335,9 @@ func keepValidationForCarry(root string, run validationRunResult) {
 		return
 	}
 	type aged struct {
-		name string
-		mod  time.Time
+		name      string
+		mod       time.Time
+		generated string
 	}
 	files := []aged{}
 	for _, e := range entries {
@@ -2337,7 +2345,7 @@ func keepValidationForCarry(root string, run validationRunResult) {
 			continue
 		}
 		if info, err := cache.Lstat(e.Name()); err == nil && info.Mode().IsRegular() {
-			files = append(files, aged{e.Name(), info.ModTime()})
+			files = append(files, aged{name: e.Name(), mod: info.ModTime()})
 		}
 	}
 	if betweenCarryListAndPrune != nil {
@@ -2346,7 +2354,26 @@ func keepValidationForCarry(root string, run validationRunResult) {
 	if len(files) <= validationCarryCacheKeep {
 		return
 	}
-	sort.Slice(files, func(i, j int) bool { return files[i].mod.After(files[j].mod) })
+	// The newest eight are kept: the entry just published always, then by
+	// time; entries a coarse clock stamps alike are ordered by the time
+	// their run records, never by listing order (batch round 35, prepare
+	// N706).
+	for i := range files {
+		if head, mode, ok := strings.Cut(strings.TrimSuffix(files[i].name, ".json"), "-"); ok {
+			if kept, ok := readKeptValidation(cache, head, mode); ok {
+				files[i].generated = kept.GeneratedAt
+			}
+		}
+	}
+	sort.SliceStable(files, func(i, j int) bool {
+		if (files[i].name == name) != (files[j].name == name) {
+			return files[i].name == name
+		}
+		if !files[i].mod.Equal(files[j].mod) {
+			return files[i].mod.After(files[j].mod)
+		}
+		return files[i].generated > files[j].generated
+	})
 	for _, f := range files[validationCarryCacheKeep:] {
 		_ = cache.Remove(f.name)
 	}

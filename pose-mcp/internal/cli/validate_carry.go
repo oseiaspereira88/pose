@@ -16,6 +16,7 @@ import (
 	"path/filepath"
 	"runtime/debug"
 	"sort"
+	"strconv"
 	"strings"
 	"unicode"
 
@@ -234,6 +235,13 @@ func planCarry(root, resultsPath, mode, matrixSHA, head string, matrix validatio
 			id := module.Rel + "/" + stack + "/" + check.Name
 			if prior, ok := plan.base[id]; !ok || prior.Outcome == "skipped" || prior.Outcome == "" {
 				selection.Selected[module.Rel] = "carry: no prior result for " + id
+				break
+			} else if why := carriedCheckIncomplete(prior, check); why != "" {
+				// A prior record is reused only whole and as the matrix
+				// still declares it: a missing or changed severity would
+				// count a required failure as optional (batch round 35,
+				// prepare N701).
+				selection.Selected[module.Rel] = "carry: the prior result for " + id + " " + why
 				break
 			}
 		}
@@ -796,4 +804,23 @@ func inTree(root, head, rel string) (bool, error) {
 		return false, fmt.Errorf("the tree of %s is unreadable: %v", head, err)
 	}
 	return strings.TrimSpace(strings.TrimRight(string(out), "\x00")) != "", nil
+}
+
+// carriedCheckIncomplete says why a prior check record cannot be carried for
+// check, or "" when it can: its outcome must be one the engine writes, and
+// its severity the one the matrix declares now.
+func carriedCheckIncomplete(prior checkResult, check validationCheck) string {
+	switch prior.Outcome {
+	case "pass", "fail", "error":
+	default:
+		return "has no known outcome"
+	}
+	want := check.Severity
+	if want == "" {
+		want = "required"
+	}
+	if prior.Severity != want {
+		return "records severity " + strconv.Quote(prior.Severity) + " where the matrix declares " + want
+	}
+	return ""
 }

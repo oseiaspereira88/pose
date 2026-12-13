@@ -57,6 +57,7 @@ Selos simultâneos: o guard de escrita de governança admite um selo por projeto
 - created: pose-mcp/internal/cli/validate_prefix_round32_test.go
 - created: pose-mcp/internal/cli/git_common_dir_round33_unix_test.go
 - created: pose-mcp/internal/cli/validate_carry_round34_test.go
+- modified: pose-mcp/internal/cli/validate_carry.go
 
 ### Delivery targets
 - capability:review-batch-prepare-reuse module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_batch.go
@@ -103,3 +104,4 @@ O cache de validações inteiras no diretório Git comum e a semente do carry no
 - 2026-12-13: Round 33 Whole5 (medium, fixed on merit): a kept validation run is a seed only when it also records its matrix digest, engine version, a parseable generation time and its checks, as its producer always writes them; a nearer object without them gives way to the next whole run instead of ending the search with a seed the carry refuses. TestTheSeedIsTheNearestWholeRunByParentPath extended, carry cache fixtures record the producer's fields; mutation of both conditions fails.
 - 2026-12-13: The round 31 Base3 fixture keeps a run with the fields keptRunWhole requires since Whole5 (7a659cdb3); the full suite in verify_push had caught the stale fixture. Carry tests pass.
 - 2026-12-13: Batch round 34: N601 (a kept run with a repeated or empty check id is not whole, so the seed search goes on to the farther whole run), N602 (gitOutputLine strips the CR only on Windows, so a common directory ending in a carriage return never aliases its sibling).
+- 2026-12-13: Batch round 35: N701 (a prior check record is carried only with an outcome the engine writes and the severity the matrix declares now; otherwise its module runs again) and N706 (the prune keeps the entry just published, then orders by time and, on a tie, by the time the run records).
