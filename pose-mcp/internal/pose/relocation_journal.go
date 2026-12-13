@@ -3,6 +3,7 @@ package pose
 import (
 	"crypto/rand"
 	"crypto/sha256"
+	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -710,7 +711,9 @@ func publishRelocationEntryWitnessed(root, dir string, entry RelocationEntry) (R
 	if _, err := rand.Read(suffix[:]); err != nil {
 		return RelocationEntry{}, nil, err
 	}
-	tmp := ".relocation." + hex.EncodeToString(suffix[:]) + ".tmp"
+	// A decimal suffix: the index tells an interrupted write by its
+	// digits (batch round 35, relocation Temp17).
+	tmp := ".relocation." + strconv.FormatUint(binary.BigEndian.Uint64(suffix[:]), 10) + ".tmp"
 	f, err := journal.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
 	if err != nil {
 		return RelocationEntry{}, nil, err

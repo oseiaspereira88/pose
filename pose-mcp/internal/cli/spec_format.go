@@ -467,10 +467,9 @@ func cmdSpecFormatStatus(root string, args []string, stdout, stderr io.Writer, l
 }
 
 // renameNoReplace moves from to to inside project without replacing what is
-// at to, with no gap between a check and the move: a regular file is linked
-// at to, which fails on an occupied name, then removed at from; a directory
-// takes to by an exclusive Mkdir, and the rename then replaces only that
-// empty directory of its own, failing if anything was put in it.
+// at to, with no gap between a check and the move: only the platform's
+// exclusive move is used, and where it is missing the move is refused, never
+// emulated by a link and an unlink (batch round 35, relocation Docs17).
 // oneStepRename is the platform's exclusive move; tests stand in a file
 // system without one.
 var oneStepRename = renameNoReplaceAtomic

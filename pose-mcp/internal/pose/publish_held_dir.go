@@ -2,12 +2,13 @@ package pose
 
 import (
 	"crypto/rand"
-	"encoding/hex"
+	"encoding/binary"
 	"errors"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime"
+	"strconv"
 )
 
 // heldDirPublisher publishes a file inside a directory already opened and
@@ -59,7 +60,9 @@ func publishInHeldDir(dir *os.Root, target string, data []byte, perm fs.FileMode
 		if _, err := rand.Read(nonce[:]); err != nil {
 			return err
 		}
-		name = "." + base + "." + hex.EncodeToString(nonce[:]) + ".tmp"
+		// A decimal suffix: the index tells an interrupted write by its
+		// digits (batch round 35, relocation Temp17).
+		name = "." + base + "." + strconv.FormatUint(binary.BigEndian.Uint64(nonce[:]), 10) + ".tmp"
 		f, err := dir.OpenFile(name, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 		if err == nil {
 			staged = f
