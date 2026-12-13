@@ -38,6 +38,7 @@ Mudar o formato da revisão de contexto.
 - R1: `pose context --project-id B` admite o layout da raiz de B antes de ler qualquer coisa dela (Select14).
 - R2: Um redirect de spec para um layout mais novo devolve o diagnóstico de atualização, também em JSON (Redirect14).
 - R3: A saída humana de uma recusa mostra o diagnóstico com a instrução de atualização (Text14).
+- R4: No layout 2 com os dois pais presentes, `pose check --cpu-profile` e `--json-out` comparam os mesmos nomes antes de publicar qualquer um (Profile15).
 
 ## 3. Technical Plan
 
@@ -54,6 +55,7 @@ As mudanças ficam em `agent_project_context.go`, `artifact_ref.go` e `cli/proje
 - [ ] R1
 - [ ] R2
 - [ ] R3
+- [ ] R4
 
 ## 6. Validation
 
@@ -67,3 +69,4 @@ Um teste por requisito, cada um reprovado por uma mutação que desfaz a correç
 ### Execution log
 
 - 2026-12-12: aberta a partir dos follow-ups Select14, Redirect14 e Text14 da rodada 31, julgados pelo mérito como correções que valem a pena.
+- 2026-12-13: a rodada 32 repetiu R1–R3 (Selection15, Redirect15, Text15) e acrescentou Profile15 como R4.
