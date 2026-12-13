@@ -18,6 +18,11 @@ func TestABatchRunWithGroupsDispatchesEveryGroup(t *testing.T) {
 			exe := poseBinary(t)
 			batchChildExecutable = func() (string, error) { return exe, nil }
 			t.Cleanup(func() { batchChildExecutable = os.Executable })
+			// The run's --parallel lives in a package variable for the
+			// process: it is reset after each subtest, so a later run in
+			// this binary never inherits a lowered cap (batch round 34,
+			// N801Isolation).
+			t.Cleanup(func() { reviewBatchParallel = 0 })
 			root := batchInstance(t, "")
 			if code, out, errOut := runPoseSplit(t, root, "settings", "set", "review.batch_parallel_groups", "groups", "--apply"); code != 0 {
 				t.Fatalf("settings set: %s %s", out, errOut)

@@ -87,3 +87,4 @@ O teste da setting cobre `groups` com 7 grupos, com nenhum grupo, reduzido por `
 - 2026-12-12: Round 28 GroupsMachineJobsCompatibility: the quoted-number refusal of enum-or-int settings no longer applies to machine.jobs, whose earlier contract read " 2 " as two workers; review.batch_parallel_groups still refuses it. The validate fixture asserts the earlier success again.
 - 2026-12-12: Round 28 GroupsNullDiagnostic: settingText reports JSON null as null instead of letting it decode into an empty string.
 - 2026-12-12: Round 28 GroupsRunCoverage: a command-level run with review.batch_parallel_groups=groups and one member per group records a parallelism equal to its groups, and --parallel 1 lowers it; passing a wrong count at the run's call site fails the test.
+- 2026-12-13: Batch round 34 follow-up N801Isolation: the lowered subtest no longer leaves reviewBatchParallel at 1 for later runs in the binary.
