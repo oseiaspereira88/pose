@@ -20,7 +20,10 @@
     {
       "id": "Memory17",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/index_batched_reads.go:160 — Two 60 MiB groups coexist before hashing despite D2."
+      "text": "pose-mcp/internal/cli/index_batched_reads.go:160 — Two 60 MiB groups coexist before hashing despite D2.",
+      "disposition": "wait",
+      "reason": "two 60 MiB groups coexisting briefly stay within the D2 total with the floor of eight workers; reducing it is part of Phase B memory work",
+      "decided_at": "2026-12-13T12:42:05Z"
     },
     {
       "id": "Drift17",
