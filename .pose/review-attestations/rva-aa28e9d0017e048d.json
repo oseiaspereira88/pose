@@ -1,0 +1,262 @@
+{
+  "run": {
+    "run_id": "rrn-9e394d094c0cd072",
+    "proof_id": "rrp-f487cf55304e07d2795a7504f121f99d9606f3a16049147eca6f0fc56c03744c",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-aa28e9d0017e048d",
+  "bundle_id": "rvb-f49261b6c8c9c431",
+  "bundle_digest": "sha256:f49261b6c8c9c4314e8ab41a360ce118aefda029f1d3611e0b4bf2b9f3a91c96",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N4"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-963d024e979c88f4",
+      "rationale": "R1 reuses the relocation journal to preserve historical paths. R2 consults it before deletion and R3 adds archived slugs to citation lookup.",
+      "mappings": [
+        {
+          "delta": "SD-d4c03d67",
+          "basis": "R2",
+          "disposition": "mapped",
+          "rationale": "The 180-day purge rule must explain journal holds and KEPT."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Both languages describe KEPT on resolution or uncertainty at rule line 44. Both scaffold copies match."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-963d024e979c88f4",
+      "rationale": "The two housekeeping commands, citation lookup, fixtures and retention rule implement R1-R3 without changing TTLs."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-963d024e979c88f4",
+      "rationale": "Direct destination matching misses directory moves. Ancestor checks and shared locking are justified. A per-purge snapshot suffices unless writers can change the journal mid-pass. No new journal format is needed."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-knowledge-archive-records-its-moves --strict",
+      "rationale": "Strict attribution exited 0 for cs-45b5f8615e4e."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "One target, 244 results, zero findings."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-963d024e979c88f4",
+      "rationale": "Checked governance delta."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked component scope."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Assessed 70 contracts."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Checked debt markers against the diff."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected Go review rules."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build passed."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Sealed CLI tests passed."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    }
+  ],
+  "evidence_refs": [
+    "N1",
+    "N2",
+    "N3",
+    "N4",
+    "delegated-run:rrn-9e394d094c0cd072",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "structure:design-963d024e979c88f4"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/maintenance.go:809",
+      "action": "R2/R3. With knowledge/archive linked relatively to ../reports/archive in layout 1, a dated note is journaled under the alias. The slug scan skips the link and report purge deletes the real file because its path has no hold. Refuse linked parents at archive time.",
+      "disposition": "open"
+    },
+    {
+      "id": "N2",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/maintenance.go:907",
+      "action": "R2. Swapping reports/archive to a relative link to knowledge/archive after line 890 lets project.Remove delete a journaled note of the same name. Remove through a pinned, verified archive directory.",
+      "disposition": "open"
+    },
+    {
+      "id": "N3",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/knowledge_usage.go:127",
+      "action": "R3. A cited 5 MiB note archives successfully under the 256 MiB relocation bound but the 4 MiB whole-file check silently drops its slug. Read bounded frontmatter independently of body size.",
+      "disposition": "open"
+    },
+    {
+      "id": "N4",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/maintenance.go:848",
+      "action": "After Link succeeds, a concurrent editor can replace the source before Remove. The command deletes the replacement and journals the older bytes. Use an identity-bound move and rollback.",
+      "disposition": "open"
+    },
+    {
+      "id": "N5",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/knowledge_usage.go:114",
+      "action": "Small in scope. Open the archive through checked instance directories and read relative to that handle.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "A linked knowledge parent can supply an external archive of regular files. Lstat of archive and final-component no-follow do not confine the scan.",
+      "review_by": "2027-01-13"
+    },
+    {
+      "id": "N6",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/maintenance.go:935",
+      "action": "Within scope but larger. Resolve against one snapshot under a shared purge lock and count reads in tests.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Every candidate still parses and serializes the journal. A cold cache also reloads it per absent source via relocation_journal.go:941.",
+      "review_by": "2027-01-13"
+    },
+    {
+      "id": "N7",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/knowledge_archive_journal_test.go:17",
+      "action": "Small in scope. Test archive-stale through purge and force publication failure with malformed journal data.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "The trace omits report archiving and rollback after a failed journal publication.",
+      "review_by": "2027-01-13"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:f49261b6c8c9c4314e8ab41a360ce118aefda029f1d3611e0b4bf2b9f3a91c96",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-9e394d094c0cd072",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-13T10:58:41Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-f49261b6c8c9c431",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "2ClpCizFDL5fiVZHHS0bkxN0tr9BzfA7iB/1890XsoSPyZjpNbULByItBA1ugu1EhCcEUi3hjg7Qb/vB8Hx5Bg=="
+  },
+  "attested_at": "2026-12-13T10:58:41Z",
+  "path": ".pose/review-attestations/rva-aa28e9d0017e048d.json"
+}

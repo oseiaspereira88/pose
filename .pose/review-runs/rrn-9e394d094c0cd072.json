@@ -1,0 +1,611 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-37f2fef646",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-knowledge-archive-records-its-moves",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:76a8b36bd400702966894150b433a23841bc7c90c3c162f58a49d45889dcc789",
+    "wire_bytes": 49185,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:29f1e62ac39c6a7c3c74dfa9b32eb810ab253a43fc8d49499116076e2339bf9f",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.3-astra"
+    },
+    "config_digest": "sha256:8923a1a8ba64cb93b85aaa581ba7d0dd8d94af724deda0b6b1b00667b51228ba",
+    "command_template_digest": "sha256:22b702a726909ca70b6124496ae2255773f3db3008e51c35f0687131367af8d7",
+    "argv_digest": "sha256:65cf7bfac0c549289656a87d8e69a40b3fa6a1979689dc38185f874272dfef23",
+    "executable_digest": "sha256:f9b71b1aa583ce0044f5b064997068db96696706e1922eff0dd071e25d9e6004",
+    "template_version": "review-brief/23",
+    "wire_digest": "sha256:76a8b36bd400702966894150b433a23841bc7c90c3c162f58a49d45889dcc789",
+    "notes_digest": "sha256:ea0265df6a33aad52a8009017af88b54691b51a5370eac703212fac50e92b06b",
+    "raw_transcript_digest": "sha256:c6b8530627437114ba10298c6f9bd26b030d32364399da8a095a4ecf38d6fc8f",
+    "raw_output_digest": "sha256:550992e7abace35ecebe7cf4426ec55634e15d83dd4f4a63eff0a724016516c4",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:ba34179b1cfd52161f5d7e55c1cff0cdaf08af926c6536ba25e65b0e719417d1",
+  "tree_digest": "sha256:f264435a60b077ff7229a4fe6267078913947e02dabe2f7d79fba94450d18fe4",
+  "brief_notes": "Convergence rule (from the project's review policy, not from the implementer):\n- A finding is disposed `blocker` only when it is high, or medium and breaks a stated requirement (cite its R-id) or a public contract (name it), with the concrete scenario that breaks it; every other finding, low ones always, is a `follow-up` with `action`, `owner` and `review_by`.\n- From round 10 on, a review only confirms (this is round 3).\n- For each `follow-up`, say in its `action` the change you suggest and whether it is small and within this scope: the lead judges every follow-up on its merit and fixes now the ones worth it, whatever their severity.\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-37f2fef6467ce02938e14f940feba36ae8ab47d47882b45955659d73b44ba6a9",
+  "reason": "batch review 20261213T094223-15fde87c",
+  "schema_version": 1,
+  "run_id": "rrn-9e394d094c0cd072",
+  "scope": "spec:pose-knowledge-archive-records-its-moves",
+  "bundle_id": "rvb-f49261b6c8c9c431",
+  "bundle_digest": "sha256:f49261b6c8c9c4314e8ab41a360ce118aefda029f1d3611e0b4bf2b9f3a91c96",
+  "sealed_commit": "d991b9d912c7b33eba8d0f0c5a922bc77879c8e5",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "69587a5bc520f05fbb6ad64a17d02ef6ae0ac2a5",
+      "specs": [
+        "pose-reviewer-independence-levels"
+      ],
+      "subject": "fix(pose): the signed level is derived against the seal, a bare lead takes its model, and a seal without execution is re"
+    },
+    {
+      "commit": "2dd229b1923450dc142d63ab80d4e46fde61bec7",
+      "specs": [
+        "pose-review-batch-prepare-reuses-and-parallelizes"
+      ],
+      "subject": "fix(pose): the carry seed is the nearest whole run by parent path, under its exact prefix"
+    },
+    {
+      "commit": "5bd7a7072ed86c88246b0dc57c008f455fa9c853",
+      "specs": [
+        "pose-review-resumes-an-unengaged-session"
+      ],
+      "subject": "fix(pose): unreadable finals and progress updates are no answer, and an exhausted session is not resumable"
+    },
+    {
+      "commit": "e6541bc20994d6dbe15272f5cc751f0f7c4c917a",
+      "specs": [
+        "pose-reviewer-independence-levels"
+      ],
+      "subject": "style(pose): gofmt the reviewer level helper"
+    },
+    {
+      "commit": "807c8074bf7527e7964838ca44e8f23f63b82697",
+      "specs": [
+        "pose-review-convergence-rule-in-the-flow"
+      ],
+      "subject": "test(pose): the forced-install fixture keeps a valid review policy"
+    },
+    {
+      "commit": "800ef1d50bc1ca5753d0f5331d5904605b51f80e",
+      "specs": [
+        "pose-operator-scripts-become-verbs"
+      ],
+      "subject": "fix(pose): the lane and publication verbs check before they change anything"
+    },
+    {
+      "commit": "309592f3a11acddb09148e35f8f05af506313f49",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): only a direct journal record is recovered from HEAD, and its size is read first"
+    },
+    {
+      "commit": "84d2005d4695ca5b50cad82820c840082bf80ed1",
+      "specs": [
+        "pose-instance-io-is-bound-to-the-checked-object"
+      ],
+      "subject": "fix(pose): the lock anchor is walked without links, and an exclusive write cut short leaves nothing"
+    },
+    {
+      "commit": "3d675afb300bf0c0ada8451446dac2c639e9b046",
+      "specs": [
+        "pose-review-batch-groups-fit-the-workers"
+      ],
+      "subject": "fix(pose): a split family is recorded once, and a never-started group is fitted again"
+    },
+    {
+      "commit": "2321b4e58a9fd131c528e691903e7e7f8509b4fb",
+      "specs": [
+        "pose-index-batched-reads-keep-the-individual-allowance"
+      ],
+      "subject": "fix(pose): a failed speculative path list is confirmed by an observed read before patches"
+    },
+    {
+      "commit": "8a10e4f0c9fb4538c666e64a61d729f951567350",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): only the names MkdirTemp and an attempt produce are leftovers"
+    },
+    {
+      "commit": "997b9e2d9ca872cd7ced8598456785eec8f582ed",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): a prepare collects only after a finished record, and each removal is its own record"
+    },
+    {
+      "commit": "58479a1f9e532e04fb401b73505bffdf064421a6",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "test(pose): the leftover tests isolate every temporary directory variable"
+    },
+    {
+      "commit": "b6111f92828fb5034df5acc43d6407e169bfdd66",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): where no owner can be read, only the profile's temporary directory is the user's"
+    },
+    {
+      "commit": "f530561885034ffc1b6763251f0e88abd4f6fc7d",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): an unowned leftover's age reads its whole tree"
+    },
+    {
+      "commit": "2c325a747c90791fa3c8db6986c28e941a371266",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): cleanup and the batch forget only the engine's own gone registrations"
+    },
+    {
+      "commit": "4e2f5becb952d22c3f278f23f7b0ea202e603089",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): an owner file proves only its own run, and a run does not start without one"
+    },
+    {
+      "commit": "f6d538166dbf1536611bc12d25a179356f943ba5",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): a removal takes only the object its scan judged"
+    },
+    {
+      "commit": "5870c387ead94061a32265786906f766ac2b0e93",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): a prepare collects leftovers only once it succeeds"
+    },
+    {
+      "commit": "f58d6ac8bd35c5bc046d4e44b6c6b0175f480ce0",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): outside Linux the retention judges a directory with an owner"
+    },
+    {
+      "commit": "90e43c29eacdd6d8d52c9ee68965f02ecb2f0b83",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): a spec-format move is one no-replace step where Linux has it"
+    },
+    {
+      "commit": "ce633bead491ae42848bb578906c50592d8d1a90",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): a relocation undo is bound to the entry its publication created"
+    },
+    {
+      "commit": "b4b245aeea265ca3b7d25dbbefacb55cea507024",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): a results move is followed only to a place the engine keeps results"
+    },
+    {
+      "commit": "9c4e74c354e4ac180ab549e24c83c46727a6237d",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): a relocation chain ends at what HEAD holds"
+    },
+    {
+      "commit": "a8c02b9a6b57f4d77d37c512cbd89af595837223",
+      "specs": [
+        "pose-review-approval-carries-over-other-scopes-changes"
+      ],
+      "subject": "fix(pose): every approval carry holds the prepared files to HEAD's bytes"
+    },
+    {
+      "commit": "f374876b3514fd5f8c02fda89f5ce3760238f055",
+      "specs": [
+        "pose-review-approval-carries-over-other-scopes-changes"
+      ],
+      "subject": "fix(pose): a child hiding an entry from status carries nothing"
+    },
+    {
+      "commit": "d3bf8bed6af1b5dbe7e2bac46f0d47e0091d03c1",
+      "specs": [
+        "pose-review-approval-carries-over-other-scopes-changes"
+      ],
+      "subject": "fix(pose): an anchor past an untrailed touch of the scope carries nothing"
+    },
+    {
+      "commit": "89c674fb3ec13d3f39149cb13a7fb93a18d83989",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "fix(pose): a killed run's descendants are bound to the life the scan read"
+    },
+    {
+      "commit": "d59fafa4c76bd574355cd58b27745324f5bb4dd3",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "test(pose): the descendant scan test builds and kills its own group"
+    },
+    {
+      "commit": "6a499e50c0d9f5825a96f5fe28432aa99ecc4029",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "fix(pose): a batch child works only once its pass registered it"
+    },
+    {
+      "commit": "45e816beec78c60570b7d604b75c4d796f37c0d0",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): the results destination check spells no instance literal"
+    },
+    {
+      "commit": "00db8dd68acce069fce5cf80afe132a0b832767d",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "fix(pose): a batch keeps a lost dispatch's review process as its own"
+    },
+    {
+      "commit": "e5500dc64bc35ffd086699514f5f9d473c731449",
+      "specs": [
+        "pose-operator-scripts-become-verbs"
+      ],
+      "subject": "fix(pose): the publish gates run in checkouts of the commits they judge"
+    },
+    {
+      "commit": "efc860c76cce0023cb4efc466f73382e81ec65a0",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "fix(pose): an oversized run record is validated before its commit"
+    },
+    {
+      "commit": "cdf82f4296f9816b7065984d7839f4cc287178df",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "chore(pose): index pose-review-batch-runs-groups-in-parallel"
+    },
+    {
+      "commit": "5626260cca87daac0665318ff3a8624462dfec85",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "chore(pose): index pose-review-batch-runs-groups-in-parallel"
+    },
+    {
+      "commit": "6472dbe30457c49c89175cf47a846538c08b5db5",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "chore(pose): index pose-review-batch-runs-groups-in-parallel"
+    },
+    {
+      "commit": "1ce7b3491e568db73a013e0b763cfe467e024563",
+      "specs": [
+        "pose-operator-scripts-become-verbs"
+      ],
+      "subject": "fix(cli): a rejected commit gives back the exact index entries"
+    },
+    {
+      "commit": "85ceb2bc0c0c673480972fc5b3af10b917217c09",
+      "specs": [
+        "pose-check-workers-fit-memory"
+      ],
+      "subject": "fix(cli): the check's workers fit the available memory"
+    },
+    {
+      "commit": "3e7b09c763e93f25aaf3bd13902af63d8e1cc516",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "b66cd80125eb0fb30c40a9b233c462b3ebc040d3",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "d991b9d912c7b33eba8d0f0c5a922bc77879c8e5",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:242b726b242f4372c5249a21ae568f39e7cff0b1c7b828154df0284f470bda6b",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.3-astra",
+  "started_at": "2026-12-13T10:08:12.647451867Z",
+  "ended_at": "2026-12-13T10:16:33.782882155Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:c2c017ed3d636c54ec12919d40f1b0cfde0174957451e611f71fbd98686f4c0a",
+  "transcript_path": ".pose/review-runs/rrn-9e394d094c0cd072.transcript",
+  "output": "decision: changes-requested\n\n**Three high-severity issues can cause data loss.** Archive creation can bypass a journal hold through a linked directory, purge can follow a swapped parent, and a concurrent save can be deleted during a move. A separate 4 MiB cutoff breaks R3.\n\nI applied the Go, security, knowledge governance, documentation and delivery evidence rules to the dispatched bundle `rvb-f49261b6c8c9c431`. Batch-head bundle discovery produced a different ID. The read-only filesystem blocked local Go test setup, so I used sealed validation and code inspection. The debt scan reported two unreadable specs outside this change. No files changed.\n\n```pose-draft\n{\"schema\":\"pose.review.draft/v1\",\"decision\":\"changes-requested\",\"prior_findings\":[{\"id\":\"R1-Read\",\"status\":\"partial\",\"evidence\":\"knowledge_usage.go:114-127 bounds regular leaves but follows ancestors.\"},\n{\"id\":\"R1-Output\",\"status\":\"fixed\",\"evidence\":\"maintenance.go:907-911,938 separates FAILED and unknown holds.\"},\n{\"id\":\"R1-Docs\",\"status\":\"fixed\",\"evidence\":\"knowledge-governance.md:44 covers KEPT and unreadable journals. Both scaffold comparisons passed.\"},\n{\"id\":\"R1-Cost\",\"status\":\"partial\",\"evidence\":\"maintenance.go:935-949 still parses per candidate despite cached chains.\"},\n{\"id\":\"R1-Coverage\",\"status\":\"partial\",\"evidence\":\"knowledge_purge_round32_test.go:15 tests unreadability. No report archive or publication rollback fixture.\"},\n{\"id\":\"R2-N1\",\"status\":\"fixed\",\"evidence\":\"maintenance.go:959-970 walks destination ancestors. TestAMovedDirectoryHoldsItsChildrenAndALinkedParentIsKept covers descendants.\"},\n{\"id\":\"R2-N2\",\"status\":\"partial\",\"evidence\":\"maintenance.go:890 rejects a static link but :907 reopens parents by name.\"},\n{\"id\":\"R2-N3\",\"status\":\"fixed\",\"evidence\":\"maintenance.go:781-790 refuses an unrecordable move before linking. TestAnUnrecordableArchiveMovesNothing covers unborn HEAD.\"},\n{\"id\":\"R2-N4\",\"status\":\"partial\",\"evidence\":\"knowledge_usage.go:114-127 and knowledge_archive_round32_unix_test.go:16 address leaf links and FIFOs only.\"},\n{\"id\":\"R2-N5\",\"status\":\"fixed\",\"evidence\":\"maintenance.go:907-911,938 and TestAPurgeSaysWhatReallyHappened distinguish both outcomes.\"},\n{\"id\":\"R2-N6\",\"status\":\"partial\",\"evidence\":\"maintenance.go:945 caches chains but :935 still reloads entries and :949 calls a rereading resolver on cache miss.\"},\n{\"id\":\"R2-N7\",\"status\":\"fixed\",\"evidence\":\"cmp matched both scaffold copies to their English and Portuguese KEPT rules.\"},\n{\"id\":\"R2-N8\",\"status\":\"partial\",\"evidence\":\"knowledge_purge_round32_test.go:15 covers unreadable journals. knowledge_archive_journal_test.go:17 still covers only successful note archival.\"},\n{\"id\":\"R2-N9\",\"status\":\"fixed\",\"evidence\":\"maintenance.go:861-865 uses the ignored cache. knowledge_purge_round32_test.go:58 checks git status.\"}],\"sweep\":\"Reviewed all twelve entries, both archive and purge paths, relocation publication, rollback, directory chains, lock boundaries, slug reads, failure messages, tests, print counts and both localized scaffolds.\",\"findings\":[{\"id\":\"N1\",\"severity\":\"high\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/maintenance.go\",\"line\":809,\"summary\":\"R2/R3. With knowledge/archive linked relatively to ../reports/archive in layout 1, a dated note is journaled under the alias. The slug scan skips the link and report purge deletes the real file because its path has no hold. Refuse linked parents at archive time.\"},\n{\"id\":\"N2\",\"severity\":\"high\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/maintenance.go\",\"line\":907,\"summary\":\"R2. Swapping reports/archive to a relative link to knowledge/archive after line 890 lets project.Remove delete a journaled note of the same name. Remove through a pinned, verified archive directory.\"},\n{\"id\":\"N3\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/knowledge_usage.go\",\"line\":127,\"summary\":\"R3. A cited 5 MiB note archives successfully under the 256 MiB relocation bound but the 4 MiB whole-file check silently drops its slug. Read bounded frontmatter independently of body size.\"},\n{\"id\":\"N4\",\"severity\":\"high\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/maintenance.go\",\"line\":848,\"summary\":\"After Link succeeds, a concurrent editor can replace the source before Remove. The command deletes the replacement and journals the older bytes. Use an identity-bound move and rollback.\"},\n{\"id\":\"N5\",\"severity\":\"medium\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/knowledge_usage.go\",\"line\":114,\"summary\":\"A linked knowledge parent can supply an external archive of regular files. Lstat of archive and final-component no-follow do not confine the scan.\",\"action\":\"Small in scope. Open the archive through checked instance directories and read relative to that handle.\",\"owner\":\"pose-mcp\",\"review_by\":\"2027-01-13\"},\n{\"id\":\"N6\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/maintenance.go\",\"line\":935,\"summary\":\"Every candidate still parses and serializes the journal. A cold cache also reloads it per absent source via relocation_journal.go:941.\",\"action\":\"Within scope but larger. Resolve against one snapshot under a shared purge lock and count reads in tests.\",\"owner\":\"pose-mcp\",\"review_by\":\"2027-01-13\"},\n{\"id\":\"N7\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/knowledge_archive_journal_test.go\",\"line\":17,\"summary\":\"The trace omits report archiving and rollback after a failed journal publication.\",\"action\":\"Small in scope. Test archive-stale through purge and force publication failure with malformed journal data.\",\"owner\":\"pose-mcp\",\"review_by\":\"2027-01-13\"}],\"criteria\":[{\"id\":\"assumption-integrity\",\"disposition\":\"finding\",\"evidence\":\"N3\"},\n{\"id\":\"backend-concurrency\",\"disposition\":\"finding\",\"evidence\":\"N4\"},\n{\"id\":\"backend-contracts\",\"disposition\":\"finding\",\"evidence\":\"N1\"},\n{\"id\":\"backend-input-errors\",\"disposition\":\"finding\",\"evidence\":\"N3\"},\n{\"id\":\"backend-integration-impact\",\"disposition\":\"finding\",\"evidence\":\"N1\"},\n{\"id\":\"backend-observability\",\"disposition\":\"finding\",\"evidence\":\"N3\"},\n{\"id\":\"compatibility\",\"disposition\":\"finding\",\"evidence\":\"N3\"},\n{\"id\":\"correctness\",\"disposition\":\"finding\",\"evidence\":\"N2\"},\n{\"id\":\"design-causality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-963d024e979c88f4\",\"rationale\":\"R1 reuses the relocation journal to preserve historical paths. R2 consults it before deletion and R3 adds archived slugs to citation lookup.\",\"mappings\":[{\"delta\":\"SD-d4c03d67\",\"basis\":\"R2\",\"disposition\":\"mapped\",\"rationale\":\"The 180-day purge rule must explain journal holds and KEPT.\"}]},\n{\"id\":\"documentation\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/distributed-instructions-parity-integration\",\"rationale\":\"Both languages describe KEPT on resolution or uncertainty at rule line 44. Both scaffold copies match.\"},\n{\"id\":\"operability\",\"disposition\":\"finding\",\"evidence\":\"N3\"},\n{\"id\":\"requirements\",\"disposition\":\"finding\",\"evidence\":\"N3\"},\n{\"id\":\"scope\",\"disposition\":\"passed\",\"evidence\":\"structure:design-963d024e979c88f4\",\"rationale\":\"The two housekeeping commands, citation lookup, fixtures and retention rule implement R1-R3 without changing TTLs.\"},\n{\"id\":\"security\",\"disposition\":\"finding\",\"evidence\":\"N2\"},\n{\"id\":\"solution-proportionality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-963d024e979c88f4\",\"rationale\":\"Direct destination matching misses directory moves. Ancestor checks and shared locking are justified. A per-purge snapshot suffices unless writers can change the journal mid-pass. No new journal format is needed.\"}],\"tools\":[{\"id\":\"artifact-check\",\"disposition\":\"passed\",\"evidence\":\"command:pose artifact-check --spec pose-knowledge-archive-records-its-moves --strict\",\"rationale\":\"Strict attribution exited 0 for cs-45b5f8615e4e.\"},\n{\"id\":\"surface-check\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/spec-surface-integration\",\"rationale\":\"One target, 244 results, zero findings.\"},\n{\"id\":\"assess-design\",\"disposition\":\"passed\",\"evidence\":\"structure:design-963d024e979c88f4\",\"rationale\":\"Checked governance delta.\"},\n{\"id\":\"assess-discover\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess discover --no-persist --component pose-mcp\",\"rationale\":\"Checked component scope.\"},\n{\"id\":\"assess-integrate\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/delivery-integration\",\"rationale\":\"Assessed 70 contracts.\"},\n{\"id\":\"assess-tech-debt\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess tech-debt --no-persist\",\"rationale\":\"Checked debt markers against the diff.\"},\n{\"id\":\"suggest-review\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path pose-mcp\",\"rationale\":\"Selected Go review rules.\"},\n{\"id\":\"validate\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\",\"rationale\":\"Sealed build passed.\"},\n{\"id\":\"validate\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test-cli-0\",\"rationale\":\"Sealed CLI tests passed.\"},\n{\"id\":\"review-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires completed review.\"},\n{\"id\":\"closeout-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires completed review.\"}]}\n```",
+  "policy_digest": "sha256:8dae37834ffa7e6eba4351a247785d44e43aad1b53c9ada1f9f0ba3c8d53f373",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:8b9a8e29d96b9f77633c4400996494ff993dd95f4517d5b67bfa5a6a2a657cc5",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 3,
+  "brief_round": {
+    "number": 3,
+    "prior_run_id": "rrn-a7546032a7980d37",
+    "prior_bundle_id": "rvb-d24d2049a8f6d0cc",
+    "prior_head": "9f2ba56e651b99d038661976d55125753c74a635",
+    "prior_draft_digest": "sha256:6076550ab4ba7ba2e7150d2870b11e383bc0c2e4983225323f8cda3c7efd2484",
+    "open": [
+      {
+        "id": "R1-Read",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/knowledge_usage.go",
+        "line": 111,
+        "summary": "The new knowledge-check scan follows archive links and reads whole files, including special files that can block. Require confined bounded regular files before accepting their slugs.",
+        "carried": "not-fixed",
+        "source": "rrn-372ab63e6bcd83fe",
+        "origin": "Read"
+      },
+      {
+        "id": "R1-Output",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/maintenance.go",
+        "line": 804,
+        "summary": "Unreadable journals yield a confirmed resolution message, and line 807 reports PURGED even on removal failure. Distinguish uncertainty and emit success only after deletion.",
+        "carried": "not-fixed",
+        "source": "rrn-372ab63e6bcd83fe",
+        "origin": "Output"
+      },
+      {
+        "id": "R1-Docs",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/rules/knowledge-governance.md",
+        "line": 44,
+        "summary": "The rule and its scaffold still prescribe purge after 180 days except for legal or compliance holds. Document the journal hold and KEPT result.",
+        "carried": "not-fixed",
+        "source": "rrn-372ab63e6bcd83fe",
+        "origin": "Docs"
+      },
+      {
+        "id": "R1-Cost",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/maintenance.go",
+        "line": 820,
+        "summary": "Each eligible file rereads and parses the entire journal. Build a destination set once per protected purge and retain everything on read failure.",
+        "carried": "not-fixed",
+        "source": "rrn-372ab63e6bcd83fe",
+        "origin": "Cost"
+      },
+      {
+        "id": "R1-Coverage",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/knowledge_archive_journal_test.go",
+        "line": 17,
+        "summary": "The sole trace fixture covers one successful note and omits report handling, failed recording and unreadable journals.",
+        "carried": "partial",
+        "source": "rrn-372ab63e6bcd83fe",
+        "origin": "Coverage"
+      },
+      {
+        "id": "R2-N1",
+        "round": 2,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/maintenance.go",
+        "line": 906,
+        "summary": "R2. A directory-only relocation from reports to knowledge/reports resolves old archive children by suffix (relocation_journal.go:932-943). Checking only entry roots misses those files and purge deletes them. Check inherited child paths and test a pre-journal archive through layout migration.",
+        "source": "rrn-a7546032a7980d37",
+        "origin": "N1"
+      },
+      {
+        "id": "R2-N2",
+        "round": 2,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/maintenance.go",
+        "line": 887,
+        "summary": "R2. A relative reports/archive link to ../knowledge/archive exposes dated journaled notes under a different lexical path. The hold misses them and project.Remove follows the in-project parent link. Reject linked archive parents and delete through the verified archive directory.",
+        "source": "rrn-a7546032a7980d37",
+        "origin": "N2"
+      },
+      {
+        "id": "R2-N3",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/maintenance.go",
+        "line": 804,
+        "summary": "R1. Outside Git or with unborn HEAD, RelocationRecordable returns false without error (relocation_journal.go:196-202). The move succeeds without a record and becomes purgeable. Refuse before moving when recording is unavailable.",
+        "source": "rrn-a7546032a7980d37",
+        "origin": "N3"
+      },
+      {
+        "id": "R2-N4",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/knowledge_usage.go",
+        "line": 113,
+        "summary": "The archive scan accepts external symlinks and reads entire files through maintenance.go:1123 and operation_files.go:103. A FIFO can stall knowledge-check and unrelated content can satisfy a citation.",
+        "source": "rrn-a7546032a7980d37",
+        "origin": "N4"
+      },
+      {
+        "id": "R2-N5",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/maintenance.go",
+        "line": 888,
+        "summary": "Removal errors still print PURGED. Journal errors at 902-904 are reported as confirmed resolution at 863 and 874.",
+        "source": "rrn-a7546032a7980d37",
+        "origin": "N5"
+      },
+      {
+        "id": "R2-N6",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/maintenance.go",
+        "line": 910,
+        "summary": "Each candidate loads the journal and each absent source loads it again at relocation_journal.go:912, giving quadratic journal parsing per candidate.",
+        "source": "rrn-a7546032a7980d37",
+        "origin": "N6"
+      },
+      {
+        "id": "R2-N7",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/rules/knowledge-governance.md",
+        "line": 44,
+        "summary": "The 180-day purge instruction omits journal holds and KEPT in the rule and English and Portuguese scaffolds.",
+        "source": "rrn-a7546032a7980d37",
+        "origin": "N7"
+      },
+      {
+        "id": "R2-N8",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/knowledge_archive_journal_test.go",
+        "line": 17,
+        "summary": "The trace and companion tests omit reports, rollback after failed publication and unreadable journals.",
+        "source": "rrn-a7546032a7980d37",
+        "origin": "N8"
+      },
+      {
+        "id": "R2-N9",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/maintenance.go",
+        "line": 853,
+        "summary": "LockFileAt leaves .pose/knowledge-archive.lock after release (relocation_journal.go:458-462). git check-ignore finds no rule, so even a KEPT-only purge dirties the checkout.",
+        "source": "rrn-a7546032a7980d37",
+        "origin": "N9"
+      }
+    ]
+  },
+  "thread": {
+    "round": 3,
+    "mode": "new",
+    "from": "rrn-a7546032a7980d37",
+    "reason": "review group review-20261213-833489036cecd300: a member run on its own opens its own session"
+  },
+  "group": "review-20261213-833489036cecd300"
+}
