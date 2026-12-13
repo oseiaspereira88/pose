@@ -28,7 +28,10 @@
     {
       "id": "N1206",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/read_closure.go:709 — Verify distinguishes exhaustion but its independent error cannot match errReviewLedgerBudget at review_attempt_ledger.go:149 under errors.Is."
+      "text": "pose-mcp/internal/pose/read_closure.go:709 — Verify distinguishes exhaustion but its independent error cannot match errReviewLedgerBudget at review_attempt_ledger.go:149 under errors.Is.",
+      "disposition": "fix",
+      "reason": "small: make the verify exhaustion error match errReviewLedgerBudget under errors.Is",
+      "decided_at": "2026-12-13T02:42:26Z"
     },
     {
       "id": "N1207",
