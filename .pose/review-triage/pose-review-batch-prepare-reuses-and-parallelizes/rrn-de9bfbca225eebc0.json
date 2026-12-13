@@ -1,0 +1,26 @@
+{
+  "batch": "20261213T094223-15fde87c",
+  "follow_ups": [
+    {
+      "id": "Fixture5",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validate_carry_cache_round30_unix_test.go:60 — The fixture omits schema and cleanliness. Line 2372 of validate.go rejects it before publication, so the symlink and material-path assertions pass even if their protections are removed.",
+      "disposition": "wait",
+      "reason": "completing the unix carry fixture with schema and cleanliness is test hardening; the symlink and material-path checks are covered by the carry tests that build whole runs",
+      "decided_at": "2026-12-13T12:42:09Z"
+    },
+    {
+      "id": "History5",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/validate.go:2396 — Each candidate buffers its entire ancestry range and builds a second graph in memory. Even one distant ancestor makes peak memory grow with all intervening commits before validation starts."
+    },
+    {
+      "id": "Premise5",
+      "severity": "low",
+      "text": ".pose/specs/2026-12-11-pose-review-batch-prepare-reuses-and-parallelizes.md:25 — The stated per-seal process cost is unsupported. Before 15f9bc35f, review_batch.go:270-280 already called Main in process. The direct store call bypasses CLI setup."
+    }
+  ],
+  "run": "rrn-de9bfbca225eebc0",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-prepare-reuses-and-parallelizes"
+}
