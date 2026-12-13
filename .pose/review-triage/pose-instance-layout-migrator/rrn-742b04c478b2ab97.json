@@ -1,0 +1,76 @@
+{
+  "batch": "20261212T213744-aacd81f7",
+  "follow_ups": [
+    {
+      "id": "M14Source",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/layout_migration.go:937 — Resume compares only final bytes. Editing /.pose/evidence/review-runs/ back to /.pose/review-runs/ yields the approved result and silently overwrites the edit.",
+      "disposition": "wait",
+      "reason": "implemented under the new follow-up spec pose-instance-layout-migrator-follow-ups: resume must compare the source as well as the final bytes",
+      "decided_at": "2026-12-13T01:05:14Z"
+    },
+    {
+      "id": "M14Replay",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/layout_migration.go:873 — A matching prior non-self record passes 1288 and counts at 114. Excluding it at verification breaks every retry."
+    },
+    {
+      "id": "M14Temp",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/layout_migration.go:593 — A crash before declaration rename leaves .project.json.*.tmp that reconciliation rejects at 918."
+    },
+    {
+      "id": "M14Glob",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/layout_migration.go:1120 — /[.]pose/review-runs/ matched 3083 tracked paths via git ls-files -ci. The prefix filter skips it and moved files lose coverage."
+    },
+    {
+      "id": "M14Rename",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/layout_migration.go:792 — A file arriving after the absence check at 751 can be replaced by rename outside writer coordination."
+    },
+    {
+      "id": "M14Open",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/layout_migration.go:220 — WalkDir checks type at 202, then hashing reopens by name. Substitution can redirect preview or block it on a FIFO."
+    },
+    {
+      "id": "M14Retry",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/update_layout.go:35 — A first-move mismatch removes the checkpoint at 774 but pending update still recommends the obsolete digest."
+    },
+    {
+      "id": "M14Readers",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/update_layout.go:53 — Update checks Git status but omits the other-version worktree and resident MCP exclusions in ADR section 5."
+    },
+    {
+      "id": "M14Journal",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/layout_migration.go:1230 — With another move planned, preview opens even a conflicting relocations FIFO or linked directory via relocation_journal.go:733. This can hang or read outside the instance."
+    },
+    {
+      "id": "M14Empty",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/layout_migration.go:347 — Empty indexes yields no move. Cleanup at 907 misses it and lateLegacyEntries at 1385 stops publication after other moves."
+    },
+    {
+      "id": "M14Pending",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/migrate_dryrun.go:151 — Pending checkpoints still receive apply advice before the readiness check, although apply refuses at layout_migration.go:630."
+    },
+    {
+      "id": "M14Project",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/layout_migration.go:1172 — Adding layout_version 1 to an existing declaration without that member leaves both the version and candidate unchanged. Fresh apply accepts a changed R1 input."
+    },
+    {
+      "id": "M14Mode",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/layout_migration.go:609 — CreateTemp replaces project.json and rewritten .gitignore with mode 0600, removing shared read access from 0644 files."
+    }
+  ],
+  "run": "rrn-742b04c478b2ab97",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-layout-migrator"
+}
