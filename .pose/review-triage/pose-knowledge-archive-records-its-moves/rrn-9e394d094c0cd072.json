@@ -1,0 +1,26 @@
+{
+  "batch": "20261213T094223-15fde87c",
+  "follow_ups": [
+    {
+      "id": "N5",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/knowledge_usage.go:114 — A linked knowledge parent can supply an external archive of regular files. Lstat of archive and final-component no-follow do not confine the scan.",
+      "disposition": "wait",
+      "reason": "a linked knowledge parent is placed by the project itself; confining the archive scan goes with the descriptor-relative reads of instance-io",
+      "decided_at": "2026-12-13T12:42:08Z"
+    },
+    {
+      "id": "N6",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/maintenance.go:935 — Every candidate still parses and serializes the journal. A cold cache also reloads it per absent source via relocation_journal.go:941."
+    },
+    {
+      "id": "N7",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/knowledge_archive_journal_test.go:17 — The trace omits report archiving and rollback after a failed journal publication."
+    }
+  ],
+  "run": "rrn-9e394d094c0cd072",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-knowledge-archive-records-its-moves"
+}
