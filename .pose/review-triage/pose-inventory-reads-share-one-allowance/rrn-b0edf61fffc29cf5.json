@@ -36,7 +36,10 @@
     {
       "id": "N1505",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/read_closure.go:602 — Each new directory can yield 1024 entries at zero credit before refusal at 608 without debit."
+      "text": "pose-mcp/internal/pose/read_closure.go:602 — Each new directory can yield 1024 entries at zero credit before refusal at 608 without debit.",
+      "disposition": "wait",
+      "reason": "charging directory listings before credit needs a per-directory debit in the read closure, a budget model change planned with the scope-keyed ledger spec",
+      "decided_at": "2026-12-13T17:42:49Z"
     },
     {
       "id": "N1506",
