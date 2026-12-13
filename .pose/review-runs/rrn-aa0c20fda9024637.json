@@ -1,0 +1,549 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-551f2bd0e2",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-instance-relocation-journal",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:512eb9904eee9752d893846f8680b26ebffabe1d63ac3625b21989a029e558ba",
+    "wire_bytes": 49256,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:ad487277d24bfde42cd4ea31f3492508a997d876c4dc464118ecaf2f24a3dc93",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.3-astra"
+    },
+    "config_digest": "sha256:8923a1a8ba64cb93b85aaa581ba7d0dd8d94af724deda0b6b1b00667b51228ba",
+    "command_template_digest": "sha256:22b702a726909ca70b6124496ae2255773f3db3008e51c35f0687131367af8d7",
+    "argv_digest": "sha256:5d0a5532bd6f214ae03e26db2a8a99c82448dcf1f02e4ed3c9750427d5286975",
+    "executable_digest": "sha256:f9b71b1aa583ce0044f5b064997068db96696706e1922eff0dd071e25d9e6004",
+    "template_version": "review-brief/23",
+    "wire_digest": "sha256:512eb9904eee9752d893846f8680b26ebffabe1d63ac3625b21989a029e558ba",
+    "notes_digest": "sha256:e798cde7aa20b0a8d557b7ea474523bf8fa766b3feceff368766c99db50c1ba8",
+    "raw_transcript_digest": "sha256:6f31b47942e6d57f0074a05d909e42450b8b3d64c4bb56552ef2f6561c284eab",
+    "raw_output_digest": "sha256:fe031bb54f5b8ae1288381ec56ab409ea9ee7593a447df6d9911884b61fb4e45",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:f0338d229a1438f926244b1e47eab8b73d43d57f245b4c475378b12ad49c631f",
+  "tree_digest": "sha256:1fc0a1c217eaadb074a0b69223ea011415775a5e1dbbb3cb520c251cb0ac7155",
+  "brief_notes": "Convergence rule (from the project's review policy, not from the implementer):\n- This is a confirmation round (round 14; the policy confirms from round 10 on), and this rule replaces the ordinary one: state what became of each blocker of the previous round, and dispose as `blocker` only a high finding or a regression of the latest fixes, of any severity but low (say which change introduced it). Every other finding, and one raised and deferred before, is a `follow-up` with `action`, `owner` and `review_by`.\n- For each `follow-up`, say in its `action` the change you suggest and whether it is small and within this scope: the lead judges every follow-up on its merit and fixes now the ones worth it, whatever their severity.\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-551f2bd0e2f84a4049e60ea45ae4ef1d49e5164f2c194d30f4910b66a1958fdc",
+  "reason": "batch review 20261213T035242-dfa2629d",
+  "schema_version": 1,
+  "run_id": "rrn-aa0c20fda9024637",
+  "scope": "spec:pose-instance-relocation-journal",
+  "bundle_id": "rvb-7dd4e1154d07aa07",
+  "bundle_digest": "sha256:7dd4e1154d07aa07f312c55dd6525a73cf4bb745b2984054b0c6917930800ad3",
+  "sealed_commit": "5987aeb732d41ab5758a4e28d296de42cdfebb39",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "3ad2205da7f284a782b145926f6ca53edc22f6d6",
+      "specs": [
+        "pose-review-batch-groups-fit-the-workers"
+      ],
+      "subject": "fix(pose): prepare keeps the groups proposal and its problems when review groups exits 1"
+    },
+    {
+      "commit": "5a4f8cea7feac2c00c5dbdb18538913e3b54bab4",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "perf(pose): the batch does not decode a review record past its 4 MiB owner-match bound"
+    },
+    {
+      "commit": "0b4cb70a181022c17d549695284e2a724ea07a37",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "chore(pose): index pose-review-batch-runs-groups-in-parallel"
+    },
+    {
+      "commit": "3a0bcd15b0454d7aeab7fdd317e7f7ef4b371160",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "3f63fd7754ffa2e7c7915ffaaea032d6c539aaee",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "5987aeb732d41ab5758a4e28d296de42cdfebb39",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:79878273929579057c83e862065380e705677f7c473d1f3caf93134e004fa0bf",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.3-astra",
+  "started_at": "2026-12-13T04:33:37.512628998Z",
+  "ended_at": "2026-12-13T04:39:37.49236076Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:8bfe9d972e3af0f8d9ce4e1f0a2c43588fe77c1c557322d69e946417e724e539",
+  "transcript_path": ".pose/review-runs/rrn-aa0c20fda9024637.transcript",
+  "output": "decision: changes-requested\n\n**Five blockers remain**, including four high-severity findings. Staged bytes can satisfy historical existence, validation can overwrite an unrelated results file, two cleanup paths can delete concurrent replacements, and the latest fork recovery reads unbounded Git blobs.\n\nThe previous fixes successfully address digest propagation, inherited file verification, deleted fork detection, and fallback through blocked file records.\n\nI reviewed sealed bundle `rvb-7dd4e1154d07aa07`. The batch-head preview had a different ID. Strict artifact and surface checks passed. The debt scan reported two unrelated unreadable specs. The read-only sandbox prevented Go from creating a build directory, so test evidence comes from the sealed matrix.\n\nThe draft checker accepted the conclusion. No repository changes or attestation were made.\n\n```pose-draft\n{\n  \"schema\": \"pose.review.draft/v1\",\n  \"decision\": \"changes-requested\",\n  \"prior_findings\": [\n    {\"id\":\"R10-GraphMoveIntegrity\",\"status\":\"partial\",\"evidence\":\"delivery_integrity.go:463-480,592 checks worktree bytes and conflicts only.\"},\n    {\"id\":\"R10-GraphJournalAuthority\",\"status\":\"partial\",\"evidence\":\"delivery_integrity.go:411-432 filters record names against HEAD but 523 reads worktree bytes and artifact_integrity.go:1047 uses the index.\"},\n    {\"id\":\"R11-J11RecordAuthority\",\"status\":\"partial\",\"evidence\":\"delivery_integrity.go:411-432 filters record names against HEAD but 523 reads worktree bytes and artifact_integrity.go:1047 uses the index.\"},\n    {\"id\":\"R12-J12Authority\",\"status\":\"partial\",\"evidence\":\"delivery_integrity.go:411-432 filters record names against HEAD but 523 reads worktree bytes and artifact_integrity.go:1047 uses the index.\"},\n    {\"id\":\"R13-J13Snapshot\",\"status\":\"partial\",\"evidence\":\"delivery_integrity.go:411-432 filters record names against HEAD but 523 reads worktree bytes and artifact_integrity.go:1047 uses the index.\"},\n    {\"id\":\"R10-GraphRepeatedScan\",\"status\":\"partial\",\"evidence\":\"delivery_integrity.go:627 builds once but 574 walks cycles to the size limit.\"},\n    {\"id\":\"R10-SpecFormatInterruptedMove\",\"status\":\"not-fixed\",\"evidence\":\"spec_format.go:316-323 moves before publishing without restart state.\"},\n    {\"id\":\"R11-J11FormatRecovery\",\"status\":\"not-fixed\",\"evidence\":\"spec_format.go:316-323 moves before publishing without restart state.\"},\n    {\"id\":\"R12-J12Recovery\",\"status\":\"not-fixed\",\"evidence\":\"spec_format.go:316-323 moves before publishing without restart state.\"},\n    {\"id\":\"R13-J13Recovery\",\"status\":\"not-fixed\",\"evidence\":\"spec_format.go:316-323 moves before publishing without restart state.\"},\n    {\"id\":\"R11-J11UnreadableTarget\",\"status\":\"fixed\",\"evidence\":\"delivery_integrity.go:523-524,592 requires a successful final hash after any file hop, including inherited moves.\"},\n    {\"id\":\"R12-J12Target\",\"status\":\"fixed\",\"evidence\":\"delivery_integrity.go:523-524,592 requires a successful final hash after any file hop, including inherited moves.\"},\n    {\"id\":\"R13-J13Inherited\",\"status\":\"fixed\",\"evidence\":\"delivery_integrity.go:523-524,592 requires a successful final hash after any file hop, including inherited moves.\"},\n    {\"id\":\"R11-J11ChainProof\",\"status\":\"fixed\",\"evidence\":\"delivery_integrity.go:575-580,592 carries the first digest and rejects different bytes.\"},\n    {\"id\":\"R12-J12Chain\",\"status\":\"fixed\",\"evidence\":\"delivery_integrity.go:575-580,592 carries the first digest and rejects different bytes.\"},\n    {\"id\":\"R11-J11ConflictFiltering\",\"status\":\"fixed\",\"evidence\":\"delivery_integrity.go:428-458,516-527 restores deleted records for ambiguity before skipping untrusted moves. An empty journal grants no move.\"},\n    {\"id\":\"R12-J12Conflict\",\"status\":\"fixed\",\"evidence\":\"delivery_integrity.go:428-458,516-527 restores deleted records for ambiguity before skipping untrusted moves. An empty journal grants no move.\"},\n    {\"id\":\"R13-J13Fork\",\"status\":\"fixed\",\"evidence\":\"delivery_integrity.go:428-458,516-527 restores deleted records for ambiguity before skipping untrusted moves. An empty journal grants no move.\"},\n    {\"id\":\"R11-J11GraphCost\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:463-470,556,574 repeats comparisons, hashes and ancestor scans.\"},\n    {\"id\":\"R12-J12Cost\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:463-470,556,574 repeats comparisons, hashes and ancestor scans.\"},\n    {\"id\":\"R13-J13Cost\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:463-470,556,574 repeats comparisons, hashes and ancestor scans.\"},\n    {\"id\":\"R12-J12Output\",\"status\":\"partial\",\"evidence\":\"delivery_surface.go:181 checks two basenames but accepts fixtures/results under .pose.\"},\n    {\"id\":\"R13-J13Output\",\"status\":\"partial\",\"evidence\":\"delivery_surface.go:181 checks two basenames but accepts fixtures/results under .pose.\"},\n    {\"id\":\"R12-J12Overwrite\",\"status\":\"partial\",\"evidence\":\"spec_format.go:302,484 confines and exclusively links files but 490 and 506 remove by name.\"},\n    {\"id\":\"R13-J13Replace\",\"status\":\"partial\",\"evidence\":\"spec_format.go:302,484 confines and exclusively links files but 490 and 506 remove by name.\"},\n    {\"id\":\"R13-J13Fallback\",\"status\":\"fixed\",\"evidence\":\"delivery_integrity.go:527-530,549 rejects blocked files before ancestor lookup.\"},\n    {\"id\":\"R13-J13Directory\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:782 still calls blocking operation_files.go:104.\"},\n    {\"id\":\"R13-J13Publication\",\"status\":\"partial\",\"evidence\":\"relocation_journal.go:586,645 anchors creation but 731-741 separates identity check and unlink.\"},\n    {\"id\":\"R13-J13GitBounds\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:411,415,448 buffers complete results.\"},\n    {\"id\":\"R13-J13Reason\",\"status\":\"fixed\",\"evidence\":\"delivery_integrity.go:474-480,531,768 reports direct target failure and remedy.\"}\n  ],\n  \"sweep\": \"Reviewed all 25 entries across formatting, release, migration, journal publication, merge, graph, results, subject, transcripts, index and tests against R1–R4 and ADR §4.\",\n  \"findings\": [\n    {\n      \"id\":\"N1401\",\n      \"severity\":\"high\",\n      \"disposition\":\"blocker\",\n      \"file\":\"pose-mcp/internal/pose/delivery_integrity.go\",\n      \"line\":592,\n      \"summary\":\"A committed A→B with B absent from HEAD passes after staging matching B. Tracking uses ls-files (artifact_integrity.go:1047) and verification reads the worktree (523). Directory-only chains skip verification entirely. Require the final regular blob and journal in one pinned commit.\"\n    },\n    {\n      \"id\":\"N1402\",\n      \"severity\":\"high\",\n      \"disposition\":\"blocker\",\n      \"file\":\"pose-mcp/internal/pose/delivery_surface.go\",\n      \"line\":181,\n      \"summary\":\"With layout 1 results absent, a worktree move to .pose/fixtures/results/delivery-validation.json passes both basename checks. closeout_plan.go:745 selects it and validate_results.go:262 replaces unrelated content. Authorize full writable destinations independently of the journal.\"\n    },\n    {\n      \"id\":\"N1403\",\n      \"severity\":\"high\",\n      \"disposition\":\"blocker\",\n      \"file\":\"pose-mcp/internal/cli/spec_format.go\",\n      \"line\":490,\n      \"summary\":\"587e11b91 links then removes by name. A concurrent editor saving a new source after Link loses that replacement. If the source disappears, cleanup at 491 can delete a replaced destination too. Use an atomic no-replace move.\"\n    },\n    {\n      \"id\":\"N1404\",\n      \"severity\":\"high\",\n      \"disposition\":\"blocker\",\n      \"file\":\"pose-mcp/internal/pose/relocation_journal.go\",\n      \"line\":741,\n      \"summary\":\"Undo checks SameFile then unlinks by name. A replacement between 738 and 741 is deleted. Even the witness at 648 can capture a replacement after Link. Bind undo to the created object and preserve ambiguous replacements.\"\n    },\n    {\n      \"id\":\"N1405\",\n      \"severity\":\"medium\",\n      \"disposition\":\"blocker\",\n      \"file\":\"pose-mcp/internal/pose/delivery_integrity.go\",\n      \"line\":448,\n      \"summary\":\"Regression introduced by b53008035 which buffers each changed HEAD blob before the 64 KiB check. Deleting one large nested JSON file now causes an unbounded allocation and unrelated nested files can poison the journal. Restrict recovery to direct journal entries and limit reads before allocation.\"\n    },\n    {\n      \"id\":\"N1406\",\n      \"severity\":\"medium\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/cli/spec_format.go\",\n      \"line\":316,\n      \"summary\":\"Interruption before line 323 leaves a converted spec without a record that a retry may skip.\",\n      \"action\":\"Add durable per-move recovery and a restart test. In scope, nontrivial.\",\n      \"owner\":\"@pose-maintainers\",\n      \"review_by\":\"2027-01-31\"\n    },\n    {\n      \"id\":\"N1407\",\n      \"severity\":\"medium\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/pose/relocation_journal.go\",\n      \"line\":782,\n      \"summary\":\"A FIFO at the journal directory passes confinement and blocks os.Open at operation_files.go:104.\",\n      \"action\":\"Use a nonblocking directory-only open and test FIFO refusal. Small and in scope.\",\n      \"owner\":\"@pose-maintainers\",\n      \"review_by\":\"2027-01-31\"\n    },\n    {\n      \"id\":\"N1408\",\n      \"severity\":\"low\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/pose/delivery_integrity.go\",\n      \"line\":464,\n      \"summary\":\"Equivalent records cause quadratic comparisons and repeated hashes. Cycles and ancestor scans compound the cost at 556 and 574.\",\n      \"action\":\"Group by destination, memoize hashes and bound visited ancestors. In scope, nontrivial.\",\n      \"owner\":\"@pose-maintainers\",\n      \"review_by\":\"2027-01-31\"\n    },\n    {\n      \"id\":\"N1409\",\n      \"severity\":\"low\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/pose/delivery_integrity.go\",\n      \"line\":411,\n      \"summary\":\"Recursive ls-tree and diff buffer unlimited nested names outside the listing cap.\",\n      \"action\":\"Bound Git name streams and restrict depth. Small and in scope.\",\n      \"owner\":\"@pose-maintainers\",\n      \"review_by\":\"2027-01-31\"\n    },\n    {\n      \"id\":\"N1410\",\n      \"severity\":\"medium\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/pose/relocation_journal.go\",\n      \"line\":598,\n      \"summary\":\"After checking the directory handle, publication lists by pathname. Swapping in an empty directory during listing hides a conflicting move in the held directory that receives the link at 645.\",\n      \"action\":\"Read records through the same handle and test a swap during enumeration. In scope, nontrivial.\",\n      \"owner\":\"@pose-maintainers\",\n      \"review_by\":\"2027-01-31\"\n    }\n  ],\n  \"criteria\": [\n    {\"id\":\"assumption-integrity\",\"disposition\":\"finding\",\"evidence\":\"N1401\"},\n    {\"id\":\"backend-concurrency\",\"disposition\":\"finding\",\"evidence\":\"N1403\"},\n    {\"id\":\"backend-contracts\",\"disposition\":\"finding\",\"evidence\":\"N1402\"},\n    {\"id\":\"backend-input-errors\",\"disposition\":\"finding\",\"evidence\":\"N1405\"},\n    {\"id\":\"backend-integration-impact\",\"disposition\":\"finding\",\"evidence\":\"N1401\"},\n    {\"id\":\"backend-observability\",\"disposition\":\"finding\",\"evidence\":\"N1407\",\"rationale\":\"A blocked listing returns no diagnostic.\"},\n    {\"id\":\"compatibility\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/install-and-upgrade-journeys-integration\",\"rationale\":\"Journal lines 140-151 and 840 retain legacy names and schema 1. Existing command and MCP signatures remain usable.\"},\n    {\"id\":\"correctness\",\"disposition\":\"finding\",\"evidence\":\"N1401\"},\n    {\"id\":\"design-causality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-384441806b84d7d9\",\"rationale\":\"D1–D2 address sealed paths without rewriting history. Independent records merge and the resolver checks each file hop at relocation_journal.go:923-980.\"},\n    {\"id\":\"documentation\",\"disposition\":\"finding\",\"evidence\":\"N1404\",\"rationale\":\"Spec log line 128 promises undo only removes its own entry.\"},\n    {\"id\":\"operability\",\"disposition\":\"finding\",\"evidence\":\"N1407\"},\n    {\"id\":\"requirements\",\"disposition\":\"finding\",\"evidence\":\"N1406\"},\n    {\"id\":\"scope\",\"disposition\":\"passed\",\"evidence\":\"structure:design-384441806b84d7d9\",\"rationale\":\"The declared writers, readers and index input at index_generation.go:955 serve R1–R4. Artifact attribution matches cs-863efc82b221.\"},\n    {\"id\":\"security\",\"disposition\":\"finding\",\"evidence\":\"N1402\"},\n    {\"id\":\"solution-proportionality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-384441806b84d7d9\",\"rationale\":\"A layout alias alone cannot represent arbitrary archives or forks. Per-move files suffice without a database. Revisit if repeated identities require time-ordered history.\"}\n  ],\n  \"tools\": [\n    {\"id\":\"artifact-check\",\"disposition\":\"passed\",\"evidence\":\"command:pose artifact-check --spec pose-instance-relocation-journal --strict\",\"rationale\":\"Verified attribution.\"},\n    {\"id\":\"surface-check\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/delivery-integration\",\"rationale\":\"Checked delivery reachability.\"},\n    {\"id\":\"assess-design\",\"disposition\":\"passed\",\"evidence\":\"structure:design-384441806b84d7d9\",\"rationale\":\"Reviewed design.\"},\n    {\"id\":\"assess-discover\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess discover --no-persist --component pose-mcp\",\"rationale\":\"Checked module scope.\"},\n    {\"id\":\"assess-integrate\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/delivery-integration\",\"rationale\":\"Checked consumers.\"},\n    {\"id\":\"assess-tech-debt\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess tech-debt --no-persist\",\"rationale\":\"Exited 0 with incomplete scan due to two unrelated invalid specs.\"},\n    {\"id\":\"suggest-review\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path pose-mcp\",\"rationale\":\"Selected module rules.\"},\n    {\"id\":\"closeout-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires the completed review and attestation.\"},\n    {\"id\":\"review-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires the completed review and attestation.\"},\n    {\"id\":\"validate\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\",\"rationale\":\"Sealed passing component build under rule (n).\"},\n    {\"id\":\"validate\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\",\"rationale\":\"Sealed passing component build under rule (n).\"}\n  ]\n}\n```",
+  "policy_digest": "sha256:8dae37834ffa7e6eba4351a247785d44e43aad1b53c9ada1f9f0ba3c8d53f373",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:15e033010ed6e7ae24f056c0e8142d6cb31a7c9fbc85ca52c36c702c52eb5d5d",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 14,
+  "brief_round": {
+    "number": 14,
+    "prior_run_id": "rrn-37808cb2d60eebeb",
+    "prior_bundle_id": "rvb-025833baa466606a",
+    "prior_head": "0e22f3092f642db6d6e345587bf1ddd70eb84f73",
+    "prior_draft_digest": "sha256:64dc25a3ef949714d4ed30fee5278db605ab5f8ff9692aaf328429ef3bfe9d2c",
+    "broken": "the draft of round 3 (rrn-3bff11240645218a) cannot be read: it carries no pose-draft block",
+    "open": [
+      {
+        "id": "R10-GraphMoveIntegrity",
+        "round": 10,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 379,
+        "summary": "Regression introduced by eacb3e5d0. The graph reduces records to From and To. It accepts a tracked replacement with a mismatched digest and accepts merged entries with the same destination but divergent digest or kind. Reuse the journal's content-bound and conflict rules before accepting the existence witness.",
+        "carried": "partial",
+        "source": "rrn-8ae84631c5601f09",
+        "origin": "GraphMoveIntegrity"
+      },
+      {
+        "id": "R10-GraphJournalAuthority",
+        "round": 10,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 366,
+        "summary": "Regression introduced by eacb3e5d0. The graph loads every well-formed journal file from the worktree and checks Git tracking only for the destination. An untracked entry can now satisfy strict artifact existence. Bind the journal record and its destination to the same authoritative snapshot.",
+        "carried": "partial",
+        "source": "rrn-8ae84631c5601f09",
+        "origin": "GraphJournalAuthority"
+      },
+      {
+        "id": "R10-GraphRepeatedScan",
+        "round": 10,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 377,
+        "summary": "Each missing claim rebuilds maps for the entire journal, and cycles repeat until the entry-count limit. Delivery checks can do work proportional to missing claims times journal size.",
+        "carried": "partial",
+        "source": "rrn-8ae84631c5601f09",
+        "origin": "GraphRepeatedScan"
+      },
+      {
+        "id": "R10-SpecFormatInterruptedMove",
+        "round": 10,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/spec_format.go",
+        "line": 300,
+        "summary": "The rename is visible before recording begins. If the process is interrupted in that gap, the next format run can see the new format and skip the item, leaving historical references with no journal entry. The error rollback covers returned errors only.",
+        "carried": "not-fixed",
+        "source": "rrn-8ae84631c5601f09",
+        "origin": "SpecFormatInterruptedMove"
+      },
+      {
+        "id": "R11-J11UnreadableTarget",
+        "round": 11,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 423,
+        "summary": "e97471a95 keeps a file move whenever digestConfined errors. A tracked symlink or oversized file therefore passes at 487 without any digest proof. Reject unreadable final targets.",
+        "carried": "partial",
+        "source": "rrn-71706bff0f5dc2df",
+        "origin": "J11UnreadableTarget"
+      },
+      {
+        "id": "R11-J11ChainProof",
+        "round": 11,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 454,
+        "summary": "For A→B with digest X and B→C with digest Y, absent B survives line 423 and tracked C matching Y passes. Carry the first digest through all hops as relocation_journal.go:843 does.",
+        "carried": "partial",
+        "source": "rrn-71706bff0f5dc2df",
+        "origin": "J11ChainProof"
+      },
+      {
+        "id": "R11-J11RecordAuthority",
+        "round": 11,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 396,
+        "summary": "e97471a95 treats git ls-files as committed evidence. A staged-only record can satisfy a missing claim against an existing tracked target. Basename matching also admits an untracked root record if a nested namesake is indexed. Verify exact paths and bytes in the selected snapshot.",
+        "carried": "partial",
+        "source": "rrn-71706bff0f5dc2df",
+        "origin": "J11RecordAuthority"
+      },
+      {
+        "id": "R11-J11ConflictFiltering",
+        "round": 11,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 406,
+        "summary": "Regression in e97471a95 groups by destination before filtering authority. An untracked divergent record suppresses a legitimate committed move. Filtering a changed target before indexing can also erase one side of a same-source conflict. Check authoritative source conflicts before target validation.",
+        "carried": "partial",
+        "source": "rrn-71706bff0f5dc2df",
+        "origin": "J11ConflictFiltering"
+      },
+      {
+        "id": "R11-J11GraphCost",
+        "round": 11,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 416,
+        "summary": "A destination group of n equivalent branch records incurs n² comparisons and n hashes of one file. Cycles also run to the journal size and each inherited hop scans every directory.",
+        "carried": "not-fixed",
+        "source": "rrn-71706bff0f5dc2df",
+        "origin": "J11GraphCost"
+      },
+      {
+        "id": "R11-J11FormatRecovery",
+        "round": 11,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/spec_format.go",
+        "line": 300,
+        "summary": "Interruption after rename and before publication leaves a converted spec without a move record. The next format run can skip it.",
+        "carried": "not-fixed",
+        "source": "rrn-71706bff0f5dc2df",
+        "origin": "J11FormatRecovery"
+      },
+      {
+        "id": "R12-J12Target",
+        "round": 12,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 423,
+        "summary": "e97471a95 retains file moves on digest errors. A tracked symlink or oversized final target passes at 487. Require a successful bounded regular file check at the final destination.",
+        "carried": "partial",
+        "source": "rrn-7ac6d925649a44f3",
+        "origin": "J12Target"
+      },
+      {
+        "id": "R12-J12Chain",
+        "round": 12,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 454,
+        "summary": "The graph drops digest and kind. With absent B, A to B carrying X and B to C carrying Y resolve to tracked C matching Y. Enforce the first digest across hops as relocation_journal.go:843 does.",
+        "carried": "partial",
+        "source": "rrn-7ac6d925649a44f3",
+        "origin": "J12Chain"
+      },
+      {
+        "id": "R12-J12Authority",
+        "round": 12,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 396,
+        "summary": "e97471a95 matches index basenames to worktree records. A staged record or indexed nested namesake can authorize a move absent from the selected commit. Read exact journal paths and target bytes from that commit.",
+        "carried": "partial",
+        "source": "rrn-7ac6d925649a44f3",
+        "origin": "J12Authority"
+      },
+      {
+        "id": "R12-J12Conflict",
+        "round": 12,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 406,
+        "summary": "Regression in e97471a95. An untracked divergent entry can suppress a committed move. Filtering changed destinations before comparing sources also hides a committed fork. Select authoritative entries, then check source conflicts before content.",
+        "carried": "partial",
+        "source": "rrn-7ac6d925649a44f3",
+        "origin": "J12Conflict"
+      },
+      {
+        "id": "R12-J12Output",
+        "round": 12,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/delivery_surface.go",
+        "line": 169,
+        "summary": "In layout 1 an absent results file lets a worktree move redirect validation to an unrelated regular file outside cache. closeout_plan.go:734 uses that path and validate_results.go:262 publishes with ExpectAny. Require an authorized results destination before replacement.",
+        "carried": "partial",
+        "source": "rrn-7ac6d925649a44f3",
+        "origin": "J12Output"
+      },
+      {
+        "id": "R12-J12Overwrite",
+        "round": 12,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/spec_format.go",
+        "line": 300,
+        "summary": "spec-format renames before checking confinement or vacancy. A linked destination parent can direct the rename outside the project. Replacing a target then undoing the rename loses its old bytes. Require confined no-replace moves.",
+        "carried": "partial",
+        "source": "rrn-7ac6d925649a44f3",
+        "origin": "J12Overwrite"
+      },
+      {
+        "id": "R12-J12Recovery",
+        "round": 12,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/spec_format.go",
+        "line": 300,
+        "summary": "An interruption before line 307 leaves a converted item unrecorded and the next run skips it.",
+        "carried": "not-fixed",
+        "source": "rrn-7ac6d925649a44f3",
+        "origin": "J12Recovery"
+      },
+      {
+        "id": "R12-J12Cost",
+        "round": 12,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 416,
+        "summary": "Equivalent records repeat comparisons and file hashes. Cycles repeat to the journal size and inherited hops scan all directories.",
+        "carried": "not-fixed",
+        "source": "rrn-7ac6d925649a44f3",
+        "origin": "J12Cost"
+      },
+      {
+        "id": "R13-J13Snapshot",
+        "round": 13,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 447,
+        "summary": "Only journal names are checked against HEAD. The destination digest comes from the worktree and tracking from git ls-files (artifact_integrity.go:1038). A committed move with absent target passes after staging matching bytes. Even an unstaged deletion leaves the index name and ErrNotExist is allowed at 451.",
+        "source": "rrn-37808cb2d60eebeb",
+        "origin": "J13Snapshot"
+      },
+      {
+        "id": "R13-J13Inherited",
+        "round": 13,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 537,
+        "summary": "For A to old/f with digest X followed by directory old to new, absent old/f survives line 451. Tracked new/f passes without comparing its bytes to X or checking its type. This contradicts ADR section 4 and relocation_journal.go:976.",
+        "source": "rrn-37808cb2d60eebeb",
+        "origin": "J13Inherited"
+      },
+      {
+        "id": "R13-J13Fork",
+        "round": 13,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 427,
+        "summary": "Deleting one of two committed divergent records locally removes that side before ambiguity detection. The remaining move then clears existence despite the committed fork. An empty worktree journal also skips HEAD entirely at 400.",
+        "source": "rrn-37808cb2d60eebeb",
+        "origin": "J13Fork"
+      },
+      {
+        "id": "R13-J13Fallback",
+        "round": 13,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 484,
+        "summary": "An explicit move old/f to bad with a digest mismatch is skipped. With a directory move old to new, next then accepts tracked new/f instead. This violates ADR section 4.",
+        "source": "rrn-37808cb2d60eebeb",
+        "origin": "J13Fallback"
+      },
+      {
+        "id": "R13-J13Output",
+        "round": 13,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/delivery_surface.go",
+        "line": 177,
+        "summary": "In layout 1 the prefix is just .pose/. When results are missing a worktree move to an unrelated .pose/fixtures/delivery-validation.json passes the basename test. closeout_plan.go:743 selects it and validate_results.go:262 replaces it with ExpectAny. This contradicts the spec execution log at line 121.",
+        "source": "rrn-37808cb2d60eebeb",
+        "origin": "J13Output"
+      },
+      {
+        "id": "R13-J13Replace",
+        "round": 13,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/spec_format.go",
+        "line": 320,
+        "summary": "Lstat at 313 and Rename are separate. A destination created between them is replaced on Unix. The rollback Rename at 328 can also overwrite a recreated source during publication. OpenRoot confines paths but provides no exclusion.",
+        "source": "rrn-37808cb2d60eebeb",
+        "origin": "J13Replace"
+      },
+      {
+        "id": "R13-J13Recovery",
+        "round": 13,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/spec_format.go",
+        "line": 327,
+        "summary": "Interruption after rename and before journal publication leaves a converted spec that a retry can skip.",
+        "source": "rrn-37808cb2d60eebeb",
+        "origin": "J13Recovery"
+      },
+      {
+        "id": "R13-J13Cost",
+        "round": 13,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 441,
+        "summary": "Equivalent records still incur quadratic comparisons and repeated hashes. Cycles run to the index size and inherited hops scan every directory.",
+        "source": "rrn-37808cb2d60eebeb",
+        "origin": "J13Cost"
+      },
+      {
+        "id": "R13-J13Directory",
+        "round": 13,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 733,
+        "summary": "A FIFO at the journal directory path passes the existence and confinement checks at 700-706. NativeFiles.Open uses blocking os.Open (operation_files.go:104), so the listing can hang before the entry bounds apply.",
+        "source": "rrn-37808cb2d60eebeb",
+        "origin": "J13Directory"
+      },
+      {
+        "id": "R13-J13Publication",
+        "round": 13,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 608,
+        "summary": "Confinement is checked before locking. Swapping the journal directory for a symlink afterwards redirects pathname-based creation and linking. Undo at 689 can remove a replacement by name.",
+        "source": "rrn-37808cb2d60eebeb",
+        "origin": "J13Publication"
+      },
+      {
+        "id": "R13-J13GitBounds",
+        "round": 13,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 413,
+        "summary": "3fd551d0e collects recursive ls-tree and diff output in memory without a byte limit. Nested tracked files under one ignored directory evade the top-level journal count.",
+        "source": "rrn-37808cb2d60eebeb",
+        "origin": "J13GitBounds"
+      },
+      {
+        "id": "R13-J13Reason",
+        "round": 13,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 450,
+        "summary": "Digest mismatch and read errors become an untrusted bit. Line 710 advises committing the missing artifact even when the real problem is changed destination content.",
+        "source": "rrn-37808cb2d60eebeb",
+        "origin": "J13Reason"
+      }
+    ]
+  },
+  "thread": {
+    "round": 14,
+    "mode": "new",
+    "from": "rrn-ebc552010a4b2563",
+    "reason": "review group review-20261213-797d98ea9fd34a56: routing.rounds is cold-session"
+  },
+  "group": "review-20261213-797d98ea9fd34a56"
+}

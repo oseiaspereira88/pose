@@ -1,0 +1,268 @@
+{
+  "run": {
+    "run_id": "rrn-ebc552010a4b2563",
+    "proof_id": "rrp-e9fb7819d1009f9d48b3a4582e66a348f72824ab66f3d05ac419f245ce649f5a",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-4121055a8a53c182",
+  "bundle_id": "rvb-7957b4788d12d30c",
+  "bundle_digest": "sha256:7957b4788d12d30cc116c003cc38c32455b3f2af53d56efb4ad3f41bb2fb0fe8",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-d61467aaf12ccd8e",
+      "rationale": "Verified default 1 and the rollout gate at layout_migration.go:40. Concurrent switches remain unresolved under J8/J9."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "instance_layout.go:161 protects late refresh. Sequential tests support stable layouts only. J1 covers concurrent changes."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "Profile15"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Selection15"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Selection15"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Redirect15"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/index-generation-integrity-integration",
+      "rationale": "Layout 1 preserves explicit names at instance_layout.go:536. Report and historical identity tests support existing indexes."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Profile15"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "finding",
+      "evidence": "Selection15"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-d61467aaf12ccd8e",
+      "rationale": "D1 bounds new literals. D2 centralizes family moves with longer governance keys overriding indexes. D3 has a CLI admission gap."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Compared ADR families, scaffold default and demo report paths. They agree for supported declarations. J13 covers parsing."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Text15"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Selection15"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-d61467aaf12ccd8e",
+      "rationale": "The conversion, guards and identity tests address R1-R4. Migration activation stays separate."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration",
+      "rationale": "Checked regular-file bounds and path redaction at instance_layout.go:173-181,284-292. Selection15 concerns an authorized store."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-d61467aaf12ccd8e",
+      "rationale": "A helper alone misses legacy Files calls. Boundary mapping covers them during conversion. Retire inference once callers supply explicit roots."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-instance-path-resolver --strict",
+      "rationale": "Checked attribution."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Checked provider coverage."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability",
+      "rationale": "Checked capability reachability."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-d61467aaf12ccd8e",
+      "rationale": "Checked design basis."
+    },
+    {
+      "id": "assess-discover",
+      "component": "examples",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component examples",
+      "rationale": "Scoped demo."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Scoped engine."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Checked markers."
+    },
+    {
+      "id": "suggest-review",
+      "component": "examples",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path examples",
+      "rationale": "Selected demo rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected Go rules."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build."
+    },
+    {
+      "id": "validate",
+      "component": "examples",
+      "disposition": "not-used",
+      "rationale": "No matrix producer for examples."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed Go tests."
+    }
+  ],
+  "evidence_refs": [
+    "Profile15",
+    "Redirect15",
+    "Selection15",
+    "Text15",
+    "delegated-run:rrn-ebc552010a4b2563",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/index-generation-integrity-integration",
+    "integration:pose-mcp/go/typed-diagnostics-integration",
+    "structure:design-d61467aaf12ccd8e",
+    "unit:pose-mcp/go/test"
+  ],
+  "findings": [
+    {
+      "id": "Selection15",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/agent_project_context.go:64",
+      "action": "Admit B before reading its revision and test a taskless selection. Small, in scope, tracked by resolver follow-ups R1.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R3. From a supported checkout, context --project-id B without a task reads revision and policy digests for B even when B declares layout 99. StoreFor only selects a store.",
+      "review_by": "2027-01-01"
+    },
+    {
+      "id": "Redirect15",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/artifact_ref.go:257",
+      "action": "Forward target.Diagnostic on failure and test a redirect chain. Small, in scope, tracked by resolver follow-ups R2.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R3. A failed redirect prefixes the target state and discards its layout diagnostic, so JSON loses the upgrade instruction.",
+      "review_by": "2027-01-01"
+    },
+    {
+      "id": "Text15",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/artifact_ref.go:180",
+      "action": "Render nonempty diagnostics and test text output. Small, in scope, tracked by resolver follow-ups R3.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R3. The direct refusal sets Diagnostic but cli/project_context.go:179-185 omits it from text, leaving users with unavailable-project and no remedy.",
+      "review_by": "2027-01-01"
+    },
+    {
+      "id": "Profile15",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/check.go:179",
+      "action": "Resolve JSON before collision checks, probing and publication. Test both spellings together. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R1. On layout 2 with both parents present, pose check --cpu-profile .pose/knowledge/reports/x --json-out .pose/reports/x compares different names. Line 340 publishes the profile first. Line 358 then publishes JSON through operation_files.go:173 to the same path with ExpectAny, replacing the profile.",
+      "review_by": "2027-01-01"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:7957b4788d12d30cc116c003cc38c32455b3f2af53d56efb4ad3f41bb2fb0fe8",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-ebc552010a4b2563",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-13T04:57:26Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-7957b4788d12d30c",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "Iasvg/HMuJEKMqe6QxI4FBVGcj4Lt1Ydl403mW/67vN3wNTYXX6grkXJtfUBwhTZItkMjHSyRi93Jk9g7YCDBA=="
+  },
+  "attested_at": "2026-12-13T04:57:26Z",
+  "path": ".pose/review-attestations/rva-4121055a8a53c182.json"
+}
