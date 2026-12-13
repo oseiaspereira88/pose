@@ -12,7 +12,10 @@
     {
       "id": "Slot52",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_attempt_ledger.go:392 — A competing attempt after review_rounds.go:1131 can leave one slot. Admission discards the count and continuation can consume it."
+      "text": "pose-mcp/internal/pose/review_attempt_ledger.go:392 — A competing attempt after review_rounds.go:1131 can leave one slot. Admission discards the count and continuation can consume it.",
+      "disposition": "wait",
+      "reason": "waits because slot admission under contention needs the attempt ledger rework",
+      "decided_at": "2026-12-13T22:18:46Z"
     },
     {
       "id": "Typed52",
