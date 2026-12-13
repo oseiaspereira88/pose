@@ -44,7 +44,10 @@
     {
       "id": "B136",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/review_batch.go:2538 — Another worktree can push after 2508 and become stash@{0}, directing recovery to unrelated edits."
+      "text": "pose-mcp/internal/cli/review_batch.go:2538 — Another worktree can push after 2508 and become stash@{0}, directing recovery to unrelated edits.",
+      "disposition": "wait",
+      "reason": "naming the stash by its commit instead of stash@{0} needs the recovery to record the stash object, a recovery design change planned with B135",
+      "decided_at": "2026-12-13T17:42:51Z"
     },
     {
       "id": "B137",
