@@ -28,7 +28,10 @@
     {
       "id": "N12Cost",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/judged_follow_ups.go:281 — Repeating 'x, waits because y, then ' 5000 times still scans each suffix for a sentence end before rejecting coordination. The 1200-byte output cap comes later."
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:281 — Repeating 'x, waits because y, then ' 5000 times still scans each suffix for a sentence end before rejecting coordination. The 1200-byte output cap comes later.",
+      "disposition": "wait",
+      "reason": "a linear scan for sentence ends needs the clause end precomputed once per item, a parser refactor whose cost matters only for adversarial inputs past the output bound",
+      "decided_at": "2026-12-13T17:55:19Z"
     },
     {
       "id": "N12Wrap",
