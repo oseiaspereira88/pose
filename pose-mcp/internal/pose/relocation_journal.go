@@ -647,6 +647,14 @@ func publishRelocationEntryWitnessed(root, dir string, entry RelocationEntry) (R
 		f.Close()
 		return RelocationEntry{}, nil, err
 	}
+	// The witness is the object this call created, read from its own
+	// handle: a lookup by name after the link could name a replacement
+	// (batch round 32, N1404).
+	witness, err := f.Stat()
+	if err != nil {
+		f.Close()
+		return RelocationEntry{}, nil, err
+	}
 	if err := f.Close(); err != nil {
 		return RelocationEntry{}, nil, err
 	}
@@ -654,10 +662,6 @@ func publishRelocationEntryWitnessed(root, dir string, entry RelocationEntry) (R
 	// same name never replaces it.
 	name := relocationEntryName(entry)
 	if err := journal.Link(tmp, name); err != nil {
-		return RelocationEntry{}, nil, err
-	}
-	witness, err := journal.Lstat(name)
-	if err != nil {
 		return RelocationEntry{}, nil, err
 	}
 	return entry, witness, nil
@@ -739,17 +743,31 @@ func (s Store) RecordRelocationUndoable(from, to, operation string, directory bo
 			return err
 		}
 		defer journal.Close()
-		now, err := journal.Lstat(name)
-		if errors.Is(err, fs.ErrNotExist) {
-			return nil
-		}
-		if err != nil {
+		// Whatever the name holds is moved aside in one step, then
+		// checked: only the object this publication created is removed,
+		// and a replacement goes back to its name, or, if the name was
+		// taken again meanwhile, stays aside and is reported, never
+		// deleted (batch round 32, N1404).
+		var suffix [8]byte
+		if _, err := rand.Read(suffix[:]); err != nil {
 			return err
 		}
-		if !os.SameFile(now, witness) {
-			return fmt.Errorf("pose: the relocation entry %s was replaced after it was published; it is left in place", name)
+		aside := ".relocation." + hex.EncodeToString(suffix[:]) + ".undo"
+		if err := journal.Rename(name, aside); err != nil {
+			if errors.Is(err, fs.ErrNotExist) {
+				return nil
+			}
+			return err
 		}
-		return journal.Remove(name)
+		now, err := journal.Lstat(aside)
+		if err == nil && os.SameFile(now, witness) && now.ModTime().Equal(witness.ModTime()) && now.Size() == witness.Size() {
+			return journal.Remove(aside)
+		}
+		if lerr := journal.Link(aside, name); lerr != nil {
+			return fmt.Errorf("pose: the relocation entry %s was replaced after it was published, and the replacement is kept as %s: %v", name, aside, lerr)
+		}
+		_ = journal.Remove(aside)
+		return fmt.Errorf("pose: the relocation entry %s was replaced after it was published; it is left in place", name)
 	}, nil
 }
 
