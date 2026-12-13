@@ -47,7 +47,8 @@ func TestTheSeedIsTheNearestWholeRunByParentPath(t *testing.T) {
 		return carryCacheGit(t, root, "rev-parse", "HEAD")
 	}
 	whole := func(head string) validationRunResult {
-		return validationRunResult{SchemaVersion: validationResultSchema, MaterialClean: true, Mode: "strict", GitHead: head, Outcome: "pass"}
+		return validationRunResult{SchemaVersion: validationResultSchema, MaterialClean: true, Mode: "strict", GitHead: head, Outcome: "pass",
+			MatrixSHA256: "m", EngineVersion: "e", GeneratedAt: "2026-12-13T00:00:00Z", Checks: []checkResult{{}}}
 	}
 	// The side branch is long: its grandparent of the merge has the
 	// smaller rev-list count, the main parent the shorter parent path.
@@ -72,5 +73,12 @@ func TestTheSeedIsTheNearestWholeRunByParentPath(t *testing.T) {
 	keepValidationForCarry(root, partial)
 	if got := seedValidationCarry(root, ".pose/results/v.json", "strict"); got != grand {
 		t.Fatalf("Base4: seeded %q, want the whole grandparent %q", got, grand)
+	}
+	// Batch round 33, Whole5: a nearer object without the fields its
+	// producer writes gives way too.
+	bare := validationRunResult{SchemaVersion: validationResultSchema, MaterialClean: true, Mode: "strict", GitHead: parent}
+	keepValidationForCarry(root, bare)
+	if got := seedValidationCarry(root, ".pose/results/v.json", "strict"); got != grand {
+		t.Fatalf("Whole5: seeded %q, want the whole grandparent %q", got, grand)
 	}
 }

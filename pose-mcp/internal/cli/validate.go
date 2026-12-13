@@ -2380,6 +2380,16 @@ func keptRunWhole(run validationRunResult) bool {
 	if run.SchemaVersion != validationResultSchema || run.ModuleFilter != "" || run.StackFilter != "" || run.Cancelled || !run.MaterialClean {
 		return false
 	}
+	// The fields its producer always writes are there too: a nearer object
+	// without its matrix, engine, time or checks is skipped for a run the
+	// carry can compare, not published as a seed it then refuses (batch
+	// round 33, Whole5).
+	if run.MatrixSHA256 == "" || run.EngineVersion == "" || len(run.Checks) == 0 {
+		return false
+	}
+	if _, err := time.Parse(time.RFC3339Nano, run.GeneratedAt); err != nil {
+		return false
+	}
 	for _, check := range run.Checks {
 		if check.LimitState == "cancelled" {
 			return false
