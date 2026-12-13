@@ -36,7 +36,10 @@
     {
       "id": "Drift19",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/artifact_integrity.go:2607 — Concurrent index and check can clear or drain another operation’s warnings at index.go:63 and check.go:309."
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2607 — Concurrent index and check can clear or drain another operation’s warnings at index.go:63 and check.go:309.",
+      "disposition": "wait",
+      "reason": "waits because per-operation warnings need the drift collector moved into the operation context, planned with the next collector refactor",
+      "decided_at": "2026-12-13T22:09:23Z"
     },
     {
       "id": "Cause19",
