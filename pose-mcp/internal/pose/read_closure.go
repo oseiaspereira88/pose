@@ -752,25 +752,8 @@ func ReadRegularFileBounded(path string, info os.FileInfo, limit int64) ([]byte,
 	return raw, nil
 }
 
-// ReadRegularFilePrefix reads at most limit bytes from the start of the
-// regular file at path that info describes, whatever its size, opened as
-// ReadRegularFileBounded opens it: for a header such as a frontmatter, which
-// a large body does not hide.
-func ReadRegularFilePrefix(path string, info os.FileInfo, limit int64) ([]byte, error) {
-	f, err := openRegularNoFollow(path)
-	if err != nil {
-		return nil, err
-	}
-	defer f.Close()
-	opened, err := f.Stat()
-	if err != nil || !opened.Mode().IsRegular() || !os.SameFile(opened, info) {
-		return nil, fmt.Errorf("%s changed or is not a regular file", filepath.Base(path))
-	}
-	return io.ReadAll(io.LimitReader(f, limit))
-}
-
 // ReadRegularFrontmatter reads a regular file's frontmatter, opened as
-// ReadRegularFilePrefix opens it, streamed line by line through its closing
+// ReadRegularFileBounded opens it, streamed line by line through its closing
 // delimiter and no further, within the bound a relocated file is moved
 // under: a frontmatter longer than a fixed prefix is still read whole, so an
 // archived note keeps resolving whatever its header holds (batch round 34,
