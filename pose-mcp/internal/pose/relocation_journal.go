@@ -357,6 +357,10 @@ func lockInstanceFile(root, name string) (func(), error) {
 // directory and the lock opening it.
 var afterCommonDirDiscovered func(common string)
 
+// afterLockDirWitnessed is a test seam between the first witness of
+// pose-locks and its opening.
+var afterLockDirWitnessed func(common string)
+
 func instanceLockRoot(root string) (*os.Root, error) {
 	// Nothing is made by pathname before the anchor is held: the common Git
 	// directory, or the project root, is opened first, and the lock
@@ -369,10 +373,18 @@ func instanceLockRoot(root string) (*os.Root, error) {
 		// every component below it: a .git replaced by a link after Git
 		// named it is refused, never followed (batch round 32, Anchor13).
 		common := filepath.Clean(strings.TrimSpace(string(out)))
+		// Its identity is taken as soon as Git names it and kept through
+		// the opening: a valid Git directory put in its place later passes
+		// a second lookup, but is not the directory discovered (batch round
+		// 34, instance-io Anchor15).
+		discovered, err := os.Lstat(common)
+		if err != nil || !discovered.IsDir() {
+			return nil, fmt.Errorf("pose: the common Git directory %s cannot be read as the lock anchor", common)
+		}
 		if afterCommonDirDiscovered != nil {
 			afterCommonDirDiscovered(common)
 		}
-		return openCommonLockDir(root, common)
+		return openCommonLockDir(root, common, discovered)
 	}
 	// A project inside a Git work tree whose Git lookup failed is refused,
 	// not sent to .pose/.locks: a writer there and one holding the
@@ -397,7 +409,7 @@ func instanceLockRoot(root string) (*os.Root, error) {
 // handle. A .git moved after discovery is never recreated empty, and a
 // replacement directory Git does not name is refused (batch round 33,
 // Anchor14).
-func openCommonLockDir(root, common string) (*os.Root, error) {
+func openCommonLockDir(root, common string, discovered os.FileInfo) (*os.Root, error) {
 	anchor, err := OpenInstanceDir(filepath.Dir(common), filepath.Base(common), false)
 	if err != nil {
 		return nil, fmt.Errorf("pose: the common Git directory %s cannot be opened as the lock anchor: %w", common, err)
@@ -409,7 +421,7 @@ func openCommonLockDir(root, common string) (*os.Root, error) {
 	}
 	again, err := RawHistoryGit(root, "rev-parse", "--path-format=absolute", "--git-common-dir").Output()
 	named, nerr := os.Lstat(common)
-	if err != nil || filepath.Clean(strings.TrimSuffix(strings.TrimSuffix(string(again), "\n"), "\r")) != common || nerr != nil || !os.SameFile(held, named) {
+	if err != nil || filepath.Clean(strings.TrimSuffix(strings.TrimSuffix(string(again), "\n"), "\r")) != common || nerr != nil || !os.SameFile(held, named) || discovered == nil || !os.SameFile(held, discovered) {
 		anchor.Close()
 		return nil, fmt.Errorf("pose: the common Git directory %s changed while the lock anchor was taken", common)
 	}
@@ -426,6 +438,17 @@ func openCommonLockDir(root, common string) (*os.Root, error) {
 		return nil, fmt.Errorf("pose: %s is not a directory", filepath.Join(common, "pose-locks"))
 	}
 	defer anchor.Close()
+	// The first witness of pose-locks, taken through the held anchor, is
+	// the one the opened directory is bound to: a replacement before the
+	// second walk would otherwise pass against itself (batch round 34,
+	// instance-io Child15).
+	witness, err := anchor.Lstat("pose-locks")
+	if err != nil || !witness.IsDir() {
+		return nil, fmt.Errorf("pose: the lock directory in %s cannot be read", common)
+	}
+	if afterLockDirWitnessed != nil {
+		afterLockDirWitnessed(common)
+	}
 	// Opened component by component without following a link or blocking,
 	// then bound to the held anchor: the directory opened must be the
 	// pose-locks inside the verified common directory.
@@ -435,7 +458,7 @@ func openCommonLockDir(root, common string) (*os.Root, error) {
 	}
 	opened, oerr := locks.Stat(".")
 	child, cerr := anchor.Lstat("pose-locks")
-	if oerr != nil || cerr != nil || !os.SameFile(opened, child) {
+	if oerr != nil || cerr != nil || !os.SameFile(opened, child) || !os.SameFile(opened, witness) {
 		locks.Close()
 		return nil, fmt.Errorf("pose: the lock directory in %s changed while it was opened", common)
 	}
