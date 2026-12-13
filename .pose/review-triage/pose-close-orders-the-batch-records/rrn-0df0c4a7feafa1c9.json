@@ -52,7 +52,10 @@
     {
       "id": "Lease14",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/review_batch.go:2846 — Generation sampling starts after index exits. A replacement before sampling passes and one after 2860 can enter Git before the warning."
+      "text": "pose-mcp/internal/cli/review_batch.go:2846 — Generation sampling starts after index exits. A replacement before sampling passes and one after 2860 can enter Git before the warning.",
+      "disposition": "wait",
+      "reason": "sampling the generation before index exits needs the index to report its generation; a replacement in that window is a concurrent writer on the same checkout",
+      "decided_at": "2026-12-13T12:24:36Z"
     },
     {
       "id": "Retry14",
