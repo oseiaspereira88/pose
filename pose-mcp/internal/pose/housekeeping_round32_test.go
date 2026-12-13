@@ -1,6 +1,7 @@
 package pose
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -116,5 +117,35 @@ func TestACopiedOwnerFileProvesNothing(t *testing.T) {
 	info, _ := os.Lstat(dir)
 	if d, _, reason := leftoverDecision(dir, info, 72, time.Now()); d != LeftoverCollect {
 		t.Fatalf("its own dead owner does not collect it: %s", reason)
+	}
+}
+
+// Batch round 32, N1: a removal takes only the object its scan judged; a
+// directory created at the name since stays, and one another collector took
+// is reported gone, not removed.
+func TestARemovalTakesOnlyTheScannedObject(t *testing.T) {
+	tmp := t.TempDir()
+	dir := mkLeftover(t, tmp, "pose-index-31", 100*time.Hour)
+	scan, err := ScanLeftovers(tmp, 72, time.Now())
+	if err != nil || len(scan.Entries) != 1 || scan.Entries[0].Decision != LeftoverCollect {
+		t.Fatalf("fixture: %+v %v", scan, err)
+	}
+	if err := os.RemoveAll(dir); err != nil {
+		t.Fatal(err)
+	}
+	if err := RemoveLeftover(tmp, scan.Entries[0]); !errors.Is(err, ErrLeftoverGone) {
+		t.Fatalf("N1: an entry another collector took: %v", err)
+	}
+	if err := os.Mkdir(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := RemoveLeftover(tmp, scan.Entries[0]); err == nil {
+		t.Fatal("N1: the directory a resume created at the name was removed")
+	}
+	if info, err := os.Lstat(dir); err != nil || !info.IsDir() {
+		t.Fatalf("N1: the new directory is not back in place: %v", err)
+	}
+	if entries, _ := os.ReadDir(tmp); len(entries) != 1 {
+		t.Fatalf("the move aside left %d entries", len(entries))
 	}
 }

@@ -19,6 +19,8 @@ package pose
 // dead runtime directory frees the resume instead of losing it.
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -103,7 +105,15 @@ type Leftover struct {
 	// directory without one.
 	Basis  string `json:"basis"`
 	Reason string `json:"reason"`
+	// scanned is the object the scan judged: a removal takes only that
+	// object, never one created at the same name since (batch round 32,
+	// N1).
+	scanned fs.FileInfo
 }
+
+// ErrLeftoverGone is an entry no longer there when its removal came: another
+// collector took it, and this removal is not counted (batch round 32, N1).
+var ErrLeftoverGone = errors.New("is already gone")
 
 // LeftoverScan is what one scan of TMPDIR found.
 type LeftoverScan struct {
@@ -212,7 +222,7 @@ func ScanLeftovers(dir string, retentionHours int, now time.Time) (LeftoverScan,
 		if !info.IsDir() || info.Mode()&fs.ModeSymlink != 0 || !ownedByCurrentUser(path, info) {
 			continue // not something this engine, as this user, created
 		}
-		entry := Leftover{Family: family, Path: path}
+		entry := Leftover{Family: family, Path: path, scanned: info}
 		entry.Decision, entry.Basis, entry.Reason = leftoverDecision(path, info, retentionHours, now)
 		entry.Bytes = treeBytes(path)
 		scan.Entries = append(scan.Entries, entry)
@@ -351,20 +361,35 @@ func RemoveLeftover(scanDir string, entry Leftover) error {
 	if filepath.Dir(entry.Path) != filepath.Clean(scanDir) || leftoverFamilyOf(filepath.Base(entry.Path)) == "" {
 		return fmt.Errorf("%s is not an engine leftover in %s", entry.Path, scanDir)
 	}
-	info, err := os.Lstat(entry.Path)
-	if errors.Is(err, fs.ErrNotExist) {
-		return nil
+	if entry.scanned == nil {
+		return fmt.Errorf("%s was not judged by a scan; it is left in place", entry.Path)
 	}
-	if err != nil {
+	// The entry is first moved aside under a name no run creates, then
+	// checked to be the very object the scan judged: a second collector
+	// that removed it, and a resume that created a new directory at the
+	// name since, leave the new one in place (batch round 32, N1).
+	var suffix [6]byte
+	if _, err := rand.Read(suffix[:]); err != nil {
 		return err
 	}
-	if !info.IsDir() || info.Mode()&fs.ModeSymlink != 0 || !ownedByCurrentUser(entry.Path, info) {
+	aside := entry.Path + ".pose-collecting-" + hex.EncodeToString(suffix[:])
+	if err := os.Rename(entry.Path, aside); err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			return fmt.Errorf("%s %w", entry.Path, ErrLeftoverGone)
+		}
+		return err
+	}
+	info, err := os.Lstat(aside)
+	if err != nil || !info.IsDir() || info.Mode()&fs.ModeSymlink != 0 || !os.SameFile(entry.scanned, info) || !info.ModTime().Equal(entry.scanned.ModTime()) || !ownedByCurrentUser(entry.Path, info) {
+		if rerr := os.Rename(aside, entry.Path); rerr != nil {
+			return fmt.Errorf("%s changed since the scan and could not be put back from %s: %v", entry.Path, aside, rerr)
+		}
 		return fmt.Errorf("%s changed since the scan; it is left in place", entry.Path)
 	}
-	if err := os.RemoveAll(entry.Path); err == nil {
+	if err := os.RemoveAll(aside); err == nil {
 		return nil
 	}
-	root, err := os.OpenRoot(entry.Path)
+	root, err := os.OpenRoot(aside)
 	if err != nil {
 		return err
 	}
@@ -375,7 +400,7 @@ func RemoveLeftover(scanDir string, entry Leftover) error {
 		return nil
 	})
 	_ = root.Close()
-	return os.RemoveAll(entry.Path)
+	return os.RemoveAll(aside)
 }
 
 // HousekeepingAutoCleanupMode is what root's settings say the batch flow
@@ -451,7 +476,9 @@ func AutoCollectLeftovers(root, dir string, now time.Time) AutoCleanup {
 			continue
 		}
 		if err := RemoveLeftover(scan.Dir, e); err != nil {
-			result.Failed = append(result.Failed, err.Error())
+			if !errors.Is(err, ErrLeftoverGone) {
+				result.Failed = append(result.Failed, err.Error())
+			}
 			continue
 		}
 		result.Removed = append(result.Removed, e)

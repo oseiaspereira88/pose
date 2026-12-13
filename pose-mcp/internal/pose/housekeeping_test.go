@@ -108,7 +108,11 @@ func TestRemoveLeftoverIsConfined(t *testing.T) {
 	if err := os.Chmod(filepath.Dir(locked), 0o500); err != nil {
 		t.Fatal(err)
 	}
-	entry := Leftover{Family: "index-scratch", Path: dir, Decision: LeftoverCollect}
+	scanned, err := os.Lstat(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	entry := Leftover{Family: "index-scratch", Path: dir, Decision: LeftoverCollect, scanned: scanned}
 
 	if err := RemoveLeftover(tmp, Leftover{Path: dir, Decision: LeftoverKeep, Reason: "in use"}); err == nil {
 		t.Fatal("a kept entry was removed")
@@ -121,7 +125,11 @@ func TestRemoveLeftoverIsConfined(t *testing.T) {
 	if err := os.Symlink(outside, link); err != nil {
 		t.Fatal(err)
 	}
-	if err := RemoveLeftover(tmp, Leftover{Path: link, Decision: LeftoverCollect}); err == nil {
+	linkInfo, err := os.Lstat(link)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := RemoveLeftover(tmp, Leftover{Path: link, Decision: LeftoverCollect, scanned: linkInfo}); err == nil {
 		t.Fatal("a link replacing the entry was followed")
 	}
 	if _, err := os.Stat(outside); err != nil {

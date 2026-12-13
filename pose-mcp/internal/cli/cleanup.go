@@ -6,6 +6,7 @@ package cli
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"path/filepath"
@@ -79,7 +80,11 @@ func cmdCleanup(args []string, stdout, stderr io.Writer) int {
 				continue
 			}
 			if err := posemodel.RemoveLeftover(scan.Dir, e); err != nil {
-				report.Failed = append(report.Failed, err.Error())
+				// One another collector took is not counted, and not a
+				// failure (batch round 32, N1).
+				if !errors.Is(err, posemodel.ErrLeftoverGone) {
+					report.Failed = append(report.Failed, err.Error())
+				}
 				continue
 			}
 			report.Removed++
