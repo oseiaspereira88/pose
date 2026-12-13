@@ -28,7 +28,10 @@
     {
       "id": "J4",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:304 — Store listing precedes the timer and the last read at 387 has no cancellation."
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:304 — Store listing precedes the timer and the last read at 387 has no cancellation.",
+      "disposition": "wait",
+      "reason": "the store listing before the timer and the last unbounded read are local reads of the project's own Git store",
+      "decided_at": "2026-12-13T01:16:30Z"
     },
     {
       "id": "J5",
