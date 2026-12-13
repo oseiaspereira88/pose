@@ -20,7 +20,10 @@
     {
       "id": "N1103",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_closeout.go:645 — An agent of the same model without session capture is shown as reaching session here and at delegate.go:1728-1730. Routing excludes it at delegate_handoff.go:520 for a declared session floor."
+      "text": "pose-mcp/internal/cli/review_closeout.go:645 — An agent of the same model without session capture is shown as reaching session here and at delegate.go:1728-1730. Routing excludes it at delegate_handoff.go:520 for a declared session floor.",
+      "disposition": "wait",
+      "reason": "showing session only with session capture needs closeout and delegate to share the reachable-level function with routing, a refactor planned with N1102",
+      "decided_at": "2026-12-13T17:51:55Z"
     },
     {
       "id": "N1104",
