@@ -36,7 +36,10 @@
     {
       "id": "Link14",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/instance_io.go:135 — Go retries a confined final symlink. Moving the checked file aside and linking to it passes SameFile and lets the cache accept a linked .gitignore at instance_layout.go:437."
+      "text": "pose-mcp/internal/pose/instance_io.go:135 — Go retries a confined final symlink. Moving the checked file aside and linking to it passes SameFile and lets the cache accept a linked .gitignore at instance_layout.go:437.",
+      "disposition": "wait",
+      "reason": "a confined final symlink swapped in after the check needs a hostile local writer in the instance directory",
+      "decided_at": "2026-12-13T12:42:06Z"
     },
     {
       "id": "Lock14",
