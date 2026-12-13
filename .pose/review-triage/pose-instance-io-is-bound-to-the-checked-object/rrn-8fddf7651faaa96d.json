@@ -52,7 +52,10 @@
     {
       "id": "Tests14",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/instance_io_descriptor_linux_test.go:51 — Ignored Mkfifo failure allows absence to pass. Publication swaps exercise the helper without UpdateProjectSettings."
+      "text": "pose-mcp/internal/pose/instance_io_descriptor_linux_test.go:51 — Ignored Mkfifo failure allows absence to pass. Publication swaps exercise the helper without UpdateProjectSettings.",
+      "disposition": "wait",
+      "reason": "checking the Mkfifo error and driving swaps through UpdateProjectSettings is test hardening for the platform work of Fallback14",
+      "decided_at": "2026-12-13T12:42:06Z"
     },
     {
       "id": "Sync14",
