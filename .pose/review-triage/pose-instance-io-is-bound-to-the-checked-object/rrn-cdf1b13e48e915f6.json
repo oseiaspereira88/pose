@@ -76,7 +76,10 @@
     {
       "id": "Ignore15",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/instance_layout.go:445 — Read EIO with regular info falls through to unconditional ignore file replacement at :452."
+      "text": "pose-mcp/internal/pose/instance_layout.go:445 — Read EIO with regular info falls through to unconditional ignore file replacement at :452.",
+      "disposition": "wait",
+      "reason": "refusing ignore replacement on a read error needs instance_layout to separate unreadable from absent, a branch change planned with Read15's typed failures",
+      "decided_at": "2026-12-13T17:55:17Z"
     },
     {
       "id": "Parity15",
