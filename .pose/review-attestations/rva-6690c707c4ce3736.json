@@ -1,0 +1,315 @@
+{
+  "run": {
+    "run_id": "rrn-8fddf7651faaa96d",
+    "proof_id": "rrp-57b5d9b65086315e84ba0eaac007e7806e4596d7d8d56d5d5fb5b3c2f6fa0b4a",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-6690c707c4ce3736",
+  "bundle_id": "rvb-ee5d86e3ae8fa56c",
+  "bundle_digest": "sha256:ee5d86e3ae8fa56c80f8d2b6de04c6a68a524e930887002c79668e494aa3320e",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-200676c3d3c0e0ff",
+      "rationale": "Checked Go root_unix.go:67,91 and the Windows errno branch. Cross-builds do not prove native execution. Git path stability is disproved by Anchor14. No limits declared."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Anchor14"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "Publish14"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Read14"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration",
+      "rationale": "Traced governed settings capture, transcript verification and cache handles. D2 rechecks the worktree parent at specs_parallel.go:345."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Sync14"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "Link14"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Publish14"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-200676c3d3c0e0ff",
+      "rationale": "R1 handles keep child operations in the checked directory. R2 descriptor stats catch regular replacements. D2 checks the parent around path-only Git. Anchor14 identifies the missing upstream binding."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Notice14"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Path14"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Fallback14"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-200676c3d3c0e0ff",
+      "rationale": "The helper, four consumers and shared settings lock implement R1-R4 without adding a format or command."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Anchor14"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-200676c3d3c0e0ff",
+      "rationale": "Another pathname stat leaves a race. Shared handles avoid four implementations. Keep D2 while Git requires a path and revisit if it accepts a directory handle. No new storage layer is needed."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-instance-io-is-bound-to-the-checked-object --strict",
+      "rationale": "Checked attribution."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-200676c3d3c0e0ff",
+      "rationale": "Compared structure with D1 and D2."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked module boundaries."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration",
+      "rationale": "Three unobserved HTTP consumers outside this change."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exit 0 with one uncovered item and two unreadable unrelated specs. Scan incomplete."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected review rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "244 results, zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build under rule (n)."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed module tests under rule (n)."
+    }
+  ],
+  "evidence_refs": [
+    "Anchor14",
+    "Fallback14",
+    "Link14",
+    "Notice14",
+    "Path14",
+    "Publish14",
+    "Read14",
+    "Sync14",
+    "delegated-run:rrn-8fddf7651faaa96d",
+    "integration:pose-mcp/go/governance-read-view-integration",
+    "structure:design-200676c3d3c0e0ff"
+  ],
+  "findings": [
+    {
+      "id": "Anchor14",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal.go:375",
+      "action": "84d2005d4 extends create=true to the Git common directory. Rename .git after discovery and Mkdirat recreates it empty beside the moved repository. A writer can lock a different inode from the current holder. A replacement directory also passes. Require the verified existing anchor and create only pose-locks beneath it.",
+      "disposition": "open"
+    },
+    {
+      "id": "Publish14",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/instance_io.go:331",
+      "action": "Regression in 84d2005d4. When f.Stat fails, Write still runs, cleanup is disabled at 340 and a complete visible record returns an ordinary error without sync. Stop before writing on failed identity acquisition and explicitly account for any visible file.",
+      "disposition": "open"
+    },
+    {
+      "id": "Stage14",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/instance_io.go:262",
+      "action": "Small in scope. Recheck the staged identity after comparison before rename and guard cleanup. Test a swap during comparison.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The staging check at 218 precedes the entire destination comparison. A replacement during hashing can be renamed into settings or removed on conflict.",
+      "review_by": "2027-01-13"
+    },
+    {
+      "id": "Read14",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/instance_io.go:137",
+      "action": "Small in scope. Preserve underlying errors and retry only verified conflicts.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Open failures lose their cause and become changes. The whitelist at 365 also turns ESTALE into a retried settings conflict.",
+      "review_by": "2027-01-13"
+    },
+    {
+      "id": "Fallback14",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/instance_io.go:83",
+      "action": "In scope, larger change. Use nonblocking no-follow directory opens and test fallback swaps.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Darwin and procfs-less Linux can block on a substituted FIFO or follow a confined link in Root.OpenRoot before identity comparison.",
+      "review_by": "2027-01-13"
+    },
+    {
+      "id": "Notice14",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/instance_io.go:52",
+      "action": "Small in scope. Emit the once-only notice on entry to fallback and test first creation.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "D1 disclosure is skipped on Unix fallback and Windows creation without an existing file open.",
+      "review_by": "2027-01-13"
+    },
+    {
+      "id": "Link14",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/instance_io.go:135",
+      "action": "In scope, larger change. Use a true no-follow final open and test same-inode link substitution.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Go retries a confined final symlink. Moving the checked file aside and linking to it passes SameFile and lets the cache accept a linked .gitignore at instance_layout.go:437.",
+      "review_by": "2027-01-13"
+    },
+    {
+      "id": "Lock14",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal.go:462",
+      "action": "Small in scope. Retain the initial identity, open nonblocking and compare the locked descriptor with the entry.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The existing lock opens without O_NONBLOCK and both identity checks follow the open. A regular replacement after line 453 passes and can split writers.",
+      "review_by": "2027-01-13"
+    },
+    {
+      "id": "Tests14",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/instance_io_descriptor_linux_test.go:51",
+      "action": "Small in scope. Require successful FIFO setup and inject a swap through the settings writer.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Ignored Mkfifo failure allows absence to pass. Publication swaps exercise the helper without UpdateProjectSettings.",
+      "review_by": "2027-01-13"
+    },
+    {
+      "id": "Sync14",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/closeout_verdict_cache.go:433",
+      "action": "Small in scope. Distinguish PublishDurabilityError and test the message.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Directory sync failure after rename reports no record kept even though the verdict is visible.",
+      "review_by": "2027-01-13"
+    },
+    {
+      "id": "Path14",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal.go:510",
+      "action": "Small in scope. Assert identity via the live handle and use a stable diagnostic path.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "On Linux dir.Name() names a closed proc descriptor. Location tests can pass for a misplaced lock and line 540 can direct cleanup to a stale alias.",
+      "review_by": "2027-01-13"
+    },
+    {
+      "id": "Ignore14",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/instance_layout.go:445",
+      "action": "Small in scope. Distinguish oversize from failed reads and return I/O errors before publication.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "A read EIO with non-nil regular file info from instance_io.go:166 skips the error branch. The zero expectation then overwrites an unreadable .gitignore unconditionally.",
+      "review_by": "2027-01-13"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:ee5d86e3ae8fa56c80f8d2b6de04c6a68a524e930887002c79668e494aa3320e",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-8fddf7651faaa96d",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-13T10:56:40Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-ee5d86e3ae8fa56c",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "u7bg3kBB5irK/KFUPuEzjq9xldyWjY1xyWCYEA6wZI6WnEVAZMY0qnhKZpGw/8uQfEBJjSG0Q+HdBEi2y4WCAA=="
+  },
+  "attested_at": "2026-12-13T10:56:40Z",
+  "path": ".pose/review-attestations/rva-6690c707c4ce3736.json"
+}
