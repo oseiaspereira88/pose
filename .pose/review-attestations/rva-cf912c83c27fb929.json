@@ -1,0 +1,379 @@
+{
+  "run": {
+    "run_id": "rrn-04c752271e71d4ad",
+    "proof_id": "rrp-fed630617d4caeb7bc54c6fc5661708abb9615580538b1c0508a254d80978e2e",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-cf912c83c27fb929",
+  "bundle_id": "rvb-e45874a99cb1f252",
+  "bundle_digest": "sha256:e45874a99cb1f252660072fa736c156ac83de75fbc4e8dd633aa004fb1cae3ff",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N2",
+      "rationale": "The range assumes stable providers between endpoints. No such invariant or accepted limit exists."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/check-workers-integration",
+      "rationale": "Operation-local snapshot and synchronous reads introduce no workers."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/machine-channel-integration",
+      "rationale": "Additive changes mode and optional array preserve prior interfaces."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N7"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N8"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-profile-parity-integration",
+      "rationale": "Existing suggest review dispatch still works. The new schema is isolated and the setting defaults to an empty array. MCP is unchanged."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-39956ba8d1daf81c",
+      "rationale": "D1 measures paths and claims to avoid speculative specs. D2 retains judgment and D3 keeps path warnings advisory.",
+      "mappings": [
+        {
+          "delta": "SD-26090005",
+          "basis": "R3",
+          "disposition": "mapped",
+          "rationale": "Declare the four project contract surfaces."
+        },
+        {
+          "delta": "SD-75af5008",
+          "basis": "R5",
+          "disposition": "mapped",
+          "rationale": "Add preflight to feature workflow"
+        },
+        {
+          "delta": "SD-ae0ee1a0",
+          "basis": "R5",
+          "disposition": "mapped",
+          "rationale": "Add preflight to bugfix skill"
+        },
+        {
+          "delta": "SD-da8bb22f",
+          "basis": "R5",
+          "disposition": "mapped",
+          "rationale": "Add preflight to feature skill"
+        },
+        {
+          "delta": "SD-e96f45b5",
+          "basis": "R5",
+          "disposition": "mapped",
+          "rationale": "Add preflight to bugfix workflow"
+        },
+        {
+          "delta": "SD-f1eaaae6",
+          "basis": "R5",
+          "disposition": "mapped",
+          "rationale": "Add preflight to refactor workflow"
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N12"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N9"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N4"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-39956ba8d1daf81c",
+      "rationale": "The 11 attributed commits cover R1-R5 without changing batch review or deferred mode."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N6"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "N11",
+      "rationale": "Reuse SpecLookup for multiple owners. A linear scan suffices only for a single lookup. No persistent index is needed."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-spec-need-is-measured --strict",
+      "rationale": "Checked attribution"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Checked integration gaps"
+    },
+    {
+      "id": "skills-check",
+      "disposition": "passed",
+      "evidence": "command:pose skills-check --strict",
+      "rationale": "Checked skill consistency"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability",
+      "rationale": "Checked delivery target"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-39956ba8d1daf81c",
+      "rationale": "Checked design basis"
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Checked docs scope"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked engine scope"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Command succeeded with one uncovered item and two unrelated unreadable specs."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Selected docs rules"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected engine rules"
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build passed."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "No matrix check for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build passed."
+    }
+  ],
+  "evidence_refs": [
+    "N1",
+    "N11",
+    "N12",
+    "N2",
+    "N3",
+    "N4",
+    "N6",
+    "N7",
+    "N8",
+    "N9",
+    "delegated-run:rrn-04c752271e71d4ad",
+    "integration:pose-mcp/go/check-workers-integration",
+    "integration:pose-mcp/go/cli-profile-parity-integration",
+    "integration:pose-mcp/go/machine-channel-integration",
+    "structure:design-39956ba8d1daf81c"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/spec_need.go:298",
+      "action": "R2/R3. Tree mode reads only disk. Deleting a provider or its last route loses the contract signal. Include HEAD.",
+      "disposition": "open"
+    },
+    {
+      "id": "N2",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/spec_need.go:301",
+      "action": "R2/R3. Endpoints miss routes added then removed inside a range. Line 212 also imports unrelated checkout routes. Inspect each commit and first parent in isolation.",
+      "disposition": "open"
+    },
+    {
+      "id": "N3",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/spec_need.go:208",
+      "action": "R3. Unlike assessment_scan.go:221-258, Markdown route examples, NUL content and historical proto symlinks can force spec. Share text and mode filters.",
+      "disposition": "open"
+    },
+    {
+      "id": "N4",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/spec_need.go:682",
+      "action": "R4/D5. InstanceRel searches today's specs directory in older parents. After layout migration closed trailers escape detection. Resolve layout per parent.",
+      "disposition": "open"
+    },
+    {
+      "id": "N5",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/spec_need.go:706",
+      "action": "R4/D5. Removed beta.md declaring slug alpha is filtered out before parsing. Conversely current beta.md for alpha can convict it from an unrelated slugless historical beta at 689,756. Use parent catalogue identity.",
+      "disposition": "open"
+    },
+    {
+      "id": "N6",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/spec_need.go:577",
+      "action": "R4. A legal path containing 0x1e drops subsequent paths. Message bytes 0x1e or 0x1f can hide trailers. Use unambiguous framing and regression tests.",
+      "disposition": "open"
+    },
+    {
+      "id": "N7",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/spec_need.go:679",
+      "action": "R4. All parent verification failures count as roots and 718 skips unreadable listed blobs. Distinguish absence and report incomplete history.",
+      "disposition": "open"
+    },
+    {
+      "id": "N8",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/spec_need.go:262",
+      "action": "R2/R3. Disk and blob errors at 311-320 silently remove provider evidence. Return an error or disclose incomplete coverage.",
+      "disposition": "open"
+    },
+    {
+      "id": "N9",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/spec_need.go:465",
+      "action": "R2. If directory traversal is denied, Lstat and splitSpecFiles probes all fail. The owner disappears without an incomplete warning. Report non-absence errors.",
+      "disposition": "open"
+    },
+    {
+      "id": "N10",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/spec_need.go:568",
+      "action": "Stream bounded records. In scope, larger parser change.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "The full release log with bodies and paths is buffered and copied before processing.",
+      "review_by": "2027-01-12"
+    },
+    {
+      "id": "N11",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/spec_need.go:365",
+      "action": "Use SpecLookup once and test lookup cost. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "The snapshot saves disk listings but GetSpec still clones and scans all specs per owner (spec.go:181,359-369), quadratic even for empty input.",
+      "review_by": "2027-01-12"
+    },
+    {
+      "id": "N12",
+      "severity": "low",
+      "evidence": "file:.pose/workflows/feature.md:20",
+      "action": "Allow candidate reuse and condition spec steps in both locales and scaffold. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Step 5 and parallel skill and workflow text always open a spec despite D6 candidates. Step 9 requires a trailer even after closed or none.",
+      "review_by": "2027-01-12"
+    },
+    {
+      "id": "N13",
+      "severity": "low",
+      "evidence": "file:POSE.md:25",
+      "action": "Summarize the R1 cases in both languages and copies. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "R1. Both manuals and scaffold refer to AGENTS.md but omit the execution-log obligation and specific judgment triggers from their planning rule.",
+      "review_by": "2027-01-12"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:e45874a99cb1f252660072fa736c156ac83de75fbc4e8dd633aa004fb1cae3ff",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-04c752271e71d4ad",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-13T05:05:15Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-e45874a99cb1f252",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "MlXRB6VsahxV7CTFC8C7Drs2FrAS120c1v13ISiqcyH2BaDRLKnLeOTBx21ZGLFpbjKejT3WkKDi45fHWWcjAg=="
+  },
+  "attested_at": "2026-12-13T05:05:15Z",
+  "path": ".pose/review-attestations/rva-cf912c83c27fb929.json"
+}
