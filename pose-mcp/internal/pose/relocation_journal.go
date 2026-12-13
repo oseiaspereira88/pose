@@ -425,26 +425,25 @@ func openCommonLockDir(root, common string, discovered os.FileInfo) (*os.Root, e
 		anchor.Close()
 		return nil, fmt.Errorf("pose: the common Git directory %s changed while the lock anchor was taken", common)
 	}
-	if info, err := anchor.Lstat("pose-locks"); errors.Is(err, fs.ErrNotExist) {
-		if merr := anchor.Mkdir("pose-locks", 0o755); merr != nil && !errors.Is(merr, fs.ErrExist) {
-			anchor.Close()
-			return nil, merr
-		}
-	} else if err != nil {
-		anchor.Close()
-		return nil, err
-	} else if !info.IsDir() {
-		anchor.Close()
-		return nil, fmt.Errorf("pose: %s is not a directory", filepath.Join(common, "pose-locks"))
-	}
 	defer anchor.Close()
 	// The first witness of pose-locks, taken through the held anchor, is
-	// the one the opened directory is bound to: a replacement before the
-	// second walk would otherwise pass against itself (batch round 34,
-	// instance-io Child15).
+	// the one the opened directory is bound to: the existing directory's
+	// first lookup is that witness, never a second one a replacement in
+	// between would pass (batch round 34, instance-io Child15; round 35,
+	// Child16). Only a directory this call makes is looked up again, once
+	// made.
 	witness, err := anchor.Lstat("pose-locks")
-	if err != nil || !witness.IsDir() {
-		return nil, fmt.Errorf("pose: the lock directory in %s cannot be read", common)
+	if errors.Is(err, fs.ErrNotExist) {
+		if merr := anchor.Mkdir("pose-locks", 0o755); merr != nil && !errors.Is(merr, fs.ErrExist) {
+			return nil, merr
+		}
+		witness, err = anchor.Lstat("pose-locks")
+	}
+	if err != nil {
+		return nil, fmt.Errorf("pose: the lock directory in %s cannot be read: %w", common, err)
+	}
+	if !witness.IsDir() {
+		return nil, fmt.Errorf("pose: %s is not a directory", filepath.Join(common, "pose-locks"))
 	}
 	if afterLockDirWitnessed != nil {
 		afterLockDirWitnessed(common)

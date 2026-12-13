@@ -54,3 +54,26 @@ func TestALockDirectoryReplacedAfterItsWitnessIsRefused(t *testing.T) {
 		t.Fatal("Child15: the lock opened a pose-locks replaced after its witness")
 	}
 }
+
+// Batch round 35, instance-io Child16: an existing pose-locks is bound to
+// its first lookup: one replaced after it is refused.
+func TestAnExistingLockDirIsBoundToItsFirstLookup(t *testing.T) {
+	root := t.TempDir()
+	if out, err := exec.Command("git", "-C", root, "init", "-q").CombinedOutput(); err != nil {
+		t.Fatal(err, string(out))
+	}
+	common := filepath.Join(root, ".git")
+	if err := os.Mkdir(filepath.Join(common, "pose-locks"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	afterLockDirWitnessed = func(common string) {
+		locks := filepath.Join(common, "pose-locks")
+		os.Rename(locks, locks+".moved")
+		os.Mkdir(locks, 0o755)
+	}
+	t.Cleanup(func() { afterLockDirWitnessed = nil })
+	if r, err := instanceLockRoot(root); err == nil {
+		r.Close()
+		t.Fatal("Child16: an existing pose-locks replaced after its first lookup was opened")
+	}
+}
