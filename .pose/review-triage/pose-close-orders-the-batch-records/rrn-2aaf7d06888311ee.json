@@ -28,7 +28,10 @@
     {
       "id": "Subset12",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/closeout_plan.go:1188 — disputes J9: Selection skips unavailable outputs and a retry treats edited recorded outputs as baseline at 1233. Checking only the spec at 1137 allows success and marker removal with missing results."
+      "text": "pose-mcp/internal/cli/closeout_plan.go:1188 — disputes J9: Selection skips unavailable outputs and a retry treats edited recorded outputs as baseline at 1233. Checking only the spec at 1137 allows success and marker removal with missing results.",
+      "disposition": "fix",
+      "reason": "correct: a close must not succeed or drop its marker with recorded outputs missing",
+      "decided_at": "2026-12-13T02:42:23Z"
     },
     {
       "id": "Verify12",
