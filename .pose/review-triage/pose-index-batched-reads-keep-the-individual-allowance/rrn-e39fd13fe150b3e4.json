@@ -12,7 +12,10 @@
     {
       "id": "Legacy12",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/artifact_integrity.go:918 — disputes J1: Under reuse bypass, lines 2386 and 2409 can stream six 100 MiB show/2 patches before a first-list failure. These individual reads bypass the 512 MiB waste cap."
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:918 — disputes J1: Under reuse bypass, lines 2386 and 2409 can stream six 100 MiB show/2 patches before a first-list failure. These individual reads bypass the 512 MiB waste cap.",
+      "disposition": "wait",
+      "reason": "bounding reuse-bypass show/2 streams needs the waste cap to cover individual reads, same shared-ledger redesign as Lookahead12 but for legacy reads",
+      "decided_at": "2026-12-13T02:42:24Z"
     },
     {
       "id": "Parity12",
