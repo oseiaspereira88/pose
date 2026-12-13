@@ -1741,8 +1741,15 @@ func cmdDelegateAgents(root string, args []string, stdout, stderr io.Writer) int
 		// The levels an agent decides with (R6): the policy's floor per
 		// scope kind, the default routing tries first, and the levels,
 		// strongest first; another vendor is preferred, not required.
+		// Levels that cannot be read are said, not left out: the floor and
+		// the default are what an agent decides with (batch round 34,
+		// N1104).
 		if levels, lerr := reviewerLevelsDoc(store); lerr == nil {
 			doc["reviewer_levels"] = levels
+		} else {
+			doc["reviewer_levels_error"] = lerr.Error()
+			writeDelegateJSON(stdout, doc)
+			return 1
 		}
 		writeDelegateJSON(stdout, doc)
 		return 0

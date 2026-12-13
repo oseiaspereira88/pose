@@ -311,3 +311,21 @@ func TestABareLeadVendorTakesItsConfiguredModel(t *testing.T) {
 		t.Fatalf("N903: the configured lead model is not used: %s", out)
 	}
 }
+
+// Batch round 34, N1104: a review policy that cannot be read is said by
+// agents --json, which fails, rather than leaving the levels out.
+func TestAgentsSayLevelsThatCannotBeRead(t *testing.T) {
+	root := dispatchInstance(t)
+	writeDelegation(t, root, delegationPolicy(`"other": {"vendor": "openai", "model": "gpt", "cli": "sh", "commands": {"read": ["sh"]}}`))
+	if err := os.WriteFile(filepath.Join(root, ".pose", "policy", "review.json"), []byte("{not json"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	code, out, _ := runPoseSplit(t, root, "delegate", "agents", "--json", "--lead", "anthropic/opus")
+	var doc map[string]any
+	if json.Unmarshal([]byte(out), &doc) != nil {
+		t.Fatalf("agents --json: %d %s", code, out)
+	}
+	if code == 0 || doc["reviewer_levels_error"] == nil {
+		t.Fatalf("N1104: the levels were left out silently: %d %s", code, out)
+	}
+}
