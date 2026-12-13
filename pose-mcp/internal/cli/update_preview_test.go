@@ -333,6 +333,10 @@ func TestUpdatePreviewNeedsNoTemporaryCopy(t *testing.T) {
 // Fixed-time parity exercises the production execution entry, including the
 // install pre/post gates and generation publication, on the same original tree.
 func TestUpdatePreviewParityAcrossUpdateBranches(t *testing.T) {
+	// The final gate states the check's worker count, which follows the
+	// memory available at each run (spec pose-check-workers-fit-memory):
+	// fixed here, preview and apply word the gate alike.
+	t.Setenv("POSE_CHECK_WORKERS", "4")
 	for _, tc := range []struct {
 		name    string
 		force   bool
