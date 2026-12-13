@@ -44,7 +44,10 @@
     {
       "id": "M14Open",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/layout_migration.go:220 — WalkDir checks type at 202, then hashing reopens by name. Substitution can redirect preview or block it on a FIFO."
+      "text": "pose-mcp/internal/pose/layout_migration.go:220 — WalkDir checks type at 202, then hashing reopens by name. Substitution can redirect preview or block it on a FIFO.",
+      "disposition": "wait",
+      "reason": "the preview's reopen by name needs a file swapped for a FIFO or link inside .pose between WalkDir and hashing by a same-user process",
+      "decided_at": "2026-12-13T01:05:14Z"
     },
     {
       "id": "M14Retry",
