@@ -67,3 +67,69 @@ func TestTheArchiveLockLeavesTheCheckoutClean(t *testing.T) {
 		t.Fatalf("N9: the lock dirtied the checkout: %q %v", out, err)
 	}
 }
+
+// Batch round 32, N1: a file under a directory the journal moved is held
+// with its directory; N2: a file reached through a linked parent is kept.
+func TestAMovedDirectoryHoldsItsChildrenAndALinkedParentIsKept(t *testing.T) {
+	root, _ := archiveFixture(t)
+	old := filepath.Join(root, "old-reports")
+	if err := os.MkdirAll(old, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(old, "2020-01-01-x.md"), []byte("x\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	moved := filepath.Join(root, ".pose", "knowledge", "archive", "reports")
+	if err := os.Rename(old, moved); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := (posemodel.Store{Root: root}).RecordRelocationUndoable("old-reports", ".pose/knowledge/archive/reports", "layout-migration", true); err != nil {
+		t.Fatal(err)
+	}
+	child := filepath.Join(moved, "2020-01-01-x.md")
+	if held, why := journaled(root, child); !held || !strings.Contains(why, "moved its directory") {
+		t.Fatalf("N1: a child of a moved directory is not held: %v %q", held, why)
+	}
+	var err error
+	if label, _ := purgeLabel(root, child, true, &err); label != "KEPT" {
+		t.Fatalf("N1: a child of a moved directory was %s", label)
+	}
+	if _, serr := os.Stat(child); serr != nil {
+		t.Fatalf("N1: the child is gone: %v", serr)
+	}
+	link := filepath.Join(root, "linked")
+	if err := os.Symlink(filepath.Join(root, ".pose", "knowledge", "archive"), link); err != nil {
+		t.Skip(err)
+	}
+	other := filepath.Join(root, ".pose", "knowledge", "archive", "2020-01-02-y.md")
+	if err := os.WriteFile(other, []byte("y\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if label, note := purgeLabel(root, filepath.Join(link, "2020-01-02-y.md"), true, &err); label != "KEPT" || !strings.Contains(note, "is a link") {
+		t.Fatalf("N2: a purge through a linked parent read %q %q", label, note)
+	}
+	if _, serr := os.Stat(other); serr != nil {
+		t.Fatalf("N2: the note is gone: %v", serr)
+	}
+}
+
+// Batch round 32, N3: before the first commit the archive is refused and
+// nothing moves, since the move could not be recorded.
+func TestAnUnrecordableArchiveMovesNothing(t *testing.T) {
+	root := t.TempDir()
+	if out, err := exec.Command("git", "-C", root, "init", "-q").CombinedOutput(); err != nil {
+		t.Fatalf("%v %s", err, out)
+	}
+	from := filepath.Join(root, "note.md")
+	if err := os.WriteFile(from, []byte("x\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	to := filepath.Join(root, "archive", "note.md")
+	os.MkdirAll(filepath.Dir(to), 0o755)
+	if err := archiveRecorded(root, from, to, "knowledge-archive"); err == nil || !strings.Contains(err.Error(), "nothing was moved") {
+		t.Fatalf("N3: an unrecordable move: %v", err)
+	}
+	if _, err := os.Stat(from); err != nil {
+		t.Fatalf("N3: the file moved: %v", err)
+	}
+}

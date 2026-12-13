@@ -782,6 +782,12 @@ func archiveRecorded(root, from, to, operation string) error {
 	if err != nil {
 		return fmt.Errorf("%s: the move cannot be recorded (%w); nothing was moved", from, err)
 	}
+	// A move with no record would be purgeable and its old path would no
+	// longer resolve: outside Git, or before the first commit, the archive
+	// is refused before anything moves (batch round 32, N3).
+	if !recordable {
+		return fmt.Errorf("%s: the move cannot be recorded outside Git or before the first commit; nothing was moved", from)
+	}
 	relFrom, err := projectRel(root, from)
 	if err != nil {
 		return err
@@ -802,9 +808,6 @@ func archiveRecorded(root, from, to, operation string) error {
 	defer project.Close()
 	if err := moveNoReplace(project, relFrom, relTo); err != nil {
 		return fmt.Errorf("%s: %w; nothing was moved", from, err)
-	}
-	if !recordable {
-		return nil
 	}
 	if _, _, err := (posemodel.Store{Root: root}).RecordRelocationUndoable(relFrom, relTo, operation, false); err != nil {
 		if back := moveNoReplace(project, relTo, relFrom); back != nil {
@@ -869,6 +872,9 @@ func lockKnowledgeArchive(root string) (func(), error) {
 // a journal that cannot be read are said as such, never as PURGED or as a
 // resolution the journal confirmed (batch round 32, N5).
 func purgeLabel(root, path string, apply bool, err *error) (label, note string) {
+	if linked := linkedArchiveParent(root, path); linked != "" {
+		return "KEPT", "|its directory " + linked + " is a link or cannot be read, so the journal cannot be checked against the path removed"
+	}
 	if !apply {
 		if held, why := journaled(root, path); held {
 			return "KEPT", "|" + why
@@ -881,6 +887,9 @@ func purgeLabel(root, path string, apply bool, err *error) (label, note string) 
 		return "KEPT", "|the archive lock could not be taken"
 	}
 	defer release()
+	if linked := linkedArchiveParent(root, path); linked != "" {
+		return "KEPT", "|its directory " + linked + " is a link or cannot be read, so the journal cannot be checked against the path removed"
+	}
 	if held, why := journaled(root, path); held {
 		return "KEPT", "|" + why
 	}
@@ -943,10 +952,45 @@ func journaled(root, path string) (bool, string) {
 		}
 		journalResolved.key, journalResolved.resolved = key, resolved
 	}
-	if journalResolved.resolved[rel] {
-		return true, "the relocation journal resolves a recorded path to it"
+	// A directory the journal moved carries its children: a file under a
+	// recorded or resolved directory is held as the directory is, so an
+	// archive moved before the journal named its files is not purged
+	// (batch round 32, N1).
+	for p := rel; p != ""; {
+		if journalResolved.resolved[p] {
+			if p == rel {
+				return true, "the relocation journal resolves a recorded path to it"
+			}
+			return true, "the relocation journal moved its directory " + p
+		}
+		i := strings.LastIndex(p, "/")
+		if i < 0 {
+			break
+		}
+		p = p[:i]
 	}
 	return false, ""
+}
+
+// linkedArchiveParent names the first directory between the project root
+// and path that is a symbolic link, "" when none is: a purge through a
+// linked parent would remove a file under another lexical path than the one
+// the journal is checked against (batch round 32, N2).
+func linkedArchiveParent(root, file string) string {
+	rel, err := filepath.Rel(root, filepath.Dir(file))
+	if err != nil || rel == "." {
+		return ""
+	}
+	cur := root
+	for _, part := range strings.Split(filepath.ToSlash(rel), "/") {
+		cur = filepath.Join(cur, part)
+		info, err := os.Lstat(cur)
+		if err != nil || info.Mode()&os.ModeSymlink != 0 {
+			r, _ := filepath.Rel(root, cur)
+			return filepath.ToSlash(r)
+		}
+	}
+	return ""
 }
 
 func cmdReportsHousekeeping(root string, args []string, stdout, stderr io.Writer) int {
