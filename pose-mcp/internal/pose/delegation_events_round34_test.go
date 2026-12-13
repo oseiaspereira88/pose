@@ -47,3 +47,22 @@ func TestPlainLogsOfAStructuredAdapterAreNotUnengaged(t *testing.T) {
 		t.Fatal("N112: plain logs of a structured adapter were taken for a run with no tool call")
 	}
 }
+
+// Batch round 35, Mix13 and Block13: a line whose type only resembles the
+// configured format is no evidence: a Codex thread.started before Claude
+// events, or a Claude stream_event the normalizer ignores.
+func TestATypeAloneIsNoEventOfTheFormat(t *testing.T) {
+	claude := `{"type":"assistant","message":{"content":[{"type":"tool_use","id":"t1","name":"Read","input":{}}]}}` + "\n" + `{"type":"result","subtype":"success","result":"done"}` + "\n"
+	mixed := []byte(`{"type":"thread.started","thread_id":"th"}` + "\n" + claude)
+	if delegationStreamHasEventOf(DelegationEventsCodexJSONL, mixed) {
+		t.Fatal("Mix13: a thread.started line made Claude events evidence of a Codex stream")
+	}
+	block := []byte(`{"type":"stream_event","event":{"type":"content_block_start","content_block":{"type":"tool_use","id":"t1","name":"Read"}}}` + "\n")
+	if delegationStreamHasEventOf(DelegationEventsClaudeStreamJSON, block) {
+		t.Fatal("Block13: a stream_event the normalizer ignores counted as evidence")
+	}
+	empty := []byte(`{"type":"item.completed","item":{"id":"i3","type":"agent_message","text":"  "}}` + "\n")
+	if !delegationStreamHasEventOf(DelegationEventsCodexJSONL, empty) {
+		t.Fatal("N44: an empty Codex agent message is an event of the format")
+	}
+}
