@@ -962,11 +962,21 @@ func previousBatchFinished(root string) bool {
 // Only a registration whose worktree is gone and holds no lock is removed,
 // by the check the cleanup's prune uses: a clean checkout remounted at the
 // path is never deleted by the removal (batch round 35, reclaims J5).
-func forgetBatchWorktree(root, worktree string) {
-	if _, err := registrationPrunable(root, worktree); err != nil {
-		return
+//
+// It returns why a registration still listed was kept, or the removal's
+// failure: a recovery says so rather than report a clean end (batch round
+// 35, reclaims J12). A registration Git no longer lists is no failure.
+func forgetBatchWorktree(root, worktree string) error {
+	if _, err := worktreeAdminDir(root, worktree); err != nil {
+		return nil
 	}
-	_, _ = batchGit(root, "worktree", "remove", worktree)
+	if _, err := registrationPrunable(root, worktree); err != nil {
+		return err
+	}
+	if _, err := batchGit(root, "worktree", "remove", worktree); err != nil {
+		return fmt.Errorf("the registration of %s could not be removed: %w", worktree, err)
+	}
+	return nil
 }
 
 // removalID is a fresh identity for one recorded removal.
@@ -3067,7 +3077,9 @@ func finishReviewBatch(root string, abandon bool) (*reviewBatch, error) {
 				return b, err
 			}
 		}
-		forgetBatchWorktree(root, b.Worktree)
+		if err := forgetBatchWorktree(root, b.Worktree); err != nil {
+			return b, fmt.Errorf("%w; remove it (git worktree remove %s) and finish again", err, b.Worktree)
+		}
 		if _, err := batchGit(root, "rev-parse", "--verify", "--quiet", "refs/heads/"+b.Branch); err == nil {
 			if _, err := batchGit(root, "branch", "-D", b.Branch); err != nil {
 				return b, err
@@ -3084,7 +3096,9 @@ func finishReviewBatch(root string, abandon bool) (*reviewBatch, error) {
 		// created holds nothing worth keeping: abandoning it removes what
 		// it left (batch round 23, N501).
 		if b.State == batchPreparing {
-			forgetBatchWorktree(root, b.Worktree)
+			if err := forgetBatchWorktree(root, b.Worktree); err != nil {
+				return b, fmt.Errorf("%w; remove it (git worktree remove %s) and finish again", err, b.Worktree)
+			}
 			if _, err := batchGit(root, "rev-parse", "--verify", "--quiet", "refs/heads/"+b.Branch); err == nil {
 				if _, err := batchGit(root, "branch", "-D", b.Branch); err != nil {
 					return b, err
@@ -3133,7 +3147,9 @@ func finishReviewBatch(root string, abandon bool) (*reviewBatch, error) {
 			// The missing checkout's registration is retired first: Git
 			// refuses to delete a branch a registration still lists as
 			// checked out (batch round 35, reclaims J17).
-			forgetBatchWorktree(root, b.Worktree)
+			if err := forgetBatchWorktree(root, b.Worktree); err != nil {
+				return b, fmt.Errorf("%w; remove it (git worktree remove %s) and finish again", err, b.Worktree)
+			}
 			if _, err := batchGit(root, "branch", "-d", b.Branch); err != nil {
 				return b, err
 			}
@@ -3149,7 +3165,9 @@ func finishReviewBatch(root string, abandon bool) (*reviewBatch, error) {
 				return b, fmt.Errorf("the batch worktree %s and its branch %s are gone and %s does not hold the prepared head %s; `pose review batch finish --abandon` gives the batch up", b.Worktree, b.Branch, b.Origin, b.Head)
 			}
 		}
-		forgetBatchWorktree(root, b.Worktree)
+		if err := forgetBatchWorktree(root, b.Worktree); err != nil {
+			return b, fmt.Errorf("%w; remove it (git worktree remove %s) and finish again", err, b.Worktree)
+		}
 		b.State = "finished"
 		return b, saveBatch(root, b)
 	}

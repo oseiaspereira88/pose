@@ -89,3 +89,23 @@ func TestTheRegistrationIsRetiredBeforeTheBranch(t *testing.T) {
 		t.Fatalf("J17: the branch cannot be deleted after the registration is retired: %v %s", err, out)
 	}
 }
+
+// Batch round 35, reclaims J12: a registration the recovery cannot retire
+// is said, not passed over.
+func TestARegistrationThatCannotBeRetiredIsSaid(t *testing.T) {
+	root := committedRepo(t)
+	w := filepath.Join(t.TempDir(), "batch")
+	if out, err := exec.Command("git", "-C", root, "worktree", "add", "-q", "--detach", w).CombinedOutput(); err != nil {
+		t.Fatalf("%v %s", err, out)
+	}
+	if out, err := exec.Command("git", "-C", root, "worktree", "lock", w).CombinedOutput(); err != nil {
+		t.Fatalf("%v %s", err, out)
+	}
+	os.RemoveAll(w)
+	if err := forgetBatchWorktree(root, w); err == nil {
+		t.Fatal("J12: a locked registration left behind was reported retired")
+	}
+	if err := forgetBatchWorktree(root, filepath.Join(t.TempDir(), "never")); err != nil {
+		t.Fatalf("J12: an unlisted registration is a failure: %v", err)
+	}
+}
