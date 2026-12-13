@@ -1,0 +1,21 @@
+{
+  "batch": "20261212T213744-aacd81f7",
+  "follow_ups": [
+    {
+      "id": "Status",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/cleanup.go:91 — A failed Git prune populates Prune.Error while cleanup --apply returns success.",
+      "disposition": "fix",
+      "reason": "small and correct: cleanup --apply must fail when the Git prune failed",
+      "decided_at": "2026-12-13T02:42:26Z"
+    },
+    {
+      "id": "Threshold",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/doctor.go:1672 — Doctor warns at exactly 20 entries or 1 GiB while docs-site/docs/cli.md says past those values."
+    }
+  ],
+  "run": "rrn-43779438fa7833b2",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-reclaims-its-own-leftovers"
+}
