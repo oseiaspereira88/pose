@@ -20,7 +20,10 @@
     {
       "id": "Fallback14",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/instance_io.go:83 — Darwin and procfs-less Linux can block on a substituted FIFO or follow a confined link in Root.OpenRoot before identity comparison."
+      "text": "pose-mcp/internal/pose/instance_io.go:83 — Darwin and procfs-less Linux can block on a substituted FIFO or follow a confined link in Root.OpenRoot before identity comparison.",
+      "disposition": "wait",
+      "reason": "descriptor-bound reads on Darwin and procfs-less Linux need platform code without a test machine here",
+      "decided_at": "2026-12-13T12:42:06Z"
     },
     {
       "id": "Notice14",
