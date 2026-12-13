@@ -28,7 +28,10 @@
     {
       "id": "Bound12Final",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/instance_io.go:134 — Root.OpenFile retries confined final links. A link introduced after Lstat to the same inode passes SameFile, so a linked cache ignore file can be accepted."
+      "text": "pose-mcp/internal/pose/instance_io.go:134 — Root.OpenFile retries confined final links. A link introduced after Lstat to the same inode passes SameFile, so a linked cache ignore file can be accepted.",
+      "disposition": "wait",
+      "reason": "refusing a same-inode link added after Lstat needs O_NOFOLLOW opens through os.Root, which Go 1.26 Root does not expose",
+      "decided_at": "2026-12-13T02:42:25Z"
     },
     {
       "id": "Bound12Tests",
