@@ -12,7 +12,10 @@
     {
       "id": "N143",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/artifact_integrity.go:934 — disputes J1: Under reuse bypass, recordedPatchDecisions streams show/2 at :2409 before path checks at :952. Six 100 MiB patches before an oversized first list exceed the waste margin without entering batch accounting. The same ordering affects show/3 verification at :2422."
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:934 — disputes J1: Under reuse bypass, recordedPatchDecisions streams show/2 at :2409 before path checks at :952. Six 100 MiB patches before an oversized first list exceed the waste margin without entering batch accounting. The same ordering affects show/3 verification at :2422.",
+      "disposition": "wait",
+      "reason": "ordering path checks before streaming under reuse bypass is part of the same Phase B restructuring; bypass is an operator opt-in",
+      "decided_at": "2026-12-13T12:42:05Z"
     },
     {
       "id": "N144",
