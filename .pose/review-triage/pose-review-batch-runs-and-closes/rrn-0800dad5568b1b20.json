@@ -20,7 +20,10 @@
     {
       "id": "N1003",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/review_batch.go:2144 — R2/R3. A serial report truncated at 16 MiB (366-377) decodes as no members. Lines 1953-69 mark them not started and allow later dispatch despite possible durable limits and completed runs."
+      "text": "pose-mcp/internal/cli/review_batch.go:2144 — R2/R3. A serial report truncated at 16 MiB (366-377) decodes as no members. Lines 1953-69 mark them not started and allow later dispatch despite possible durable limits and completed runs.",
+      "disposition": "wait",
+      "reason": "implemented under the new follow-up spec pose-review-batch-run-settles-every-member: a truncated group report must not read as no members",
+      "decided_at": "2026-12-13T01:16:30Z"
     },
     {
       "id": "N1004",
