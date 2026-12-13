@@ -28,7 +28,10 @@
     {
       "id": "N167",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/relocation_journal.go:660 — Swapping directories after SameFile hides conflicts from the listing while 715 links into the original."
+      "text": "pose-mcp/internal/pose/relocation_journal.go:660 — Swapping directories after SameFile hides conflicts from the listing while 715 links into the original.",
+      "disposition": "wait",
+      "reason": "listing conflicts through the held directory needs the enumeration done on the descriptor that links, a change to the journal writer planned with N166",
+      "decided_at": "2026-12-13T17:55:17Z"
     },
     {
       "id": "N168",
