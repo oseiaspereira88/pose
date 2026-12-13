@@ -28,7 +28,10 @@
     {
       "id": "B134",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/review_batch.go:972 — Status promises run will close a scope whose dependency needs changes. Line 2429 repeats the hold and 2749 permits finish."
+      "text": "pose-mcp/internal/cli/review_batch.go:972 — Status promises run will close a scope whose dependency needs changes. Line 2429 repeats the hold and 2749 permits finish.",
+      "disposition": "wait",
+      "reason": "holding finish while a dependency needs changes needs status, run and finish to share one hold predicate, a refactor of three commands that needs its own spec",
+      "decided_at": "2026-12-13T17:42:50Z"
     },
     {
       "id": "B135",
