@@ -266,15 +266,24 @@ func publishCanonicalValidationJSONIn(store posemodel.Store, relative, expectedP
 		if err != nil {
 			return fmt.Errorf("the results directory of %s cannot be opened without following a link: %w; nothing was written", currentPath, err)
 		}
+		defer dir.Close()
 		held, herr := dir.Stat(".")
-		dir.Close()
 		named, nerr := os.Lstat(filepath.Dir(target))
 		if herr != nil || nerr != nil || !os.SameFile(held, named) {
 			return fmt.Errorf("the results directory of %s changed while it was opened; nothing was written", currentPath)
 		}
-		return store.FS.Publish(target, payload, 0o644, posemodel.PublishAuthoritative, posemodel.PublishExpectation{Mode: posemodel.ExpectAny})
+		if beforeResultsPublished != nil {
+			beforeResultsPublished(filepath.Dir(target))
+		}
+		// The staging file and the replacing rename go through the checked
+		// handle, never by name (batch round 34, relocation N161).
+		return posemodel.PublishThroughHeldDir(store.FS, dir, target, payload, 0o644)
 	})
 }
+
+// beforeResultsPublished is a test seam between the results directory's
+// check and the publication through it.
+var beforeResultsPublished func(dir string)
 
 // --- JUnit projection -------------------------------------------------------
 // Mapping: one <testsuite> per module, one <testcase> per check. POSE

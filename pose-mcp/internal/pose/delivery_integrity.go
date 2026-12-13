@@ -484,9 +484,21 @@ func authoritativeRelocations(files Files, root string, entries []RelocationEntr
 		// A destination a later directory move carried on is not the
 		// chain's end: its inherited hops are resolved first, and the
 		// final path is held to HEAD (batch round 33, N1502).
+		// The chain ends at its first live stop: the destination itself
+		// when HEAD holds what the move carried there, else each hop of a
+		// later directory move in turn, by the nearest ancestor moved; a
+		// directory moved before the file arrived never claims it (batch
+		// round 34, relocation N163).
 		end := e
-		end.To = inheritedDestination(kept, e)
-		if why := committedDestinationProblem(root, end); why != "" {
+		why := committedDestinationProblem(root, end)
+		for _, stop := range inheritedStops(kept, e) {
+			if why == "" {
+				break
+			}
+			end.To = stop
+			why = committedDestinationProblem(root, end)
+		}
+		if why != "" {
 			kept[i].untrusted, kept[i].untrustedWhy = true, why
 		}
 	}
@@ -514,28 +526,31 @@ func authoritativeRelocations(files Files, root string, entries []RelocationEntr
 	return kept, nil
 }
 
-// inheritedDestination is where e's destination ended after the directory
-// moves of entries that carried it on: each one whose source is a parent
-// directory of the path moves it under its destination, a bounded number of
-// times so a cycle of records ends.
-func inheritedDestination(entries []RelocationEntry, e RelocationEntry) string {
+// inheritedStops are the paths e's destination reaches through the
+// directory moves of entries that carried it on, in order: at each stop the
+// directory move whose source is the nearest parent of the path moves it
+// under its destination, a bounded number of times so a cycle of records
+// ends.
+func inheritedStops(entries []RelocationEntry, e RelocationEntry) []string {
+	var stops []string
 	path := e.To
 	for step := 0; step < len(entries); step++ {
-		moved := false
+		next, best := "", -1
 		for _, d := range entries {
 			if d.Kind != "directory" || d.untrusted || d.From == e.From && d.To == e.To {
 				continue
 			}
-			if rest, ok := strings.CutPrefix(path, d.From+"/"); ok {
-				path, moved = d.To+"/"+rest, true
-				break
+			if rest, ok := strings.CutPrefix(path, d.From+"/"); ok && len(d.From) > best {
+				next, best = d.To+"/"+rest, len(d.From)
 			}
 		}
-		if !moved {
+		if best < 0 {
 			break
 		}
+		path = next
+		stops = append(stops, path)
 	}
-	return path
+	return stops
 }
 
 // committedDestinationProblem says why the end of e's chain is not what HEAD

@@ -19,17 +19,20 @@ import (
 // cleanup ever deletes a destination by name (batch round 32, N1403).
 // handled is false where the file system does not support the flag.
 func renameNoReplaceAtomic(project *os.Root, from, to string) (handled bool, err error) {
-	fromDir, err := project.Open(filepath.Dir(from))
+	// Both parents are opened without following a link, as on Darwin: a
+	// linked folder never redirects the move (batch round 34, relocation
+	// N162).
+	fromFd, err := openDirNoFollow(project.Name(), filepath.ToSlash(filepath.Dir(from)))
 	if err != nil {
 		return true, err
 	}
-	defer fromDir.Close()
-	toDir, err := project.Open(filepath.Dir(to))
+	defer unix.Close(fromFd)
+	toFd, err := openDirNoFollow(project.Name(), filepath.ToSlash(filepath.Dir(to)))
 	if err != nil {
 		return true, err
 	}
-	defer toDir.Close()
-	err = unix.Renameat2(int(fromDir.Fd()), filepath.Base(from), int(toDir.Fd()), filepath.Base(to), unix.RENAME_NOREPLACE)
+	defer unix.Close(toFd)
+	err = unix.Renameat2(fromFd, filepath.Base(from), toFd, filepath.Base(to), unix.RENAME_NOREPLACE)
 	switch {
 	case err == nil:
 		return true, nil

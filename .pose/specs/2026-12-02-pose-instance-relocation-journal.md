@@ -82,6 +82,13 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/cli/validate_results.go
 - created: pose-mcp/internal/cli/validate_results_link_round33_unix_test.go
 - created: pose-mcp/internal/pose/relocation_chain_round33_test.go
+- created: pose-mcp/internal/pose/publish_held_dir.go
+- created: pose-mcp/internal/cli/validate_results_link_round34_unix_test.go
+- created: pose-mcp/internal/cli/rename_noreplace_darwin.go
+- created: pose-mcp/internal/cli/rename_noreplace_windows.go
+- created: pose-mcp/internal/cli/open_dir_nofollow_unix.go
+- modified: pose-mcp/internal/cli/archive_move_linux.go
+- created: pose-mcp/internal/cli/rename_confined_round34_unix_test.go
 
 ### Delivery targets
 - capability:instance-relocation-journal module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/relocation_journal.go
@@ -152,6 +159,7 @@ As mutações de N1, N2, N3, N4 e N8 reprovam.
 - 2026-12-13: Round 33 N1501: the file a chain stops at is read in HEAD (committedBlobDigest), with or without a carried digest; a file only staged at the end of a committed directory move, or a staged intermediate, resolves nothing. Test TestAChainStopsOnlyAtACommittedFile (mutation fails); the round 31 chain test commits its fixture.
 - 2026-12-13: Round 33 N1511: the canonical results directory is made and opened component by component without following a link, and the path published through must still name that directory (SameFile); an authorized spelling whose parent links to fixtures is refused and the file behind the link kept. Test TestResultsAreNotPublishedThroughALinkedParent fails without the fix.
 - 2026-12-13: Round 33 N1502 (medium, regression of 9c4e74c35, fixed on merit): before a chain's end is held to HEAD, the directory moves that carried its destination on are applied, so src/a to docs/a followed by docs to arch is checked at arch/a, with the content the file move carried, instead of refused at the absent docs/a. TestAFileMoveEndsWhereALaterDirectoryMoveCarriedIt (same and other content); mutation fails.
+- 2026-12-13: Batch round 34: N161 (validation results are staged and renamed through the results directory handle that was checked, never reopened by name; the governance guard passes the held handle on), N162 (the one-step move opens both parents without following a link on Linux and Darwin, renameatx_np with RENAME_EXCL on Darwin; Windows refuses a linked parent before the move and moves back a file the project no longer reaches; other platforms do not move a file), N163 (a file move's chain ends at its first live stop in HEAD, hopping by the nearest moved parent, so a directory moved before the file arrived never claims it). Darwin and Windows were only cross-compiled, not run.
 
 ## 7. Final Report
 

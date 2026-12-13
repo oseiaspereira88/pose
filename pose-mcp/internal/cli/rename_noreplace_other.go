@@ -1,14 +1,12 @@
-//go:build !linux
+//go:build !linux && !darwin && !windows
 
 package cli
 
-import (
-	"os"
-	"path/filepath"
-)
+import "os"
 
-// renameNoReplaceAtomic moves from to to inside project in one exclusive
-// step where the platform has one (batch round 33, N1503).
+// renameNoReplaceAtomic has no confined exclusive step on this platform:
+// a file is not moved by path, since a linked parent could redirect it
+// (batch round 34, relocation N162).
 func renameNoReplaceAtomic(project *os.Root, from, to string) (bool, error) {
-	return renameExclusivePath(filepath.Join(project.Name(), from), filepath.Join(project.Name(), to))
+	return false, nil
 }
