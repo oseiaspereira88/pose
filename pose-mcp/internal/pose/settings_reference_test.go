@@ -34,3 +34,20 @@ func TestTheSettingsPageFollowsTheRegistry(t *testing.T) {
 		t.Fatal("the page omits the kind or the minimum")
 	}
 }
+
+// Batch round 32, N41 and N42: the page says which readers stop on an
+// invalid value, and that a batch prepare groups as pose review groups
+// does, while the list keeps its one-line summary.
+func TestTheSettingsPageQualifiesItsReaders(t *testing.T) {
+	page := SettingsReferencePage()
+	for _, want := range []string{"most commands that read one fall back", "`pose activity status` and `pose activity flush` fail on it", "delegated review routing", "pose review batch prepare always groups as pose review groups does", "forms its own as `pose review groups` does"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("N41/N42: the page does not say %q", want)
+		}
+	}
+	for _, def := range SettingDefinitions() {
+		if def.Key == SettingReviewBatchGrouping && strings.Contains(def.DescriptionEN, "always groups") {
+			t.Error("N42: the listed summary changed")
+		}
+	}
+}

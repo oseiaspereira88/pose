@@ -18,11 +18,17 @@ func SettingsReferencePage() string {
 	b.WriteString("**Doc type:** Reference &nbsp;·&nbsp; **Applies to:** POSE 7.x (current stable)\n\n")
 	b.WriteString("Project settings live in `.pose/policy/settings.json` (`.pose/governance/policy/settings.json` in layout 2) and are validated against the engine's registry. Read and change them with `pose settings`:\n\n")
 	b.WriteString("```bash\npose settings                          # every key, its value and where it comes from\npose settings get <key>\npose settings set <key> <value>        # preview\npose settings set <key> <value> --apply\npose settings unset <key> --apply      # back to the default\n```\n\n")
-	b.WriteString("An unknown key or an invalid value is reported by `pose check`. `pose settings` and `pose settings get` fail on an invalid value; a command that reads one falls back to the default, and each key below says whether its readers report it.\n\n")
+	b.WriteString("An unknown key or an invalid value is reported by `pose check`. `pose settings` and `pose settings get` fail on an invalid value; most commands that read one fall back to the default, and each key below says whether its readers report it, or, for the keys whose readers stop on it instead, which commands fail.\n\n")
 	b.WriteString("| Key | Default | Summary |\n|---|---|---|\n")
 	defs := SettingDefinitions()
 	for _, def := range defs {
-		fmt.Fprintf(&b, "| [`%s`](#%s) | `%s` | %s |\n", def.Key, settingAnchor(def.Key), def.Default, strings.NewReplacer("|", "\\|", "<", "&lt;", ">", "&gt;").Replace(def.DescriptionEN))
+		// The page may say more than the one line `pose settings` lists
+		// (batch round 32, N42).
+		summary := def.DescriptionEN
+		if def.PageSummaryEN != "" {
+			summary = def.PageSummaryEN
+		}
+		fmt.Fprintf(&b, "| [`%s`](#%s) | `%s` | %s |\n", def.Key, settingAnchor(def.Key), def.Default, strings.NewReplacer("|", "\\|", "<", "&lt;", ">", "&gt;").Replace(summary))
 	}
 	for _, def := range defs {
 		fmt.Fprintf(&b, "\n## `%s`\n\n", def.Key)

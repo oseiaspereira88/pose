@@ -14,7 +14,7 @@ pose settings set <key> <value> --apply
 pose settings unset <key> --apply      # back to the default
 ```
 
-An unknown key or an invalid value is reported by `pose check`. `pose settings` and `pose settings get` fail on an invalid value; a command that reads one falls back to the default, and each key below says whether its readers report it.
+An unknown key or an invalid value is reported by `pose check`. `pose settings` and `pose settings get` fail on an invalid value; most commands that read one fall back to the default, and each key below says whether its readers report it, or, for the keys whose readers stop on it instead, which commands fail.
 
 | Key | Default | Summary |
 |---|---|---|
@@ -26,7 +26,7 @@ An unknown key or an invalid value is reported by `pose check`. `pose settings` 
 | [`housekeeping.unowned_retention_hours`](#housekeepingunowned_retention_hours) | `72` | how many hours a directory the engine left under TMPDIR without an owner file stays before pose cleanup collects it |
 | [`machine.jobs`](#machinejobs) | `auto` | how much of the machine pose validate uses: auto keeps half the cores (at most 8), all uses every core the memory allows and falls back to at most 4, and never below 1, when no memory budget can be established, a number fixes it (pose check also takes a number); --jobs and POSE_CHECK_WORKERS still win |
 | [`review.batch_group_max_members`](#reviewbatch_group_max_members) | `6` | the most specs one review group holds, in pose review groups and in both kinds of review.batch_grouping; a group's members are reviewed one after another in one session, so the largest group sets how long a batch round takes |
-| [`review.batch_grouping`](#reviewbatch_grouping) | `auto` | in a batch review, how the waiting specs are grouped: accumulation reviews what accumulated up to the ceiling, in groups of at most review.batch_group_max_members in order; auto takes the groups of pose review groups, judged by the agent |
+| [`review.batch_grouping`](#reviewbatch_grouping) | `auto` | in deferred mode, how the proposed review groups are formed (pose settings, pose check): accumulation takes what accumulated up to the ceiling, in groups of at most review.batch_group_max_members in order; auto takes the groups of pose review groups, judged by the agent; pose review batch prepare always groups as pose review groups does |
 | [`review.batch_parallel_groups`](#reviewbatch_parallel_groups) | `1` | how many groups pose review batch run dispatches at once, or groups for one per group of the batch; conclusions, record commits and closes still happen one group at a time, in group order; --parallel lowers it for one run, never above it |
 | [`review.deferred_mode`](#reviewdeferred_mode) | `auto` | in deferred mode, how the waiting specs are reviewed: batch at the batch head (pose delegate review --batch-head), per-spec at each spec's own head, or auto: the engine proposes one and the agent asks the person to accept it before dispatching |
 | [`review.independence_default`](#reviewindependence_default) | `vendor` | the reviewer independence a delegated review tries first: vendor (another vendor), model (another model of the same vendor) or session (the same model in a session other than the sealing one); routing descends one level at a time to the review.json floor, never below it, and a value below a declared floor is refused; --independence raises it for one dispatch |
@@ -59,7 +59,7 @@ The consumers the activity journal is delivered to. `url` is `https` (plain `htt
 
 Limits: at most 8 sinks; each `name` unique, lower-case letters, digits, dots, dashes or underscores, at most 32, starting with a letter or digit; the variable is `POSE_ACTIVITY_TOKEN_` followed by 1 to 48 upper-case letters, digits or underscores; the URL carries no user information, query or fragment, and plain `http` is admitted only to `localhost` or a loopback address. The kinds are `spec.started`, `spec.closed`, `review.bundle.sealed`, `review.run.dispatched`, `review.run.interrupted`, `review.run.resumed`, `review.run.concluded`, `review.decision.recorded`, `review.batch.prepared`, `review.batch.ran`, `review.batch.finished` and `housekeeping.leftover.collected`.
 
-Interactions: the events name the actor `activity.actor` resolved when each event was recorded. A sink added later is also sent the events already in the journal, with the actor they were recorded with: setting a pseudonym does not rewrite earlier events, so inspect the journal (`pose activity ls`) before adding a sink. An omitted or empty `kinds` delivers every kind.
+Interactions: an invalid value does not fall back: `pose activity status` and `pose activity flush` fail on it until it is corrected. The events name the actor `activity.actor` resolved when each event was recorded. A sink added later is also sent the events already in the journal, with the actor they were recorded with: setting a pseudonym does not rewrite earlier events, so inspect the journal (`pose activity ls`) before adding a sink. An omitted or empty `kinds` delivers every kind.
 
 When to change: add a sink to report activity to a board or service; leave it empty to keep the journal local.
 
@@ -109,7 +109,7 @@ When to change: choose `retention` on a machine that ran an earlier engine, whos
 - Default: `72`
 - Minimum: 1
 
-Values: an integer number of hours, at least 1; a value above 2,562,047 (the longest a duration holds) is read as 2,562,047, and `pose cleanup` and `pose doctor` state that retention; `pose settings get` shows the value as written.
+Values: an integer number of hours, at least 1; a value above 2,562,047 (the longest a duration holds) is read as 2,562,047.
 
 How long `pose cleanup` keeps a directory the engine left under TMPDIR when it records no owner: a scratch directory, or a review runtime an earlier engine created. Its age counts from the newest modification of the directory or of an entry directly in it. A directory whose owner file names a process is judged by that process instead: kept while it runs, collected once it is gone.
 
@@ -181,7 +181,7 @@ Values: `auto`, `batch` or `per-spec`.
 
 In deferred mode, how the waiting specs are reviewed. `batch` reviews them together at the batch head (`pose delegate review --batch-head`, `pose review batch`). `per-spec` reviews each at its own head. `auto` proposes `batch` when two or more specs wait (they share the batch head's validation) and `per-spec` when one waits; the agent asks the person to accept the proposal before dispatching.
 
-Interactions: ignored in `full` mode. With `batch`, the groups come from `review.batch_grouping`.
+Interactions: ignored in `full` mode. With `batch`, the groups the deferred mode proposes come from `review.batch_grouping`; `pose review batch prepare` forms its own as `pose review groups` does, restricted to the specs it sealed.
 
 When to change: set `batch` or `per-spec` to stop the agent from asking each time.
 
@@ -194,7 +194,7 @@ Values: `vendor`, `model` or `session`.
 
 The reviewer independence a delegated review tries first: another vendor, another model of the same vendor, or the same model in a session other than the sealing one. Routing descends one level at a time, as far as the floor `review.json` declares and never below it. A value below a declared floor is refused.
 
-Interactions: `--independence` raises it for one dispatch. The level reached is recorded in each run.
+Interactions: `--independence` raises it for one dispatch. The level reached is recorded in each run. An invalid value does not fall back: delegated review routing, `--independence` and the handoff stop on it until it is corrected.
 
 When to change: `model` when no reviewer of another vendor is available; `vendor` to always try one first.
 

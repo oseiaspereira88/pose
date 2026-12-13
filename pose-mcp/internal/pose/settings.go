@@ -91,13 +91,16 @@ const (
 // SettingDefinition is one registered setting. A later spec adds a setting by
 // appending a definition here (D1).
 type SettingDefinition struct {
-	Key           string   `json:"key"`
-	Kind          string   `json:"kind"`
-	Default       string   `json:"default"`
-	Allowed       []string `json:"allowed,omitempty"`
-	Min           int      `json:"min,omitempty"`
-	Prefix        string   `json:"prefix,omitempty"`
-	DescriptionEN string   `json:"description"`
+	Key     string   `json:"key"`
+	Kind    string   `json:"kind"`
+	Default string   `json:"default"`
+	Allowed []string `json:"allowed,omitempty"`
+	Min     int      `json:"min,omitempty"`
+	// PageSummaryEN, when set, is the summary the settings page shows in
+	// place of DescriptionEN, which pose settings lists unchanged.
+	PageSummaryEN string `json:"-"`
+	Prefix        string `json:"prefix,omitempty"`
+	DescriptionEN string `json:"description"`
 	// Reference is the settings page's text for the key: the values, the
 	// limits, the interactions and when to change it (spec
 	// pose-settings-reference-page R1).
@@ -150,13 +153,14 @@ When to change: ` + "`" + `all` + "`" + ` on a dedicated machine with memory to 
 
 In deferred mode, how the waiting specs are reviewed. ` + "`" + `batch` + "`" + ` reviews them together at the batch head (` + "`" + `pose delegate review --batch-head` + "`" + `, ` + "`" + `pose review batch` + "`" + `). ` + "`" + `per-spec` + "`" + ` reviews each at its own head. ` + "`" + `auto` + "`" + ` proposes ` + "`" + `batch` + "`" + ` when two or more specs wait (they share the batch head's validation) and ` + "`" + `per-spec` + "`" + ` when one waits; the agent asks the person to accept the proposal before dispatching.
 
-Interactions: ignored in ` + "`" + `full` + "`" + ` mode. With ` + "`" + `batch` + "`" + `, the groups come from ` + "`" + `review.batch_grouping` + "`" + `.
+Interactions: ignored in ` + "`" + `full` + "`" + ` mode. With ` + "`" + `batch` + "`" + `, the groups the deferred mode proposes come from ` + "`" + `review.batch_grouping` + "`" + `; ` + "`" + `pose review batch prepare` + "`" + ` forms its own as ` + "`" + `pose review groups` + "`" + ` does, restricted to the specs it sealed.
 
 When to change: set ` + "`" + `batch` + "`" + ` or ` + "`" + `per-spec` + "`" + ` to stop the agent from asking each time.`,
 	},
 	{
 		Key: SettingReviewBatchGrouping, Kind: SettingKindEnum, Default: BatchGroupingAuto, Allowed: []string{BatchGroupingAuto, BatchGroupingAccumulate},
 		DescriptionEN: "in a batch review, how the waiting specs are grouped: accumulation reviews what accumulated up to the ceiling, in groups of at most review.batch_group_max_members in order; auto takes the groups of pose review groups, judged by the agent",
+		PageSummaryEN: "in deferred mode, how the proposed review groups are formed (pose settings, pose check): accumulation takes what accumulated up to the ceiling, in groups of at most review.batch_group_max_members in order; auto takes the groups of pose review groups, judged by the agent; pose review batch prepare always groups as pose review groups does",
 		Reference: `Values: ` + "`" + `auto` + "`" + ` or ` + "`" + `accumulation` + "`" + `.
 
 How the review groups the deferred mode proposes (in ` + "`" + `pose settings` + "`" + ` and ` + "`" + `pose check` + "`" + `) are formed. ` + "`" + `accumulation` + "`" + ` takes the specs in accumulation order (oldest first, by creation date), up to ` + "`" + `gates.batch_ceiling` + "`" + `, in groups of at most ` + "`" + `review.batch_group_max_members` + "`" + `. ` + "`" + `auto` + "`" + ` takes the groups ` + "`" + `pose review groups` + "`" + ` proposes, which join two open specs when one depends on the other, or when they share at least a quarter of their declared artifacts (` + "`" + `### Artifacts` + "`" + `; paths changed but not declared do not count). A path more than a third of the open specs declare links nothing and is left out of that count, so with two open specs a path both declare cannot link them; only a dependency can. The agent judges the groups. ` + "`" + `pose review batch prepare` + "`" + ` always forms its groups as ` + "`" + `pose review groups` + "`" + ` does, restricted to the specs it sealed, whatever this setting or the accumulation order says.
@@ -187,7 +191,7 @@ The consumers the activity journal is delivered to. ` + "`" + `url` + "`" + ` is
 
 Limits: at most 8 sinks; each ` + "`" + `name` + "`" + ` unique, lower-case letters, digits, dots, dashes or underscores, at most 32, starting with a letter or digit; the variable is ` + "`" + `POSE_ACTIVITY_TOKEN_` + "`" + ` followed by 1 to 48 upper-case letters, digits or underscores; the URL carries no user information, query or fragment, and plain ` + "`" + `http` + "`" + ` is admitted only to ` + "`" + `localhost` + "`" + ` or a loopback address. The kinds are ` + "`" + `spec.started` + "`" + `, ` + "`" + `spec.closed` + "`" + `, ` + "`" + `review.bundle.sealed` + "`" + `, ` + "`" + `review.run.dispatched` + "`" + `, ` + "`" + `review.run.interrupted` + "`" + `, ` + "`" + `review.run.resumed` + "`" + `, ` + "`" + `review.run.concluded` + "`" + `, ` + "`" + `review.decision.recorded` + "`" + `, ` + "`" + `review.batch.prepared` + "`" + `, ` + "`" + `review.batch.ran` + "`" + `, ` + "`" + `review.batch.finished` + "`" + ` and ` + "`" + `housekeeping.leftover.collected` + "`" + `.
 
-Interactions: the events name the actor ` + "`" + `activity.actor` + "`" + ` resolved when each event was recorded. A sink added later is also sent the events already in the journal, with the actor they were recorded with: setting a pseudonym does not rewrite earlier events, so inspect the journal (` + "`" + `pose activity ls` + "`" + `) before adding a sink. An omitted or empty ` + "`" + `kinds` + "`" + ` delivers every kind.
+Interactions: an invalid value does not fall back: ` + "`" + `pose activity status` + "`" + ` and ` + "`" + `pose activity flush` + "`" + ` fail on it until it is corrected. The events name the actor ` + "`" + `activity.actor` + "`" + ` resolved when each event was recorded. A sink added later is also sent the events already in the journal, with the actor they were recorded with: setting a pseudonym does not rewrite earlier events, so inspect the journal (` + "`" + `pose activity ls` + "`" + `) before adding a sink. An omitted or empty ` + "`" + `kinds` + "`" + ` delivers every kind.
 
 When to change: add a sink to report activity to a board or service; leave it empty to keep the journal local.`,
 	},
@@ -209,7 +213,7 @@ When to change: list the schemas, public APIs and command catalogs whose change 
 
 The reviewer independence a delegated review tries first: another vendor, another model of the same vendor, or the same model in a session other than the sealing one. Routing descends one level at a time, as far as the floor ` + "`" + `review.json` + "`" + ` declares and never below it. A value below a declared floor is refused.
 
-Interactions: ` + "`" + `--independence` + "`" + ` raises it for one dispatch. The level reached is recorded in each run.
+Interactions: ` + "`" + `--independence` + "`" + ` raises it for one dispatch. The level reached is recorded in each run. An invalid value does not fall back: delegated review routing, ` + "`" + `--independence` + "`" + ` and the handoff stop on it until it is corrected.
 
 When to change: ` + "`" + `model` + "`" + ` when no reviewer of another vendor is available; ` + "`" + `vendor` + "`" + ` to always try one first.`,
 	},
