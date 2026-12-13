@@ -28,7 +28,10 @@
     {
       "id": "J13GitBounds",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/delivery_integrity.go:413 — 3fd551d0e collects recursive ls-tree and diff output in memory without a byte limit. Nested tracked files under one ignored directory evade the top-level journal count."
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:413 — 3fd551d0e collects recursive ls-tree and diff output in memory without a byte limit. Nested tracked files under one ignored directory evade the top-level journal count.",
+      "disposition": "fix",
+      "reason": "small: route the ls-tree and diff reads through bounded capture",
+      "decided_at": "2026-12-13T02:42:25Z"
     },
     {
       "id": "J13Reason",
