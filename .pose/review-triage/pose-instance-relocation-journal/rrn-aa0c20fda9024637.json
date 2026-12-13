@@ -20,7 +20,10 @@
     {
       "id": "N1408",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/delivery_integrity.go:464 — Equivalent records cause quadratic comparisons and repeated hashes. Cycles and ancestor scans compound the cost at 556 and 574."
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:464 — Equivalent records cause quadratic comparisons and repeated hashes. Cycles and ancestor scans compound the cost at 556 and 574.",
+      "disposition": "wait",
+      "reason": "the relocation journal holds a handful of records per instance; quadratic comparison of equivalent records stays negligible at that size",
+      "decided_at": "2026-12-13T05:20:23Z"
     },
     {
       "id": "N1409",
