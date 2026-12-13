@@ -162,11 +162,14 @@ func settingsOpenBatchWarning(root string) string {
 // dispatched under (batch round 31, Policy).
 func policyChangeOpenBatchWarning(root, what string) string {
 	b, err := loadOpenBatch(root)
+	// The record's id and the read error come from files the batch wrote:
+	// escaped, so a newline cannot forge another line (batch round 32,
+	// N408).
 	switch {
 	case err != nil:
-		return fmt.Sprintf(tr("whether a review batch is open is unknown (%v): if one is, an interrupted run cannot resume after this change; check `pose review batch status` first", "não se sabe se há um lote de revisão aberto (%v): se houver, um run interrompido não pode ser retomado depois desta mudança; confira `pose review batch status` antes"), err)
+		return fmt.Sprintf(tr("whether a review batch is open is unknown (%v): if one is, an interrupted run cannot resume after this change; check `pose review batch status` first", "não se sabe se há um lote de revisão aberto (%v): se houver, um run interrompido não pode ser retomado depois desta mudança; confira `pose review batch status` antes"), escapeFindingText(err.Error()))
 	case b != nil:
-		return fmt.Sprintf(tr("review batch %s is open: %s part of the policy its runs were dispatched under, so an interrupted run cannot resume after this change; change it after `pose review batch finish`", "o lote de revisão %s está aberto: %s parte da policy sob a qual os runs dele foram despachados, então um run interrompido não pode ser retomado depois desta mudança; mude depois do `pose review batch finish`"), b.ID, what)
+		return fmt.Sprintf(tr("review batch %s is open: %s part of the policy its runs were dispatched under, so an interrupted run cannot resume after this change; change it after `pose review batch finish`", "o lote de revisão %s está aberto: %s parte da policy sob a qual os runs dele foram despachados, então um run interrompido não pode ser retomado depois desta mudança; mude depois do `pose review batch finish`"), escapeFindingText(b.ID), what)
 	}
 	return ""
 }

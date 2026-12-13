@@ -1691,6 +1691,9 @@ func doctorTempSpace(dir string, free func(string) (uint64, bool), locale cliLoc
 		return "", "", ""
 	}
 	gib := func(n uint64) string { return fmt.Sprintf("%.1f GiB", float64(n)/(1<<30)) }
+	// TMPDIR is the environment's: escaped, so a newline in it cannot add
+	// a finding (batch round 32, N407).
+	dir = escapeFindingText(dir)
 	if avail >= validationTempMinBytes {
 		return "ok", fmt.Sprintf(cliText(locale, "temporary directory %s: %s free", "diretório temporário %s: %s livres"), dir, gib(avail)), ""
 	}

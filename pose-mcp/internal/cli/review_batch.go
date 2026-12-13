@@ -361,6 +361,11 @@ func loadOpenBatch(root string) (*reviewBatch, error) {
 			boundGroupNames(&b)
 			return &b, nil
 		}
+		// Only a finished record is closed: a missing or unknown state
+		// cannot say the batch is over (batch round 32, N406).
+		if b.State != "finished" && unreadable == nil {
+			unreadable = fmt.Errorf("%s has the unknown state %q", e.Name(), escapeFindingText(b.State))
+		}
 	}
 	return nil, unreadable
 }

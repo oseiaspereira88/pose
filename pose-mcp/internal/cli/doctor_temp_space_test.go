@@ -20,4 +20,10 @@ func TestDoctorWarnsAboutASmallTemporaryDirectory(t *testing.T) {
 	if level, _, _ := doctorTempSpace("/tmp", free(0, false), localeEN); level != "" {
 		t.Fatalf("unreadable: %s", level)
 	}
+	// Batch round 32, N407: TMPDIR is escaped in both messages.
+	for _, n := range []uint64{1 << 30, validationTempMinBytes} {
+		if _, message, _ := doctorTempSpace("/tmp/a\nwarn: forged", free(n, true), localeEN); strings.Contains(message, "\n") {
+			t.Fatalf("N407: TMPDIR not escaped: %q", message)
+		}
+	}
 }

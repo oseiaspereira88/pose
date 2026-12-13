@@ -73,6 +73,7 @@ Cada requisito é um diagnóstico no comando citado, com o texto da causa e da a
 - modified: pose-mcp/internal/pose/git_snapshot_integrity.go
 - created: pose-mcp/internal/cli/settings_open_batch_round31_test.go
 - modified: pose-mcp/internal/cli/identity.go
+- created: pose-mcp/internal/cli/review_batch_state_round32_test.go
 
 ### Delivery targets
 - capability:operating-pitfall-diagnoses module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/doctor.go
@@ -123,3 +124,4 @@ O `prepare` do lote recusa antes de validar quando falta a sessão de implementa
 - 2026-12-12: Round 31 Timing and Lookup: settingsOpenBatchWarning runs before UpdateProjectSettings, in preview, text and JSON, and an unreadable batch record yields a warning that the batch state is unknown. Test TestTheOpenBatchAdviceComesBeforeTheWrite (mutations: FAIL).
 - 2026-12-12: Round 31 Policy: pose identity add and remove warn before writing actions.json while a batch is open (or its state is unknown), since the run's policy baseline is the whole policy directory; D6 is corrected. Test TestAnIdentityChangeWarnsAboutAnOpenBatch (mutation: FAIL).
 - 2026-12-12: Round 31 Binding: foreignProjectEnv names this project's id mapped to another root, this root bound to an id other than the declared one, and a root bound to more than one id, as the artifact resolver refuses them. Test TestBothDirectionsOfTheBindingAreChecked (mutations: FAIL).
+- 2026-12-13: Round 32 N406, N407, N408 (follow-ups triaged fix): only a finished batch record counts as closed, so a missing or unknown state is reported instead of hiding an open batch; the policy-change warning escapes the batch id and the read error; doctor escapes TMPDIR in both temp-space messages. Tests TestABatchRecordWithAnUnknownStateIsNotClosed and TestDoctorWarnsAboutASmallTemporaryDirectory (mutations: FAIL).
