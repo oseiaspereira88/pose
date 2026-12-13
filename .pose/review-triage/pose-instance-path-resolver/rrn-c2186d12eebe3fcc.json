@@ -28,7 +28,10 @@
     {
       "id": "Profile16",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/check.go:179 — R1. In layout 2 with both directories present, --cpu-profile .pose/knowledge/reports/x and --json-out .pose/reports/x compare distinct. JSON publication at 357 maps onto the completed profile via operation_files.go:173 and replaces it."
+      "text": "pose-mcp/internal/cli/check.go:179 — R1. In layout 2 with both directories present, --cpu-profile .pose/knowledge/reports/x and --json-out .pose/reports/x compare distinct. JSON publication at 357 maps onto the completed profile via operation_files.go:173 and replaces it.",
+      "disposition": "wait",
+      "reason": "comparing output paths through the layout resolver needs layout 2, not yet published to users",
+      "decided_at": "2026-12-13T12:42:06Z"
     },
     {
       "id": "Link16",
