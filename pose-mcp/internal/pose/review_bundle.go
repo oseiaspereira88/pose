@@ -34,6 +34,13 @@ import (
 )
 
 const ReviewBundleSchemaVersion = 1
+
+// ReviewAttestationSchemaVersion is the schema new review attestations are
+// written in. Version 2 states, in a run-backed attestation's run
+// reference, the reviewer level its run proved, signed with the rest;
+// version 1 records, which never state it, are still read (batch round 31,
+// N807).
+const ReviewAttestationSchemaVersion = 2
 const maxReviewBundleBytes = 4 << 20
 
 type ReviewBundleInput struct {
@@ -2912,7 +2919,7 @@ func (s Store) recordReviewAttestation(att ReviewAttestation, now time.Time, sig
 	if policy.RequireSignedAttestations && !signed {
 		return ReviewAttestation{}, fmt.Errorf("pose: review policy requires a trusted signed attestation envelope")
 	}
-	att, err = completeReviewAttestation(bundle, att, now)
+	att, err = completeReviewAttestation(bundle, s.withRunReviewerLevel(att), now)
 	if err != nil {
 		return ReviewAttestation{}, err
 	}
@@ -2985,7 +2992,15 @@ func completeReviewAttestation(bundle ReviewBundle, att ReviewAttestation, now t
 	if err := ValidateReviewAttribution(att); err != nil {
 		return ReviewAttestation{}, err
 	}
-	att.SchemaVersion = ReviewBundleSchemaVersion
+	// An attestation built by this engine is written at schema 2; one that
+	// arrives already at schema 1 (bytes an issuer signed in that version)
+	// keeps it, since its signature covers it, and states no level.
+	if att.SchemaVersion != ReviewBundleSchemaVersion {
+		att.SchemaVersion = ReviewAttestationSchemaVersion
+	}
+	if err := checkAttestationReviewerLevel(att); err != nil {
+		return ReviewAttestation{}, err
+	}
 	if att.AttestedAt == "" {
 		att.AttestedAt = now.UTC().Truncate(time.Second).Format(time.RFC3339)
 	} else if _, err := time.Parse(time.RFC3339, att.AttestedAt); err != nil {
@@ -3023,6 +3038,7 @@ func (s Store) SignableReviewAttestation(att ReviewAttestation, now time.Time) (
 		att.Attribution = &bound
 	}
 	att.Path, att.Envelope = "", nil
+	att = s.withRunReviewerLevel(att)
 	completed, err := completeReviewAttestation(bundle, att, now)
 	if err != nil {
 		return ReviewAttestation{}, nil, err
@@ -3127,7 +3143,7 @@ func (s Store) PreflightReviewAttestation(att ReviewAttestation, now time.Time) 
 		return []string{strings.TrimPrefix(err.Error(), "pose: ")}
 	}
 	att.Path = ""
-	completed, err := completeReviewAttestation(bundle, att, now)
+	completed, err := completeReviewAttestation(bundle, s.withRunReviewerLevel(att), now)
 	if err != nil {
 		return []string{strings.TrimPrefix(err.Error(), "pose: ")}
 	}
@@ -3248,7 +3264,7 @@ func (s Store) LoadReviewAttestation(id string) (ReviewAttestation, error) {
 	if err := strictJSONFileIn(s.fsys(), path, &att); err != nil {
 		return ReviewAttestation{}, fmt.Errorf("pose: reading review attestation %s: %w", id, err)
 	}
-	if att.SchemaVersion != ReviewBundleSchemaVersion || att.AttestationID != id {
+	if (att.SchemaVersion != ReviewBundleSchemaVersion && att.SchemaVersion != ReviewAttestationSchemaVersion) || att.AttestationID != id || checkAttestationReviewerLevel(att) != nil {
 		return ReviewAttestation{}, fmt.Errorf("pose: malformed review attestation %s", id)
 	}
 	if reviewAttestationID(att) != id {
@@ -3349,7 +3365,7 @@ func (s Store) readReviewAttestations(bundleID string) (ReviewAttestationsRead, 
 			}
 			loss := SourceLoss{Producer: "review-attestations", Artifact: rel, Kind: LossParseError, Detail: loadErr.Error()}
 			if raw, readErr := s.fsys().ReadFile(filepath.Join(dir, entry.Name())); readErr == nil {
-				if futureSchema(raw) {
+				if futureSchemaAbove(raw, ReviewAttestationSchemaVersion) {
 					loss.Kind, loss.Detail = LossUnsupported, "the record has a schema_version this engine does not read"
 				}
 				loss = attributeLoss(loss, raw, "bundle_id")
@@ -3371,15 +3387,59 @@ func (s Store) readReviewAttestations(bundleID string) (ReviewAttestationsRead, 
 	return ReviewAttestationsRead{Attestations: result, Coverage: coverage}, nil
 }
 
+// withRunReviewerLevel states, in a run-backed attestation that does not
+// yet, the reviewer level its run's proof establishes; a proof that does not
+// verify states "unproved", which run-backed verification then refuses on
+// the proof itself (batch round 31, N807). A schema 1 attestation is left
+// as its issuer signed it.
+func (s Store) withRunReviewerLevel(att ReviewAttestation) ReviewAttestation {
+	if att.Run == nil || att.Run.ReviewerLevel != "" || att.SchemaVersion == ReviewBundleSchemaVersion {
+		return att
+	}
+	run := *att.Run
+	run.ReviewerLevel = "unproved"
+	if assurance, err := s.VerifyReviewRunProofForReading(att.Run.RunID, att.Run.ProofID); err == nil && att.Run.ProofID != "" {
+		run.ReviewerLevel = RunReviewerLevel(assurance)
+	}
+	att.Run = &run
+	return att
+}
+
+// checkAttestationReviewerLevel holds an attestation to its schema's rule on
+// the reviewer level: a version-2 run-backed attestation states a level, the
+// one its run proved or "unproved"; a version-1 record states none.
+func checkAttestationReviewerLevel(att ReviewAttestation) error {
+	level := ""
+	if att.Run != nil {
+		level = att.Run.ReviewerLevel
+	}
+	if att.SchemaVersion < ReviewAttestationSchemaVersion {
+		if level != "" {
+			return fmt.Errorf("pose: a schema %d review attestation states no reviewer level", att.SchemaVersion)
+		}
+		return nil
+	}
+	if att.Run != nil && !ValidReviewerLevel(level) && level != "unproved" {
+		return fmt.Errorf("pose: a run-backed review attestation states the reviewer level its run proved")
+	}
+	return nil
+}
+
 // futureSchema reports well-formed JSON whose schema_version is one this engine does not read.
 func futureSchema(raw []byte) bool {
+	return futureSchemaAbove(raw, ReviewBundleSchemaVersion)
+}
+
+// futureSchemaAbove reports well-formed JSON whose schema_version is above
+// newest.
+func futureSchemaAbove(raw []byte, newest int) bool {
 	var header struct {
 		SchemaVersion int `json:"schema_version"`
 	}
 	if json.Unmarshal(raw, &header) != nil {
 		return false
 	}
-	return header.SchemaVersion > ReviewBundleSchemaVersion
+	return header.SchemaVersion > newest
 }
 
 func (s Store) VerifyReviewBundle(scope string) (ReviewBundleVerification, error) {

@@ -64,6 +64,11 @@ type ReviewRunProvenance struct {
 type ReviewRunReference struct {
 	RunID   string `json:"run_id"`
 	ProofID string `json:"proof_id"`
+	// ReviewerLevel is the reviewer level the run's verified proof
+	// established when the attestation was recorded: vendor, model,
+	// session, or unproved. Schema 2 states it and verification holds it to
+	// the level the proof establishes now (batch round 31, N807).
+	ReviewerLevel string `json:"reviewer_level,omitempty"`
 }
 type ReviewRunProofClaim struct {
 	SchemaVersion    int    `json:"schema_version"`
@@ -753,6 +758,9 @@ func (s Store) verifyRunReviewReference(bundle ReviewBundle, att ReviewAttestati
 	}
 	if run.BundleID != bundle.BundleID || run.BundleDigest != bundle.BundleDigest || run.Scope != bundle.Payload.Scope.Ref || run.Kind != ReviewBriefKindReview || run.Status != ReviewRunCompleted || !assurance.CompleteReview || att.Reviewer != assurance.Reviewer.Principal {
 		return assurance, fmt.Errorf("attestation and referenced run context differ")
+	}
+	if att.Run.ReviewerLevel != "" && att.Run.ReviewerLevel != RunReviewerLevel(assurance) {
+		return assurance, fmt.Errorf("the attestation states reviewer level %s and its run's proof establishes %s", att.Run.ReviewerLevel, RunReviewerLevel(assurance))
 	}
 	attested, e1 := time.Parse(time.RFC3339Nano, att.AttestedAt)
 	ended, e2 := time.Parse(time.RFC3339Nano, run.EndedAt)

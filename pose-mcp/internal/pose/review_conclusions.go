@@ -672,6 +672,9 @@ func (s Store) concludeReviewRun(id, issuer string, apply bool, now time.Time, t
 	}
 	att := reviewAttestationFromDraft(run, *bundle, *draft, assurance.Reviewer.Principal)
 	att.Run.ProofID = proof.ProofID
+	// The level the verified proof established is stated and signed with
+	// the attestation (batch round 31, N807).
+	att.Run.ReviewerLevel = RunReviewerLevel(assurance)
 	authority := &NativeAuthority{ReviewExecution: run.RunID, ImplementationPrincipal: assurance.Implementation.Principal, ImplementationExecution: assurance.Implementation.Execution}
 	envelope, err := s.SignReviewAttestation(att, key, authority, now)
 	if err == nil {

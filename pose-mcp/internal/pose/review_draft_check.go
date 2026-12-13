@@ -129,6 +129,9 @@ func (s Store) CheckReviewDraftIn(ctx ReviewDraftContext, output string, now tim
 		bundle := ctx.Bundle
 		run := ReviewRun{RunID: "draft-check", BundleID: bundle.BundleID, Kind: ReviewBriefKindReview}
 		att := reviewAttestationFromDraft(run, bundle, *draft, "agent:draft-check/unknown")
+		// No proof exists for a draft check: the preview states its level
+		// unproved, which the schema admits.
+		att.Run.ReviewerLevel = "unproved"
 		completed, err := completeReviewAttestation(bundle, att, now)
 		if err != nil {
 			reasons = append(reasons, "the attestation preflight refuses it: "+strings.TrimPrefix(err.Error(), "pose: "))

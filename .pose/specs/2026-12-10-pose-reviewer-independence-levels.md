@@ -110,6 +110,8 @@ Comparing against every implementing session (ADR alternative, rejected).
 - created: pose-mcp/internal/cli/reviewer_independence_round30_test.go
 - modified: pose-mcp/internal/pose/delegated_review_adoption.go
 - created: pose-mcp/internal/cli/reviewer_independence_round31_test.go
+- created: pose-mcp/internal/pose/review_attestation_level_round31_test.go
+- modified: pose-mcp/internal/pose/review_draft_check.go
 
 ### Delivery targets
 - capability:reviewer-independence-levels module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/reviewer_levels.go
@@ -197,5 +199,6 @@ TestReviewBriefIsRenderedFromTheBundleDeterministically requires the floor line 
 - 2026-12-12: Round 31 N803: every auto-routed review goes through routeReviewByLevel, from the default level down to the plan's floor, so a legacy same-actor-separate-execution plan with prefer any takes an available other vendor before a listed twin. Test TestALegacyPlanTakesAnotherVendorFirst (mutation: FAIL).
 - 2026-12-12: Round 31 N801: without --seal, review bundle --explain resolves the sealed bundle that governs the prepared content (Store.GoverningSealedReviewBundle, the seal's own lookup) and reports each agent's level against its implementation instead of unknown. TestTheLevelsReportTheEffectiveFloorAndEachAgent extended (mutation: FAIL).
 - 2026-12-12: Round 31 N802: without --lead, delegate agents resolves the session's implementation as a seal does (SealingIdentity with the configured lead models) and sets reviewer_level on every row, or an explicit unknown naming --lead when no session is detected. Test TestEveryAgentRowCarriesAReviewerLevel (mutation: FAIL).
+- 2026-12-12: Round 31 N807, by the maintainer's decision (a new schema_version): ReviewAttestationSchemaVersion is 2; a run-backed attestation states in its run reference the reviewer level its run's verified proof established (vendor, model, session or unproved), set by the conclusion and by every signing, preview and recording path, signed with the rest; verification refuses a stated level the proof does not establish. Schema 1 records, which state none, are still read, a schema 1 envelope keeps its signed schema, and futureSchema is per kind. Documented in the four POSE.md copies. Test TestARunBackedAttestationStatesItsVerifiedReviewerLevel (mutations of the verification and the schema rule: FAIL; removing the conclusion's assignment survives, the signing path states the same level).
 
 ### Follow-ups
