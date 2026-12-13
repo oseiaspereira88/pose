@@ -20,7 +20,10 @@
     {
       "id": "N1507",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/relocation_journal.go:811 — A FIFO at the journal root blocks native Open before enumeration or diagnostics."
+      "text": "pose-mcp/internal/pose/relocation_journal.go:811 — A FIFO at the journal root blocks native Open before enumeration or diagnostics.",
+      "disposition": "wait",
+      "reason": "a FIFO at the journal root requires a hostile local writer in .pose; the bounded open goes with the platform work of instance-io Fallback14",
+      "decided_at": "2026-12-13T12:42:07Z"
     },
     {
       "id": "N1508",
