@@ -20,7 +20,10 @@
     {
       "id": "Legacy15",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/artifact_integrity.go:2424 — disputes J1: Under reuse bypass, :934 verifies show/2 before :952 checks paths. Six 100 MiB legacy patches can spend 600 MiB outside the 512 MiB waste allowance despite a first-list failure."
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2424 — disputes J1: Under reuse bypass, :934 verifies show/2 before :952 checks paths. Six 100 MiB legacy patches can spend 600 MiB outside the 512 MiB waste allowance despite a first-list failure.",
+      "disposition": "wait",
+      "reason": "ordering show/2 verification after the path checks needs the legacy reader moved into the shared collector, which pose-index-legacy-patch-reads-are-bounded owns",
+      "decided_at": "2026-12-13T17:33:52Z"
     },
     {
       "id": "Parity15",
