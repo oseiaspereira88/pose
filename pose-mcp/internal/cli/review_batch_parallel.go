@@ -221,9 +221,18 @@ func dispatchGroupsInParallel(root, wt string, b *reviewBatch, jobs []batchGroup
 			// running list only in memory: the corrected list is saved
 			// before this pass waits again, so status does not show the
 			// ended group running (batch round 33, N9).
+			// A correction that cannot be saved stops admission as any
+			// failed save does: the group is withdrawn before it starts
+			// (batch round 34, N4).
 			if absorbed != before {
-				if err := saveBatch(root, b); err != nil && saveErr == nil {
-					saveErr = err
+				if err := saveBatch(root, b); err != nil {
+					if saveErr == nil {
+						saveErr = err
+					}
+					limitReached = true
+					job.started = false
+					b.Running = slices.DeleteFunc(b.Running, func(n string) bool { return n == g.Name })
+					break
 				}
 			}
 			job.startedAt = time.Now()
@@ -271,6 +280,13 @@ func dispatchGroupsInParallel(root, wt string, b *reviewBatch, jobs []batchGroup
 		if err := saveBatch(root, b); err != nil {
 			return true, err
 		}
+		if unheld := batchChildren.unheldChildren(); len(unheld) > 0 {
+			pids := make([]string, len(unheld))
+			for i, pid := range unheld {
+				pids[i] = strconv.Itoa(pid)
+			}
+			return true, fmt.Errorf("%w; the record of pid %s could not be updated for a forced stop, so it was asked to stop and not killed: check it", errBatchSignalled, strings.Join(pids, ", "))
+		}
 		return true, errBatchSignalled
 	}
 	return limitReached, saveBatch(root, b)
@@ -309,6 +325,44 @@ type batchChildRegistry struct {
 	// being killed, and their record lists the descendants that must end
 	// before it goes (batch round 33, N2).
 	held map[int]bool
+	// unheld are the children a stop could not hold and so left running,
+	// asked to stop (batch round 34, runs N1).
+	unheld []int
+	// reap orders a child's reaping against its signalling: a child seen
+	// exited, still unreaped, is marked in exited under it before its wait
+	// reaps it, and a stop signals only unmarked children while holding it,
+	// so a numeric PID or group it signals is never one reused after the
+	// reap (batch round 34, runs N5).
+	reap   sync.Mutex
+	exited map[*exec.Cmd]bool
+}
+
+// wait waits for cmd, a child this registry started, and reports its end.
+func (r *batchChildRegistry) wait(cmd *exec.Cmd) error {
+	if waitExitedNoReap(cmd.Process.Pid) {
+		r.reap.Lock()
+		if r.exited == nil {
+			r.exited = map[*exec.Cmd]bool{}
+		}
+		r.exited[cmd] = true
+		r.reap.Unlock()
+	}
+	err := cmd.Wait()
+	r.done(cmd)
+	r.reap.Lock()
+	delete(r.exited, cmd)
+	r.reap.Unlock()
+	return err
+}
+
+// hasExited tells whether cmd was seen exited; the caller holds r.reap.
+func (r *batchChildRegistry) hasExited(cmd *exec.Cmd) bool { return r.exited[cmd] }
+
+// unheldChildren returns the children the last stop left running.
+func (r *batchChildRegistry) unheldChildren() []int {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return slices.Clone(r.unheld)
 }
 
 var batchChildren = &batchChildRegistry{cmds: map[*exec.Cmd]chan struct{}{}}
@@ -459,10 +513,14 @@ func (r *batchChildRegistry) stopAll() {
 	r.mu.Lock()
 	r.stopped = true
 	running := make(map[*exec.Cmd]chan struct{}, len(r.cmds))
+	r.reap.Lock()
 	for cmd, ended := range r.cmds {
 		running[cmd] = ended
-		_ = terminateProcessGroup(cmd)
+		if !r.hasExited(cmd) {
+			_ = terminateProcessGroup(cmd)
+		}
 	}
+	r.reap.Unlock()
 	r.mu.Unlock()
 	deadline := time.After(batchChildGrace)
 	for cmd, ended := range running {
@@ -470,6 +528,20 @@ func (r *batchChildRegistry) stopAll() {
 		case <-ended:
 		case <-deadline:
 			deadline = closedTimeChannel
+			// An already ended child is not killed: the closed deadline
+			// and its end can both be ready (batch round 34, runs N5).
+			select {
+			case <-ended:
+				continue
+			default:
+			}
+			// The child stays unreaped while it is read and signalled.
+			r.reap.Lock()
+			if r.hasExited(cmd) {
+				r.reap.Unlock()
+				<-ended
+				continue
+			}
 			// The child's descendants are read before it is killed: its
 			// adapter runs in a group of its own, and once the child dies
 			// it is reparented out of reach. Each is killed with its group
@@ -484,7 +556,17 @@ func (r *batchChildRegistry) stopAll() {
 			// The child's record lists them before anything is killed and
 			// stays until they are verified ended: a survivor that cannot
 			// be recorded later still keeps a record (batch round 33, N2).
-			kept := r.holdForKill(cmd, descendants)
+			// A child whose hold cannot be written is not killed: once it
+			// died, nothing durable would list the descendants it leaves.
+			// It stays asked to stop, its own record standing, and the pass
+			// says so (batch round 34, runs N1).
+			if !r.holdForKill(cmd, descendants) {
+				r.reap.Unlock()
+				r.mu.Lock()
+				r.unheld = append(r.unheld, cmd.Process.Pid)
+				r.mu.Unlock()
+				continue
+			}
 			_ = killProcessGroup(cmd)
 			// Only a process still the life the scan read, with its parent
 			// link, is signalled, and its group only when every member of
@@ -492,8 +574,9 @@ func (r *batchChildRegistry) stopAll() {
 			for _, d := range descendants {
 				killOwnedProcess(d.pid, d.start, owned)
 			}
+			r.reap.Unlock()
 			<-ended
-			if r.recordSurvivors(descendants) && kept {
+			if r.recordSurvivors(descendants) {
 				r.release(cmd)
 			}
 		}
@@ -547,6 +630,54 @@ type batchChildRecord struct {
 	// stands while any of them runs, so its removal never comes before
 	// their end is verified (batch round 33, N2).
 	Descendants []batchChildRecord `json:"descendants,omitempty"`
+	// Parent is the dispatch that recorded this process, the review shim
+	// it started (batch round 34, runs N2).
+	Parent int `json:"parent,omitempty"`
+}
+
+// awaitLeftProcesses waits, after the dispatch pid ended, for the review
+// processes it recorded and left running: a dispatch killed while its shim
+// reaps the adapter keeps its slot until the shim ends, so the pass neither
+// refills that slot nor settles the group over live work (batch round 34,
+// runs N2). A stop of the pass ends the wait; the records stay for the
+// next run to find.
+func (r *batchChildRegistry) awaitLeftProcesses(pid int) {
+	r.mu.Lock()
+	dir := r.dir
+	r.mu.Unlock()
+	if dir == "" {
+		return
+	}
+	for {
+		entries, err := os.ReadDir(dir)
+		if err != nil {
+			return
+		}
+		waiting := false
+		for _, e := range entries {
+			path := filepath.Join(dir, e.Name())
+			raw, err := os.ReadFile(path)
+			if err != nil {
+				continue
+			}
+			var rec batchChildRecord
+			if json.Unmarshal(raw, &rec) != nil || rec.Parent != pid || rec.PID <= 0 {
+				continue
+			}
+			if processAlive(rec.PID, rec.Start) {
+				waiting = true
+				continue
+			}
+			_ = os.Remove(path)
+		}
+		r.mu.Lock()
+		stopped := r.stopped
+		r.mu.Unlock()
+		if !waiting || stopped {
+			return
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
 }
 
 // batchChildrenDir is where root's batch keeps its child records.
@@ -646,6 +777,7 @@ func (r *batchChildRegistry) reset(dir string) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.stopped = false
+	r.unheld = nil
 	r.dir = dir
 }
 
@@ -657,8 +789,8 @@ func batchChildStep(exe, dir string, args ...string) (int, string, string) {
 	cmd.Stdout, cmd.Stderr = out, errOut
 	err := batchChildren.start(cmd)
 	if err == nil {
-		err = cmd.Wait()
-		batchChildren.done(cmd)
+		err = batchChildren.wait(cmd)
+		batchChildren.awaitLeftProcesses(cmd.Process.Pid)
 	}
 	code := 0
 	if err != nil {

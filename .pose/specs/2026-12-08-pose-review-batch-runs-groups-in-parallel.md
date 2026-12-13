@@ -86,6 +86,8 @@ Paralelizar membros dentro de um grupo (um grupo é uma sessão do agente). Esco
 - modified: pose-mcp/internal/pose/review_shim_linux.go
 - created: pose-mcp/internal/pose/review_shim_gate_round33_linux_test.go
 - created: pose-mcp/internal/cli/review_batch_parallel_round33_test.go
+- created: pose-mcp/internal/cli/review_batch_parallel_round34_test.go
+- created: pose-mcp/internal/cli/review_batch_children_round34_linux_test.go
 
 ### Delivery targets
 - capability:review-batch-parallel-groups module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
@@ -154,6 +156,7 @@ O agendador é provado com um despacho substituto que registra início e fim de 
 - 2026-12-13: Round 33 runs N1: holdBatchReviewProcess returns an error when the run cannot be recorded; the dispatch admits a started run by registering it, then opens a gate pipe (fd 4, POSE_REVIEW_SHIM_GATE) the shim waits on before starting the adapter; a run that cannot be registered closes the gate unopened, is killed and fails, in the plain and the provenance paths. Tests TestTheShimWaitsForItsRegistrationGate and TestARunThatCannotBeRegisteredIsRefused; mutations fail.
 - 2026-12-13: Round 33 N9 (medium, fixed on merit): when a dispatch that ended is absorbed after an admission was saved, the corrected running list is saved before the pass waits again, so status no longer shows the ended group running until another group ends. TestAnEndedGroupLeavesTheSavedRunningList; mutation fails.
 - 2026-12-13: Round 33: the mediums of this scope not fixed in the round were judged on merit and recorded under ### Follow-ups, each with why it waits.
+- 2026-12-13: Batch round 34: N1 (a child without a durable hold is not killed), N2 (a dispatch keeps its slot while the review shim it recorded runs), N3 (a parallel pass closes approvals after its records, in group order), N4 (a failed correction save stops admission), N5 (a child seen exited is reaped only after any stop signal).
 
 ### Follow-ups
 - [open] Round 33 N4: stderr blocked in Hint after drain lets another job finish at quota and the next one launch, waits because synchronizing completion publication with admission is a change to the scheduler's event loop that needs its own blocked-stderr fixture (owner:@pose-maintainers crit:medium review:2027-01-31)

@@ -32,10 +32,14 @@ func holdBatchReviewProcess(cmd *exec.Cmd) (func(), error) {
 		return func() {}, fmt.Errorf("the batch children directory %q is not absolute; the run is not registered", dir)
 	}
 	pid := cmd.Process.Pid
+	// The record names the dispatch that started the process: the batch
+	// keeps that dispatch's slot while the process it left runs (batch
+	// round 34, runs N2).
 	raw, err := json.Marshal(struct {
-		PID   int    `json:"pid"`
-		Start string `json:"start,omitempty"`
-	}{pid, batchProcessStart(pid)})
+		PID    int    `json:"pid"`
+		Start  string `json:"start,omitempty"`
+		Parent int    `json:"parent,omitempty"`
+	}{pid, batchProcessStart(pid), os.Getpid()})
 	if err != nil {
 		return func() {}, err
 	}

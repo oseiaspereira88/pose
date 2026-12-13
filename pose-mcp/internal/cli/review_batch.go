@@ -2252,20 +2252,38 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 			if err != nil {
 				return b, err
 			}
+			// The groups of a parallel pass are settled before any approval
+			// closes: a close needs a clean worktree, which the other
+			// groups' records keep dirty until they are committed. The
+			// closes then run in group order, each after every record of
+			// the pass (batch round 34, N3).
+			batchClosesDeferred = true
 			for _, job := range jobs {
 				if !job.started {
 					continue
 				}
 				stop, err := settleGroup(&b.Groups[job.group], job.pending, job.code, job.out, job.errOut)
 				if err != nil {
+					batchClosesDeferred = false
 					return b, err
 				}
 				stopped = stopped || stop
 			}
+			batchClosesDeferred = false
 			// What no member's runs name is committed after every group's
 			// own records, in one commit.
 			if _, err := commitRecordsUnder(wt, "chore(pose): record the batch review pass", b.Trailer); err != nil {
 				return b, err
+			}
+			for _, job := range jobs {
+				if !job.started {
+					continue
+				}
+				for _, member := range b.Groups[job.group].Members {
+					if s := b.scope(member); s != nil && s.State == batchApproved && len(s.undecided()) == 0 {
+						settleApproval(wt, s)
+					}
+				}
 			}
 			// A limit any group reached keeps the groups not yet started
 			// waiting (R4).
@@ -2666,10 +2684,18 @@ func unapprovedState(decision string, v posemodel.ReviewBundleVerification) (str
 	return batchFailed, "the conclusion approved, but the approval does not hold: " + why
 }
 
+// batchClosesDeferred holds the closes while a parallel pass settles its
+// groups (batch round 34, N3).
+var batchClosesDeferred bool
+
 // closeApproved closes an approved scope and commits the closeout. The scope
 // is closed only when the close says it committed (batch round 14, runs F07);
 // otherwise it stays approved, and the next run tries again (F08).
 func closeApproved(wt string, s *reviewBatchScope) {
+	if batchClosesDeferred {
+		s.Reason = "approved; the close runs once the pass's records are committed"
+		return
+	}
 	// A close whose dependencies are not done stops at its context step:
 	// it is not run (spec pose-operator-scripts-become-verbs R4).
 	if waits := closeWaitsOn(wt, s.Slug); len(waits) > 0 {

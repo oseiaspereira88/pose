@@ -13,3 +13,6 @@ func processAlive(pid int, start string) bool                    { return false 
 func processDescendants(pid int) []processHandle                 { return nil }
 func killProcessAndGroup(pid int)                                {}
 func killOwnedProcess(pid int, start string, owned map[int]bool) {}
+
+// waitExitedNoReap is unavailable here: the child is reaped by its wait.
+func waitExitedNoReap(pid int) bool { return false }

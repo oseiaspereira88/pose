@@ -130,3 +130,17 @@ func killOwnedProcess(pid int, start string, owned map[int]bool) {
 	}
 	_ = unix.PidfdSendSignal(fd, unix.SIGKILL, nil, 0)
 }
+
+// waitExitedNoReap blocks until pid exits and leaves it unreaped: its PID
+// and process group stay reserved until the caller reaps it (batch round
+// 34, runs N5). False when the wait could not be made.
+func waitExitedNoReap(pid int) bool {
+	var info unix.Siginfo
+	for {
+		err := unix.Waitid(unix.P_PID, pid, &info, unix.WEXITED|unix.WNOWAIT, nil)
+		if errors.Is(err, unix.EINTR) {
+			continue
+		}
+		return err == nil
+	}
+}
