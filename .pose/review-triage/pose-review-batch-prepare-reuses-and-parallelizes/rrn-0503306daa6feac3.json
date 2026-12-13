@@ -1,0 +1,36 @@
+{
+  "batch": "20261213T185840-ae1e1799",
+  "follow_ups": [
+    {
+      "id": "N702",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validate_carry_cache_round30_unix_test.go:60 — The seed and wrong-head fixture at line 45 fail schema checks before exercising the intended protections.",
+      "disposition": "wait",
+      "reason": "waits because schema-valid seeds belong to the carry fixture refactor",
+      "decided_at": "2026-12-13T22:18:45Z"
+    },
+    {
+      "id": "N703",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/validate.go:2425 — One distant ancestor requires the full rev-list output plus a second in-memory graph before validation."
+    },
+    {
+      "id": "N704",
+      "severity": "low",
+      "text": ".pose/specs/2026-12-11-pose-review-batch-prepare-reuses-and-parallelizes.md:25 — The old prepare already called Main in process. Per-seal process savings lack a valid baseline."
+    },
+    {
+      "id": "N705",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validate.go:2313 — Persistent cache lock and publication failures look like ordinary cache misses."
+    },
+    {
+      "id": "N707",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch.go:4003 — Direct seals replaced the 16 MiB batchStep capture with unbounded builders. Per-path blockers can accumulate for every job until the loop returns at 4035."
+    }
+  ],
+  "run": "rrn-0503306daa6feac3",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-prepare-reuses-and-parallelizes"
+}
