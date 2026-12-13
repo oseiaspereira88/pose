@@ -36,7 +36,10 @@
     {
       "id": "M14Rename",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/layout_migration.go:792 — A file arriving after the absence check at 751 can be replaced by rename outside writer coordination."
+      "text": "pose-mcp/internal/pose/layout_migration.go:792 — A file arriving after the absence check at 751 can be replaced by rename outside writer coordination.",
+      "disposition": "wait",
+      "reason": "a file must be created by another process between the absence check and the rename during the operator's own migration run",
+      "decided_at": "2026-12-13T01:05:14Z"
     },
     {
       "id": "M14Open",
