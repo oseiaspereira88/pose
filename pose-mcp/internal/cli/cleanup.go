@@ -256,7 +256,20 @@ func poseRegistration(root, worktree string) (string, bool) {
 		if err != nil {
 			return "", false
 		}
-		if info, err := os.Lstat(batchRecordPath(dir, m[1])); err != nil || !info.Mode().IsRegular() {
+		// The record must be this batch's, for this worktree of this
+		// project: a regular file at the name is not proof (batch round 35,
+		// reclaims J6).
+		path := batchRecordPath(dir, m[1])
+		info, err := os.Lstat(path)
+		if err != nil || !info.Mode().IsRegular() {
+			return "", false
+		}
+		raw, err := posemodel.ReadRegularFileBounded(path, info, reviewBatchRecordMaxBytes)
+		if err != nil {
+			return "", false
+		}
+		var b reviewBatch
+		if json.Unmarshal(raw, &b) != nil || b.Schema != reviewBatchSchema || b.ID != m[1] || b.Worktree == "" || !sameDirectory(filepath.Dir(b.Worktree), filepath.Dir(worktree)) || filepath.Base(b.Worktree) != filepath.Base(worktree) || b.Origin == "" || b.Branch != "pose-batch/"+m[1] {
 			return "", false
 		}
 		return "the worktree of review batch " + m[1] + " is gone", true

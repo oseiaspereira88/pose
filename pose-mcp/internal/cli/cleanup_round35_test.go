@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -57,5 +58,34 @@ func TestAnUnreadableRetentionCollectsNothingByAge(t *testing.T) {
 	})
 	if _, err := os.Lstat(old); err != nil || report.Removed != 0 {
 		t.Fatalf("J7: an unreadable retention collected by age: removed=%d note=%q %v", report.Removed, report.Note, err)
+	}
+}
+
+// Batch round 35, reclaims J5: forgetting the batch worktree never removes a
+// clean checkout present at the path.
+func TestForgettingTheBatchWorktreeKeepsACleanCheckout(t *testing.T) {
+	root := committedRepo(t)
+	w := filepath.Join(t.TempDir(), "batch")
+	if out, err := exec.Command("git", "-C", root, "worktree", "add", "-q", "--detach", w).CombinedOutput(); err != nil {
+		t.Fatalf("%v %s", err, out)
+	}
+	forgetBatchWorktree(root, w)
+	if _, err := os.Lstat(filepath.Join(w, ".git")); err != nil {
+		t.Fatalf("J5: a clean checkout at the batch path was removed: %v", err)
+	}
+}
+
+// Batch round 35, reclaims J17: with the worktree gone, its registration is
+// retired before the merged branch is deleted, which Git otherwise refuses.
+func TestTheRegistrationIsRetiredBeforeTheBranch(t *testing.T) {
+	root := committedRepo(t)
+	w := filepath.Join(t.TempDir(), "batch")
+	if out, err := exec.Command("git", "-C", root, "worktree", "add", "-q", "-b", "pose-batch/x", w).CombinedOutput(); err != nil {
+		t.Fatalf("%v %s", err, out)
+	}
+	os.RemoveAll(w)
+	forgetBatchWorktree(root, w)
+	if out, err := exec.Command("git", "-C", root, "branch", "-d", "pose-batch/x").CombinedOutput(); err != nil {
+		t.Fatalf("J17: the branch cannot be deleted after the registration is retired: %v %s", err, out)
 	}
 }

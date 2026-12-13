@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -96,6 +97,13 @@ func TestOnlyTheEnginesRegistrationsQualify(t *testing.T) {
 	}
 	os.MkdirAll(dir, 0o755)
 	os.WriteFile(batchRecordPath(dir, "20261212T123456-abcdef12"), []byte("{}"), 0o644)
+	// Batch round 35, reclaims J6: a record that is not this batch's, for
+	// this worktree, does not make the registration the engine's.
+	if _, ok := poseRegistration(root, sibling); ok {
+		t.Fatal("J6: an empty record made a batch-like registration the engine's")
+	}
+	own, _ := json.Marshal(reviewBatch{Schema: reviewBatchSchema, ID: "20261212T123456-abcdef12", Branch: "pose-batch/20261212T123456-abcdef12", Worktree: sibling, Origin: "main"})
+	os.WriteFile(batchRecordPath(dir, "20261212T123456-abcdef12"), own, 0o644)
 	if _, ok := poseRegistration(root, sibling); !ok {
 		t.Fatal("C5: the batch's own worktree did not qualify")
 	}

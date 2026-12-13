@@ -958,7 +958,14 @@ func previousBatchFinished(root string) bool {
 // removal is never forced: Git forgets a missing worktree's registration
 // either way, and refuses a checkout that came back with changes, so no
 // edit is deleted (batch round 34, reclaims C6).
+//
+// Only a registration whose worktree is gone and holds no lock is removed,
+// by the check the cleanup's prune uses: a clean checkout remounted at the
+// path is never deleted by the removal (batch round 35, reclaims J5).
 func forgetBatchWorktree(root, worktree string) {
+	if _, err := registrationPrunable(root, worktree); err != nil {
+		return
+	}
 	_, _ = batchGit(root, "worktree", "remove", worktree)
 }
 
@@ -3030,6 +3037,10 @@ func finishReviewBatch(root string, abandon bool) (*reviewBatch, error) {
 					return b, err
 				}
 			}
+			// The missing checkout's registration is retired first: Git
+			// refuses to delete a branch a registration still lists as
+			// checked out (batch round 35, reclaims J17).
+			forgetBatchWorktree(root, b.Worktree)
 			if _, err := batchGit(root, "branch", "-d", b.Branch); err != nil {
 				return b, err
 			}
