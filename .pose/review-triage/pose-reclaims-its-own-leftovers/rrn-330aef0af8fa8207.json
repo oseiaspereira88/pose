@@ -12,7 +12,10 @@
     {
       "id": "C13",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/doctor.go:1669 — A failed scan silently omits the check and partial scans can report OK."
+      "text": "pose-mcp/internal/cli/doctor.go:1669 — A failed scan silently omits the check and partial scans can report OK.",
+      "disposition": "wait",
+      "reason": "reporting a failed or partial scan in doctor needs the leftover scan to return completeness, an API change shared with C12's reader",
+      "decided_at": "2026-12-13T17:55:18Z"
     },
     {
       "id": "C14",
