@@ -149,7 +149,9 @@ func dispatchGroupsInParallel(root, wt string, b *reviewBatch, jobs []batchGroup
 	var saveErr error
 	// absorb records a dispatch's end; a usage limit it reached keeps every
 	// group not yet started from starting.
+	absorbed := 0
 	absorb := func(r batchDispatchResult) {
+		absorbed++
 		running--
 		job := &jobs[r.job]
 		job.code, job.out, job.errOut = r.code, r.out, r.errOut
@@ -205,6 +207,7 @@ func dispatchGroupsInParallel(root, wt string, b *reviewBatch, jobs []batchGroup
 			// before the launch: the admission is withdrawn when it reached a
 			// limit (batch round 28, Round3Admission).
 			batchAfterAdmissionSave()
+			before := absorbed
 			drain()
 			if limitReached || signalled() {
 				job.started = false
@@ -213,6 +216,15 @@ func dispatchGroupsInParallel(root, wt string, b *reviewBatch, jobs []batchGroup
 					saveErr = err
 				}
 				break
+			}
+			// A dispatch absorbed after the admission was saved left the
+			// running list only in memory: the corrected list is saved
+			// before this pass waits again, so status does not show the
+			// ended group running (batch round 33, N9).
+			if absorbed != before {
+				if err := saveBatch(root, b); err != nil && saveErr == nil {
+					saveErr = err
+				}
 			}
 			job.startedAt = time.Now()
 			progress.Hint("pose review batch: reviewing group " + g.Name + " (" + strings.Join(job.pending, ", ") + ")")

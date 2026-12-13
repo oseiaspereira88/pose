@@ -85,6 +85,7 @@ Paralelizar membros dentro de um grupo (um grupo é uma sessão do agente). Esco
 - modified: pose-mcp/internal/pose/review_shim.go
 - modified: pose-mcp/internal/pose/review_shim_linux.go
 - created: pose-mcp/internal/pose/review_shim_gate_round33_linux_test.go
+- created: pose-mcp/internal/cli/review_batch_parallel_round33_test.go
 
 ### Delivery targets
 - capability:review-batch-parallel-groups module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
@@ -151,3 +152,4 @@ O agendador é provado com um despacho substituto que registra início e fim de 
 - 2026-12-13: Round 33 N3: killOwnedProcess opens a pidfd, checks the start time after it and signals through it, so a reused pid is never signalled; the numeric group kill is gone, since membership can change between any check and it, and each descendant is signalled on its own. Test TestAnOwnedProcessIsKilledAloneNotItsGroup; mutation re-adding the group kill fails.
 - 2026-12-13: Round 33 N2: before a stopped child is killed its record is rewritten to list the descendants scanned, and done keeps it; it is removed only once recordSurvivors verifies them ended. A later run treats the record as live while any listed descendant runs, so a survivor that cannot be recorded still blocks recovery. Test TestAKilledChildsRecordStandsWhileADescendantRuns; two mutations fail.
 - 2026-12-13: Round 33 runs N1: holdBatchReviewProcess returns an error when the run cannot be recorded; the dispatch admits a started run by registering it, then opens a gate pipe (fd 4, POSE_REVIEW_SHIM_GATE) the shim waits on before starting the adapter; a run that cannot be registered closes the gate unopened, is killed and fails, in the plain and the provenance paths. Tests TestTheShimWaitsForItsRegistrationGate and TestARunThatCannotBeRegisteredIsRefused; mutations fail.
+- 2026-12-13: Round 33 N9 (medium, fixed on merit): when a dispatch that ended is absorbed after an admission was saved, the corrected running list is saved before the pass waits again, so status no longer shows the ended group running until another group ends. TestAnEndedGroupLeavesTheSavedRunningList; mutation fails.
