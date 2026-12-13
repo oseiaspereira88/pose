@@ -257,7 +257,14 @@ func delegationEventShapeReadable(e map[string]any) bool {
 					return false
 				}
 				kind, ok := part["type"].(string)
-				if !ok || kind == "" {
+				if !ok || kind == "" || strings.TrimSpace(kind) != kind {
+					return false
+				}
+				// A block shaped as a tool call (a name and an input) is
+				// read only under a tool call's type: under any other it
+				// would disappear and the run would read as having called
+				// no tool (batch round 32, Shape10).
+				if _, hasInput := part["input"]; hasInput && part["name"] != nil && kind != "tool_use" && kind != "server_tool_use" && kind != "mcp_tool_use" {
 					return false
 				}
 				// A text block whose text is not a string, null or absent
