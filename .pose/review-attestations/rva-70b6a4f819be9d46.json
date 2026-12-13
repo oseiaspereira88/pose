@@ -1,0 +1,312 @@
+{
+  "run": {
+    "run_id": "rrn-0490d9fa0198093f",
+    "proof_id": "rrp-18b018b07951645e975902fa2624a3b130cfe5fcbd54b0db91da9bfabbbddcb8",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-70b6a4f819be9d46",
+  "bundle_id": "rvb-fe2398eae5d50b40",
+  "bundle_digest": "sha256:fe2398eae5d50b406e7c93841b1e688e3e7c0268bc9361c13b9348c0d5a428bf",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Anchor13"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Lock13"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "Publish13"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Read13"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration",
+      "rationale": "Traced settings capture at governance_read_view.go:1590 and transcript verification at review_dispatch.go:2638 through the native view."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Sync13"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "Publish13"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Windows13"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-21e18c2ac98cc2c8",
+      "rationale": "D1 retains parent handles to remove repeated lookup. D2 checks parent identity after Git because Git accepts a path. Anchor13 identifies the remaining trust assumption."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Notice13",
+      "rationale": "D1 promises disclosure that the fallback omits."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Read13"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Fallback13"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-21e18c2ac98cc2c8",
+      "rationale": "Compared attributed changes to R1-R4. They cover cache, settings, transcripts, worktree checks and shared helpers without a new command or schema."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Anchor13"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-21e18c2ac98cc2c8",
+      "rationale": "A second pathname stat cannot bind the operation. Shared handles avoid four independent implementations. No new service is needed. Revisit D2 if Git accepts a directory handle."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-instance-io-is-bound-to-the-checked-object --strict",
+      "rationale": "Check attribution"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability",
+      "rationale": "Check delivery surface"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-21e18c2ac98cc2c8",
+      "rationale": "Inspect structural deltas"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Inspect Go component"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration",
+      "rationale": "Exited 0. Three unrelated HTTP consumer gaps."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited 0. Two unrelated spec inputs unreadable, scan incomplete."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Select review rules"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Sealed module tests"
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    }
+  ],
+  "evidence_refs": [
+    "Anchor13",
+    "Fallback13",
+    "Lock13",
+    "Notice13",
+    "Publish13",
+    "Read13",
+    "Sync13",
+    "Windows13",
+    "delegated-run:rrn-0490d9fa0198093f",
+    "integration:pose-mcp/go/governance-read-view-integration",
+    "structure:design-21e18c2ac98cc2c8"
+  ],
+  "findings": [
+    {
+      "id": "Anchor13",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal.go:350",
+      "action": "Git returns a pathname. instance_io_linux.go:30 follows links at this anchor before checking pose-locks. Replacing .git after discovery can still redirect mkdir and split settings writers. Bind the common directory to verified metadata before creating children.",
+      "disposition": "open"
+    },
+    {
+      "id": "Publish13",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/instance_io.go:330",
+      "action": "Regression of the latest fixes in 6d61d51. 6d61d51 introduces direct final-name writes on link failure. A short write leaves partial settings. After a complete write, sync or close failure loses PublishDurabilityError (writer_publication.go:255). Clean up failed writes by identity and preserve published status.",
+      "disposition": "open"
+    },
+    {
+      "id": "Windows13",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/instance_publish_round31_test.go:22",
+      "action": "Regression of the latest fixes in 6d61d51. 6d61d51 injects syscall.ENOTSUP on every OS. Windows defines it above APPLICATION_ERROR, while writer_publication.go:265-269 accepts only 1 or 50. The new success test fails on native Windows. Inject a supported platform error.",
+      "disposition": "open"
+    },
+    {
+      "id": "Read13",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/instance_io.go:137",
+      "action": "Small, in scope. Preserve operational errors and retry only proven conflicts.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Open errors lose their cause through %v and become ErrInstanceFileChanged. Line 340 also misses failures like ESTALE. Settings can exhaust retries and blame edits.",
+      "review_by": "2027-01-12"
+    },
+    {
+      "id": "Stage13",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/instance_io.go:262",
+      "action": "Small, in scope. Recheck staging immediately before publication and test replacement during comparison. Full atomic binding needs platform work.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The staging name can change during the destination read and hash after line 218. Rename can publish a different file.",
+      "review_by": "2027-01-12"
+    },
+    {
+      "id": "Fallback13",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/instance_io.go:83",
+      "action": "In scope, larger. Use nonblocking no-follow directory opens on fallback Unix platforms.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "On Darwin or Linux without procfs, Root.OpenRoot can block on a FIFO and retry links before SameFile.",
+      "review_by": "2027-01-12"
+    },
+    {
+      "id": "Notice13",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/instance_io.go:52",
+      "action": "Small, in scope. Emit the once-only notice when selecting the weaker path.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "D1 disclosure is absent on Unix fallback and Windows first writes without an existing file.",
+      "review_by": "2027-01-12"
+    },
+    {
+      "id": "Final13",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/instance_io.go:135",
+      "action": "In scope, larger. Use a no-retry final open and test a same-inode link swap.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Root.OpenFile can retry a substituted link to the checked inode. SameFile passes and instance_layout.go:437 can accept a linked cache ignore file.",
+      "review_by": "2027-01-12"
+    },
+    {
+      "id": "Tests13",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/instance_io_descriptor_linux_test.go:51",
+      "action": "Small, in scope. Assert fixture success and exercise the settings writer.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Failed Mkfifo can leave absence sufficient to pass. Publication swaps bypass UpdateProjectSettings.",
+      "review_by": "2027-01-12"
+    },
+    {
+      "id": "Sync13",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/closeout_verdict_cache.go:433",
+      "action": "Small, in scope. Distinguish PublishDurabilityError in the cache message.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "A directory sync failure after rename reports no record kept despite a visible verdict.",
+      "review_by": "2027-01-12"
+    },
+    {
+      "id": "Path13",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal.go:485",
+      "action": "Small, in scope. Compare directory identities against expected locations while open.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "8fe146ef8 returns the procfs name of the original descriptor already closed at instance_io_linux.go:69-74. The two test callers compare a transient alias, so their location assertions can pass for a misplaced lock.",
+      "review_by": "2027-01-12"
+    },
+    {
+      "id": "Lock13",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal.go:437",
+      "action": "Small, in scope. Retain the original witness, use nonblocking flags and verify identity on acquisition.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The initial lock identity at 428 is discarded. A replacement regular file passes both post-open checks, and the existing-file open lacks O_NONBLOCK.",
+      "review_by": "2027-01-12"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:fe2398eae5d50b406e7c93841b1e688e3e7c0268bc9361c13b9348c0d5a428bf",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-0490d9fa0198093f",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-13T05:00:22Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-fe2398eae5d50b40",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "8iQOnuL5JYtpTcP0fzslIFkCxSR3szW7qVEUuYjpC/AGGkf3Wq+sbvaQtuKW6ZGp98Y1ek8HhZ/c/EAk37hgBw=="
+  },
+  "attested_at": "2026-12-13T05:00:22Z",
+  "path": ".pose/review-attestations/rva-70b6a4f819be9d46.json"
+}
