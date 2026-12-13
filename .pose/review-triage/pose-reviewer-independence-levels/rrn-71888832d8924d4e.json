@@ -12,7 +12,10 @@
     {
       "id": "N1202",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/delegate_handoff.go:497 — Here and at 518, resealing unchanged content can return the same digestless bundle. Automatic and identical declared leads are reused at review_bundle.go:2059,2255."
+      "text": "pose-mcp/internal/cli/delegate_handoff.go:497 — Here and at 518, resealing unchanged content can return the same digestless bundle. Automatic and identical declared leads are reused at review_bundle.go:2059,2255.",
+      "disposition": "wait",
+      "reason": "waits because reseal identity needs the bundle digest rework",
+      "decided_at": "2026-12-13T22:28:55Z"
     },
     {
       "id": "N1203",
