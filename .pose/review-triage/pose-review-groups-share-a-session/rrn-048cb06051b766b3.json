@@ -28,7 +28,10 @@
     {
       "id": "Wait50",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/delegate.go:820 — Routing and planning at 907 can delay cancellation inside both calls."
+      "text": "pose-mcp/internal/cli/delegate.go:820 — Routing and planning at 907 can delay cancellation inside both calls.",
+      "disposition": "wait",
+      "reason": "cancellation delay during routing and planning is bounded by their duration, seconds in practice",
+      "decided_at": "2026-12-13T12:54:31Z"
     },
     {
       "id": "Release50",
