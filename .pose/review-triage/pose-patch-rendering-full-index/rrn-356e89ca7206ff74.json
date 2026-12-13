@@ -28,7 +28,10 @@
     {
       "id": "Queue15",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/artifact_integrity.go:2412 — Overlapping roots and discarded attempts share a destructively drained warning queue. Artifact-check can enqueue without draining."
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2412 — Overlapping roots and discarded attempts share a destructively drained warning queue. Artifact-check can enqueue without draining.",
+      "disposition": "wait",
+      "reason": "a per-root warning queue depends on the index warning namespace that Drift15 waits for in pose-index-streamed-budget-follows-history",
+      "decided_at": "2026-12-13T03:09:43Z"
     },
     {
       "id": "Reads15",
