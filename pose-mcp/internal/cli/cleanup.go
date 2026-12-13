@@ -34,8 +34,18 @@ type cleanupReport struct {
 // worktree directory is gone.
 type cleanupWorktreeRegistrations struct {
 	Prunable []string `json:"prunable"`
-	Pruned   bool     `json:"pruned"`
-	Error    string   `json:"error,omitempty"`
+	// Entries are the prunable registrations with their metadata's size
+	// and why each is the engine's (batch round 34, reclaims C19).
+	Entries []cleanupRegistration `json:"entries"`
+	Pruned  bool                  `json:"pruned"`
+	Error   string                `json:"error,omitempty"`
+}
+
+// cleanupRegistration is one prunable registration.
+type cleanupRegistration struct {
+	Path   string `json:"path"`
+	Bytes  int64  `json:"bytes"`
+	Reason string `json:"reason"`
 }
 
 func cmdCleanup(args []string, stdout, stderr io.Writer) int {
@@ -124,13 +134,16 @@ func cmdCleanup(args []string, stdout, stderr io.Writer) int {
 // root's repository whose worktree is gone: a removed review runtime leaves
 // one behind in the repository that dispatched it.
 func cleanupPrunableRegistrations(root string, apply bool) *cleanupWorktreeRegistrations {
-	out := &cleanupWorktreeRegistrations{Prunable: []string{}}
-	prunable, err := listPrunableRegistrations(root)
+	out := &cleanupWorktreeRegistrations{Prunable: []string{}, Entries: []cleanupRegistration{}}
+	entries, err := listPrunableRegistrationEntries(root)
 	if err != nil {
 		out.Error = err.Error()
 		return out
 	}
-	out.Prunable = prunable
+	for _, e := range entries {
+		out.Prunable = append(out.Prunable, e.Path)
+	}
+	out.Entries = entries
 	if apply && len(out.Prunable) > 0 {
 		failed := []string{}
 		for _, registration := range out.Prunable {
@@ -148,55 +161,87 @@ func cleanupPrunableRegistrations(root string, apply bool) *cleanupWorktreeRegis
 }
 
 // pruneWorktreeRegistration forgets one registration whose worktree is
-// gone, and no other. It removes only the registration's administrative
-// directory in the common Git directory, once the worktree is checked absent
-// again and the registration unlocked: never the checkout, so a volume
-// remounted at that path meanwhile keeps every file (batch round 33, N3).
-// git worktree remove --force would delete a remounted checkout's files. A
-// test replaces it to make the removal fail.
+// gone, and no other, with Git: git worktree remove, never forced, removes
+// only the administrative files of a missing worktree and refuses a
+// checkout remounted there with changes. The spec forbids deleting Git's
+// metadata by hand (batch round 34, reclaims C4). A registration that is
+// locked, or holds an index or HEAD lock, is uncertain and kept. A test
+// replaces it to make the removal fail.
 var pruneWorktreeRegistration = func(root, worktree string) ([]byte, error) {
+	dir, err := worktreeAdminDir(root, worktree)
+	if err != nil {
+		return nil, err
+	}
+	for _, lock := range []string{"locked", "index.lock", "HEAD.lock"} {
+		if _, err := os.Lstat(filepath.Join(dir, lock)); !errors.Is(err, fs.ErrNotExist) {
+			return nil, fmt.Errorf("the registration of %s holds %s, or it cannot be checked; it is kept", worktree, lock)
+		}
+	}
+	if _, err := os.Lstat(worktree); !errors.Is(err, fs.ErrNotExist) {
+		return nil, fmt.Errorf("%s is present again; its registration is kept", worktree)
+	}
+	return posemodel.RawHistoryGit(root, "worktree", "remove", "--", worktree).CombinedOutput()
+}
+
+// worktreeAdminDir is the administrative directory of the registration of
+// worktree in root's repository.
+func worktreeAdminDir(root, worktree string) (string, error) {
 	out, err := posemodel.RawHistoryGit(root, "rev-parse", "--path-format=absolute", "--git-common-dir").Output()
 	if err != nil {
-		return nil, fmt.Errorf("the common Git directory cannot be read: %w", err)
+		return "", fmt.Errorf("the common Git directory cannot be read: %w", err)
 	}
 	admin := filepath.Join(gitOutputLine(out), "worktrees")
 	entries, err := os.ReadDir(admin)
 	if err != nil {
-		return nil, err
+		return "", err
 	}
 	want := filepath.Join(worktree, ".git")
 	for _, e := range entries {
 		dir := filepath.Join(admin, e.Name())
 		raw, err := os.ReadFile(filepath.Join(dir, "gitdir"))
-		if err != nil || filepath.Clean(gitOutputLine(raw)) != want {
-			continue
+		if err == nil && filepath.Clean(gitOutputLine(raw)) == want {
+			return dir, nil
 		}
-		if _, err := os.Lstat(filepath.Join(dir, "locked")); err == nil {
-			return nil, fmt.Errorf("the registration of %s is locked", worktree)
-		}
-		if _, err := os.Lstat(worktree); !errors.Is(err, fs.ErrNotExist) {
-			return nil, fmt.Errorf("%s is present again; its registration is kept", worktree)
-		}
-		return nil, os.RemoveAll(dir)
 	}
-	return nil, fmt.Errorf("no registration of %s was found", worktree)
+	return "", fmt.Errorf("no registration of %s was found", worktree)
 }
 
-// poseRegistration reports whether a registered worktree path is one the
-// engine creates: a review runtime's checkout, the worktree directory of a
-// review-runtime leftover directly in the temporary directory, or a batch
-// worktree beside the project. Another ancestor of the engine's family
-// name does not qualify a user's worktree (batch round 33, N2).
-func poseRegistration(worktree string) bool {
-	if poseBatchWorktreeName.MatchString(filepath.Base(worktree)) {
-		return true
+// poseRegistration says why a registered worktree path is one the engine
+// creates: a review runtime's checkout, or a publication's gate checkout,
+// directly in the temporary directory, or a batch worktree beside this
+// repository's main checkout whose batch record exists. Another ancestor of
+// the engine's family name, or a batch-like name elsewhere, does not
+// qualify (batch round 33, N2; batch round 34, reclaims C5 and C8).
+func poseRegistration(root, worktree string) (string, bool) {
+	if m := poseBatchWorktreeName.FindStringSubmatch(filepath.Base(worktree)); m != nil {
+		main, err := publishingCheckout(root)
+		if err != nil || filepath.Base(worktree) != "."+filepath.Base(main)+".pose-batch-"+m[1] || !sameDirectory(filepath.Dir(worktree), filepath.Dir(main)) {
+			return "", false
+		}
+		dir, err := batchGitDir(root)
+		if err != nil {
+			return "", false
+		}
+		if info, err := os.Lstat(batchRecordPath(dir, m[1])); err != nil || !info.Mode().IsRegular() {
+			return "", false
+		}
+		return "the worktree of review batch " + m[1] + " is gone", true
 	}
-	runtime := filepath.Dir(worktree)
-	if filepath.Base(worktree) != "worktree" || posemodel.LeftoverFamilyOf(filepath.Base(runtime)) != "review-runtime" {
-		return false
+	parent := filepath.Dir(worktree)
+	switch family := posemodel.LeftoverFamilyOf(filepath.Base(parent)); {
+	case filepath.Base(worktree) == "worktree" && family == "review-runtime":
+	case publishCheckoutName.MatchString(filepath.Base(worktree)) && family == "publish-scratch":
+	default:
+		return "", false
 	}
-	return sameDirectory(filepath.Dir(runtime), os.TempDir())
+	if !sameDirectory(filepath.Dir(parent), os.TempDir()) {
+		return "", false
+	}
+	return "the checkout of the engine's " + posemodel.LeftoverFamilyOf(filepath.Base(parent)) + " " + filepath.Base(parent) + " is gone", true
 }
+
+// publishCheckoutName is the name a publication gives a gate checkout.
+var publishCheckoutName = regexp.MustCompile(`^checkout-[1-9][0-9]{0,3}$`)
 
 // sameDirectory reports whether a and b name one directory, compared
 // after resolving links, or lexically when either cannot be resolved.
@@ -210,23 +255,43 @@ func sameDirectory(a, b string) bool {
 }
 
 // poseBatchWorktreeName is the name prepare gives a batch worktree.
-var poseBatchWorktreeName = regexp.MustCompile(`^\..+\.pose-batch-[0-9]{8}T[0-9]{6}-[0-9a-f]{8}$`)
+var poseBatchWorktreeName = regexp.MustCompile(`^\..+\.pose-batch-([0-9]{8}T[0-9]{6}-[0-9a-f]{8})$`)
 
 // listPrunableRegistrations lists the worktrees of root's repository Git
 // marks prunable.
 func listPrunableRegistrations(root string) ([]string, error) {
+	entries, err := listPrunableRegistrationEntries(root)
+	paths := []string{}
+	for _, e := range entries {
+		paths = append(paths, e.Path)
+	}
+	return paths, err
+}
+
+// listPrunableRegistrationEntries lists the engine's prunable registrations
+// with the size of each one's metadata and why it is the engine's.
+func listPrunableRegistrationEntries(root string) ([]cleanupRegistration, error) {
 	raw, err := posemodel.RawHistoryGit(root, "worktree", "list", "--porcelain").Output()
 	if err != nil {
 		return nil, fmt.Errorf("git worktree list: %w", err)
 	}
 	// Only the engine's own registrations, gone and not locked: a locked
 	// registration is one its owner asked Git to keep (batch round 32, N2).
-	prunable := []string{}
+	prunable := []cleanupRegistration{}
 	current, gone, locked := "", false, false
 	flush := func() {
-		if current != "" && gone && !locked && poseRegistration(current) {
-			prunable = append(prunable, current)
+		if current == "" || !gone || locked {
+			return
 		}
+		reason, ok := poseRegistration(root, current)
+		if !ok {
+			return
+		}
+		var size int64
+		if dir, err := worktreeAdminDir(root, current); err == nil {
+			size = posemodel.TreeBytes(dir)
+		}
+		prunable = append(prunable, cleanupRegistration{Path: current, Bytes: size, Reason: reason + "; its registration is unlocked"})
 	}
 	for _, line := range strings.Split(string(raw), "\n") {
 		switch {
@@ -263,8 +328,8 @@ func cleanupPrint(w io.Writer, r cleanupReport, locale cliLocale) {
 		b.WriteString(fmt.Sprintf("cleanup.worktree_registrations.prunable=%d\n", len(r.Prune.Prunable)))
 		// Each candidate is named, so the registrations --apply forgets
 		// can be inspected first (batch round 33, N14).
-		for _, registration := range r.Prune.Prunable {
-			b.WriteString(fmt.Sprintf("cleanup.worktree_registrations.candidate=%q reason=%q\n", registration, "the engine's checkout is gone and its registration is unlocked"))
+		for _, registration := range r.Prune.Entries {
+			b.WriteString(fmt.Sprintf("cleanup.worktree_registrations.candidate=%q size=%s reason=%q\n", registration.Path, humanBytes(registration.Bytes), registration.Reason))
 		}
 		if r.Prune.Error != "" {
 			b.WriteString(fmt.Sprintf("cleanup.worktree_registrations.error=%s\n", r.Prune.Error))

@@ -27,6 +27,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
 
 // catalogAPIBase and catalogRepo are package-level vars so tests point them
@@ -175,7 +177,14 @@ func fetchCatalogPackage(id string) (pkgDir string, cleanup func(), err error) {
 	if err != nil {
 		return "", nil, err
 	}
-	cleanup = func() { _ = os.RemoveAll(tmpRoot) }
+	// The fetch is recorded as the scratch's live producer (batch round
+	// 34, reclaims C11).
+	release, err := posemodel.HoldScratchOwner(tmpRoot, "", posemodel.ScratchOwnerCatalogOperation)
+	if err != nil {
+		_ = os.RemoveAll(tmpRoot)
+		return "", nil, err
+	}
+	cleanup = func() { release(); _ = os.RemoveAll(tmpRoot) }
 	pkgDir = filepath.Join(tmpRoot, id)
 	if err := os.MkdirAll(pkgDir, 0o755); err != nil {
 		cleanup()

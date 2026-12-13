@@ -1188,7 +1188,13 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	var ownership *reviewCleanupOwnership
 	worktree := filepath.Join(tmp, "worktree")
 	cleanup = func() error {
-		releaseOwner()
+		// With a worktree registered, the lock is held until its
+		// registration is gone (batch round 34, reclaims C3).
+		if ownership == nil {
+			releaseOwner()
+		} else {
+			ownership.releaseLock = releaseOwner
+		}
 		return s.cleanupReviewResources(tmp, owned, worktree, worktreeOwned, gitMarker, ownership)
 	}
 	hooks := filepath.Join(tmp, "empty-hooks")

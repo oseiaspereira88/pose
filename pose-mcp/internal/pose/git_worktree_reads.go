@@ -145,7 +145,14 @@ func privateIndexCopy(cmd *exec.Cmd, raw []byte, modTime time.Time) (func(), err
 	if err != nil {
 		return func() {}, err
 	}
-	done := func() { _ = os.RemoveAll(dir) }
+	// The copy's producer is recorded and holds its lock while Git reads
+	// it (batch round 34, reclaims C11).
+	release, err := HoldScratchOwner(dir, "", ScratchOwnerIndexOperation)
+	if err != nil {
+		_ = os.RemoveAll(dir)
+		return func() {}, err
+	}
+	done := func() { release(); _ = os.RemoveAll(dir) }
 	path := filepath.Join(dir, "index")
 	if err := os.WriteFile(path, raw, 0o600); err != nil {
 		done()

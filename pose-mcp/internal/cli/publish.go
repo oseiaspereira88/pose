@@ -206,6 +206,13 @@ func publishSteps(root, slug, remote string, r publishReporter) int {
 		return fail("build", -1, err.Error())
 	}
 	defer os.RemoveAll(scratch)
+	// The gates are the scratch's live producer, holding its lock while
+	// they run, released before its removal (batch round 34, reclaims C11).
+	releaseScratch, err := posemodel.HoldScratchOwner(scratch, root, posemodel.ScratchOwnerPublishOperation)
+	if err != nil {
+		return fail("build", -1, "the publication's scratch owner is not recorded: "+err.Error())
+	}
+	defer releaseScratch()
 	prefixOut, err := posemodel.RawGit("-C", root, "rev-parse", "--show-prefix").Output()
 	if err != nil {
 		return fail("snapshot", 1, "the project's place in its repository cannot be read: "+err.Error())

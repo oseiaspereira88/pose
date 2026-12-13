@@ -466,7 +466,13 @@ func validateReviewNotesWithin(notes string, limit int) error {
 // delete after a hostile rename. Workspace and exact registration are instead
 // removed independently through confined roots. No global prune is performed.
 type reviewCleanupOwnership struct {
-	removed          bool
+	removed bool
+	// releaseLock releases the run's runtime lock: the cleanup holds it
+	// until the worktree's registration is gone, so no collector moves the
+	// checkout during the teardown, and releases it before the runtime's
+	// own contents, the lock file among them, are removed (batch round 34,
+	// reclaims C3).
+	releaseLock      func()
 	runtime          *os.Root
 	registry         *os.Root
 	registration     string
@@ -630,6 +636,9 @@ func (s Store) cleanupReviewResources(tmp string, owned os.FileInfo, worktree st
 		}
 	} else if _, e := root.Lstat("worktree"); !errors.Is(e, os.ErrNotExist) {
 		return fmt.Errorf("partial worktree setup has no verified ownership; resources retained")
+	}
+	if o != nil && o.releaseLock != nil {
+		o.releaseLock()
 	}
 	if o != nil && o.gitlinkMetadata != nil {
 		if err := removeReviewGitlinkMetadata(root, o.gitlinkMetadata, o.gitlinkMetadataBytes); err != nil {

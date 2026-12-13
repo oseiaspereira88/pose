@@ -87,6 +87,20 @@ R6 sozinho resolve a maior parte do acúmulo desta máquina e não muda nenhum c
 - created: pose-mcp/internal/cli/cleanup_round33_test.go
 - created: pose-mcp/internal/pose/housekeeping_round33_test.go
 - created: pose-mcp/internal/cli/delegate_task_claim_round33_test.go
+- modified: pose-mcp/internal/cli/extension_catalog.go
+- modified: pose-mcp/internal/cli/publish.go
+- modified: pose-mcp/internal/pose/git_worktree_reads.go
+- modified: pose-mcp/internal/pose/review_adapter_containment.go
+- modified: pose-mcp/internal/testgit/coverage_test.go
+- created: pose-mcp/internal/cli/delegate_task_retry_round34_test.go
+- created: pose-mcp/internal/cli/reclaims_round34_test.go
+- created: pose-mcp/internal/pose/housekeeping_round34_test.go
+- created: pose-mcp/internal/pose/housekeeping_windows.go
+- created: pose-mcp/internal/pose/rename_noreplace_linux.go
+- created: pose-mcp/internal/pose/rename_noreplace_other.go
+- created: pose-mcp/internal/scaffold/distpolicy/isolate_main_test.go
+- created: pose-mcp/internal/scaffold/isolate_main_test.go
+- created: pose-mcp/internal/version/isolate_main_test.go
 
 ### Delivery targets
 - capability:engine-reclaims-its-own-leftovers module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
@@ -136,6 +150,7 @@ Cada requisito tem um teste que reprova antes da mudança: uma entrada viva, ret
 - 2026-12-13: Round 33 mediums fixed on merit: N8, testgit.Isolate points TMPDIR, TMP and TEMP at the isolated directory, checks os.TempDir and restores all three; N10, a task continuation that stops before any run of it is recorded gives its .continued claim back while it is still its own; N11, a tree a removal moved aside and could not finish keeps its run's family and is found and collected again; N14, cleanup's text output names each registration --apply would forget. Tests TestIsolateSetsEveryTempVariable, TestAContinuationThatNeverStartsGivesItsClaimBack, TestAStrandedCollectingTreeIsFoundAgain, TestCleanupTextNamesEachCandidate; mutations fail.
 - 2026-12-13: Round 33: the mediums of this scope not fixed in the round were judged on merit and recorded under ### Follow-ups, each with why it waits.
 - 2026-12-13: Round 33 follow-up N12 (low, fixed on merit): outside a Git repository cleanup no longer asks Git for worktree registrations from the fallback directory, so neither the listing nor --apply exits for a Git error after removing entries. TestCleanupOutsideGitChecksNoRegistration; mutation fails.
+- 2026-12-13: Batch round 34: C1 (a free lock proves an end only with the published owner; a start waits out a probe), C2 (collectors serialized, put back never replaces), C3 (teardown holds the lock until the registration is gone), C4 (registrations removed with git, locks kept), C5 and C8 (batch and publish registrations recognized by place and record), C6 (no forced removal in recovery), C7 and C10 (ownership read at the moved object; Windows owner SID), C9 (any child or engine use requires isolation), C11 (scratch producers hold an owner and lock), C19 (registration size and reason), C20 (a prelaunch failure frees the attempt), C21 (each removal journaled as it succeeds).
 
 ### Follow-ups
 - [open] Round 33 N9: a package calling delegation through Go without a literal Git command bypasses the coverage test, waits because it is a heuristic over the tests' own sources, and a producer fixture to exercise it is test-of-tests work with little to protect beyond the isolation the suites already have (owner:@pose-maintainers crit:medium review:2027-01-31)

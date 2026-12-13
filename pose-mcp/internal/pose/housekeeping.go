@@ -145,9 +145,21 @@ func (s LeftoverScan) Collectable() (count int, bytes int64) {
 
 // The operations a runtime owner records, one per runtime family.
 const (
-	runtimeOwnerReviewOperation = "delegated review run"
-	runtimeOwnerTaskOperation   = "delegated task run"
+	runtimeOwnerReviewOperation  = "delegated review run"
+	runtimeOwnerTaskOperation    = "delegated task run"
+	ScratchOwnerPublishOperation = "publish gates"
+	ScratchOwnerIndexOperation   = "private index copy"
+	ScratchOwnerCatalogOperation = "extension catalog fetch"
 )
+
+// HoldScratchOwner records the running producer of the scratch directory
+// dir and holds its runtime lock until the returned release, which comes
+// before dir is removed: a producer that only reads its scratch for longer
+// than the retention is live, never collected (batch round 34, reclaims
+// C11).
+func HoldScratchOwner(dir, root, operation string) (func(), error) {
+	return writeRuntimeOwner(dir, root, operation)
+}
 
 // ownerFitsEntry reports whether an owner file belongs to the entry it was
 // found in: the schema the engine writes, the entry's own runtime resource,
@@ -162,6 +174,12 @@ func ownerFitsEntry(owner StartLockOwner, entry string) bool {
 		return owner.Operation == runtimeOwnerReviewOperation
 	case "task-runtime":
 		return owner.Operation == runtimeOwnerTaskOperation
+	case "publish-scratch":
+		return owner.Operation == ScratchOwnerPublishOperation
+	case "index-scratch":
+		return owner.Operation == ScratchOwnerIndexOperation
+	case "extension-catalog-scratch":
+		return owner.Operation == ScratchOwnerCatalogOperation
 	}
 	return false
 }
@@ -189,16 +207,26 @@ func writeRuntimeOwner(dir, root, operation string) (func(), error) {
 	return release, nil
 }
 
+// runtimeLockWait bounds how long a start waits for a probe holding its
+// runtime lock.
+var runtimeLockWait = 5 * time.Second
+
 // runtimeLockFile is the file a live run keeps locked in its directory.
 const runtimeLockFile = ".pose-runtime.lock"
 
 // holdRuntimeLock takes dir's runtime lock without waiting.
+// A scan probing the lock holds it only for that probe: a start that meets
+// such a probe waits for it rather than fail (batch round 34, reclaims C1).
 func holdRuntimeLock(dir string) (func(), error) {
 	f, err := os.OpenFile(filepath.Join(dir, runtimeLockFile), os.O_CREATE|os.O_RDWR, 0o600)
 	if err != nil {
 		return nil, err
 	}
 	release, err := lockSpecTransferFile(f)
+	for deadline := time.Now().Add(runtimeLockWait); err != nil && lockContended(err) && time.Now().Before(deadline); {
+		time.Sleep(20 * time.Millisecond)
+		release, err = lockSpecTransferFile(f)
+	}
 	if err != nil {
 		_ = f.Close()
 		return nil, err
@@ -348,6 +376,21 @@ func mkdirTempSuffix(family, name string) bool {
 // maxRetentionHours is the longest retention a duration holds.
 const maxRetentionHours = int(math.MaxInt64 / int64(time.Hour))
 
+// ownerPublished reports whether dir holds the owner file of its own run.
+func ownerPublished(dir string) bool {
+	path := filepath.Join(dir, runtimeOwnerFile)
+	info, err := os.Lstat(path)
+	if err != nil {
+		return false
+	}
+	raw, err := ReadRegularFileBounded(path, info, 64<<10)
+	if err != nil {
+		return false
+	}
+	var owner StartLockOwner
+	return json.Unmarshal(raw, &owner) == nil && ownerFitsEntry(owner, leftoverRunName(filepath.Base(dir)))
+}
+
 // leftoverDecision judges one directory: by its owner when it names one,
 // otherwise by how long it has gone unchanged.
 func leftoverDecision(path string, info fs.FileInfo, retentionHours int, now time.Time) (decision, basis, reason string) {
@@ -359,7 +402,21 @@ func leftoverDecision(path string, info fs.FileInfo, retentionHours int, now tim
 		return LeftoverKeep, LeftoverBasisOwner, "in use: its run holds the runtime lock"
 	case runtimeLockFree:
 		release()
-		return LeftoverCollect, LeftoverBasisOwner, "the run that created it ended: its runtime lock is free"
+		// A free lock proves a run ended only where that run published its
+		// owner, which it does once it holds the lock: a lock without one is
+		// a start not yet past its creation, or no run's (batch round 34,
+		// reclaims C1). Such a directory is judged as one without an owner.
+		if ownerPublished(path) {
+			return LeftoverCollect, LeftoverBasisOwner, "the run that created it ended: its runtime lock is free"
+		}
+		changed, complete := latestChange(path, info.ModTime())
+		if !complete {
+			return LeftoverKeep, LeftoverBasisRetention, "no owner recorded and its contents cannot all be inspected; remove it by hand once no run uses it"
+		}
+		if age := now.Sub(changed); age < time.Duration(min(retentionHours, maxRetentionHours))*time.Hour {
+			return LeftoverKeep, LeftoverBasisRetention, "its runtime lock is free but no owner was published, and it changed within the retention"
+		}
+		return LeftoverCollect, LeftoverBasisRetention, "its runtime lock is free, no owner was published, and it has not changed within the retention"
 	case runtimeLockUnknown:
 		return LeftoverKeep, LeftoverBasisOwner, "its runtime lock cannot be checked; remove it by hand once no run uses it"
 	}
@@ -437,6 +494,10 @@ func latestChange(dir string, latest time.Time) (time.Time, bool) {
 }
 
 // treeBytes is the size of the regular files under dir, links not followed.
+// TreeBytes is the size of the regular files under dir, links not
+// followed.
+func TreeBytes(dir string) int64 { return treeBytes(dir) }
+
 func treeBytes(dir string) int64 {
 	var total int64
 	_ = filepath.WalkDir(dir, func(_ string, d fs.DirEntry, err error) error {
@@ -475,6 +536,15 @@ func RemoveLeftover(scanDir string, entry Leftover) error {
 	// replacement is never renamed (batch round 33, N1). A run's lock is
 	// taken and held through the move, so a run of the entry cannot be
 	// live meanwhile.
+	// Collectors of one directory are serialized from this check through
+	// the put back: a second collector re-reads the name only after the
+	// first moved the entry, so it never renames a replacement a resume
+	// created meanwhile (batch round 34, reclaims C2).
+	unlockCollectors, err := holdCollectorLock(scanDir)
+	if err != nil {
+		return fmt.Errorf("%s: the collectors' lock cannot be taken: %v; it is left in place", entry.Path, err)
+	}
+	defer unlockCollectors()
 	current, err := os.Lstat(entry.Path)
 	if errors.Is(err, fs.ErrNotExist) {
 		return fmt.Errorf("%s %w", entry.Path, ErrLeftoverGone)
@@ -510,13 +580,14 @@ func RemoveLeftover(scanDir string, entry Leftover) error {
 	}
 	putBack := func(why string) error {
 		release()
-		if rerr := os.Rename(aside, entry.Path); rerr != nil {
+		// A directory created at the name since is never replaced.
+		if rerr := renameNoReplacePath(aside, entry.Path); rerr != nil {
 			return fmt.Errorf("%s %s and could not be put back from %s: %v", entry.Path, why, aside, rerr)
 		}
 		return fmt.Errorf("%s %s; it is left in place", entry.Path, why)
 	}
 	info, err := os.Lstat(aside)
-	if err != nil || !info.IsDir() || info.Mode()&fs.ModeSymlink != 0 || !os.SameFile(entry.scanned, info) || !info.ModTime().Equal(entry.scanned.ModTime()) || !ownedByCurrentUser(entry.Path, info) {
+	if err != nil || !info.IsDir() || info.Mode()&fs.ModeSymlink != 0 || !os.SameFile(entry.scanned, info) || !info.ModTime().Equal(entry.scanned.ModTime()) || !ownedByCurrentUser(aside, info) {
 		return putBack("changed since the scan")
 	}
 	// Excluded from new writes by its name, the tree is judged again: a
@@ -526,6 +597,7 @@ func RemoveLeftover(scanDir string, entry Leftover) error {
 		return putBack("was written to since the scan")
 	}
 	release()
+	unlockCollectors()
 	if err := os.RemoveAll(aside); err == nil {
 		return nil
 	}
@@ -584,7 +656,10 @@ type AutoCleanup struct {
 // without an owner past the retention; with off, nothing. A live run's
 // directory is never collected. Failures are reported, never returned: the
 // collection never fails the command it runs in.
-func AutoCollectLeftovers(root, dir string, now time.Time) AutoCleanup {
+// Each removal is handed to onRemoved, when given, before the next starts:
+// an interruption keeps every earlier removal's record (batch round 34,
+// reclaims C21).
+func AutoCollectLeftovers(root, dir string, now time.Time, onRemoved ...func(Leftover)) AutoCleanup {
 	mode, err := HousekeepingAutoCleanupMode(root)
 	result := AutoCleanup{Mode: mode, Removed: []Leftover{}}
 	notes := []string{}
@@ -623,6 +698,9 @@ func AutoCollectLeftovers(root, dir string, now time.Time) AutoCleanup {
 		}
 		result.Removed = append(result.Removed, e)
 		result.Freed += e.Bytes
+		for _, record := range onRemoved {
+			record(e)
+		}
 	}
 	return result
 }
@@ -650,4 +728,44 @@ func insideUserProfile(dir, home string) bool {
 	}
 	rel, err := filepath.Rel(filepath.Clean(home), filepath.Clean(dir))
 	return err == nil && (rel == "." || filepath.IsLocal(rel))
+}
+
+// collectorLockFile serializes the collectors of one directory.
+const collectorLockFile = ".pose-collectors.lock"
+
+// holdCollectorLock takes dir's collectors' lock, waiting for another
+// collector's move and put back to end.
+func holdCollectorLock(dir string) (func(), error) {
+	path := filepath.Join(dir, collectorLockFile)
+	if info, err := os.Lstat(path); err == nil && !info.Mode().IsRegular() {
+		return nil, fmt.Errorf("%s is not a regular file", path)
+	}
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_RDWR, 0o600)
+	if err != nil {
+		return nil, err
+	}
+	release, err := lockSpecTransferFile(f)
+	for deadline := time.Now().Add(30 * time.Second); err != nil && lockContended(err) && time.Now().Before(deadline); {
+		time.Sleep(20 * time.Millisecond)
+		release, err = lockSpecTransferFile(f)
+	}
+	if err != nil {
+		_ = f.Close()
+		if errors.Is(err, errFileLockUnsupported) {
+			return func() {}, nil
+		}
+		return nil, err
+	}
+	var once sync.Once
+	return func() { once.Do(func() { release(); _ = f.Close() }) }, nil
+}
+
+// renameIfAbsent renames from to to after checking to is absent.
+func renameIfAbsent(from, to string) error {
+	if _, err := os.Lstat(to); err == nil {
+		return fmt.Errorf("%s exists", to)
+	} else if !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	return os.Rename(from, to)
 }

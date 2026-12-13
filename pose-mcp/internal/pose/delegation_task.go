@@ -679,8 +679,12 @@ func (s Store) RunDelegationTask(parent context.Context, plan DelegationTaskPlan
 		return ReviewRun{}, err
 	}
 	defer func() { stopActive(resultErr != nil || result.RunID == "") }()
+	// A failure before anything launched, and before any run is recorded,
+	// gives the attempt's marker back: a retry, `pose delegate resume`
+	// among them, must find the attempt free (batch round 34, reclaims C20).
 	tmp, err := os.MkdirTemp("", "pose-task-run-*")
 	if err != nil {
+		stopActive(false)
 		return ReviewRun{}, err
 	}
 	defer os.RemoveAll(tmp)
@@ -693,6 +697,7 @@ func (s Store) RunDelegationTask(parent context.Context, plan DelegationTaskPlan
 	// (batch round 33, N4 and N5): deferred after the removal, it runs first.
 	releaseOwner, err := writeRuntimeOwner(tmp, s.Root, runtimeOwnerTaskOperation)
 	if err != nil {
+		stopActive(false)
 		return ReviewRun{}, fmt.Errorf("pose: the task run's owner is not recorded in %s: %w", tmp, err)
 	}
 	defer releaseOwner()

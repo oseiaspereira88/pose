@@ -42,7 +42,7 @@ func TestAWorktreePresentAgainKeepsItsRegistrationAndFiles(t *testing.T) {
 // Batch round 33, N14: the text output names each registration --apply
 // would forget.
 func TestCleanupTextNamesEachCandidate(t *testing.T) {
-	r := cleanupReport{Prune: &cleanupWorktreeRegistrations{Prunable: []string{"/tmp/pose-review-run-1/worktree"}}}
+	r := cleanupReport{Prune: &cleanupWorktreeRegistrations{Prunable: []string{"/tmp/pose-review-run-1/worktree"}, Entries: []cleanupRegistration{{Path: "/tmp/pose-review-run-1/worktree", Bytes: 2048, Reason: "gone"}}}}
 	var out bytes.Buffer
 	cleanupPrint(&out, r, cliLocale(""))
 	if text := out.String(); !strings.Contains(text, `candidate="/tmp/pose-review-run-1/worktree"`) {

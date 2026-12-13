@@ -954,9 +954,12 @@ func previousBatchFinished(root string) bool {
 // forgetBatchWorktree drops the registration of the batch's own worktree
 // once the worktree is gone, and no other registration: a prune would also
 // forget a user's worktree on an unmounted volume (batch round 32, N2). A
-// registration that is not there, or is locked, is left as it is.
+// registration that is not there, or is locked, is left as it is. The
+// removal is never forced: Git forgets a missing worktree's registration
+// either way, and refuses a checkout that came back with changes, so no
+// edit is deleted (batch round 34, reclaims C6).
 func forgetBatchWorktree(root, worktree string) {
-	_, _ = batchGit(root, "worktree", "remove", "--force", worktree)
+	_, _ = batchGit(root, "worktree", "remove", worktree)
 }
 
 // removalID is a fresh identity for one recorded removal.
@@ -972,9 +975,10 @@ func removalID() string {
 // allows and records each removal in the activity journal, keyed by the
 // batch that ended (by the directory when a prepare collects).
 func collectBatchLeftovers(root, batch string, stderr io.Writer) *posemodel.AutoCleanup {
-	result := posemodel.AutoCollectLeftovers(root, "", time.Now())
 	store := posemodel.Store{Root: root}
-	for _, e := range result.Removed {
+	// Each removal is journaled as it succeeds, before the next starts
+	// (batch round 34, reclaims C21).
+	result := posemodel.AutoCollectLeftovers(root, "", time.Now(), func(e posemodel.Leftover) {
 		name := filepath.Base(e.Path)
 		// Each removal carries its own identity: the same resumed name
 		// removed again at an unchanged HEAD is a second record, not a
@@ -985,7 +989,7 @@ func collectBatchLeftovers(root, batch string, stderr io.Writer) *posemodel.Auto
 			payload["batch"] = batch
 		}
 		warnActivity(stderr, store.RecordActivity(posemodel.ActivityLeftoverCollected, "", payload, batch, name, removal))
-	}
+	})
 	return &result
 }
 

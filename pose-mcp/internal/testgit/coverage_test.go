@@ -52,6 +52,40 @@ func TestEveryPackageThatRunsGitIsIsolated(t *testing.T) {
 	}
 }
 
+// Batch round 34, reclaims C9: a package whose tests start any process, or
+// drive the engine, which starts git and creates runtimes under TMPDIR, is
+// one that must isolate: the guard refuses a fixture package that starts a
+// child without Isolate, and accepts it once its TestMain isolates.
+func TestTheGuardRefusesAChildWithoutIsolation(t *testing.T) {
+	parse := func(src string) *ast.File {
+		file, err := parser.ParseFile(token.NewFileSet(), "fixture_test.go", src, parser.SkipObjectResolution)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return file
+	}
+	for name, src := range map[string]string{
+		"child":  "package fixture\nimport \"os/exec\"\nfunc TestX() { _ = exec.Command(\"sh\", \"-c\", \"true\").Run() }\n",
+		"engine": "package fixture\nimport posemodel \"github.com/harne8/pose-mcp/internal/pose\"\nvar _ = posemodel.Store{}\n",
+	} {
+		if starts, isolates := gitUseOf(parse(src)); !starts || isolates {
+			t.Errorf("C9 (%s): a package starting a child without Isolate passes the guard", name)
+		}
+	}
+	isolated := "package fixture\nimport (\"os\"; \"os/exec\"; \"testing\"; \"github.com/harne8/pose-mcp/internal/testgit\")\nfunc TestMain(m *testing.M) { c, _ := testgit.Isolate(); code := m.Run(); c(); os.Exit(code) }\nfunc TestX() { _ = exec.Command(\"sh\").Run() }\n"
+	if _, isolates := gitUseOf(parse(isolated)); !isolates {
+		t.Error("C9: an isolated package is refused")
+	}
+}
+
+// enginePackages are the packages whose code starts git and creates
+// runtimes under TMPDIR.
+var enginePackages = map[string]bool{
+	"github.com/harne8/pose-mcp/internal/pose":      true,
+	"github.com/harne8/pose-mcp/internal/cli":       true,
+	"github.com/harne8/pose-mcp/internal/mcpserver": true,
+}
+
 // gitUseOf reads the syntax of a test file, never its comments or strings
 // (batch round 28, N5-StartupGuard): starts is a call to exec.Command or
 // exec.CommandContext whose program is the literal "git"; isolates is a
@@ -77,15 +111,23 @@ func gitUseOf(file *ast.File) (starts, isolates bool) {
 		case "CommandContext":
 			program = 1
 		}
+		// Any child counts, not only a literal git: a child inherits TMPDIR,
+		// and an engine binary or script it runs creates runtimes there
+		// (batch round 34, reclaims C9).
 		if program >= 0 && len(call.Args) > program {
-			if lit, ok := call.Args[program].(*ast.BasicLit); ok && lit.Kind == token.STRING {
-				if v, err := strconv.Unquote(lit.Value); err == nil && v == "git" {
-					starts = true
-				}
-			}
+			starts = true
 		}
 		return true
 	})
+	// Driving the engine in-process starts git and creates runtimes too.
+	for _, imp := range file.Imports {
+		if path, err := strconv.Unquote(imp.Path.Value); err == nil && enginePackages[path] {
+			starts = true
+		}
+	}
+	if enginePackages["github.com/harne8/pose-mcp/internal/"+file.Name.Name] {
+		starts = true
+	}
 	for _, decl := range file.Decls {
 		fn, ok := decl.(*ast.FuncDecl)
 		if !ok || fn.Recv != nil || fn.Name.Name != "TestMain" || fn.Body == nil {

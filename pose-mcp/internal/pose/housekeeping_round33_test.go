@@ -114,7 +114,9 @@ func TestAStrandedCollectingTreeIsFoundAgain(t *testing.T) {
 		t.Fatalf("the stranded tree is still there: %v", err)
 	}
 	entries, _ := os.ReadDir(tmp)
-	if len(entries) != 0 {
-		t.Fatalf("the removal left %d entries", len(entries))
+	// The collectors' lock stays: removing a lock file would let two
+	// collectors hold different ones (batch round 34, reclaims C2).
+	if len(entries) != 1 || entries[0].Name() != collectorLockFile {
+		t.Fatalf("the removal left %v", entries)
 	}
 }
