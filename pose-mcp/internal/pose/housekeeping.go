@@ -152,6 +152,12 @@ func HousekeepingRetentionHours(root string) (int, error) {
 	if err != nil || n < 1 {
 		return fallback, fmt.Errorf("%s is %q, not a positive integer", SettingHousekeepingUnownedRetentionHours, value.Value)
 	}
+	// The retention every report states is the one the decision uses: an
+	// hour count past what a duration holds is the longest retention
+	// (batch round 32, N43).
+	if n > maxRetentionHours {
+		n = maxRetentionHours
+	}
 	return n, nil
 }
 

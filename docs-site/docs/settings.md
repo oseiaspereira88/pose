@@ -109,7 +109,7 @@ When to change: choose `retention` on a machine that ran an earlier engine, whos
 - Default: `72`
 - Minimum: 1
 
-Values: an integer number of hours, at least 1; a value above 2,562,047 (the longest a duration holds) is read as 2,562,047.
+Values: an integer number of hours, at least 1; a value above 2,562,047 (the longest a duration holds) is read as 2,562,047, and `pose cleanup` and `pose doctor` state that retention; `pose settings get` shows the value as written.
 
 How long `pose cleanup` keeps a directory the engine left under TMPDIR when it records no owner: a scratch directory, or a review runtime an earlier engine created. Its age counts from the newest modification of the directory or of an entry directly in it. A directory whose owner file names a process is judged by that process instead: kept while it runs, collected once it is gone.
 

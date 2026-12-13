@@ -224,3 +224,18 @@ func TestAutoCollectReportsWhatItCannotJudge(t *testing.T) {
 		t.Fatalf("N15: the unjudged entry was not reported: %+v", got)
 	}
 }
+
+// Batch round 32, N43: the retention the reports state is the clamped one
+// the decision uses.
+func TestTheStatedRetentionIsTheClampedOne(t *testing.T) {
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, ".pose", "policy"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, ".pose", "policy", SettingsPolicyFile), []byte(`{"schema_version":1,"values":{"`+SettingHousekeepingUnownedRetentionHours+`":2562048}}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := HousekeepingRetentionHours(root); err != nil || n != maxRetentionHours {
+		t.Fatalf("N43: retention %d (%v), want %d", n, err, maxRetentionHours)
+	}
+}
