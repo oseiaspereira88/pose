@@ -19,10 +19,6 @@ func TestTheDescendantScanBindsEachLife(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = syscall.Kill(-parent.Process.Pid, syscall.SIGKILL); _ = parent.Wait() })
-		_ = exec.Command("pkill", "-P", strconv.Itoa(parent.Process.Pid)).Run()
-		_ = parent.Process.Kill()
-		_ = parent.Wait()
-	})
 	var found []processHandle
 	for deadline := time.Now().Add(2 * time.Second); time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
 		if found = processDescendants(parent.Process.Pid); len(found) > 0 {
