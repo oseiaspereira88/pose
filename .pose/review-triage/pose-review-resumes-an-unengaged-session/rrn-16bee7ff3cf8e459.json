@@ -1,0 +1,21 @@
+{
+  "batch": "20261213T094223-15fde87c",
+  "follow_ups": [
+    {
+      "id": "N102",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delegation_events.go:290 — R1 still treats a Claude success with a null or missing result as readable. After assistant refusal text the final disappears at line 647 and the earlier text triggers unengaged. A null error flag also passes.",
+      "disposition": "wait",
+      "reason": "a Claude success with a null result after refusal text needs the final taken from the last assistant text, a normalizer change with its own fixture",
+      "decided_at": "2026-12-13T12:54:32Z"
+    },
+    {
+      "id": "N103",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delegation_events.go:442 — Claude server_tool_use and mcp_tool_use pass shape checks at line 273 but only tool_use emits a call. With a text answer and no separate tool_result, R1 classifies a tool-using run as unengaged."
+    }
+  ],
+  "run": "rrn-16bee7ff3cf8e459",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-resumes-an-unengaged-session"
+}
