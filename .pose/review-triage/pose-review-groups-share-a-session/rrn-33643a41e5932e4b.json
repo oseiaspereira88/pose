@@ -76,7 +76,10 @@
     {
       "id": "Root51",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_dispatch.go:3084 — (cites limit L2) Different temporary roots yield independent checkout exclusion paths."
+      "text": "pose-mcp/internal/pose/review_dispatch.go:3084 — (cites limit L2) Different temporary roots yield independent checkout exclusion paths.",
+      "disposition": "wait",
+      "reason": "one checkout exclusion across temporary roots needs a stable exclusion key outside TMPDIR, a design that depends on the operation-owned scratch work",
+      "decided_at": "2026-12-13T17:51:54Z"
     },
     {
       "id": "Launch51",
