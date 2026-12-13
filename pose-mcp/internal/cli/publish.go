@@ -280,6 +280,22 @@ func publishSteps(root, slug, remote string, r publishReporter) int {
 		if code, out := git(append([]string{"--literal-pathspecs", "add", "-A", "--"}, paths...)...); code != 0 {
 			return fail("index-commit", code, out)
 		}
+		// The commit is bound to the planned branch and its start: HEAD is
+		// checked on both just before it, and the branch ref after it, so a
+		// switch to a sibling branch at the same tip never takes the index
+		// commit (batch round 32, N16). The tree it must hold is the staged
+		// one (N15).
+		if code, out := git("symbolic-ref", "-q", "HEAD"); code != 0 || strings.TrimSpace(out) != "refs/heads/"+branch {
+			return fail("index-commit", 1, "HEAD is no longer on "+branch+"; nothing was committed")
+		}
+		if _, now := git("rev-parse", "--verify", "HEAD^{commit}"); strings.TrimSpace(now) != start {
+			return fail("index-commit", 1, "HEAD moved from "+start[:12]+"; nothing was committed")
+		}
+		code, staged := git("write-tree")
+		if code != 0 {
+			return fail("index-commit", code, staged)
+		}
+		staged = strings.TrimSpace(staged)
 		if code, out := git(append([]string{"--literal-pathspecs", "commit", "-q", "-m", "chore(pose): index " + slug, "-m", "POSE-Spec: " + slug, "--"}, paths...)...); code != 0 {
 			return fail("index-commit", code, out)
 		}
@@ -287,10 +303,16 @@ func publishSteps(root, slug, remote string, r publishReporter) int {
 		// The index commit is pinned: its exact id, a child of the start
 		// holding only the index paths, is what check runs on and what is
 		// pushed (batch round 30, N2).
-		_, pinnedOut := git("rev-parse", "--verify", "HEAD^{commit}")
+		_, pinnedOut := git("rev-parse", "--verify", "refs/heads/"+branch+"^{commit}")
 		pinned = strings.TrimSpace(pinnedOut)
-		if _, parent := git("rev-parse", "--verify", pinned+"^1"); strings.TrimSpace(parent) != start {
-			return fail("index-commit", 1, "the index commit is not a child of "+start[:12]+"; nothing was pushed")
+		// Its only parent is the start and its tree the staged one: a
+		// replacement merge with the same tree and another parent, or an
+		// amended tree, is not the commit made (N15).
+		if _, parents := git("rev-list", "--parents", "-n", "1", pinned); strings.Join(strings.Fields(parents), " ") != pinned+" "+start {
+			return fail("index-commit", 1, "the index commit on "+branch+" is not the sole child of "+start[:12]+"; nothing was pushed")
+		}
+		if _, tree := git("rev-parse", "--verify", pinned+"^{tree}"); strings.TrimSpace(tree) != staged {
+			return fail("index-commit", 1, "the index commit does not hold the tree staged for it; nothing was pushed")
 		}
 		allowed := map[string]bool{}
 		for _, p := range paths {

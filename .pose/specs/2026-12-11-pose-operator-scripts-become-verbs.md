@@ -77,6 +77,8 @@ Verbos finos sobre os comandos existentes. O R3 lê o registro do lote uma vez e
 - created: pose-mcp/internal/cli/commit_claims_round31_test.go
 - created: pose-mcp/internal/cli/commit_round31_test.go
 - modified: pose-mcp/internal/pose/spec.go
+- created: pose-mcp/internal/cli/fixes_round32_test.go
+- created: pose-mcp/internal/cli/review_batch_triage_round32_test.go
 
 ### Delivery targets
 - capability:review-batch-triage-file module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
@@ -136,3 +138,4 @@ Os verbos `pose publish`, `pose commit` e `pose fixes start|commit|publish`, a t
 - 2026-12-12: Round 31 N14: a second edit to a file created under the spec keeps its created claim; only the claims declareArtifacts adds are read back. Test TestASecondEditKeepsTheCreatedClaim (mutation: FAIL).
 - 2026-12-12: Round 31 N17 and N20: appendExecutionLog ends an empty section at a heading at body offset zero, and pose commit and pose fixes commit share parseCommitArgs, so a path after -- may start with a dash in the lane too. Tests TestAnEmptyExecutionLogTakesTheEntry and TestAFixLaneCommitTakesTheEndOfOptions (mutations: FAIL).
 - 2026-12-12: Round 31 N8: a split spec's claims go to the section file holding ### Artifacts and its log to the one holding ### Execution log (else the last section but STATUS.md); each edited section is published over its read bytes, staged, and restored on a failed commit. Test TestPoseCommitEditsASplitSpecsSections (mutation: FAIL).
+- 2026-12-13: Round 32 blockers N4, N9, N10, N11, N13, N14, N15, N16 and N17. fixes start takes only a configured remote name, never fetching or echoing a URL (N11), fetches refs/heads/main and uses the object id fetched throughout (N10); fixes commit and publish require a registered lane worktree other than the publishing checkout before any change (N9); publish checks the publishing checkout is attached and clean under the lock before the fast-forward (N17); the index commit is preceded by a check that HEAD is still the planned branch at the start, and the commit pinned is read from that branch and must have the start as sole parent and the staged tree (N15, N16); pose commit holds the spec lifecycle lock from the status read through the commit and restores a spec only over the bytes it wrote (N4); a triage commit the hooks reject restores the record as HEAD holds it (N13); the batch record holding every decision is measured before any record is committed (N14). Tests TestTheLaneVerbsCheckBeforeTheyChangeAnything (N9-N11) and TestARejectedOrOversizedTriageLeavesNothingBehind (N13, N14), mutations: FAIL. N4, N15, N16 and N17 have no dedicated test: the full publish and commit suites pass.

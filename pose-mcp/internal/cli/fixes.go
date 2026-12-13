@@ -111,6 +111,9 @@ func fixesLanePath(main, name string) string {
 	return filepath.Join(filepath.Dir(main), "."+filepath.Base(main)+".pose-fixes-"+name)
 }
 
+// fixesRemoteName is a Git remote name: no URL, path or option.
+var fixesRemoteName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
+
 // fixesStart opens the lane, or resumes it, and brings it up to date with
 // the remote's main before any edit (R6).
 func fixesStart(root, name, remote string, r interface {
@@ -127,7 +130,22 @@ func fixesStart(root, name, remote string, r interface {
 	if _, err := fixesGit(main, "check-ref-format", "refs/heads/"+fixesBranchPrefix+name); err != nil {
 		return fail("the lane name " + name + " does not make a valid Git branch (" + fixesBranchPrefix + name + "); choose another")
 	}
-	if _, err := fixesGit(main, "fetch", "-q", remote); err != nil {
+	// The remote is a configured name, never a URL: an input with
+	// credentials is neither fetched nor echoed (batch round 32, N11).
+	if !fixesRemoteName.MatchString(remote) {
+		return fail("the remote must be the name of a configured Git remote")
+	}
+	if _, err := fixesGit(main, "config", "--get", "remote."+remote+".url"); err != nil {
+		return fail("no Git remote named " + remote + " is configured")
+	}
+	// The remote's main is fetched by its full ref and used by the object
+	// id fetched, so a local ref shaped like the remote-tracking shorthand
+	// cannot stand in for it (batch round 32, N10).
+	if _, err := fixesGit(main, "fetch", "-q", "--no-tags", remote, "refs/heads/main"); err != nil {
+		return fail(err.Error())
+	}
+	remoteMain, err := fixesGit(main, "rev-parse", "--verify", "FETCH_HEAD^{commit}")
+	if err != nil {
 		return fail(err.Error())
 	}
 	lane, branch := fixesLanePath(main, name), fixesBranchPrefix+name
@@ -136,7 +154,7 @@ func fixesStart(root, name, remote string, r interface {
 			if _, err := fixesGit(main, "worktree", "add", "-q", lane, branch); err != nil {
 				return fail(err.Error())
 			}
-		} else if _, err := fixesGit(main, "worktree", "add", "-q", "-b", branch, lane, remote+"/main"); err != nil {
+		} else if _, err := fixesGit(main, "worktree", "add", "-q", "-b", branch, lane, remoteMain); err != nil {
 			return fail(err.Error())
 		}
 	}
@@ -149,14 +167,14 @@ func fixesStart(root, name, remote string, r interface {
 	if dirty, err := fixesGit(lane, "status", "--porcelain"); err != nil {
 		return fail(err.Error())
 	} else if dirty == "" {
-		if _, err := fixesGit(lane, "merge", "-q", "--no-edit", remote+"/main"); err != nil {
+		if _, err := fixesGit(lane, "merge", "-q", "--no-edit", remoteMain); err != nil {
 			_, _ = fixesGit(lane, "merge", "--abort")
 			return fail("the lane does not take " + remote + "/main cleanly: " + err.Error())
 		}
 	} else {
 		// A dirty lane that lacks upstream commits is not up to date: that
 		// is a failure, not a success (F07).
-		behind, err := fixesGit(lane, "rev-list", "--count", "HEAD.."+remote+"/main")
+		behind, err := fixesGit(lane, "rev-list", "--count", "HEAD.."+remoteMain)
 		if err != nil {
 			return fail(err.Error())
 		}
@@ -200,6 +218,32 @@ func verifyFixesLane(main, lane, branch string) error {
 	return fmt.Errorf("%s exists but is not a registered worktree on %s: move it aside, then start again", lane, branch)
 }
 
+// registeredLane is the lane root is when it is a worktree Git registers,
+// other than the publishing checkout, on its lane branch; "" with why
+// otherwise. It is checked before anything changes: a publishing checkout
+// switched to a lane-named branch is no lane (batch round 32, N9).
+func registeredLane(root string) (string, string) {
+	lane := laneOf(root)
+	if lane == "" {
+		return "", "this checkout is not a fix lane; open one with `pose fixes start`"
+	}
+	main, err := publishingCheckout(root)
+	if err != nil {
+		return "", err.Error()
+	}
+	if sameCLIProjectRoot(main, root) {
+		return "", "this is the publishing checkout, not a fix lane worktree; open one with `pose fixes start`"
+	}
+	top, err := fixesGit(root, "rev-parse", "--show-toplevel")
+	if err != nil {
+		return "", err.Error()
+	}
+	if err := verifyFixesLane(main, top, fixesBranchPrefix+lane); err != nil {
+		return "", err.Error()
+	}
+	return lane, ""
+}
+
 // laneOf says which lane root is, "" when it is not one.
 func laneOf(root string) string {
 	branch, err := fixesGit(root, "symbolic-ref", "--short", "-q", "HEAD")
@@ -222,8 +266,8 @@ func fixesCommit(root string, args []string, r interface {
 	Hint(string)
 }, stderr io.Writer) int {
 	const usage = "Usage: pose fixes commit --spec <slug> -m <message> [--log <text>] [--trailer <Key: value>]... <path>..."
-	if laneOf(root) == "" {
-		r.Failure("pose fixes commit: this checkout is not a fix lane; open one with `pose fixes start`")
+	if lane, why := registeredLane(root); lane == "" {
+		r.Failure("pose fixes commit: " + why)
 		return 1
 	}
 	slug, message, logText, trailers, paths, ok := parseCommitArgs(args)
@@ -299,9 +343,9 @@ func fixesPublish(root, slug, remote string, r interface {
 	Failure(string)
 }) int {
 	fail := func(text string) int { r.Failure("pose fixes publish: " + text); return 1 }
-	lane := laneOf(root)
+	lane, why := registeredLane(root)
 	if lane == "" {
-		return fail("this checkout is not a fix lane; open one with `pose fixes start`")
+		return fail(why)
 	}
 	if dirty, err := fixesGit(root, "status", "--porcelain"); err != nil {
 		return fail(err.Error())
@@ -349,6 +393,17 @@ func fixesPublish(root, slug, remote string, r interface {
 	defer release()
 	if running := batchStateRunning(main); running != "" {
 		return fail("the publishing checkout " + main + " was not advanced: " + running + "; publish when it ends")
+	}
+	// The publishing checkout is checked under the lock before it moves:
+	// attached to a branch and clean, so the fast-forward never advances a
+	// detached HEAD or carries unrelated edits (batch round 32, N17).
+	if _, err := fixesGit(main, "symbolic-ref", "-q", "HEAD"); err != nil {
+		return fail("the publishing checkout " + main + " is not on a branch; nothing was advanced")
+	}
+	if dirty, err := fixesGit(main, "status", "--porcelain"); err != nil {
+		return fail(err.Error())
+	} else if dirty != "" {
+		return fail("the publishing checkout " + main + " has uncommitted changes; nothing was advanced")
 	}
 	if _, err := fixesGit(main, "merge", "-q", "--ff-only", laneTip); err != nil {
 		return fail("the publishing checkout does not fast-forward to the lane: " + err.Error())

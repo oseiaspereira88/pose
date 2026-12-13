@@ -121,6 +121,14 @@ func commitUnderSpec(root, slug, message, logText string, trailers, rels []strin
 			return fail(fmt.Sprintf("%q is not a trailer line (Key: value, not POSE-Spec)", t))
 		}
 	}
+	// The spec's lifecycle lock is held from the status read through the
+	// commit: a close between them could otherwise take a trailer on bytes
+	// it closed (batch round 32, N4).
+	release, lerr := posemodel.LockSpecLifecycle(root, slug, "commit")
+	if lerr != nil {
+		return fail(lerr.Error())
+	}
+	defer release()
 	spec, err := posemodel.Store{Root: root}.GetSpec(slug)
 	if err != nil || spec == nil {
 		return fail(fmt.Sprintf("spec %s not found: %v", slug, err))
@@ -269,8 +277,9 @@ func commitUnderSpec(root, slug, message, logText string, trailers, rels []strin
 	restore := func() {
 		for _, f := range written {
 			specPath := filepath.Join(root, filepath.FromSlash(f.rel))
-			if current, err := os.ReadFile(specPath); err == nil && string(current) == f.text {
-				_ = os.WriteFile(specPath, f.raw, 0o644)
+			// Put back only over the bytes this command wrote (N4).
+			if info, err := os.Stat(specPath); err == nil {
+				_ = posemodel.PublishFile(specPath, f.raw, info.Mode().Perm(), posemodel.PublishAuthoritative, posemodel.ExpectBytes([]byte(f.text), true))
 			}
 		}
 	}

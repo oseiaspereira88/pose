@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -429,6 +430,13 @@ func triageReviewBatchAll(root string, decisions []triageDecision) (*reviewBatch
 			return b, err
 		}
 	}
+	// The batch record that will hold every decision is measured too,
+	// before any record is committed: reasons that fit one by one can
+	// together exceed what the record reads back (batch round 32, N14).
+	if _, err := batchRecordBytes(b); err != nil {
+		undo()
+		return b, err
+	}
 	for _, s := range order {
 		rel, err := writeTriageRecord(b.Worktree, b, s)
 		if err != nil {
@@ -437,6 +445,12 @@ func triageReviewBatchAll(root string, decisions []triageDecision) (*reviewBatch
 		}
 		if _, err := commitPaths(b.Worktree, []string{rel}, "chore(pose): record the triage of spec:"+s.Slug+" follow-up "+strings.Join(ids[s], ", "), b.Trailer); err != nil {
 			undo()
+			// The rejected record is put back as the last commit holds it,
+			// so a retry never reads, and commits, a decision that was
+			// refused (batch round 32, N13).
+			if rerr := restoreTriageRecord(b.Worktree, rel); rerr != nil {
+				return b, fmt.Errorf("%v; the rejected record %s could not be restored: %v", err, rel, rerr)
+			}
 			return b, err
 		}
 		committed[s] = true
@@ -455,6 +469,24 @@ func triageReviewBatchAll(root string, decisions []triageDecision) (*reviewBatch
 		}
 	}
 	return b, nil
+}
+
+// restoreTriageRecord puts the record at rel back as HEAD holds it, in the
+// index and the worktree, or removes it when HEAD holds none.
+func restoreTriageRecord(wt, rel string) error {
+	if posemodel.RawGit("-C", wt, "cat-file", "-e", "HEAD:"+rel).Run() == nil {
+		if out, err := posemodel.RawGit("-C", wt, "checkout", "HEAD", "--", rel).CombinedOutput(); err != nil {
+			return fmt.Errorf("%v: %s", err, sanitizeGitDiagnostic(string(out)))
+		}
+		return nil
+	}
+	if out, err := posemodel.RawGit("-C", wt, "rm", "-q", "--cached", "--ignore-unmatch", "--", rel).CombinedOutput(); err != nil {
+		return fmt.Errorf("%v: %s", err, sanitizeGitDiagnostic(string(out)))
+	}
+	if err := os.Remove(filepath.Join(wt, filepath.FromSlash(rel))); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	return nil
 }
 
 // readTriageFile reads decisions from path: one per line, tab-separated

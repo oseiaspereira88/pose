@@ -384,6 +384,20 @@ func loadOpenBatch(root string) (*reviewBatch, error) {
 // reviewBatchRecordMaxBytes bounds a batch record read.
 const reviewBatchRecordMaxBytes = 16 << 20
 
+// batchRecordBytes is the batch record as saveBatch writes it, refused when
+// it would be larger than it reads back: the next run or finish could not
+// open it (batch round 31, Record).
+func batchRecordBytes(b *reviewBatch) ([]byte, error) {
+	raw, err := json.MarshalIndent(b, "", "  ")
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(raw))+1 > reviewBatchRecordMaxBytes {
+		return nil, fmt.Errorf("the batch record would be %d bytes, above the %d it reads back; nothing was saved: shorten the longest triage reasons and run again", len(raw)+1, reviewBatchRecordMaxBytes)
+	}
+	return raw, nil
+}
+
 func saveBatch(root string, b *reviewBatch) error {
 	dir, err := batchGitDir(root)
 	if err != nil {
@@ -392,14 +406,9 @@ func saveBatch(root string, b *reviewBatch) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	raw, err := json.MarshalIndent(b, "", "  ")
+	raw, err := batchRecordBytes(b)
 	if err != nil {
 		return err
-	}
-	// A record is never written larger than it reads back: the next run or
-	// finish could not open it (batch round 31, Record).
-	if int64(len(raw))+1 > reviewBatchRecordMaxBytes {
-		return fmt.Errorf("the batch record would be %d bytes, above the %d it reads back; nothing was saved: shorten the longest triage reasons and run again", len(raw)+1, reviewBatchRecordMaxBytes)
 	}
 	tmp := batchRecordPath(dir, b.ID) + ".tmp"
 	if err := os.WriteFile(tmp, append(raw, '\n'), 0o644); err != nil {
