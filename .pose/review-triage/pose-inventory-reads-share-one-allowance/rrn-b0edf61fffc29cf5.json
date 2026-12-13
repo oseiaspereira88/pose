@@ -68,7 +68,10 @@
     {
       "id": "N1509",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/read_closure.go:284 — Different sufficient limits split keys at 154. The first pass only consults confirms and charges one file twice."
+      "text": "pose-mcp/internal/pose/read_closure.go:284 — Different sufficient limits split keys at 154. The first pass only consults confirms and charges one file twice.",
+      "disposition": "wait",
+      "reason": "unifying keys across sufficient limits needs the limit removed from the key and a max-limit charge, a ledger semantics change that needs its own spec",
+      "decided_at": "2026-12-13T17:42:49Z"
     },
     {
       "id": "N1510",
