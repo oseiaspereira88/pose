@@ -36,7 +36,10 @@
     {
       "id": "N1509",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/delivery_integrity.go:489 — Equivalent moves trigger pairwise comparisons and repeated Git reads and hashes. Cycles and inherited hops repeat scans at 619 and 637."
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:489 — Equivalent moves trigger pairwise comparisons and repeated Git reads and hashes. Cycles and inherited hops repeat scans at 619 and 637.",
+      "disposition": "wait",
+      "reason": "repeated comparisons on equivalent moves cost time only on long relocation chains, which no project has yet",
+      "decided_at": "2026-12-13T12:42:07Z"
     },
     {
       "id": "N1510",
