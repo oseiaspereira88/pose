@@ -76,7 +76,10 @@
     {
       "id": "Admission14",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/install.go:185 — A waiter discards admission. A replacement declaration with layout 99 and valid identity can reach machinery after the wait."
+      "text": "pose-mcp/internal/cli/install.go:185 — A waiter discards admission. A replacement declaration with layout 99 and valid identity can reach machinery after the wait.",
+      "disposition": "wait",
+      "reason": "a replacement declaration with layout 99 must be written by another process during the wait; the next command reading it refuses the unknown layout",
+      "decided_at": "2026-12-13T01:05:14Z"
     },
     {
       "id": "Sync14",
