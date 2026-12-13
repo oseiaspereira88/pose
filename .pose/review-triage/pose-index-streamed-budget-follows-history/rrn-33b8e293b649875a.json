@@ -28,7 +28,10 @@
     {
       "id": "Drift15",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/index.go:63 — Concurrent check and index can clear or emit each other's warnings through check.go:307,321."
+      "text": "pose-mcp/internal/cli/index.go:63 — Concurrent check and index can clear or emit each other's warnings through check.go:307,321.",
+      "disposition": "wait",
+      "reason": "concurrent check and index warnings need a per-run warning namespace, depends on index locking work",
+      "decided_at": "2026-12-13T02:42:24Z"
     },
     {
       "id": "Legacy15",
