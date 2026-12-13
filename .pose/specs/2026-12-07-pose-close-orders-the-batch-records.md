@@ -75,6 +75,7 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/cli/review_batch_records_of_runs_test.go
 - created: pose-mcp/internal/cli/close_commit_round28_test.go
 - created: pose-mcp/internal/pose/closeout_checkpoint_read_round30_unix_test.go
+- created: pose-mcp/internal/cli/close_transition_state_round31_test.go
 
 ### Delivery targets
 - capability:close-orders-batch-records module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/closeout_plan.go
@@ -148,6 +149,7 @@ A recusa que nomeia os registros de revisão, `--commit-records` e `--commit`.
 - 2026-12-12: Round 31 Recovery12: after the records commit lands and a later step fails, the next action names what stopped and advises pose close <ref> --resume --commit, never --apply with --resume, which the close refuses. TestARecordsCommitThatLandedIsReportedWhenALaterStepFails now runs the advice (mutation: FAIL).
 - 2026-12-12: Round 31 Ignore12: gitIgnoredPaths (git check-ignore over stdin) finds the review records Git ignores; the close's advice names them and the rule to remove, and --commit-records refuses them before staging anything. TestAnIgnoredAttestationKeepsTheClose extended (mutations: FAIL).
 - 2026-12-12: Round 31 Ignore12 follow-through: check-ignore reads the index, so on an unreadable index it failed first and hid the Close9StagedObservation error; the staged observation now runs first and the ignore check follows it, both before the index is touched. TestAnUnobservableIndexStopsTheCommitUntouched passes again.
+- 2026-12-12: Round 31 Verify12 (follow-up triaged fix): closeTransitionState reports whether the answer is known; a spec read failure or a git diff error other than exit 1 no longer reads as a confirmed publication, and the --commit path records the close as unconfirmed. Test TestAnUnreadableTransitionConfirmsNoPublication (mutations: FAIL).
 
 ### Follow-ups
 - [open] R1: The clean-worktree gate exempts fresh bundle and attestation files before consulting the worktree-backed verifier (batch review round 14, F01). It waits because the exemption and the worktree-backed verifier are one design question (which fresh outputs the close owns), not a local fix. (owner:@pose-maintainers crit:low review:2027-01-31)

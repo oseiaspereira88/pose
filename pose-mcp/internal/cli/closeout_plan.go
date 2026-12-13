@@ -1136,9 +1136,12 @@ func commitCloseout(root, ref string, dirtyBefore map[string]string, pending boo
 	// Publication is confirmed from the repository: the spec's transition
 	// is in history, whatever subset of paths qualified (batch round 28,
 	// Close9PartialPublication).
-	if closeTransitionUnpublished(root, ref) {
+	if unpublished, known := closeTransitionState(root, ref); unpublished || !known {
 		why := "the spec's transition was not among the paths this close could commit"
-		if commit != "" {
+		switch {
+		case !known:
+			why = "whether the spec's transition is in history cannot be read"
+		case commit != "":
 			why = "commit " + commit + " does not hold the spec's transition"
 		}
 		result.Unconfirmed = append(result.Unconfirmed, posemodel.OperationUncertain{Step: "commit", Reason: why})
@@ -1378,9 +1381,21 @@ func settleCloseCommitMarker(root string, m *closeCommitMarker, baseline map[str
 // worktree while its file differs from HEAD: a transition whose commit is
 // still owed.
 func closeTransitionUnpublished(root, ref string) bool {
+	unpublished, _ := closeTransitionState(root, ref)
+	return unpublished
+}
+
+// closeTransitionState is closeTransitionUnpublished with whether the
+// answer is known: a spec that cannot be read, or a git diff that fails
+// other than by finding a difference, confirms nothing (batch round 31,
+// Verify12).
+func closeTransitionState(root, ref string) (unpublished, known bool) {
 	spec, err := cliGovernedStore(root).GetSpec(strings.TrimPrefix(ref, "spec:"))
-	if err != nil || spec.Status != "done" || spec.Path == "" {
-		return false
+	if err != nil || spec == nil {
+		return false, false
+	}
+	if spec.Status != "done" || spec.Path == "" {
+		return false, true
 	}
 	rel := spec.Path
 	if filepath.IsAbs(rel) {
@@ -1389,8 +1404,14 @@ func closeTransitionUnpublished(root, ref string) bool {
 		}
 	}
 	err = posemodel.RawHistoryGit(root, "diff", "--quiet", "HEAD", "--", filepath.ToSlash(rel)).Run()
+	if err == nil {
+		return false, true
+	}
 	var exit *exec.ExitError
-	return errors.As(err, &exit) && exit.ExitCode() == 1
+	if errors.As(err, &exit) && exit.ExitCode() == 1 {
+		return true, true
+	}
+	return false, false
 }
 
 // dirtyContents maps each dirty path of root to the digest of its content.
