@@ -66,6 +66,7 @@ O que não está nos requisitos abaixo.
 - created: pose-mcp/internal/pose/relocation_journal_open_unix_test.go
 - modified: pose-mcp/internal/pose/layout_migration_bounds_test.go
 - created: pose-mcp/internal/cli/spec_format_replace_round31_test.go
+- created: pose-mcp/internal/pose/relocation_publication_round31_test.go
 
 ### Delivery targets
 - capability:instance-relocation-journal module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/relocation_journal.go
@@ -123,6 +124,7 @@ As mutações de N1, N2, N3, N4 e N8 reprovam.
 - 2026-12-12: Round 30 J12Ledger: a renamed claim whose new path is a pending fragment is resolved by the release ledger, with its owner and digest checks, before any journal move. J12Capacity: the migration preflight counts every name the journal directories list, the records the plan adds (an identical one already held is not written) and one temporary slot, the writer's own arithmetic, once per directory. J12Rollback: each journal record's retraction belongs to the fragment it moved; the rollback retracts the records of the fragments it brought back, keeps only those of the fragments it could not, and names a kept record only where there is one. J12Operation: a schema 2 entry with no operation is refused at both boundaries (R1). Tests TestARenamedPendingFragmentGoesThroughTheLedger, TestTheMigrationReservesItsJournalRecords (updated to the writer's count), TestARollbackRetractsTheRecordsOfWhatItRestored, TestASchema2EntryNamesItsOperation; a mutation fails each.
 - 2026-12-12: Round 31 J13Output: the delivery policy follows a journaled results move only within the instance, with the file name and the name of its results directory kept, so a move to .pose/fixtures/delivery-validation.json is not followed and validation never overwrites it. TestAResultsMoveOutsideTheInstanceIsNotFollowed extended (mutation: FAIL).
 - 2026-12-12: Round 31 J13Replace: renameNoReplace replaces the separate Lstat and Rename: a file is linked at the destination, failing on an occupied name, then removed at the source; a directory takes its destination by an exclusive Mkdir and the rename replaces only that empty directory; the rollback uses the same step, so a recreated source is never replaced. Test TestASpecFormatRenameNeverReplaces (mutation: FAIL).
+- 2026-12-12: Round 31 J13Publication: under the journal lock the relocations directory is opened from the project root without following a link (OpenInstanceDir), checked to be the directory the path lists, and the temporary file, the link and the removal go through that handle; the undo removes only the file the publication linked (its stat witness) and leaves a replacement of the same name. Test TestAJournalEntryIsPublishedAndUndoneThroughItsDirectory (mutations: FAIL).
 
 ## 7. Final Report
 

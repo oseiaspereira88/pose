@@ -1,6 +1,7 @@
 package pose
 
 import (
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -530,29 +531,60 @@ func publishRelocationEntry(root, dir string, entry RelocationEntry) (Relocation
 // whether this call created the entry, so a caller that undoes its move
 // retracts only what it wrote.
 func publishRelocationEntryCreated(root, dir string, entry RelocationEntry) (RelocationEntry, bool, error) {
+	published, witness, err := publishRelocationEntryWitnessed(root, dir, entry)
+	return published, witness != nil, err
+}
+
+// betweenJournalConfineAndLock lets a test act after the journal directory
+// is confined and before the lock is taken.
+var betweenJournalConfineAndLock func(dir string)
+
+// publishRelocationEntryWitnessed publishes entry and returns, when it
+// created the entry, the stat of the file it linked, so an undo removes that
+// file and never a replacement of the same name.
+//
+// The journal directory is opened as a handle after the lock is held, from
+// the project root without following a link, and the temporary file, the
+// link and its removal go through that handle: a directory swapped for a
+// link after the check cannot redirect them (batch round 31,
+// J13Publication).
+func publishRelocationEntryWitnessed(root, dir string, entry RelocationEntry) (RelocationEntry, fs.FileInfo, error) {
 	if err := validateRelocationEntry(entry); err != nil {
-		return RelocationEntry{}, false, fmt.Errorf("pose: invalid relocation: %w", err)
+		return RelocationEntry{}, nil, fmt.Errorf("pose: invalid relocation: %w", err)
 	}
 	// The journal's place is confined before anything is created there: a
 	// linked ancestor would otherwise create it outside the project (batch
 	// round 14, journal-directory-created-before-confinement).
 	if err := confineRelocationDir(NativeFiles(), root, dir); err != nil {
-		return RelocationEntry{}, false, err
+		return RelocationEntry{}, nil, err
 	}
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return RelocationEntry{}, false, err
+	rel, err := filepath.Rel(root, dir)
+	if err != nil {
+		return RelocationEntry{}, nil, err
 	}
-	if err := confineRelocationDir(NativeFiles(), root, dir); err != nil {
-		return RelocationEntry{}, false, err
+	if betweenJournalConfineAndLock != nil {
+		betweenJournalConfineAndLock(dir)
 	}
 	unlock, err := lockRelocationJournal(root)
 	if err != nil {
-		return RelocationEntry{}, false, err
+		return RelocationEntry{}, nil, err
 	}
 	defer unlock()
+	journal, err := OpenInstanceDir(root, filepath.ToSlash(rel), true)
+	if err != nil {
+		return RelocationEntry{}, nil, err
+	}
+	defer journal.Close()
+	// The entries are listed by path: the path must still name the
+	// directory the handle holds.
+	if byPath, err := os.Lstat(dir); err != nil {
+		return RelocationEntry{}, nil, err
+	} else if held, err := journal.Stat("."); err != nil || !os.SameFile(byPath, held) {
+		return RelocationEntry{}, nil, fmt.Errorf("pose: the relocation journal changed while it was opened")
+	}
 	existing, listed, err := readRelocationsListed(NativeFiles(), dir)
 	if err != nil {
-		return RelocationEntry{}, false, err
+		return RelocationEntry{}, nil, err
 	}
 	var same *RelocationEntry
 	for i, prior := range existing {
@@ -560,41 +592,51 @@ func publishRelocationEntryCreated(root, dir string, entry RelocationEntry) (Rel
 			continue
 		}
 		if prior.To != entry.To || prior.Digest != entry.Digest || prior.Kind != entry.Kind {
-			return RelocationEntry{}, false, fmt.Errorf("%w: %s", ErrRelocationConflict, entry.From)
+			return RelocationEntry{}, nil, fmt.Errorf("%w: %s", ErrRelocationConflict, entry.From)
 		}
 		same = &existing[i]
 	}
 	if same != nil {
-		return *same, false, nil
+		return *same, nil, nil
 	}
 	// A new entry, and the temporary file that publishes it, stay within
 	// what a reader enumerates: the writer never leaves a journal no reader
 	// accepts (batch round 26, R8Capacity).
 	if listed+2 > relocationJournalMaxEntries {
-		return RelocationEntry{}, false, fmt.Errorf("pose: the relocation journal holds %d entries, at its ceiling of %d", listed, relocationJournalMaxEntries)
+		return RelocationEntry{}, nil, fmt.Errorf("pose: the relocation journal holds %d entries, at its ceiling of %d", listed, relocationJournalMaxEntries)
 	}
 	body, _ := json.MarshalIndent(entry, "", "  ")
 	if int64(len(body))+1 > relocationEntryMaxBytes {
-		return RelocationEntry{}, false, fmt.Errorf("pose: the relocation entry of %s exceeds %d bytes", entry.From, relocationEntryMaxBytes)
+		return RelocationEntry{}, nil, fmt.Errorf("pose: the relocation entry of %s exceeds %d bytes", entry.From, relocationEntryMaxBytes)
 	}
-	tmp, err := os.CreateTemp(dir, ".relocation.*.tmp")
+	var suffix [8]byte
+	if _, err := rand.Read(suffix[:]); err != nil {
+		return RelocationEntry{}, nil, err
+	}
+	tmp := ".relocation." + hex.EncodeToString(suffix[:]) + ".tmp"
+	f, err := journal.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
 	if err != nil {
-		return RelocationEntry{}, false, err
+		return RelocationEntry{}, nil, err
 	}
-	defer os.Remove(tmp.Name())
-	if _, err := tmp.Write(append(body, '\n')); err != nil {
-		tmp.Close()
-		return RelocationEntry{}, false, err
+	defer journal.Remove(tmp)
+	if _, err := f.Write(append(body, '\n')); err != nil {
+		f.Close()
+		return RelocationEntry{}, nil, err
 	}
-	if err := tmp.Close(); err != nil {
-		return RelocationEntry{}, false, err
+	if err := f.Close(); err != nil {
+		return RelocationEntry{}, nil, err
 	}
 	// Link, never rename: an entry is immutable, and a second writer of the
 	// same name never replaces it.
-	if err := os.Link(tmp.Name(), filepath.Join(dir, relocationEntryName(entry))); err != nil {
-		return RelocationEntry{}, false, err
+	name := relocationEntryName(entry)
+	if err := journal.Link(tmp, name); err != nil {
+		return RelocationEntry{}, nil, err
 	}
-	return entry, true, nil
+	witness, err := journal.Lstat(name)
+	if err != nil {
+		return RelocationEntry{}, nil, err
+	}
+	return entry, witness, nil
 }
 
 // RecordRelocation writes the journal entry of a move whose destination
@@ -647,21 +689,43 @@ func (s Store) RecordRelocationUndoable(from, to, operation string, directory bo
 		return RelocationEntry{}, nil, err
 	}
 	dir := InstancePath(s.Root, "relocations")
-	published, created, err := publishRelocationEntryCreated(s.Root, dir, entry)
-	if err != nil || !created {
+	published, witness, err := publishRelocationEntryWitnessed(s.Root, dir, entry)
+	if err != nil || witness == nil {
 		return published, nil, err
 	}
-	name := filepath.Join(dir, relocationEntryName(published))
+	name := relocationEntryName(published)
+	rel, err := filepath.Rel(s.Root, dir)
+	if err != nil {
+		return published, nil, err
+	}
+	// The undo removes the file this publication linked, through a handle
+	// on the journal, and leaves a replacement of the same name in place
+	// (batch round 31, J13Publication).
 	return published, func() error {
 		unlock, err := lockRelocationJournal(s.Root)
 		if err != nil {
 			return err
 		}
 		defer unlock()
-		if err := os.Remove(name); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		journal, err := OpenInstanceDir(s.Root, filepath.ToSlash(rel), false)
+		if err != nil {
+			if errors.Is(err, fs.ErrNotExist) {
+				return nil
+			}
 			return err
 		}
-		return nil
+		defer journal.Close()
+		now, err := journal.Lstat(name)
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if !os.SameFile(now, witness) {
+			return fmt.Errorf("pose: the relocation entry %s was replaced after it was published; it is left in place", name)
+		}
+		return journal.Remove(name)
 	}, nil
 }
 
