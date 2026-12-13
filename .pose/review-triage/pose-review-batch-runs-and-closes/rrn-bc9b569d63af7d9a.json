@@ -1,0 +1,41 @@
+{
+  "batch": "20261213T035242-dfa2629d",
+  "follow_ups": [
+    {
+      "id": "N111",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch.go:1058 — R5. A refused conclusion at 2459 leaves the group done at 2030. Status can claim all reviewed and recommend finish, which skips failed rows at 2843.",
+      "disposition": "wait",
+      "reason": "implemented under the new draft spec pose-review-batch-runs-and-closes-follow-ups R1 (N111)",
+      "decided_at": "2026-12-13T05:20:01Z"
+    },
+    {
+      "id": "N112",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch.go:2462 — R4. In a serial group of two independent approvals, the first commit excludes the second run. Its dirty records block close at 2521. Another group can dispatch at 2129 before retry at 2158."
+    },
+    {
+      "id": "N113",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch.go:2208 — R2/R3. A group report cut at 16 MiB returns an error at 403 but decodes as zero members. Lines 2017-2043 allow another dispatch despite completed runs or a limit."
+    },
+    {
+      "id": "N114",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch.go:1030 — R5. Status recommends run for approvals waiting on dependencies needing changes. Line 2502 repeats the wait while 2852 allows finish."
+    },
+    {
+      "id": "N115",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:2600 — A failed second close keeps the recovery stash ID only in Reason. The automatic retry at 2158 can overwrite it before status is printed, hiding how to recover operator edits."
+    },
+    {
+      "id": "N116",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch.go:2641 — A concurrent stash in another worktree between push at 2582 and reading stash@{0} makes the recovery command apply the wrong changes."
+    }
+  ],
+  "run": "rrn-bc9b569d63af7d9a",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-runs-and-closes"
+}
