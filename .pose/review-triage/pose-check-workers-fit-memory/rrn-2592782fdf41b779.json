@@ -1,0 +1,26 @@
+{
+  "batch": "20261213T145716-9c628812",
+  "follow_ups": [
+    {
+      "id": "F1",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/check_parallel.go:155 — With 16 CPUs and 1 GiB known, the zero quotient leaves workers_source as available memory although the floor picks 8. With 4 CPUs and 4 GiB it reports a floor of 8 for 4 workers. check.go:295-306 exposes both explanations.",
+      "disposition": "fix",
+      "reason": "fixed in 461f4879e: the source names the floor whenever it raised the count, with its value",
+      "decided_at": "2026-12-13T17:33:52Z"
+    },
+    {
+      "id": "F2",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/settings.go:145 — The reference ends with an unconditional 8 for unknown memory. Four effective cores with unknown memory get 4. The generated page repeats this at docs-site/docs/settings.md:130."
+    },
+    {
+      "id": "F3",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/check_workers_test.go:115 — The ample-memory fixture supplies 1 TiB, enough for 512 workers. On a 640-CPU host the default and invalid-override tests expect 640 but get 512."
+    }
+  ],
+  "run": "rrn-2592782fdf41b779",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-check-workers-fit-memory"
+}
