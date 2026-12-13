@@ -1,0 +1,21 @@
+{
+  "batch": "20261212T213744-aacd81f7",
+  "follow_ups": [
+    {
+      "id": "Read6",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:505 — splitReviewRecords decodes up to 64 MiB of JSON before the 4 MiB matcher bound.",
+      "disposition": "fix",
+      "reason": "small: bound the record decode at the 4 MiB matcher limit",
+      "decided_at": "2026-12-13T02:42:27Z"
+    },
+    {
+      "id": "Docs6",
+      "severity": "low",
+      "text": "POSE.md:932 — The manual describes all runs as preparing every group and spawning subprocesses. Serial runs prepare individually and call batchStep at review_batch.go:2065."
+    }
+  ],
+  "run": "rrn-b43758912c619dc5",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-runs-groups-in-parallel"
+}
