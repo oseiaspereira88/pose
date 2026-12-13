@@ -12,7 +12,10 @@
     {
       "id": "Pin17",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/delivery_integrity.go:458 — HEAD can change between size and blob reads or before 597, mixing revisions and invalidating the size bound. Lines 412-434 infer record bytes from diff cleanliness."
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:458 — HEAD can change between size and blob reads or before 597, mixing revisions and invalidating the size bound. Lines 412-434 infer record bytes from diff cleanliness.",
+      "disposition": "wait",
+      "reason": "waits because pinning one revision across reads needs the delivery integrity rework that reads through one tree",
+      "decided_at": "2026-12-13T22:09:26Z"
     },
     {
       "id": "Disk17",
