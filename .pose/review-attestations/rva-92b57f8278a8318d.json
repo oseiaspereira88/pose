@@ -1,0 +1,297 @@
+{
+  "run": {
+    "run_id": "rrn-71888832d8924d4e",
+    "proof_id": "rrp-d8f7f655ccd88f186e5fa673265611881aed255746600cc3ee078e049a1d1eca",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-92b57f8278a8318d",
+  "bundle_id": "rvb-cc5a4a377968907e",
+  "bundle_digest": "sha256:cc5a4a377968907e3f10d40440d5e2559fb849d5ed3b299eab79d25c0ca2a154",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration",
+      "rationale": "The proof binds the run record. Adapter identity remains an issuer declaration and cognitive independence is unverified. N1201 covers the remaining fixture risk."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-marker-stop-joins-heartbeat-integration",
+      "rationale": "Batch arguments are assembled before workers start. No new cancellation or worker lifecycle."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+      "rationale": "The brief adds the floor from /21 and keeps older renderers."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegate-picker-integration",
+      "rationale": "Settings and both dispatch paths reject invalid or weaker opt-ins."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-policy-adoption-integration",
+      "rationale": "Adoption and retirement handle the floor alongside delegated proof."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N1204"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/historical-trust-reuse-integration",
+      "rationale": "Legacy independence maps to levels. Schema 1 remains readable and schema 2 binds the stated level."
+    },
+    {
+      "id": "correctness",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration",
+      "rationale": "Checked ordered routing, protected floors and the signed record comparison at review_run_provenance.go:775-824."
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Compared English and Portuguese instructions with scaffold copies and CLI flags."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-96f2a47233ff10a7",
+      "rationale": "Comparing session digests in one namespace fixes the former run-ID comparison. The baseline restores weakened floors.",
+      "mappings": [
+        {
+          "delta": "SD-6e77cb41",
+          "basis": "R7",
+          "disposition": "mapped",
+          "rationale": "The delegation skill teaches level selection and fallback."
+        },
+        {
+          "delta": "SD-d63e50ac",
+          "basis": "R4",
+          "disposition": "mapped",
+          "rationale": "ADR decision 5 limits comparison to the sealing session."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "The levels table, skill, manuals and templates agree on ordering, default and proof."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N1202",
+      "rationale": "N1203 also affects reviewer selection."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N1201",
+      "rationale": "Section 6 lacks signed session coverage. R6 has the display gaps in N1203 and N1204."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-96f2a47233ff10a7",
+      "rationale": "R1–R7 cover policy, dispatch, proof and disclosure. No implementing-session history was introduced."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration",
+      "rationale": "A self-asserted level cannot replace the signed record. Verification rederives it against the seal. Private resume state stays outside published evidence."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-96f2a47233ff10a7",
+      "rationale": "A routing filter alone cannot enforce approval. Reusing signed runs and the seal suffices unless policy later excludes every implementing session."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-reviewer-independence-levels --strict",
+      "rationale": "Verified scope attribution."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration",
+      "rationale": "Checked active contracts."
+    },
+    {
+      "id": "skills-check",
+      "disposition": "passed",
+      "evidence": "command:pose skills-check --strict",
+      "rationale": "Checked skill contracts."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "Checked capability reachability."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-96f2a47233ff10a7",
+      "rationale": "Inspected governance deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Checked documentation scope."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked Go scope."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Command succeeded with an incomplete scan of two unrelated historical specs and one uncovered item. No added TODO, FIXME or panic in the scoped Go diff."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Selected documentation rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected backend rules."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build passed."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "The matrix declares no docs-site check."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build passed."
+    }
+  ],
+  "evidence_refs": [
+    "N1201",
+    "N1202",
+    "N1204",
+    "delegated-run:rrn-71888832d8924d4e",
+    "integration:pose-mcp/go/delegate-picker-integration",
+    "integration:pose-mcp/go/delegated-run-provenance-integration",
+    "integration:pose-mcp/go/delegation-marker-stop-joins-heartbeat-integration",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/historical-trust-reuse-integration",
+    "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+    "integration:pose-mcp/go/review-policy-adoption-integration",
+    "structure:design-96f2a47233ff10a7"
+  ],
+  "findings": [
+    {
+      "id": "N1201",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_attestation_level_round33_test.go:11",
+      "action": "Add a signed same-model fixture with distinct, equal and absent sessions and isolate missing capture with a valid seal. In scope, moderate effort.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The signed fixture uses another vendor. Synthetic digests miss capture and signing regressions. The named capture test at reviewer_independence_routing_test.go:251 supplies an unsealed lead.",
+      "review_by": "2027-01-10"
+    },
+    {
+      "id": "N1202",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/delegate_handoff.go:497",
+      "action": "Explain identity reuse and when a corrected declared lead or changed subject permits a fresh seal. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Here and at 518, resealing unchanged content can return the same digestless bundle. Automatic and identical declared leads are reused at review_bundle.go:2059,2255.",
+      "review_by": "2027-01-10"
+    },
+    {
+      "id": "N1203",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_closeout.go:645",
+      "action": "Include capture capability in both displays and test a captureless agent. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Explain and delegate.go:1728-1730 show session for same-model agents without capture. Routing excludes them at delegate_handoff.go:520 for a declared session floor.",
+      "review_by": "2027-01-10"
+    },
+    {
+      "id": "N1204",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_closeout.go:625",
+      "action": "Report the load failure alongside the floor and test malformed delegation policy. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Bundle explain discards a delegation policy load error and omits every agent level. An unreadable policy looks like an empty inventory.",
+      "review_by": "2027-01-10"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:cc5a4a377968907e3f10d40440d5e2559fb849d5ed3b299eab79d25c0ca2a154",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-71888832d8924d4e",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-13T19:51:07Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-cc5a4a377968907e",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "AGQNgLlQ+HN0mGZsE1LjVNzC/iV12pXbmU/vligameGO41oA4ZBgpPmeAu47xwmLoWUWa0joTD1BTOYakS4nCw=="
+  },
+  "attested_at": "2026-12-13T19:51:07Z",
+  "path": ".pose/review-attestations/rva-92b57f8278a8318d.json"
+}
