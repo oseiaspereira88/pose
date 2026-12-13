@@ -108,7 +108,10 @@
     {
       "id": "N1614",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_dispatch.go:3473 — A directory at a transcript path costs its stat size before type rejection. This can deny a later valid read despite zero content consumed."
+      "text": "pose-mcp/internal/pose/review_dispatch.go:3473 — A directory at a transcript path costs its stat size before type rejection. This can deny a later valid read despite zero content consumed.",
+      "disposition": "wait",
+      "reason": "waits for the inventory allowance redesign this spec defers, because type rejection must come before the charge",
+      "decided_at": "2026-12-13T22:09:28Z"
     },
     {
       "id": "N1615",
