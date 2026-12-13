@@ -1,0 +1,281 @@
+{
+  "run": {
+    "run_id": "rrn-b73d4af788495dd9",
+    "proof_id": "rrp-f9f6685aeea70c8fcbb61fd9048213088f5fe495cc04f5a7029895c4a716238f",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-39c675048c31dc6b",
+  "bundle_id": "rvb-b31e385a13c5d76b",
+  "bundle_digest": "sha256:b31e385a13c5d76b0d1cae066021d90aaa9de38469e52c728279031dc51c3392",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Origin17"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Drift17"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "Origin17"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Budget17"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Repeat17"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Cause17"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "Origin17"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Repeat17"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-859db87db18cb8de",
+      "rationale": "D1 avoids historical reads through generation-bound ordered lists at artifact_integrity.go:1968,2028. D2 limits one read and D3 separates local cuts from terminal failures."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/help-lists-every-command-integration",
+      "rationale": "Compared bilingual help with index.go:52,79. Verify checks bindings and no-reuse requests fresh reads."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Cause17"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Split17"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-859db87db18cb8de",
+      "rationale": "Compared the 25 attributed commits with R1-R4. Changes address stream accounting, rendering, reuse and verification."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/index-generation-integrity-integration",
+      "rationale": "Checked descriptor-bound reads, tuple checks and bounded regular cache files. L2 explicitly trusts coherent published rewrites."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "Repeat17"
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-index-streamed-budget-follows-history --strict",
+      "rationale": "Ran with dispatching CLI."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-859db87db18cb8de",
+      "rationale": "Ran with dispatching CLI."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Ran with dispatching CLI."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Ran successfully. Three unrelated HTTP routes lack observed consumers."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited zero with one uncovered item. Two unrelated invalid specs made the scan incomplete."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Ran with dispatching CLI."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability",
+      "rationale": "Ran with dispatching CLI."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed passing component result under rule n."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Sealed passing component result under rule n."
+    }
+  ],
+  "evidence_refs": [
+    "Budget17",
+    "Cause17",
+    "Drift17",
+    "Origin17",
+    "Repeat17",
+    "Split17",
+    "delegated-run:rrn-b73d4af788495dd9",
+    "integration:pose-mcp/go/help-lists-every-command-integration",
+    "integration:pose-mcp/go/index-generation-integrity-integration",
+    "structure:design-859db87db18cb8de"
+  ],
+  "findings": [
+    {
+      "id": "Origin17",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2430",
+      "action": "After pre-pin publication at core.compression=0, switch to 9. On e7e1763b0 the old SHA-256 starts 634d676ae947, pinned 4ec87bd62aca and current unpinned 4ea7760a2fc1. Line 2402 keeps the old digest while bypass rejects both candidates and changes identity. Version or migrate historical origins and test a changed setting.",
+      "disposition": "open"
+    },
+    {
+      "id": "Repeat17",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2418",
+      "action": "2cf31928f verifies show/3 per spec before path checks. Two published specs sharing 80 distinct 60 MiB patches now stream 9600 MiB under --no-reuse or an unsafe guard instead of 4800 MiB. Repeated reads are charged at governance_read_view_stream.go:150. Verify through the shared collector after path checks and retain the pinned result on mismatch.",
+      "disposition": "open"
+    },
+    {
+      "id": "Split17",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/index_batched_reads.go:111",
+      "action": "Consume prefixes before further splits. In scope, moderate.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "R4 still skips fitting descendants. Eight cuts just under 64 MiB hold 32 of 64 15 MiB patches and waste nearly 32 MiB, leaving less than one patch of admission.",
+      "review_by": "2027-01-13"
+    },
+    {
+      "id": "Budget17",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:653",
+      "action": "Reserve fallback capacity for unused output. In scope, moderate.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "After a 129 MiB patch fails individually, its skipped 40 MiB sibling remains charged, enough to exhaust 32 MiB of sequential slack.",
+      "review_by": "2027-01-13"
+    },
+    {
+      "id": "Memory17",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/index_batched_reads.go:160",
+      "action": "Hash completed groups immediately. In scope, moderate.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Two 60 MiB groups coexist before hashing despite D2.",
+      "review_by": "2027-01-13"
+    },
+    {
+      "id": "Drift17",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2487",
+      "action": "Use a per-operation warning sink. In scope, small.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Concurrent index and check can drain each other's warnings at index.go:63 and check.go:309.",
+      "review_by": "2027-01-13"
+    },
+    {
+      "id": "Cause17",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2517",
+      "action": "Report the mismatch without asserting its cause. In scope, small.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "A changed driver can cause show/2 drift without abbreviation growth.",
+      "review_by": "2027-01-13"
+    },
+    {
+      "id": "Legacy17",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:2407",
+      "action": "L2 allows a failed show/2 comparison to stop because the warning and identity survive.",
+      "disposition": "within-limit",
+      "rationale": "L2 allows a failed show/2 comparison to stop because the warning and identity survive.",
+      "limit": "L2"
+    },
+    {
+      "id": "Inputs17",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/artifact_integrity.go:1005",
+      "action": "L3 accepts restored external changes between endpoint samples at 924 and 1005.",
+      "disposition": "within-limit",
+      "rationale": "L3 accepts restored external changes between endpoint samples at 924 and 1005.",
+      "limit": "L3"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:b31e385a13c5d76b0d1cae066021d90aaa9de38469e52c728279031dc51c3392",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-b73d4af788495dd9",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-13T10:50:45Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-b31e385a13c5d76b",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "ywB1Em6A17iOEbp4JXwj6vS5wtWh1ZqncPyBRM4WsDGiOxLqyq1WM1MjpvUx/XFl+z1aL2wRB9F4n6r2wF8UBA=="
+  },
+  "attested_at": "2026-12-13T10:50:45Z",
+  "path": ".pose/review-attestations/rva-39c675048c31dc6b.json"
+}
