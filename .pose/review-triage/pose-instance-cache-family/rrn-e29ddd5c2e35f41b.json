@@ -12,7 +12,10 @@
     {
       "id": "Glob16",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/layout_migration.go:1044 — The glob preflight rejects .pose/bi[n]/ before exempting the bin move to self-ignored cache, requiring an unnecessary project ignore edit."
+      "text": "pose-mcp/internal/pose/layout_migration.go:1044 — The glob preflight rejects .pose/bi[n]/ before exempting the bin move to self-ignored cache, requiring an unnecessary project ignore edit.",
+      "disposition": "wait",
+      "reason": "only a bracket-glob ignore rule for .pose/bin triggers the extra edit, and the preflight prints the one-line ignore remedy",
+      "decided_at": "2026-12-13T01:05:13Z"
     },
     {
       "id": "Migration16",
