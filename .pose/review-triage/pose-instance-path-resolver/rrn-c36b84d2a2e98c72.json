@@ -12,7 +12,10 @@
     {
       "id": "Redirect17",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/artifact_ref.go:257 — R3. A redirect to layout 99 returns redirect-target-unavailable-project without the target upgrade diagnostic in JSON."
+      "text": "pose-mcp/internal/pose/artifact_ref.go:257 — R3. A redirect to layout 99 returns redirect-target-unavailable-project without the target upgrade diagnostic in JSON.",
+      "disposition": "wait",
+      "reason": "adding the upgrade diagnostic to the redirect JSON needs a typed diagnostic field on redirect results, a JSON schema addition that needs a versioned contract",
+      "decided_at": "2026-12-13T17:42:48Z"
     },
     {
       "id": "Text17",
