@@ -992,8 +992,9 @@ func unengagedReviewRun(plan DispatchPlan, transcript []byte, output string) boo
 		return false
 	}
 	// No tool call is inferred from a stream with an unreadable event
-	// (batch round 24, Nudge-R1-Events).
-	if !delegationStreamDecodes(transcript) {
+	// (batch round 24, Nudge-R1-Events), nor from one whose events the
+	// configured format does not decode (batch round 34, retries Format12).
+	if !delegationStreamDecodes(transcript) || !delegationStreamHasEventOf(plan.Config.Events, transcript) {
 		return false
 	}
 	// The events are read with the structured final answer the run records,

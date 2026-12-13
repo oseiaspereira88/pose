@@ -198,6 +198,16 @@ func delegationStreamHasEvent(transcript []byte) bool {
 	return false
 }
 
+// delegationStreamHasEventOf reports whether the configured format's
+// normalizer decodes at least one event of the transcript: a Claude answer
+// carried by its result event alone is one.
+func delegationStreamHasEventOf(format string, transcript []byte) bool {
+	if !delegationStreamHasEvent(transcript) {
+		return false
+	}
+	return len(unboundedVendorEvents(format, transcript)) > 0 || strings.TrimSpace(DelegationStreamFinal(format, transcript)) != ""
+}
+
 // delegationEventShapeReadable reports whether a known event of either
 // structured stream carries its payload in the shape the normalizer reads.
 // Unknown events are not judged.
@@ -705,7 +715,10 @@ func redactedDelegationEvents(format string, raw []byte, final string, secrets [
 	// One that holds no structured event at all, as an adapter that
 	// printed plain text, is incomplete too: its final is the transcript's
 	// tail, no proof of a run without tools (batch round 33, Claude11).
-	if format != "" && format != DelegationEventsPlain && (!delegationStreamDecodes(raw) || !delegationStreamHasEvent(raw)) {
+	// The event must be one the configured format decodes: a Claude event
+	// in a Codex stream is valid JSON the Codex normalizer drops (batch
+	// round 34, retries Format12).
+	if format != "" && format != DelegationEventsPlain && (!delegationStreamDecodes(raw) || !delegationStreamHasEventOf(format, raw)) {
 		seq := 1
 		if n := len(events); n > 0 {
 			seq = events[n-1].Seq + 1
