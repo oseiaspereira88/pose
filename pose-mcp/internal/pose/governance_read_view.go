@@ -2278,6 +2278,15 @@ func (v *governanceReadView) auditSingleWithBudget(budget *governanceReadViewAud
 			result.ChangedPaths = append(result.ChangedPaths, v.displayPath(path))
 		}
 	}
+	// A path whose bytes the view captured is judged by those bytes: its
+	// stat observations do not compare the status-change time, so a rewrite
+	// back to the captured bytes stays equivalent (batch round 31, N1201).
+	statSame := func(path string, before, after fs.FileInfo) bool {
+		if f, ok := files[path]; ok && f.errText == "" {
+			return sameObservedFile(before, after)
+		}
+		return sameObservedStat(before, after)
+	}
 	for _, item := range observations {
 		metadataCost := int64(len(item.method) + len(v.displayPath(item.path)) + len(item.errText) + len(item.value) + 128)
 		if !budget.reserve(metadataCost) {
@@ -2288,10 +2297,10 @@ func (v *governanceReadView) auditSingleWithBudget(budget *governanceReadViewAud
 		switch item.method {
 		case "stat":
 			info, err := v.base.Stat(item.baseName)
-			changed = errorText(err) != item.errText || err == nil && !sameObservedFile(item.witness, info)
+			changed = errorText(err) != item.errText || err == nil && !statSame(item.path, item.witness, info)
 		case "lstat":
 			info, err := v.base.Lstat(item.baseName)
-			changed = errorText(err) != item.errText || err == nil && !sameObservedFile(item.witness, info)
+			changed = errorText(err) != item.errText || err == nil && !statSame(item.path, item.witness, info)
 		case "directory":
 			entries, err := auditDirectory(item.baseName)
 			if errors.Is(err, errGovernanceReadViewBudget) {
@@ -2311,7 +2320,7 @@ func (v *governanceReadView) auditSingleWithBudget(budget *governanceReadViewAud
 					if entry.Name() == filepath.Base(item.path) {
 						found = true
 						info, infoErr := entry.Info()
-						changed = errorText(infoErr) != item.errText || infoErr == nil && !sameObservedFile(item.witness, info)
+						changed = errorText(infoErr) != item.errText || infoErr == nil && !statSame(item.path, item.witness, info)
 						break
 					}
 				}
@@ -2500,6 +2509,18 @@ func (p *governanceReadViewProof) changesWithBudget(files Files, budget *governa
 	}
 	files = FilesOrNative(files)
 	changed := []string{}
+	captured := map[string]bool{}
+	for _, item := range p.entries {
+		if (item.method == "open" || item.method == "readfile") && item.errText == "" {
+			captured[item.path] = true
+		}
+	}
+	statSame := func(path string, before, after fs.FileInfo) bool {
+		if captured[path] {
+			return sameObservedFile(before, after)
+		}
+		return sameObservedStat(before, after)
+	}
 	for _, item := range p.entries {
 		metadataCost := int64(len(item.method) + len(p.displayPath(item.path)) + len(item.errText) + len(item.value) + len(item.digest) + 128)
 		if budget.records+1 > governanceReadViewMaxRecords || metadataCost > governanceReadViewMaxMetadata-budget.metadata {
@@ -2535,7 +2556,7 @@ func (p *governanceReadViewProof) changesWithBudget(files Files, budget *governa
 			} else {
 				info, err = files.Lstat(item.baseName)
 			}
-			differs = errorText(err) != item.errText || err == nil && !sameObservedFile(item.info, info)
+			differs = errorText(err) != item.errText || err == nil && !statSame(item.path, item.info, info)
 		case "directory":
 			remainingRecords := governanceReadViewMaxRecords - budget.records
 			remainingMetadata := governanceReadViewMaxMetadata - budget.metadata
@@ -2572,7 +2593,7 @@ func (p *governanceReadViewProof) changesWithBudget(files Files, budget *governa
 				if entry.Name() == filepath.Base(item.path) {
 					found = true
 					info, infoErr := entry.Info()
-					differs = errorText(infoErr) != item.errText || infoErr == nil && !sameObservedFile(item.witness, info)
+					differs = errorText(infoErr) != item.errText || infoErr == nil && !statSame(item.path, item.witness, info)
 					break
 				}
 			}
@@ -3012,6 +3033,28 @@ func dirEntryIdentities(entries []fs.DirEntry) []string {
 func sameDirIdentities(before []string, after []fs.DirEntry) bool {
 	return strings.Join(before, "\x00") == strings.Join(dirEntryIdentities(after), "\x00")
 }
+// sameObservedStat is sameObservedFile for an observation that holds no
+// bytes, only a stat: an in-place rewrite of equal length with its
+// modification time set back still moves the status-change time, so the
+// audit compares it where both stats carry it and a verdict reused for the
+// observed object is bound to the content the audit finds (batch round 31,
+// N1201). A captured read is judged by its bytes instead, so a rewrite back
+// to the same bytes stays equivalent.
+func sameObservedStat(before, after fs.FileInfo) bool {
+	if !sameObservedFile(before, after) {
+		return false
+	}
+	if before == nil || after == nil {
+		return true
+	}
+	if beforeC, ok := inventoryChangeTime(before); ok {
+		if afterC, ok := inventoryChangeTime(after); ok && beforeC != afterC {
+			return false
+		}
+	}
+	return true
+}
+
 func sameObservedFile(before, after fs.FileInfo) bool {
 	if before == nil || after == nil {
 		return before == nil && after == nil
@@ -3019,15 +3062,6 @@ func sameObservedFile(before, after fs.FileInfo) bool {
 	metadataMatches := before.Name() == after.Name() && before.Size() == after.Size() && before.Mode() == after.Mode() && before.ModTime().Equal(after.ModTime())
 	if !metadataMatches {
 		return false
-	}
-	// An in-place rewrite of equal length with its modification time set
-	// back still moves the status-change time: the audit compares it where
-	// both stats carry it, so a verdict reused for the observed object is
-	// bound to the content the audit finds (batch round 31, N1201).
-	if beforeC, ok := inventoryChangeTime(before); ok {
-		if afterC, ok := inventoryChangeTime(after); ok && beforeC != afterC {
-			return false
-		}
 	}
 	beforeID, afterID := fileInfoIdentityDigest(before), fileInfoIdentityDigest(after)
 	if beforeID != "" && afterID != "" {
