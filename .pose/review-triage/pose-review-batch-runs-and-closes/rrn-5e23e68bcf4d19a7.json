@@ -20,7 +20,10 @@
     {
       "id": "B133",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/review_batch.go:2134 — A serial report cut at 16 MiB (370) decodes as no members. Lines 1943-69 allow another group despite a durable limit or completed review."
+      "text": "pose-mcp/internal/cli/review_batch.go:2134 — A serial report cut at 16 MiB (370) decodes as no members. Lines 1943-69 allow another group despite a durable limit or completed review.",
+      "disposition": "wait",
+      "reason": "refusing a cut serial report needs the report read bounded with an explicit truncation error; it requires the report reader shared with the parallel path, planned there",
+      "decided_at": "2026-12-13T17:42:50Z"
     },
     {
       "id": "B134",
