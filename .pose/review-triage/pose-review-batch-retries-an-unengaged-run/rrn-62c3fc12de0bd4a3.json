@@ -1,0 +1,21 @@
+{
+  "batch": "20261212T213744-aacd81f7",
+  "follow_ups": [
+    {
+      "id": "N906",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delegation_events.go:283 — delegation_live.go:144 calls codexEvents per line. A web_search start and completion with the same ID emit two live calls because startedCalls resets, while replay emits one.",
+      "disposition": "fix",
+      "reason": "small: keep started call ids across live lines so one web_search emits one call",
+      "decided_at": "2026-12-13T02:42:27Z"
+    },
+    {
+      "id": "N907",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_unengaged_test.go:125 — The recovered ID occupies slot one at 118, yet four launches still pass."
+    }
+  ],
+  "run": "rrn-62c3fc12de0bd4a3",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-retries-an-unengaged-run"
+}
