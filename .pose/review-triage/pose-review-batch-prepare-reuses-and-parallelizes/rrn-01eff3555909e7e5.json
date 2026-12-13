@@ -12,7 +12,10 @@
     {
       "id": "N604",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/validate.go:2414 — Each candidate buffers its full ancestry range and constructs a second graph. Eight retained files do not bound peak memory for one distant ancestor."
+      "text": "pose-mcp/internal/cli/validate.go:2414 — Each candidate buffers its full ancestry range and constructs a second graph. Eight retained files do not bound peak memory for one distant ancestor.",
+      "disposition": "wait",
+      "reason": "bounding candidate ancestry needs a single shared graph walk across candidates, a rewrite of parentPathDistance planned once distant seeds are measured",
+      "decided_at": "2026-12-13T17:55:19Z"
     },
     {
       "id": "N605",
