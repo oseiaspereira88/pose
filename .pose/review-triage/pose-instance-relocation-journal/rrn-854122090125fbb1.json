@@ -12,7 +12,10 @@
     {
       "id": "N1506",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/spec_format.go:316 — Interruption before 323 leaves a converted item without its record. Retry may skip it at 218. Release also moves all fragments at release_lifecycle.go:366 before recording at 393."
+      "text": "pose-mcp/internal/cli/spec_format.go:316 — Interruption before 323 leaves a converted item without its record. Retry may skip it at 218. Release also moves all fragments at release_lifecycle.go:366 before recording at 393.",
+      "disposition": "wait",
+      "reason": "making spec format and release record each item atomically needs a journal per conversion, a change to both commands",
+      "decided_at": "2026-12-13T12:42:07Z"
     },
     {
       "id": "N1507",
