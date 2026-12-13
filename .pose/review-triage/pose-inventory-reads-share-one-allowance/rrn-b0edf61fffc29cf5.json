@@ -76,7 +76,10 @@
     {
       "id": "N1510",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_dispatch.go:377 — File moves trigger content-bound resolution before admission at 384 and in review_attempt_ledger.go:473. relocation_journal.go:941,1105 hashes the destination first."
+      "text": "pose-mcp/internal/pose/review_dispatch.go:377 — File moves trigger content-bound resolution before admission at 384 and in review_attempt_ledger.go:473. relocation_journal.go:941,1105 hashes the destination first.",
+      "disposition": "wait",
+      "reason": "admitting before content-bound resolution needs the relocation journal reads moved behind admission, which depends on pose-instance-relocation-journal's current round",
+      "decided_at": "2026-12-13T17:42:49Z"
     },
     {
       "id": "N1511",
