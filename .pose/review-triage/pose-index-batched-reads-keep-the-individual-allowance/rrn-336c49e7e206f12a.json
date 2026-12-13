@@ -20,7 +20,10 @@
     {
       "id": "N144",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/index_path_failure_publication_test.go:30 — disputes J3: Both production collections use NativeFiles and vary the local list limit at :46. Neither compares sequential publication with the same failure under reduced shared ceilings. R4 can be tested independently of refunds."
+      "text": "pose-mcp/internal/cli/index_path_failure_publication_test.go:30 — disputes J3: Both production collections use NativeFiles and vary the local list limit at :46. Neither compares sequential publication with the same failure under reduced shared ceilings. R4 can be tested independently of refunds.",
+      "disposition": "wait",
+      "reason": "a sequential-versus-batched comparison test needs a forced failure in both modes; it goes with the N141 change that alters these paths",
+      "decided_at": "2026-12-13T12:42:05Z"
     },
     {
       "id": "N145",
