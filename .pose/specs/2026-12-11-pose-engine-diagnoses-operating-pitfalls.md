@@ -76,6 +76,7 @@ Cada requisito é um diagnóstico no comando citado, com o texto da causa e da a
 - created: pose-mcp/internal/cli/review_batch_state_round32_test.go
 - created: pose-mcp/internal/cli/results_operand_round32_test.go
 - modified: pose-mcp/internal/cli/closeout_plan.go
+- created: pose-mcp/internal/cli/validate_hint_round32_test.go
 
 ### Delivery targets
 - capability:operating-pitfall-diagnoses module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/doctor.go
@@ -128,3 +129,4 @@ O `prepare` do lote recusa antes de validar quando falta a sessão de implementa
 - 2026-12-12: Round 31 Binding: foreignProjectEnv names this project's id mapped to another root, this root bound to an id other than the declared one, and a root bound to more than one id, as the artifact resolver refuses them. Test TestBothDirectionsOfTheBindingAreChecked (mutations: FAIL).
 - 2026-12-13: Round 32 N406, N407, N408 (follow-ups triaged fix): only a finished batch record counts as closed, so a missing or unknown state is reported instead of hiding an open batch; the policy-change warning escapes the batch id and the read error; doctor escapes TMPDIR in both temp-space messages. Tests TestABatchRecordWithAnUnknownStateIsNotClosed and TestDoctorWarnsAboutASmallTemporaryDirectory (mutations: FAIL).
 - 2026-12-13: Round 32 blocker N401: batch prepare and the closeout evidence step pass the results path to validate through pathOperand, which prefixes ./ to a path that starts with a dash, so a valid layout-1 --results.json is regenerated instead of refused as an option. TestADashedResultsPathIsAnOperand (mutation: FAIL).
+- 2026-12-13: Round 32 blocker N402: validate names the canonical closeout command before dispatching the checks instead of at the end, so a run whose checks, export or --emit-plan fail after an off-path JSON still tells the operator how to record the evidence. TestTheEvidenceAdviceSurvivesALaterFailure (the previous placement: FAIL).

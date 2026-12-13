@@ -1389,6 +1389,13 @@ func cmdValidateWithStore(store posemodel.Store, args []string, stdout, stderr i
 	optionalFailures := 0
 	executed := 0
 	r := render(stdout, stderr)
+	// A run recorded somewhere else is not the evidence a close reads (spec
+	// pose-engine-diagnoses-operating-pitfalls R5). It is said before the
+	// checks run, so a run that fails later, at the checks, the export or
+	// the plan, still names the canonical command (batch round 32, N402).
+	if hint := validationEvidenceHint(configuredDeliveryResultsPath(root), jsonOut, autoReport, locale); hint != "" {
+		r.Hint(hint)
+	}
 	r.SetVerbose(verbose)
 	for _, warning := range foreignProjectEnv(store.Root, os.Getenv) {
 		r.Hint(warning)
@@ -1790,11 +1797,6 @@ func cmdValidateWithStore(store posemodel.Store, args []string, stdout, stderr i
 			return 1
 		}
 		fmt.Fprintf(stdout, "plan: %s (%d isolated check(s); approval required before Harness execution)\n", target, len(plan.Checks))
-	}
-	// A run recorded somewhere else is not the evidence a close reads (spec
-	// pose-engine-diagnoses-operating-pitfalls R5).
-	if hint := validationEvidenceHint(configuredDeliveryResultsPath(root), jsonOut, autoReport, locale); hint != "" {
-		r.Hint(hint)
 	}
 	if autoReport {
 		if reportTask == "" {
