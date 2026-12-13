@@ -12,7 +12,10 @@
     {
       "id": "Fit45",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch.go:3426 — Every split part repeats the full original graph on each save at 329. A 200-member clique split 200 ways repeats 19900 edges 200 times."
+      "text": "pose-mcp/internal/cli/review_batch.go:3426 — Every split part repeats the full original graph on each save at 329. A 200-member clique split 200 ways repeats 19900 edges 200 times.",
+      "disposition": "wait",
+      "reason": "storing the graph once per split family is a record format change, scheduled with phase B batch records",
+      "decided_at": "2026-12-13T02:42:27Z"
     }
   ],
   "run": "rrn-8e362aa029eb2a7d",
