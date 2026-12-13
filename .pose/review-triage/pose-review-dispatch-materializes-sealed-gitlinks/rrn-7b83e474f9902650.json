@@ -60,7 +60,10 @@
     {
       "id": "J8",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:83 — TrimSpace removes trailing whitespace from valid child directory names, causing false origin conflicts here and at review_dispatch.go:1900."
+      "text": "pose-mcp/internal/pose/review_dispatch_gitlinks.go:83 — TrimSpace removes trailing whitespace from valid child directory names, causing false origin conflicts here and at review_dispatch.go:1900.",
+      "disposition": "wait",
+      "reason": "a child directory name with trailing whitespace is a submodule path Git itself warns about; trimming it causes a false origin conflict, never a false match",
+      "decided_at": "2026-12-13T01:16:30Z"
     }
   ],
   "run": "rrn-7b83e474f9902650",
