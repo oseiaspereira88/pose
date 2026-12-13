@@ -12,7 +12,10 @@
     {
       "id": "Budget15",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/artifact_integrity.go:654 — A 129 MiB patch fails individually after a 40 MiB sibling was prefetched. Skipping that sibling keeps its charge and can exhaust 32 MiB of sequential slack."
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:654 — A 129 MiB patch fails individually after a 40 MiB sibling was prefetched. Skipping that sibling keeps its charge and can exhaust 32 MiB of sequential slack.",
+      "disposition": "fix",
+      "reason": "correct: a skipped prefetched sibling must release its charge",
+      "decided_at": "2026-12-13T02:42:24Z"
     },
     {
       "id": "Memory15",
