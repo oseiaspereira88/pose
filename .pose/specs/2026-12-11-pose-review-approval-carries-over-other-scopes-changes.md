@@ -55,6 +55,7 @@ Revisar, na spec aprovada, o efeito cruzado da mudança de outra spec no mesmo a
 - created: pose-mcp/internal/pose/carry_rename_round31_test.go
 - created: pose-mcp/internal/pose/review_live_checkout_round31_test.go
 - created: pose-mcp/internal/pose/review_run_governs_round31_test.go
+- created: pose-mcp/internal/pose/approval_anchor_content_round31_test.go
 
 ### Delivery targets
 - capability:review-approval-carry module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
@@ -96,3 +97,4 @@ Fixture de lote: beta é aprovada com o close retido. Um commit de alpha num arq
 - 2026-12-12: Round 31 Rename: verifyBundleAtCommit checks the old side of a rename by OldPath (Path for older bundles), so a carried proof with a retained rename no longer hands Git an empty pathspec. Test TestARetainedRenameIsVerifiedByItsOldPath (mutation: FAIL).
 - 2026-12-12: Round 31 Live: liveCheckoutDiffersFromHead compares each live regular file's bytes with its blob in HEAD (CRLF tolerated), so an assume-unchanged edit cannot carry, and requires each submodule to have HEAD's gitlink checked out with no change of its own. Reads: its ls-tree, rev-parse and status reads go through the store's bounded operation capture with a timeout. Tests: TestACarriedProofStillReadsTheLiveCheckout extended, TestALiveCheckoutCheckReadsSubmodules (mutations: FAIL). The Reads bound itself has no dedicated test.
 - 2026-12-12: Round 31 Seal: runBundleStillGoverns refuses a carried proof when any seal in the scope's history holds today's content, an exact match or one differing only by its implementation identity (sealedBundleMatches, governingSealedBundle), wherever it sits in the lineage; later bundles are compared the same way. Test TestASealOfTodaysContentStopsACarriedProof (mutation: FAIL).
+- 2026-12-12: Round 31 Anchor: approvalAnchorHoldsReviewedContent authenticates the walk anchor by content: the tree at the anchor holds every subject entry of the approved bundle as reviewed (file digest, submodule pin, removed paths and rename sources absent), so an anchor moved onto a commit carrying an untrailed edit, even the record's first landing, carries nothing. Test TestAnAnchorMustHoldTheReviewedContent (mutations of the byte and absence checks: FAIL). A mutation removing the call survives the CLI fixture, where the C45 record-precedence layer refuses the same moved anchor first.

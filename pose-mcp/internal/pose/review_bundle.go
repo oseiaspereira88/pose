@@ -5146,6 +5146,13 @@ func (s Store) approvalCarriesHere(approved, prepared ReviewBundle) bool {
 	if !s.approvalAnchorPrecedesRecord(git, approved.BundleID, head) {
 		return false
 	}
+	// The anchor is also authenticated by content: the snapshot it names
+	// holds exactly what the approved bundle reviewed, so an anchor moved
+	// onto a commit that carries an untrailed edit, even the record's own
+	// first landing, carries nothing (batch round 31, Anchor).
+	if !approvalAnchorHoldsReviewedContent(git, approved, head) {
+		return false
+	}
 	// No commit since the approval belongs to the scope, whatever path it
 	// touched: a rename or a path the attribution does not hold is still the
 	// scope's change (RC-01).
@@ -5169,6 +5176,53 @@ func (s Store) approvalCarriesHere(approved, prepared ReviewBundle) bool {
 	}
 	for _, c := range splitCarryCommits(touched) {
 		if !c.namesAnotherKnown(ref.Slug, known) {
+			return false
+		}
+	}
+	return true
+}
+
+// approvalAnchorHoldsReviewedContent reports whether the tree at head holds
+// every subject entry of the approved bundle as it was reviewed: each file
+// with its sealed digest, each submodule at its sealed pin, each removed
+// path (and a rename's old side) absent. An entry the tree cannot show that
+// way, an archived fragment or an aliased skill included, declines the
+// carry.
+func approvalAnchorHoldsReviewedContent(git func(...string) ([]byte, error), approved ReviewBundle, head string) bool {
+	entry := func(rel string) (mode, object string, ok bool) {
+		out, err := git("ls-tree", "-z", "--full-tree", head, "--", rel)
+		if err != nil {
+			return "", "", false
+		}
+		meta, _, found := strings.Cut(strings.TrimSuffix(string(out), "\x00"), "\t")
+		fields := strings.Fields(meta)
+		if !found || len(fields) < 3 {
+			return "", "", true
+		}
+		return fields[0], fields[2], true
+	}
+	for _, e := range approved.Payload.Subject.Entries {
+		for _, gone := range removedSides(e) {
+			if mode, _, ok := entry(gone); !ok || mode != "" {
+				return false
+			}
+		}
+		if e.Action == "removed" || e.Digest == "" {
+			continue
+		}
+		rel := reviewBundleEntryPath(e)
+		mode, object, ok := entry(rel)
+		if !ok || mode == "" {
+			return false
+		}
+		if e.Class == "submodule" {
+			if mode != "160000" || digestBytes([]byte(object)) != e.Digest {
+				return false
+			}
+			continue
+		}
+		raw, err := git("cat-file", "blob", object)
+		if err != nil || digestBytes(bytes.ReplaceAll(raw, []byte("\r\n"), []byte("\n"))) != e.Digest {
 			return false
 		}
 	}
