@@ -1,0 +1,21 @@
+{
+  "batch": "20261213T094223-15fde87c",
+  "follow_ups": [
+    {
+      "id": "N1003",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/reviewer_levels_test.go:290 — Section 6 lacks signed same-model dispatch coverage. Synthetic digests miss capture and signing order. The named test at reviewer_independence_routing_test.go:252 exercises a missing seal instead of missing capture.",
+      "disposition": "wait",
+      "reason": "signed same-model dispatch coverage needs a recorded reviewer session fixture, the same gap disclosed for N1001",
+      "decided_at": "2026-12-13T12:54:32Z"
+    },
+    {
+      "id": "N1004",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate_handoff.go:475 — Repeated automatic sealing or an identical declared lead retains the missing execution digest under review_bundle.go:2059,2255. The advice here and at line 496 can loop."
+    }
+  ],
+  "run": "rrn-5e3f9b92f222b28e",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-reviewer-independence-levels"
+}
