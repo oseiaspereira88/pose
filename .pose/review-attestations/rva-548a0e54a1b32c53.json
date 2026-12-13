@@ -1,0 +1,255 @@
+{
+  "run": {
+    "run_id": "rrn-01eff3555909e7e5",
+    "proof_id": "rrp-3e9c2aaf08453ba3b505fbdb22796e395f64307fa4f7ec0e4f5ddac6493aa0fd",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-548a0e54a1b32c53",
+  "bundle_id": "rvb-639c130f46756cfd",
+  "bundle_digest": "sha256:639c130f46756cfd8bb41fc4cdb33d5ff4498d04f455d545bcbf908cdcfda64b",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N605"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "validate.go:2306-2345 locks publication through pruning. review_batch.go:3992-4002 stops synchronously."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Existing flags, validation JSON and guarded store API are reused."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N601"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-bundle-convergence",
+      "rationale": "prepare passes the canonical path to validate and uses SealReviewBundleLead under its existing guard."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N606"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Checked prepare arguments and result serialization. Public CLI and MCP schemas remain compatible. D3 covers usage telemetry."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N601"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-6fc3bf812d636ff8",
+      "rationale": "D1 shares runs across worktrees. R2 eliminates one index build. D2 serializes guarded seals and avoids repeated CLI initialization. Process savings are unsupported."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N605"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N606"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N601"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-6fc3bf812d636ff8",
+      "rationale": "Attributed changes implement R1 through R3 and reuse the existing lock. No unrelated group dispatch changes attributed."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N602"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-6fc3bf812d636ff8",
+      "rationale": "A single latest file misses branch ancestors. Eight entries and serial store calls suffice without a service or worker pool. Long histories can invalidate the in-memory traversal choice."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-batch-prepare-reuses-and-parallelizes --strict",
+      "rationale": "Checked attribution."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability",
+      "rationale": "Checked capability reachability."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-6fc3bf812d636ff8",
+      "rationale": "Checked design basis."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked component scope."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-bundle-convergence",
+      "rationale": "Three unobserved HTTP consumers are outside the changed paths."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Command succeeded with incomplete coverage of two unrelated August specs. No new debt markers in attributed changes."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected review rules."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review and attestation."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review and attestation."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed matrix evidence."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Sealed component evidence."
+    }
+  ],
+  "evidence_refs": [
+    "N601",
+    "N602",
+    "N605",
+    "N606",
+    "delegated-run:rrn-01eff3555909e7e5",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/review-bundle-convergence",
+    "structure:design-6fc3bf812d636ff8",
+    "unit:pose-mcp/go/test-cli-0"
+  ],
+  "findings": [
+    {
+      "id": "N601",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:2393",
+      "action": "R1 loses the nearest whole run when a nearer cache entry repeats a check ID. It passes keptRunWhole, ends the search at 2504, then validate_carry.go rejects duplicate IDs and executes everything. Reject duplicate and empty check IDs before selecting a seed.",
+      "disposition": "open"
+    },
+    {
+      "id": "N602",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:2183",
+      "action": "R1 and D1 lose repository isolation on Unix. Git appends LF to a common directory ending in a literal carriage return. Removing both bytes aliases its sibling, allowing validation publication and pruning and batch records at review_batch.go:355 to affect another repository. Preserve the CR on Unix.",
+      "disposition": "open"
+    },
+    {
+      "id": "N603",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/validate_carry_cache_round30_unix_test.go:60",
+      "action": "Use complete entries and a successful positive control for the path and head cases. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The incomplete seed fails before either path assertion exercises publication. The wrong-head payload at line 45 also fails independently of its head.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N604",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:2414",
+      "action": "Benchmark long histories and use a bounded traversal preserving shortest parent distance. Larger work within R1.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Each candidate buffers its full ancestry range and constructs a second graph. Eight retained files do not bound peak memory for one distant ancestor.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N605",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-11-pose-review-batch-prepare-reuses-and-parallelizes.md:25",
+      "action": "Correct the baseline and measure CLI setup separately. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The process-per-seal cost claim conflicts with the previous batchStep calling Main in process. Direct store calls remove CLI setup. Additional memoization savings remain unverified.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N606",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:2307",
+      "action": "Expose a bounded reason in verbose output while preserving full validation. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Cache lock and publication errors disappear silently at lines 2307-2313. A persistent lock failure looks like an empty cache on every subsequent prepare.",
+      "review_by": "2027-01-15"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:639c130f46756cfd8bb41fc4cdb33d5ff4498d04f455d545bcbf908cdcfda64b",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-01eff3555909e7e5",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-13T16:21:37Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-639c130f46756cfd",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "D81CBWL2fkUxlNbObVxL+EuWVG4tYbBTvfNuOS5iU7OKmNyEiPkRkC9KvxeREMfikPMjYx7asQsRHwHKKCaNDg=="
+  },
+  "attested_at": "2026-12-13T16:21:37Z",
+  "path": ".pose/review-attestations/rva-548a0e54a1b32c53.json"
+}
