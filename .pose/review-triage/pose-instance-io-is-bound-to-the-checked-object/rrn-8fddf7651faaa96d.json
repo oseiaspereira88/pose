@@ -1,0 +1,61 @@
+{
+  "batch": "20261213T094223-15fde87c",
+  "follow_ups": [
+    {
+      "id": "Stage14",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/instance_io.go:262 — The staging check at 218 precedes the entire destination comparison. A replacement during hashing can be renamed into settings or removed on conflict.",
+      "disposition": "wait",
+      "reason": "moving the staging check after the destination comparison reorders the publication; a replacement during hashing needs a concurrent writer in the instance directory",
+      "decided_at": "2026-12-13T12:42:06Z"
+    },
+    {
+      "id": "Read14",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/instance_io.go:137 — Open failures lose their cause and become changes. The whitelist at 365 also turns ESTALE into a retried settings conflict."
+    },
+    {
+      "id": "Fallback14",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/instance_io.go:83 — Darwin and procfs-less Linux can block on a substituted FIFO or follow a confined link in Root.OpenRoot before identity comparison."
+    },
+    {
+      "id": "Notice14",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/instance_io.go:52 — D1 disclosure is skipped on Unix fallback and Windows creation without an existing file open."
+    },
+    {
+      "id": "Link14",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/instance_io.go:135 — Go retries a confined final symlink. Moving the checked file aside and linking to it passes SameFile and lets the cache accept a linked .gitignore at instance_layout.go:437."
+    },
+    {
+      "id": "Lock14",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:462 — The existing lock opens without O_NONBLOCK and both identity checks follow the open. A regular replacement after line 453 passes and can split writers."
+    },
+    {
+      "id": "Tests14",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/instance_io_descriptor_linux_test.go:51 — Ignored Mkfifo failure allows absence to pass. Publication swaps exercise the helper without UpdateProjectSettings."
+    },
+    {
+      "id": "Sync14",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/closeout_verdict_cache.go:433 — Directory sync failure after rename reports no record kept even though the verdict is visible."
+    },
+    {
+      "id": "Path14",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:510 — On Linux dir.Name() names a closed proc descriptor. Location tests can pass for a misplaced lock and line 540 can direct cleanup to a stale alias."
+    },
+    {
+      "id": "Ignore14",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/instance_layout.go:445 — A read EIO with non-nil regular file info from instance_io.go:166 skips the error branch. The zero expectation then overwrites an unreadable .gitignore unconditionally."
+    }
+  ],
+  "run": "rrn-8fddf7651faaa96d",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-io-is-bound-to-the-checked-object"
+}
