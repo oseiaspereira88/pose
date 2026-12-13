@@ -1,0 +1,251 @@
+{
+  "run": {
+    "run_id": "rrn-d322805ed4ce1049",
+    "proof_id": "rrp-07e046a3524a2e8168b56efd8b209f339802f614395a06c2e0e46c667ba5f636",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-cf5ad277c0e9d913",
+  "bundle_id": "rvb-1cf6031d8d6061f6",
+  "bundle_digest": "sha256:1cf6031d8d6061f66af0ed73904e73f94c7d1981418b5df4fc92310e336d7dfd",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-83ed1f81f3fc38a7",
+      "rationale": "Checked the sealed subject against the batch checkout. Generator equality proves freshness only. Runtime claims were checked separately and no limits were assumed."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Rendering sorts a copy. D3 changes local arithmetic without changing lock lifetime."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/machine-channel-integration",
+      "rationale": "Both new fields use JSON exclusion tags. List summaries are preserved."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "The generator checks arity and write errors. TestAHugeRetentionKeepsAFreshDirectory covers overflow."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "The CLI and both distributed manuals point to the same page."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "The drift test gives the regeneration command and cleanup reports the effective cap."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/machine-channel-integration",
+      "rationale": "Compared attributed description edits and JSON tags. CLI and MCP shapes remain stable. D3 authorizes the retention cap."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N72"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Checked both help languages, manuals, scaffold copies, CLI link and navigation."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-83ed1f81f3fc38a7",
+      "rationale": "D1 ties the renderer and drift test to the registry, preventing stale copies. D2 gives installed users a published URL. D3 caps hours before multiplication."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N71"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N71"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N72",
+      "rationale": "R1 fails. R2-R4 are covered by the generator, TestTheSettingsPageFollowsTheRegistry and TestTheSettingsPointersReachThePage."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-83ed1f81f3fc38a7",
+      "rationale": "Reviewed attributed commits only. The sole runtime change implements D3. Public claims cover the generated release banner."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Reviewed the fixed generation path, token examples, diff scan and duration bound. No credential values or new authority paths were introduced."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-83ed1f81f3fc38a7",
+      "rationale": "A manual table would lack R3 drift detection. A small renderer and writer suffice without a new schema or service. Revisit if another consumer needs structured reference data."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-settings-reference-page --strict",
+      "rationale": "20 claims and 20 observations."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-83ed1f81f3fc38a7",
+      "rationale": "Checked design against D1-D3."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Inspected documentation component."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Inspected Go component."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Three unrelated HTTP consumer gaps."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited zero with two unrelated invalid specs skipped. Direct scan found no new markers in attributed code."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Checked documentation rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Checked Go rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability",
+      "rationale": "Checked capability reachability."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build passed."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "Matrix declares no docs-site producer."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed Go tests passed."
+    }
+  ],
+  "evidence_refs": [
+    "N71",
+    "N72",
+    "delegated-run:rrn-d322805ed4ce1049",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/machine-channel-integration",
+    "structure:design-83ed1f81f3fc38a7",
+    "unit:pose-mcp/go/test"
+  ],
+  "findings": [
+    {
+      "id": "N71",
+      "severity": "medium",
+      "evidence": "file:docs-site/docs/settings.md:100",
+      "action": "R1 promises that a running or unverifiable owner always prevents automatic deletion. With a free lock and matching published owner, proven mode removes the directory even while the recorded process lives (housekeeping.go:403-411,686-699 and housekeeping_round34_test.go:125-146). Qualify the process guarantee as lockless only and require a published owner for free-lock proof in settings.go:258, then regenerate.",
+      "disposition": "open"
+    },
+    {
+      "id": "N72",
+      "severity": "medium",
+      "evidence": "file:docs-site/docs/settings.md:155",
+      "action": "R1 gives two points for every shared slug word. At cap six, pose-alpha and pose-beta with disjoint paths and no dependency would therefore join. review_groups.go:247-265,305-320 excludes pose, short words and other stop words, so both stay alone. Describe distinct eligible words in settings.go:166, regenerate and test this zero-score pair.",
+      "disposition": "open"
+    },
+    {
+      "id": "N73",
+      "severity": "medium",
+      "evidence": "file:docs-site/docs/settings.md:114",
+      "action": "R1 says only directories without an owner file age out. A directory unchanged for 100 hours with a free lock and malformed owner file is collectible at 72 hours. housekeeping.go:380-391,403-419 treats a failed owner check as unpublished. Distinguish absent or invalid publication under a free lock from the lockless case, which keeps malformed owners.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:1cf6031d8d6061f66af0ed73904e73f94c7d1981418b5df4fc92310e336d7dfd",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-d322805ed4ce1049",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-13T20:11:52Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-1cf6031d8d6061f6",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "GGBWMDZOCuH++8e39yPgckkTcrntY6liQv+gLPePpP6jxYwrBHc6HFhEXKBDuBASUYjWKjFYNDc2lBIO+djTAQ=="
+  },
+  "attested_at": "2026-12-13T20:11:52Z",
+  "path": ".pose/review-attestations/rva-cf5ad277c0e9d913.json"
+}
