@@ -798,11 +798,31 @@ func (s Store) specDoneAtParent(git func(...string) ([]byte, error), commit, slu
 // does: comments and quotes cleaned (batch round 30, M7).
 func specFrontmatter(raw []byte) (map[string]string, bool) {
 	text := strings.ReplaceAll(string(raw), "\r\n", "\n")
-	if !strings.HasPrefix(text, "---\n") || !strings.Contains(text[4:], "\n---") && !strings.HasPrefix(text[4:], "---") {
+	// The delimiters are read as SplitFrontmatter, the catalogue and lint
+	// read them: a line of three dashes, surrounding spaces allowed (batch
+	// round 35, spec-need Delimiter8).
+	if !frontmatterTerminated(text) {
 		return nil, false
 	}
 	fm, _ := SplitFrontmatter(text)
 	return fm, true
+}
+
+// frontmatterTerminated reports whether text opens with a frontmatter
+// delimiter line and closes it, as SplitFrontmatter reads them.
+func frontmatterTerminated(text string) bool {
+	first, rest, _ := strings.Cut(text, "\n")
+	if strings.TrimSpace(first) != "---" {
+		return false
+	}
+	for rest != "" {
+		line, tail, _ := strings.Cut(rest, "\n")
+		if strings.TrimSpace(line) == "---" {
+			return true
+		}
+		rest = tail
+	}
+	return false
 }
 
 // specTextSlug reports whether a spec's frontmatter names slug, or names no
