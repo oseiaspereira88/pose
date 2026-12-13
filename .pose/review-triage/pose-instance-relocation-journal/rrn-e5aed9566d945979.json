@@ -52,7 +52,10 @@
     {
       "id": "N1610",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/spec_format.go:512 — On directory fallback a regular file replacing the mkdir reservation makes Rename fail and Remove deletes the replacement."
+      "text": "pose-mcp/internal/cli/spec_format.go:512 — On directory fallback a regular file replacing the mkdir reservation makes Rename fail and Remove deletes the replacement.",
+      "disposition": "wait",
+      "reason": "refusing a replaced mkdir reservation needs the directory fallback to hold the reservation by descriptor, which depends on the confined move helpers of N162 reaching spec_format",
+      "decided_at": "2026-12-13T17:55:18Z"
     }
   ],
   "run": "rrn-e5aed9566d945979",
