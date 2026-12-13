@@ -491,11 +491,16 @@ func authoritativeRelocations(files Files, root string, entries []RelocationEntr
 		// round 34, relocation N163).
 		end := e
 		why := committedDestinationProblem(root, end)
-		for _, stop := range inheritedStops(kept, e) {
-			if why == "" {
+		// The hops are walked one at a time, stopping at the first live
+		// one: a later hop is never computed, and none is kept (batch round
+		// 35, relocation Space17).
+		path := e.To
+		for step := 0; why != "" && step < min(len(kept), relocationMaxHops); step++ {
+			next, ok := nextInheritedStop(kept, e, path)
+			if !ok || len(next) > relocationStopMaxBytes {
 				break
 			}
-			end.To = stop
+			path, end.To = next, next
 			why = committedDestinationProblem(root, end)
 		}
 		if why != "" {
@@ -534,23 +539,34 @@ func authoritativeRelocations(files Files, root string, entries []RelocationEntr
 func inheritedStops(entries []RelocationEntry, e RelocationEntry) []string {
 	var stops []string
 	path := e.To
-	for step := 0; step < len(entries); step++ {
-		next, best := "", -1
-		for _, d := range entries {
-			if d.Kind != "directory" || d.untrusted || d.From == e.From && d.To == e.To {
-				continue
-			}
-			if rest, ok := strings.CutPrefix(path, d.From+"/"); ok && len(d.From) > best {
-				next, best = d.To+"/"+rest, len(d.From)
-			}
-		}
-		if best < 0 {
+	for step := 0; step < min(len(entries), relocationMaxHops); step++ {
+		next, ok := nextInheritedStop(entries, e, path)
+		if !ok || len(next) > relocationStopMaxBytes {
 			break
 		}
 		path = next
 		stops = append(stops, path)
 	}
 	return stops
+}
+
+// relocationStopMaxBytes bounds the path an inherited hop may reach: a
+// directory moved into its own subdirectory grows the path at every hop.
+const relocationStopMaxBytes = 4096
+
+// nextInheritedStop is the hop after path: where the nearest ancestor of
+// path that a trusted directory move other than e carried puts it.
+func nextInheritedStop(entries []RelocationEntry, e RelocationEntry, path string) (string, bool) {
+	next, best := "", -1
+	for _, d := range entries {
+		if d.Kind != "directory" || d.untrusted || d.From == e.From && d.To == e.To {
+			continue
+		}
+		if rest, ok := strings.CutPrefix(path, d.From+"/"); ok && len(d.From) > best {
+			next, best = d.To+"/"+rest, len(d.From)
+		}
+	}
+	return next, best >= 0
 }
 
 // committedDestinationProblem says why the end of e's chain is not what HEAD

@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
 )
 
 // heldDirPublisher publishes a file inside a directory already opened and
@@ -87,6 +88,10 @@ func publishInHeldDir(dir *os.Root, target string, data []byte, perm fs.FileMode
 	if err == nil {
 		err = staged.Sync()
 	}
+	var synced fs.FileInfo
+	if err == nil {
+		synced, err = staged.Stat()
+	}
 	if cerr := staged.Close(); err == nil {
 		err = cerr
 	}
@@ -98,6 +103,14 @@ func publishInHeldDir(dir *os.Root, target string, data []byte, perm fs.FileMode
 			return err
 		}
 	}
+	// The staging name must still name the bytes synced: one replaced
+	// after the close, by another file or a link, is not this write's and
+	// is never renamed over the target, nor removed (batch round 35,
+	// relocation Stage17; as instance_io.go does).
+	if now, err := dir.Lstat(name); err != nil || !os.SameFile(synced, now) || now.Size() != synced.Size() || !now.ModTime().Equal(synced.ModTime()) {
+		published = true
+		return errors.New("pose: the staging file of " + target + " changed before it was published; nothing was published")
+	}
 	if err := dir.Rename(name, base); err != nil {
 		return err
 	}
@@ -106,6 +119,12 @@ func publishInHeldDir(dir *os.Root, target string, data []byte, perm fs.FileMode
 		if err := PublishSyncHook("dir", target); err != nil {
 			return &PublishDurabilityError{Path: target, Err: err}
 		}
+	}
+	// A directory is not synced on Windows, where FlushFileBuffers on a
+	// read-only directory handle fails every publication (batch round 35,
+	// relocation Sync17; as syncRootDir does).
+	if runtime.GOOS == "windows" {
+		return nil
 	}
 	held, err := dir.Open(".")
 	if err == nil {

@@ -1,0 +1,49 @@
+package pose
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// Batch round 35, relocation Stage17: a staging file replaced after it was
+// synced and closed is never renamed over the target, nor removed.
+func TestAReplacedStagingFileIsNotPublished(t *testing.T) {
+	tmp := t.TempDir()
+	target := filepath.Join(tmp, "results.json")
+	if err := os.WriteFile(target, []byte("evidence\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	dir, err := os.OpenRoot(tmp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer dir.Close()
+	var swapped string
+	PublishFault = func(string) error {
+		entries, _ := os.ReadDir(tmp)
+		for _, e := range entries {
+			if strings.HasPrefix(e.Name(), ".results.json.") {
+				swapped = filepath.Join(tmp, e.Name())
+				other := filepath.Join(tmp, "forged")
+				os.WriteFile(other, []byte("forged\n"), 0o644)
+				os.Rename(other, swapped)
+			}
+		}
+		return nil
+	}
+	defer func() { PublishFault = nil }()
+	if err := publishInHeldDir(dir, target, []byte("new\n"), 0o644); err == nil {
+		t.Fatal("Stage17: a replaced staging file was published")
+	}
+	if raw, _ := os.ReadFile(target); string(raw) != "evidence\n" {
+		t.Fatalf("Stage17: the target was replaced: %q", raw)
+	}
+	if swapped == "" {
+		t.Fatal("fixture: no staging file was seen")
+	}
+	if raw, _ := os.ReadFile(swapped); string(raw) != "forged\n" {
+		t.Fatal("Stage17: the replacement at the staging name was removed")
+	}
+}

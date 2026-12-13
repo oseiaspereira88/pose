@@ -89,6 +89,8 @@ O que não está nos requisitos abaixo.
 - created: pose-mcp/internal/cli/open_dir_nofollow_unix.go
 - modified: pose-mcp/internal/cli/archive_move_linux.go
 - created: pose-mcp/internal/cli/rename_confined_round34_unix_test.go
+- created: pose-mcp/internal/pose/publish_held_dir_round35_test.go
+- created: pose-mcp/internal/pose/delivery_integrity_round35_test.go
 
 ### Delivery targets
 - capability:instance-relocation-journal module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/relocation_journal.go
@@ -160,6 +162,7 @@ As mutações de N1, N2, N3, N4 e N8 reprovam.
 - 2026-12-13: Round 33 N1511: the canonical results directory is made and opened component by component without following a link, and the path published through must still name that directory (SameFile); an authorized spelling whose parent links to fixtures is refused and the file behind the link kept. Test TestResultsAreNotPublishedThroughALinkedParent fails without the fix.
 - 2026-12-13: Round 33 N1502 (medium, regression of 9c4e74c35, fixed on merit): before a chain's end is held to HEAD, the directory moves that carried its destination on are applied, so src/a to docs/a followed by docs to arch is checked at arch/a, with the content the file move carried, instead of refused at the absent docs/a. TestAFileMoveEndsWhereALaterDirectoryMoveCarriedIt (same and other content); mutation fails.
 - 2026-12-13: Batch round 34: N161 (validation results are staged and renamed through the results directory handle that was checked, never reopened by name; the governance guard passes the held handle on), N162 (the one-step move opens both parents without following a link on Linux and Darwin, renameatx_np with RENAME_EXCL on Darwin; Windows refuses a linked parent before the move and moves back a file the project no longer reaches; other platforms do not move a file), N163 (a file move's chain ends at its first live stop in HEAD, hopping by the nearest moved parent, so a directory moved before the file arrived never claims it). Darwin and Windows were only cross-compiled, not run.
+- 2026-12-13: Batch round 35: Stage17 (the held-directory publisher renames its staging name only while it still names the synced file, by identity, size and time; a replacement is left alone), Sync17 (no directory sync on Windows, as syncRootDir), Space17 (a destination's inherited hops are walked one at a time up to the first live stop, bounded by relocationMaxHops and a 4096-byte path), Win17 (Windows refuses the spec move it cannot confine, leaving the file for the operator). Sync17 and Win17 were cross-compiled only.
 
 ## 7. Final Report
 
