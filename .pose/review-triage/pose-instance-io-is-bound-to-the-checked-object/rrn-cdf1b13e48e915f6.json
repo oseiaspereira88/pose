@@ -84,7 +84,10 @@
     {
       "id": "Parity15",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/writer_publication.go:240 — The parallel path publisher still writes after Stat failure and returns an ordinary error without syncing a complete visible record."
+      "text": "pose-mcp/internal/pose/writer_publication.go:240 — The parallel path publisher still writes after Stat failure and returns an ordinary error without syncing a complete visible record.",
+      "disposition": "wait",
+      "reason": "aligning the parallel publisher with the sequential one needs a shared durability error, planned with Sync15 since both change publication results",
+      "decided_at": "2026-12-13T17:55:17Z"
     }
   ],
   "run": "rrn-cdf1b13e48e915f6",
