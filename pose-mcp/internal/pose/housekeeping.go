@@ -442,6 +442,16 @@ func activeRuntimeNames(root string) map[string]bool {
 	return out
 }
 
+// TerminationUnconfirmedFile marks a runtime whose run could not confirm
+// that every process it started ended.
+const TerminationUnconfirmedFile = ".pose-termination-unconfirmed"
+
+// markTerminationUnconfirmed writes the mark in dir; a mark that cannot be
+// written is said in the error.
+func markTerminationUnconfirmed(dir string) error {
+	return os.WriteFile(filepath.Join(dir, TerminationUnconfirmedFile), []byte("processes the run started may still run\n"), 0o600)
+}
+
 // hasRuntimeLockFile reports whether dir holds a runtime lock file: there
 // the lock, not a marker, decides.
 func hasRuntimeLockFile(dir string) bool {
@@ -452,6 +462,12 @@ func hasRuntimeLockFile(dir string) bool {
 // leftoverDecision judges one directory: by its owner when it names one,
 // otherwise by how long it has gone unchanged.
 func leftoverDecision(path string, info fs.FileInfo, retentionHours int, now time.Time) (decision, basis, reason string) {
+	// A run that could not confirm its processes ended left them its
+	// runtime: it stays until someone checks by hand, whatever the lock
+	// says (batch round 35, reclaims J19).
+	if _, err := os.Lstat(filepath.Join(path, TerminationUnconfirmedFile)); !errors.Is(err, fs.ErrNotExist) {
+		return LeftoverKeep, LeftoverBasisOwner, "its run could not confirm its processes ended, and they may still use it; remove it by hand once none runs"
+	}
 	// A run's lock is its lifetime on every platform: held, the run is
 	// live whatever its recorded process says; free, the run ended (batch
 	// round 33, N4 and N5).

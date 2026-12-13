@@ -67,6 +67,9 @@ func TestTheGuardRefusesAChildWithoutIsolation(t *testing.T) {
 	for name, src := range map[string]string{
 		"child":  "package fixture\nimport \"os/exec\"\nfunc TestX() { _ = exec.Command(\"sh\", \"-c\", \"true\").Run() }\n",
 		"engine": "package fixture\nimport posemodel \"github.com/harne8/pose-mcp/internal/pose\"\nvar _ = posemodel.Store{}\n",
+		// Batch round 35, reclaims J8: an alias, or a dot import, of os/exec.
+		"aliased": "package fixture\nimport run \"os/exec\"\nfunc TestX() { _ = run.Command(\"pose\", \"review\").Run() }\n",
+		"dot":     "package fixture\nimport . \"os/exec\"\nfunc TestX() { _ = Command(\"pose\").Run() }\n",
 	} {
 		if starts, isolates := gitUseOf(parse(src)); !starts || isolates {
 			t.Errorf("C9 (%s): a package starting a child without Isolate passes the guard", name)
@@ -92,20 +95,46 @@ var enginePackages = map[string]bool{
 // call to Isolate in the body of TestMain (or, in this package, its loop
 // over repositoryVariables).
 func gitUseOf(file *ast.File) (starts, isolates bool) {
+	// The name os/exec is imported under, aliased or dot-imported, is
+	// resolved from the imports: an alias never hides a child (batch round
+	// 35, reclaims J8).
+	execNames, execDot := map[string]bool{}, false
+	for _, imp := range file.Imports {
+		if path, err := strconv.Unquote(imp.Path.Value); err != nil || path != "os/exec" {
+			continue
+		}
+		switch {
+		case imp.Name == nil:
+			execNames["exec"] = true
+		case imp.Name.Name == ".":
+			execDot = true
+		case imp.Name.Name != "_":
+			execNames[imp.Name.Name] = true
+		}
+	}
 	ast.Inspect(file, func(n ast.Node) bool {
 		call, ok := n.(*ast.CallExpr)
 		if !ok {
 			return true
 		}
-		sel, ok := call.Fun.(*ast.SelectorExpr)
-		if !ok {
-			return true
-		}
-		if pkg, ok := sel.X.(*ast.Ident); !ok || pkg.Name != "exec" {
+		var fun string
+		switch f := call.Fun.(type) {
+		case *ast.SelectorExpr:
+			pkg, ok := f.X.(*ast.Ident)
+			if !ok || !execNames[pkg.Name] {
+				return true
+			}
+			fun = f.Sel.Name
+		case *ast.Ident:
+			if !execDot {
+				return true
+			}
+			fun = f.Name
+		default:
 			return true
 		}
 		program := -1
-		switch sel.Sel.Name {
+		switch fun {
 		case "Command":
 			program = 0
 		case "CommandContext":

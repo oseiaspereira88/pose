@@ -75,3 +75,20 @@ func TestAnActiveDelegationKeepsItsLocklessRuntime(t *testing.T) {
 		t.Fatalf("J4: a runtime an active delegation names was collected: %+v %v", scan.Entries, err)
 	}
 }
+
+// Batch round 35, reclaims J19: a runtime whose run could not confirm its
+// processes ended is kept, though its lock is free and it aged out.
+func TestAnUnconfirmedTerminationKeepsTheRuntime(t *testing.T) {
+	tmp := t.TempDir()
+	dir := mkLeftover(t, tmp, "pose-review-run-1234567890", 200*time.Hour)
+	if err := markTerminationUnconfirmed(dir); err != nil {
+		t.Fatal(err)
+	}
+	old := time.Now().Add(-200 * time.Hour)
+	os.Chtimes(filepath.Join(dir, TerminationUnconfirmedFile), old, old)
+	os.Chtimes(dir, old, old)
+	scan, err := ScanLeftovers(tmp, 72, time.Now())
+	if err != nil || len(scan.Entries) != 1 || scan.Entries[0].Decision != LeftoverKeep {
+		t.Fatalf("J19: an unconfirmed termination's runtime was collectable: %+v %v", scan.Entries, err)
+	}
+}

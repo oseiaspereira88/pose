@@ -1182,6 +1182,14 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		return finish(ReviewRunFailed, "runtime owner not recorded: "+err.Error())
 	}
 	defer releaseOwner()
+	// Run before the lock is released: a run that could not confirm its
+	// processes ended marks its runtime, which no collector then takes for
+	// ended (batch round 35, reclaims J19).
+	defer func() {
+		if terminationFailed {
+			_ = markTerminationUnconfirmed(tmp)
+		}
+	}()
 	defer runtimeRoot.Close()
 	var worktreeOwned os.FileInfo
 	var gitMarker []byte
