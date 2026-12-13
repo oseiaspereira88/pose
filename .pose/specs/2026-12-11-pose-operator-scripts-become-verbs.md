@@ -88,6 +88,11 @@ Verbos finos sobre os comandos existentes. O R3 lê o registro do lote uma vez e
 - created: pose-mcp/internal/cli/operator_round34_test.go
 - modified: pose-mcp/internal/cli/close_commit.go
 - modified: pose-mcp/internal/cli/review_batch_triage_round20_test.go
+- modified: pose-mcp/internal/cli/validate_results.go
+- created: pose-mcp/internal/cli/tail_buffer_round35_test.go
+- modified: pose-mcp/internal/pose/index_generation.go
+- created: pose-mcp/internal/cli/review_batch_triage_round35_test.go
+- created: pose-mcp/internal/cli/fixes_round35_test.go
 
 ### Delivery targets
 - capability:review-batch-triage-file module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
@@ -160,6 +165,7 @@ Os verbos `pose publish`, `pose commit` e `pose fixes start|commit|publish`, a t
 - 2026-12-13: Round 33 follow-up N15 (low, fixed on merit): the usage error names --remote for fixes start, as the parser accepts and the help documents.
 - 2026-12-13: Batch round 34: Output7 and Hook7 (step and hook diagnostics scrub URL credentials), Ignored7 (an ignored triage record is refused), Authority7 and Revision7 (the committed triage record is read from HEAD and is authoritative).
 - 2026-12-13: Batch round 34: Inventory7 (a removal belongs to the prior generation, a write to the new one with its digest), Checkout7 (check always runs in a fresh checkout of the tip), Prefix7 and Lane7 (a nested project's index commit and lane publish compare project paths), Claim7 (HEAD lookups are project-relative).
+- 2026-12-13: Batch round 35: Tail8 (a trimmed tail drops its cut leading token before redaction), Blob8 (each staged index blob must carry the generation's recorded digest, or with none published the bytes read at inventory; otherwise it is unstaged and nothing is committed; new posemodel PublishedIndexDigests), Recover8 (a scope whose decision was adopted from an unsaved earlier triage is settled too), Path8 (HEAD:./rel in a nested module), Tag8 (lane read from the full refs/heads ref), Relative8 (index-commit diff forced --no-relative).
 
 ### Follow-ups
 - [open] Round 33 N1: spec writes, staging, fetches and triage writes precede an announced plan, waits because announcing paths, lanes and decisions first is a change to every verb's output contract (text and JSON), better done as one pass over the verbs than piecemeal in a review round (owner:@pose-maintainers crit:medium review:2027-01-31)

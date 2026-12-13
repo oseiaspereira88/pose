@@ -2,6 +2,8 @@ package cli
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -316,8 +318,17 @@ func publishSteps(root, slug, remote string, r publishReporter) int {
 		if err != nil {
 			return fail("index-commit", 1, err.Error())
 		}
-		published := posemodel.PublishedIndexInventory(root)
+		digests := posemodel.PublishedIndexDigests(root)
+		published := map[string]bool{}
+		for p := range digests {
+			published[p] = true
+		}
 		paths := []string{}
+		// Each written file's content is bound before it is staged: the
+		// generation's recorded digest, or, with no generation published,
+		// the bytes read now; the staged blob must carry it (batch round
+		// 35, operator Blob8).
+		want := map[string]string{}
 		for _, p := range changed {
 			_, statErr := os.Lstat(filepath.Join(root, filepath.FromSlash(p)))
 			var belongs bool
@@ -330,16 +341,36 @@ func publishSteps(root, slug, remote string, r publishReporter) int {
 				// A written file is one the new generation lists with its
 				// digest: a generated name alone is not enough (Inventory7).
 				belongs = published[p]
+				want[p] = digests[p]
 			default:
 				belongs = posemodel.IndexGeneratedPath(root, p)
+				if belongs {
+					raw, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(p)))
+					if err != nil {
+						return fail("index-commit", 1, p+" cannot be read: "+err.Error()+"; nothing was committed")
+					}
+					sum := sha256.Sum256(raw)
+					want[p] = "sha256:" + hex.EncodeToString(sum[:])
+				}
 			}
 			if !belongs {
 				return fail("index-commit", 1, p+" changed during the publication and is not part of the index it produced; nothing was committed")
 			}
 			paths = append(paths, p)
 		}
+		if betweenIndexInventoryAndAdd != nil {
+			betweenIndexInventoryAndAdd(root)
+		}
 		if code, out := git(append([]string{"--literal-pathspecs", "add", "-A", "--"}, paths...)...); code != 0 {
 			return fail("index-commit", code, out)
+		}
+		for p, digest := range want {
+			raw, err := posemodel.RawGit("-C", root, "--literal-pathspecs", "cat-file", "blob", ":./"+p).Output()
+			sum := sha256.Sum256(raw)
+			if err != nil || "sha256:"+hex.EncodeToString(sum[:]) != digest {
+				posemodel.RawGit(append([]string{"-C", root, "--literal-pathspecs", "reset", "-q", "--"}, paths...)...).Run()
+				return fail("index-commit", 1, p+" was edited after the index produced it; it was unstaged and nothing was committed")
+			}
 		}
 		// The commit is bound to the planned branch and its start: HEAD is
 		// checked on both just before it, and the branch ref after it, so a
@@ -382,7 +413,11 @@ func publishSteps(root, slug, remote string, r publishReporter) int {
 		// Git names the changes from the repository's top; the allowed
 		// paths are the project's, below its prefix there (batch round 34,
 		// operator Prefix7). A change outside the project is refused.
-		code, diff := git("diff", "--name-only", "-z", "--no-renames", start, pinned)
+		// --no-relative: with diff.relative=true Git would name the changes
+		// from the working directory, dropping the prefix checked below and
+		// hiding changes outside the project (batch round 35, operator
+		// Relative8).
+		code, diff := git("-c", "diff.relative=false", "diff", "--no-relative", "--name-only", "-z", "--no-renames", start, pinned)
 		if code != 0 {
 			return fail("index-commit", code, diff)
 		}
@@ -489,3 +524,7 @@ func scrubGitDiagnostic(s string) string {
 		return -1
 	}, strings.ToValidUTF8(s, "?"))
 }
+
+// betweenIndexInventoryAndAdd is a test seam run after the index commit's
+// paths are inventoried and before they are staged.
+var betweenIndexInventoryAndAdd func(root string)

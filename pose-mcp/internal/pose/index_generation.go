@@ -1186,6 +1186,19 @@ func PublishedIndexGeneration(root string) string {
 
 func PublishedIndexInventory(root string) map[string]bool {
 	out := map[string]bool{}
+	for p := range PublishedIndexDigests(root) {
+		out[p] = true
+	}
+	return out
+}
+
+// PublishedIndexDigests maps each file of the published index generation,
+// and the alias that matches it, to the digest the descriptor records for
+// it; the descriptor maps to the digest of its own bytes. A commit of the
+// index binds its staged blobs to these digests (batch round 35, operator
+// Blob8).
+func PublishedIndexDigests(root string) map[string]string {
+	out := map[string]string{}
 	desc, _, exists, err := readIndexDescriptor(NativeFiles(), root)
 	if err != nil || !exists {
 		return out
@@ -1197,7 +1210,11 @@ func PublishedIndexInventory(root string) map[string]bool {
 		}
 		return filepath.ToSlash(r)
 	}
-	out[rel(filepath.Join(indexDir(root), indexDescriptorName))] = true
+	descPath := filepath.Join(indexDir(root), indexDescriptorName)
+	if raw, err := os.ReadFile(descPath); err == nil {
+		sum := sha256.Sum256(raw)
+		out[rel(descPath)] = "sha256:" + hex.EncodeToString(sum[:])
+	}
 	matches := func(path, digest string) bool {
 		raw, err := os.ReadFile(path)
 		if err != nil {
@@ -1211,9 +1228,10 @@ func PublishedIndexInventory(root string) map[string]bool {
 		if !matches(copyPath, f.SHA256) {
 			continue
 		}
-		out[rel(copyPath)] = true
+		digest := "sha256:" + strings.TrimPrefix(f.SHA256, "sha256:")
+		out[rel(copyPath)] = digest
 		if alias := filepath.Join(indexDir(root), f.Name); matches(alias, f.SHA256) {
-			out[rel(alias)] = true
+			out[rel(alias)] = digest
 		}
 	}
 	return out

@@ -285,11 +285,14 @@ func registeredLane(root string) (string, string) {
 
 // laneOf says which lane root is, "" when it is not one.
 func laneOf(root string) string {
-	branch, err := fixesGit(root, "symbolic-ref", "--short", "-q", "HEAD")
+	// The full ref is read: --short abbreviates to heads/<name> when a tag
+	// shares the name, and a lane would not be recognized (batch round 35,
+	// operator Tag8).
+	branch, err := fixesGit(root, "symbolic-ref", "-q", "HEAD")
 	if err != nil {
 		return ""
 	}
-	name, ok := strings.CutPrefix(branch, fixesBranchPrefix)
+	name, ok := strings.CutPrefix(branch, "refs/heads/"+fixesBranchPrefix)
 	if !ok {
 		return ""
 	}
@@ -335,7 +338,10 @@ func lanePath(root, p string) (string, error) {
 		if _, serr := os.Lstat(filepath.Join(root, filepath.FromSlash(rel))); serr == nil {
 			return rel, nil
 		}
-		if posemodel.RawGit("-C", root, "cat-file", "-e", "HEAD:"+rel).Run() == nil {
+		// rel is relative to root, which may sit below the Git top in a
+		// nested project: HEAD:./rel reads it from root, as commitClaim
+		// does (batch round 35, operator Path8).
+		if posemodel.RawGit("-C", root, "cat-file", "-e", "HEAD:./"+rel).Run() == nil {
 			return rel, nil
 		}
 	}

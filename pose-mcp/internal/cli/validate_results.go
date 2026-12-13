@@ -164,6 +164,15 @@ func (b *tailBuffer) Write(p []byte) (int, error) {
 func (b *tailBuffer) String() string {
 	s := string(b.data)
 	if b.trimmed {
+		// The trim can cut a token in two: a URL whose scheme was cut keeps
+		// its credentials past the redaction that looks for the scheme. The
+		// incomplete leading token is dropped (batch round 35, operator
+		// Tail8).
+		if i := strings.IndexAny(s, " \t\r\n"); i >= 0 {
+			s = s[i:]
+		} else {
+			s = ""
+		}
 		s = "…" + s
 	}
 	return s

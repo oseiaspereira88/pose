@@ -483,7 +483,21 @@ func triageReviewBatchAll(root string, decisions []triageDecision) (*reviewBatch
 	}
 	// An approval sent back by a fix comes back once no fix is chosen
 	// (triage F05); its close runs after every decision is recorded.
+	// A scope whose committed decisions were adopted from an earlier call
+	// whose batch record was not saved is settled too: an approval its
+	// last fix sent back comes back now, or run would skip it (batch round
+	// 35, operator Recover8).
+	inOrder := map[*reviewBatchScope]bool{}
 	for _, s := range order {
+		inOrder[s] = true
+	}
+	settle := append([]*reviewBatchScope{}, order...)
+	for i := range b.Scopes {
+		if s := &b.Scopes[i]; !inOrder[s] && s.Approved && s.State == batchChangesRequested && len(s.Triage) > 0 && len(s.toFix()) == 0 {
+			settle = append(settle, s)
+		}
+	}
+	for _, s := range settle {
 		if s.State == batchApproved || (s.Approved && s.State == batchChangesRequested) {
 			settleApproval(b.Worktree, s)
 			if err := saveBatch(root, b); err != nil {
