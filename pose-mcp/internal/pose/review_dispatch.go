@@ -3046,6 +3046,34 @@ func hiddenIndexEntry(capture func(args ...string) ([]byte, error)) (string, err
 	return "", nil
 }
 
+// absentThroughDirectories reports whether rel is absent under root, read
+// through real directories only: a missing directory above it proves it
+// absent, and a link or a non-directory above it proves nothing, as the
+// presence of a file outside the checkout must never decide (batch round
+// 39, approval Ancestor13 and Parent13). why says what could not be
+// proven.
+func absentThroughDirectories(root, rel string) (bool, string) {
+	parts := strings.Split(filepath.ToSlash(rel), "/")
+	dir := root
+	for i, part := range parts {
+		dir = filepath.Join(dir, part)
+		info, err := os.Lstat(dir)
+		if errors.Is(err, fs.ErrNotExist) {
+			return true, ""
+		}
+		if err != nil {
+			return false, err.Error()
+		}
+		if i == len(parts)-1 {
+			return false, ""
+		}
+		if info.Mode()&fs.ModeSymlink != 0 || !info.IsDir() {
+			return false, "a directory above it is a link, or not a directory"
+		}
+	}
+	return false, ""
+}
+
 // liveFileMaxBytes bounds a live file a carried approval compares with its
 // blob.
 const liveFileMaxBytes = 64 << 20
@@ -3062,9 +3090,9 @@ func materializationDiffers(root, commit string, entries []ReviewBundleSubjectEn
 		// submodule's old path is held to it too (batch round 38, approval OldPin12), and only
 		// a path proven absent passes: one that cannot be inspected is not (approval Absent12).
 		for _, gone := range removedSides(entry) {
-			if _, err := os.Lstat(filepath.Join(root, filepath.FromSlash(gone))); !errors.Is(err, fs.ErrNotExist) {
-				if err != nil {
-					return gone + " (the bundle sealed it as removed, and its absence cannot be proven: " + err.Error() + ")"
+			if absent, why := absentThroughDirectories(root, gone); !absent {
+				if why != "" {
+					return gone + " (the bundle sealed it as removed, and its absence cannot be proven: " + why + ")"
 				}
 				return gone + " (the bundle sealed it as removed, and it is there)"
 			}
@@ -3086,9 +3114,6 @@ func materializationDiffers(root, commit string, entries []ReviewBundleSubjectEn
 			continue
 		}
 		rel := reviewBundleEntryPath(entry)
-		if linkAbove(root, rel, checkedDirs) {
-			return rel + " (a directory above it is a link, or not a directory)"
-		}
 		out, err := capture("ls-tree", "-z", commit, "--", rel)
 		if err != nil {
 			return rel + " (its record in the sealed commit could not be read: " + err.Error() + ")"
@@ -3099,13 +3124,19 @@ func materializationDiffers(root, commit string, entries []ReviewBundleSubjectEn
 			// Not in the commit. A live comparison requires it proven
 			// absent: a file recreated under an ignore rule is not shown
 			// by status, and its local bytes would otherwise carry an
-			// approval nobody reviewed (batch round 36, approval N2).
+			// approval nobody reviewed (batch round 36, approval N2). A
+			// directory above it that is gone proves it absent too, as a
+			// fresh checkout of a witnessed deletion leaves it (batch
+			// round 39, approval Parent13).
 			if compareBytes {
-				if _, lerr := os.Lstat(filepath.Join(root, filepath.FromSlash(rel))); !errors.Is(lerr, fs.ErrNotExist) {
+				if absent, _ := absentThroughDirectories(root, rel); !absent {
 					return rel + " (the commit does not record it, and it is not proven absent from the checkout)"
 				}
 			}
 			continue
+		}
+		if linkAbove(root, rel, checkedDirs) {
+			return rel + " (a directory above it is a link, or not a directory)"
 		}
 		mode, object := fields[0], fields[2]
 		info, lerr := os.Lstat(filepath.Join(root, filepath.FromSlash(rel)))
