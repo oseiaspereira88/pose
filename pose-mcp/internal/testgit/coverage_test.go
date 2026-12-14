@@ -19,7 +19,7 @@ func TestEveryPackageThatRunsGitIsIsolated(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	dirs := map[string][]string{}
+	dirs, sources := map[string][]string{}, map[string][]string{}
 	err = filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -27,8 +27,12 @@ func TestEveryPackageThatRunsGitIsIsolated(t *testing.T) {
 		if d.IsDir() && (d.Name() == ".git" || d.Name() == "testdata" || d.Name() == "node_modules") {
 			return filepath.SkipDir
 		}
-		if !d.IsDir() && strings.HasSuffix(path, "_test.go") {
+		switch {
+		case d.IsDir():
+		case strings.HasSuffix(path, "_test.go"):
 			dirs[filepath.Dir(path)] = append(dirs[filepath.Dir(path)], path)
+		case strings.HasSuffix(path, ".go"):
+			sources[filepath.Dir(path)] = append(sources[filepath.Dir(path)], path)
 		}
 		return nil
 	})
@@ -36,19 +40,55 @@ func TestEveryPackageThatRunsGitIsIsolated(t *testing.T) {
 		t.Fatal(err)
 	}
 	for dir, files := range dirs {
-		starts, isolates := false, false
-		for _, f := range files {
-			file, err := parser.ParseFile(token.NewFileSet(), f, nil, parser.SkipObjectResolution)
-			if err != nil {
-				t.Fatal(err)
-			}
-			s, i := gitUseOf(file)
-			starts, isolates = starts || s, isolates || i
+		starts, isolates, err := packageGitUse(files, sources[dir])
+		if err != nil {
+			t.Fatal(err)
 		}
 		if starts && !isolates {
 			rel, _ := filepath.Rel(root, dir)
 			t.Errorf("%s starts git in its tests but its TestMain does not call testgit.Isolate", rel)
 		}
+	}
+}
+
+// packageGitUse reads a package's test files and its production files: a
+// test that calls the package's own code starts what that code starts, so
+// a child its production files start counts as the tests' (batch round 39,
+// reclaims Z7).
+func packageGitUse(tests, sources []string) (starts, isolates bool, err error) {
+	for _, f := range tests {
+		file, err := parser.ParseFile(token.NewFileSet(), f, nil, parser.SkipObjectResolution)
+		if err != nil {
+			return false, false, err
+		}
+		s, i := gitUseOf(file)
+		starts, isolates = starts || s, isolates || i
+	}
+	for _, f := range sources {
+		file, err := parser.ParseFile(token.NewFileSet(), f, nil, parser.SkipObjectResolution)
+		if err != nil {
+			return false, false, err
+		}
+		s, _ := gitUseOf(file)
+		starts = starts || s
+	}
+	return starts, isolates, nil
+}
+
+// Batch round 39, reclaims Z7: a test that only calls a wrapper of its
+// package, whose production code starts the child, starts that child.
+func TestAWrapperOfThePackageStartsItsChild(t *testing.T) {
+	dir := t.TempDir()
+	test := filepath.Join(dir, "x_test.go")
+	source := filepath.Join(dir, "x.go")
+	os.WriteFile(test, []byte("package p\nimport \"testing\"\nfunc TestX(t *testing.T) { run() }\n"), 0o644)
+	os.WriteFile(source, []byte("package p\nimport \"os/exec\"\nfunc run() { _ = exec.Command(\"pose\").Run() }\n"), 0o644)
+	starts, isolates, err := packageGitUse([]string{test}, []string{source})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !starts || isolates {
+		t.Fatalf("Z7: a package whose wrapper starts a child passes the guard: starts %v isolates %v", starts, isolates)
 	}
 }
 
@@ -168,7 +208,7 @@ func gitUseOf(file *ast.File) (starts, isolates bool) {
 		// Isolate is resolved to this package, by the import's name, and
 		// the direct drop of the repository variables counts only here,
 		// where Isolate itself is tested (batch round 37, reclaims S8).
-		isolates = isolates || isolationLifecycle(fn, testgitImportNames(file))
+		isolates = isolates || isolationLifecycle(fn, testgitImportNames(file), exitImportNames(file))
 		if file.Name.Name != "testgit" {
 			continue
 		}
@@ -212,6 +252,12 @@ func TestTheStartupGuardReadsSyntax(t *testing.T) {
 		// unreachable.
 		{"package p\nimport \"github.com/harne8/pose-mcp/internal/testgit\"\nfunc TestMain(m *testing.M) { c, _ := testgit.Isolate(); os.Exit(m.Run()); c() }\n", false, false},
 		{"package p\nimport \"github.com/harne8/pose-mcp/internal/testgit\"\nfunc TestMain(m *testing.M) { c, _ := testgit.Isolate(); code := m.Run(); if code != 0 { os.Exit(code) }; c(); os.Exit(code) }\n", false, false},
+		// Batch round 39, reclaims Z7: an exit through an alias or a dot
+		// import is an exit, and a name that is not the package is not.
+		{"package p\nimport (sys \"os\"; \"github.com/harne8/pose-mcp/internal/testgit\")\nfunc TestMain(m *testing.M) { c, _ := testgit.Isolate(); sys.Exit(m.Run()); c() }\n", false, false},
+		{"package p\nimport (. \"os\"; \"github.com/harne8/pose-mcp/internal/testgit\")\nfunc TestMain(m *testing.M) { c, _ := testgit.Isolate(); code := m.Run(); Exit(code); c() }\n", false, false},
+		{"package p\nimport (l \"log\"; \"github.com/harne8/pose-mcp/internal/testgit\")\nfunc TestMain(m *testing.M) { c, _ := testgit.Isolate(); code := m.Run(); if code != 0 { l.Fatalf(\"x\") }; c() }\n", false, false},
+		{"package p\nimport (\"os\"; \"github.com/harne8/pose-mcp/internal/testgit\")\nfunc TestMain(m *testing.M) { c, _ := testgit.Isolate(); code := m.Run(); c(); os.Exit(code) }\nvar sys = struct{ Exit func(int) }{}\n", false, true},
 	}
 	for i, c := range cases {
 		file, err := parser.ParseFile(token.NewFileSet(), "x_test.go", c.src, 0)
@@ -245,10 +291,50 @@ func testgitImportNames(file *ast.File) map[string]bool {
 	return names
 }
 
+// exitImportNames maps the names os, log and runtime are imported under
+// in file to their paths, "." keyed by path for a dot import: an alias
+// never hides an exit (batch round 39, reclaims Z7).
+func exitImportNames(file *ast.File) map[string]string {
+	names := map[string]string{}
+	for _, imp := range file.Imports {
+		path, err := strconv.Unquote(imp.Path.Value)
+		if err != nil || (path != "os" && path != "log" && path != "runtime") {
+			continue
+		}
+		switch {
+		case imp.Name == nil:
+			names[path] = path
+		case imp.Name.Name == ".":
+			names["."+path] = path
+		case imp.Name.Name != "_":
+			names[imp.Name.Name] = path
+		}
+	}
+	// A package's own name, bound by no other import, is read as it: the
+	// fixtures of the guard omit their imports.
+	bound := map[string]bool{}
+	for _, imp := range file.Imports {
+		if imp.Name != nil {
+			bound[imp.Name.Name] = true
+		}
+	}
+	for _, path := range []string{"os", "log", "runtime"} {
+		if _, ok := names[path]; !ok && !bound[path] {
+			names[path] = path
+		}
+	}
+	return names
+}
+
+// exitCall reports whether a call of path's function fn leaves TestMain.
+func exitCall(path, fn string) bool {
+	return path == "os" && fn == "Exit" || path == "log" && (strings.HasPrefix(fn, "Fatal") || strings.HasPrefix(fn, "Panic")) || path == "runtime" && fn == "Goexit"
+}
+
 // isolationLifecycle reports whether TestMain fn, in its own statements,
 // assigns a cleanup from a call to Isolate, then runs the tests, then calls
 // that cleanup.
-func isolationLifecycle(fn *ast.FuncDecl, names map[string]bool) bool {
+func isolationLifecycle(fn *ast.FuncDecl, names map[string]bool, exitNames map[string]string) bool {
 	runner := ""
 	if params := fn.Type.Params.List; len(params) == 1 && len(params[0].Names) == 1 {
 		runner = params[0].Names[0].Name
@@ -297,9 +383,16 @@ func isolationLifecycle(fn *ast.FuncDecl, names map[string]bool) bool {
 				switch f := x.Fun.(type) {
 				case *ast.Ident:
 					found = found || f.Name == "panic"
+					for _, path := range []string{"os", "log", "runtime"} {
+						if _, dot := exitNames["."+path]; dot && exitCall(path, f.Name) {
+							found = true
+						}
+					}
 				case *ast.SelectorExpr:
 					if pkg, ok := f.X.(*ast.Ident); ok {
-						found = found || pkg.Name == "os" && f.Sel.Name == "Exit" || pkg.Name == "log" && strings.HasPrefix(f.Sel.Name, "Fatal") || pkg.Name == "runtime" && f.Sel.Name == "Goexit"
+						if path, ok := exitNames[pkg.Name]; ok && exitCall(path, f.Sel.Name) {
+							found = true
+						}
 					}
 				}
 			}

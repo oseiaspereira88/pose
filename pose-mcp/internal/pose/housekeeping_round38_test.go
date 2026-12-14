@@ -108,3 +108,18 @@ func TestAResumableRunKeepsItsRuntimeForTheRetention(t *testing.T) {
 		t.Fatalf("W20: a run interrupted without a resume was resumable: %q", got)
 	}
 }
+
+// Batch round 39, reclaims Z3: a continued round runs in its predecessor's
+// runtime, which its safety record names; that runtime is its, not the one
+// its own attempt would name.
+func TestAContinuedRoundKeepsThePredecessorsRuntime(t *testing.T) {
+	predecessor, _ := reviewRunRuntimeDirPath("rat-" + strings.Repeat("3", 64))
+	own, _ := reviewRunRuntimeDirPath("rat-" + strings.Repeat("4", 64))
+	runs := []ReviewRun{{RunID: "rrn-round", AttemptID: "rat-" + strings.Repeat("4", 64), Status: ReviewRunInterrupted, Interruption: &ReviewInterruption{Resumable: true}, Safety: &ReviewExecutionSafety{RuntimeID: filepath.Base(predecessor)}}}
+	if got := resumableRunOf(runs, filepath.Base(predecessor)); got != "rrn-round" {
+		t.Fatalf("Z3: the runtime a continued round ran in was not found resumable: %q", got)
+	}
+	if got := resumableRunOf(runs, filepath.Base(own)); got != "" {
+		t.Fatalf("Z3: the runtime its own attempt would name was taken for its: %q", got)
+	}
+}

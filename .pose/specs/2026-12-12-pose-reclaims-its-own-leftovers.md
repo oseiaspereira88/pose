@@ -120,6 +120,13 @@ R6 sozinho resolve a maior parte do acúmulo desta máquina e não muda nenhum c
 - created: pose-mcp/internal/pose/process_start_windows.go
 - created: pose-mcp/internal/pose/start_lock_round38_platform_test.go
 - created: pose-mcp/internal/cli/followups_round38_test.go
+- created: pose-mcp/internal/cli/review_batch_cleanup_round39_test.go
+- created: pose-mcp/internal/pose/housekeeping_round39_unix_test.go
+- created: pose-mcp/internal/pose/path_identity_other.go
+- created: pose-mcp/internal/pose/path_identity_unix.go
+- created: pose-mcp/internal/pose/path_identity_windows.go
+- created: pose-mcp/internal/testgit/leak_round39_unix_test.go
+- created: pose-mcp/internal/testgit/testdata/leak/leak_test.go
 
 ### Delivery targets
 - capability:engine-reclaims-its-own-leftovers module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
@@ -203,6 +210,7 @@ Cada requisito tem um teste que reprova antes da mudança: uma entrada viva, ret
 - 2026-12-14: Batch round 38 reclaims follow-ups fixed on merit. W10: a failed scan warns, and entries it could not judge keep the check from reading as clean. W13/SR107: with the retention unreadable, doctor counts nothing by age, as pose cleanup. W16: a failed unconfirmed mark closes the runtime root and removes the runtime. W17: every page of the intents directory is read. W12: the retry fixture restores TMP and TEMP with TMPDIR. W15/SR103/SR105: the settings and cleanup references say what keeps a review runtime (its project's active runs, a resumable run, an unconfirmed end, no owner naming its project), that a collector's own released scratch needs no owner proof, and the macOS/Windows owner proof. Fit116: the accumulation comment names the configured cap. W13, W17 tested with mutants killed; W10's problems branch and W16 have no dedicated test.
 - 2026-12-14: The W10 test was removed before commit 78cccf50b and left its time import, which fails the package's test build.
 - 2026-12-14: Round 39 Z10: review_reap_round37_linux_test.go, deleted in 79cb04fca, is declared removed, so the strict action and existence checks hold.
+- 2026-12-14: Round 39 Z1-Z9: a recovery deletes only the aside whose identity it verified, after its runtime lock is checked again (Z1); a gone checkout's registration is retired by removing its administrative directory, never touching the path (Z2); a continued round's runtime is matched by runtimeSourceOf (Z3); the intent persists the collection basis and the mode at the recovery must allow it (Z4); a deletion is counted once by the collection that made it and recorded done before its journal (Z5); asides are reserved beside them for every collector, stale once the reserving intent is gone (Z6); the isolation guard resolves aliased exits and the package's production files, and a real leaking child is exercised (Z7); owners bind only a real directory identity, read by handle on Windows (Z8, cross-compiled); a run in this process keeps its runtime until it releases its own lock hold (Z9).
 
 ### Follow-ups
 - [open] Round 33 N9: a package calling delegation through Go without a literal Git command bypasses the coverage test, waits because it is a heuristic over the tests' own sources, and a producer fixture to exercise it is test-of-tests work with little to protect beyond the isolation the suites already have (owner:@pose-maintainers crit:medium review:2027-01-31)

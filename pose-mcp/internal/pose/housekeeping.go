@@ -192,9 +192,7 @@ func ownerFitsEntry(owner StartLockOwner, entry string) bool {
 // comes before the run removes dir.
 func writeRuntimeOwner(dir, root, operation string) (func(), error) {
 	owner := currentStartLockOwner(root, "runtime:"+filepath.Base(dir), operation)
-	if info, err := os.Lstat(dir); err == nil {
-		owner.Directory = fileIdentity(info)
-	}
+	owner.Directory = pathIdentity(dir)
 	raw, err := json.Marshal(owner)
 	if err != nil {
 		return func() {}, err
@@ -234,8 +232,59 @@ func holdRuntimeLock(dir string) (func(), error) {
 		_ = f.Close()
 		return nil, err
 	}
+	// This process records what it holds: a lock file replaced under a
+	// live hold reads free to a probe, and only this record proves the
+	// original released (batch round 39, reclaims Z9).
+	keys := heldRuntimeKeys(dir)
+	heldRuntimeLocks.Lock()
+	for _, k := range keys {
+		heldRuntimeLocks.m[k]++
+	}
+	heldRuntimeLocks.Unlock()
 	var once sync.Once
-	return func() { once.Do(func() { release(); _ = f.Close() }) }, nil
+	return func() {
+		once.Do(func() {
+			release()
+			_ = f.Close()
+			heldRuntimeLocks.Lock()
+			for _, k := range keys {
+				if heldRuntimeLocks.m[k]--; heldRuntimeLocks.m[k] <= 0 {
+					delete(heldRuntimeLocks.m, k)
+				}
+			}
+			heldRuntimeLocks.Unlock()
+		})
+	}, nil
+}
+
+// heldRuntimeLocks counts the runtime locks this process holds, by the
+// directory's path and identity.
+var heldRuntimeLocks = struct {
+	sync.Mutex
+	m map[string]int
+}{m: map[string]int{}}
+
+// heldRuntimeKeys are the keys dir is held under: its clean path, and its
+// identity where the platform gives one, so a rename does not hide it.
+func heldRuntimeKeys(dir string) []string {
+	keys := []string{"path:" + filepath.Clean(dir)}
+	if id := pathIdentity(dir); id != "" {
+		keys = append(keys, "id:"+id)
+	}
+	return keys
+}
+
+// runtimeHeldHere reports whether this process still holds dir's runtime
+// lock through the hold it took.
+func runtimeHeldHere(dir string) bool {
+	heldRuntimeLocks.Lock()
+	defer heldRuntimeLocks.Unlock()
+	for _, k := range heldRuntimeKeys(dir) {
+		if heldRuntimeLocks.m[k] > 0 {
+			return true
+		}
+	}
+	return false
 }
 
 // Runtime lock states.
@@ -341,6 +390,13 @@ func ScanLeftoversFor(root, dir string, retentionHours int, now time.Time) (Left
 		entry := Leftover{Family: family, Path: path, scanned: info}
 		entry.scannedChange, _ = latestChange(path, info.ModTime())
 		entry.Decision, entry.Basis, entry.Reason = leftoverDecision(path, info, retentionHours, now)
+		// An aside another collection's removal reserved is its alone,
+		// whichever project scans (batch round 39, reclaims Z6).
+		if collectingSuffix.MatchString(e.Name()) {
+			if why := asideReserved(dir, e.Name()); why != "" {
+				entry.Decision, entry.Basis, entry.Reason = LeftoverKeep, LeftoverBasisOwner, why
+			}
+		}
 		// A review runtime's own project, the one its owner names, is
 		// asked whether a run of it is active, whether its lock is free or
 		// it has none: markers that cannot all be read, or a project that
@@ -439,14 +495,12 @@ func readRuntimeOwner(dir string) (StartLockOwner, ownerPublication) {
 }
 
 // ownerBindsDir reports whether owner was written in dir itself, by the
-// directory identity it records; where the platform gives none, the name
-// is all there is.
+// directory identity it records. An owner with no identity binds nothing:
+// a copy of it in a fresh directory of the same name would otherwise
+// authorize that directory's deletion (batch round 39, reclaims Z8).
 func ownerBindsDir(owner StartLockOwner, dir string) bool {
-	info, err := os.Lstat(dir)
-	if err != nil {
-		return false
-	}
-	return owner.Directory == fileIdentity(info)
+	id := pathIdentity(dir)
+	return id != "" && owner.Directory == id
 }
 
 type ownerPublication int
@@ -519,7 +573,10 @@ func resumableRunOf(runs []ReviewRun, name string) string {
 		}
 	}
 	for _, run := range runs {
-		if dir, ok := reviewRunRuntimeDirPath(run.AttemptID); !ok || filepath.Base(dir) != name {
+		// A continued round runs in its predecessor's runtime, which its
+		// safety record names: the directory is the one runtimeSourceOf
+		// gives, not its own attempt's (batch round 39, reclaims Z3).
+		if dir, ok := reviewRunRuntimeDirPath(runtimeSourceOf(run)); !ok || filepath.Base(dir) != name {
 			continue
 		}
 		if run.Status == ReviewRunInterrupted && run.Interruption != nil && run.Interruption.Resumable && !continued[run.RunID] {
@@ -637,6 +694,13 @@ func leftoverDecision(path string, info fs.FileInfo, retentionHours int, now tim
 			ownedHere := owner.PID == self.PID && owner.Host == self.Host && owner.BootID == self.BootID && owner.PIDNamespace == self.PIDNamespace && owner.ProcessStart == self.ProcessStart
 			if liveness, detail := probeRuntimeOwner(owner); liveness != LockOwnerDead && !ownedHere {
 				return LeftoverKeep, LeftoverBasisOwner, "its runtime lock is free but its owner is not proven gone (" + detail + "); remove it by hand once no run uses it"
+			}
+			// This process's own run counts as ended only once its hold
+			// on the original lock was released: a replaced lock file
+			// reads free while the producer still holds the old one
+			// (batch round 39, reclaims Z9).
+			if ownedHere && runtimeHeldHere(path) {
+				return LeftoverKeep, LeftoverBasisOwner, "in use: a run in this process still holds its runtime lock"
 			}
 			return LeftoverCollect, LeftoverBasisOwner, "the run that created it ended: its runtime lock is free"
 		case ownerInvalid:
@@ -773,9 +837,86 @@ func FileIdentity(info fs.FileInfo) string { return fileIdentity(info) }
 // (batch round 38, reclaims W1 and W6: a recovery knows the exact aside and
 // whether it was verified, so it needs no inode).
 type LeftoverRemoval struct {
-	Suffix   string
-	Verified func() error
+	Suffix string
+	// Verified is told the aside's identity once it is proven the tree
+	// the scan judged, before its deletion begins.
+	Verified func(identity string) error
+	// Owner and Removal name the project and the removal that reserve
+	// the aside, in a reservation every collector of the directory reads
+	// (batch round 39, reclaims Z6).
+	Owner, Removal string
 }
+
+// reservationPrefix names, beside an aside, the reservation of the removal
+// that moved it there: no leftover family starts with a dot.
+const reservationPrefix = ".pose-reservation-"
+
+// reserveAside records, exclusively, that owner's removal holds aside in
+// dir.
+func reserveAside(dir, aside, owner, removal string) error {
+	f, err := os.OpenFile(filepath.Join(dir, reservationPrefix+aside), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
+		return err
+	}
+	_, err = f.Write([]byte(owner + "\n" + removal + "\n"))
+	if cerr := f.Close(); err == nil {
+		err = cerr
+	}
+	if err != nil {
+		_ = os.Remove(f.Name())
+	}
+	return err
+}
+
+// releaseAside drops aside's reservation.
+func releaseAside(dir, aside string) {
+	_ = os.Remove(filepath.Join(dir, reservationPrefix+aside))
+}
+
+// asideReserved says why aside in dir is held by another collection's
+// removal, or "" when none holds it: a reservation whose removal's intent
+// is gone from its project is stale. One that cannot be read holds.
+func asideReserved(dir, aside string) string {
+	path := filepath.Join(dir, reservationPrefix+aside)
+	info, err := os.Lstat(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return ""
+	}
+	if err != nil {
+		return "its removal's reservation cannot be read: " + err.Error()
+	}
+	raw, err := ReadRegularFileBounded(path, info, 8<<10)
+	if err != nil || !ownedByCurrentUser(path, info) {
+		return "its removal's reservation cannot be read"
+	}
+	owner, removal, _ := strings.Cut(strings.TrimSpace(string(raw)), "\n")
+	if !filepath.IsAbs(owner) || !removalIDForm.MatchString(removal) {
+		return "its removal's reservation cannot be read"
+	}
+	_, err = os.Lstat(InstancePath(owner, "housekeeping/removals/"+removal+".json"))
+	if errors.Is(err, fs.ErrNotExist) {
+		return ""
+	}
+	return "held by an interrupted removal of " + owner
+}
+
+var removalIDForm = regexp.MustCompile(`^[0-9a-f]{16}$`)
+
+// SettleOutcome is what settling an interrupted collection did.
+type SettleOutcome int
+
+const (
+	// SettleKept leaves the aside, and the intent, for later.
+	SettleKept SettleOutcome = iota
+	// SettlePutBack means the removal deleted nothing: the aside went
+	// back, or was never made.
+	SettlePutBack
+	// SettleDeleted means this call deleted the aside.
+	SettleDeleted
+	// SettleEnded means a verified aside was gone already: the deletion
+	// ended before the stop.
+	SettleEnded
+)
 
 // ErrLeftoverReserved marks an entry a pending removal holds.
 var ErrLeftoverReserved = errors.New("is held by an interrupted removal")
@@ -786,51 +927,74 @@ func CollectingName(entry, suffix string) string {
 }
 
 // SettleInterruptedCollection settles a removal of path a collection was
-// stopped in, by the aside it named and whether it recorded the aside
-// verified. It acts only in dir, the trusted temporary directory, and only
-// on that exact aside, checked again to be a directory of this user's:
-// an unverified aside is put back, and a verified one deleted when
-// destroy allows. removed says the directory is gone by this removal;
-// settled says nothing of it is left to do (batch round 38, reclaims W1,
-// W5 and W6).
-func SettleInterruptedCollection(dir, path, aside string, verified, destroy bool) (removed, settled bool, err error) {
+// stopped in, by the aside it named, whether it recorded the aside
+// verified, and the identity it verified. It acts only in dir, the trusted
+// temporary directory, and only on that exact aside, checked again to be
+// a directory of this user's: an unverified aside is put back, and a
+// verified one deleted when destroy allows, only while it is still the
+// object verified and no run holds its lock (batch round 38, reclaims W1,
+// W5 and W6; round 39, Z1).
+func SettleInterruptedCollection(dir, path, aside, identity string, verified, destroy bool) (SettleOutcome, error) {
 	clean := filepath.Clean(dir)
 	entry := filepath.Base(path)
 	if filepath.Dir(path) != clean || leftoverFamilyOf(entry) == "" || filepath.Base(aside) != aside || !collectingSuffix.MatchString(aside) || leftoverRunName(aside) != leftoverRunName(entry) {
-		return false, false, fmt.Errorf("%s names no removal in %s", path, clean)
+		return SettleKept, fmt.Errorf("%s names no removal in %s", path, clean)
 	}
 	unlock, err := holdCollectorLock(clean)
 	if err != nil {
-		return false, false, err
+		return SettleKept, err
 	}
 	defer unlock()
 	asidePath := filepath.Join(clean, aside)
 	info, err := os.Lstat(asidePath)
 	if errors.Is(err, fs.ErrNotExist) {
+		releaseAside(clean, aside)
 		// Unverified, nothing was deleted: the entry was never moved, or
 		// was put back. Verified, the deletion ended.
-		return verified, true, nil
+		if verified {
+			return SettleEnded, nil
+		}
+		return SettlePutBack, nil
 	}
 	if err != nil {
-		return false, false, err
+		return SettleKept, err
 	}
 	if !info.IsDir() || info.Mode()&fs.ModeSymlink != 0 || !ownedByCurrentUser(asidePath, info) {
-		return false, false, fmt.Errorf("%s is not the directory its removal moved aside", asidePath)
+		return SettleKept, fmt.Errorf("%s is not the directory its removal moved aside", asidePath)
 	}
 	if !verified {
 		// Never proven the tree the scan judged: it goes back.
 		if err := renameNoReplacePath(asidePath, path); err != nil {
-			return false, false, fmt.Errorf("%s could not be put back from %s: %v", path, asidePath, err)
+			return SettleKept, fmt.Errorf("%s could not be put back from %s: %v", path, asidePath, err)
 		}
-		return false, true, nil
+		releaseAside(clean, aside)
+		return SettlePutBack, nil
 	}
 	if !destroy {
-		return false, false, nil
+		return SettleKept, nil
+	}
+	// Its protection is asked again: a run holding its lock keeps it.
+	state, release := takeRuntimeLock(asidePath)
+	switch state {
+	case runtimeLockHeld:
+		return SettleKept, fmt.Errorf("%s is in use: a run holds its runtime lock; it is left in place", asidePath)
+	case runtimeLockUnknown:
+		return SettleKept, fmt.Errorf("%s: its runtime lock cannot be checked; it is left in place", asidePath)
+	}
+	if release != nil {
+		release()
+	}
+	// Only the object verified is deleted, checked once its lock was:
+	// another directory put at the aside's name is not (batch round 39,
+	// reclaims Z1).
+	if identity == "" || pathIdentity(asidePath) != identity {
+		return SettleKept, fmt.Errorf("%s is not the directory its removal verified; it is left in place", asidePath)
 	}
 	if err := removeAside(asidePath); err != nil {
-		return false, false, err
+		return SettleKept, err
 	}
-	return true, true, nil
+	releaseAside(clean, aside)
+	return SettleDeleted, nil
 }
 
 // removeAside deletes an aside, making the directories a run left without
@@ -919,7 +1083,22 @@ func RemoveLeftoverFollowed(scanDir string, entry Leftover, how LeftoverRemoval)
 	if !collectingSuffix.MatchString(aside) {
 		return fmt.Errorf("%s: %q names no aside; it is left in place", entry.Path, suffix)
 	}
+	// The aside is reserved where every collector of the directory reads
+	// it, before it exists: another project's collection never takes it
+	// under a removal of its own (batch round 39, reclaims Z6).
+	scanned := filepath.Dir(entry.Path)
+	if how.Owner != "" {
+		if err := reserveAside(scanned, filepath.Base(aside), how.Owner, how.Removal); err != nil {
+			return fmt.Errorf("%s: its aside cannot be reserved: %v; it is left in place", entry.Path, err)
+		}
+	}
+	unreserve := func() {
+		if how.Owner != "" {
+			releaseAside(scanned, filepath.Base(aside))
+		}
+	}
 	if err := os.Rename(entry.Path, aside); err != nil {
+		unreserve()
 		if errors.Is(err, fs.ErrNotExist) {
 			return fmt.Errorf("%s %w", entry.Path, ErrLeftoverGone)
 		}
@@ -931,6 +1110,7 @@ func RemoveLeftoverFollowed(scanDir string, entry Leftover, how LeftoverRemoval)
 		if rerr := renameNoReplacePath(aside, entry.Path); rerr != nil {
 			return fmt.Errorf("%s %s and could not be put back from %s: %v", entry.Path, why, aside, rerr)
 		}
+		unreserve()
 		return fmt.Errorf("%s %s; it is left in place", entry.Path, why)
 	}
 	info, err := os.Lstat(aside)
@@ -944,7 +1124,11 @@ func RemoveLeftoverFollowed(scanDir string, entry Leftover, how LeftoverRemoval)
 		return putBack("was written to since the scan")
 	}
 	if how.Verified != nil {
-		if err := how.Verified(); err != nil {
+		identity := pathIdentity(aside)
+		if identity == "" {
+			return putBack("has no identity a recovery could bind,")
+		}
+		if err := how.Verified(identity); err != nil {
 			return putBack(fmt.Sprintf("could not record its removal: %v,", err))
 		}
 	}
@@ -953,7 +1137,11 @@ func RemoveLeftoverFollowed(scanDir string, entry Leftover, how LeftoverRemoval)
 	// itself a name a scan lists, and a second collector moving it before
 	// this removal ends would count, and journal, the same bytes (batch
 	// round 35, reclaims J3).
-	return removeAside(aside)
+	if err := removeAside(aside); err != nil {
+		return err
+	}
+	unreserve()
+	return nil
 }
 
 // HousekeepingAutoCleanupMode is what root's settings say the batch flow

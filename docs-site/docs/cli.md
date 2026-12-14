@@ -474,7 +474,11 @@ the batch ends, and a `pose review batch prepare` that finds the previous
 batch finished, remove what `housekeeping.auto_cleanup` allows. With the
 default, `proven`, only directories whose recorded owner is gone go;
 `retention` adds the unowned ones past the retention, and `off` collects
-nothing. The batch result reports it under `review_batch.cleanup.*`, and the
+nothing. A collection stopped midway is finished by the next one only on the
+very directory it verified, only while no run holds it, and only while the
+setting still allows what it stood on: an unowned removal waits for
+`retention`. A directory another project's collection set aside is left to
+that collection. The batch result reports it under `review_batch.cleanup.*`, and the
 activity journal records each removal as `housekeeping.leftover.collected`.
 
 `pose serve-mcp --stdio` exits on SIGTERM, and a server started before a

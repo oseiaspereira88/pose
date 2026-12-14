@@ -181,8 +181,8 @@ func TestACheckoutReturningDuringTheRemovalIsKept(t *testing.T) {
 	if err := os.Rename(w, aside); err != nil {
 		t.Fatal(err)
 	}
-	beforeRegistrationReserve = func() { os.Rename(aside, w) }
-	defer func() { beforeRegistrationReserve = nil }()
+	beforeRegistrationRetire = func() { os.Rename(aside, w) }
+	defer func() { beforeRegistrationRetire = nil }()
 	if err := forgetBatchWorktree(root, w); err == nil {
 		t.Fatal("S4: a returning checkout's registration was reported retired")
 	}
@@ -191,35 +191,37 @@ func TestACheckoutReturningDuringTheRemovalIsKept(t *testing.T) {
 	}
 }
 
-// Batch round 38, reclaims W2: nothing can be written into the reservation
-// for the forced removal to delete, and the registration is still retired.
-func TestNothingIsWrittenIntoTheReservation(t *testing.T) {
-	if os.Geteuid() == 0 {
-		t.Skip("root writes into a read-only directory")
-	}
+// Batch round 39, reclaims Z2: the registration of a gone checkout is
+// retired without its path ever being touched: a checkout with edits put
+// back there after the check keeps every file, and a gone one's
+// registration is retired.
+func TestARetiredRegistrationNeverTouchesItsPath(t *testing.T) {
 	root := committedRepo(t)
 	w := filepath.Join(t.TempDir(), "batch")
 	if out, err := exec.Command("git", "-C", root, "worktree", "add", "-q", "--detach", w).CombinedOutput(); err != nil {
 		t.Fatalf("%v %s", err, out)
 	}
+	aside := filepath.Join(t.TempDir(), "aside")
+	if err := os.Rename(w, aside); err != nil {
+		t.Fatal(err)
+	}
+	os.WriteFile(filepath.Join(aside, "edit.txt"), []byte("work"), 0o644)
+	beforeRegistrationRetire = func() { os.Rename(aside, w) }
+	if err := forgetBatchWorktree(root, w); err == nil {
+		t.Fatal("Z2: a returning checkout's registration was reported retired")
+	}
+	beforeRegistrationRetire = nil
+	if raw, err := os.ReadFile(filepath.Join(w, "edit.txt")); err != nil || string(raw) != "work" {
+		t.Fatalf("Z2: an edit in a returning checkout was lost: %v", err)
+	}
 	os.RemoveAll(w)
-	var werr error
-	afterRegistrationReserve = func() { werr = os.WriteFile(filepath.Join(w, "edit.txt"), []byte("work"), 0o644) }
-	defer func() { afterRegistrationReserve = nil }()
 	if err := forgetBatchWorktree(root, w); err != nil {
-		t.Fatalf("W2: the registration was not retired: %v", err)
-	}
-	if werr == nil {
-		t.Fatal("W2: a file was written into the reservation")
-	}
-	if _, err := os.Lstat(w); !os.IsNotExist(err) {
-		t.Fatalf("W2: the reservation was left: %v", err)
+		t.Fatalf("Z2: the registration was not retired: %v", err)
 	}
 	if out, _ := exec.Command("git", "-C", root, "worktree", "list", "--porcelain").Output(); strings.Contains(string(out), w) {
-		t.Fatalf("W2: the registration is still listed: %s", out)
+		t.Fatalf("Z2: the registration is still listed: %s", out)
 	}
-	entries, _ := os.ReadDir(filepath.Dir(w))
-	if len(entries) != 0 {
-		t.Fatalf("W2: the staging was left: %v", entries)
+	if _, err := os.Lstat(w); !os.IsNotExist(err) {
+		t.Fatalf("Z2: the retirement made something at the path: %v", err)
 	}
 }

@@ -1004,7 +1004,7 @@ func collectBatchLeftovers(root, batch string, stderr io.Writer) *posemodel.Auto
 	// journals (batch round 35, reclaims J9). Its deletion is finished
 	// only where the setting lets the flow collect, and counted with this
 	// collection's (batch round 38, reclaims W5).
-	resumed := reconcileRemovalIntents(store, mode != posemodel.AutoCleanupOff, stderr)
+	resumed := reconcileRemovalIntents(store, mode, stderr)
 	// An aside an unsettled intent names is its removal's alone: no new
 	// removal takes it under another identity (batch round 38, reclaims
 	// W7).
@@ -1022,12 +1022,12 @@ func collectBatchLeftovers(root, batch string, stderr io.Writer) *posemodel.Auto
 		// recovery acts on that aside only and needs no inode (batch
 		// round 38, reclaims W1 and W6).
 		id := removalID()
-		intent := removalIntent{Removal: id, Family: e.Family, Entry: filepath.Base(e.Path), Path: e.Path, Bytes: e.Bytes, Batch: batch, Aside: posemodel.CollectingName(filepath.Base(e.Path), id[:12])}
+		intent := removalIntent{Removal: id, Family: e.Family, Entry: filepath.Base(e.Path), Path: e.Path, Bytes: e.Bytes, Batch: batch, Aside: posemodel.CollectingName(filepath.Base(e.Path), id[:12]), Basis: e.Basis}
 		if err := writeRemovalIntent(root, intent); err != nil {
 			return posemodel.LeftoverRemoval{}, nil, fmt.Errorf("its removal cannot be recorded first: %w", err)
 		}
-		how := posemodel.LeftoverRemoval{Suffix: id[:12], Verified: func() error {
-			intent.Verified = true
+		how := posemodel.LeftoverRemoval{Suffix: id[:12], Owner: root, Removal: id, Verified: func(identity string) error {
+			intent.Verified, intent.AsideIdentity = true, identity
 			return writeRemovalIntent(root, intent)
 		}}
 		return how, func(removed bool) {
@@ -1070,6 +1070,12 @@ type removalIntent struct {
 	// its deletion began (batch round 38, reclaims W1 and W6).
 	Aside    string `json:"aside,omitempty"`
 	Verified bool   `json:"verified,omitempty"`
+	// AsideIdentity is the identity of the aside verified, the only
+	// object a recovery deletes (batch round 39, reclaims Z1); Basis is
+	// what the collection stood on, owner or retention, which the mode at
+	// the recovery must still allow (Z4).
+	AsideIdentity string `json:"aside_identity,omitempty"`
+	Basis         string `json:"basis,omitempty"`
 }
 
 // removalIntentMaxBytes bounds an intent record when read.
@@ -1247,11 +1253,11 @@ func pendingRemovalAsides(root string) map[string]bool {
 // when the directory went. An intent from an engine before the aside was
 // named is judged by its identity, and nothing is deleted for it. It
 // returns the removals journaled now.
-func reconcileRemovalIntents(store posemodel.Store, destroy bool, stderr io.Writer) []posemodel.Leftover {
-	journaledNow := []posemodel.Leftover{}
+func reconcileRemovalIntents(store posemodel.Store, mode string, stderr io.Writer) []posemodel.Leftover {
+	deletedNow := []posemodel.Leftover{}
 	dir, err := openRemovalIntents(store.Root, false)
 	if err != nil {
-		return journaledNow
+		return deletedNow
 	}
 	defer dir.Close()
 	trusted := filepath.Clean(os.TempDir())
@@ -1262,13 +1268,28 @@ func reconcileRemovalIntents(store posemodel.Store, destroy bool, stderr io.Writ
 		}
 		switch {
 		case intent.Completed:
+			// Counted by the collection that deleted it: only its record
+			// is left to journal (batch round 39, reclaims Z5).
 		case intent.Aside != "":
-			removed, settled, err := posemodel.SettleInterruptedCollection(trusted, intent.Path, intent.Aside, intent.Verified, destroy)
-			if err != nil || !settled {
+			// The mode now must still allow what the collection stood on:
+			// a retention removal is not finished under proven (batch
+			// round 39, reclaims Z4).
+			destroy := mode == posemodel.AutoCleanupRetention || (mode == posemodel.AutoCleanupProven && intent.Basis == posemodel.LeftoverBasisOwner)
+			outcome, err := posemodel.SettleInterruptedCollection(trusted, intent.Path, intent.Aside, intent.AsideIdentity, intent.Verified, destroy)
+			if err != nil || outcome == posemodel.SettleKept {
 				continue
 			}
-			if !removed {
+			if outcome == posemodel.SettlePutBack {
 				_ = dir.Remove(name)
+				continue
+			}
+			// Gone by this removal, now or before its stop: counted once,
+			// here, and recorded done before its journal is appended, so
+			// a failed append is never counted again (batch round 39,
+			// reclaims Z5).
+			deletedNow = append(deletedNow, posemodel.Leftover{Family: intent.Family, Path: intent.Path, Bytes: intent.Bytes, Decision: posemodel.LeftoverCollect, Reason: "an interrupted removal, finished"})
+			intent.Completed = true
+			if writeRemovalIntent(store.Root, intent) != nil {
 				continue
 			}
 		default:
@@ -1287,17 +1308,16 @@ func reconcileRemovalIntents(store posemodel.Store, destroy bool, stderr io.Writ
 		if !ok {
 			continue
 		}
-		if journaled {
-			_ = dir.Remove(name)
-			continue
-		}
-		if journalRemoval(store, intent, stderr) {
-			journaledNow = append(journaledNow, posemodel.Leftover{Family: intent.Family, Path: intent.Path, Bytes: intent.Bytes, Decision: posemodel.LeftoverCollect, Reason: "an interrupted removal, finished"})
+		if journaled || journalRemovalOf(store, intent, stderr) {
 			_ = dir.Remove(name)
 		}
 	}
-	return journaledNow
+	return deletedNow
 }
+
+// journalRemovalOf appends a recovered removal's record; tests stand in a
+// failed append.
+var journalRemovalOf = journalRemoval
 
 // reportBatch renders a batch verb's result, as text or JSON.
 func reportBatch(stdout, stderr io.Writer, command string, b *reviewBatch, err error, asJSON bool) int {

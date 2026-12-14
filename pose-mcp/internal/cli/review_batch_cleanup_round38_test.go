@@ -33,7 +33,13 @@ func round38Intent(t *testing.T, root, tmp, id, entry string, moved, verified bo
 		os.Mkdir(filepath.Join(tmp, aside), 0o700)
 		os.WriteFile(filepath.Join(tmp, aside, "f"), []byte("0123456789"), 0o600)
 	}
-	if err := writeRemovalIntent(root, removalIntent{Removal: id, Family: posemodel.LeftoverFamilyOf(entry), Entry: entry, Path: path, Bytes: 10, Aside: aside, Verified: verified}); err != nil {
+	// A verified aside carries its identity and the owner basis (batch
+	// round 39, reclaims Z1 and Z4).
+	identity := ""
+	if info, err := os.Lstat(filepath.Join(tmp, aside)); err == nil && verified {
+		identity = posemodel.FileIdentity(info)
+	}
+	if err := writeRemovalIntent(root, removalIntent{Removal: id, Family: posemodel.LeftoverFamilyOf(entry), Entry: entry, Path: path, Bytes: 10, Aside: aside, Verified: verified, AsideIdentity: identity, Basis: posemodel.LeftoverBasisOwner}); err != nil {
 		t.Fatal(err)
 	}
 	return path, filepath.Join(tmp, aside)
