@@ -28,7 +28,10 @@
     {
       "id": "Disk19",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/delivery_integrity.go:747 — Directory-only moves skip disk verification. An unstaged child deletion passes via the index and HEAD."
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:747 — Directory-only moves skip disk verification. An unstaged child deletion passes via the index and HEAD.",
+      "disposition": "wait",
+      "reason": "waits because directory-only moves need child tracking the delivery graph does not model yet, as Disk18",
+      "decided_at": "2026-12-14T04:25:50Z"
     },
     {
       "id": "Crash19",
