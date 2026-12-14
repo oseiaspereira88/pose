@@ -52,7 +52,10 @@
     {
       "id": "Timeout23",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/relocation_journal.go:413 — RawHistoryGit uses a background context. Stalled discovery can indefinitely delay the lock wait and its diagnostic."
+      "text": "pose-mcp/internal/pose/relocation_journal.go:413 — RawHistoryGit uses a background context. Stalled discovery can indefinitely delay the lock wait and its diagnostic.",
+      "disposition": "wait",
+      "reason": "waits because this spec is approved with its change set intact, and a stalled Git discovery under the lock is an environment fault; bounding it needs a context through the journal API",
+      "decided_at": "2026-12-14T09:43:30Z"
     },
     {
       "id": "Diagnostic23",
