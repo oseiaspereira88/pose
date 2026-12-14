@@ -913,6 +913,9 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	preparedRuntimeDir := ""
 	var cleanupErr error
 	var terminationFailed bool
+	// clearUnconfirmed drops the runtime's unconfirmed mark once the run's
+	// processes are confirmed ended (batch round 36, reclaims K1).
+	var clearUnconfirmed func()
 	cleaned := false
 	doCleanup := func() {
 		if cleaned {
@@ -923,7 +926,10 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		outcome.StepsRun = append(outcome.StepsRun, OperationStep{ID: "cleanup", Result: "done"})
 		if terminationFailed {
 			cleanupErr = fmt.Errorf("process termination incomplete; runtime resources retained")
-		} else if cleanup != nil {
+		} else if clearUnconfirmed != nil {
+			clearUnconfirmed()
+		}
+		if !terminationFailed && cleanup != nil {
 			cleanupErr = cleanup()
 		}
 		if cleanupErr != nil {
@@ -1182,14 +1188,15 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		return finish(ReviewRunFailed, "runtime owner not recorded: "+err.Error())
 	}
 	defer releaseOwner()
-	// Run before the lock is released: a run that could not confirm its
-	// processes ended marks its runtime, which no collector then takes for
-	// ended (batch round 35, reclaims J19).
-	defer func() {
-		if terminationFailed {
-			_ = markTerminationUnconfirmed(tmp)
-		}
-	}()
+	// The runtime is marked unconfirmed before anything launches, through
+	// its root and exclusively, and the mark is cleared only once the run's
+	// processes are confirmed ended: a run that fails to confirm, or is
+	// killed, leaves it, and a full disk at the end cannot lose it (batch
+	// round 36, reclaims K1 and K19).
+	if err := markRunUnconfirmed(runtimeRoot); err != nil {
+		return finish(ReviewRunFailed, "runtime not marked before the launch: "+err.Error())
+	}
+	clearUnconfirmed = func() { _ = clearRunUnconfirmed(runtimeRoot) }
 	defer runtimeRoot.Close()
 	var worktreeOwned os.FileInfo
 	var gitMarker []byte

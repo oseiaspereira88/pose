@@ -687,7 +687,14 @@ func (s Store) RunDelegationTask(parent context.Context, plan DelegationTaskPlan
 		stopActive(false)
 		return ReviewRun{}, err
 	}
-	defer os.RemoveAll(tmp)
+	// A run whose process group could not be confirmed ended keeps its
+	// runtime, marked, as a review does (batch round 36, reclaims K9).
+	retainRuntime := false
+	defer func() {
+		if !retainRuntime {
+			os.RemoveAll(tmp)
+		}
+	}()
 	// Housekeeping tells a live run's directory from a killed one's by its
 	// owner (spec pose-reclaims-its-own-leftovers R1); without one it waits
 	// for the retention.
@@ -701,6 +708,18 @@ func (s Store) RunDelegationTask(parent context.Context, plan DelegationTaskPlan
 		return ReviewRun{}, fmt.Errorf("pose: the task run's owner is not recorded in %s: %w", tmp, err)
 	}
 	defer releaseOwner()
+	taskRoot, err := os.OpenRoot(tmp)
+	if err == nil {
+		err = markRunUnconfirmed(taskRoot)
+	}
+	if err != nil {
+		if taskRoot != nil {
+			taskRoot.Close()
+		}
+		stopActive(false)
+		return ReviewRun{}, fmt.Errorf("pose: the task run's runtime %s is not marked before the launch: %w", tmp, err)
+	}
+	defer taskRoot.Close()
 	var stdout, stderr []byte
 	// argvSafe is set once the recorded argv was redacted with the session
 	// the run printed; a run that ends before that records no argv, which a
@@ -767,6 +786,11 @@ func (s Store) RunDelegationTask(parent context.Context, plan DelegationTaskPlan
 	cmd.WaitDelay = 5 * time.Second
 	runErr := cmd.Run()
 	terminationErr := killProcessGroup(cmd)
+	if terminationErr != nil {
+		retainRuntime = true
+	} else {
+		_ = clearRunUnconfirmed(taskRoot)
+	}
 	if errors.Is(runErr, exec.ErrWaitDelay) && cmd.ProcessState != nil && cmd.ProcessState.Success() {
 		runErr = nil
 	}

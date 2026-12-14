@@ -446,10 +446,32 @@ func activeRuntimeNames(root string) map[string]bool {
 // that every process it started ended.
 const TerminationUnconfirmedFile = ".pose-termination-unconfirmed"
 
-// markTerminationUnconfirmed writes the mark in dir; a mark that cannot be
-// written is said in the error.
-func markTerminationUnconfirmed(dir string) error {
-	return os.WriteFile(filepath.Join(dir, TerminationUnconfirmedFile), []byte("processes the run started may still run\n"), 0o600)
+// markRunUnconfirmed writes the mark in the runtime root before a launch:
+// created exclusively through the root, it never follows a link a run left
+// (batch round 36, reclaims K19).
+func markRunUnconfirmed(root *os.Root) error {
+	f, err := root.OpenFile(TerminationUnconfirmedFile, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
+		return err
+	}
+	_, err = f.Write([]byte("processes the run started may still run\n"))
+	if err == nil {
+		err = f.Sync()
+	}
+	if cerr := f.Close(); err == nil {
+		err = cerr
+	}
+	return err
+}
+
+// clearRunUnconfirmed drops the mark once the run's processes are
+// confirmed ended.
+func clearRunUnconfirmed(root *os.Root) error {
+	err := root.Remove(TerminationUnconfirmedFile)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	return err
 }
 
 // hasRuntimeLockFile reports whether dir holds a runtime lock file: there
@@ -465,7 +487,10 @@ func leftoverDecision(path string, info fs.FileInfo, retentionHours int, now tim
 	// A run that could not confirm its processes ended left them its
 	// runtime: it stays until someone checks by hand, whatever the lock
 	// says (batch round 35, reclaims J19).
-	if _, err := os.Lstat(filepath.Join(path, TerminationUnconfirmedFile)); !errors.Is(err, fs.ErrNotExist) {
+	// Where the run's processes can be listed by the environment they
+	// inherit, a complete scan that finds none of them proves the mark
+	// stale (batch round 36, reclaims K1).
+	if _, err := os.Lstat(filepath.Join(path, TerminationUnconfirmedFile)); !errors.Is(err, fs.ErrNotExist) && !runtimeProcessesProvenEnded(path) {
 		return LeftoverKeep, LeftoverBasisOwner, "its run could not confirm its processes ended, and they may still use it; remove it by hand once none runs"
 	}
 	// A run's lock is its lifetime on every platform: held, the run is

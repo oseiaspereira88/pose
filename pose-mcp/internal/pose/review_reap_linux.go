@@ -163,6 +163,62 @@ func killPinnedMarkedProcess(pid int, entry []byte) error {
 	return nil
 }
 
+// runtimeProcessesProvenEnded reports whether a complete scan finds no
+// process that inherited dir as its TMPDIR or dir's worktree as its sealed
+// checkout: every process a run starts inherits both.
+//
+// A process whose environment cannot be read is the run's only if it
+// started after the run was marked, as the reap's baseline does: one older
+// than the mark, such as the user's service manager, never is.
+func runtimeProcessesProvenEnded(dir string) bool {
+	mark, err := os.Lstat(filepath.Join(dir, TerminationUnconfirmedFile))
+	if err != nil {
+		return false
+	}
+	deadline := time.Now().Add(5 * time.Second)
+	for _, entry := range [][]byte{[]byte("TMPDIR=" + dir), []byte(SealedCheckoutEnv + "=" + filepath.Join(dir, "worktree"))} {
+		alive, opaque, err := reviewMarkedProcesses(entry, deadline)
+		if err != nil || len(alive) > 0 {
+			return false
+		}
+		for pid := range opaque {
+			started, ok := processStartWall(pid)
+			if !ok || !started.Before(mark.ModTime()) {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+// processStartWall is when pid started, from its start in clock ticks
+// since boot and the boot time.
+func processStartWall(pid int) (time.Time, bool) {
+	ticks, err := processStartTime(pid)
+	if err != nil {
+		return time.Time{}, false
+	}
+	n, err := strconv.ParseInt(ticks, 10, 64)
+	if err != nil {
+		return time.Time{}, false
+	}
+	raw, err := os.ReadFile("/proc/stat")
+	if err != nil {
+		return time.Time{}, false
+	}
+	for _, line := range strings.Split(string(raw), "\n") {
+		if rest, ok := strings.CutPrefix(line, "btime "); ok {
+			boot, err := strconv.ParseInt(strings.TrimSpace(rest), 10, 64)
+			if err != nil {
+				return time.Time{}, false
+			}
+			// USER_HZ is 100 on every Linux the engine supports.
+			return time.Unix(boot, 0).Add(time.Duration(n) * 10 * time.Millisecond), true
+		}
+	}
+	return time.Time{}, false
+}
+
 func reviewProcessMarked(pid int, entry []byte) (bool, error) {
 	environ, err := os.ReadFile(filepath.Join("/proc", strconv.Itoa(pid), "environ"))
 	if err != nil {

@@ -76,19 +76,64 @@ func TestAnActiveDelegationKeepsItsLocklessRuntime(t *testing.T) {
 	}
 }
 
-// Batch round 35, reclaims J19: a runtime whose run could not confirm its
-// processes ended is kept, though its lock is free and it aged out.
+// Batch round 35, reclaims J19, and round 36, K1: a runtime marked
+// unconfirmed is kept while a process of its run may still use it; on Linux
+// a complete scan that finds none of them lets it go.
 func TestAnUnconfirmedTerminationKeepsTheRuntime(t *testing.T) {
 	tmp := t.TempDir()
 	dir := mkLeftover(t, tmp, "pose-review-run-1234567890", 200*time.Hour)
-	if err := markTerminationUnconfirmed(dir); err != nil {
+	root, err := os.OpenRoot(dir)
+	if err != nil {
 		t.Fatal(err)
 	}
+	defer root.Close()
+	if err := markRunUnconfirmed(root); err != nil {
+		t.Fatal(err)
+	}
+	gone := exec.Command("true")
+	if err := gone.Run(); err != nil {
+		t.Fatal(err)
+	}
+	writeOwnerFor(t, dir, func(o *StartLockOwner) { o.PID, o.ProcessStart = gone.Process.Pid, "1" })
 	old := time.Now().Add(-200 * time.Hour)
-	os.Chtimes(filepath.Join(dir, TerminationUnconfirmedFile), old, old)
 	os.Chtimes(dir, old, old)
+	survivor := exec.Command("sleep", "30")
+	survivor.Env = append(os.Environ(), "TMPDIR="+dir)
+	if err := survivor.Start(); err != nil {
+		t.Fatal(err)
+	}
 	scan, err := ScanLeftovers(tmp, 72, time.Now())
+	survivor.Process.Kill()
+	survivor.Wait()
 	if err != nil || len(scan.Entries) != 1 || scan.Entries[0].Decision != LeftoverKeep {
-		t.Fatalf("J19: an unconfirmed termination's runtime was collectable: %+v %v", scan.Entries, err)
+		t.Fatalf("J19/K1: a runtime a survivor uses was collectable: %+v %v", scan.Entries, err)
+	}
+	if runtime.GOOS != "linux" {
+		return
+	}
+	os.Chtimes(dir, old, old)
+	scan, err = ScanLeftovers(tmp, 72, time.Now())
+	if err != nil || len(scan.Entries) != 1 || scan.Entries[0].Decision != LeftoverCollect {
+		t.Fatalf("K1: a runtime no process uses stayed: %+v %v", scan.Entries, err)
+	}
+}
+
+// Batch round 36, reclaims K19: the mark is never written through a link a
+// run left at its name.
+func TestTheMarkDoesNotFollowALink(t *testing.T) {
+	dir := t.TempDir()
+	outside := filepath.Join(t.TempDir(), "victim")
+	os.WriteFile(outside, []byte("keep"), 0o600)
+	os.Symlink(outside, filepath.Join(dir, TerminationUnconfirmedFile))
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	if markRunUnconfirmed(root) == nil {
+		t.Fatal("K19: the mark was written over a link")
+	}
+	if raw, _ := os.ReadFile(outside); string(raw) != "keep" {
+		t.Fatalf("K19: the target outside the runtime changed: %q", raw)
 	}
 }
