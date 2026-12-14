@@ -20,7 +20,10 @@
     {
       "id": "Policy14",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/review_batch.go:158 — Recovery classifies a turnless recording by current adapter policy. Change an adapter from plain to structured before settling its saved refusal and a plain final now qualifies for retries. Reversing the change suppresses a structured result-only retry. review_dispatch.go:897 already records the actual format in run.Events."
+      "text": "pose-mcp/internal/cli/review_batch.go:158 — Recovery classifies a turnless recording by current adapter policy. Change an adapter from plain to structured before settling its saved refusal and a plain final now qualifies for retries. Reversing the change suppresses a structured result-only retry. review_dispatch.go:897 already records the actual format in run.Events.",
+      "disposition": "wait",
+      "reason": "waits because classifying a recording by its own recorded adapter policy needs the policy snapshot in the run record",
+      "decided_at": "2026-12-14T01:46:38Z"
     }
   ],
   "run": "rrn-509b5fa59c8ac970",
