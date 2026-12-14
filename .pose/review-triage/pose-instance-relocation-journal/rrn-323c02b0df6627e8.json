@@ -52,7 +52,10 @@
     {
       "id": "Cost23",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/delivery_integrity.go:518 — Equivalent records cause quadratic comparisons and repeated hashes. Cycles run to graph size at 736."
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:518 — Equivalent records cause quadratic comparisons and repeated hashes. Cycles run to graph size at 736.",
+      "disposition": "wait",
+      "reason": "Cost23: as Cost22 in round 43, repeated comparisons and hashes are performance only, bounded by journal size",
+      "decided_at": "2026-12-14T21:16:57Z"
     },
     {
       "id": "Git23",
