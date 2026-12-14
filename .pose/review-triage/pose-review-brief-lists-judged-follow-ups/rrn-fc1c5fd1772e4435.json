@@ -12,7 +12,10 @@
     {
       "id": "Timers21",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/judged_follow_ups.go:371 — Timer1 and Timer2 qualify as dependencies in waits for Timer1 and Timer2 because the device requires both events."
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:371 — Timer1 and Timer2 qualify as dependencies in waits for Timer1 and Timer2 because the device requires both events.",
+      "disposition": "wait",
+      "reason": "Timers21: Timer1 and Timer2 read as items is ambiguous by design without a causal word",
+      "decided_at": "2026-12-14T19:16:08Z"
     },
     {
       "id": "List21",
