@@ -981,16 +981,25 @@ func SettleInterruptedCollection(dir, path, aside, identity string, verified, de
 	case runtimeLockUnknown:
 		return SettleKept, fmt.Errorf("%s: its runtime lock cannot be checked; it is left in place", asidePath)
 	}
-	if release != nil {
-		release()
+	if release == nil {
+		release = func() {}
 	}
 	// Only the object verified is deleted, checked once its lock was:
 	// another directory put at the aside's name is not (batch round 39,
 	// reclaims Z1).
 	if identity == "" || pathIdentity(asidePath) != identity {
+		release()
 		return SettleKept, fmt.Errorf("%s is not the directory its removal verified; it is left in place", asidePath)
 	}
-	if err := removeAside(asidePath); err != nil {
+	// Its protections are asked again under the lock: a run that marked
+	// its end unconfirmed since keeps it (batch round 40, reclaims N3).
+	if _, err := os.Lstat(filepath.Join(asidePath, TerminationUnconfirmedFile)); !errors.Is(err, fs.ErrNotExist) {
+		release()
+		return SettleKept, fmt.Errorf("%s holds a run that could not confirm its processes ended, or cannot be checked; it is left in place", asidePath)
+	}
+	// The lock is held through the deletion of everything but itself
+	// (batch round 40, reclaims N3).
+	if err := removeAsideHolding(asidePath, release); err != nil {
 		return SettleKept, err
 	}
 	releaseAside(clean, aside)
@@ -1016,6 +1025,51 @@ func removeAside(aside string) error {
 	_ = root.Close()
 	return os.RemoveAll(aside)
 }
+
+// removeAsideHolding deletes aside while release still holds its runtime
+// lock: every entry but the lock goes first, so a run that takes the lock
+// once it is released finds nothing of the tree to lose; then the lock is
+// released and the directory goes with it.
+func removeAsideHolding(aside string, release func()) error {
+	released := false
+	done := func() {
+		if !released {
+			released = true
+			release()
+		}
+	}
+	defer done()
+	if root, err := os.OpenRoot(aside); err == nil {
+		_ = fs.WalkDir(root.FS(), ".", func(rel string, d fs.DirEntry, err error) error {
+			if err == nil && d.IsDir() {
+				_ = root.Chmod(rel, 0o700)
+			}
+			return nil
+		})
+		_ = root.Close()
+	}
+	entries, err := os.ReadDir(aside)
+	if err != nil {
+		return err
+	}
+	for _, e := range entries {
+		if e.Name() == runtimeLockFile {
+			continue
+		}
+		if err := os.RemoveAll(filepath.Join(aside, e.Name())); err != nil {
+			return err
+		}
+	}
+	if afterAsideEmptied != nil {
+		afterAsideEmptied(aside)
+	}
+	done()
+	return removeAside(aside)
+}
+
+// afterAsideEmptied runs, in tests, once an aside holds only its lock and
+// before the lock is released.
+var afterAsideEmptied func(aside string)
 
 func RemoveLeftover(scanDir string, entry Leftover) error {
 	return RemoveLeftoverFollowed(scanDir, entry, LeftoverRemoval{})
@@ -1132,12 +1186,12 @@ func RemoveLeftoverFollowed(scanDir string, entry Leftover, how LeftoverRemoval)
 			return putBack(fmt.Sprintf("could not record its removal: %v,", err))
 		}
 	}
-	release()
 	// The collectors' lock is held through the deletion: the aside is
 	// itself a name a scan lists, and a second collector moving it before
 	// this removal ends would count, and journal, the same bytes (batch
-	// round 35, reclaims J3).
-	if err := removeAside(aside); err != nil {
+	// round 35, reclaims J3). The run's lock is too, for everything but
+	// itself (batch round 40, reclaims N3).
+	if err := removeAsideHolding(aside, release); err != nil {
 		return err
 	}
 	unreserve()
