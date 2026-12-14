@@ -76,7 +76,10 @@
     {
       "id": "V249",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/historycheck.go:93 — After successful rev-parse, status failure without stdout now fails layout 1 with status-unreadable where c7aca36f:87 counted clean."
+      "text": "pose-mcp/internal/cli/historycheck.go:93 — After successful rev-parse, status failure without stdout now fails layout 1 with status-unreadable where c7aca36f:87 counted clean.",
+      "disposition": "wait",
+      "reason": "waits because a status failure reported as unreadable is the safer report; matching the old clean count would hide the failure",
+      "decided_at": "2026-12-14T15:20:13Z"
     }
   ],
   "run": "rrn-5cf696601d6f138d",
