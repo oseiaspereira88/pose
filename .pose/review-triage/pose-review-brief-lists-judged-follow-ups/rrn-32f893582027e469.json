@@ -28,7 +28,10 @@
     {
       "id": "Cost16",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/judged_follow_ups.go:286 — Repeating x, waits because y, then with spaces and no period scans each remaining suffix before rejecting coordination, taking quadratic time."
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:286 — Repeating x, waits because y, then with spaces and no period scans each remaining suffix before rejecting coordination, taking quadratic time.",
+      "disposition": "wait",
+      "reason": "waits because bounding the suffix scan is a performance change of the judged follow-up parser rework, as Wrap16",
+      "decided_at": "2026-12-14T07:13:14Z"
     },
     {
       "id": "Wrap16",
