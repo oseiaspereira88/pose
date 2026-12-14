@@ -36,7 +36,10 @@
     {
       "id": "Crash19",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/spec_format.go:316 — Interruption before recording at 323 leaves a converted spec retry can skip. Release has the same gap at release_lifecycle.go:366–393."
+      "text": "pose-mcp/internal/cli/spec_format.go:316 — Interruption before recording at 323 leaves a converted spec retry can skip. Release has the same gap at release_lifecycle.go:366–393.",
+      "disposition": "wait",
+      "reason": "waits because recording a conversion before it is visible needs the spec-format journal step the relocation redesign adds for both format and release",
+      "decided_at": "2026-12-14T04:25:51Z"
     },
     {
       "id": "Open19",
