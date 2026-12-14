@@ -4,6 +4,7 @@ package cli
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -32,12 +33,15 @@ func TestALeftShimIsReleasedOnlyWithItsCleanupConfirmed(t *testing.T) {
 		return path
 	}
 	for name, tc := range map[string]struct {
-		cleaned, garbage bool
-		wantErr          string
+		cleaned, garbage, stale bool
+		wantErr                 string
 	}{
 		"unconfirmed": {wantErr: "without confirming"},
 		"confirmed":   {cleaned: true},
 		"unreadable":  {cleaned: true, garbage: true, wantErr: "cannot be read"},
+		// Batch round 36, runs Reuse11: a confirmation of another life of
+		// the PID proves nothing.
+		"stale": {stale: true, wantErr: "without confirming"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			dir := t.TempDir()
@@ -45,7 +49,10 @@ func TestALeftShimIsReleasedOnlyWithItsCleanupConfirmed(t *testing.T) {
 			r.reset(dir)
 			path := write(dir)
 			if tc.cleaned {
-				os.WriteFile(filepath.Join(dir, posemodel.BatchShimCleanedName(dead)), []byte("cleaned\n"), 0o644)
+				os.WriteFile(filepath.Join(dir, posemodel.BatchShimCleanedName(dead)), []byte("cleaned start=1\n"), 0o644)
+			}
+			if tc.stale {
+				os.WriteFile(filepath.Join(dir, posemodel.BatchShimCleanedName(dead)), []byte("cleaned start=0\n"), 0o644)
 			}
 			if tc.garbage {
 				path = filepath.Join(dir, "99.json")
@@ -68,5 +75,22 @@ func TestALeftShimIsReleasedOnlyWithItsCleanupConfirmed(t *testing.T) {
 				t.Fatal("Proof10: the unresolved record was removed")
 			}
 		})
+	}
+}
+
+// Batch round 36, runs Unresolved11: a pass whose dispatch left processes it
+// could not verify ended returns its own error, so nothing is settled over
+// them.
+func TestAnUnresolvedPassIsNotSettled(t *testing.T) {
+	oldDispatch := batchDispatchChild
+	t.Cleanup(func() { batchDispatchChild = oldDispatch })
+	root, b, jobs := scheduleBatch(t, "g1")
+	batchDispatchChild = func(_, _ string, args ...string) (int, string, string) {
+		batchChildren.markUnresolved()
+		return 0, `{"members":[]}`, ""
+	}
+	_, err := dispatchGroupsInParallel(root, root, b, jobs, 2, &hints{})
+	if !errors.Is(err, errBatchUnresolved) {
+		t.Fatalf("Unresolved11: the pass ended with %v", err)
 	}
 }

@@ -54,7 +54,7 @@ func TestADispatchKeepsItsSlotWhileItsShimRuns(t *testing.T) {
 	batchChildren.reset(dir)
 	t.Cleanup(func() { batchChildren.reset(saved) })
 	start := time.Now()
-	code, _, errOut := batchChildStep("sh", dir, "-c", `sh -c 'sleep 0.6; : > "$1/$$.cleaned"' sh "$1" & printf '{"pid":%d,"parent":%d}' $! $$ > "$1/$!.json"; exit 0`, "sh", dir)
+	code, _, errOut := batchChildStep("sh", dir, "-c", `sh -c 'sleep 0.6; echo "cleaned start=" > "$1/$$.cleaned"' sh "$1" & printf '{"pid":%d,"parent":%d}' $! $$ > "$1/$!.json"; exit 0`, "sh", dir)
 	if code != 0 {
 		t.Fatalf("fixture: %d %s", code, errOut)
 	}

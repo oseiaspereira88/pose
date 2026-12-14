@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strconv"
+	"strings"
 )
 
 // BatchChildrenDirEnv names the directory where the review batch running
@@ -44,10 +45,69 @@ func holdBatchReviewProcess(cmd *exec.Cmd) (func(), error) {
 		return func() {}, err
 	}
 	path := filepath.Join(dir, strconv.Itoa(pid)+".json")
-	if err := os.WriteFile(path, raw, 0o644); err != nil {
+	// Published whole: a reader never sees a record half written (batch
+	// round 36, runs Publish11).
+	if err := WriteFileAtomic(path, raw, 0o644); err != nil {
 		return func() {}, fmt.Errorf("the run could not be registered with its batch: %w", err)
 	}
-	return func() { _ = os.Remove(path) }, nil
+	start := batchProcessStart(pid)
+	// The hold goes only with the shim's confirmation that its run's
+	// processes ended, and the confirmation with it: a shim whose cleanup
+	// failed keeps its record for the batch to find, and no stale
+	// confirmation outlives its registration (batch round 36, runs
+	// Release11 and Reuse11).
+	return func() {
+		if !BatchShimCleanedFor(dir, pid, start) {
+			return
+		}
+		_ = os.Remove(path)
+		_ = os.Remove(filepath.Join(dir, BatchShimCleanedName(pid)))
+	}, nil
+}
+
+// WriteFileAtomic publishes data at path through a staged file renamed
+// into place.
+func WriteFileAtomic(path string, data []byte, perm os.FileMode) error {
+	tmp, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".*.tmp")
+	if err != nil {
+		return err
+	}
+	name := tmp.Name()
+	if _, err := tmp.Write(data); err != nil {
+		tmp.Close()
+		os.Remove(name)
+		return err
+	}
+	if err := tmp.Chmod(perm); err != nil {
+		tmp.Close()
+		os.Remove(name)
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		os.Remove(name)
+		return err
+	}
+	if err := os.Rename(name, path); err != nil {
+		os.Remove(name)
+		return err
+	}
+	return nil
+}
+
+// BatchShimCleanedFor reports whether dir holds the cleanup confirmation of
+// the shim with pid in the life that started at start: a confirmation of
+// an earlier life of the PID proves nothing (batch round 36, runs Reuse11).
+func BatchShimCleanedFor(dir string, pid int, start string) bool {
+	path := filepath.Join(dir, BatchShimCleanedName(pid))
+	info, err := os.Lstat(path)
+	if err != nil || !info.Mode().IsRegular() || info.Size() > 256 {
+		return false
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return false
+	}
+	return strings.TrimSpace(string(raw)) == "cleaned start="+start
 }
 
 // ReviewShimCleanupDirEnv names the batch children directory to a review
@@ -72,7 +132,7 @@ func writeShimCleaned(dir string) {
 	if err != nil {
 		return
 	}
-	_, _ = f.Write([]byte("cleaned\n"))
+	_, _ = f.Write([]byte("cleaned start=" + batchProcessStart(os.Getpid()) + "\n"))
 	_ = f.Sync()
 	_ = f.Close()
 }

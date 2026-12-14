@@ -89,6 +89,7 @@ Paralelizar membros dentro de um grupo (um grupo é uma sessão do agente). Esco
 - created: pose-mcp/internal/cli/review_batch_parallel_round34_test.go
 - created: pose-mcp/internal/cli/review_batch_children_round34_linux_test.go
 - created: pose-mcp/internal/cli/review_batch_parallel_round35_test.go
+- created: pose-mcp/internal/pose/review_batch_hold_round36_test.go
 
 ### Delivery targets
 - capability:review-batch-parallel-groups module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
@@ -161,6 +162,7 @@ O agendador é provado com um despacho substituto que registra início e fim de 
 - 2026-12-13: Batch round 35: Life10 (a child is marked exited before every reap, even when the wait without reaping fails, and a stop reads the child's end again under the reap lock before signalling), Slot10 (a children directory or record that cannot be read leaves the records, stops admission and fails the dispatch), Proof10 (a review shim writes a durable cleanup confirmation once every process of its run is verified ended; a dead shim without one keeps its record, stops admission, and a later run refuses until it is checked). Life10 has no dedicated test (a reap race).
 - 2026-12-13: Batch round 35: Scan10 (a descendant scan that could not read a live process is incomplete, and the child is then not killed but left asked to stop, its record standing), Stop10 (a stop that left a child running releases the pass at once: the PID is said, the groups whose end was not received are reported left running, and the batch is saved), Order10 (after a parallel pass, approvals close by each dispatch's own pending members, never by a group's historical members). Order10 has no dedicated test.
 - 2026-12-13: The round 34 N2 fixture recorded a shim that ended without the cleanup confirmation round 35 Proof10 requires of a dead shim, so the dispatch was taken as unresolved. The fixture's shim now writes its confirmation as it ends.
+- 2026-12-13: Batch round 36: Unresolved11 (a pass whose dispatch left processes it could not verify ended returns errBatchUnresolved after draining, so nothing is settled, committed or closed over them), Release11 (a shim's hold is removed only with its cleanup confirmation), Reuse11 (the confirmation names the shim's start time and goes with the hold; one of another life of the PID proves nothing), Wait11 (only an exit the no-reap wait saw is marked, and a marked child's reap is awaited within the grace), Publish11 (child records and holds are published through a staged rename, and the readers take only .json records). Wait11 and Publish11 have no dedicated test; Wait11's non-Linux path was cross-compiled only.
 
 ### Follow-ups
 - [open] Round 33 N4: stderr blocked in Hint after drain lets another job finish at quota and the next one launch, waits because synchronizing completion publication with admission is a change to the scheduler's event loop that needs its own blocked-stderr fixture (owner:@pose-maintainers crit:medium review:2027-01-31)

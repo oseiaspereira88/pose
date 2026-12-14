@@ -31,11 +31,19 @@ func TestABatchDispatchHoldsItsReviewProcess(t *testing.T) {
 	if err != nil || json.Unmarshal(raw, &rec) != nil || rec.PID != cmd.Process.Pid {
 		t.Fatalf("runs N1: the running review process is not recorded: %q %v", raw, err)
 	}
+	// The shim confirms its run's processes ended, as it does on a clean
+	// end (batch round 36, runs Release11).
+	start := batchProcessStart(cmd.Process.Pid)
 	_ = cmd.Process.Kill()
 	_ = cmd.Wait()
+	cleaned := filepath.Join(dir, BatchShimCleanedName(cmd.Process.Pid))
+	os.WriteFile(cleaned, []byte("cleaned start="+start+"\n"), 0o644)
 	release()
 	if _, err := os.Stat(path); !os.IsNotExist(err) {
 		t.Fatalf("the record outlived the process: %v", err)
+	}
+	if _, err := os.Stat(cleaned); !os.IsNotExist(err) {
+		t.Fatalf("Reuse11: the confirmation outlived its registration: %v", err)
 	}
 }
 
