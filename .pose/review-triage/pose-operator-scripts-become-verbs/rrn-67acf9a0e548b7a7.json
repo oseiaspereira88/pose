@@ -12,7 +12,10 @@
     {
       "id": "Merge11",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/fixes.go:407 — R6/R8. A lane configured with mergeOptions=--squash can leave upstream staged and HEAD behind on successful merge here and at 196. Start reports success and publish selects the old tip."
+      "text": "pose-mcp/internal/cli/fixes.go:407 — R6/R8. A lane configured with mergeOptions=--squash can leave upstream staged and HEAD behind on successful merge here and at 196. Start reports success and publish selects the old tip.",
+      "disposition": "wait",
+      "reason": "waits because merge options per lane need the fixes lane configuration review; the default merge is unaffected",
+      "decided_at": "2026-12-14T06:55:06Z"
     },
     {
       "id": "Claim11",
