@@ -28,7 +28,10 @@
     {
       "id": "Inputs12",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/review_bundle.go:5376 — The new consumed-input loop has no carry-level regression test. Dispatch tests alone stay green if the retry drops this check."
+      "text": "pose-mcp/internal/pose/review_bundle.go:5376 — The new consumed-input loop has no carry-level regression test. Dispatch tests alone stay green if the retry drops this check.",
+      "disposition": "wait",
+      "reason": "waits because the carry-level consumed-input test needs the dispatch fixture refactor shared with Identity12",
+      "decided_at": "2026-12-14T06:55:09Z"
     }
   ],
   "run": "rrn-8f6250561bff09a0",
