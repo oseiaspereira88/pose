@@ -20,7 +20,10 @@
     {
       "id": "K13",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch.go:970 — Admin lookup errors including permissions and Git failures are treated as no registration."
+      "text": "pose-mcp/internal/cli/review_batch.go:970 — Admin lookup errors including permissions and Git failures are treated as no registration.",
+      "disposition": "wait",
+      "reason": "waits because telling lookup errors from absence needs the registration lookup to return its cause, part of the cleanup listing rework",
+      "decided_at": "2026-12-14T01:46:35Z"
     },
     {
       "id": "K14",
