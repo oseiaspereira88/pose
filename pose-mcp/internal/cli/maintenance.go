@@ -742,7 +742,7 @@ func knowledgeHousekeepingAt(root string, args []string, stdout, stderr io.Write
 		// Size11).
 		raw, err := posemodel.ReadRegularFrontmatter(path, info)
 		if err != nil {
-			fmt.Fprintf(stderr, "SKIPPED|%s|it cannot be read: %v\n", path, err)
+			render(stderr, stderr).ContractLine(fmt.Sprintf("SKIPPED|%s|it cannot be read: %v", path, err))
 			continue
 		}
 		fm, err := parseFlatFrontmatter(raw)
@@ -1652,7 +1652,7 @@ func cmdReportsHousekeeping(root string, args []string, stdout, stderr io.Writer
 			// round 41, knowledge Identity11).
 			judged, lerr := os.Lstat(path)
 			if lerr != nil || !judged.Mode().IsRegular() {
-				fmt.Fprintf(stdout, "KEPT|%s|%s|it cannot be judged as one regular file\n", path, e.Name()[:10])
+				render(stdout, stderr).ContractLine(fmt.Sprintf("KEPT|%s|%s|it cannot be judged as one regular file", path, e.Name()[:10]))
 				continue
 			}
 			label, note := purgeLabelIf(root, path, apply, &err, judged, nil)
