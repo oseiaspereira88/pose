@@ -1,0 +1,416 @@
+{
+  "run": {
+    "run_id": "rrn-598b73f521babd56",
+    "proof_id": "rrp-984d9eac72812fc4a38177a4177e206bf861c4b1c8e07b0756dcaec6d4af9112",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-853f14e40146b1ac",
+  "bundle_id": "rvb-b988dc90a60d0b67",
+  "bundle_digest": "sha256:b988dc90a60d0b67366f20ae6cca1db562e22a33985e3db241aec361de27c55c",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "W3"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "W2"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "W5"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "W1"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "W7"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "W10"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/help-lists-every-command-integration",
+      "rationale": "Cleanup and settings are additive. Existing CLI flags and MCP operations remain available."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "W5"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Checked distributed manual parity and CLI registration. HTTP gaps concern unchanged routes."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-c5fadd2aa20eb89b",
+      "rationale": "The ADR targets accumulated batch debris at finish and subsequent prepare, bounding automatic deletion to lifecycle transitions.",
+      "mappings": [
+        {
+          "delta": "SD-fcbee4b4",
+          "basis": "R3",
+          "disposition": "mapped",
+          "rationale": "The ADR chooses batch boundaries and proven by default for autonomous removal."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "W15"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "W11"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "W8"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-c5fadd2aa20eb89b",
+      "rationale": "R1–R6 cover scratch producers, batch hooks, doctor, cleanup and test isolation. No Go cache purge or runtime relocation."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "W1"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-c5fadd2aa20eb89b",
+      "rationale": "A manual command alone misses R3. Shared scanning and per-removal recovery avoid a scheduler or new service. Removing automatic cleanup or durable journaling would remove the need for replay."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-reclaims-its-own-leftovers --strict",
+      "rationale": "Checked attribution"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-cleanup-removes-go-build-leftovers-integration",
+      "rationale": "Checked consumers"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability",
+      "rationale": "Checked delivery"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-c5fadd2aa20eb89b",
+      "rationale": "Checked ADR"
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Inspected docs"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Inspected Go"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Command succeeded with incomplete coverage of two unrelated specs."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Selected docs rules"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected Go rules"
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the completed review."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed Go suite."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "Matrix declares no check."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed Go suite."
+    }
+  ],
+  "evidence_refs": [
+    "W1",
+    "W10",
+    "W11",
+    "W15",
+    "W2",
+    "W3",
+    "W5",
+    "W7",
+    "W8",
+    "delegated-run:rrn-598b73f521babd56",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/help-lists-every-command-integration",
+    "structure:design-c5fadd2aa20eb89b"
+  ],
+  "findings": [
+    {
+      "id": "W1",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/housekeeping.go:752",
+      "action": "R1/R5. Recovery trusts an intent's absolute parent and device/inode, even for completed records. Any matching prefix, including .pose-collecting-backup outside TMPDIR, is recursively deleted without owner, lock or marker checks. Bind recovery to a trusted temp root and exact reserved aside, and revalidate before deletion.",
+      "disposition": "open"
+    },
+    {
+      "id": "W2",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/cleanup.go:263",
+      "action": "R1/R2. Mkdir reserves the batch name but permits writes inside. After .git publication a restore can populate the directory before forced Git removal deletes those edits. Retain uncertain registrations. The test injects only before mkdir.",
+      "disposition": "open"
+    },
+    {
+      "id": "W3",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/review_reap_linux.go:196",
+      "action": "R5. A surviving task helper can read the output path from stdin, close it and wait outside the runtime with a clean environment. No argv, fd or cwd then identifies it. Preserve the uncertainty mark until termination is confirmed.",
+      "disposition": "open"
+    },
+    {
+      "id": "W4",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/housekeeping.go:356",
+      "action": "R1/R5. With a free lock and no owner, an aged review in project A can be collected by B despite A's active marker. Only lockless reviews require project identification. Apply that check to both paths.",
+      "disposition": "open"
+    },
+    {
+      "id": "W5",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1004",
+      "action": "R3. Reconciliation deletes an interrupted aside before checking off and omits those bytes from the batch result. Gate destructive recovery on policy and include resumed removals in totals.",
+      "disposition": "open"
+    },
+    {
+      "id": "W6",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1205",
+      "action": "R3. After deletion before completion, recreation with a reused inode or empty Windows identity drops the event. Use a persistent incarnation token. The test renames the old directory, preventing inode reuse.",
+      "disposition": "open"
+    },
+    {
+      "id": "W7",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1219",
+      "action": "R3. If recovery RemoveAll fails on a read-only subtree, the normal collector can chmod and remove the aside under a new ID. Next replay journals the original too. Reserve pending asides for their original intents.",
+      "disposition": "open"
+    },
+    {
+      "id": "W8",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/testgit/coverage_test.go:290",
+      "action": "R6. A TestMain with c, _ := testgit.Isolate(), then os.Exit(m.Run()), then unreachable c() passes. A child can leave its runtime behind. Reject exiting paths and exercise a leaking child.",
+      "disposition": "open"
+    },
+    {
+      "id": "W9",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/housekeeping.go:592",
+      "action": "R5. Outside Linux probeStartLockOwner always returns unknown. Even free locks with published owners from exited processes keep ordinary scratch forever. Provide platform-specific completion proof.",
+      "disposition": "open"
+    },
+    {
+      "id": "W10",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/doctor.go:1669",
+      "action": "Small in scope. Warn on incomplete inventory.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Scan errors hide the check and partial results can show OK.",
+      "review_by": "2026-12-21"
+    },
+    {
+      "id": "W11",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:972",
+      "action": "Small in scope. Distinguish absence from lookup failure.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Git discovery and permission errors are reported as absent registrations.",
+      "review_by": "2026-12-21"
+    },
+    {
+      "id": "W12",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/delegate_task_retry_round34_test.go:32",
+      "action": "Small in scope. Save a valid directory first and restore all three variables.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Windows retry still uses missing TMP and TEMP after only TMPDIR is restored.",
+      "review_by": "2026-12-21"
+    },
+    {
+      "id": "W13",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/settings.md:116",
+      "action": "Small in scope. Align fallback and documentation.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Unreadable retention keeps age candidates in cleanup.go:112 but doctor.go:1666 counts at 72 hours.",
+      "review_by": "2026-12-21"
+    },
+    {
+      "id": "W14",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/housekeeping.go:502",
+      "action": "Small in scope. Use a read-only marker query.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Inventory can publish stall claims through delegation_active.go:288, including in another project.",
+      "review_by": "2026-12-21"
+    },
+    {
+      "id": "W15",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/cli.md:460",
+      "action": "Small in scope. Document both exceptions alongside retention.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Linux can automatically remove unconfirmed runs, while ownerless lockless reviews are retained indefinitely despite the documented expiry.",
+      "review_by": "2026-12-21"
+    },
+    {
+      "id": "W16",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:1196",
+      "action": "Small in scope. Install teardown before marking.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Mark failure returns before root.Close and cleanup are installed, leaking the handle and populated runtime.",
+      "review_by": "2026-12-21"
+    },
+    {
+      "id": "W17",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1190",
+      "action": "Small in scope. Iterate bounded pages to EOF.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "One page of 1024 invalid records can permanently hide later pending events.",
+      "review_by": "2026-12-21"
+    },
+    {
+      "id": "W18",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/housekeeping_test.go:155",
+      "action": "Small in scope. Cite the Linux owner fixture.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "The R5 trace uses an unrelated name and held lock, so PID checking need never execute.",
+      "review_by": "2026-12-21"
+    },
+    {
+      "id": "W19",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/cleanup.go:309",
+      "action": "In scope, moderate. Index admin paths once and revalidate each selected entry.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Each stale registration repeats Git discovery and scans admin entries, with two further checks on apply. Inventory is quadratic.",
+      "review_by": "2026-12-21"
+    },
+    {
+      "id": "W20",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/housekeeping.go:595",
+      "action": "R1/R2. No attempt lookup distinguishes a resumable interruption. A fresh runtime with a dead owner and free lock is collectable within retention. R5 permits checkout recreation but does not waive the explicit keep rule.",
+      "disposition": "open"
+    },
+    {
+      "id": "W21",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_reap_round37_linux_test.go:33",
+      "action": "Small in scope. Use a single helper or terminate and reap the group.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Killing only the shell leaves its sleep 30 child running after this test.",
+      "review_by": "2026-12-21"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:b988dc90a60d0b67366f20ae6cca1db562e22a33985e3db241aec361de27c55c",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-598b73f521babd56",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-14T06:08:27Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-b988dc90a60d0b67",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "yc+vPTrs1LPn+ImsPJSDFIurk8HdjnF8d/kQkx8T0NbkigsqTbUvDxmuqe4n3FhaojSR3OvManggtWLF0DUDAA=="
+  },
+  "attested_at": "2026-12-14T06:08:27Z",
+  "path": ".pose/review-attestations/rva-853f14e40146b1ac.json"
+}
