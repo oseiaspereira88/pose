@@ -12,7 +12,10 @@
     {
       "id": "Drain13",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/review_batch_parallel.go:210 — If an admission save fails, the drain ignores abandonment. A child left running after failed hold publication can block the pass indefinitely."
+      "text": "pose-mcp/internal/cli/review_batch_parallel.go:210 — If an admission save fails, the drain ignores abandonment. A child left running after failed hold publication can block the pass indefinitely.",
+      "disposition": "wait",
+      "reason": "waits because abandonment after a failed admission save needs the supervisor revision of Wait13",
+      "decided_at": "2026-12-14T07:13:13Z"
     },
     {
       "id": "Setup13",
