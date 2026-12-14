@@ -52,7 +52,10 @@
     {
       "id": "N197",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch_parallel_round34_test.go:57 — The simulated shim inherits both capture pipes. Cmd.Wait at review_batch_parallel.go:463 can consume the entire 600 ms delay before awaitLeftProcesses runs, so the timing assertion misses loss of the live-shim wait."
+      "text": "pose-mcp/internal/cli/review_batch_parallel_round34_test.go:57 — The simulated shim inherits both capture pipes. Cmd.Wait at review_batch_parallel.go:463 can consume the entire 600 ms delay before awaitLeftProcesses runs, so the timing assertion misses loss of the live-shim wait.",
+      "disposition": "wait",
+      "reason": "N197: the spec is approved; this low point is fixed after its close under another spec, so the approval is not reviewed again",
+      "decided_at": "2026-12-14T21:27:30Z"
     }
   ],
   "run": "rrn-1ac810e7d5a87ad5",
