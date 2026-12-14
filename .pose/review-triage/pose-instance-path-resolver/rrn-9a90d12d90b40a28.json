@@ -36,7 +36,10 @@
     {
       "id": "Q254",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/operation_files.go:183 — With only project/specs under .pose on layout 2, preview maps .pose/specs/link at 540 but native Symlink uses the missing raw parent."
+      "text": "pose-mcp/internal/pose/operation_files.go:183 — With only project/specs under .pose on layout 2, preview maps .pose/specs/link at 540 but native Symlink uses the missing raw parent.",
+      "disposition": "wait",
+      "reason": "waits because a link previewed through a mapped parent but created through the raw one writes nothing outside the instance; aligning them goes with the operation files rework",
+      "decided_at": "2026-12-14T17:25:59Z"
     },
     {
       "id": "Q255",
