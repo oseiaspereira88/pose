@@ -1,0 +1,81 @@
+{
+  "batch": "20261214T175105-2a376e74",
+  "follow_ups": [
+    {
+      "id": "Q3",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/cleanup.go:603 — Interruption after repair before unlink leaves held/.git present. Git omits prunable and 445 refuses recovery.",
+      "disposition": "wait",
+      "reason": "Q3: interruption between repair and unlink needs an intent-ordered recovery; next cleanup reports it",
+      "decided_at": "2026-12-14T19:16:05Z"
+    },
+    {
+      "id": "Q4",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:972 — Git discovery or admin read errors look like successful absence."
+    },
+    {
+      "id": "Q5",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/housekeeping.go:605 — Inventory calls delegation_active.go:288 and can write stall claims in another project."
+    },
+    {
+      "id": "Q6",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/cleanup.go:615 — Per-entry Git discovery and admin scans at 454-470 make listing quadratic and repeat on apply."
+    },
+    {
+      "id": "Q7",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/housekeeping_test.go:157 — The R5 fixture holds a lock on a nonfamily path, bypassing PID proof."
+    },
+    {
+      "id": "Q8",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/housekeeping.go:804 — Ignored walk and stat errors undercount bytes and can leave doctor reporting OK."
+    },
+    {
+      "id": "Q9",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/housekeeping.go:550 — A one-hour collector expires a two-hour resumable runtime in shared TMPDIR before its owner’s 72-hour deadline."
+    },
+    {
+      "id": "Q10",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/housekeeping.go:1250 — Deletion failure skips unreserve but review_batch.go:1035 drops the intent, leaking the reservation."
+    },
+    {
+      "id": "Q11",
+      "severity": "medium",
+      "text": "pose-mcp/internal/testgit/coverage_test.go:393 — The R6 guard accepts stop := os.Exit then stop(m.Run()) and unreachable cleanup."
+    },
+    {
+      "id": "Q12",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:1266 — Unreadable intents are skipped silently and can reserve entries indefinitely."
+    },
+    {
+      "id": "Q13",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/cleanup.go:201 — Raw Git diagnostics reach text and JSON with no size bound or redaction."
+    },
+    {
+      "id": "Q14",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/cleanup.go:345 — If repair updates gitdir then exits unsuccessfully, cleanup deletes the original mapping despite the uncertain move."
+    },
+    {
+      "id": "Q15",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/cleanup.go:371 — A different registered checkout restored at original can repair successfully for its own admin. Cleanup then discards the old mapping and incorrectly claims restoration."
+    },
+    {
+      "id": "Q16",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/cleanup.go:114 — Unreadable retention falls back to 72h. A 73h resumable runtime passes housekeeping.go:550 with owner basis, escaping the age filter here and in doctor.go:1678 despite settings.md:116."
+    }
+  ],
+  "run": "rrn-fbdb8a1c08d31091",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-reclaims-its-own-leftovers"
+}
