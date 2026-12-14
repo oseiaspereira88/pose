@@ -1,0 +1,284 @@
+{
+  "run": {
+    "run_id": "rrn-e899a6a06ad87422",
+    "proof_id": "rrp-fd9194513979f9fb600bb6d3a4a1992c4ba63a1c61106e68f7c158295ec2c276",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-c8507675904ae66a",
+  "bundle_id": "rvb-6deb5229e9446101",
+  "bundle_digest": "sha256:6deb5229e94461017a8bf22b3adc37094c6972d0071975ccbc54ac9116373ba0",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Reuse11",
+      "rationale": "PID uniqueness across runs is unproved. D3 limits non-Linux behavior to group cancellation."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Wait11"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/machine-channel-integration",
+      "rationale": "review_batch.go:262-266 adds optional fields and :811 validates the flag."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "review_batch.go:811-816 and review_batch_parallel.go:71-90 reject invalid values and explain the ceiling."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Release11"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Unresolved11"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Checked optional status fields and default one in settings.go:221. Existing CLI and MCP calls need no migration."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Publish11"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "finding",
+      "evidence": "Release11"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-3c4182fa8f160b05",
+      "rationale": "D1 permits shared-clone dispatch. Separate processes isolate working directories and a single coordinator orders commits. D2 caps quota exposure."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Compared POSE.md:934, Portuguese :930, scaffold and cli.md:53 with the setting, serial default and group order."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Wait11"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Unresolved11"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-3c4182fa8f160b05",
+      "rationale": "R1-R5 cover configuration, dispatch, settlement, quota and status. D3 accounts for lifecycle changes. Members remain serial."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Reuse11"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-3c4182fa8f160b05",
+      "rationale": "A goroutine pool alone cannot isolate chdir or survive parent loss. The registry supports D3 without a service. Reconsider if dispatch becomes directory-independent with supervised lifetime."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-batch-runs-groups-in-parallel --strict",
+      "rationale": "Matched cs-1a3340e38961."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-3c4182fa8f160b05",
+      "rationale": "Checked the sealed scope."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Checked the sealed scope."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked the sealed scope."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Three unobserved HTTP consumers outside this change."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Completed with two unreadable historical specs and one uncovered marker."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Checked the sealed scope."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Checked the sealed scope."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability",
+      "rationale": "Checked the sealed scope."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Checked the sealed scope."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "No matrix check declared."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Checked the sealed scope."
+    }
+  ],
+  "evidence_refs": [
+    "Publish11",
+    "Release11",
+    "Reuse11",
+    "Unresolved11",
+    "Wait11",
+    "delegated-run:rrn-e899a6a06ad87422",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/machine-channel-integration",
+    "structure:design-3c4182fa8f160b05",
+    "unit:pose-mcp/go/test-cli-0"
+  ],
+  "findings": [
+    {
+      "id": "Unresolved11",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel.go:166",
+      "action": "R3/D3. An unreadable registry or unconfirmed shim only sets limitReached. Line 323 returns nil on a successful save and review_batch.go:2388-2411 settles, commits and closes over potentially live work. Return a distinct error after draining and before settlement.",
+      "disposition": "open"
+    },
+    {
+      "id": "Release11",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/review_batch_hold.go:50",
+      "action": "D3. With the dispatcher alive, review_dispatch.go:1556 and review_run_provenance.go:966 remove the shim hold even on failed cleanup. A separate-session survivor then has no record for refill or recovery. Require verified cleanup before release.",
+      "disposition": "open"
+    },
+    {
+      "id": "Reuse11",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/review_batch_hold.go:62",
+      "action": "D3. Normal release removes only JSON, leaving PID.cleaned. After PID reuse and dispatcher loss, review_batch_parallel.go:782,908 accept that stale marker for a dead shim that failed cleanup. Bind confirmation to this registration and retire it with the hold.",
+      "disposition": "open"
+    },
+    {
+      "id": "Wait11",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel.go:403",
+      "action": "D3. Regression in 67e14ba62. Non-Linux waitExitedNoReap always returns false, as can failed Linux Waitid. Marking a live child exited skips TERM at 579 and waits forever at 611. Use a lifetime-safe cancellation fallback and bound the wait.",
+      "disposition": "open"
+    },
+    {
+      "id": "Drain11",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel.go:210",
+      "action": "Small and in scope. Select on abandonment in both drains and test a failed save plus failed hold.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "R3. When the next admission save fails, the error drain ignores abandonment. A TERM-ignoring child whose hold cannot be written never sends a result, so cancellation hangs despite line 273.",
+      "review_by": "2026-12-20"
+    },
+    {
+      "id": "Scan11",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/proc_batch_linux.go:105",
+      "action": "Small and in scope. Treat only confirmed absence as gone and inject a second read error.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "D3. A failed stat followed by a non-absence Lstat error still counts as a complete scan. stopAll can kill the supervisor without inventorying a live descendant.",
+      "review_by": "2026-12-20"
+    },
+    {
+      "id": "Publish11",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel.go:766",
+      "action": "R2. Regression in 67e14ba62. While a sibling registers via os.WriteFile at :850 or review_batch_hold.go:47, a finishing job can read the empty new JSON before its write. This marks the pass unresolved and skips queued groups on a healthy run. Publish complete records atomically and test concurrent registration.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:6deb5229e94461017a8bf22b3adc37094c6972d0071975ccbc54ac9116373ba0",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-e899a6a06ad87422",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-14T00:12:45Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-6deb5229e9446101",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "YMO/3tv/R3HosY2D0dgT28iWJFeKiNHqWSqU683K7vXz/sv/AAjlN0wXgVYiGy7++WK6AjiLPXw4lJDlTpgeAQ=="
+  },
+  "attested_at": "2026-12-14T00:12:45Z",
+  "path": ".pose/review-attestations/rva-c8507675904ae66a.json"
+}
