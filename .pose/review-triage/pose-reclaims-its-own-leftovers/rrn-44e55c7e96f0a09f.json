@@ -60,7 +60,10 @@
     {
       "id": "N11",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/housekeeping.go:896 — A failed removal after verification drops the intent at review_batch.go:1035 but leaves its reservation file. A stale reservation is ignored and never reclaimed."
+      "text": "pose-mcp/internal/pose/housekeeping.go:896 — A failed removal after verification drops the intent at review_batch.go:1035 but leaves its reservation file. A stale reservation is ignored and never reclaimed.",
+      "disposition": "wait",
+      "reason": "waits because a deletion failing after verification is rare and leaves only a reservation file; keeping the intent for a retry goes with the recovery protocol",
+      "decided_at": "2026-12-14T11:53:31Z"
     },
     {
       "id": "N12",
