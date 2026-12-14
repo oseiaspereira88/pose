@@ -28,7 +28,10 @@
     {
       "id": "Q253",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/check.go:181 — With both parents present on layout 2, profile .pose/knowledge/reports/x and JSON .pose/reports/x compare distinct. Mapped publication at operation_files.go:173 replaces the finished profile."
+      "text": "pose-mcp/internal/cli/check.go:181 — With both parents present on layout 2, profile .pose/knowledge/reports/x and JSON .pose/reports/x compare distinct. Mapped publication at operation_files.go:173 replaces the finished profile.",
+      "disposition": "wait",
+      "reason": "waits because aliasing outputs between a profile and JSON on layout 2 needs one output model across commands, not a check per flag",
+      "decided_at": "2026-12-14T17:25:59Z"
     },
     {
       "id": "Q254",
