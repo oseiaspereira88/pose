@@ -108,6 +108,7 @@ R6 sozinho resolve a maior parte do acúmulo desta máquina e não muda nenhum c
 - modified: pose-mcp/internal/pose/review_reap_other.go
 - created: pose-mcp/internal/pose/housekeeping_round36_linux_test.go
 - created: pose-mcp/internal/cli/cleanup_round36_unix_test.go
+- created: pose-mcp/internal/pose/review_reap_round37_linux_test.go
 
 ### Delivery targets
 - capability:engine-reclaims-its-own-leftovers module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
@@ -174,6 +175,7 @@ Cada requisito tem um teste que reprova antes da mudança: uma entrada viva, ret
 - 2026-12-13: Batch round 36 K8: where the runtime lock is released before the teardown ends (Windows, which cannot remove a locked file), the collectors' lock of the runtime's directory is taken first and held until the runtime is removed, so no collector moves it meanwhile. Cross-compiled only.
 - 2026-12-13: Batch round 36 K20 follow-through: flock and LockFileEx are per open file, so a lock this process takes freely is not held by this process through another file; an owner naming this very process (pid, host, boot, namespace, start) is therefore ended, as a publication's scratch released before the collection in the same process. Restores TestALiveScratchProducerIsKept (C11), which K20 had broken; the K20 test now uses a live child process as the owner and moved to a Linux-only file.
 - 2026-12-13: Batch round 36 follow-up K11 (fixed on merit): worktreeAdminDir reads each gitdir through readGitdirFile, which opens only a regular file without blocking and reads at most 64 KiB, so a FIFO or a huge file in the admin directory cannot stall or exhaust the cleanup.
+- 2026-12-14: Batch round 37 reclaims S1: beyond the TMPDIR and sealed-checkout environment tags, runtimeProcessesProvenEnded scans every process of this user for the runtime in its command line, as its working directory, or under an open file; one that cannot be inspected and started after the termination mark counts as the run's. Tested with a clean-environment helper naming the runtime in argv and one working in it; mutant killed.
 
 ### Follow-ups
 - [open] Round 33 N9: a package calling delegation through Go without a literal Git command bypasses the coverage test, waits because it is a heuristic over the tests' own sources, and a producer fixture to exercise it is test-of-tests work with little to protect beyond the isolation the suites already have (owner:@pose-maintainers crit:medium review:2027-01-31)

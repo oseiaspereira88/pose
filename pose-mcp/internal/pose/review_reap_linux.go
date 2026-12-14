@@ -188,7 +188,75 @@ func runtimeProcessesProvenEnded(dir string) bool {
 			}
 		}
 	}
-	return true
+	// The environment is only one tag: a helper started with a clean
+	// environment can still hold the runtime as its directory, an open
+	// file or an argument. No process of this user may reference dir, and
+	// one that cannot be inspected is the run's unless it predates the
+	// mark (batch round 37, reclaims S1).
+	return !processesReferenceDir(dir, mark.ModTime(), deadline)
+}
+
+// processesReferenceDir reports whether a process of this user names dir
+// in its command line or holds it, or a path under it, as its working
+// directory, root or an open file; an error or a process that cannot be
+// read and started after since counts as one.
+func processesReferenceDir(dir string, since, deadline time.Time) bool {
+	dirs, err := os.ReadDir("/proc")
+	if err != nil {
+		return true
+	}
+	self, uid := os.Getpid(), os.Getuid()
+	under := func(target string) bool {
+		return target == dir || strings.HasPrefix(target, dir+string(os.PathSeparator))
+	}
+	for _, d := range dirs {
+		if time.Now().After(deadline) {
+			return true
+		}
+		pid, err := strconv.Atoi(d.Name())
+		if err != nil || pid == self {
+			continue
+		}
+		if owner, oerr := reviewProcessOwner(pid); reviewProcessGoneErr(oerr) || oerr == nil && owner != uid {
+			continue
+		}
+		base := filepath.Join("/proc", d.Name())
+		opaque := false
+		cmdline, err := os.ReadFile(filepath.Join(base, "cmdline"))
+		switch {
+		case reviewProcessGoneErr(err):
+			continue
+		case err != nil:
+			opaque = true
+		case strings.Contains(string(cmdline), dir):
+			return true
+		}
+		for _, link := range []string{"cwd", "root"} {
+			target, err := os.Readlink(filepath.Join(base, link))
+			if err == nil && link == "cwd" && under(target) {
+				return true
+			}
+			if err != nil && !reviewProcessGoneErr(err) {
+				opaque = true
+			}
+		}
+		fds, err := os.ReadDir(filepath.Join(base, "fd"))
+		if err != nil && !reviewProcessGoneErr(err) {
+			opaque = true
+		}
+		for _, fd := range fds {
+			if target, err := os.Readlink(filepath.Join(base, "fd", fd.Name())); err == nil && under(target) {
+				return true
+			}
+		}
+		if opaque {
+			started, ok := processStartWall(pid)
+			if !ok || !started.Before(since) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // processStartWall is when pid started, from its start in clock ticks
