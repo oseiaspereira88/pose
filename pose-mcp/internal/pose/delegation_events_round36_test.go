@@ -31,3 +31,12 @@ func TestAnEmptyClaudeResultIsAnEvent(t *testing.T) {
 		}
 	}
 }
+
+// Batch round 37, retries Empty15: an empty result after a nested Claude
+// tool_use fragment the normalizer ignores leaves the stream incomplete.
+func TestAnEmptyResultDoesNotVouchForAnIgnoredFragment(t *testing.T) {
+	stream := []byte(`{"type":"stream_event","event":{"type":"content_block_start","content_block":{"type":"tool_use","id":"t1","name":"Read"}}}` + "\n" + `{"type":"result","subtype":"success","result":""}` + "\n")
+	if delegationStreamHasEventOf(DelegationEventsClaudeStreamJSON, stream) {
+		t.Fatal("Empty15: an empty result vouched for an ignored tool fragment")
+	}
+}

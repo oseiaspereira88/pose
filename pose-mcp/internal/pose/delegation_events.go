@@ -217,6 +217,7 @@ func delegationStreamHasEventOf(format string, transcript []byte) bool {
 	if format != DelegationEventsCodexJSONL && format != DelegationEventsClaudeStreamJSON {
 		return false
 	}
+	emptyResult := false
 	for _, line := range bytes.Split(transcript, []byte("\n")) {
 		line = bytes.TrimSpace(line)
 		var obj map[string]any
@@ -233,11 +234,23 @@ func delegationStreamHasEventOf(format string, transcript []byte) bool {
 		// is decoded as the answer, as an empty Codex message is (batch
 		// round 36, retries File14).
 		if _, ok := obj["result"].(string); ok && str(obj["type"]) == "result" {
-			return true
+			emptyResult = true
+			continue
+		}
+		// But a line the normalizer does not decode, such as a nested
+		// stream_event fragment that may carry tool work, leaves the
+		// stream incomplete: an empty result does not vouch for it (batch
+		// round 37, retries Empty15).
+		if !claudeDecodedEventTypes[str(obj["type"])] {
+			return false
 		}
 	}
-	return false
+	return emptyResult
 }
+
+// claudeDecodedEventTypes are the Claude stream's top-level events the
+// normalizer decodes.
+var claudeDecodedEventTypes = map[string]bool{"system": true, "assistant": true, "user": true, "result": true, "rate_limit_event": true}
 
 // delegationEventShapeReadable reports whether a known event of either
 // structured stream carries its payload in the shape the normalizer reads.
