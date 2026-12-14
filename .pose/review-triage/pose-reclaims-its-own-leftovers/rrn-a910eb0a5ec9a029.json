@@ -44,7 +44,10 @@
     {
       "id": "L9",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/housekeeping.go:803 — Skipped walk and stat errors undercount bytes and can leave doctor reporting OK."
+      "text": "pose-mcp/internal/pose/housekeeping.go:803 — Skipped walk and stat errors undercount bytes and can leave doctor reporting OK.",
+      "disposition": "wait",
+      "reason": "waits because the undercounted bytes are a doctor estimate; nothing is collected on that count",
+      "decided_at": "2026-12-14T17:26:01Z"
     },
     {
       "id": "L10",
