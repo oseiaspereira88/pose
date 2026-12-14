@@ -36,7 +36,10 @@
     {
       "id": "N147",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch_parallel.go:676 — Regression in 48541b4a7. After attempting Kill on a handle-only child, leaveRunning reports a hold failure and says the child was not killed at 285 or 319 even when Kill succeeded."
+      "text": "pose-mcp/internal/cli/review_batch_parallel.go:676 — Regression in 48541b4a7. After attempting Kill on a handle-only child, leaveRunning reports a hold failure and says the child was not killed at 285 or 319 even when Kill succeeded.",
+      "disposition": "fix",
+      "reason": "fixed now: a forced stop says only that the end was not confirmed and the record stands, commit a3c19650c",
+      "decided_at": "2026-12-14T09:43:35Z"
     }
   ],
   "run": "rrn-a539497d021c0cfb",
