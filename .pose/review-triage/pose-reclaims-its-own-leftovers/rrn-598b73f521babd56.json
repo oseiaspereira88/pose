@@ -1,0 +1,66 @@
+{
+  "batch": "20261214T050727-2b610968",
+  "follow_ups": [
+    {
+      "id": "W10",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/doctor.go:1669 — Scan errors hide the check and partial results can show OK.",
+      "disposition": "fix",
+      "reason": "fixed now: doctor warns when the scan fails or could not judge entries, commit 78cccf50b",
+      "decided_at": "2026-12-14T06:55:07Z"
+    },
+    {
+      "id": "W11",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:972 — Git discovery and permission errors are reported as absent registrations."
+    },
+    {
+      "id": "W12",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate_task_retry_round34_test.go:32 — Windows retry still uses missing TMP and TEMP after only TMPDIR is restored."
+    },
+    {
+      "id": "W13",
+      "severity": "low",
+      "text": "docs-site/docs/settings.md:116 — Unreadable retention keeps age candidates in cleanup.go:112 but doctor.go:1666 counts at 72 hours."
+    },
+    {
+      "id": "W14",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/housekeeping.go:502 — Inventory can publish stall claims through delegation_active.go:288, including in another project."
+    },
+    {
+      "id": "W15",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:460 — Linux can automatically remove unconfirmed runs, while ownerless lockless reviews are retained indefinitely despite the documented expiry."
+    },
+    {
+      "id": "W16",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:1196 — Mark failure returns before root.Close and cleanup are installed, leaking the handle and populated runtime."
+    },
+    {
+      "id": "W17",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:1190 — One page of 1024 invalid records can permanently hide later pending events."
+    },
+    {
+      "id": "W18",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/housekeeping_test.go:155 — The R5 trace uses an unrelated name and held lock, so PID checking need never execute."
+    },
+    {
+      "id": "W19",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/cleanup.go:309 — Each stale registration repeats Git discovery and scans admin entries, with two further checks on apply. Inventory is quadratic."
+    },
+    {
+      "id": "W21",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_reap_round37_linux_test.go:33 — Killing only the shell leaves its sleep 30 child running after this test."
+    }
+  ],
+  "run": "rrn-598b73f521babd56",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-reclaims-its-own-leftovers"
+}
