@@ -152,8 +152,8 @@ func commitUnderSpec(root, slug, message, logText string, trailers, rels []strin
 		if serr != nil {
 			return fail("the index entries of the paths cannot be read: " + serr.Error())
 		}
-		code := gitCommitPaths(root, rels, body, r, fail)
-		if code != 0 {
+		code, committed := gitCommitPaths(root, rels, body, r, fail)
+		if code != 0 && !committed {
 			if rerr := restoreIndex(); rerr != nil {
 				r.Hint("the index entries of the paths could not be restored: " + rerr.Error())
 			}
@@ -324,8 +324,8 @@ func commitUnderSpec(root, slug, message, logText string, trailers, rels []strin
 	for _, t := range trailers {
 		body += strings.TrimSpace(t) + "\n"
 	}
-	code := gitCommitPaths(root, all, body, r, fail)
-	if code != 0 {
+	code, committed := gitCommitPaths(root, all, body, r, fail)
+	if code != 0 && !committed {
 		// A failed commit gives back the spec it read and unstages what it
 		// staged (F06).
 		restore()
@@ -442,27 +442,30 @@ func snapshotIndexEntries(root string, paths []string) (func() error, error) {
 }
 
 // gitCommitPaths stages and commits exactly the paths with body.
-func gitCommitPaths(root string, all []string, body string, r interface{ ContractLine(string) }, fail func(string) int) int {
+// It also says whether the commit was made: a failure after it, such as a
+// hook that removed the trailer, leaves the commit, and its caller must not
+// restore what the commit recorded (batch round 37, operator Rollback10).
+func gitCommitPaths(root string, all []string, body string, r interface{ ContractLine(string) }, fail func(string) int) (int, bool) {
 	if out, err := posemodel.RawGit(append([]string{"-C", root, "--literal-pathspecs", "add", "-A", "--"}, all...)...).CombinedOutput(); err != nil {
-		return fail("git add: " + sanitizeGitDiagnostic(strings.TrimSpace(string(out))))
+		return fail("git add: " + sanitizeGitDiagnostic(strings.TrimSpace(string(out)))), false
 	}
 	cmd := posemodel.RawGit(append([]string{"-C", root, "--literal-pathspecs", "commit", "-q", "--cleanup=verbatim", "-F", "-", "--"}, all...)...)
 	cmd.Stdin = strings.NewReader(body)
 	if out, err := cmd.CombinedOutput(); err != nil {
-		return fail("git commit: " + sanitizeGitDiagnostic(strings.TrimSpace(string(out))))
+		return fail("git commit: " + sanitizeGitDiagnostic(strings.TrimSpace(string(out)))), false
 	}
 	head, err := posemodel.RawGit("-C", root, "rev-parse", "HEAD").Output()
 	if err != nil {
-		return fail("git rev-parse: " + err.Error())
+		return fail("git rev-parse: " + err.Error() + "; the commit was made, check it with `git show -s HEAD`"), true
 	}
 	// The message is taken verbatim, so no cleanup setting or comment
 	// character drops the trailer; the commit is checked to carry it
 	// (batch round 36, operator Trailer9).
 	if err := commitCarriesTrailers(root, strings.TrimSpace(string(head)), body); err != nil {
-		return fail(err.Error() + "; check the commit with `git show -s HEAD`")
+		return fail(err.Error() + "; the commit was made and is kept: amend its message to restore the trailer (`git commit --amend`), and check the commit-msg hook"), true
 	}
 	r.ContractLine("commit=" + strings.TrimSpace(string(head)))
-	return 0
+	return 0, true
 }
 
 // commitCarriesTrailers checks that commit's message keeps every POSE-Spec

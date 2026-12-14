@@ -86,3 +86,32 @@ func TestALongProgressLineKeepsTheFatalLine(t *testing.T) {
 		t.Fatalf("Last9: the fatal line was cut: %d bytes, %q", len(text), text[len(text)-80:])
 	}
 }
+
+// Batch round 37, operator Rollback10: a commit-msg hook that removes the
+// trailer leaves a commit; the command fails without restoring the spec or
+// the index over what the commit recorded.
+func TestAHookThatDropsTheTrailerKeepsTheCommit(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("uses a shell hook")
+	}
+	root, git := suggestChangesRepo(t)
+	withCommitIdentity(t, root)
+	hook := filepath.Join(root, ".git", "hooks", "commit-msg")
+	os.MkdirAll(filepath.Dir(hook), 0o755)
+	if err := os.WriteFile(hook, []byte("#!/bin/sh\nsed -i '/^POSE-Spec:/d' \"$1\"\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	os.WriteFile(filepath.Join(root, "lib/a.go"), []byte("package lib // edit\n"), 0o644)
+	var code int
+	var out string
+	inDir(t, root, func() {
+		code, out = runPose(t, root, "commit", "--spec", "alpha", "-m", "feat: the reader", "--log", "the reader streams", "lib/a.go")
+	})
+	if code == 0 || !strings.Contains(out, "commit was made") {
+		t.Fatalf("Rollback10: a dropped trailer was not reported: %d %s", code, out)
+	}
+	if status, _ := exec.Command("git", "-C", root, "status", "--porcelain", "--", "lib/a.go", ".pose/specs/alpha.md").Output(); len(strings.TrimSpace(string(status))) != 0 {
+		t.Fatalf("Rollback10: the committed state was reversed: %q", status)
+	}
+	_ = git
+}
