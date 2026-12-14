@@ -20,7 +20,10 @@
     {
       "id": "W12",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/delegate_task_retry_round34_test.go:32 — Windows retry still uses missing TMP and TEMP after only TMPDIR is restored."
+      "text": "pose-mcp/internal/cli/delegate_task_retry_round34_test.go:32 — Windows retry still uses missing TMP and TEMP after only TMPDIR is restored.",
+      "disposition": "fix",
+      "reason": "fixed now: the retry fixture restores TMP and TEMP with TMPDIR, commit 78cccf50b",
+      "decided_at": "2026-12-14T06:55:07Z"
     },
     {
       "id": "W13",
