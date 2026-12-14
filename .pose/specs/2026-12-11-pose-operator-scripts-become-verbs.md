@@ -181,6 +181,7 @@ Os verbos `pose publish`, `pose commit` e `pose fixes start|commit|publish`, a t
 - 2026-12-14: Batch round 37 follow-up operator Message10, fixed on merit: after the pinned index commit's parent check, its message must keep POSE-Spec for the spec (commitCarriesTrailers), so a commit-msg hook that removed it fails the publish before check and push. Tested with such a hook; mutant killed.
 - 2026-12-14: Batch round 38 operator Remote11: requireConfiguredRemote no longer matches the empty name the listing's trailing newline yields, so fixes publish --remote '' is a usage error. Tested; mutant killed.
 - 2026-12-14: Round 39 Push12 (follow-up fixed now): the publication's push passes --recurse-submodules=no, so a configured only or on-demand never replaces the planned branch nor pushes other repositories.
+- 2026-12-14: Round 40 Dirty13 (follow-up fixed now): every lane checkout check reads status with --untracked-files=normal, as the publication does, so status.showUntrackedFiles=no no longer lets a fast-forward pass a checkout publish then refuses.
 
 ### Follow-ups
 - [open] Round 33 N1: spec writes, staging, fetches and triage writes precede an announced plan, waits because announcing paths, lanes and decisions first is a change to every verb's output contract (text and JSON), better done as one pass over the verbs than piecemeal in a review round (owner:@pose-maintainers crit:medium review:2027-01-31)

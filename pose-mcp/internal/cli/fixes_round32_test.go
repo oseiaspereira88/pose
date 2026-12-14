@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
@@ -44,3 +45,16 @@ func TestTheLaneVerbsCheckBeforeTheyChangeAnything(t *testing.T) {
 type laneLines struct{ publishLines }
 
 func (l *laneLines) Hint(s string) { l.lines = append(l.lines, "HINT "+s) }
+
+// Batch round 40, operator Dirty13: an untracked file makes a checkout
+// dirty even when status.showUntrackedFiles hides it.
+func TestAHiddenUntrackedFileStillDirtiesTheCheckout(t *testing.T) {
+	root, git := suggestChangesRepo(t)
+	git("config", "status.showUntrackedFiles", "no")
+	if err := os.WriteFile(filepath.Join(root, "stray.txt"), []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if dirty, err := fixesDirty(root); err != nil || !strings.Contains(dirty, "stray.txt") {
+		t.Fatalf("Dirty13: a hidden untracked file read clean: %q %v", dirty, err)
+	}
+}

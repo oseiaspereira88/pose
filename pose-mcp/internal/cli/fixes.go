@@ -190,7 +190,7 @@ func fixesStart(root, name, remote string, r interface {
 	if err := verifyFixesLane(main, lane, branch); err != nil {
 		return fail(err.Error())
 	}
-	if dirty, err := fixesGit(lane, "status", "--porcelain"); err != nil {
+	if dirty, err := fixesDirty(lane); err != nil {
 		return fail(err.Error())
 	} else if dirty == "" {
 		if _, err := fixesGit(lane, "merge", "-q", "--no-edit", remoteMain); err != nil {
@@ -383,6 +383,13 @@ func batchStateRunning(checkout string) string {
 // fixesPublish merges the remote's main into the lane, fast-forwards the
 // publishing checkout to it when no batch is running there, and runs pose
 // publish from the rebuilt binary there (R8).
+// fixesDirty is what dir's checkout holds beyond its HEAD, untracked files
+// included whatever status.showUntrackedFiles says, as the publication
+// itself judges a checkout (batch round 40, operator Dirty13).
+func fixesDirty(dir string) (string, error) {
+	return fixesGit(dir, "status", "--porcelain", "--untracked-files=normal")
+}
+
 func fixesPublish(root, slug, remote string, r interface {
 	ContractLine(string)
 	Failure(string)
@@ -392,7 +399,7 @@ func fixesPublish(root, slug, remote string, r interface {
 	if lane == "" {
 		return fail(why)
 	}
-	if dirty, err := fixesGit(root, "status", "--porcelain"); err != nil {
+	if dirty, err := fixesDirty(root); err != nil {
 		return fail(err.Error())
 	} else if dirty != "" {
 		return fail("the lane has uncommitted changes: commit them with `pose fixes commit` first")
@@ -442,7 +449,7 @@ func fixesPublish(root, slug, remote string, r interface {
 	if _, err := fixesGit(main, "symbolic-ref", "-q", "HEAD"); err != nil {
 		return fail("the publishing checkout " + main + " is not on a branch; nothing was advanced")
 	}
-	if dirty, err := fixesGit(main, "status", "--porcelain"); err != nil {
+	if dirty, err := fixesDirty(main); err != nil {
 		return fail(err.Error())
 	} else if dirty != "" {
 		return fail("the publishing checkout " + main + " has uncommitted changes; nothing was advanced")
