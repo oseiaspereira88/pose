@@ -1,0 +1,51 @@
+{
+  "batch": "20261213T231001-44b1722a",
+  "follow_ups": [
+    {
+      "id": "K11",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/cleanup.go:235 — An unbounded gitdir read can hang on a FIFO or exhaust memory.",
+      "disposition": "fix",
+      "reason": "fixed now: the gitdir is read bounded from a regular file opened without blocking, commit e15f519db",
+      "decided_at": "2026-12-14T01:46:35Z"
+    },
+    {
+      "id": "K12",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/cleanup.go:223 — Each candidate reopens Git and rescans all admin directories, repeated on apply. Large stale inventories incur quadratic reads."
+    },
+    {
+      "id": "K13",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:970 — Admin lookup errors including permissions and Git failures are treated as no registration."
+    },
+    {
+      "id": "K14",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/doctor.go:1669 — An unreadable temp root hides the check and partial scans can return OK."
+    },
+    {
+      "id": "K15",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/housekeeping_test.go:154 — The live-owner test uses a nonfamily directory and test run operation. The held lock alone passes it."
+    },
+    {
+      "id": "K16",
+      "severity": "low",
+      "text": "pose-mcp/internal/testgit/testgit_test.go:133 — Windows ignores the fixture's TMPDIR override. The same applies at delegate_task_claim_round33_test.go:21 and delegate_task_retry_round34_test.go:23."
+    },
+    {
+      "id": "K17",
+      "severity": "low",
+      "text": "docs-site/docs/settings.md:116 — The reference says unreadable retention uses the default and doctor agrees with cleanup. cleanup.go:112 keeps age candidates while doctor.go:1666 uses 72 hours."
+    },
+    {
+      "id": "K18",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/housekeeping.go:430 — Dry-run cleanup and doctor can write a stall claim for a silent dead marker through delegation_active.go:235, despite being inventory operations."
+    }
+  ],
+  "run": "rrn-605884c1e4bcd42f",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-reclaims-its-own-leftovers"
+}
