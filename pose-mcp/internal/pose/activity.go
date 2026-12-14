@@ -55,6 +55,9 @@ var activityPayloadKeys = map[string]bool{
 	"release_at": true, "batch": true, "group": true, "from": true, "to": true,
 	"adapter": true, "scope": true, "outcome": true, "attempt": true,
 	"family": true, "entry": true, "bytes": true,
+	// A removal's own ID, so a replay after a commit is recognized (batch
+	// round 36, reclaims K5).
+	"removal": true,
 }
 
 // ActivityEvent is one line of the journal.

@@ -12,6 +12,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"sort"
 	"strconv"
@@ -1005,13 +1006,22 @@ func collectBatchLeftovers(root, batch string, stderr io.Writer) *posemodel.Auto
 		// removed again at an unchanged HEAD is a second record, not a
 		// repeat of the first (batch round 32, N12).
 		intent := removalIntent{Removal: removalID(), Family: e.Family, Entry: filepath.Base(e.Path), Path: e.Path, Bytes: e.Bytes, Batch: batch}
-		path, err := writeRemovalIntent(root, intent)
-		if err != nil {
+		if err := writeRemovalIntent(root, intent); err != nil {
 			return nil, fmt.Errorf("its removal cannot be recorded first: %w", err)
 		}
 		return func(removed bool) {
-			if !removed || journalRemoval(store, intent, stderr) {
-				_ = os.Remove(path)
+			if !removed {
+				_ = dropRemovalIntent(root, intent.Removal)
+				return
+			}
+			// The removal is recorded done before it is journaled: a
+			// directory a resume recreates at the name before the next
+			// reconciliation does not cancel the record (batch round 36,
+			// reclaims K4).
+			intent.Completed = true
+			_ = writeRemovalIntent(root, intent)
+			if journalRemoval(store, intent, stderr) {
+				_ = dropRemovalIntent(root, intent.Removal)
 			}
 		}, nil
 	})
@@ -1020,44 +1030,110 @@ func collectBatchLeftovers(root, batch string, stderr io.Writer) *posemodel.Auto
 
 // removalIntent is a removal written down before it runs.
 type removalIntent struct {
-	Removal string `json:"removal"`
-	Family  string `json:"family"`
-	Entry   string `json:"entry"`
-	Path    string `json:"path"`
-	Bytes   int64  `json:"bytes"`
-	Batch   string `json:"batch,omitempty"`
+	Removal   string `json:"removal"`
+	Family    string `json:"family"`
+	Entry     string `json:"entry"`
+	Path      string `json:"path"`
+	Bytes     int64  `json:"bytes"`
+	Batch     string `json:"batch,omitempty"`
+	Completed bool   `json:"completed,omitempty"`
 }
 
-// removalIntentDir holds the intents of root's removals.
-func removalIntentDir(root string) string {
-	return posemodel.InstancePath(root, "housekeeping/removals")
+// removalIntentMaxBytes bounds an intent record when read.
+const removalIntentMaxBytes = 4 << 10
+
+var removalIDPattern = regexp.MustCompile(`^[0-9a-f]{16}$`)
+
+// reviewBatchIDPattern is the form prepare gives a batch ID.
+var reviewBatchIDPattern = regexp.MustCompile(`^[0-9]{8}T[0-9]{6}-[0-9a-f]{8}$`)
+
+// valid says whether the intent is one this engine writes: a fresh removal
+// ID, an engine leftover's name of its family, and a path of that name.
+func (i removalIntent) valid() bool {
+	return removalIDPattern.MatchString(i.Removal) && i.Entry != "" && posemodel.LeftoverFamilyOf(i.Entry) == i.Family &&
+		filepath.IsAbs(i.Path) && filepath.Base(i.Path) == i.Entry && i.Bytes >= 0 && (i.Batch == "" || reviewBatchIDPattern.MatchString(i.Batch))
 }
 
-func writeRemovalIntent(root string, intent removalIntent) (string, error) {
-	dir := removalIntentDir(root)
-	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return "", err
+// openRemovalIntents opens the intents' directory through the instance's
+// root: a link inside the instance never leads the writes, reads or
+// removals elsewhere (batch round 36, reclaims K6).
+func openRemovalIntents(root string, create bool) (*os.Root, error) {
+	instance, err := os.OpenRoot(posemodel.InstancePath(root, ""))
+	if err != nil {
+		return nil, err
 	}
+	defer instance.Close()
+	if create {
+		if err := instance.MkdirAll("housekeeping/removals", 0o700); err != nil {
+			return nil, err
+		}
+	}
+	return instance.OpenRoot("housekeeping/removals")
+}
+
+func writeRemovalIntent(root string, intent removalIntent) error {
+	if !intent.valid() {
+		return fmt.Errorf("the removal of %s cannot be described", intent.Path)
+	}
+	dir, err := openRemovalIntents(root, true)
+	if err != nil {
+		return err
+	}
+	defer dir.Close()
 	raw, err := json.Marshal(intent)
 	if err != nil {
-		return "", err
+		return err
 	}
-	path := filepath.Join(dir, intent.Removal+".json")
-	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	name := intent.Removal + ".json"
+	tmp := "." + name + ".tmp"
+	_ = dir.Remove(tmp)
+	f, err := dir.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {
-		return "", err
+		return err
 	}
-	if _, err := f.Write(raw); err != nil {
-		f.Close()
-		os.Remove(path)
-		return "", err
+	_, err = f.Write(raw)
+	if err == nil {
+		err = f.Sync()
 	}
-	if err := f.Sync(); err != nil {
-		f.Close()
-		os.Remove(path)
-		return "", err
+	if cerr := f.Close(); err == nil {
+		err = cerr
 	}
-	return path, f.Close()
+	if err == nil {
+		err = dir.Rename(tmp, name)
+	}
+	if err != nil {
+		_ = dir.Remove(tmp)
+	}
+	return err
+}
+
+func dropRemovalIntent(root, removal string) error {
+	dir, err := openRemovalIntents(root, false)
+	if err != nil {
+		return err
+	}
+	defer dir.Close()
+	return dir.Remove(removal + ".json")
+}
+
+// readRemovalIntent reads one intent, bounded, as a regular file of the
+// intents' directory.
+func readRemovalIntent(dir *os.Root, name string) (removalIntent, bool) {
+	var intent removalIntent
+	f, err := dir.OpenFile(name, os.O_RDONLY, 0)
+	if err != nil {
+		return intent, false
+	}
+	defer f.Close()
+	info, err := f.Stat()
+	if err != nil || !info.Mode().IsRegular() || info.Size() > removalIntentMaxBytes {
+		return intent, false
+	}
+	raw, err := io.ReadAll(io.LimitReader(f, removalIntentMaxBytes+1))
+	if err != nil || len(raw) > removalIntentMaxBytes || json.Unmarshal(raw, &intent) != nil || !intent.valid() || intent.Removal+".json" != name {
+		return removalIntent{}, false
+	}
+	return intent, true
 }
 
 // journalRemoval records a removal, and reports whether it was recorded.
@@ -1071,34 +1147,64 @@ func journalRemoval(store posemodel.Store, intent removalIntent, stderr io.Write
 	return err == nil
 }
 
-// reconcileRemovalIntents settles the intents an earlier collection left:
-// one whose entry is gone is journaled, under its own identity, so a
-// repeat records nothing twice; one whose entry is still there did not
-// remove it, and is dropped.
+// removalJournaled reports whether the journal already holds the removal:
+// an event's identity includes the head, so a replay after a commit is
+// recognized by the removal's own ID (batch round 36, reclaims K5). ok is
+// false when the journal cannot be read.
+func removalJournaled(root, removal string) (journaled, ok bool) {
+	events, err := posemodel.ReadActivity(root, posemodel.ActivityFilter{})
+	if err != nil {
+		return false, false
+	}
+	for _, e := range events {
+		if e.Kind == posemodel.ActivityLeftoverCollected && e.Payload["removal"] == removal {
+			return true, true
+		}
+	}
+	return false, true
+}
+
+// reconcileRemovalIntents settles the intents an earlier collection left.
+// One recorded done is journaled, once; one not recorded done whose entry
+// is gone may have been removed, and is journaled too; one whose entry is
+// still there and was not recorded done did not remove it, and is dropped.
 func reconcileRemovalIntents(store posemodel.Store, stderr io.Writer) {
-	dir := removalIntentDir(store.Root)
-	entries, err := os.ReadDir(dir)
+	dir, err := openRemovalIntents(store.Root, false)
 	if err != nil {
 		return
 	}
+	defer dir.Close()
+	f, err := dir.Open(".")
+	if err != nil {
+		return
+	}
+	entries, err := f.ReadDir(1024)
+	f.Close()
+	if err != nil && !errors.Is(err, io.EOF) {
+		return
+	}
 	for _, e := range entries {
-		if !e.Type().IsRegular() || !strings.HasSuffix(e.Name(), ".json") {
+		if !e.Type().IsRegular() || !strings.HasSuffix(e.Name(), ".json") || strings.HasPrefix(e.Name(), ".") {
 			continue
 		}
-		path := filepath.Join(dir, e.Name())
-		raw, err := os.ReadFile(path)
-		var intent removalIntent
-		if err != nil || json.Unmarshal(raw, &intent) != nil || intent.Removal+".json" != e.Name() || intent.Path == "" {
+		intent, ok := readRemovalIntent(dir, e.Name())
+		if !ok {
 			continue
 		}
-		if _, err := os.Lstat(intent.Path); err == nil {
-			_ = os.Remove(path)
-			continue
-		} else if !errors.Is(err, os.ErrNotExist) {
+		if !intent.Completed {
+			if _, err := os.Lstat(intent.Path); err == nil {
+				_ = dir.Remove(e.Name())
+				continue
+			} else if !errors.Is(err, os.ErrNotExist) {
+				continue
+			}
+		}
+		journaled, ok := removalJournaled(store.Root, intent.Removal)
+		if !ok {
 			continue
 		}
-		if journalRemoval(store, intent, stderr) {
-			_ = os.Remove(path)
+		if journaled || journalRemoval(store, intent, stderr) {
+			_ = dir.Remove(e.Name())
 		}
 	}
 }
