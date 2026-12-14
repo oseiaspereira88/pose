@@ -1,0 +1,16 @@
+{
+  "batch": "20261214T160039-26c2cfe6",
+  "follow_ups": [
+    {
+      "id": "Dispatch16",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_parallel_groups_run_test.go:47 — The command test discards the run status and checks only Parallel. A launch failure after line 110 of review_batch_parallel.go or serial execution with two recorded slots can pass.",
+      "disposition": "wait",
+      "reason": "waits because it asks only for a stronger assertion in the command test; dispatch and slots are covered by unit tests",
+      "decided_at": "2026-12-14T17:26:02Z"
+    }
+  ],
+  "run": "rrn-ee4af6c0367fe87e",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-parallelism-follows-its-groups"
+}
