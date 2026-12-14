@@ -84,7 +84,10 @@
     {
       "id": "History19",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/historycheck.go:92 — R4. If rev-parse succeeds but git status fails without stdout for a history JSONL, layout 1 now emits status-unreadable and exits 1 at 128-131. The base counted it clean at 87-91."
+      "text": "pose-mcp/internal/cli/historycheck.go:92 — R4. If rev-parse succeeds but git status fails without stdout for a history JSONL, layout 1 now emits status-unreadable and exits 1 at 128-131. The base counted it clean at 87-91.",
+      "disposition": "wait",
+      "reason": "waits because the unreadable-status exit for history JSONL is revisited with the resolver redesign that introduced it",
+      "decided_at": "2026-12-14T01:46:33Z"
     }
   ],
   "run": "rrn-dea143586f75ba7d",
