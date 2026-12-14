@@ -28,7 +28,10 @@
     {
       "id": "Cost11",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/maintenance.go:1468 — Each candidate rereads and marshals the journal. Cold resolution also rereads it per missing source at relocation_journal.go:1034."
+      "text": "pose-mcp/internal/cli/maintenance.go:1468 — Each candidate rereads and marshals the journal. Cold resolution also rereads it per missing source at relocation_journal.go:1034.",
+      "disposition": "wait",
+      "reason": "waits because reading the journal per candidate is bounded by the knowledge size and correct",
+      "decided_at": "2026-12-14T14:00:46Z"
     },
     {
       "id": "Trace11",
