@@ -12,7 +12,10 @@
     {
       "id": "Cost8",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/maintenance.go:1196 — Every candidate rereads and serializes all entries. Cold resolution reloads them per absent source at relocation_journal.go:1034."
+      "text": "pose-mcp/internal/cli/maintenance.go:1196 — Every candidate rereads and serializes all entries. Cold resolution reloads them per absent source at relocation_journal.go:1034.",
+      "disposition": "wait",
+      "reason": "waits because caching the archive entries per run is a performance change for Phase B, with no correctness effect",
+      "decided_at": "2026-12-14T06:55:06Z"
     },
     {
       "id": "Trace8",
