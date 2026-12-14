@@ -298,14 +298,27 @@ func judgedCommaDeferral(before, marker, after string) bool {
 // with N1 and J2 because ..."), and a reason word ends at a space or the
 // end, not at Go's ASCII word boundary, which never follows "até" (batch
 // round 36, brief Joint14 and Ate14).
-var judgedDependencyRE = regexp.MustCompile(`^\s+` + judgedIDPattern + `(?:\s*,\s*` + judgedIDPattern + `|\s+(?:and|e)\s+` + judgedIDPattern + `)*(?:[.;!?,]|\s*$|\s+(?:because|since|until|as|porque|pois|até)(?:\s|$))`)
+var judgedDependencyRE = regexp.MustCompile(`^\s+(?:` + judgedIDList(judgedIDPattern) + `(?:[.;!?,]|\s*$)|` + judgedIDList(judgedAnyIDPattern) + `\s+(?:because|since|until|as|porque|pois|até)(?:[\s,;:]|$))`)
 
-// judgedIDPattern is a follow-up's identifier, such as N1, J2, F03,
-// R11-N4, N12Dependency or a qualified cache#J2: one capital, lower-case
-// letters, digits and an optional capitalized suffix. An all-capital word
-// with digits, such as SIGUSR1, is a name, not a follow-up (batch round 36,
+// judgedIDList is one identifier of pattern, or several joined by a comma,
+// "and" or "e".
+func judgedIDList(pattern string) string {
+	return pattern + `(?:\s*,\s*` + pattern + `|\s+(?:and|e)\s+` + pattern + `)*`
+}
+
+// judgedIDPattern is a follow-up's identifier that may close the clause on
+// its own: one capital, lower-case letters, digits and an optional
+// capitalized suffix, optionally qualified by a spec (N1, F03, R11-N4,
+// N12Dependency, cache#J2). An all-capital word with digits, such as
+// SIGUSR1, ending the sentence is a name, not a follow-up (batch round 36,
 // brief Signal14 and Names14).
 const judgedIDPattern = `(?:[a-z0-9][a-z0-9-]*#)?(?:R[0-9]+-)?[A-Z][a-z]*[0-9]+(?:[A-Z][A-Za-z0-9]*)?`
+
+// judgedAnyIDPattern is any identifier, mixed case and acronyms included
+// (BusyDiagnostic5, BP209): it names a dependency only when an explicit
+// reason follows it, whose word may be followed by punctuation (batch round
+// 37, brief Case15 and Cause15).
+const judgedAnyIDPattern = `(?:[a-z0-9][a-z0-9-]*#)?(?:R[0-9]+-)?[A-Z][A-Za-z]*[0-9]+[A-Za-z0-9]*`
 
 // judgedCausalMarkerRE is the marker that states a cause.
 var judgedCausalMarkerRE = regexp.MustCompile(`(?i)^(waits because|espera porque)$`)

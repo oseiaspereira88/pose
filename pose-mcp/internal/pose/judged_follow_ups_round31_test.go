@@ -150,3 +150,28 @@ func TestSignalsAndQualifiedIDsAreJudged(t *testing.T) {
 		}
 	}
 }
+
+// Batch round 37, brief Case15 and Cause15: a mixed-case or acronym
+// identifier with an explicit reason defers, as does a reason word followed
+// by a comma; a signal ending the sentence still does not.
+func TestMixedCaseIDsAndPunctuatedReasonsDefer(t *testing.T) {
+	body := "## 7. Final Report\n\n### Follow-ups\n" +
+		"- [open] Add metrics, waits with BusyDiagnostic5 because both require the schema.\n" +
+		"- [open] Add metrics, waits with BP209 because both require the schema.\n" +
+		"- [open] Add metrics, waits with N1 because, like N1, it requires the new schema.\n" +
+		"- [open] Verify the worker connects, waits for SIGUSR1.\n"
+	got := ParseJudgedFollowUps(body)
+	want := []string{
+		"Add metrics, waits with BusyDiagnostic5 because both require the schema.",
+		"Add metrics, waits with BP209 because both require the schema.",
+		"Add metrics, waits with N1 because, like N1, it requires the new schema.",
+	}
+	if len(got) != len(want) {
+		t.Fatalf("Case15/Cause15: read %+v", got)
+	}
+	for i := range want {
+		if got[i].Text != want[i] {
+			t.Fatalf("Case15/Cause15: follow-up %d is %q, want %q", i, got[i].Text, want[i])
+		}
+	}
+}
