@@ -129,6 +129,7 @@ R6 sozinho resolve a maior parte do acúmulo desta máquina e não muda nenhum c
 - created: pose-mcp/internal/testgit/testdata/leak/leak_test.go
 - created: pose-mcp/internal/cli/cleanup_round40_test.go
 - created: pose-mcp/internal/pose/housekeeping_round40_unix_test.go
+- created: pose-mcp/internal/pose/housekeeping_round41_unix_test.go
 
 ### Delivery targets
 - capability:engine-reclaims-its-own-leftovers module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
@@ -218,6 +219,7 @@ Cada requisito tem um teste que reprova antes da mudança: uma entrada viva, ret
 - 2026-12-14: Round 40 N2: a recovery counted an aside already gone (SettleEnded) as its own deletion, so a replay after a failed save counted it again, even under off; only SettleDeleted is counted now, and a record that cannot be saved done is said.
 - 2026-12-14: Round 40 N3: a recovery released the runtime lock before deleting by name, and ignored a termination-unconfirmed mark made since; both the recovery and the collection now delete everything but the lock while holding it, then release it and remove the directory, and the recovery keeps an aside whose run marked its end unconfirmed.
 - 2026-12-14: Round 41 N1 and N4: the private directory a gone registration is repaired into keeps the path it came from; a checkout back there before Git removes the registration gets it back by git worktree repair, with HEAD and index (staged content and git status tested), and a removal Git refuses, or an interrupted one, stays recognized and the next pose cleanup removes it or gives it back. The private directory is removed entry by entry.
+- 2026-12-14: Round 41 N2 and N3: the aside is checked by Lstat and opened once, the handle's identity checked against the verified directory, and every chmod, listing and removal goes through that handle, so a link swapped in at the name is never followed; the runtime lock is retired while held, and the directory is then removed nonrecursively, so whatever a new holder puts in it after the release stays.
 
 ### Follow-ups
 - [open] Round 33 N9: a package calling delegation through Go without a literal Git command bypasses the coverage test, waits because it is a heuristic over the tests' own sources, and a producer fixture to exercise it is test-of-tests work with little to protect beyond the isolation the suites already have (owner:@pose-maintainers crit:medium review:2027-01-31)

@@ -999,7 +999,7 @@ func SettleInterruptedCollection(dir, path, aside, identity string, verified, de
 	}
 	// The lock is held through the deletion of everything but itself
 	// (batch round 40, reclaims N3).
-	if err := removeAsideHolding(asidePath, release); err != nil {
+	if err := removeAsideHolding(asidePath, info, release); err != nil {
 		return SettleKept, err
 	}
 	releaseAside(clean, aside)
@@ -1030,7 +1030,7 @@ func removeAside(aside string) error {
 // lock: every entry but the lock goes first, so a run that takes the lock
 // once it is released finds nothing of the tree to lose; then the lock is
 // released and the directory goes with it.
-func removeAsideHolding(aside string, release func()) error {
+func removeAsideHolding(aside string, want os.FileInfo, release func()) error {
 	released := false
 	done := func() {
 		if !released {
@@ -1039,16 +1039,42 @@ func removeAsideHolding(aside string, release func()) error {
 		}
 	}
 	defer done()
-	if root, err := os.OpenRoot(aside); err == nil {
-		_ = fs.WalkDir(root.FS(), ".", func(rel string, d fs.DirEntry, err error) error {
-			if err == nil && d.IsDir() {
-				_ = root.Chmod(rel, 0o700)
-			}
-			return nil
-		})
-		_ = root.Close()
+	// Every change goes through one handle on the verified directory: an
+	// aside replaced by a link after its check is never followed, by name,
+	// out of TMPDIR (batch round 41, reclaims N2).
+	if beforeAsideOpen != nil {
+		beforeAsideOpen(aside)
 	}
-	entries, err := os.ReadDir(aside)
+	info, err := os.Lstat(aside)
+	if err != nil {
+		return err
+	}
+	if !info.IsDir() || info.Mode()&fs.ModeSymlink != 0 || (want != nil && !os.SameFile(want, info)) {
+		return fmt.Errorf("%s is not the directory its removal verified; it is left in place", aside)
+	}
+	root, err := os.OpenRoot(aside)
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	if opened, err := root.Stat("."); err != nil || !os.SameFile(opened, info) {
+		return fmt.Errorf("%s is not the directory its removal verified; it is left in place", aside)
+	}
+	if afterAsideOpen != nil {
+		afterAsideOpen(aside)
+	}
+	_ = fs.WalkDir(root.FS(), ".", func(rel string, d fs.DirEntry, err error) error {
+		if err == nil && d.IsDir() {
+			_ = root.Chmod(rel, 0o700)
+		}
+		return nil
+	})
+	dir, err := root.Open(".")
+	if err != nil {
+		return err
+	}
+	entries, err := dir.ReadDir(-1)
+	_ = dir.Close()
 	if err != nil {
 		return err
 	}
@@ -1056,16 +1082,38 @@ func removeAsideHolding(aside string, release func()) error {
 		if e.Name() == runtimeLockFile {
 			continue
 		}
-		if err := os.RemoveAll(filepath.Join(aside, e.Name())); err != nil {
+		if err := root.RemoveAll(e.Name()); err != nil {
 			return err
 		}
 	}
+	// The lock is retired while it is still held, where the platform lets
+	// an open file go; a run that comes after it finds no lock of this
+	// tree to take (batch round 41, reclaims N3).
 	if afterAsideEmptied != nil {
 		afterAsideEmptied(aside)
 	}
+	lockErr := root.Remove(runtimeLockFile)
 	done()
-	return removeAside(aside)
+	if lockErr != nil && !errors.Is(lockErr, fs.ErrNotExist) {
+		if err := root.Remove(runtimeLockFile); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
+	}
+	if afterAsideReleased != nil {
+		afterAsideReleased(aside)
+	}
+	// The directory itself goes only empty: whatever a new holder put in
+	// it once the lock was released stays (batch round 41, reclaims N3).
+	if err := os.Remove(aside); err != nil {
+		return fmt.Errorf("%s was emptied, but something was put in it once its lock was released; it is left in place: %v", aside, err)
+	}
+	return nil
 }
+
+// beforeAsideOpen runs, in tests, between an aside's verification and the
+// opening of its handle; afterAsideOpen once it is open; afterAsideReleased once its lock is released,
+// before the directory goes.
+var beforeAsideOpen, afterAsideOpen, afterAsideReleased func(aside string)
 
 // afterAsideEmptied runs, in tests, once an aside holds only its lock and
 // before the lock is released.
@@ -1191,7 +1239,7 @@ func RemoveLeftoverFollowed(scanDir string, entry Leftover, how LeftoverRemoval)
 	// this removal ends would count, and journal, the same bytes (batch
 	// round 35, reclaims J3). The run's lock is too, for everything but
 	// itself (batch round 40, reclaims N3).
-	if err := removeAsideHolding(aside, release); err != nil {
+	if err := removeAsideHolding(aside, info, release); err != nil {
 		return err
 	}
 	unreserve()
