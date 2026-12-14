@@ -68,7 +68,10 @@
     {
       "id": "Git18",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/delivery_integrity.go:412 — Recursive ls-tree and diff buffer nested names before direct-entry filtering."
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:412 — Recursive ls-tree and diff buffer nested names before direct-entry filtering.",
+      "disposition": "wait",
+      "reason": "waits because streaming ls-tree and diff output is a cost; filtering before buffering waits for a measured need",
+      "decided_at": "2026-12-14T01:46:34Z"
     },
     {
       "id": "Reservation18",
