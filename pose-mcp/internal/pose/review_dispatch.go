@@ -1448,11 +1448,21 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		cmd = exec.CommandContext(ctx, self, append([]string{ReviewShimArg, cmd.Path}, argv...)...)
 		cmd.ExtraFiles = []*os.File{w, gr}
 	}
+	// A setup that fails before the reviewer starts closes the shim's
+	// pipes, not the garbage collector (batch round 43, runs N185).
+	unpipe := func() {
+		for _, f := range []*os.File{shimRead, shimWrite, gateRead, gateWrite} {
+			if f != nil {
+				_ = f.Close()
+			}
+		}
+	}
 	cmd.Dir = worktree
 	cmd.Stdin = strings.NewReader(plan.Brief.Text)
 	env, secrets, err := reviewAdapterEnvironment(plan.Config, tmp, plan.Brief.Text, plan.notes)
 	if err != nil {
 		run.BriefNotes = ""
+		unpipe()
 		return finish(ReviewRunFailed, err.Error())
 	}
 	unset := []string{}
@@ -1495,6 +1505,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 			return writeReviewDraftContext(tmp, draftCtx)
 		}, os.Executable)
 		if err != nil {
+			unpipe()
 			return finish(ReviewRunFailed, "the reviewer's draft check could not be set up, and the reviewer was not started: "+err.Error())
 		}
 		env = append(env, checkEnv...)
