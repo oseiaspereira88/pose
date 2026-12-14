@@ -12,7 +12,10 @@
     {
       "id": "Reason13",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/review_bundle.go:3787 — An untrailed edit can invalidate the approving run during candidate selection. review_closeout.go:2550-2566 drops the candidate, so verify reports a missing approval."
+      "text": "pose-mcp/internal/pose/review_bundle.go:3787 — An untrailed edit can invalidate the approving run during candidate selection. review_closeout.go:2550-2566 drops the candidate, so verify reports a missing approval.",
+      "disposition": "wait",
+      "reason": "waits because an untrailed edit invalidating a run is the conservative outcome; reporting it as such is a message change",
+      "decided_at": "2026-12-14T09:43:34Z"
     },
     {
       "id": "Identity13",
