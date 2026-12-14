@@ -52,7 +52,10 @@
     {
       "id": "Wrap14",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/judged_follow_ups.go:109 — Each continuation copies the pending bullet before bounding it, making wrapped input quadratic."
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:109 — Each continuation copies the pending bullet before bounding it, making wrapped input quadratic.",
+      "disposition": "wait",
+      "reason": "waits because copying wrapped bullets is a cost on adversarial input; bounding before copy goes with the clause parser rework",
+      "decided_at": "2026-12-14T01:46:39Z"
     }
   ],
   "run": "rrn-a3b1dfc4920b3265",
