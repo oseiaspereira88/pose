@@ -21,6 +21,17 @@ func TestADeclaredRemovalStandsOnItsAttributedDeletion(t *testing.T) {
 	if mismatch([]ArtifactRemoval{{Spec: "b", Path: "p", Commit: "c", Supersedes: map[string]string{"a": "c"}}}) {
 		t.Fatal("an attributed deletion still reads as a missing action")
 	}
+	// Batch round 40, knowledge Scope10: a deletion that superseded no
+	// other spec's change is no proof.
+	if !mismatch([]ArtifactRemoval{{Spec: "b", Path: "p", Commit: "c"}}) {
+		t.Fatal("a deletion that superseded nothing stands")
+	}
+	if !mismatch([]ArtifactRemoval{{Spec: "b", Path: "p", Commit: "c", Supersedes: map[string]string{"a": ""}}}) {
+		t.Fatal("a refused supersession stands")
+	}
+	if !mismatch([]ArtifactRemoval{{Spec: "b", Path: "p", Commit: "c", Supersedes: map[string]string{"b": "c"}}}) {
+		t.Fatal("a supersession of the spec's own change stands")
+	}
 	if !mismatch([]ArtifactRemoval{{Spec: "b", Path: "p"}}) {
 		t.Fatal("a removal with no deleting commit stands")
 	}

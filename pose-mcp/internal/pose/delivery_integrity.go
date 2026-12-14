@@ -1340,11 +1340,20 @@ func UnreadListItems(body string) []string {
 	return out
 }
 
-// attributedDeletion says whether a commit attributed to spec deleted path.
+// attributedDeletion says whether a commit attributed to spec deleted path
+// and, by that deletion, proved superseding another spec's declared change
+// to it. A file the spec created and deleted with no other spec's claim in
+// between proves nothing: its removal still needs an observed action
+// (batch round 40, knowledge Scope10).
 func attributedDeletion(removals []ArtifactRemoval, spec, path string) bool {
 	for _, r := range removals {
-		if r.Spec == spec && r.Path == path && r.Commit != "" {
-			return true
+		if r.Spec != spec || r.Path != path || r.Commit == "" {
+			continue
+		}
+		for other, commit := range r.Supersedes {
+			if other != spec && commit != "" {
+				return true
+			}
 		}
 	}
 	return false
