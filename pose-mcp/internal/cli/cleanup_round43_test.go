@@ -89,7 +89,7 @@ func TestAnAsideReplacedByALinkLeavesTheOtherCheckout(t *testing.T) {
 	if raw, err := os.ReadFile(filepath.Join(other, ".git")); err != nil || string(raw) != string(pointer) {
 		t.Fatalf("Q2: the other checkout's Git pointer was touched: %v %q", err, raw)
 	}
-	dropRegistrationAside(filepath.Dir(filepath.Join(asidesLeft(t)[0], "worktree")))
+	dropRegistrationAside(asidesLeft(t)[0], "")
 	if raw, err := os.ReadFile(filepath.Join(other, ".git")); err != nil || string(raw) != string(pointer) {
 		t.Fatalf("Q2: dropping the aside touched the other checkout's Git pointer: %v %q", err, raw)
 	}

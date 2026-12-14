@@ -260,29 +260,42 @@ const registrationAsideHeader = "pose.registration-aside/v1"
 // root's repository holds for worktree, and the private directory is a
 // directory of its own, never a link (batch round 42, reclaims L2).
 func registrationAsideOriginal(root, worktree string) (string, bool) {
+	original, _, ok := registrationAside(root, worktree)
+	return original, ok
+}
+
+// registrationAside is registrationAsideOriginal with the administrative
+// directory the record names. The original must be a checkout path of the
+// engine's own, as the cleanup admits one: a record naming any other path
+// never directs a directory or a fence there (batch round 44, reclaims
+// V20).
+func registrationAside(root, worktree string) (string, string, bool) {
 	private := filepath.Dir(worktree)
 	if filepath.Base(worktree) != "worktree" || !strings.HasPrefix(filepath.Base(private), registrationAsidePrefix) || !sameDirectory(filepath.Dir(private), os.TempDir()) {
-		return "", false
+		return "", "", false
 	}
 	if info, err := os.Lstat(private); err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
-		return "", false
+		return "", "", false
 	}
 	raw, err := readGitdirFile(filepath.Join(private, registrationOriginalFile))
 	if err != nil {
-		return "", false
+		return "", "", false
 	}
 	lines := strings.Split(strings.TrimSuffix(string(raw), "\n"), "\n")
 	if len(lines) != 3 || lines[0] != registrationAsideHeader {
-		return "", false
+		return "", "", false
 	}
 	original, admin := lines[1], lines[2]
-	if !filepath.IsAbs(original) || !filepath.IsAbs(admin) {
-		return "", false
+	if !filepath.IsAbs(original) || !filepath.IsAbs(admin) || filepath.Clean(original) == filepath.Clean(worktree) {
+		return "", "", false
+	}
+	if _, ok := engineRegistrationOn(root, original, ""); !ok {
+		return "", "", false
 	}
 	if found, err := worktreeAdminDir(root, worktree); err != nil || found != admin {
-		return "", false
+		return "", "", false
 	}
-	return original, true
+	return original, admin, true
 }
 
 // removeGoneRegistration removes the registration of worktree, gone, with
@@ -299,11 +312,11 @@ func registrationAsideOriginal(root, worktree string) (string, bool) {
 // K3; batch round 37, reclaims S4). A locked registration is refused by
 // Git.
 func removeGoneRegistration(root, worktree string) ([]byte, error) {
-	if original, ok := registrationAsideOriginal(root, worktree); ok {
+	if original, admin, ok := registrationAside(root, worktree); ok {
 		if _, err := registrationPrunable(root, worktree); err != nil {
 			return nil, err
 		}
-		return finishRegistrationAside(root, original, worktree)
+		return finishRegistrationAside(root, original, worktree, admin)
 	}
 	admin, err := registrationPrunable(root, worktree)
 	if err != nil {
@@ -322,11 +335,11 @@ func removeGoneRegistration(root, worktree string) ([]byte, error) {
 	}
 	held := filepath.Join(private, "worktree")
 	if err := writeSynced(filepath.Join(private, registrationOriginalFile), []byte(registrationAsideHeader+"\n"+worktree+"\n"+admin+"\n")); err != nil {
-		dropRegistrationAside(private)
+		dropRegistrationAside(private, admin)
 		return nil, fmt.Errorf("the registration of %s cannot be moved aside: %v; it is kept", worktree, err)
 	}
 	if err := os.Mkdir(held, 0o700); err != nil {
-		dropRegistrationAside(private)
+		dropRegistrationAside(private, admin)
 		return nil, fmt.Errorf("the registration of %s cannot be moved aside: %v; it is kept", worktree, err)
 	}
 	// The directory is pinned once made: its Git pointer is written and
@@ -340,7 +353,7 @@ func removeGoneRegistration(root, worktree string) ([]byte, error) {
 		if heldRoot != nil {
 			heldRoot.Close()
 		}
-		dropRegistrationAside(private)
+		dropRegistrationAside(private, admin)
 		return nil, fmt.Errorf("the registration of %s cannot be moved aside: %v; it is kept", worktree, err)
 	}
 	if beforeRegistrationRetire != nil {
@@ -353,7 +366,7 @@ func removeGoneRegistration(root, worktree string) ([]byte, error) {
 		afterRegistrationRepair()
 	}
 	if err != nil {
-		dropRegistrationAside(private)
+		dropRegistrationAside(private, admin)
 		return out, fmt.Errorf("Git could not move the registration of %s aside: %v; it is kept", worktree, err)
 	}
 	// Git may have moved the registration even when the check cannot
@@ -362,17 +375,19 @@ func removeGoneRegistration(root, worktree string) ([]byte, error) {
 	if moved, err := worktreeAdminDir(root, held); err != nil || moved != admin {
 		return out, fmt.Errorf("Git's move of the registration of %s aside to %s cannot be confirmed; the original path stays recorded in %s: run git worktree repair %s if it returns", worktree, held, private, worktree)
 	}
-	more, err := finishRegistrationAside(root, worktree, held)
+	more, err := finishRegistrationAside(root, worktree, held, admin)
 	return append(out, more...), err
 }
 
 // finishRegistrationAside removes the registration moved aside to held from
 // original, or gives it back when a checkout is at original again.
-func finishRegistrationAside(root, original, held string) ([]byte, error) {
+func finishRegistrationAside(root, original, held, admin string) ([]byte, error) {
 	private := filepath.Dir(held)
 	// A checkout back at original, or one that cannot be checked, gets its
-	// registration back.
+	// registration back. A fence an interrupted cleanup left there is this
+	// engine's own and goes first (batch round 44, reclaims V3).
 	giveBack := func() ([]byte, error, bool) {
+		clearStaleFence(original, held)
 		if _, err := os.Lstat(original); errors.Is(err, fs.ErrNotExist) {
 			return nil, nil, false
 		}
@@ -380,16 +395,17 @@ func finishRegistrationAside(root, original, held string) ([]byte, error) {
 		if rerr != nil {
 			return out, fmt.Errorf("%s is there again, or cannot be checked, while its registration is moved aside to %s, and Git could not give it back (%v); run git worktree repair %s", original, held, rerr, original), true
 		}
-		dropRegistrationAside(private)
+		dropRegistrationAside(private, admin)
 		return out, fmt.Errorf("%s is there again; its registration is given back and kept", original), true
 	}
 	if out, err, back := giveBack(); back {
 		return out, err
 	}
 	// Only what this process put in its own directory goes, through the
-	// directory pinned: one replaced by a link to another checkout leaves
-	// that checkout's Git pointer alone (batch round 43, reclaims Q2).
-	if err := emptyPinnedDir(held, ".git"); err != nil {
+	// directories pinned and its content checked: one replaced by a link,
+	// or by a real checkout, keeps everything it holds (batch round 43,
+	// reclaims Q2; batch round 44, reclaims V2).
+	if err := emptyRegistrationAside(private, admin, false); err != nil {
 		return nil, fmt.Errorf("the registration of %s, moved aside to %s, cannot be emptied (%v); the next pose cleanup takes it up again", original, held, err)
 	}
 	if afterRegistrationAside != nil {
@@ -398,14 +414,14 @@ func finishRegistrationAside(root, original, held string) ([]byte, error) {
 	// The last look comes right before Git removes the registration: a
 	// checkout restored while the aside was emptied keeps its HEAD and
 	// index (batch round 42, reclaims L1). From that look until Git is
-	// done, original is fenced by this process's own file, so no checkout
-	// can be restored there while Git removes its HEAD and index (batch
-	// round 43, reclaims Q1); a fence that cannot be put keeps the
-	// registration.
+	// done, original is fenced by this process's own file, in its parent
+	// pinned, so no checkout can be restored there while Git removes its
+	// HEAD and index (batch round 43, reclaims Q1); a fence that cannot be
+	// put keeps the registration.
 	if out, err, back := giveBack(); back {
 		return out, err
 	}
-	unfence, err := fenceRegistrationOriginal(original)
+	fence, err := fenceRegistrationOriginal(original, held)
 	if errors.Is(err, fs.ErrExist) {
 		if out, err, back := giveBack(); back {
 			return out, err
@@ -418,11 +434,19 @@ func finishRegistrationAside(root, original, held string) ([]byte, error) {
 		beforeRegistrationRemove()
 	}
 	out, err := posemodel.RawHistoryGit(root, "worktree", "remove", "--", held).CombinedOutput()
-	unfence()
+	// The parent replaced while Git ran is said: a checkout restored there
+	// by renaming the fenced parent away may have lost its HEAD and index,
+	// which no fence of the same user's process can exclude (batch round
+	// 44, reclaims V1).
+	moved := fence.moved()
+	fence.remove()
 	if err != nil {
 		return out, fmt.Errorf("%v; the registration of %s stays moved aside to %s, and the next pose cleanup takes it up again, or gives it back if %s returns", err, original, held, original)
 	}
-	dropRegistrationAside(private)
+	dropRegistrationAside(private, admin)
+	if moved {
+		return out, fmt.Errorf("the directory of %s was replaced while Git removed its registration; a checkout restored there meanwhile is no longer registered and its HEAD and index are gone", original)
+	}
 	if _, err := os.Lstat(original); !errors.Is(err, fs.ErrNotExist) {
 		return out, fmt.Errorf("%s came back while its registration was removed; every file of it stays, and it is no longer registered", original)
 	}
@@ -430,56 +454,116 @@ func finishRegistrationAside(root, original, held string) ([]byte, error) {
 }
 
 // dropRegistrationAside removes this process's private directory of a
-// registration, entry by entry and never recursively, each directory
-// through itself pinned (batch round 43, reclaims Q2).
-func dropRegistrationAside(private string) {
-	_ = emptyPinnedDir(filepath.Join(private, "worktree"), ".git")
-	_ = emptyPinnedDir(private, registrationOriginalFile)
+// registration, entry by entry and never recursively, through the
+// directory pinned and only what this engine put there (batch round 43,
+// reclaims Q2; batch round 44, reclaims V2).
+func dropRegistrationAside(private, admin string) {
+	_ = emptyRegistrationAside(private, admin, true)
 }
 
 // beforeRegistrationRemove runs, in tests, while original is fenced and
 // before Git removes the registration.
 var beforeRegistrationRemove func()
 
-// fenceRegistrationOriginal puts this process's own empty file at
-// original, making its parent first when it is missing, so no checkout can
-// be restored there, by a rename or a new checkout, until the returned
-// function takes the fence down; it removes only what it made, while it is
-// still that object.
-func fenceRegistrationOriginal(original string) (func(), error) {
+// registrationFenceHeader opens the file that fences an original path: it
+// names the aside it was put for, so an interrupted cleanup's fence is
+// told from a returned checkout (batch round 44, reclaims V3).
+const registrationFenceHeader = "pose.registration-fence/v1"
+
+// registrationFence is this process's own file at an original path, in its
+// parent pinned.
+type registrationFence struct {
+	parent     *os.Root
+	parentInfo fs.FileInfo
+	parentPath string
+	made       bool
+	name       string
+	file       fs.FileInfo
+}
+
+// moved reports whether the parent's name no longer holds the directory
+// pinned, or the fence is no longer there.
+func (f *registrationFence) moved() bool {
+	now, err := os.Lstat(f.parentPath)
+	if err != nil || !now.IsDir() || !os.SameFile(now, f.parentInfo) {
+		return true
+	}
+	at, err := f.parent.Lstat(f.name)
+	return err != nil || !os.SameFile(at, f.file)
+}
+
+// remove takes the fence down, and the parent when this process made it,
+// only while each is still what was made.
+func (f *registrationFence) remove() {
+	if at, err := f.parent.Lstat(f.name); err == nil && os.SameFile(at, f.file) {
+		_ = f.parent.Remove(f.name)
+	}
+	f.parent.Close()
+	if now, err := os.Lstat(f.parentPath); f.made && err == nil && now.IsDir() && os.SameFile(now, f.parentInfo) {
+		_ = syscall.Rmdir(f.parentPath)
+	}
+}
+
+// fenceRegistrationOriginal puts this process's own file at original,
+// making its parent first when it is missing, so no checkout can be
+// restored there, by a rename or a new checkout, until the fence is
+// removed. The parent is a directory of its own, never a link, and the
+// fence is created through it pinned (batch round 44, reclaims V4).
+func fenceRegistrationOriginal(original, held string) (*registrationFence, error) {
 	parent := filepath.Dir(original)
-	var made fs.FileInfo
+	made := false
 	if err := os.Mkdir(parent, 0o700); err == nil {
-		made, _ = os.Lstat(parent)
+		made = true
 	} else if !errors.Is(err, fs.ErrExist) {
 		return nil, err
 	}
-	unmake := func() {
-		if now, err := os.Lstat(parent); made != nil && err == nil && now.IsDir() && os.SameFile(now, made) {
+	root, info, err := pinOwnDir(parent)
+	if err != nil {
+		if made {
 			_ = syscall.Rmdir(parent)
 		}
-	}
-	f, err := os.OpenFile(original, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
-	if err != nil {
-		unmake()
 		return nil, err
 	}
-	fence, err := f.Stat()
-	f.Close()
+	f := &registrationFence{parent: root, parentInfo: info, parentPath: parent, made: made, name: filepath.Base(original)}
+	file, err := root.OpenFile(f.name, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {
+		f.remove()
 		return nil, err
 	}
-	return func() {
-		if now, err := os.Lstat(original); err == nil && os.SameFile(now, fence) {
-			_ = os.Remove(original)
+	_, werr := file.Write([]byte(registrationFenceHeader + "\n" + held + "\n"))
+	serr := file.Sync()
+	f.file, err = file.Stat()
+	file.Close()
+	if werr != nil || serr != nil || err != nil {
+		if f.file != nil {
+			_ = root.Remove(f.name)
 		}
-		unmake()
-	}, nil
+		f.file = nil
+		f.remove()
+		return nil, errors.Join(werr, serr, err)
+	}
+	return f, nil
 }
 
-// pinOwnDir opens dir, a directory this process made, without following a
-// link at its name: the handle is that directory, whatever its name holds
-// later.
+// clearStaleFence removes, from original, a fence an interrupted cleanup
+// put for held: a regular file holding exactly that fence's text.
+func clearStaleFence(original, held string) {
+	want := registrationFenceHeader + "\n" + held + "\n"
+	info, err := os.Lstat(original)
+	if err != nil || !info.Mode().IsRegular() || info.Size() != int64(len(want)) {
+		return
+	}
+	raw, err := posemodel.ReadRegularFileBounded(original, info, int64(len(want)))
+	if err != nil || string(raw) != want {
+		return
+	}
+	if now, err := os.Lstat(original); err == nil && os.SameFile(now, info) {
+		_ = os.Remove(original)
+	}
+}
+
+// pinOwnDir opens dir, a directory, without following a link at its name:
+// the handle is that directory, whatever its name holds later.
 func pinOwnDir(dir string) (*os.Root, fs.FileInfo, error) {
 	before, err := os.Lstat(dir)
 	if err != nil {
@@ -499,7 +583,7 @@ func pinOwnDir(dir string) (*os.Root, fs.FileInfo, error) {
 	return r, before, nil
 }
 
-// writePinned writes a new file name in r durably.
+// writePinned writes a new file name in r.
 func writePinned(r *os.Root, name string, raw []byte) error {
 	f, err := r.OpenFile(name, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {
@@ -512,11 +596,13 @@ func writePinned(r *os.Root, name string, raw []byte) error {
 	return werr
 }
 
-// emptyPinnedDir removes names from dir through dir pinned, then dir
-// itself, only while its name is still that directory; a dir already gone
-// is empty.
-func emptyPinnedDir(dir string, names ...string) error {
-	r, before, err := pinOwnDir(dir)
+// emptyRegistrationAside removes what this engine put in its private
+// directory, all through the directory pinned: the held directory, only
+// while it holds nothing but the Git pointer this engine wrote for admin,
+// then, with all, the record and the private directory itself. Anything
+// else found there is left, and said.
+func emptyRegistrationAside(private, admin string, all bool) error {
+	r, before, err := pinOwnDir(private)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil
 	}
@@ -524,16 +610,76 @@ func emptyPinnedDir(dir string, names ...string) error {
 		return err
 	}
 	defer r.Close()
+	if err := emptyHeldIn(r, admin); err != nil {
+		return err
+	}
+	if !all {
+		return nil
+	}
+	if err := r.Remove(registrationOriginalFile); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	if now, err := os.Lstat(private); err != nil || !now.IsDir() || !os.SameFile(now, before) {
+		return fmt.Errorf("%s is no longer this process's directory", private)
+	}
+	// Rmdir removes only an empty directory, never a file put at the name.
+	if err := syscall.Rmdir(private); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	return nil
+}
+
+// emptyHeldIn removes worktree, the held directory in the private
+// directory r, when it holds nothing or only the Git pointer to admin.
+func emptyHeldIn(r *os.Root, admin string) error {
+	info, err := r.Lstat("worktree")
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if !info.IsDir() {
+		return errors.New("its held directory was replaced")
+	}
+	held, err := r.OpenRoot("worktree")
+	if err != nil {
+		return err
+	}
+	defer held.Close()
+	if now, err := held.Stat("."); err != nil || !os.SameFile(now, info) {
+		return errors.New("its held directory was replaced")
+	}
+	d, err := held.Open(".")
+	if err != nil {
+		return err
+	}
+	names, err := d.Readdirnames(-1)
+	d.Close()
+	if err != nil {
+		return err
+	}
 	for _, name := range names {
-		if err := r.Remove(name); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		if name != ".git" {
+			return errors.New("its held directory holds " + name + ", which this engine never put there")
+		}
+		pointer := "gitdir: " + filepath.ToSlash(admin) + "\n"
+		at, err := held.Lstat(".git")
+		if err != nil || !at.Mode().IsRegular() || at.Size() != int64(len(pointer)) {
+			return errors.New("its held directory holds a Git pointer this engine never wrote")
+		}
+		raw, err := held.ReadFile(".git")
+		if err != nil || string(raw) != pointer {
+			return errors.New("its held directory holds a Git pointer this engine never wrote")
+		}
+		if err := held.Remove(".git"); err != nil && !errors.Is(err, fs.ErrNotExist) {
 			return err
 		}
 	}
-	if now, err := os.Lstat(dir); err != nil || !now.IsDir() || !os.SameFile(now, before) {
-		return fmt.Errorf("%s is no longer this process's directory", dir)
+	if now, err := r.Lstat("worktree"); err != nil || !now.IsDir() || !os.SameFile(now, info) {
+		return errors.New("its held directory was replaced")
 	}
-	// Rmdir removes only an empty directory, never a file put at the name.
-	if err := syscall.Rmdir(dir); err != nil && !errors.Is(err, fs.ErrNotExist) {
+	if err := r.Remove("worktree"); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
 	return nil
@@ -644,6 +790,12 @@ func poseRegistrationOn(root, worktree, branch string) (string, bool) {
 	if original, ok := registrationAsideOriginal(root, worktree); ok {
 		return "a registration of " + original + " the engine moved aside to remove", true
 	}
+	return engineRegistrationOn(root, worktree, branch)
+}
+
+// engineRegistrationOn is poseRegistrationOn for a checkout path of the
+// engine's own, not one moved aside.
+func engineRegistrationOn(root, worktree, branch string) (string, bool) {
 	if m := poseBatchWorktreeName.FindStringSubmatch(filepath.Base(worktree)); m != nil {
 		main, err := publishingCheckout(root)
 		if err != nil || filepath.Base(worktree) != "."+filepath.Base(main)+".pose-batch-"+m[1] || !sameDirectory(filepath.Dir(worktree), filepath.Dir(main)) {
