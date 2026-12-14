@@ -1,0 +1,36 @@
+{
+  "batch": "20261213T231001-44b1722a",
+  "follow_ups": [
+    {
+      "id": "N82",
+      "severity": "low",
+      "text": "docs-site/docs/settings.md:112 — At 2562048 hours settings get returns 2562048 while cleanup reports and uses 2562047.",
+      "disposition": "fix",
+      "reason": "fixed now: the reference says pose settings get shows the stored value, commit 2a9800354",
+      "decided_at": "2026-12-14T01:46:40Z"
+    },
+    {
+      "id": "N83",
+      "severity": "low",
+      "text": "docs-site/docs/settings.md:29 — Lines 29 and 155 send readers to pose check for proposals it never displays."
+    },
+    {
+      "id": "N84",
+      "severity": "low",
+      "text": "docs-site/docs/settings.md:195 — A stored session default survives a later model floor. Routing starts at model despite the blanket refusal claim."
+    },
+    {
+      "id": "N85",
+      "severity": "low",
+      "text": "docs-site/docs/settings.md:25 — The proven summary requires a gone owner, contradicting line 100. Releasing the lock with a published owner suffices even while its process lives (housekeeping_round34_test.go:103-120)."
+    },
+    {
+      "id": "N86",
+      "severity": "low",
+      "text": "docs-site/docs/settings.md:144 — An invalid group cap such as zero uses six but pose review groups also emits a problem and exits 1 (cli/review_groups.go:82-96). The fallback description omits this failure despite line 17."
+    }
+  ],
+  "run": "rrn-a7859fe9ff4b3e46",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-settings-reference-page"
+}
