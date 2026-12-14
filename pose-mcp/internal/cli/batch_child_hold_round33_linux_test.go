@@ -33,7 +33,7 @@ func TestAKilledChildsRecordStandsWhileADescendantRuns(t *testing.T) {
 	}
 	defer descendant.Process.Kill()
 	r := &batchChildRegistry{cmds: map[*exec.Cmd]chan struct{}{child: make(chan struct{})}, dir: dir}
-	if err := writeBatchChildRecord(dir, child.Process.Pid); err != nil {
+	if _, err := writeBatchChildRecord(dir, child.Process.Pid); err != nil {
 		t.Fatal(err)
 	}
 	d := processHandle{pid: descendant.Process.Pid, start: processStartTime(descendant.Process.Pid)}

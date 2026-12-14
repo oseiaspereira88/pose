@@ -51,7 +51,6 @@ func holdBatchReviewProcess(cmd *exec.Cmd, shim bool) (func(), error) {
 	if err != nil {
 		return func() {}, err
 	}
-	path := filepath.Join(dir, strconv.Itoa(pid)+".json")
 	start := batchProcessStart(pid)
 	// Published whole, and never over another life's record: a reused PID
 	// whose earlier shim still lacks its cleanup confirmation keeps that
@@ -70,12 +69,9 @@ func holdBatchReviewProcess(cmd *exec.Cmd, shim bool) (func(), error) {
 		if shim && !BatchShimCleanedFor(dir, pid, start) {
 			return
 		}
-		if batchHoldStart(path) == start {
-			_ = os.Remove(path)
-		}
-		if BatchShimCleanedFor(dir, pid, start) {
-			_ = os.Remove(filepath.Join(dir, BatchShimCleanedName(pid)))
-		}
+		// Under the record lock, so a later life published meanwhile
+		// keeps its record (batch round 40, runs N152).
+		_ = RemoveBatchRecordOf(dir, pid, start, true)
 	}, nil
 }
 
@@ -89,22 +85,30 @@ type batchHoldRecord struct {
 // batchHoldStart is the start time path's record names, or "" when it
 // cannot be read.
 func batchHoldStart(path string) string {
-	raw, err := os.ReadFile(path)
+	start, _, err := batchRecordStart(path)
 	if err != nil {
 		return ""
 	}
-	var rec batchHoldRecord
-	if json.Unmarshal(raw, &rec) != nil {
-		return ""
-	}
-	return rec.Start
+	return start
 }
 
 // publishBatchHold publishes raw as pid's record in dir without replacing
 // one: a record already there is an earlier life of the PID, removed only
 // when that life is resolved — another start, and for a shim its cleanup
 // confirmation.
+//
+// The earlier life is retired, and this one published, under the record
+// lock: no release or retirement of another process falls between them
+// (batch round 40, runs N152).
 func publishBatchHold(dir string, pid int, start string, raw []byte) error {
+	if len(raw) > BatchChildRecordMaxBytes {
+		return fmt.Errorf("the record of %d exceeds %d bytes", pid, BatchChildRecordMaxBytes)
+	}
+	unlock, err := LockBatchRecords(dir)
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	path := filepath.Join(dir, strconv.Itoa(pid)+".json")
 	for attempt := 0; ; attempt++ {
 		tmp, err := os.CreateTemp(dir, "."+filepath.Base(path)+".*.tmp")
@@ -129,7 +133,7 @@ func publishBatchHold(dir string, pid int, start string, raw []byte) error {
 		if !errors.Is(werr, fs.ErrExist) || attempt > 0 {
 			return werr
 		}
-		earlier, err := os.ReadFile(path)
+		earlier, err := ReadBatchRecord(path)
 		if err != nil {
 			return err
 		}

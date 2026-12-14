@@ -96,6 +96,10 @@ Paralelizar membros dentro de um grupo (um grupo é uma sessão do agente). Esco
 - created: pose-mcp/internal/pose/review_batch_hold_round39_linux_test.go
 - modified: pose-mcp/internal/pose/housekeeping.go
 - created: pose-mcp/internal/cli/review_batch_parallel_round39_linux_test.go
+- created: pose-mcp/internal/pose/review_batch_records.go
+- created: pose-mcp/internal/pose/review_batch_records_round40_test.go
+- created: pose-mcp/internal/pose/review_batch_records_round40_unix_test.go
+- created: pose-mcp/internal/cli/review_batch_parallel_round40_test.go
 
 ### Delivery targets
 - capability:review-batch-parallel-groups module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
@@ -175,6 +179,7 @@ O agendador é provado com um despacho substituto que registra início e fim de 
 - 2026-12-14: Batch round 38 runs Legacy13 (regression of f9aeda568): the shim field is written always and read as optional; a dispatch record without it, from an engine before it, still needs the shim's confirmation on Linux. Hold13: a survivor never replaces an existing or unreadable record. Tree13: where the wait cannot leave the child unreaped, the forced stop kills it through its handle, signals no descendant and leaves it recorded. Snapshot13: once a listing removed an ended dispatch's record, the records are listed again until none is removed, so a hold published after the listing is found. Each tested on Linux; mutants killed.
 - 2026-12-14: Round 39 N141: a hold is published without replacing a record; an earlier life of the PID is removed only when it is another start and, for a shim, confirmed cleaned, else the run is refused; a release removes only its own life's record and confirmation. N142: an ended record that cannot be removed is an error, not another listing.
 - 2026-12-14: Round 39 N146 and N147 (follow-ups fixed now): a child record is read as a bounded regular file opened without waiting on a FIFO; a forced stop that leaves a child unconfirmed says its end was not confirmed and its record stands, never that it was not killed.
+- 2026-12-14: Round 40 N151, N152, N153 and N158: every publication, retirement and removal of a batch child record takes the lock beside the records directory; a record is replaced only by its own life and removed only while it names the life judged, with that life's confirmation, so a dispatcher reusing a dead unconfirmed shim's PID is refused and a release never takes a later life's hold; writer and reader share one 1 MiB bound; hold release and collision read the record bounded, as a regular file.
 
 ### Follow-ups
 - [open] Round 33 N4: stderr blocked in Hint after drain lets another job finish at quota and the next one launch, waits because synchronizing completion publication with admission is a change to the scheduler's event loop that needs its own blocked-stderr fixture (owner:@pose-maintainers crit:medium review:2027-01-31)

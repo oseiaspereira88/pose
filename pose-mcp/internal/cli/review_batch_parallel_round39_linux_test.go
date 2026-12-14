@@ -9,6 +9,8 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
 
 // Batch round 39, runs N142: an ended dispatch's record that cannot be
@@ -63,7 +65,7 @@ func TestAChildRecordIsReadBounded(t *testing.T) {
 	os.Remove(fifo)
 	dead := round38Dead(t)
 	raw, _ := json.Marshal(batchChildRecord{PID: dead, Start: "1"})
-	raw = append(raw, bytes.Repeat([]byte(" "), batchChildRecordMaxBytes)...)
+	raw = append(raw, bytes.Repeat([]byte(" "), posemodel.BatchChildRecordMaxBytes)...)
 	os.WriteFile(filepath.Join(dir, strconv.Itoa(dead)+".json"), raw, 0o644)
 	if _, err := liveBatchChildren(root); err == nil {
 		t.Fatal("N146: an oversized record was read")

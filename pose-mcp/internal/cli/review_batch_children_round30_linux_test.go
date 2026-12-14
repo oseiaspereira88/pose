@@ -80,7 +80,7 @@ func TestFinishWaitsForRecordedChildren(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer child.Process.Kill()
-	if err := writeBatchChildRecord(dir, child.Process.Pid); err != nil {
+	if _, err := writeBatchChildRecord(dir, child.Process.Pid); err != nil {
 		t.Fatal(err)
 	}
 	if err := saveBatch(root, &reviewBatch{Schema: reviewBatchSchema, ID: "b1", State: "open"}); err != nil {

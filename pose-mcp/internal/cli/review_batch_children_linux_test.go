@@ -63,7 +63,7 @@ func TestARecordedLiveChildIsSeenUntilItEnds(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer child.Process.Kill()
-	if err := writeBatchChildRecord(dir, child.Process.Pid); err != nil {
+	if _, err := writeBatchChildRecord(dir, child.Process.Pid); err != nil {
 		t.Fatal(err)
 	}
 	if live, err := liveBatchChildren(root); err != nil || len(live) != 1 || live[0] != child.Process.Pid {
@@ -95,7 +95,7 @@ func TestARunRefusesOverAnEarlierRunsLiveChild(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = child.Process.Kill(); _ = child.Wait() }()
-	if err := writeBatchChildRecord(dir, child.Process.Pid); err != nil {
+	if _, err := writeBatchChildRecord(dir, child.Process.Pid); err != nil {
 		t.Fatal(err)
 	}
 	code, _, out := runBatch(t, root, "run", "--agent", "approver")

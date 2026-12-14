@@ -373,6 +373,10 @@ type batchChildRegistry struct {
 	// being killed, and their record lists the descendants that must end
 	// before it goes (batch round 33, N2).
 	held map[int]bool
+	// starts are the lives the children were recorded with: a record is
+	// removed only while it still names that life (batch round 40, runs
+	// N152).
+	starts map[*exec.Cmd]string
 	// unheld are the children a stop could not hold and so left running,
 	// asked to stop (batch round 34, runs N1).
 	unheld []int
@@ -515,8 +519,11 @@ func (r *batchChildRegistry) start(cmd *exec.Cmd) error {
 	}
 	// A child that cannot be recorded is stopped before it does any work
 	// the next run could not see (batch round 30, Registry5).
+	start := ""
 	if r.dir != "" {
-		if err := writeBatchChildRecord(r.dir, cmd.Process.Pid); err != nil {
+		var err error
+		start, err = writeBatchChildRecord(r.dir, cmd.Process.Pid)
+		if err != nil {
 			if release != nil {
 				release.Close()
 			}
@@ -526,6 +533,10 @@ func (r *batchChildRegistry) start(cmd *exec.Cmd) error {
 		}
 	}
 	r.cmds[cmd] = make(chan struct{})
+	if r.starts == nil {
+		r.starts = map[*exec.Cmd]string{}
+	}
+	r.starts[cmd] = start
 	if release != nil {
 		_, _ = release.Write([]byte{1})
 		release.Close()
@@ -568,7 +579,8 @@ func (r *batchChildRegistry) done(cmd *exec.Cmd) {
 		delete(r.cmds, cmd)
 	}
 	if r.dir != "" && cmd.Process != nil && !r.held[cmd.Process.Pid] {
-		_ = os.Remove(filepath.Join(r.dir, strconv.Itoa(cmd.Process.Pid)+".json"))
+		_ = posemodel.RemoveBatchRecordOf(r.dir, cmd.Process.Pid, r.starts[cmd], false)
+		delete(r.starts, cmd)
 	}
 }
 
@@ -585,7 +597,11 @@ func (r *batchChildRegistry) holdForKill(cmd *exec.Cmd, descendants []processHan
 	}
 	pid := cmd.Process.Pid
 	r.held[pid] = true
-	rec := batchChildRecord{PID: pid, Start: processStartTime(pid)}
+	start, ok := r.starts[cmd]
+	if !ok {
+		start = processStartTime(pid)
+	}
+	rec := batchChildRecord{PID: pid, Start: start}
 	for _, d := range descendants {
 		rec.Descendants = append(rec.Descendants, batchChildRecord{PID: d.pid, Start: d.start})
 	}
@@ -600,8 +616,9 @@ func (r *batchChildRegistry) release(cmd *exec.Cmd) {
 	pid := cmd.Process.Pid
 	delete(r.held, pid)
 	if r.dir != "" {
-		_ = os.Remove(filepath.Join(r.dir, strconv.Itoa(pid)+".json"))
+		_ = posemodel.RemoveBatchRecordOf(r.dir, pid, r.starts[cmd], false)
 	}
+	delete(r.starts, cmd)
 }
 
 // stopAll asks every running child to stop and kills the group of one that
@@ -874,13 +891,12 @@ func (r *batchChildRegistry) awaitLeftProcesses(pid int) error {
 			// that every process of its run ended: one it timed out on
 			// may have left the adapter's session running (batch round
 			// 35, runs Proof10).
-			cleaned := filepath.Join(dir, posemodel.BatchShimCleanedName(rec.PID))
 			if rec.needsShimProof() && !posemodel.BatchShimCleanedFor(dir, rec.PID, rec.Start) {
 				unresolved = append(unresolved, "review process "+strconv.Itoa(rec.PID)+" ended without confirming its run's processes ended")
 				continue
 			}
-			_ = os.Remove(path)
-			_ = os.Remove(cleaned)
+			// Only the life judged here goes (batch round 40, runs N152).
+			_ = posemodel.RemoveBatchRecordOf(dir, rec.PID, rec.Start, true)
 		}
 		if len(unresolved) > 0 {
 			r.markUnresolved()
@@ -921,8 +937,11 @@ func batchChildrenDir(root string) (string, error) {
 	return filepath.Join(d, "pose-batch-children"), nil
 }
 
-func writeBatchChildRecord(dir string, pid int) error {
-	return writeBatchChildRecordOf(dir, processHandle{pid: pid, start: processStartTime(pid)})
+// writeBatchChildRecord records pid's current life and returns the start
+// it recorded.
+func writeBatchChildRecord(dir string, pid int) (string, error) {
+	h := processHandle{pid: pid, start: processStartTime(pid)}
+	return h.start, writeBatchChildRecordOf(dir, h)
 }
 
 // writeBatchChildRecordOf records h with the start time it was read with, so
@@ -944,8 +963,11 @@ func writeBatchChildRecordValue(dir string, rec batchChildRecord) error {
 		return err
 	}
 	// Published whole: a reader never sees a record half written (batch
-	// round 36, runs Publish11).
-	return posemodel.WriteFileAtomic(filepath.Join(dir, strconv.Itoa(rec.PID)+".json"), raw, 0o644)
+	// round 36, runs Publish11). Never over another life's record, such as
+	// a dead shim's that still lacks its confirmation: a dispatcher reusing
+	// its PID is refused rather than registered over it (batch round 40,
+	// runs N151).
+	return posemodel.PublishBatchRecord(dir, rec.PID, rec.Start, raw)
 }
 
 // liveBatchChildren lists the recorded children of root's batch still
@@ -967,22 +989,11 @@ func liveBatchChildren(root string) ([]int, error) {
 	}
 }
 
-// batchChildRecordMaxBytes bounds a child record when read.
-const batchChildRecordMaxBytes = 16 << 10
-
-// readBatchChildRecord reads a child record: a regular file, bounded,
-// opened without waiting on a FIFO, so a record put there by anyone never
-// blocks the lock holder or exhausts its memory (batch round 39, runs
-// N146). A record gone meanwhile reads as not existing.
+// readBatchChildRecord reads a child record as every reader and writer of
+// the records bounds it (batch round 39, runs N146; batch round 40, runs
+// N153).
 func readBatchChildRecord(path string) ([]byte, error) {
-	info, err := os.Lstat(path)
-	if err != nil {
-		return nil, err
-	}
-	if !info.Mode().IsRegular() {
-		return nil, fmt.Errorf("%s is not a regular file", path)
-	}
-	return posemodel.ReadRegularFileBounded(path, info, batchChildRecordMaxBytes)
+	return posemodel.ReadBatchRecord(path)
 }
 
 // afterBatchChildrenListing runs, in tests, after a listing of the records.
@@ -1043,17 +1054,15 @@ func liveBatchChildrenOnce(dir string) ([]int, bool, error) {
 		// A review process a dispatch recorded ended without confirming
 		// its run's processes ended: what it left is unknown, and the run
 		// refuses until it is looked at (batch round 35, runs Proof10).
-		if rec.needsShimProof() {
-			cleaned := filepath.Join(dir, posemodel.BatchShimCleanedName(rec.PID))
-			if !posemodel.BatchShimCleanedFor(dir, rec.PID, rec.Start) {
-				return nil, false, fmt.Errorf("review process %d ended without confirming that the processes of its run ended; check for a reviewer left running, then remove %s", rec.PID, path)
-			}
-			_ = os.Remove(cleaned)
+		if rec.needsShimProof() && !posemodel.BatchShimCleanedFor(dir, rec.PID, rec.Start) {
+			return nil, false, fmt.Errorf("review process %d ended without confirming that the processes of its run ended; check for a reviewer left running, then remove %s", rec.PID, path)
 		}
 		// A record that stays is no progress: the error is returned rather
 		// than the directory listed again, which would find it again for
-		// ever under the batch lock (batch round 39, runs N142).
-		if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		// ever under the batch lock (batch round 39, runs N142). Only the
+		// life judged here goes, with its confirmation (batch round 40,
+		// runs N152).
+		if err := posemodel.RemoveBatchRecordOf(dir, rec.PID, rec.Start, rec.needsShimProof()); err != nil {
 			return nil, false, fmt.Errorf("the record %s of an ended child cannot be removed: %w", path, err)
 		}
 		if rec.Parent == 0 {
