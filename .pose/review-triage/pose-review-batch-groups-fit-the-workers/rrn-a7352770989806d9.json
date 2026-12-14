@@ -36,7 +36,10 @@
     {
       "id": "Fit105",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch.go:2801 — Three done groups and one fresh quartet give four workers at 2797 if groups changes to 1 before both rereads. Neither stable setting would split the quartet."
+      "text": "pose-mcp/internal/cli/review_batch.go:2801 — Three done groups and one fresh quartet give four workers at 2797 if groups changes to 1 before both rereads. Neither stable setting would split the quartet.",
+      "disposition": "wait",
+      "reason": "waits because reading the group setting once per pass needs the pass configuration snapshot of the runner",
+      "decided_at": "2026-12-14T04:34:41Z"
     }
   ],
   "run": "rrn-a7352770989806d9",
