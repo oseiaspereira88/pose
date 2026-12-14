@@ -184,10 +184,16 @@ func publishOnceInHeldDir(dir *os.Root, target string, data []byte, perm fs.File
 	if staged == nil {
 		return nil, errors.New("pose: no staging name was free beside " + target)
 	}
+	// Only the staging file this write created is removed on failure: a
+	// replacement put at its name is not this write's (batch round 37,
+	// relocation Clean19).
+	created, _ := staged.Stat()
 	published := false
 	defer func() {
 		if !published {
-			dir.Remove(name)
+			if now, err := dir.Lstat(name); err == nil && created != nil && os.SameFile(now, created) {
+				dir.Remove(name)
+			}
 		}
 	}()
 	_, err := staged.Write(data)

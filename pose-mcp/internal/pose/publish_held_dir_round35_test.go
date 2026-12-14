@@ -1,6 +1,7 @@
 package pose
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -137,5 +138,38 @@ func TestAPublicationEditedEveryTimeKeepsThePriorResult(t *testing.T) {
 			names = append(names, e.Name())
 		}
 		t.Fatalf("Stage19: names were left beside the result: %v", names)
+	}
+}
+
+// Batch round 37, relocation Clean19: a replacement put at the staging name
+// is not removed when the publication then fails.
+func TestAFailedPublicationLeavesAReplacedStagingName(t *testing.T) {
+	tmp := t.TempDir()
+	dir, err := os.OpenRoot(tmp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer dir.Close()
+	var replaced string
+	PublishFault = func(string) error {
+		entries, _ := os.ReadDir(tmp)
+		for _, e := range entries {
+			if strings.HasPrefix(e.Name(), ".results.json.") {
+				replaced = filepath.Join(tmp, e.Name())
+				// Created before the staging file goes, so it is another
+				// inode.
+				other := filepath.Join(tmp, "theirs")
+				os.WriteFile(other, []byte("theirs\n"), 0o644)
+				os.Rename(other, replaced)
+			}
+		}
+		return errors.New("injected")
+	}
+	defer func() { PublishFault = nil }()
+	if err := publishInHeldDir(dir, filepath.Join(tmp, "results.json"), []byte("new\n"), 0o644); err == nil {
+		t.Fatal("fixture: the fault did not fail the publication")
+	}
+	if raw, err := os.ReadFile(replaced); err != nil || string(raw) != "theirs\n" {
+		t.Fatalf("Clean19: the replacement at the staging name was removed: %q %v", raw, err)
 	}
 }
