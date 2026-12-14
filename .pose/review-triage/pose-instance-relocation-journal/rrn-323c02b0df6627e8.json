@@ -36,7 +36,10 @@
     {
       "id": "Open23",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/relocation_journal.go:904 — A FIFO journal root blocks native Open before enumeration."
+      "text": "pose-mcp/internal/pose/relocation_journal.go:904 — A FIFO journal root blocks native Open before enumeration.",
+      "disposition": "wait",
+      "reason": "Open23: as Open22 in round 43, FIFO journal root needs a no-block open in the native layer; independent hardening",
+      "decided_at": "2026-12-14T21:16:57Z"
     },
     {
       "id": "List23",
