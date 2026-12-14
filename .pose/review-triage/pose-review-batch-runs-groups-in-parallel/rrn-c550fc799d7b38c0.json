@@ -52,7 +52,10 @@
     {
       "id": "N177",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch_parallel.go:252 — After abandonment returns at 288, a sibling that finishes later blocks forever sending to results without a receiver."
+      "text": "pose-mcp/internal/cli/review_batch_parallel.go:252 — After abandonment returns at 288, a sibling that finishes later blocks forever sending to results without a receiver.",
+      "disposition": "fix",
+      "reason": "fixed now: the results channel holds one slot per group, so a dispatch ending after the pass stopped waiting never blocks, commit 1adb4f3cd",
+      "decided_at": "2026-12-14T17:26:03Z"
     }
   ],
   "run": "rrn-c550fc799d7b38c0",
