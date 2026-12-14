@@ -1,0 +1,41 @@
+{
+  "batch": "20261214T050727-2b610968",
+  "follow_ups": [
+    {
+      "id": "Parent8",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/knowledge_usage.go:111 — A linked knowledge parent lets external archive slugs satisfy citations. No linked-parent case covers this gate in the adversarial corpus.",
+      "disposition": "wait",
+      "reason": "waits because a linked knowledge parent is refused with the instance-path resolver redesign, which owns the parent checks; the adversarial case is added with it",
+      "decided_at": "2026-12-14T06:55:06Z"
+    },
+    {
+      "id": "Cost8",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/maintenance.go:1196 — Every candidate rereads and serializes all entries. Cold resolution reloads them per absent source at relocation_journal.go:1034."
+    },
+    {
+      "id": "Trace8",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/knowledge_archive_journal_test.go:17 — The trace lacks reports, publication failure rollback and applied corrupt-journal retention."
+    },
+    {
+      "id": "Recovery8",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/archive_move_linux.go:138 — If both names are reoccupied during undo, the fallback error is lost and the stranded claim is unnamed. maintenance.go:985 does the same."
+    },
+    {
+      "id": "Open8",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/maintenance.go:1041 — On Darwin a FIFO substituted after Lstat can hang the lock holder. The digest open at 1056 also blocks before validation."
+    },
+    {
+      "id": "Reason8",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/maintenance.go:1223 — A direct destination with changed bytes stays protected at 1209 even when resolution fails, yet KEPT claims successful resolution."
+    }
+  ],
+  "run": "rrn-9351efacc55cb6c1",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-knowledge-archive-records-its-moves"
+}
