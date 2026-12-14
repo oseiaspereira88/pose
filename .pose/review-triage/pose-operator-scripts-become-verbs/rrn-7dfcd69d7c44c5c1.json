@@ -68,7 +68,10 @@
     {
       "id": "Abort12",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/fixes.go:408 — R6/R8. A pending no-commit merge with a tree identical to HEAD passes status. When Git refuses a second merge, lines 197 and 408 abort the pre-existing merge."
+      "text": "pose-mcp/internal/cli/fixes.go:408 — R6/R8. A pending no-commit merge with a tree identical to HEAD passes status. When Git refuses a second merge, lines 197 and 408 abort the pre-existing merge.",
+      "disposition": "wait",
+      "reason": "waits because a pending no-commit merge before publication is a manual state the docs ask to resolve first; guarding it goes with Merge12",
+      "decided_at": "2026-12-14T09:43:33Z"
     }
   ],
   "run": "rrn-7dfcd69d7c44c5c1",
