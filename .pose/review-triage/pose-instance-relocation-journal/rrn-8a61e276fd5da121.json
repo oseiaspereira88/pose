@@ -12,7 +12,10 @@
     {
       "id": "Chain19",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/delivery_integrity.go:499 — For src/x to docs/x, docs to arch, arch/x to final with arch/other retained, the precheck rejects missing arch/x before following its exact move."
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:499 — For src/x to docs/x, docs to arch, arch/x to final with arch/other retained, the precheck rejects missing arch/x before following its exact move.",
+      "disposition": "wait",
+      "reason": "waits because following an exact last move past a retained sibling needs the chain search rewrite the journal spec defers, as Chain18",
+      "decided_at": "2026-12-14T04:25:50Z"
     },
     {
       "id": "Pin19",
