@@ -20,7 +20,10 @@
     {
       "id": "N7",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/cleanup.go:326 — Each stale registration reruns Git and scans all admin entries during listing and apply, causing quadratic reads."
+      "text": "pose-mcp/internal/cli/cleanup.go:326 — Each stale registration reruns Git and scans all admin entries during listing and apply, causing quadratic reads.",
+      "disposition": "wait",
+      "reason": "waits because repeating discovery per registration is a cost bounded by the few stale registrations",
+      "decided_at": "2026-12-14T14:12:20Z"
     },
     {
       "id": "N8",
