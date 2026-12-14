@@ -20,7 +20,10 @@
     {
       "id": "Fit103",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch.go:3771 — A 200-member star split to singletons tries 1,328,247 multi-member cuts that strand leaves. Repeated connectivity scans make this quartic."
+      "text": "pose-mcp/internal/cli/review_batch.go:3771 — A 200-member star split to singletons tries 1,328,247 multi-member cuts that strand leaves. Repeated connectivity scans make this quartic.",
+      "disposition": "wait",
+      "reason": "waits because pruning cuts that strand leaves needs the splitter search rewrite, as Split20",
+      "decided_at": "2026-12-14T04:34:41Z"
     },
     {
       "id": "Fit104",
