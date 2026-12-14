@@ -1,0 +1,286 @@
+{
+  "run": {
+    "run_id": "rrn-009dfd3f82a3c3a4",
+    "proof_id": "rrp-143ab177bc23fd809d79ef4481f261f769bd6b30f6a9d77da2ee62669bb2bcb9",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-a141260df43f8924",
+  "bundle_id": "rvb-27b1bdc8f158fed5",
+  "bundle_digest": "sha256:27b1bdc8f158fed587c1cba9f0777df029ceefe0a738ca808db9015ac4d4332d",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-6d3ccbe462221dce",
+      "rationale": "Checked D1-D3 against the Linux gates and procfs checks. Non-Linux recovery lacks liveness checks. Sealed cross-builds establish compilation only."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N167"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/help-lists-every-command-integration",
+      "rationale": "The CLI adds an optional flag and status fields. Legacy Linux holds still require proof at review_batch_parallel.go:822."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N162"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N167"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N166"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/help-lists-every-command-integration",
+      "rationale": "Checked settings.go:221 and review_batch.go:812. Default one and existing run syntax remain valid. No public MCP schema changes."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N167"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "finding",
+      "evidence": "N167"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-6d3ccbe462221dce",
+      "rationale": "D1 isolates dispatch in child processes while the coordinator serializes settlement at review_batch.go:2615. D2 caps quota exposure. D3 gates work on registration so recovery can check ownership."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Compared POSE.md:934, both scaffold passages, Portuguese instructions and docs-site/docs/cli.md:53 with the default, override, normal scheduling and status fields."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N166"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N167"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-6d3ccbe462221dce",
+      "rationale": "The changes cover R1-R5 and D3 lifecycle support. The groups setting follows the group count without estimating quota or scheduling individual members."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N161"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-6d3ccbe462221dce",
+      "rationale": "A semaphore alone bounds overlap but loses ownership on parent death. The gate, registry and single coordinator address D3 without a service. A supervisor guaranteeing subtree termination would remove the need for custom recovery."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-batch-runs-groups-in-parallel --strict",
+      "rationale": "Checked attribution."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-review-capability-integration",
+      "rationale": "Checked consumers."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability",
+      "rationale": "Checked delivery."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-6d3ccbe462221dce",
+      "rationale": "Checked design."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Checked docs."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked module."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "failed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Scan incomplete on two older spec files despite exit zero."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Selected docs rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected module rules."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Sealed CLI suite."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Sealed CLI suite."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "No matrix producer for docs-site."
+    }
+  ],
+  "evidence_refs": [
+    "N161",
+    "N162",
+    "N166",
+    "N167",
+    "delegated-run:rrn-009dfd3f82a3c3a4",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/help-lists-every-command-integration",
+    "structure:design-6d3ccbe462221dce"
+  ],
+  "findings": [
+    {
+      "id": "N161",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/review_batch_hold.go:222",
+      "action": "The shim opens \u003cpid\u003e.cleaned with O_TRUNC. A symlink at that name truncates an unrelated writable file outside the registry. A FIFO can also stall cleanup. Publish a staged regular file by atomic rename and test both cases.",
+      "disposition": "open"
+    },
+    {
+      "id": "N162",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_batch_hold.go:195",
+      "action": "Regression in a73a77c79. Removal now calls BatchShimCleanedFor under the shared record lock (review_batch_records.go:136). Replacing the checked marker with a FIFO before ReadFile blocks the lock holder and prevents all other registrations. Use ReadRegularFileBounded with the checked identity and 256-byte bound.",
+      "disposition": "open"
+    },
+    {
+      "id": "N163",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel.go:741",
+      "action": "Bound the wait, retain the hold and report the PID. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Forced stop ignores the group kill error at 733 and waits indefinitely for ended. A failed signal or inherited output pipe blocks watcher join.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "N164",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel.go:210",
+      "action": "Select on abandonment during error drain and preserve both errors. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "After an admission save error the drain waits only for results. A TERM-resistant child abandoned at 730 can block cancellation forever.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "N165",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_shim_linux.go:62",
+      "action": "Confirm an empty subtree on pre-adapter failure after registration. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Subreaper setup failure exits before cleanup proof. A published hold then blocks retry although no adapter started.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "N166",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel.go:324",
+      "action": "Report uncertain shutdown for outstanding or unresolved holds and test both paths. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Signal handling returns a clean stop before checking unresolved at 330. A dead dispatcher with a live shim exits the wait at 919 on stop, and an unconfirmed dead shim sets unresolved at 913. Neither requires an unheld PID.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "N167",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel.go:886",
+      "action": "Regression in a73a77c79. Slot cleanup accepts a mismatched record filename and at 908 removes the path derived from its embedded PID. A stale copy with shim=false and matching start can delete a different unconfirmed shim hold before it is checked. Require the filename check used at 1045 before retirement.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:27b1bdc8f158fed587c1cba9f0777df029ceefe0a738ca808db9015ac4d4332d",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-009dfd3f82a3c3a4",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-14T13:33:18Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-27b1bdc8f158fed5",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "c6ntYG3mskP48cHV/XTTXe2SvhA1eRQzVutJwobXF8r9vWlID3pHwN5OFPEogaWMmnMaocG+c9yrVao7uPaXAw=="
+  },
+  "attested_at": "2026-12-14T13:33:18Z",
+  "path": ".pose/review-attestations/rva-a141260df43f8924.json"
+}
