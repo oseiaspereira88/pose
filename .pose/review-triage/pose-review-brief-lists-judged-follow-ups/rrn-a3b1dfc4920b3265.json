@@ -44,7 +44,10 @@
     {
       "id": "Cost14",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/judged_follow_ups.go:286 — Repeating 'x, waits because y, then ' searches each suffix for punctuation before rejecting coordination, taking quadratic time."
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:286 — Repeating 'x, waits because y, then ' searches each suffix for punctuation before rejecting coordination, taking quadratic time.",
+      "disposition": "wait",
+      "reason": "waits because the quadratic suffix search appears only on adversarial input; a linear scan goes with the clause parser rework",
+      "decided_at": "2026-12-14T01:46:39Z"
     },
     {
       "id": "Wrap14",
