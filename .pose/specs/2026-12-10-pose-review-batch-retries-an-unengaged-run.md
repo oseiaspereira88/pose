@@ -56,6 +56,7 @@ Trocar de modelo ou de fornecedor depois das novas tentativas.
 - modified: pose-mcp/internal/pose/delegation_events_n84_round31_test.go
 - modified: pose-mcp/internal/pose/delegation_events_round33_test.go
 - created: pose-mcp/internal/pose/delegation_events_round34_test.go
+- created: pose-mcp/internal/pose/delegation_events_round36_test.go
 
 ### Delivery targets
 - capability:review-batch-unengaged-retry module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_batch.go
@@ -108,6 +109,7 @@ O lote devolve o membro cujo run não fez nenhuma chamada de ferramenta e o desp
 - 2026-12-13: Batch round 34 follow-up Cost12: the CLI reference says unengaged_runs lists the runs dispatched again, not the nudges that resume a session.
 - 2026-12-13: Batch round 34 Format12, refined after verify_push: a stream holds an event of the configured format when a line carries one of that format's event types, so a Codex message the normalizer drops for its empty text still counts (TestEngagementReadsMCPToolsEmptyMessagesAndTheCapturedOutput), while Claude events in a Codex stream still do not.
 - 2026-12-13: Batch round 35: Mix13 and Block13 (a line's type alone is no evidence: the stream must hold an event or final the configured normalizer decodes, or a Codex agent message it reads and drops for empty text; a Codex thread.started before Claude events and a Claude stream_event it ignores are not evidence).
+- 2026-12-13: Batch round 36 retries File14 (regression of 54aa5eb6e): a Claude result event whose result is a string, empty included, counts as an event the format decodes, as an empty Codex agent message does; the stream is no longer recorded incomplete, so the retry decision sees the refusal in the output file.
 
 ### Follow-ups
 - [open] Route a member that stays unengaged after the retries to another reviewer the policy allows (spec pose-review-batch-retries-an-unengaged-run, non-goal): waits because the routing of pose-reviewer-independence-levels (R3) descends a level only when an agent is unavailable, not when its run stays unengaged; treating the unengaged run as unavailable changes that spec's routing contract and goes there (corrected 2026-12-11: the instance policy does allow another model of the same vendor, so the earlier reason, a same-vendor refusal, was wrong — batch round 26, N403) (owner:@pose-maintainers crit:low review:2027-01-31)

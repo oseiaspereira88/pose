@@ -202,7 +202,8 @@ func delegationStreamHasEvent(transcript []byte) bool {
 // one event the configured format's normalizer decodes: a Claude answer
 // carried by its result event alone is one, and so is a Codex agent
 // message the normalizer reads and drops for its empty text (batch round
-// 27, N44). A line whose type only resembles the format, as a Codex
+// 27, N44), as is a Claude result event with an empty string result
+// (round 36, File14). A line whose type only resembles the format, as a Codex
 // thread.started before Claude events or a Claude stream_event the
 // normalizer ignores, is none (batch round 34, Format12; round 35, Mix13
 // and Block13).
@@ -213,7 +214,7 @@ func delegationStreamHasEventOf(format string, transcript []byte) bool {
 	if len(unboundedVendorEvents(format, transcript)) > 0 || strings.TrimSpace(DelegationStreamFinal(format, transcript)) != "" {
 		return true
 	}
-	if format != DelegationEventsCodexJSONL {
+	if format != DelegationEventsCodexJSONL && format != DelegationEventsClaudeStreamJSON {
 		return false
 	}
 	for _, line := range bytes.Split(transcript, []byte("\n")) {
@@ -222,7 +223,16 @@ func delegationStreamHasEventOf(format string, transcript []byte) bool {
 		if len(line) == 0 || line[0] != '{' || json.Unmarshal(line, &obj) != nil {
 			continue
 		}
-		if item, ok := obj["item"].(map[string]any); ok && str(obj["type"]) == "item.completed" && str(item["type"]) == "agent_message" {
+		if format == DelegationEventsCodexJSONL {
+			if item, ok := obj["item"].(map[string]any); ok && str(obj["type"]) == "item.completed" && str(item["type"]) == "agent_message" {
+				return true
+			}
+			continue
+		}
+		// A Claude result event whose result is a string, empty included,
+		// is decoded as the answer, as an empty Codex message is (batch
+		// round 36, retries File14).
+		if _, ok := obj["result"].(string); ok && str(obj["type"]) == "result" {
 			return true
 		}
 	}
