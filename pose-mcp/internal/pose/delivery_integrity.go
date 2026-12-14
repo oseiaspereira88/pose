@@ -970,6 +970,14 @@ func BuildDeliveryIntegrityWithJournalIn(files Files, specs []Spec, claims []Art
 			if claim.Action == "none" || observedBySpec[spec][claimKeyNoSpec(claim)] {
 				continue
 			}
+			// A path the spec created and later deleted nets to nothing in
+			// its change sets, yet its deleting commit is attributed to it and
+			// is what supersedes another spec's change in between: the
+			// declared removal stands on that commit (batch round 39,
+			// relocation-journal seal).
+			if claim.Action == "removed" && attributedDeletion(removals, spec, claim.Path) {
+				continue
+			}
 			message := "declared artifact action is absent from the attributed Git change sets"
 			path := claim.Path
 			if claim.Action == "renamed" {
@@ -1330,4 +1338,14 @@ func UnreadListItems(body string) []string {
 		}
 	}
 	return out
+}
+
+// attributedDeletion says whether a commit attributed to spec deleted path.
+func attributedDeletion(removals []ArtifactRemoval, spec, path string) bool {
+	for _, r := range removals {
+		if r.Spec == spec && r.Path == path && r.Commit != "" {
+			return true
+		}
+	}
+	return false
 }
