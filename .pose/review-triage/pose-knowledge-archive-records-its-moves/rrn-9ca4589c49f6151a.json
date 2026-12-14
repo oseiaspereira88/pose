@@ -1,0 +1,51 @@
+{
+  "batch": "20261214T101421-e5e5f868",
+  "follow_ups": [
+    {
+      "id": "Parent10",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/knowledge_usage.go:111 — A linked knowledge parent supplies external archive slugs. Leaf checks miss it and the adversarial corpus lacks this case.",
+      "disposition": "wait",
+      "reason": "waits because a linked knowledge parent for citations needs the knowledge read model, beyond the archive moves this spec covers",
+      "decided_at": "2026-12-14T11:53:29Z"
+    },
+    {
+      "id": "Cost10",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/maintenance.go:1255 — Purge parses and marshals all records per file and cold resolution rereads them per missing source (relocation_journal.go:1034)."
+    },
+    {
+      "id": "Trace10",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/knowledge_archive_journal_test.go:17 — R1-R2 lack a report journey, failed publication rollback and applied corrupt-journal retention."
+    },
+    {
+      "id": "Recovery10",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/archive_move_fd.go:162 — If source and recovery fail and destination refills, final restore failure and the private claim path are lost. Also maintenance.go:1017."
+    },
+    {
+      "id": "Reason10",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/maintenance.go:1282 — Direct destinations are kept even on digest mismatch, yet KEPT asserts resolution. Governance line 44 omits this distinction."
+    },
+    {
+      "id": "Slug10",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/knowledge_usage.go:128 — A regular archive file containing only delimited slug frontmatter now satisfies a citation despite missing every other governed field checked at maintenance.go:1450. No journal or schema evidence is required."
+    },
+    {
+      "id": "Read10",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/maintenance.go:732 — Knowledge archive and purge still read every .md via ReadFile at 1522 before the bounded move checks. A FIFO stalls either command."
+    },
+    {
+      "id": "Comment10",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/maintenance.go:781 — The archive comment still describes link then remove, which spec_format.go:497 refuses."
+    }
+  ],
+  "run": "rrn-9ca4589c49f6151a",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-knowledge-archive-records-its-moves"
+}
