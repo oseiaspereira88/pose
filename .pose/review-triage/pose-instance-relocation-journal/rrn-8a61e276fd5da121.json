@@ -84,7 +84,10 @@
     {
       "id": "Link19",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/relocation_journal.go:740 — Replacing tmp after Close publishes another object. The witness protects undo only."
+      "text": "pose-mcp/internal/pose/relocation_journal.go:740 — Replacing tmp after Close publishes another object. The witness protects undo only.",
+      "disposition": "wait",
+      "reason": "waits because binding the published object after close needs the held-directory publication used by Stage19, which the journal writer adopts in the redesign",
+      "decided_at": "2026-12-14T04:25:51Z"
     },
     {
       "id": "Root19",
