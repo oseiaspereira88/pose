@@ -161,14 +161,21 @@ func TestTheRuleCasesHoldInTheEngineAndInEveryLocale(t *testing.T) {
 				}
 			}
 		}
-		for _, path := range l.skills {
-			text := read(path)
-			medium, merit := "a medium one that breaks a stated requirement or a public contract with a concrete scenario", "judged on its merit"
-			if name == "pt-BR" {
-				medium, merit = "um medium que quebra um requisito declarado ou um contrato público com cenário concreto", "julgado pelo mérito"
-			}
-			if !strings.Contains(text, medium) || !strings.Contains(text, merit) {
-				t.Errorf("NParity (%s): %s loses the medium condition or the merit guidance", name, path)
+		// Batch round 36, Manual5: one set of clauses, the blocking
+		// condition, the non-deferral and the merit judgment, is checked in
+		// the manuals, the skills and the workflows of each locale.
+		shared := []string{"a high finding, or a medium one that breaks a stated requirement or a public contract with a concrete scenario", "a non-blocking finding is not deferred for being low or for citing no requirement", "on its merit"}
+		workflows := []string{"../../../.pose/workflows/review.md", "../scaffold/dist/.pose/workflows/review.md"}
+		if name == "pt-BR" {
+			shared = []string{"um achado high, ou um medium que quebra um requisito declarado ou um contrato público com cenário concreto", "um achado não bloqueante não é adiado por ser baixo ou por não citar requisito", "pelo mérito"}
+			workflows = []string{"../../../locales/pt-BR/.pose/workflows/review.md", "../scaffold/dist/locales/pt-BR/.pose/workflows/review.md"}
+		}
+		for _, path := range append(append(append([]string{}, l.manuals...), l.skills...), workflows...) {
+			text := strings.ToLower(read(path))
+			for _, clause := range shared {
+				if !strings.Contains(text, strings.ToLower(clause)) {
+					t.Errorf("Manual5 (%s): %s does not say %q", name, path, clause)
+				}
 			}
 		}
 	}

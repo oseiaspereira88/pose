@@ -35,7 +35,7 @@ Resolva a tarefa selecionada com `pose context --task <referência-tipificada-ou
    ```
 6. Exigir evidência determinística de `pose validate --strict` correspondente aos delivery targets. Se ausente, bloquear até execução.
 7. Avaliar nas dimensões: correção funcional, contratos públicos, segurança, observabilidade, performance, regressão.
-8. Classificar findings por severidade (`crítico | alto | médio | baixo`) com evidência e ação esperada por item. Se um finding bloqueia segue a regra de convergência da política de revisão quando o projeto a declara (`convergence.blocks`; declarada, por padrão só bloqueia um achado high, ou um medium que quebra um requisito declarado ou um contrato público com cenário concreto); todo outro finding é follow-up, julgado pelo mérito como diz o passo 13 do workflow de revisão.
+8. Classificar findings por severidade (`crítico | alto | médio | baixo`) com evidência e ação esperada por item. Se um finding bloqueia segue a regra de convergência da política de revisão quando o projeto a declara (`convergence.blocks`; declarada, por padrão só bloqueia um achado high, ou um medium que quebra um requisito declarado ou um contrato público com cenário concreto); todo outro finding é follow-up, julgado pelo mérito como diz o passo 13 do workflow de revisão: um achado não bloqueante não é adiado por ser baixo ou por não citar requisito.
 9. Verificar se há sinal de recorrência sistêmica:
    ```bash
    pose recurrence-check --tolerant --window-days 14
