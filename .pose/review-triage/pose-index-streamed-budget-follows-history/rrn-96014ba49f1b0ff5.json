@@ -20,7 +20,10 @@
     {
       "id": "Memory20",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/index_batched_reads.go:160 — Two 60 MiB children coexist before hashing despite D2."
+      "text": "pose-mcp/internal/cli/index_batched_reads.go:160 — Two 60 MiB children coexist before hashing despite D2.",
+      "disposition": "wait",
+      "reason": "waits because two children coexisting stays within the two-group peak D2 documents; streaming per group waits for a measured need",
+      "decided_at": "2026-12-14T01:30:02Z"
     },
     {
       "id": "Drift20",
