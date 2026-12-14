@@ -458,7 +458,9 @@ holds a lock while it runs, so it is collected once that process is gone
 and kept while it runs; a directory without an owner (one an earlier engine
 created) is collected after `housekeeping.unowned_retention_hours` (72 by
 default) without a change. A runtime whose run could not confirm that its
-processes ended is kept until it is removed by hand. Only directories of the engine's own names,
+processes ended is kept until it is removed by hand, and one whose review
+was interrupted and can still be resumed is kept for the retention after
+its process ends. Only directories of the engine's own names,
 created by the current user, are judged. It also lists this repository's
 worktree registrations whose directory is gone. `--apply` removes the
 collectable entries and prunes those registrations; nothing is removed
