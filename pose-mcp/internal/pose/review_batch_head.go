@@ -35,12 +35,15 @@ type ReviewBatchCommit struct {
 const (
 	// batchHeadMaxCommits bounds what the brief lists; the run records all.
 	batchHeadMaxCommits = 400
-	// batchHeadMaxRange bounds the commits a batch head may be past the
-	// bundle's checkout; a larger range is refused before anything is read.
-	batchHeadMaxRange = 2000
 	// batchHeadSubjectBytes bounds a recorded commit subject.
 	batchHeadSubjectBytes = 120
 )
+
+// batchHeadMaxRange bounds the commits a run records: past it, only the
+// commits that changed the scope's subject entries are recorded, the newest
+// of them up to this bound, and the run records the size of the range
+// (decision of 2026-12-14, amending D4). Tests lower it.
+var batchHeadMaxRange = 2000
 
 // WithBatchHead returns a store whose review dispatch plans check out at the
 // batch head: commit when given (the one a group pinned for all its members),
@@ -77,6 +80,10 @@ type batchHeadPlan struct {
 	commit  string
 	commits []ReviewBatchCommit
 	touched []string
+	// cutRange is the number of commits in the range when it is past
+	// batchHeadMaxRange and commits holds only those that changed the
+	// subject entries; 0 when commits holds the whole range.
+	cutRange int
 }
 
 // batchHeadCheckout resolves the batch head for bundle: a descendant of the
@@ -108,12 +115,32 @@ func batchHeadCheckout(sel *batchHeadSelection, root string, bundle ReviewBundle
 		if err != nil {
 			return batchHeadPlan{}, fmt.Errorf("pose: the commits up to the batch head cannot be counted: %w", err)
 		}
-		if n, _ := strconv.Atoi(strings.TrimSpace(string(raw))); n > batchHeadMaxRange {
-			return batchHeadPlan{}, fmt.Errorf("pose: the batch head is %d commits past the bundle's checkout commit, more than the %d a batch review reads; review a smaller batch", n, batchHeadMaxRange)
+		n, err := strconv.Atoi(strings.TrimSpace(string(raw)))
+		if err != nil {
+			return batchHeadPlan{}, fmt.Errorf("pose: the commits up to the batch head cannot be counted: %w", err)
 		}
 		// NUL frames each field: a commit message holds no NUL, so the
 		// framing is lossless.
-		raw, err = RawHistoryGitContext(ctx, root, "log", "--reverse", "--no-color", "-z", "--format=%H%x00%s%x00%B", base+".."+head).Output()
+		args := []string{"log", "--reverse", "--no-color", "-z", "--format=%H%x00%s%x00%B", base + ".." + head}
+		cmd := RawHistoryGitContext(ctx, root, args...)
+		// A range past the bound is read only where it changed this
+		// scope's subject entries, the newest commits up to the bound: a
+		// stable scope's checkout may be thousands of commits behind the
+		// batch head, and what the reviewer needs of them is what touched
+		// its subject (decision of 2026-12-14, amending D4). The paths go
+		// on standard input, literal, so no list is too long for a command
+		// line and none is read as a pattern.
+		if n > batchHeadMaxRange {
+			plan.cutRange = n
+			var paths strings.Builder
+			paths.WriteString(base + ".." + head + "\n--\n")
+			for _, e := range bundle.Payload.Subject.Entries {
+				paths.WriteString(reviewBundleEntryPath(e) + "\n")
+			}
+			cmd = RawHistoryGitContext(ctx, root, "--literal-pathspecs", "log", "--stdin", "--max-count="+strconv.Itoa(batchHeadMaxRange), "--reverse", "--no-color", "-z", "--format=%H%x00%s%x00%B")
+			cmd.Stdin = strings.NewReader(paths.String())
+		}
+		raw, err = cmd.Output()
 		if err != nil {
 			return batchHeadPlan{}, fmt.Errorf("pose: the commits up to the batch head cannot be read: %w", err)
 		}
@@ -211,7 +238,7 @@ func boundedText(s string, n int) string {
 // head, derived from the run's recorded fields only, so a verifier sends
 // itself the same bytes. Paths, trailer values and subjects come from the
 // repository: they are given as JSON data, labelled, never as Markdown.
-func reviewBatchSection(basis, checkout string, commits []ReviewBatchCommit, touched []string) string {
+func reviewBatchSection(basis, checkout string, commits []ReviewBatchCommit, touched []string, cutRange int) string {
 	if basis != CheckoutBasisBatchHead {
 		return ""
 	}
@@ -234,7 +261,11 @@ func reviewBatchSection(basis, checkout string, commits []ReviewBatchCommit, tou
 	if len(shown) > batchHeadMaxCommits {
 		shown = shown[:batchHeadMaxCommits]
 	}
-	line(map[string]any{"other_specs_commits": len(commits), "listed": len(shown)})
+	if cutRange > 0 {
+		line(map[string]any{"other_specs_commits": len(commits), "listed": len(shown), "commits_in_range": cutRange, "cut": fmt.Sprintf("the range is past %d commits: only the other specs' commits that changed this scope's subject entries are recorded, the newest %d at most", batchHeadMaxRange, batchHeadMaxRange)})
+	} else {
+		line(map[string]any{"other_specs_commits": len(commits), "listed": len(shown)})
+	}
 	for _, c := range shown {
 		line(c)
 	}

@@ -567,7 +567,7 @@ func (s Store) PlanReviewResumeContext(ctx context.Context, id string) (Dispatch
 	if brief.Digest != prior.BriefDigest || bundle.BundleDigest != prior.BundleDigest || !runCheckoutMatches(s.Root, bundle, prior.SealedCommit, prior.CheckoutBasis) {
 		return DispatchPlan{}, fmt.Errorf("resume bundle or brief digest changed")
 	}
-	batchSection := reviewBatchSection(prior.CheckoutBasis, prior.SealedCommit, prior.BatchCommits, prior.BatchTouched)
+	batchSection := reviewBatchSection(prior.CheckoutBasis, prior.SealedCommit, prior.BatchCommits, prior.BatchTouched, prior.BatchCommitsRange)
 	brief.Text += batchSection
 	// The nudge is given once per session: a session that already received
 	// it is resumed with the brief alone, and the batch sends it to a new
@@ -594,7 +594,7 @@ func (s Store) PlanReviewResumeContext(ctx context.Context, id string) (Dispatch
 	// (POSE_REVIEW_CLI) as the first run was (spec
 	// pose-review-continuation-keeps-its-purpose R1).
 	plan := DispatchPlan{nudged: nudge != "", Purpose: continuedPurpose(*prior), Label: prior.Label, Lead: prior.Lead, predecessor: prior, notes: prior.BriefNotes, Reason: prior.Reason, PolicyDigest: prior.PolicyDigest, OriginWorktree: origin, Adapter: prior.Adapter, Config: config, Brief: brief, Bundle: bundle, SealedCommit: prior.SealedCommit,
-		checkoutBasis: prior.CheckoutBasis, batchCommits: prior.BatchCommits, batchTouched: prior.BatchTouched, batchSection: batchSection, nudge: nudge}
+		checkoutBasis: prior.CheckoutBasis, batchCommits: prior.BatchCommits, batchTouched: prior.BatchTouched, batchRange: prior.BatchCommitsRange, batchSection: batchSection, nudge: nudge}
 	continuationRound(&plan, *prior, false)
 	// Only the process running a review group continues the group's session
 	// (D16): a member's first round that continued it is not resumed from

@@ -542,7 +542,7 @@ func (s Store) verifyRunProof(proof ReviewRunProof, run ReviewRun, now time.Time
 	// A batch-head run was sent the section its own record yields (spec
 	// pose-batch-review-checks-out-the-batch-head).
 	if e == nil {
-		brief.Text += reviewBatchSection(run.CheckoutBasis, run.SealedCommit, run.BatchCommits, run.BatchTouched)
+		brief.Text += reviewBatchSection(run.CheckoutBasis, run.SealedCommit, run.BatchCommits, run.BatchTouched, run.BatchCommitsRange)
 	}
 	// A handoff run was sent the brief and the section its predecessor's
 	// record yields; the verifier derives the same bytes (spec

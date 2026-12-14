@@ -202,24 +202,27 @@ type ReviewRun struct {
 	// past the bundle's checkout commit; BatchCommits are the other specs'
 	// commits in between and BatchTouched the subject entries they changed
 	// (spec pose-batch-review-checks-out-the-batch-head).
-	CheckoutBasis    string              `json:"checkout_basis,omitempty"`
-	BatchCommits     []ReviewBatchCommit `json:"batch_commits,omitempty"`
-	BatchTouched     []string            `json:"batch_touched,omitempty"`
-	Kind             string              `json:"kind"`
-	BriefDigest      string              `json:"brief_digest"`
-	Adapter          string              `json:"adapter"`
-	Vendor           string              `json:"vendor"`
-	Model            string              `json:"model"`
-	StartedAt        string              `json:"started_at"`
-	EndedAt          string              `json:"ended_at"`
-	ExitCode         int                 `json:"exit_code"`
-	Status           string              `json:"status"`
-	Failure          string              `json:"failure,omitempty"`
-	TranscriptDigest string              `json:"transcript_digest"`
-	TranscriptPath   string              `json:"transcript_path"`
-	Output           string              `json:"output"`
-	PolicyDigest     string              `json:"policy_digest,omitempty"`
-	Supersedes       string              `json:"supersedes,omitempty"`
+	CheckoutBasis string              `json:"checkout_basis,omitempty"`
+	BatchCommits  []ReviewBatchCommit `json:"batch_commits,omitempty"`
+	BatchTouched  []string            `json:"batch_touched,omitempty"`
+	// BatchCommitsRange is the size of a range past the bound, when
+	// BatchCommits holds only the commits that changed the subject entries.
+	BatchCommitsRange int    `json:"batch_commits_range,omitempty"`
+	Kind              string `json:"kind"`
+	BriefDigest       string `json:"brief_digest"`
+	Adapter           string `json:"adapter"`
+	Vendor            string `json:"vendor"`
+	Model             string `json:"model"`
+	StartedAt         string `json:"started_at"`
+	EndedAt           string `json:"ended_at"`
+	ExitCode          int    `json:"exit_code"`
+	Status            string `json:"status"`
+	Failure           string `json:"failure,omitempty"`
+	TranscriptDigest  string `json:"transcript_digest"`
+	TranscriptPath    string `json:"transcript_path"`
+	Output            string `json:"output"`
+	PolicyDigest      string `json:"policy_digest,omitempty"`
+	Supersedes        string `json:"supersedes,omitempty"`
 	// Label, Purpose and Lead are given by pose delegate; EnvRemoved names the
 	// parent session variables the child did not receive (never their values);
 	// Events and EventsDigest bind the normalized event stream kept beside
@@ -579,6 +582,7 @@ type DispatchPlan struct {
 	checkoutBasis string
 	batchCommits  []ReviewBatchCommit
 	batchTouched  []string
+	batchRange    int
 	batchSection  string
 	// nudge is the text the brief opens with on the resume of an unengaged
 	// or no-final run (spec pose-review-resumes-an-unengaged-session R1).
@@ -781,6 +785,7 @@ func (s Store) planReviewDispatch(target, kind, notes, adapter string, member *R
 	basis, batchSection := "", ""
 	var batchCommits []ReviewBatchCommit
 	var batchTouched []string
+	var batchRange int
 	if s.batchHead != nil {
 		// Recorded even when the batch head is the bundle's own commit, so the
 		// last member of a batch is audited as part of it (review round 1,
@@ -789,8 +794,8 @@ func (s Store) planReviewDispatch(target, kind, notes, adapter string, member *R
 		if berr != nil {
 			return DispatchPlan{}, berr
 		}
-		commit, basis, batchCommits, batchTouched = batch.commit, CheckoutBasisBatchHead, batch.commits, batch.touched
-		batchSection = reviewBatchSection(basis, commit, batchCommits, batchTouched)
+		commit, basis, batchCommits, batchTouched, batchRange = batch.commit, CheckoutBasisBatchHead, batch.commits, batch.touched, batch.cutRange
+		batchSection = reviewBatchSection(basis, commit, batchCommits, batchTouched, batchRange)
 		brief.Text += batchSection
 	}
 	origin, err := dispatchWorktreeIdentity(s.Root)
@@ -798,7 +803,7 @@ func (s Store) planReviewDispatch(target, kind, notes, adapter string, member *R
 		return DispatchPlan{}, err
 	}
 	plan := DispatchPlan{notes: notes, Reason: why, PolicyDigest: directoryDigestIn(s.fsys(), InstancePath(s.Root, "policy")), OriginWorktree: origin, Adapter: adapter, Config: config, Brief: brief, Bundle: bundle, SealedCommit: commit, PriorRuns: 0,
-		checkoutBasis: basis, batchCommits: batchCommits, batchTouched: batchTouched, batchSection: batchSection}
+		checkoutBasis: basis, batchCommits: batchCommits, batchTouched: batchTouched, batchRange: batchRange, batchSection: batchSection}
 	runs, losses, err := s.ReadReviewRuns(bundle.BundleID)
 	if err != nil {
 		return DispatchPlan{}, err
@@ -892,7 +897,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		return ReviewRun{}, err
 	}
 	run := ReviewRun{Provenance: plan.provenance, BriefNotes: plan.notes, LimitOf: plan.LimitOf, SchemaVersion: 1, Scope: plan.Brief.Scope, BundleID: plan.Bundle.BundleID, BundleDigest: plan.Bundle.BundleDigest,
-		SealedCommit: plan.SealedCommit, CheckoutBasis: plan.checkoutBasis, BatchCommits: plan.batchCommits, BatchTouched: plan.batchTouched, Kind: plan.Brief.Kind, BriefDigest: plan.Brief.Digest, Adapter: plan.Adapter,
+		SealedCommit: plan.SealedCommit, CheckoutBasis: plan.checkoutBasis, BatchCommits: plan.batchCommits, BatchTouched: plan.batchTouched, BatchCommitsRange: plan.batchRange, Kind: plan.Brief.Kind, BriefDigest: plan.Brief.Digest, Adapter: plan.Adapter,
 		Vendor: plan.Config.Vendor, Model: plan.Config.Model, Reason: plan.Reason, PolicyDigest: plan.PolicyDigest, StartedAt: now().UTC().Format(time.RFC3339Nano), ExitCode: -1,
 		Label: plan.Label, Purpose: plan.Purpose, Lead: plan.Lead, Independence: plan.Independence, Events: plan.Config.Events, Routing: plan.Routing, Round: plan.round, Thread: plan.thread, BriefRound: plan.Brief.round}
 	if plan.group != nil {
@@ -1933,7 +1938,7 @@ func (s Store) checkDispatchOrigin(plan DispatchPlan) error {
 	}
 	if plan.batchSection != "" {
 		generated, ok := strings.CutSuffix(text, plan.batchSection)
-		if !ok || plan.batchSection != reviewBatchSection(plan.checkoutBasis, plan.SealedCommit, plan.batchCommits, plan.batchTouched) {
+		if !ok || plan.batchSection != reviewBatchSection(plan.checkoutBasis, plan.SealedCommit, plan.batchCommits, plan.batchTouched, plan.batchRange) {
 			return fmt.Errorf("dispatch input conflict: batch head section changed")
 		}
 		text = generated

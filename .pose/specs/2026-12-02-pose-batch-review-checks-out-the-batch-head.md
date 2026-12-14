@@ -62,6 +62,8 @@ O checkout do lote é escolhido pelo run (`Store.WithBatchHead`, `batchHeadCheck
 - modified: pose-mcp/internal/cli/help_catalog.go
 - created: pose-mcp/internal/pose/review_batch_head_test.go
 - modified: docs-site/docs/cli.md
+- modified: .pose/specs/2026-12-02-pose-batch-review-checks-out-the-batch-head.md
+- created: pose-mcp/internal/pose/review_batch_head_round41_test.go
 
 ### Delivery targets
 - capability:batch-review-checks-out-the-batch-head module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/delegate.go
@@ -69,7 +71,7 @@ O checkout do lote é escolhido pelo run (`Store.WithBatchHead`, `batchHeadCheck
 ### Accepted limits
 - L1: Num run em lote, uma entrada do assunto cujo conteúdo no HEAD do lote difere do selado aparece no checkout com o conteúdo do HEAD; ela é verificada pelos objetos do commit do bundle, sai da comparação com as árvores e o brief a nomeia. Aceito porque o selo lê o conteúdo da árvore de trabalho, então um bundle selado no HEAD do lote, como o lote sela, já guarda esse conteúdo, e um bundle mais antigo é recusado como substituído antes de despachar.
 - L3: Um submódulo cujo gitlink um commit posterior mudou fica fora da materialização de gitlinks do checkout do lote. Aceito porque é o mesmo caso da L1 para um gitlink, e o checkout mostra o gitlink do HEAD do lote.
-- L2: A lista de commits do brief é limitada a 400; o run grava todos. Aceito porque um lote maior que isso já passou do teto do modo adiado.
+- L2: A lista de commits do brief é limitada a 400; o run grava todos até 2.000 commits no intervalo, e acima disso só os que mudaram entradas do assunto (D5). Aceito porque um lote maior que isso já passou do teto do modo adiado, e o que o revisor precisa de um intervalo longo é o que tocou o assunto.
 
 ## 5. Decisions
 
@@ -78,6 +80,7 @@ O checkout do lote é escolhido pelo run (`Store.WithBatchHead`, `batchHeadCheck
 - D3: A proposta de `auto` é pelo tamanho: dois ou mais specs esperando compartilham a validação do HEAD do lote, então o motor propõe o lote; com um, por spec. A correlação entra na formação dos grupos (`review.batch_grouping`), não na escolha do modo.
 
 - D4 (rodada 1 de revisão): cada entrada do assunto tem de guardar o conteúdo selado no commit do bundle ou no HEAD do lote, lido dos objetos do Git; as que diferem no HEAD ficam fora das comparações com as árvores (origem, checkout, gitlinks e verificação posterior) e são gravadas no run. O histórico é lido com enquadramento por NUL, o parser de trailers do motor e teto de 2.000 commits, sob o contexto do processo; um commit compartilhado com outra spec é mantido. O texto do repositório vai ao brief como JSON dentro de um bloco rotulado como dados, com assuntos cortados em fronteira de caractere. No modo de acúmulo, o motor materializa os grupos até o teto; sem specs esperando, não há proposta.
+- D5 (decisão do mantenedor em 2026-12-14, emenda a D4): um intervalo acima do teto de 2.000 commits não é mais recusado. Na rodada 41, três specs estáveis ficaram sem revisão porque a cabeça do lote estava 2.099 commits à frente do checkout do bundle, e este projeto faz cerca de 2.000 commits em 12 dias. Acima do teto, o run grava o tamanho do intervalo (`batch_commits_range`) e só os commits de outras specs que mudaram entradas do assunto, os 2.000 mais novos deles; os caminhos vão pela entrada padrão, literais. O brief diz o corte. Abaixo do teto, nada muda no run nem no brief.
 
 ## 4. Tasks
 
@@ -99,9 +102,11 @@ Teste de ponta a ponta com o agente falso de rodadas num repositório em que o H
 - R5 [deferred-integration: medido na revisão em lote das specs em andamento, que usa este caminho]
 
 ### Execution log
+- 2026-12-14: D5: acima do teto, o run grava o tamanho do intervalo e só os commits que mudaram entradas do assunto, sem recusar. Teste `TestARangePastTheBoundRecordsTheSubjectsCommits`, com um caminho que seria padrão (`[a].go`); três mutantes reprovam (sem `--literal-pathspecs`, sem o tamanho gravado e sem o corte).
 - 2026-12-11: o `pose validate` reprovou `TestAPanicInAnInProcessCommandIsAFailedRunNotACrash` uma vez: o teste contava os slots globais de execução em processo sem esperar que outros runs do pacote devolvessem os seus. Ele passa a esperar, como o teste de abandono vizinho. A mutação que não devolve o slot continua reprovando o teste.
 - 2026-12-04 (rodada 1): 11 bloqueios e 3 follow-ups, todos tratados em D4, exceto a R5, que é o próprio lote.
 - 2026-12-04: implementação e testes; os testes de recusa e de réplica reprovam sem a correção.
+- 2026-12-14: D5 (maintainer decision, amending D4): a range past 2000 commits is recorded, not refused; the run records its size and only the other specs' commits that changed the subject entries, the newest 2000, read with literal pathspecs from standard input; the brief says the cut.
 
 ## 7. Final Report
 
