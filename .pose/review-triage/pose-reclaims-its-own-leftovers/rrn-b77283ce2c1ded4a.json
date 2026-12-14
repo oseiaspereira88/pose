@@ -68,7 +68,10 @@
     {
       "id": "S18",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch.go:1181 — A single page of 1024 entries can leave later intents permanently unseen behind invalid records."
+      "text": "pose-mcp/internal/cli/review_batch.go:1181 — A single page of 1024 entries can leave later intents permanently unseen behind invalid records.",
+      "disposition": "wait",
+      "reason": "waits because reading intents in bounded pages to EOF is grouped with the intent reader change of S11",
+      "decided_at": "2026-12-14T04:25:53Z"
     },
     {
       "id": "S19",
