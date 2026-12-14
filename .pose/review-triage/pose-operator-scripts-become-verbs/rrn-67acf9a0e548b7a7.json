@@ -44,7 +44,10 @@
     {
       "id": "Snapshot11",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/index_generation.go:1229 — R1. Line 1214 discards the validated descriptor bytes. A concurrent replacement before the second read binds the new descriptor digest to the old file list, allowing an unverified descriptor into the local commit."
+      "text": "pose-mcp/internal/pose/index_generation.go:1229 — R1. Line 1214 discards the validated descriptor bytes. A concurrent replacement before the second read binds the new descriptor digest to the old file list, allowing an unverified descriptor into the local commit.",
+      "disposition": "wait",
+      "reason": "waits because reading the descriptor once and binding its bytes needs the index generation descriptor rework, as Inventory11",
+      "decided_at": "2026-12-14T06:55:07Z"
     },
     {
       "id": "Trailer11",
