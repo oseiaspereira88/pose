@@ -1,0 +1,31 @@
+{
+  "batch": "20261213T231001-44b1722a",
+  "follow_ups": [
+    {
+      "id": "Parent6",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/knowledge_usage.go:111 — A linked knowledge parent lets external archive files satisfy governed citations despite leaf checks.",
+      "disposition": "wait",
+      "reason": "waits because confining the knowledge parent for citations needs the governed read of knowledge usage, a separate reader change",
+      "decided_at": "2026-12-14T01:46:35Z"
+    },
+    {
+      "id": "Cost6",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/maintenance.go:1021 — Each candidate reparses and serializes the journal. Cold resolution rereads it per missing source at relocation_journal.go:1034."
+    },
+    {
+      "id": "Trace6",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/knowledge_archive_journal_test.go:17 — No report journey or failed publication rollback. The corrupt journal test only previews."
+    },
+    {
+      "id": "Retract6",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/maintenance.go:883 — An equivalent existing entry yields nil retract at relocation_journal.go:698. A subsequent replacement still reports that the entry was retracted."
+    }
+  ],
+  "run": "rrn-a3a778a343ff35b1",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-knowledge-archive-records-its-moves"
+}
