@@ -60,7 +60,10 @@
     {
       "id": "V12",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/housekeeping.go:1250 — Failed deletion skips unreserve while review_batch.go:1035 drops the intent."
+      "text": "pose-mcp/internal/pose/housekeeping.go:1250 — Failed deletion skips unreserve while review_batch.go:1035 drops the intent.",
+      "disposition": "wait",
+      "reason": "V12: as Q10 in round 43, reservation leak on deletion failure needs intent ownership moved into housekeeping",
+      "decided_at": "2026-12-14T21:27:28Z"
     },
     {
       "id": "V13",
