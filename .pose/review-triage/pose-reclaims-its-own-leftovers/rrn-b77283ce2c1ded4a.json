@@ -60,7 +60,10 @@
     {
       "id": "S17",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/review_dispatch.go:1196 — Marker creation failure returns before root.Close is deferred and cleanup is installed, leaving the handle and runtime behind."
+      "text": "pose-mcp/internal/pose/review_dispatch.go:1196 — Marker creation failure returns before root.Close is deferred and cleanup is installed, leaving the handle and runtime behind.",
+      "disposition": "wait",
+      "reason": "waits because unwinding the runtime setup on a mark failure needs the dispatch setup refactor into one cleanup stack",
+      "decided_at": "2026-12-14T04:25:53Z"
     },
     {
       "id": "S18",
