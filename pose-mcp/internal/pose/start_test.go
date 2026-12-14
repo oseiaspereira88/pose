@@ -366,9 +366,25 @@ func TestADeferredStartAcceptsAnInProgressDependency(t *testing.T) {
 	if _, err := store.ApplyStart(plan, plan.Digest, nil); err != nil {
 		t.Fatalf("R6: the deferred start was refused: %v", err)
 	}
-	// The dependency is owed at closeout.
-	if closeout, err := store.PlanCloseout("spec:work"); err != nil || !strings.Contains(strings.Join(closeout.Blockers, "; "), "close the spec dependencies first: dep (in-progress)") {
-		t.Fatalf("R6: the dependent's closeout did not wait for its dependency: %+v %v", closeout.Blockers, err)
+	// The close no longer waits for the dependency (spec
+	// pose-approval-outlives-other-specs-changes R3).
+	for _, args := range [][]string{{"add", "--all"}, {"commit", "-q", "-m", "started"}} {
+		if out, err := exec.Command("git", append([]string{"-C", store.Root}, args...)...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+	}
+	closeout, err := store.PlanCloseout("spec:work")
+	if err != nil || strings.Contains(strings.Join(closeout.Blockers, "; "), "dependencies") {
+		t.Fatalf("R3: the dependent's closeout waited for its dependency: %+v %v", closeout.Blockers, err)
+	}
+	recorded := false
+	for _, st := range closeout.Steps {
+		if st.ID == CloseoutStepContext && st.State == CloseoutStateDone && strings.Contains(st.Reason, "closes ahead of its spec dependencies that are not done: dep (in-progress)") {
+			recorded = true
+		}
+	}
+	if !recorded {
+		t.Fatalf("R3: the closeout did not record the dependency it closes ahead of: %+v", closeout.Steps)
 	}
 	// A done-but-other wait (a draft dependency) is not accepted.
 	other, _ := startFixture(t, true, strings.Replace(startSpecBody, "created_at: 2026-09-27\n", "created_at: 2026-09-27\ndepends_on: dep\n", 1))

@@ -1,0 +1,80 @@
+package cli
+
+import (
+	"bytes"
+	"strings"
+	"testing"
+)
+
+// TestCheckPointsAtTheDependencyADoneSpecClosedAheadOf covers spec
+// pose-approval-outlives-other-specs-changes R4: an open dependency of a
+// done spec is a warning that names the spec waiting for it; one that ends
+// abandoned or superseded without being done is an error; one done and
+// later superseded owes nothing.
+func TestCheckPointsAtTheDependencyADoneSpecClosedAheadOf(t *testing.T) {
+	spec := func(slug, status, completed, deps string) string {
+		return "---\nslug: " + slug + "\nstatus: " + status + "\ncreated_at: 2026-12-14\ncompleted_at: " + completed + "\ndepends_on: " + deps + "\n---\n\n# Spec: " + slug + "\n"
+	}
+	run := func(depStatus, depCompleted string) (int, int, string) {
+		root := t.TempDir()
+		writeCloseoutCLIFile(t, root, ".pose/specs/dep/spec.md", spec("dep", depStatus, depCompleted, ""))
+		writeCloseoutCLIFile(t, root, ".pose/specs/top/spec.md", spec("top", "done", "2026-12-14", "dep"))
+		var out bytes.Buffer
+		checker := nativeChecker{root: root, mode: "strict", locale: localeEN, stdout: &out}
+		checker.checkSpecs()
+		return checker.errors, checker.warnings, out.String()
+	}
+	errs, _, out := run("in-progress", "")
+	if errs != 0 || !strings.Contains(out, "dep (in-progress) is owed by done spec(s) that closed ahead of it: top") {
+		t.Fatalf("R4: an open dependency was not pointed at: %d %s", errs, out)
+	}
+	for _, status := range []string{"abandoned", "superseded"} {
+		if errs, _, out := run(status, ""); errs == 0 || !strings.Contains(out, "top closed ahead of dep, which ended "+status) {
+			t.Fatalf("R4: a dependency that ended %s was not an error: %d %s", status, errs, out)
+		}
+	}
+	if errs, _, out := run("superseded", "2026-12-01"); errs != 0 || strings.Contains(out, "closed ahead") {
+		t.Fatalf("R4: a dependency done before its supersession was reported: %d %s", errs, out)
+	}
+	if errs, _, out := run("done", "2026-12-01"); errs != 0 || strings.Contains(out, "closed ahead") || strings.Contains(out, "owed by") {
+		t.Fatalf("R4: a done dependency was reported: %d %s", errs, out)
+	}
+}
+
+// TestASealedApprovalSaysWhyItWasNotCarried covers spec
+// pose-approval-outlives-other-specs-changes R2: a scope that held an
+// approval and is sealed again is told why its approval was not carried; a
+// scope that never held one is told nothing.
+func TestASealedApprovalSaysWhyItWasNotCarried(t *testing.T) {
+	root := batchInstance(t, "")
+	holdBatchClose(t, "beta")
+	writeCloseoutCLIFile(t, root, ".pose/specs/beta/spec.md", "---\nslug: beta\nstatus: in-progress\ncreated_at: 2026-08-02\ncompleted_at:\ndepends_on: alpha\n---\n\n# Spec: beta\n\n## 2. Requirements\n- R1: works\n\n## 6. Validation\n\n### Requirement trace\n- R1 [satisfied] test:TestFixture\n")
+	groupGit(t, root, "add", "-A")
+	groupGit(t, root, "commit", "-q", "-m", "beta waits for alpha", "-m", "POSE-Spec: beta")
+	if code, _, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model"); code != 0 {
+		t.Fatalf("prepare: %s", out)
+	}
+	code, doc, out := runBatch(t, root, "run", "--agent", "approver")
+	if code != 0 || doc.Batch.scope("beta").State != batchApproved {
+		t.Fatalf("beta was not approved with its close held: %d %s", code, out)
+	}
+	wt := doc.Batch.Worktree
+	store := cliGovernedStore(wt)
+	if holds, why := batchApprovalWhy(store, "spec:beta"); !holds || why != "" {
+		t.Fatalf("R2: a standing approval was reported: %v %q", holds, why)
+	}
+	writeCloseoutCLIFile(t, wt, "pose-mcp/beta.go", "package posemcp\n\n// beta changes itself\n")
+	groupGit(t, wt, "add", "-A")
+	groupGit(t, wt, "commit", "-q", "-m", "beta changes", "-m", "POSE-Spec: beta")
+	if holds, why := batchApprovalWhy(store, "spec:beta"); holds || why == "" {
+		t.Fatalf("R2: a dropped approval did not say why: %v %q", holds, why)
+	}
+	// Only a scope an ended batch recorded approved is told why.
+	if code, _, out := runBatch(t, root, "finish"); code != 0 {
+		t.Fatalf("finish: %s", out)
+	}
+	held := batchesApproved(root)
+	if !held["beta"] || held["alpha"] {
+		t.Fatalf("R2: the scopes that held an approval were misread: %v", held)
+	}
+}

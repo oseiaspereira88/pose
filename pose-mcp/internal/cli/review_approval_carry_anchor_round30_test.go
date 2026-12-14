@@ -16,6 +16,7 @@ import (
 // anchor must also precede the record's first landing, a second layer.
 func TestAMovedAnchorDoesNotCarryAnApproval(t *testing.T) {
 	root := batchInstance(t, "")
+	holdBatchClose(t, "beta")
 	writeCloseoutCLIFile(t, root, ".pose/specs/beta/spec.md", "---\nslug: beta\nstatus: in-progress\ncreated_at: 2026-08-02\ncompleted_at:\ndepends_on: alpha\n---\n\n# Spec: beta\n\n## 2. Requirements\n- R1: works\n\n## 6. Validation\n\n### Requirement trace\n- R1 [satisfied] test:TestFixture\n")
 	groupGit(t, root, "add", "-A")
 	groupGit(t, root, "commit", "-q", "-m", "beta waits for alpha", "-m", "POSE-Spec: beta")
@@ -75,6 +76,7 @@ var headField = regexp.MustCompile(`"(head|checkout_head)":\s*"[0-9a-f]{40,64}"`
 // core.fileMode=false does not hide behind the carry.
 func TestACarriedProofStillReadsTheLiveCheckout(t *testing.T) {
 	root := batchInstance(t, "")
+	holdBatchClose(t, "beta")
 	writeCloseoutCLIFile(t, root, ".pose/specs/beta/spec.md", "---\nslug: beta\nstatus: in-progress\ncreated_at: 2026-08-02\ncompleted_at:\ndepends_on: alpha\n---\n\n# Spec: beta\n\n## 2. Requirements\n- R1: works\n\n## 6. Validation\n\n### Requirement trace\n- R1 [satisfied] test:TestFixture\n")
 	groupGit(t, root, "add", "-A")
 	groupGit(t, root, "commit", "-q", "-m", "beta waits for alpha", "-m", "POSE-Spec: beta")

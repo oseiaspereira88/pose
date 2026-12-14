@@ -916,6 +916,43 @@ func cmdReviewBatch(root string, args []string, stdout, stderr io.Writer) int {
 	return reportBatch(stdout, stderr, args[0], b, err, flags["--json"])
 }
 
+// batchesApproved names the scopes an ended batch recorded approved, or
+// skipped as already approved: the scopes that held an approval.
+func batchesApproved(root string) map[string]bool {
+	held := map[string]bool{}
+	dir, err := batchGitDir(root)
+	if err != nil {
+		return held
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return held
+	}
+	for _, e := range entries {
+		if !strings.HasSuffix(e.Name(), ".json") || !e.Type().IsRegular() {
+			continue
+		}
+		info, err := e.Info()
+		if err != nil {
+			continue
+		}
+		raw, err := posemodel.ReadRegularFileBounded(filepath.Join(dir, e.Name()), info, reviewBatchRecordMaxBytes)
+		if err != nil {
+			continue
+		}
+		var b reviewBatch
+		if json.Unmarshal(raw, &b) != nil || b.Schema != reviewBatchSchema || b.State != "finished" {
+			continue
+		}
+		for _, sc := range b.Scopes {
+			if sc.State == batchApproved || (sc.State == batchSkipped && strings.HasPrefix(sc.Reason, "already approved")) {
+				held[sc.Slug] = true
+			}
+		}
+	}
+	return held
+}
+
 // previousBatchFinished says whether root holds a batch record and none is
 // open: the batch before the one a prepare opens has ended.
 func previousBatchFinished(root string) bool {
@@ -1678,6 +1715,10 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 	// would supersede the results it was given on (batch round 14, prepares
 	// F04); one whose close stops is reported, not reviewed again.
 	approvedBefore := map[string]*reviewBatchScope{}
+	// The scopes that held an approval in an ended batch are told why it
+	// was not carried, when they are sealed again (spec
+	// pose-approval-outlives-other-specs-changes R2).
+	heldBefore := batchesApproved(root)
 	if specs, err := cliGovernedStore(wt).ListSpecs("in-progress", ""); err == nil {
 		approving := cliGovernedStore(wt)
 		for _, spec := range specs {
@@ -1766,12 +1807,19 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 	for _, spec := range specs {
 		scope := reviewBatchScope{Slug: spec.Slug}
 		ref := "spec:" + spec.Slug
+		holds, notCarried := false, ""
+		if approvedBefore[spec.Slug] == nil && spec.Slug != trailer {
+			holds, notCarried = batchApprovalWhy(store, ref)
+			if !heldBefore[spec.Slug] {
+				notCarried = ""
+			}
+		}
 		switch {
 		case spec.Slug == trailer:
 			scope.State, scope.Reason = batchSkipped, "carries the batch's own trailer; its change set spans the batch"
 		case approvedBefore[spec.Slug] != nil:
 			scope = *approvedBefore[spec.Slug]
-		case batchApprovalHolds(store, ref):
+		case holds:
 			scope.State, scope.Reason = batchSkipped, "already approved: close it (`pose close "+ref+" --apply --commit`) instead of reviewing it again"
 			fixDecisions := approvalFixDecisions(store, wt, ref)
 			fixes := []string{}
@@ -1815,7 +1863,12 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 				scope.State, scope.Reason = batchFailed, "not sealed: requirement trace incomplete: "+boundTraceBlockers(blockers)+" — declare each under `### Requirement trace` and commit; the next batch seals it, once this one is finished (`pose review batch finish`); an approval without it cannot close"
 				break
 			}
-			// Sealed below, with the others, one after another (D2).
+			// Sealed below, with the others, one after another (D2). A scope
+			// that held an approval says why it was not carried (spec
+			// pose-approval-outlives-other-specs-changes R2).
+			if notCarried != "" {
+				scope.Reason = "its approval was not carried: " + notCarried
+			}
 			toSeal = append(toSeal, batchSealJob{scope: len(b.Scopes), ref: ref})
 		}
 		b.Scopes = append(b.Scopes, scope)
@@ -1876,6 +1929,28 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 func batchApprovalHolds(store posemodel.Store, ref string) bool {
 	approved, err := batchApproval(store, ref)
 	return err == nil && approved
+}
+
+// batchCloseHeld, set by a test, holds the close of an approved scope with
+// the reason it returns, as a close that cannot run in this batch.
+var batchCloseHeld func(slug string) string
+
+// batchApprovalWhy is batchApprovalHolds with, when the approval does not
+// hold, the reason the verification gives for not carrying an earlier one.
+func batchApprovalWhy(store posemodel.Store, ref string) (bool, string) {
+	v, err := store.VerifyReviewBundle(ref)
+	if err != nil {
+		return false, ""
+	}
+	if v.Approved {
+		return true, ""
+	}
+	for _, w := range v.Warnings {
+		if why, ok := strings.CutPrefix(w, "approval not carried: "); ok {
+			return false, escapeFindingText(why)
+		}
+	}
+	return false, ""
 }
 
 // approvalFollowUps counts the follow-ups of the scope's current approval
@@ -3054,11 +3129,15 @@ func closeApproved(wt string, s *reviewBatchScope) {
 		s.Reason = "approved; the close runs once the pass's records are committed"
 		return
 	}
-	// A close whose dependencies are not done stops at its context step:
-	// it is not run (spec pose-operator-scripts-become-verbs R4).
-	if waits := closeWaitsOn(wt, s.Slug); len(waits) > 0 {
-		s.Reason = "approved; the close waits for its dependencies: " + strings.Join(waits, ", ") + "; a later run closes it once they are done"
-		return
+	// An approved scope closes ahead of its dependencies that are not
+	// done: the close records them, and pose check points at them (spec
+	// pose-approval-outlives-other-specs-changes R3). A test holds a close
+	// here to keep an approval open.
+	if batchCloseHeld != nil {
+		if why := batchCloseHeld(s.Slug); why != "" {
+			s.Reason = "approved; " + why
+			return
+		}
 	}
 	// The close owns what the worktree holds only from a marker it leaves,
 	// at a clean worktree, before it runs: a stopped close is recovered only
@@ -3415,10 +3494,9 @@ func finishReviewBatch(root string, abandon bool) (*reviewBatch, error) {
 				// An approval whose close stopped is outstanding work: the
 				// worktree holding it is not removed on a plain finish
 				// (batch round 16, PendingCloseFinish).
-				// One whose close waits for open dependencies cannot close in
-				// this batch: it stays approved, and the next preparation
-				// keeps it (spec pose-operator-scripts-become-verbs R4).
-				if len(s.undecided()) == 0 && len(closeWaitsOn(b.Worktree, s.Slug)) == 0 {
+				// Its dependencies do not hold it: it closes ahead of them
+				// (spec pose-approval-outlives-other-specs-changes R3).
+				if len(s.undecided()) == 0 && (batchCloseHeld == nil || batchCloseHeld(s.Slug) == "") {
 					waiting = append(waiting, s.Slug+" (approved, its close pending)")
 				}
 			}
@@ -3996,67 +4074,6 @@ func cleanForValidation(wt string) error {
 		return err
 	}
 	return nil
-}
-
-// closeWaitsOn names the dependencies of spec slug that are not done in wt.
-// A qualified or unreadable dependency is left to the close to judge.
-func closeWaitsOn(wt, slug string) []string {
-	store := cliGovernedStore(wt)
-	sp, err := store.GetSpec(slug)
-	if err != nil {
-		return nil
-	}
-	waits := []string{}
-	aggregate := false
-	for _, dep := range sp.DependsOn {
-		dep = strings.TrimSpace(dep)
-		if dep == "" {
-			continue
-		}
-		// A local milestone or roadmap is resolved as readiness resolves
-		// it, through its members, below: it is not a spec (batch round
-		// 36, operator Wait9).
-		if ref, err := posemodel.ParseArtifactRef(dep); err == nil && ref.Project == "" && (ref.Kind == "milestone" || ref.Kind == "roadmap") {
-			aggregate = true
-			continue
-		}
-		// A local dependency resolves as the close gate resolves it, typed
-		// spec:<slug> included; another project's, or one that does not
-		// resolve, is left to the close (batch round 28, F08).
-		local, external, unresolved := store.CloseoutMemberTarget(dep)
-		if unresolved != "" {
-			// Without a declared project the member reader cannot qualify
-			// it: a bare or typed local slug is still the local spec.
-			local, external = strings.TrimPrefix(dep, "spec:"), false
-			if posemodel.ValidateSlug(local) != nil {
-				continue
-			}
-		}
-		if external || local == "" {
-			continue
-		}
-		d, err := store.GetSpec(local)
-		if err != nil {
-			continue
-		}
-		if d.Status != "done" {
-			waits = append(waits, local+" ("+d.Status+")")
-		}
-	}
-	if aggregate {
-		r, err := store.SpecReadiness(slug)
-		if err != nil {
-			return append(waits, "its milestone or roadmap dependencies (they cannot be resolved: "+escapeFindingText(err.Error())+")")
-		}
-		for _, w := range r.WaitingOn {
-			ref, err := posemodel.ParseArtifactRef(w.Ref)
-			if err != nil || ref.Project != "" || (ref.Kind != "milestone" && ref.Kind != "roadmap") {
-				continue
-			}
-			waits = append(waits, w.Ref+" ("+escapeFindingText(w.Reason)+")")
-		}
-	}
-	return waits
 }
 
 // boundTraceBlockers renders the trace gate's blockers for a scope reason:

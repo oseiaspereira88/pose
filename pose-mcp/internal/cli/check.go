@@ -1019,8 +1019,8 @@ func (checker *nativeChecker) requireTaskRef(field, rel string) {
 }
 
 type checkSpec struct {
-	slug, status, dependsOn, path string
-	priority                      int
+	slug, status, dependsOn, path, completedAt string
+	priority                                   int
 }
 
 func (checker *nativeChecker) checkSpecs() {
@@ -1046,7 +1046,7 @@ func (checker *nativeChecker) checkSpecs() {
 		if _, exists := specs[sp.Slug]; exists {
 			checker.failOrWarn("spec deps: conflicting artifact identity: spec:" + sp.Slug)
 		}
-		specs[sp.Slug] = checkSpec{slug: sp.Slug, status: sp.Status, dependsOn: strings.Join(sp.DependsOn, ","), path: sp.Path, priority: priority}
+		specs[sp.Slug] = checkSpec{slug: sp.Slug, status: sp.Status, dependsOn: strings.Join(sp.DependsOn, ","), path: sp.Path, completedAt: sp.CompletedAt, priority: priority}
 	}
 	edges := map[string][]string{}
 	for slug, spec := range specs {
@@ -1121,7 +1121,42 @@ func (checker *nativeChecker) checkSpecs() {
 			break
 		}
 	}
+	checker.checkClosedAhead(specs, edges)
 	checker.checkRoadmaps(specs)
+}
+
+// checkClosedAhead points at each local spec dependency a done spec closed
+// ahead of: a warning while it is open, an error once it ends abandoned or
+// superseded without ever having been done (spec
+// pose-approval-outlives-other-specs-changes R4). A dependency stamped
+// completed_at was done, and a later supersession of it owes nothing here.
+func (checker *nativeChecker) checkClosedAhead(specs map[string]checkSpec, edges map[string][]string) {
+	waiting := map[string][]string{}
+	for slug, spec := range specs {
+		if spec.status != "done" {
+			continue
+		}
+		for _, dep := range edges[slug] {
+			d := specs[dep]
+			if d.status == "done" || strings.TrimSpace(d.completedAt) != "" {
+				continue
+			}
+			if d.status == "abandoned" || d.status == "superseded" {
+				checker.issue(cliout.StateError, fmt.Sprintf(checker.message("spec deps: %s closed ahead of %s, which ended %s without being done: amend %s or follow it up", "spec deps: %s fechou antes de %s, que terminou %s sem chegar a done: emende %s ou registre um follow-up"), slug, dep, d.status, slug))
+				continue
+			}
+			waiting[dep] = append(waiting[dep], slug)
+		}
+	}
+	deps := make([]string, 0, len(waiting))
+	for dep := range waiting {
+		deps = append(deps, dep)
+	}
+	sort.Strings(deps)
+	for _, dep := range deps {
+		sort.Strings(waiting[dep])
+		checker.issue(cliout.StateWarning, fmt.Sprintf(checker.message("spec deps: %s (%s) is owed by done spec(s) that closed ahead of it: %s", "spec deps: %s (%s) é devida a spec(s) done que fecharam antes dela: %s"), dep, specs[dep].status, strings.Join(waiting[dep], ", ")))
+	}
 }
 
 type checkMilestone struct {

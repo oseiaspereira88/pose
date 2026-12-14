@@ -12,6 +12,7 @@ import (
 // was prepared does not block drift another scope makes later.
 func TestACarryWalksFromTheReviewedBatchHead(t *testing.T) {
 	root := batchInstance(t, "")
+	holdBatchClose(t, "beta")
 	writeCloseoutCLIFile(t, root, ".pose/specs/beta/spec.md", "---\nslug: beta\nstatus: in-progress\ncreated_at: 2026-08-02\ncompleted_at:\ndepends_on: alpha\n---\n\n# Spec: beta\n\n## 2. Requirements\n- R1: works\n\n## 6. Validation\n\n### Requirement trace\n- R1 [satisfied] test:TestFixture\n")
 	groupGit(t, root, "add", "-A")
 	groupGit(t, root, "commit", "-q", "-m", "beta waits for alpha", "-m", "POSE-Spec: beta")

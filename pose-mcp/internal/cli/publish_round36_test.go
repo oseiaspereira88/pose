@@ -65,19 +65,6 @@ func TestARecreatedIndexRemovalIsNotCommitted(t *testing.T) {
 	}
 }
 
-// Batch round 36, operator Wait9: the batch preflight waits on an open
-// local roadmap and an unmet milestone, resolved through their members.
-func TestTheBatchPreflightWaitsOnAnOpenRoadmap(t *testing.T) {
-	root := t.TempDir()
-	writeCloseoutCLIFile(t, root, ".pose/specs/pending/spec.md", "---\nslug: pending\nstatus: in-progress\ncreated_at: 2026-12-12\n---\n\n# Spec: pending\n")
-	writeCloseoutCLIFile(t, root, ".pose/roadmaps/serie.md", "---\nslug: serie\nstatus: active\n---\n\n# Roadmap: serie\n\n## Milestone: m2\n- after:\n- specs: pending\n")
-	writeCloseoutCLIFile(t, root, ".pose/specs/top/spec.md", "---\nslug: top\nstatus: in-progress\ncreated_at: 2026-12-12\ndepends_on: [roadmap:serie, milestone:serie/m2]\n---\n\n# Spec: top\n")
-	waits := strings.Join(closeWaitsOn(root, "top"), "\n")
-	if !strings.Contains(waits, "roadmap:serie") || !strings.Contains(waits, "milestone:serie/m2") {
-		t.Fatalf("Wait9: an open roadmap or milestone was not waited on: %q", waits)
-	}
-}
-
 // Batch round 36, operator Last9: a long progress line before a short fatal
 // line keeps the fatal line in the bounded diagnostic.
 func TestALongProgressLineKeepsTheFatalLine(t *testing.T) {

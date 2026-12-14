@@ -11,6 +11,7 @@ import (
 // back to review.
 func TestAnApprovalCarriesOverAnotherSpecsChange(t *testing.T) {
 	root := batchInstance(t, "")
+	holdBatchClose(t, "beta")
 	writeCloseoutCLIFile(t, root, ".pose/specs/beta/spec.md", "---\nslug: beta\nstatus: in-progress\ncreated_at: 2026-08-02\ncompleted_at:\ndepends_on: alpha\n---\n\n# Spec: beta\n\n## 2. Requirements\n- R1: works\n\n## 6. Validation\n\n### Requirement trace\n- R1 [satisfied] test:TestFixture\n")
 	groupGit(t, root, "add", "-A")
 	groupGit(t, root, "commit", "-q", "-m", "beta waits for alpha", "-m", "POSE-Spec: beta")
@@ -46,6 +47,7 @@ func TestAnApprovalCarriesOverAnotherSpecsChange(t *testing.T) {
 func TestACarriedApprovalStillNeedsItsHistoryAndPolicy(t *testing.T) {
 	setup := func(t *testing.T) (string, func() string) {
 		root := batchInstance(t, "")
+		holdBatchClose(t, "beta")
 		writeCloseoutCLIFile(t, root, ".pose/specs/beta/spec.md", "---\nslug: beta\nstatus: in-progress\ncreated_at: 2026-08-02\ncompleted_at:\ndepends_on: alpha\n---\n\n# Spec: beta\n\n## 2. Requirements\n- R1: works\n\n## 6. Validation\n\n### Requirement trace\n- R1 [satisfied] test:TestFixture\n")
 		groupGit(t, root, "add", "-A")
 		groupGit(t, root, "commit", "-q", "-m", "beta waits for alpha", "-m", "POSE-Spec: beta")
@@ -93,6 +95,7 @@ func TestACarriedApprovalStillNeedsItsHistoryAndPolicy(t *testing.T) {
 // no attribution to another spec; the approval goes back to review.
 func TestACarriedApprovalNeedsAnExistingOtherSpec(t *testing.T) {
 	root := batchInstance(t, "")
+	holdBatchClose(t, "beta")
 	writeCloseoutCLIFile(t, root, ".pose/specs/beta/spec.md", "---\nslug: beta\nstatus: in-progress\ncreated_at: 2026-08-02\ncompleted_at:\ndepends_on: alpha\n---\n\n# Spec: beta\n\n## 2. Requirements\n- R1: works\n\n## 6. Validation\n\n### Requirement trace\n- R1 [satisfied] test:TestFixture\n")
 	groupGit(t, root, "add", "-A")
 	groupGit(t, root, "commit", "-q", "-m", "beta waits for alpha", "-m", "POSE-Spec: beta")
@@ -111,4 +114,17 @@ func TestACarriedApprovalNeedsAnExistingOtherSpec(t *testing.T) {
 	if v := vout + verr; !strings.Contains(v, "review_verify.approved=false") {
 		t.Fatalf("Carry2Trailer: a trailer naming no spec carried the approval:\n%s", v)
 	}
+}
+
+// holdBatchClose keeps the approval of slug open in a batch: its close is
+// held as a close that cannot run in this batch.
+func holdBatchClose(t *testing.T, slug string) {
+	t.Helper()
+	batchCloseHeld = func(s string) string {
+		if s == slug {
+			return "the close is held by the test"
+		}
+		return ""
+	}
+	t.Cleanup(func() { batchCloseHeld = nil })
 }

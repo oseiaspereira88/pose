@@ -118,7 +118,7 @@ var settingDefinitions = []SettingDefinition{
 		DescriptionEN: "full runs every gate per spec; deferred lets in-progress specs wait for a batch review and closeout",
 		Reference: `Values: ` + "`" + `full` + "`" + ` or ` + "`" + `deferred` + "`" + `.
 
-` + "`" + `full` + "`" + ` runs every gate when each spec closes: its own review, validation and closeout. ` + "`" + `deferred` + "`" + ` lets a spec stay ` + "`" + `in-progress` + "`" + ` after its work is done and wait for a batch review and closeout of several specs together (` + "`" + `pose review batch` + "`" + `). In deferred mode ` + "`" + `pose start` + "`" + ` also accepts a spec whose dependencies are still in progress; ` + "`" + `pose close` + "`" + ` still requires them done.
+` + "`" + `full` + "`" + ` runs every gate when each spec closes: its own review, validation and closeout. ` + "`" + `deferred` + "`" + ` lets a spec stay ` + "`" + `in-progress` + "`" + ` after its work is done and wait for a batch review and closeout of several specs together (` + "`" + `pose review batch` + "`" + `). In deferred mode ` + "`" + `pose start` + "`" + ` also accepts a spec whose dependencies are still in progress. In every mode an approved spec closes ahead of its spec dependencies that are not done: the close records them, and ` + "`" + `pose check` + "`" + ` warns about each such dependency, naming the done specs that closed ahead of it, until it is done, and reports an error if it ends abandoned or superseded without being done.
 
 Interactions: ` + "`" + `gates.batch_ceiling` + "`" + `, ` + "`" + `review.deferred_mode` + "`" + ` and ` + "`" + `review.batch_grouping` + "`" + ` apply only in deferred mode. ` + "`" + `pose check` + "`" + ` reports how many specs wait.
 

@@ -183,14 +183,14 @@ func (s Store) planCloseout(ref string) (CloseoutPlan, error) {
 		plan.Digest = closeoutPlanDigest(plan)
 		return plan, nil
 	}
-	// A spec started under deferred gates over in-progress dependencies owes
-	// them at closeout: a local spec dependency must be done first (spec
-	// pose-settings-and-deferred-gates-mode R6).
+	// A spec closes ahead of its local spec dependencies that are not done:
+	// its own approval is what the close needs, and the context step records
+	// each dependency it closes ahead of (spec
+	// pose-approval-outlives-other-specs-changes R3, which replaces the close
+	// rule of pose-settings-and-deferred-gates-mode R6).
+	ahead := ""
 	if open := s.openSpecDependencies(*spec); len(open) > 0 {
-		step(CloseoutStepContext, CloseoutStateBlocked, "spec dependencies are not done: "+strings.Join(open, ", "))
-		plan.Blockers = append(plan.Blockers, "close the spec dependencies first: "+strings.Join(open, ", "))
-		plan.Digest = closeoutPlanDigest(plan)
-		return plan, nil
+		ahead = "closes ahead of its spec dependencies that are not done: " + strings.Join(open, ", ")
 	}
 	dirty, gitErr := s.ungeneratedChanges(scope.Slug, plan.Inputs.Revision)
 	if gitErr != nil {
@@ -202,7 +202,7 @@ func (s Store) planCloseout(ref string) (CloseoutPlan, error) {
 		plan.Digest = closeoutPlanDigest(plan)
 		return plan, nil
 	}
-	step(CloseoutStepContext, CloseoutStateDone, "")
+	step(CloseoutStepContext, CloseoutStateDone, ahead)
 	if _, findings, historyErr := s.InspectAmendmentHistory(*spec); historyErr != nil || len(findings) > 0 {
 		reason := strings.Join(findings, "; ")
 		if historyErr != nil {

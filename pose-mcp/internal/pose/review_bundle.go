@@ -5176,8 +5176,23 @@ func approvalCarries(approved, prepared ReviewBundle) bool {
 	// The governance that defines the review is independent of the scope's
 	// paths: its consumed inputs, sealed gates and governing contracts are
 	// the same too (batch round 28, Carry2Inputs).
-	return same(a.Subject.Attribution, p.Subject.Attribution) && same(a.Scope, p.Scope) && same(a.Plan, p.Plan) && same(a.Subject.ChangeSets, p.Subject.ChangeSets) && same(a.Basis, p.Basis) &&
+	// The plan is compared without the content digests of its structure:
+	// they move with every commit to the scope's files, another spec's
+	// included, and the history walk after this comparison decides whether
+	// the scope's own commits moved (spec
+	// pose-approval-outlives-other-specs-changes R1).
+	return same(a.Subject.Attribution, p.Subject.Attribution) && same(a.Scope, p.Scope) && same(planForCarry(a.Plan), planForCarry(p.Plan)) && same(a.Subject.ChangeSets, p.Subject.ChangeSets) && same(a.Basis, p.Basis) &&
 		same(a.ConsumedInputs, p.ConsumedInputs) && same(a.Gates, p.Gates) && same(a.GoverningContracts, p.GoverningContracts)
+}
+
+// planForCarry is plan with the content digests of its structure left out.
+func planForCarry(plan ReviewBundlePlan) ReviewBundlePlan {
+	if plan.Structure != nil {
+		structure := *plan.Structure
+		structure.InputDigest, structure.SubjectDigest = "", ""
+		plan.Structure = &structure
+	}
+	return plan
 }
 
 // carryReasonMaxBytes bounds the reason a refused carry-over reports.
