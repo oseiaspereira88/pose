@@ -687,12 +687,17 @@ func triageNextAction(b *reviewBatch) string {
 			recheck = "recheck the reviewer's dispositions against the review policy's convergence rule"
 		}
 		parts = append(parts, fmt.Sprintf("%s and judge each follow-up on its merit, whatever its severity: `pose review batch triage <slug> <follow-up> fix|wait --reason <why>` for %d without a decision (%s)", recheck, len(open), strings.Join(open, ", ")))
-		if note := convergenceInconsistencyNote(b); note != "" {
-			parts = append(parts, note)
-		}
 	}
 	if len(unknown) > 0 {
 		parts = append(parts, fmt.Sprintf("the follow-ups of %s could not be read from its recorded conclusion: repair the conclusion document and review it again in the next batch, or `pose review batch finish --abandon` leaves them undecided", strings.Join(unknown, ", ")))
+	}
+	// The inconsistency is said whenever triage advice is given, a
+	// recovery alone included; a scope whose conclusion is unreadable is
+	// not judged by it (batch round 36, convergence Mixed5; D4).
+	if len(parts) > 0 {
+		if note := convergenceInconsistencyNote(b); note != "" {
+			parts = append(parts, note)
+		}
 	}
 	return strings.Join(parts, "; ")
 }

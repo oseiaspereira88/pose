@@ -81,6 +81,16 @@ func TestTheTriageAdviceFollowsTheAdoption(t *testing.T) {
 	if !strings.Contains(action, "remaining groups") || !strings.Contains(action, "the review of alpha asked for changes and named no blocker") {
 		t.Fatalf("Mixed4: with no open triage the inconsistency is not said: %s", action)
 	}
+	// Batch round 36, Mixed5: every group reviewed, every decision wait,
+	// and beta's conclusion unreadable: the recovery advice still says
+	// alpha's inconsistency, and not beta's.
+	b.Groups = b.Groups[:1]
+	b.Scopes = b.Scopes[:2]
+	b.Scopes[1] = reviewBatchScope{Slug: "beta", State: batchChangesRequested, Run: "r2", FollowUpsUnknown: true}
+	action = batchNextAction(b)
+	if !strings.Contains(action, "could not be read") || !strings.Contains(action, "the review of alpha asked for changes and named no blocker") || strings.Contains(action, "the review of alpha, beta") {
+		t.Fatalf("Mixed5: the recovery advice drops the inconsistency: %s", action)
+	}
 }
 
 // Batch round 34, convergence NParity and NManual: one table of rule cases,
