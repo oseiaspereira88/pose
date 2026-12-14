@@ -1,0 +1,16 @@
+{
+  "batch": "20261214T074551-f1f66de8",
+  "follow_ups": [
+    {
+      "id": "RunProof13",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_parallel_groups_run_test.go:47 — The groups fixture can pass after dispatch fails or runs serially with the expected ceiling. Parallel is assigned before launch at review_batch_parallel.go:110. The separate scheduler probe uses numeric limits.",
+      "disposition": "wait",
+      "reason": "waits because it asks only for a stronger fixture assertion",
+      "decided_at": "2026-12-14T09:43:35Z"
+    }
+  ],
+  "run": "rrn-04e7cc86d089e334",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-parallelism-follows-its-groups"
+}
