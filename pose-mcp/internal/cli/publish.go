@@ -190,7 +190,14 @@ func publishFailureText(step string, code int, out string) string {
 	if len(lines) > 12 {
 		lines = lines[len(lines)-12:]
 	}
-	return fmt.Sprintf("pose publish: step %s failed (exit %d); nothing after it ran\n%s", step, code, strings.TrimRight(sanitizeGitDiagnostic(strings.Join(lines, "\n")), "\n"))
+	// The size cut keeps the end too: a long progress line before a short
+	// fatal one would otherwise push the error past the bound (batch round
+	// 36, operator Last9).
+	tail := scrubGitDiagnostic(strings.Join(lines, "\n"))
+	if over := len(tail) - gitDiagnosticMaxBytes; over > 0 {
+		tail = fmt.Sprintf("(%d earlier bytes not shown) … ", over) + strings.ToValidUTF8(tail[over:], "")
+	}
+	return fmt.Sprintf("pose publish: step %s failed (exit %d); nothing after it ran\n%s", step, code, strings.TrimRight(tail, "\n"))
 }
 
 func publishSteps(root, slug, remote string, r publishReporter) int {

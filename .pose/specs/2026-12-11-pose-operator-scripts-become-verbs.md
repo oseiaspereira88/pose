@@ -96,6 +96,7 @@ Verbos finos sobre os comandos existentes. O R3 lê o registro do lote uma vez e
 - created: pose-mcp/internal/cli/publish_round35_test.go
 - created: pose-mcp/internal/cli/publish_round36_test.go
 - created: pose-mcp/internal/pose/index_digests_round36_test.go
+- created: pose-mcp/internal/cli/review_batch_triage_round36_unix_test.go
 
 ### Delivery targets
 - capability:review-batch-triage-file module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
@@ -174,6 +175,7 @@ Os verbos `pose publish`, `pose commit` e `pose fixes start|commit|publish`, a t
 - 2026-12-13: Batch round 36 operator Trailer9: pose commit, the publish index commit, the close commit and the batch bring-in commit pass --cleanup=verbatim, so commit.cleanup=strip with core.commentChar=P cannot drop POSE-Spec; pose commit also reads the message back and fails if a POSE-Spec line is missing (defence in depth: its mutant survives because verbatim already keeps the line).
 - 2026-12-13: Batch round 36 operator Digest9: PublishedIndexDigestsVerified tells an unreadable descriptor from none (ErrNoIndexGeneration); publish refuses the index commit on a read failure, or when a generation published before is gone, and binds files to the bytes read now only where no generation was ever published. Index9: each removal is checked absent from the index after the add; a file recreated at its name is unstaged and nothing is committed. The publish path of Digest9 has no end-to-end test (the helper is tested).
 - 2026-12-13: Batch round 36 operator Wait9: a local milestone or roadmap dependency is no longer read as a spec and skipped; closeWaitsOn resolves it through SpecReadiness, the aggregate resolution readiness uses, and names each one still waiting; a readiness that cannot be computed is a wait, not a pass.
+- 2026-12-13: Batch round 36 follow-ups fixed on merit: Last9, the size cut of a failed step's diagnostic keeps the end, so a long progress line before a short fatal one no longer pushes the error out; Pipe9, pose review batch triage --from opens only a regular file, without blocking, and checks the handle is what was named, so an idle FIFO is refused at once.
 
 ### Follow-ups
 - [open] Round 33 N1: spec writes, staging, fetches and triage writes precede an announced plan, waits because announcing paths, lanes and decisions first is a change to every verb's output contract (text and JSON), better done as one pass over the verbs than piecemeal in a review round (owner:@pose-maintainers crit:medium review:2027-01-31)

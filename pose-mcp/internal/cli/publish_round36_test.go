@@ -77,3 +77,12 @@ func TestTheBatchPreflightWaitsOnAnOpenRoadmap(t *testing.T) {
 		t.Fatalf("Wait9: an open roadmap or milestone was not waited on: %q", waits)
 	}
 }
+
+// Batch round 36, operator Last9: a long progress line before a short fatal
+// line keeps the fatal line in the bounded diagnostic.
+func TestALongProgressLineKeepsTheFatalLine(t *testing.T) {
+	out := strings.Repeat("p", 5<<10) + "\nfatal: the push was rejected\n"
+	if text := publishFailureText("push", 1, out); !strings.Contains(text, "fatal: the push was rejected") || len(text) > gitDiagnosticMaxBytes+200 {
+		t.Fatalf("Last9: the fatal line was cut: %d bytes, %q", len(text), text[len(text)-80:])
+	}
+}

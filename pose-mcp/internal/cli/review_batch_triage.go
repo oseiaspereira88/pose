@@ -546,7 +546,10 @@ func restoreTriageRecord(wt, rel string) error {
 func readTriageFile(path string) ([]triageDecision, error) {
 	// The file is admitted bounded, as the records it produces are (batch
 	// round 28, F10).
-	f, err := os.Open(path)
+	// Only a regular file is read, opened without blocking: an idle FIFO
+	// never stalls the command before its bounded read (batch round 36,
+	// operator Pipe9).
+	f, err := openRegularNoBlock(path)
 	if err != nil {
 		return nil, err
 	}
@@ -576,6 +579,27 @@ func readTriageFile(path string) ([]triageDecision, error) {
 		out = append(out, triageDecision{strings.TrimPrefix(strings.TrimSpace(fields[0]), "spec:"), strings.TrimSpace(fields[1]), strings.TrimSpace(fields[2]), fields[3]})
 	}
 	return out, nil
+}
+
+// openRegularNoBlock opens path for reading only when it is a regular file,
+// without blocking on a FIFO, and checks the handle is what was named.
+func openRegularNoBlock(path string) (*os.File, error) {
+	named, err := os.Stat(path)
+	if err != nil {
+		return nil, err
+	}
+	if !named.Mode().IsRegular() {
+		return nil, fmt.Errorf("%s is not a regular file", path)
+	}
+	f, err := os.OpenFile(path, os.O_RDONLY|manifestOpenFlags, 0)
+	if err != nil {
+		return nil, err
+	}
+	if opened, err := f.Stat(); err != nil || !opened.Mode().IsRegular() || !os.SameFile(opened, named) {
+		f.Close()
+		return nil, fmt.Errorf("%s changed while it was opened", path)
+	}
+	return f, nil
 }
 
 // cmdReviewBatchTriage parses `pose review batch triage <slug> <follow-up>
