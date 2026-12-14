@@ -60,7 +60,10 @@
     {
       "id": "Diagnostic22",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/closeout_verdict_cache.go:430 — The verdict writer hides index failures and unsafe paths behind the same unusable directory message, losing the repair category."
+      "text": "pose-mcp/internal/cli/closeout_verdict_cache.go:430 — The verdict writer hides index failures and unsafe paths behind the same unusable directory message, losing the repair category.",
+      "disposition": "wait",
+      "reason": "waits because splitting the verdict writer message needs the closeout verdict cache rework that defines the categories, as Diagnostic21",
+      "decided_at": "2026-12-14T04:25:49Z"
     }
   ],
   "run": "rrn-9904f14d8e465c1c",
