@@ -52,7 +52,10 @@
     {
       "id": "Trailer11",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/commit.go:484 — R2/R7. The verifier checks only required POSE-Spec lines. A commit-msg hook dropping an extra --trailer or adding a closed spec attribution still yields success, including on the plain lane path with no expected attribution."
+      "text": "pose-mcp/internal/cli/commit.go:484 — R2/R7. The verifier checks only required POSE-Spec lines. A commit-msg hook dropping an extra --trailer or adding a closed spec attribution still yields success, including on the plain lane path with no expected attribution.",
+      "disposition": "wait",
+      "reason": "waits because verifying extra trailers after commit-msg hooks needs the trailer verifier extension planned with the operator commit verbs",
+      "decided_at": "2026-12-14T06:55:07Z"
     },
     {
       "id": "Remote11",
