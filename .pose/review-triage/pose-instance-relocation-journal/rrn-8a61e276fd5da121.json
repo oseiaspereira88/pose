@@ -92,7 +92,10 @@
     {
       "id": "Root19",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/open_dir_nofollow_unix.go:16 — Unix moves reopen project.Name() separately for each parent. Replacing the root path with a link between opens can redirect the destination outside the held project."
+      "text": "pose-mcp/internal/cli/open_dir_nofollow_unix.go:16 — Unix moves reopen project.Name() separately for each parent. Replacing the root path with a link between opens can redirect the destination outside the held project.",
+      "disposition": "wait",
+      "reason": "waits because opening every parent from one held project handle needs the handle-confined move the Windows path already uses, ported to Unix in the redesign",
+      "decided_at": "2026-12-14T04:25:51Z"
     },
     {
       "id": "Docs19",
