@@ -242,6 +242,13 @@ func ValidateArtifactPath(root, value string, allowDirectory bool) error {
 	return ValidateArtifactPathIn(NativeFiles(), root, value, allowDirectory)
 }
 
+// ValidateArtifactPathSyntax is the path syntax the relocation resolver
+// accepts: an exact project-relative path, with no glob character.
+func ValidateArtifactPathSyntax(value string) error {
+	_, err := validateArtifactPathSyntax(value)
+	return err
+}
+
 func validateArtifactPathSyntax(value string) (string, error) {
 	if !filepath.IsLocal(filepath.FromSlash(value)) || strings.ContainsAny(value, "*?[]{}") {
 		return "", fmt.Errorf("path must be an exact project-relative path")

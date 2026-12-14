@@ -118,3 +118,56 @@ func TestARecreatedArchiveDirectoryIsNotJournaled(t *testing.T) {
 		}
 	}
 }
+
+// Batch round 37, knowledge Rollback7: a name the journal's resolver
+// refuses is not moved at all.
+func TestABracketedNameIsNotArchived(t *testing.T) {
+	root, _ := archiveFixture(t)
+	note := filepath.Join(root, ".pose", "knowledge", "2020-01-01-[audit].md")
+	if err := os.WriteFile(note, []byte("x\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	to := filepath.Join(root, ".pose", "knowledge", "archive", filepath.Base(note))
+	if err := archiveRecorded(root, note, to, "knowledge-archive"); err == nil || !strings.Contains(err.Error(), "nothing was moved") {
+		t.Fatalf("Rollback7: a bracketed name was archived: %v", err)
+	}
+	if _, err := os.Lstat(note); err != nil {
+		t.Fatalf("Rollback7: the file left its place: %v", err)
+	}
+}
+
+// Batch round 37, knowledge Length7: a name that fits its directories is
+// archived whatever its length; the claim name does not grow with it.
+func TestALongNameIsArchived(t *testing.T) {
+	root, _ := archiveFixture(t)
+	note := filepath.Join(root, ".pose", "knowledge", "2020-01-01-"+strings.Repeat("a", 240)+".md")
+	if err := os.WriteFile(note, []byte("x\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	to := filepath.Join(root, ".pose", "knowledge", "archive", filepath.Base(note))
+	if err := archiveRecorded(root, note, to, "knowledge-archive"); err != nil {
+		t.Fatalf("Length7: a long name was refused: %v", err)
+	}
+	if _, err := os.Lstat(to); err != nil {
+		t.Fatalf("Length7: the file is not archived: %v", err)
+	}
+}
+
+// Batch round 37, knowledge Rollback7: an entry retracted because it no
+// longer resolves moves the still-held file back.
+func TestARetractedArchiveIsMovedBack(t *testing.T) {
+	root, note := archiveFixture(t)
+	archive := filepath.Join(root, ".pose", "knowledge", "archive")
+	betweenArchiveRecordAndCheck = func() {
+		os.Rename(archive, filepath.Join(root, "archive-aside"))
+		os.MkdirAll(archive, 0o755)
+	}
+	defer func() { betweenArchiveRecordAndCheck = nil }()
+	err := archiveRecorded(root, note, filepath.Join(archive, filepath.Base(note)), "knowledge-archive")
+	if err == nil || !strings.Contains(err.Error(), "move undone") {
+		t.Fatalf("Rollback7: a retracted archive stayed moved: %v", err)
+	}
+	if _, err := os.Lstat(note); err != nil {
+		t.Fatalf("Rollback7: the file is not back: %v", err)
+	}
+}

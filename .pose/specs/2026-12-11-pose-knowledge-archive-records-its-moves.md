@@ -59,6 +59,7 @@ Mudar os prazos de vencimento ou de expurgo.
 - created: pose-mcp/internal/cli/knowledge_archive_round34_linux_test.go
 - modified: pose-mcp/internal/pose/relocation_journal.go
 - created: pose-mcp/internal/cli/knowledge_archive_round36_test.go
+- modified: pose-mcp/internal/pose/delivery_integrity.go
 
 ### Delivery targets
 - capability:knowledge-archive-records-its-moves module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
@@ -94,5 +95,6 @@ Um repositório de fixture arquiva uma nota vencida, resolve o caminho antigo pe
 - 2026-12-13: Batch round 35 follow-up Prefix5.
 - 2026-12-13: Batch round 36 knowledge: Source6 claims the source under a private name and checks it is the opened object, putting a save back; Undo6 claims the destination before moving back; Portable6 does both through os.Root handles, hashes through a handle checked to be the moved object and offers stillMoved; Directory6 retracts an entry that no longer resolves to the destination; Windows6 is covered by the handle-confined Windows move (Win18). The portable path is exercised on Linux only.
 - 2026-12-13: Batch round 36 follow-up Retract6 (fixed on merit): where the journal already held an equivalent entry the record returns no retraction; the refusal now says that entry stays rather than claiming it was retracted. Message-only change; no dedicated test.
+- 2026-12-14: Batch round 37 knowledge Rollback7: both paths must pass the resolver's path syntax (ValidateArtifactPathSyntax, no glob characters such as brackets) before anything moves; an entry retracted because it no longer resolves undoes the move while the destination still holds the moved object, so the only copy is never left unjournaled. Length7: the claim name is a fixed-length random basename (.pose-archiving-<16 hex>), so a name that fits its directories is archived whatever its length. Tested; mutants killed.
 
 ### Follow-ups

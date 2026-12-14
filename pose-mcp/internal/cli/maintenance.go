@@ -807,6 +807,12 @@ func archiveRecorded(root, from, to, operation string) error {
 		if !utf8.ValidString(rel) {
 			return fmt.Errorf("%s: its path is not valid UTF-8, which the move journal cannot record; nothing was moved", strings.ToValidUTF8(from, "\uFFFD"))
 		}
+		// A path the resolver refuses, such as one with brackets, would
+		// be journaled and then never resolve (batch round 37, knowledge
+		// Rollback7).
+		if err := posemodel.ValidateArtifactPathSyntax(rel); err != nil {
+			return fmt.Errorf("%s: %v, which the move journal cannot resolve; nothing was moved", from, err)
+		}
 	}
 	release, err := lockKnowledgeArchive(root)
 	if err != nil {
@@ -905,6 +911,15 @@ func archiveRecorded(root, from, to, operation string) error {
 		if rerr := retract(); rerr != nil {
 			return fmt.Errorf("%s: %v; its journal entry could not be retracted: %v", from, why, rerr)
 		}
+		// Retracted, the moved file is unjournaled where it lies: it is
+		// moved back while it is still the object moved, so its only copy
+		// is not left to a purge (batch round 37, knowledge Rollback7).
+		if move.stillMoved == nil || move.stillMoved() == nil {
+			if back := move.undo(); back != nil {
+				return fmt.Errorf("%s: %v; its journal entry was retracted, and the move could not be undone: %v", from, why, back)
+			}
+			return fmt.Errorf("%s: %v; its journal entry was retracted and the move undone", from, why)
+		}
 		return fmt.Errorf("%s: %v; its journal entry was retracted", from, why)
 	}
 	return nil
@@ -1001,12 +1016,16 @@ const archiveDigestMaxBytes = 256 << 20
 var archiveBeforeClaim func()
 
 // archiveClaimName is a private name beside name, which no writer uses.
+//
+// Its length is fixed whatever name's is: a claim name built on a long name
+// would exceed NAME_MAX where name itself fits (batch round 37, knowledge
+// Length7).
 func archiveClaimName(name string) string {
 	var b [8]byte
 	if _, err := rand.Read(b[:]); err != nil {
-		return "." + name + ".pose-archiving-" + strconv.FormatInt(time.Now().UnixNano(), 10)
+		return fmt.Sprintf(".pose-archiving-%016x", uint64(time.Now().UnixNano()))
 	}
-	return "." + name + ".pose-archiving-" + hex.EncodeToString(b[:])
+	return ".pose-archiving-" + hex.EncodeToString(b[:])
 }
 
 // regularIdentity is name's identity, read through a handle opened on it,
