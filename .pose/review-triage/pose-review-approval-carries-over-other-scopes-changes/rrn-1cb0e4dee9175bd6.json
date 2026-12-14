@@ -1,0 +1,26 @@
+{
+  "batch": "20261214T022633-41a8c387",
+  "follow_ups": [
+    {
+      "id": "Reason11",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_bundle.go:3787 — An invalidated approving run disappears at review_closeout.go:2550-2566. An untrailed edit then produces a misleading missing-approval warning.",
+      "disposition": "wait",
+      "reason": "waits because naming an invalidated approving run in the warning needs the closeout warning source the approval carry rework adds",
+      "decided_at": "2026-12-14T04:25:53Z"
+    },
+    {
+      "id": "Identity11",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_run_provenance.go:1131 — The identity-aware retry guard lacks a discriminating run test. review_run_governs_round31_test.go:8 exercises a different seal in lineage."
+    },
+    {
+      "id": "Parent11",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:3060 — When alpha deletes the last file in a directory with a valid later-removal witness, linkAbove treats the missing parent as unsafe before the absence check. A fresh checkout loses carry while one retaining the empty directory can pass."
+    }
+  ],
+  "run": "rrn-1cb0e4dee9175bd6",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-approval-carries-over-other-scopes-changes"
+}
