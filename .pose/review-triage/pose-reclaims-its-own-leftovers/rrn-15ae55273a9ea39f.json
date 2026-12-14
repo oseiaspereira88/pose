@@ -52,7 +52,10 @@
     {
       "id": "N11",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/housekeeping.go:1195 — A verified removal failure skips unreserve while review_batch.go:1035 drops the intent. The reservation file leaks."
+      "text": "pose-mcp/internal/pose/housekeeping.go:1195 — A verified removal failure skips unreserve while review_batch.go:1035 drops the intent. The reservation file leaks.",
+      "disposition": "wait",
+      "reason": "waits because a deletion failing after verification is rare and leaves only a reservation file; keeping the intent for a retry goes with the recovery protocol",
+      "decided_at": "2026-12-14T14:12:20Z"
     },
     {
       "id": "N12",
