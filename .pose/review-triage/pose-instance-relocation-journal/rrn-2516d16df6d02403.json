@@ -28,7 +28,10 @@
     {
       "id": "Crash21",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/spec_format.go:316 — Interruption before 323 leaves a move retry skips. release_lifecycle.go:366-393 has the same gap."
+      "text": "pose-mcp/internal/cli/spec_format.go:316 — Interruption before 323 leaves a move retry skips. release_lifecycle.go:366-393 has the same gap.",
+      "disposition": "wait",
+      "reason": "waits because an interruption between the move and its record needs a journal per conversion in spec format and release, as decided before",
+      "decided_at": "2026-12-14T17:26:00Z"
     },
     {
       "id": "Open21",
