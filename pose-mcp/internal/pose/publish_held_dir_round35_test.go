@@ -90,3 +90,52 @@ func TestAnEditedStagingFileIsPublishedAgain(t *testing.T) {
 		t.Fatalf("Stage18: what was published is not what was written: %q", raw)
 	}
 }
+
+// Batch round 37, relocation Stage19: a staging file edited on every
+// attempt fails the publication and leaves the prior result in place.
+func TestAPublicationEditedEveryTimeKeepsThePriorResult(t *testing.T) {
+	tmp := t.TempDir()
+	target := filepath.Join(tmp, "results.json")
+	if err := os.WriteFile(target, []byte("old\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	dir, err := os.OpenRoot(tmp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer dir.Close()
+	PublishFault = func(string) error {
+		entries, _ := os.ReadDir(tmp)
+		for _, e := range entries {
+			if strings.HasPrefix(e.Name(), ".results.json.") {
+				path := filepath.Join(tmp, e.Name())
+				if raw, _ := os.ReadFile(path); string(raw) == "old\n" {
+					continue // the prior result kept aside
+				}
+				info, _ := os.Stat(path)
+				os.Chmod(path, 0o644)
+				f, _ := os.OpenFile(path, os.O_WRONLY, 0)
+				f.WriteAt([]byte("bad\n"), 0)
+				f.Close()
+				os.Chmod(path, info.Mode().Perm())
+				os.Chtimes(path, info.ModTime(), info.ModTime())
+			}
+		}
+		return nil
+	}
+	defer func() { PublishFault = nil }()
+	if err := publishInHeldDir(dir, target, []byte("new\n"), 0o444); err == nil {
+		t.Fatal("Stage19: bad bytes were published")
+	}
+	if raw, _ := os.ReadFile(target); string(raw) != "old\n" {
+		t.Fatalf("Stage19: the prior result was not kept: %q", raw)
+	}
+	entries, _ := os.ReadDir(tmp)
+	if len(entries) != 1 {
+		names := []string{}
+		for _, e := range entries {
+			names = append(names, e.Name())
+		}
+		t.Fatalf("Stage19: names were left beside the result: %v", names)
+	}
+}

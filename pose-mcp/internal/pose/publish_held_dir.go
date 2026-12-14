@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/binary"
 	"errors"
+	"fmt"
 	"io"
 	"io/fs"
 	"os"
@@ -59,24 +60,88 @@ func publishInHeldDir(dir *os.Root, target string, data []byte, perm fs.FileMode
 	// edited in place between its check and the rename is caught, and the
 	// write is staged and published again over it (batch round 36,
 	// relocation Stage18).
+	//
+	// The result there before is kept aside, by a hard link through dir,
+	// until the publication is verified: a staging file edited on every
+	// attempt leaves the prior result in place, not the bad bytes (batch
+	// round 37, relocation Stage19).
+	base := filepath.Base(target)
+	backup := ""
+	prior, perr := dir.Lstat(base)
+	if perr == nil && prior.Mode().IsRegular() {
+		if name, err := linkAsideInHeldDir(dir, base); err == nil {
+			backup = name
+		}
+	}
+	// The aside is the prior result only while it is that object: one
+	// replaced meanwhile is neither restored nor removed.
+	asideIsPrior := func() bool {
+		now, err := dir.Lstat(backup)
+		return err == nil && os.SameFile(now, prior)
+	}
 	var err error
+	var staged fs.FileInfo
 	for attempt := 0; attempt < 3; attempt++ {
-		var staged fs.FileInfo
 		staged, err = publishOnceInHeldDir(dir, target, data, perm)
 		if err != nil {
-			return err
+			break
 		}
-		if publishedIs(dir, filepath.Base(target), staged, data) {
+		if publishedIs(dir, base, staged, data) {
+			if backup != "" && asideIsPrior() {
+				dir.Remove(backup)
+			}
 			return syncHeldDir(dir, target)
 		}
-		err = errors.New("pose: what was published at " + target + " is not what was written; nothing else was published")
+		err = errors.New("pose: what was published at " + target + " is not what was written")
+	}
+	switch {
+	case backup != "" && !asideIsPrior():
+		return fmt.Errorf("%w; the result there before, kept aside at %s, was replaced and is not put back", err, backup)
+	case backup != "":
+		if now, lerr := dir.Lstat(base); lerr == nil && os.SameFile(now, prior) {
+			// Nothing replaced the result: the aside goes.
+			dir.Remove(backup)
+			return err
+		}
+		if rerr := dir.Rename(backup, base); rerr != nil {
+			return fmt.Errorf("%w; the result there before could not be put back from %s: %v", err, backup, rerr)
+		}
+		return fmt.Errorf("%w; the result there before was put back", err)
+	case staged != nil:
+		// Nothing was there before: a published object that is not what
+		// was written is removed, when it is still the staged one.
+		if now, lerr := dir.Lstat(base); lerr == nil && os.SameFile(now, staged) {
+			dir.Remove(base)
+		}
 	}
 	return err
 }
 
+// linkAsideInHeldDir links name to a fresh private name in dir and returns
+// it.
+func linkAsideInHeldDir(dir *os.Root, name string) (string, error) {
+	for range 16 {
+		var nonce [8]byte
+		if _, err := rand.Read(nonce[:]); err != nil {
+			return "", err
+		}
+		aside := "." + name + "." + strconv.FormatUint(binary.BigEndian.Uint64(nonce[:]), 10) + ".tmp"
+		err := dir.Link(name, aside)
+		if err == nil {
+			return aside, nil
+		}
+		if !errors.Is(err, fs.ErrExist) {
+			return "", err
+		}
+	}
+	return "", errors.New("pose: no name was free beside " + name)
+}
+
 // publishedIs reports whether name in dir is the staged file with data.
 func publishedIs(dir *os.Root, name string, staged fs.FileInfo, data []byte) bool {
-	f, err := dir.OpenFile(name, os.O_RDONLY, 0)
+	// Opened without blocking: a FIFO put at the name never stalls the
+	// check (batch round 37, relocation Fifo19).
+	f, err := dir.OpenFile(name, os.O_RDONLY|openNonBlockFlag, 0)
 	if err != nil {
 		return false
 	}

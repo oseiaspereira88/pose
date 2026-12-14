@@ -91,6 +91,7 @@ O que não está nos requisitos abaixo.
 - created: pose-mcp/internal/cli/rename_confined_round34_unix_test.go
 - created: pose-mcp/internal/pose/publish_held_dir_round35_test.go
 - created: pose-mcp/internal/pose/delivery_integrity_round35_test.go
+- created: pose-mcp/internal/pose/publish_held_dir_round37_unix_test.go
 
 ### Delivery targets
 - capability:instance-relocation-journal module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/relocation_journal.go
@@ -166,6 +167,7 @@ As mutações de N1, N2, N3, N4 e N8 reprovam.
 - 2026-12-13: Batch round 35 follow-ups Temp17 (the relocation journal and the held-directory publisher stage under decimal suffixes, which IsPublisherStaging recognizes, so an interrupted write is not counted as an index input; no dedicated test) and Docs17 (renameNoReplace's comment says it only uses the platform's exclusive move).
 - 2026-12-13: Batch round 36 Win18 (and knowledge Windows6, which reaches the same function): both parent directories are opened through the project's root, which refuses a link or junction that leaves it; the source is opened relative to its parent's handle without following a link at its name; and the rename names the destination relative to its parent's handle with ReplaceIfExists off. This restores migrations and archive moves on Windows without the path-based gap Win17 found. Cross-compiled only: no Windows run.
 - 2026-12-13: Batch round 36 Stage18: once renamed, the name is opened through the held directory and must be the staged file, regular, of the written size and bytes; a staging file swapped or edited in place between its check and the rename is caught, and the write is staged and published again over it, up to three times, else the publication fails.
+- 2026-12-14: Batch round 37 relocation Stage19: the result already at the name is linked aside through the held directory before any attempt; if every attempt publishes bytes that are not what was written, the prior result is renamed back (only while the aside is still that object), and with no prior result a bad published object that is still the staged one is removed; on success the aside is removed. Fifo19: the published name is opened without blocking, so a FIFO never stalls the check. Both tested; mutants killed.
 
 ## 7. Final Report
 
