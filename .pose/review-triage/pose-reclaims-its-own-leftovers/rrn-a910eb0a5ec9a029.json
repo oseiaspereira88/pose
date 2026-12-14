@@ -36,7 +36,10 @@
     {
       "id": "L8",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/housekeeping_test.go:157 — The R5 trace holds a lock on a nonfamily name and bypasses PID checks."
+      "text": "pose-mcp/internal/pose/housekeeping_test.go:157 — The R5 trace holds a lock on a nonfamily name and bypasses PID checks.",
+      "disposition": "wait",
+      "reason": "waits because the traced lock on a nonfamily name is a fixture detail of a test that asks nothing of the PID checks",
+      "decided_at": "2026-12-14T17:26:01Z"
     },
     {
       "id": "L9",
