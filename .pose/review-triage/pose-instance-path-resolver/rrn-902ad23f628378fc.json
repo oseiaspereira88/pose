@@ -1,0 +1,61 @@
+{
+  "batch": "20261214T101421-e5e5f868",
+  "follow_ups": [
+    {
+      "id": "F230",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/agent_project_context.go:64 — Selecting registered layout 99 B from layout 1 without a task reads B's revision and policy digests at 125-126 without admission.",
+      "disposition": "wait",
+      "reason": "waits because reading digests of a layout 99 project without a task touches context admission across projects, a design change of its own",
+      "decided_at": "2026-12-14T11:53:28Z"
+    },
+    {
+      "id": "F231",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/artifact_ref.go:257 — Redirect failure copies target state alone, dropping the newer layout remedy from JSON."
+    },
+    {
+      "id": "F232",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/project_context.go:179 — Text omits the direct refusal's Diagnostic set at artifact_ref.go:180. Qualified routing at project_context.go:64 also reports only state."
+    },
+    {
+      "id": "F233",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/check.go:181 — On layout 2 with both parents present, profile .pose/knowledge/reports/x and JSON .pose/reports/x pass comparison. Mapped publication at operation_files.go:173 replaces the profile."
+    },
+    {
+      "id": "F234",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/operation_files.go:183 — Native Symlink uses raw newname where preview maps it at 540. With only project/specs on layout 2, creating .pose/specs/link fails live."
+    },
+    {
+      "id": "F235",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/instance_layout.go:570 — Native layout 2 reads leave .pose/./specs/x unchanged while ResolveInstanceRef:530 maps to project/specs/x."
+    },
+    {
+      "id": "F236",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/install.go:185 — Layout 99 published while waiting after line 102 escapes admission. Forget clears the pin and the identity check at 257 permits writes with valid schema and ID."
+    },
+    {
+      "id": "F237",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/output.go:164 — On layout 2 check probes .pose/reports/x before mapped publication, creating the old parent and missing a directory at knowledge/reports/x."
+    },
+    {
+      "id": "F238",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/skills_check.go:123 — On layout 1 missing project/specs/x.md with specs/x.md present under .pose gains a hint changing usage ID and output versus c7aca36f:116."
+    },
+    {
+      "id": "F239",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/historycheck.go:93 — Git status failure without stdout after successful rev-parse now fails layout 1 with status-unreadable where c7aca36f:87 counted clean."
+    }
+  ],
+  "run": "rrn-902ad23f628378fc",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-path-resolver"
+}
