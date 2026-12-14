@@ -112,6 +112,7 @@ O plano e o bundle selam os follow-ups abertos que dizem por que esperam (`Parse
 - 2026-12-14 — batch round 42, brief Signal20 and Version20: after an identifier's comma a word of capitals is prose only when a word in lower case, not of time or manner, follows it; a word in lower case with digits, such as v2, is prose. Test TestACapitalSignalOrVersionAfterTheCommaKeepsItsReading.
 - 2026-12-14: round 43: Event21 and Prose21 fixed; names after the comma defer only before a prose word that is not of time or manner
 - 2026-12-14: round 43 follow-up Wrap21 fixed: continuations gathered in a builder
+- 2026-12-14: round 44: Joint22, Signal22 and Version22 fixed
 
 ### Follow-ups
 - [open] Classify in the conclusion a finding whose summary repeats a judged follow-up without `disputes <id>:` (spec pose-review-brief-lists-judged-follow-ups, non-goal): waits because the brief rule is the first step and round 22 is briefed with /18; measure how often round 23 re-raises before adding engine-side matching (owner:@pose-maintainers crit:low review:2027-01-31)

@@ -146,3 +146,23 @@ func TestANameWithADigitOrASecondCapitalAfterTheCommaKeepsItsReading(t *testing.
 		}
 	}
 }
+
+// TestAListATimeWordOrADottedVersionAfterTheCommaKeepsItsReading covers
+// brief Joint22, Signal22 and Version22 (batch round 44).
+func TestAListATimeWordOrADottedVersionAfterTheCommaKeepsItsReading(t *testing.T) {
+	body := "## 7. Final Report\n\n### Follow-ups\n" +
+		"- [open] Add metrics, waits with N1, J2.\n" +
+		"- [open] Verify the worker connects, waits for N1, SIGUSR1 before shutdown.\n" +
+		"- [open] Add metrics, waits with N1, v2.1 migration tracked in N1.\n" +
+		"- [open] Verify the worker connects, waits for N1, v2.1 until shutdown.\n"
+	got := ParseJudgedFollowUps(body)
+	want := []string{"Add metrics, waits with N1, J2.", "Add metrics, waits with N1, v2.1 migration tracked in N1."}
+	if len(got) != len(want) {
+		t.Fatalf("Joint22/Signal22/Version22: read %+v", got)
+	}
+	for i := range want {
+		if got[i].Text != want[i] {
+			t.Fatalf("Joint22/Signal22/Version22: follow-up %d is %q, want %q", i, got[i].Text, want[i])
+		}
+	}
+}

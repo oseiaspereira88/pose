@@ -336,16 +336,19 @@ func judgedDependency(after string) bool {
 	if !judgedDependencyRE.MatchString(after) {
 		return false
 	}
+	// A whole list of identifiers closing the clause is the dependency,
+	// before any of its members is read as prose: "waits with N1, J2."
+	// (batch round 44, brief Joint22).
+	if judgedCompleteListRE.MatchString(after) {
+		return true
+	}
 	m := judgedAfterCommaRE.FindStringSubmatch(after)
 	if m == nil {
 		return true
 	}
 	rest, named := m[1], false
 	for {
-		end := strings.IndexFunc(rest, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsNumber(r) })
-		if end < 0 {
-			end = len(rest)
-		}
+		end := judgedNameWordEnd(rest)
 		word := rest[:end]
 		if word == "" {
 			return false
@@ -362,6 +365,33 @@ func judgedDependency(after string) bool {
 	}
 }
 
+// judgedNameWordEnd is where the word that opens s ends: letters and
+// digits, joined by a dot or a hyphen before another letter or digit, so a
+// dotted version such as v2.1 is one word (batch round 44, brief
+// Version22).
+func judgedNameWordEnd(s string) int {
+	i := 0
+	for i < len(s) {
+		r, size := utf8.DecodeRuneInString(s[i:])
+		if unicode.IsLetter(r) || unicode.IsNumber(r) {
+			i += size
+			continue
+		}
+		if (r == '.' || r == '-') && i > 0 && i+size < len(s) {
+			next, _ := utf8.DecodeRuneInString(s[i+size:])
+			if unicode.IsLetter(next) || unicode.IsNumber(next) {
+				i += size
+				continue
+			}
+		}
+		break
+	}
+	return i
+}
+
+// judgedCompleteListRE is an identifier list that closes the clause.
+var judgedCompleteListRE = regexp.MustCompile(`^\s+` + judgedIDList(`(?:`+judgedIDPattern+`|`+judgedQualifiedCapsIDPattern+`)`) + `(?:[.;!?]|\s*$)`)
+
 // judgedLowerWord is a word of lower-case letters only.
 func judgedLowerWord(word string) bool {
 	for _, r := range word {
@@ -377,7 +407,10 @@ func judgedLowerWord(word string) bool {
 var judgedAfterCommaRE = regexp.MustCompile(`(?s)^\s+` + judgedIDList(`(?:`+judgedIDPattern+`|`+judgedQualifiedCapsIDPattern+`)`) + `,\s+([\pL\pN].*)$`)
 
 // judgedTimeOrMannerWords tie a name of capitals to the worker's wait.
-var judgedTimeOrMannerWords = map[string]bool{"until": true, "as": true, "while": true, "unless": true, "até": true, "enquanto": true}
+// A word of time after a name, such as before in "waits for N1, SIGUSR1
+// before shutdown", ties the name to the wait too (batch round 44, brief
+// Signal22).
+var judgedTimeOrMannerWords = map[string]bool{"until": true, "as": true, "while": true, "unless": true, "before": true, "after": true, "during": true, "when": true, "once": true, "até": true, "enquanto": true, "antes": true, "depois": true, "durante": true, "quando": true}
 
 // judgedCapsDependencyRE is a list that holds a name of capitals, opening
 // its causal reason. It defers only in an item's context, a wait with
