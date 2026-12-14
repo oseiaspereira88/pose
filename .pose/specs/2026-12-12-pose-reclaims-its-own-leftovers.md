@@ -108,7 +108,6 @@ R6 sozinho resolve a maior parte do acúmulo desta máquina e não muda nenhum c
 - modified: pose-mcp/internal/pose/review_reap_other.go
 - created: pose-mcp/internal/pose/housekeeping_round36_linux_test.go
 - created: pose-mcp/internal/cli/cleanup_round36_unix_test.go
-- removed: pose-mcp/internal/pose/review_reap_round37_linux_test.go
 - modified: pose-mcp/internal/pose/start_lock.go
 - created: pose-mcp/internal/pose/housekeeping_round38_test.go
 - created: pose-mcp/internal/cli/review_batch_cleanup_round38_test.go
@@ -221,6 +220,7 @@ Cada requisito tem um teste que reprova antes da mudança: uma entrada viva, ret
 - 2026-12-14: Round 41 N1 and N4: the private directory a gone registration is repaired into keeps the path it came from; a checkout back there before Git removes the registration gets it back by git worktree repair, with HEAD and index (staged content and git status tested), and a removal Git refuses, or an interrupted one, stays recognized and the next pose cleanup removes it or gives it back. The private directory is removed entry by entry.
 - 2026-12-14: Round 41 N2 and N3: the aside is checked by Lstat and opened once, the handle's identity checked against the verified directory, and every chmod, listing and removal goes through that handle, so a link swapped in at the name is never followed; the runtime lock is retired while held, and the directory is then removed nonrecursively, so whatever a new holder puts in it after the release stays.
 - 2026-12-14: gofmt of the round 41 N1/N4 tests.
+- 2026-12-14: Round 41 N14 (fixed now): review_reap_round37_linux_test.go was created and deleted within this spec's range, so it has no net change; its removed declaration (round 39 Z10) made artifact-check --strict fail with action-mismatch, and without it the strict check and lint-spec pass.
 
 ### Follow-ups
 - [open] Round 33 N9: a package calling delegation through Go without a literal Git command bypasses the coverage test, waits because it is a heuristic over the tests' own sources, and a producer fixture to exercise it is test-of-tests work with little to protect beyond the isolation the suites already have (owner:@pose-maintainers crit:medium review:2027-01-31)
