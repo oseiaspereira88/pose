@@ -20,7 +20,10 @@
     {
       "id": "N156",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_shim_linux.go:62 — Subreaper setup failure exits before confirming an empty subtree. A published shim hold blocks retry."
+      "text": "pose-mcp/internal/pose/review_shim_linux.go:62 — Subreaper setup failure exits before confirming an empty subtree. A published shim hold blocks retry.",
+      "disposition": "wait",
+      "reason": "waits because a subreaper setup failure is rare, and its retry is refused, not wrong; confirming the empty subtree goes with the shim protocol",
+      "decided_at": "2026-12-14T11:53:32Z"
     },
     {
       "id": "N157",
