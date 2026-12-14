@@ -52,7 +52,10 @@
     {
       "id": "L10",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/housekeeping.go:549 — Collector retention can expire a shared TMPDIR runtime after one hour despite its owner's 72-hour resume window."
+      "text": "pose-mcp/internal/pose/housekeeping.go:549 — Collector retention can expire a shared TMPDIR runtime after one hour despite its owner's 72-hour resume window.",
+      "disposition": "wait",
+      "reason": "waits because judging a shared runtime by its owner project retention needs that project settings read by another collector, as decided before",
+      "decided_at": "2026-12-14T17:26:01Z"
     },
     {
       "id": "L11",
