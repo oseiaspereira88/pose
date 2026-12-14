@@ -28,7 +28,10 @@
     {
       "id": "N146",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/review_batch_parallel.go:992 — Recovery and slot checks at 854 read child JSON without type or size limits. A FIFO blocks the lock holder and an oversized record exhausts memory."
+      "text": "pose-mcp/internal/cli/review_batch_parallel.go:992 — Recovery and slot checks at 854 read child JSON without type or size limits. A FIFO blocks the lock holder and an oversized record exhausts memory.",
+      "disposition": "fix",
+      "reason": "fixed now: child records are read as bounded regular files opened without waiting on a FIFO, commit a3c19650c",
+      "decided_at": "2026-12-14T09:43:35Z"
     },
     {
       "id": "N147",
