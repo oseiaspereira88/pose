@@ -68,7 +68,10 @@
     {
       "id": "L12",
       "severity": "medium",
-      "text": "pose-mcp/internal/testgit/coverage_test.go:393 — The R6 guard accepts stop := os.Exit then stop(m.Run()) with unreachable cleanup."
+      "text": "pose-mcp/internal/testgit/coverage_test.go:393 — The R6 guard accepts stop := os.Exit then stop(m.Run()) with unreachable cleanup.",
+      "disposition": "wait",
+      "reason": "waits because guarding os.Exit stored in a variable is test-infrastructure work; the guarded tests are reviewed",
+      "decided_at": "2026-12-14T17:26:01Z"
     },
     {
       "id": "L13",
