@@ -68,7 +68,10 @@
     {
       "id": "Git19",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/delivery_integrity.go:412 — Recursive ls-tree and diff buffer nested names outside the journal listing cap."
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:412 — Recursive ls-tree and diff buffer nested names outside the journal listing cap.",
+      "disposition": "wait",
+      "reason": "waits because bounding ls-tree and diff output needs the streamed Git reader the delivery integrity rework introduces",
+      "decided_at": "2026-12-14T04:25:51Z"
     },
     {
       "id": "Reservation19",
