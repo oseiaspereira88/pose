@@ -52,7 +52,10 @@
     {
       "id": "Cost21",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/delivery_integrity.go:518 — Equivalent entries repeat pair comparisons and hashes. Cycles walk to graph size at 736."
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:518 — Equivalent entries repeat pair comparisons and hashes. Cycles walk to graph size at 736.",
+      "disposition": "wait",
+      "reason": "waits because the repeated pair comparisons cost time only on long chains no project has; memoizing waits for a measurement",
+      "decided_at": "2026-12-14T17:26:00Z"
     },
     {
       "id": "Git21",
