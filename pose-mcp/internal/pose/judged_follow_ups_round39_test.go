@@ -84,3 +84,24 @@ func TestACommaBeforeACapitalNameIsNotTheEnd(t *testing.T) {
 		}
 	}
 }
+
+// TestAQualifiedOrProseFollowedItemStillDefers covers brief Qualified19
+// and Comma19 (batch round 41).
+func TestAQualifiedOrProseFollowedItemStillDefers(t *testing.T) {
+	body := "## 7. Final Report\n\n### Follow-ups\n" +
+		"- [open] Add metrics, waits for cache#BP209 because that follow-up supplies the schema.\n" +
+		"- [open] Add metrics, waits with N1, API migration tracked in N1.\n" +
+		"- [open] Add metrics, waits with N1, Ética review first.\n" +
+		"- [open] Verify the worker connects, waits for N1, SIGUSR1 until shutdown.\n" +
+		"- [open] Verify the worker connects, waits for BP209 until shutdown.\n"
+	got := ParseJudgedFollowUps(body)
+	want := []string{"Add metrics, waits for cache#BP209 because that follow-up supplies the schema.", "Add metrics, waits with N1, API migration tracked in N1.", "Add metrics, waits with N1, Ética review first."}
+	if len(got) != len(want) {
+		t.Fatalf("Qualified19/Comma19: read %+v", got)
+	}
+	for i := range want {
+		if got[i].Text != want[i] {
+			t.Fatalf("Qualified19/Comma19: follow-up %d is %q, want %q", i, got[i].Text, want[i])
+		}
+	}
+}

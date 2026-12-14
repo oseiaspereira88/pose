@@ -311,7 +311,12 @@ func judgedCommaDeferral(before, marker, after string) bool {
 // A comma closes the identifier only before a word in lower case or the
 // end: "waits for N1, SIGUSR1 until shutdown" goes on to a name of
 // capitals, which keeps its own rule (batch round 40, brief Prefix18).
-var judgedDependencyRE = regexp.MustCompile(`^\s+(?:` + judgedIDList(judgedIDPattern) + `(?:[.;!?]|,(?:\s+[a-z]|\s*$)|\s*$)|` + judgedIDList(`(?:`+judgedIDPattern+`|`+judgedMixedIDPattern+`)`) + `\s+(?:because|since|until|as|porque|pois|até)(?:[\s,;:]|$))`)
+// A word of letters only after the comma is prose, whatever its case:
+// "waits with N1, API migration tracked in N1" defers (batch round 41,
+// brief Comma19). A name of capitals qualified by its spec, such as
+// cache#BP209, is an item, never a signal: it defers like any identifier
+// (batch round 41, brief Qualified19).
+var judgedDependencyRE = regexp.MustCompile(`^\s+(?:` + judgedIDList(`(?:`+judgedIDPattern+`|`+judgedQualifiedCapsIDPattern+`)`) + `(?:[.;!?]|,(?:\s+\pL+(?:[^\pL\pN]|$)|\s*$)|\s*$)|` + judgedIDList(`(?:`+judgedIDPattern+`|`+judgedMixedIDPattern+`|`+judgedQualifiedCapsIDPattern+`)`) + `\s+(?:because|since|until|as|porque|pois|até)(?:[\s,;:]|$))`)
 
 // judgedCapsDependencyRE is a list that holds a name of capitals, opening
 // its causal reason. It defers only in an item's context, a wait with
@@ -341,6 +346,7 @@ const judgedIDPattern = `(?:[a-z0-9][a-z0-9-]*#)?(?:R[0-9]+-)?[A-Z][a-z]*[0-9]+(
 // digits, such as BusyDiagnostic5; judgedCapsIDPattern one of capitals
 // only, such as BP209.
 const judgedMixedIDPattern = `(?:[a-z0-9][a-z0-9-]*#)?(?:R[0-9]+-)?[A-Z][A-Za-z]*[a-z][A-Za-z]*[0-9]+[A-Za-z0-9]*`
+const judgedQualifiedCapsIDPattern = `[a-z0-9][a-z0-9-]*#(?:R[0-9]+-)?[A-Z]{2,}[0-9]+[A-Za-z0-9]*`
 const judgedCapsIDPattern = `(?:[a-z0-9][a-z0-9-]*#)?(?:R[0-9]+-)?[A-Z]{2,}[0-9]+[A-Za-z0-9]*`
 
 // judgedCausalMarkerRE is the marker that states a cause.
