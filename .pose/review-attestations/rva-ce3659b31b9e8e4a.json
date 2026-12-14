@@ -1,0 +1,322 @@
+{
+  "run": {
+    "run_id": "rrn-9ca4589c49f6151a",
+    "proof_id": "rrp-e831131888f2e5cf4d225ffa5fc76294e643a29c91a9cee37d30b14c066df16d",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-ce3659b31b9e8e4a",
+  "bundle_id": "rvb-fc9d6b2b3d68a0f0",
+  "bundle_digest": "sha256:fc9d6b2b3d68a0f0ef732ddf8eb2b0ad1956e659280b9762df04dc49c0c7e261",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Access10"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Access10"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "Scope10"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Long10"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/journal-checkpoint-and-lock-recovery-integration",
+      "rationale": "Both commands call archiveRecorded and use the existing journal reader and writer."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Where10"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "Scope10"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Access10"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-0e7157671e193058",
+      "rationale": "The journal preserves sealed paths, the lock excludes purge during publication and archive lookup preserves slug citations. The global gate exception is assessed separately under scope.",
+      "mappings": [
+        {
+          "delta": "SD-d4c03d67",
+          "basis": "R2",
+          "disposition": "mapped",
+          "rationale": "The rule explains KEPT and retention when journal evidence cannot be read."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Reason10"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Recovery10"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Trace10"
+    },
+    {
+      "id": "scope",
+      "disposition": "finding",
+      "evidence": "Scope10"
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Parent10"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "Scope10",
+      "rationale": "Exclusive rename and held parents address races a plain rename cannot. A global removal exception exceeds the single cross-spec supersession case."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-knowledge-archive-records-its-moves --strict",
+      "rationale": "23 attributed commits."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-0e7157671e193058",
+      "rationale": "Verified the R2 rule delta."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Confirmed the Go component."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Three unrelated HTTP gaps."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Ran successfully with incomplete coverage of two unrelated specs."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected Go review rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "244 results, zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed component validation."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed component validation."
+    }
+  ],
+  "evidence_refs": [
+    "Access10",
+    "Long10",
+    "Parent10",
+    "Reason10",
+    "Recovery10",
+    "Scope10",
+    "Trace10",
+    "Where10",
+    "delegated-run:rrn-9ca4589c49f6151a",
+    "integration:pose-mcp/go/journal-checkpoint-and-lock-recovery-integration",
+    "structure:design-0e7157671e193058"
+  ],
+  "findings": [
+    {
+      "id": "Access10",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/maintenance.go:914",
+      "action": "R1. Remove search permission on reports/archive after publication. Both Fstatat calls return EACCES (archive_move_fd.go:86,196). Treating unknown identity as replacement retracts the entry without undo. Restore permission and purge deletes the only stale report. Keep protection on inspection errors, including line 938.",
+      "disposition": "open"
+    },
+    {
+      "id": "Long10",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/maintenance.go:1060",
+      "action": "R1. With a 254-byte stale report name as in knowledge_archive_round36_test.go:153, recreate the source during failed publication (e.g. a malformed journal). The recovery suffix exceeds NAME_MAX. archive_move_fd.go:162 restores the unjournaled original to archive. After journal repair purge deletes it. Use a bounded recovery name and protect failed rollbacks.",
+      "disposition": "open"
+    },
+    {
+      "id": "Scope10",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/delivery_integrity.go:978",
+      "action": "Regression of the latest fixes in 1792e9ac4 changes action-mismatch for every spec. Any attributed deletion now suffices even for a transient file with no intervening claim. R1-R3 authorize no such gate change. The log at spec line 109 describes a narrower case. Separate and govern the change or constrain it to proven supersession.",
+      "disposition": "open"
+    },
+    {
+      "id": "Parent10",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/knowledge_usage.go:111",
+      "action": "Small, in scope. Pin the ancestor chain and test a linked parent.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "A linked knowledge parent supplies external archive slugs. Leaf checks miss it and the adversarial corpus lacks this case.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Cost10",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/maintenance.go:1255",
+      "action": "In scope, larger. Resolve from one protected snapshot and keep all on read failure.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Purge parses and marshals all records per file and cold resolution rereads them per missing source (relocation_journal.go:1034).",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Trace10",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/knowledge_archive_journal_test.go:17",
+      "action": "Small, in scope. Add all three command fixtures.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "R1-R2 lack a report journey, failed publication rollback and applied corrupt-journal retention.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Recovery10",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/archive_move_fd.go:162",
+      "action": "Small, in scope. Return the final error and actual stranded path on both platforms.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "If source and recovery fail and destination refills, final restore failure and the private claim path are lost. Also maintenance.go:1017.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Reason10",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/maintenance.go:1282",
+      "action": "Small, in scope. Distinguish named and verified paths in output and both localized rules and scaffolds.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Direct destinations are kept even on digest mismatch, yet KEPT asserts resolution. Governance line 44 omits this distinction.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Where10",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/maintenance.go:852",
+      "action": "Regression of the latest fixes in 1c27e2e5e introduced successful undo to a random sibling. When publication fails at line 875 after a concurrent save, this message claims undo without naming the recovered original. Only post-publication undo reports landed(). Share that diagnostic.",
+      "disposition": "open"
+    },
+    {
+      "id": "Slug10",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/knowledge_usage.go:128",
+      "action": "Small, in scope. Validate archived metadata without applying live expiry and test a slug-only file.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "A regular archive file containing only delimited slug frontmatter now satisfies a citation despite missing every other governed field checked at maintenance.go:1450. No journal or schema evidence is required.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Expiry10",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/maintenance.go:1227",
+      "action": "Knowledge purge reads expiry at 732-744 before waiting for the lock. Replace an unjournaled eligible note with an unexpired one while it waits. Removal then deletes the replacement by name. Claim and recheck identity and expiry under the lock before deletion.",
+      "disposition": "open"
+    },
+    {
+      "id": "Read10",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/maintenance.go:732",
+      "action": "Small, in scope. Use the bounded regular frontmatter reader during selection and test both commands.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Knowledge archive and purge still read every .md via ReadFile at 1522 before the bounded move checks. A FIFO stalls either command.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Comment10",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/maintenance.go:781",
+      "action": "Small, in scope. Describe exclusive rename and recovery.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The archive comment still describes link then remove, which spec_format.go:497 refuses.",
+      "review_by": "2027-01-14"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:fc9d6b2b3d68a0f0ef732ddf8eb2b0ad1956e659280b9762df04dc49c0c7e261",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-9ca4589c49f6151a",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-14T11:06:40Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-fc9d6b2b3d68a0f0",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "8oBnkpDWo3VZmy4sAxaiRVRa5KhOpHMYGk8aIB80k9NCHRMrFar/w3R9eObf6pE1Qps+1uCrZnLMifr9yZ2KAw=="
+  },
+  "attested_at": "2026-12-14T11:06:40Z",
+  "path": ".pose/review-attestations/rva-ce3659b31b9e8e4a.json"
+}
