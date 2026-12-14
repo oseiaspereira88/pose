@@ -28,7 +28,10 @@
     {
       "id": "Cost19",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/judged_follow_ups.go:288 — Repeating x, waits because y, then without periods scans every remaining suffix before rejection, taking quadratic time."
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:288 — Repeating x, waits because y, then without periods scans every remaining suffix before rejection, taking quadratic time.",
+      "disposition": "wait",
+      "reason": "waits because the suffix scan is bounded by a follow-up line length",
+      "decided_at": "2026-12-14T14:21:53Z"
     },
     {
       "id": "Wrap19",
