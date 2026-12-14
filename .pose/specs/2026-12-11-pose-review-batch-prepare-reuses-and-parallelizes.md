@@ -58,6 +58,7 @@ Selos simultâneos: o guard de escrita de governança admite um selo por projeto
 - created: pose-mcp/internal/cli/git_common_dir_round33_unix_test.go
 - created: pose-mcp/internal/cli/validate_carry_round34_test.go
 - modified: pose-mcp/internal/cli/validate_carry.go
+- created: pose-mcp/internal/cli/validate_carry_round36_test.go
 
 ### Delivery targets
 - capability:review-batch-prepare-reuse module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_batch.go
@@ -105,3 +106,4 @@ O cache de validações inteiras no diretório Git comum e a semente do carry no
 - 2026-12-13: The round 31 Base3 fixture keeps a run with the fields keptRunWhole requires since Whole5 (7a659cdb3); the full suite in verify_push had caught the stale fixture. Carry tests pass.
 - 2026-12-13: Batch round 34: N601 (a kept run with a repeated or empty check id is not whole, so the seed search goes on to the farther whole run), N602 (gitOutputLine strips the CR only on Windows, so a common directory ending in a carriage return never aliases its sibling).
 - 2026-12-13: Batch round 35: N701 (a prior check record is carried only with an outcome the engine writes and the severity the matrix declares now; otherwise its module runs again) and N706 (the prune keeps the entry just published, then orders by time and, on a tie, by the time the run records).
+- 2026-12-13: Batch round 36 prepare: N808 the cache keeps each run without any check's output (an inherited value a passing check prints never reaches it) in an owner-only file; N807 a run whose kept form exceeds the reader's bound is not kept, so it never takes a slot; N801 the publication order is kept under the cache lock beside it (bounded, 64 names) and ranks the newest eight before mod time and recorded time, tested over consecutive prunes with tied times.

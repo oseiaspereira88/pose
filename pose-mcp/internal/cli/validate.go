@@ -2288,6 +2288,21 @@ var betweenCacheCheckAndOpen func()
 // it lists the cache.
 var beforeCarryList func()
 
+// keptValidationOf is run as the cache keeps it: without any check's
+// output. A check's output can print an inherited value only the
+// configured ones are redacted from; the cache serves the carry, which
+// needs the outcomes, never the output, and a cached run without it stays
+// within the reader's bound (batch round 36, prepare N808 and N807).
+func keptValidationOf(run validationRunResult) validationRunResult {
+	checks := make([]checkResult, len(run.Checks))
+	for i, c := range run.Checks {
+		c.Output = ""
+		checks[i] = c
+	}
+	run.Checks = checks
+	return run
+}
+
 // betweenCarryListAndPrune lets a test act while a keep holds the cache lock,
 // between listing the entries and pruning them.
 var betweenCarryListAndPrune func()
@@ -2318,9 +2333,24 @@ func keepValidationForCarry(root string, run validationRunResult) {
 		return
 	}
 	defer release()
-	payload, err := marshalValidationJSON(run)
-	if err != nil || posemodel.PublishIn(cache, name, payload, 0o644) != nil {
+	payload, err := marshalValidationJSON(keptValidationOf(run))
+	// What the reader refuses is never kept, so it never takes a slot of
+	// the newest runs (batch round 36, prepare N807).
+	if err != nil || len(payload) > validationCarryCacheMaxBytes || posemodel.PublishIn(cache, name, payload, 0o600) != nil {
 		return
+	}
+	// The publication order is kept under the lock beside the entries: a
+	// run that started earlier but was kept later is newer, whatever time
+	// it records or the clock stamps (batch round 36, prepare N801).
+	order := readCarryPublicationOrder(common + validationCarryOrderSuffix)
+	order = append(slices.DeleteFunc(order, func(n string) bool { return n == name }), name)
+	if len(order) > validationCarryOrderMax {
+		order = order[len(order)-validationCarryOrderMax:]
+	}
+	_ = posemodel.WriteFileAtomic(common+validationCarryOrderSuffix, []byte(strings.Join(order, "\n")+"\n"), 0o600)
+	position := map[string]int{}
+	for i, n := range order {
+		position[n] = i + 1
 	}
 	if beforeCarryList != nil {
 		beforeCarryList()
@@ -2369,6 +2399,9 @@ func keepValidationForCarry(root string, run validationRunResult) {
 		if (files[i].name == name) != (files[j].name == name) {
 			return files[i].name == name
 		}
+		if position[files[i].name] != position[files[j].name] {
+			return position[files[i].name] > position[files[j].name]
+		}
 		if !files[i].mod.Equal(files[j].mod) {
 			return files[i].mod.After(files[j].mod)
 		}
@@ -2377,6 +2410,33 @@ func keepValidationForCarry(root string, run validationRunResult) {
 	for _, f := range files[validationCarryCacheKeep:] {
 		_ = cache.Remove(f.name)
 	}
+}
+
+// validationCarryOrderSuffix names the cache's publication order, oldest
+// first, beside its lock; validationCarryOrderMax bounds it.
+const (
+	validationCarryOrderSuffix = ".order"
+	validationCarryOrderMax    = 64
+)
+
+// readCarryPublicationOrder reads the cache's publication order, bounded,
+// keeping only entry names; an unreadable order is none.
+func readCarryPublicationOrder(path string) []string {
+	info, err := os.Lstat(path)
+	if err != nil || !info.Mode().IsRegular() {
+		return nil
+	}
+	raw, err := posemodel.ReadRegularFileBounded(path, info, 64<<10)
+	if err != nil {
+		return nil
+	}
+	order := []string{}
+	for _, line := range strings.Split(string(raw), "\n") {
+		if validationCarryCacheName.MatchString(line) && !slices.Contains(order, line) {
+			order = append(order, line)
+		}
+	}
+	return order
 }
 
 // readKeptValidation reads a kept run, bounded, from a regular entry, and
