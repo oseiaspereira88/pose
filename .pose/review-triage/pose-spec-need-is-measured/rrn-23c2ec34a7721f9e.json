@@ -1,0 +1,41 @@
+{
+  "batch": "20261213T231001-44b1722a",
+  "follow_ups": [
+    {
+      "id": "Probe9",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/spec_need.go:338 — After diff HEAD succeeds, a failed HEAD probe silently drops deleted providers.",
+      "disposition": "wait",
+      "reason": "waits because separating a failed HEAD probe from no deletions needs the spec-need probe rework",
+      "decided_at": "2026-12-14T01:46:40Z"
+    },
+    {
+      "id": "Log9",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/spec_need.go:635 — The audit buffers all release bodies and paths and copies them at 644."
+    },
+    {
+      "id": "Cost9",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/spec_need.go:710 — Each non-derived trailer repeats parent verification, recursive specs listing and blob reads. This checkout has 7038 trailer lines since v7.4.1 before exemptions."
+    },
+    {
+      "id": "Flow9",
+      "severity": "low",
+      "text": ".pose/workflows/feature.md:20 — Line 11 precedes preflight with creation, step 5 overlooks D6 reuse and line 24 mandates trailers even after closed or none."
+    },
+    {
+      "id": "Manual9",
+      "severity": "low",
+      "text": "POSE.md:25 — R1. Both manuals and scaffold omit the reuse log duty and explicit judgment triggers at the planning rule and command entry."
+    },
+    {
+      "id": "Corpus9",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/testdata/adversarial/README.md:10 — The corpus does not index the test for reusing a closed trailer on later source work."
+    }
+  ],
+  "run": "rrn-23c2ec34a7721f9e",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-spec-need-is-measured"
+}
