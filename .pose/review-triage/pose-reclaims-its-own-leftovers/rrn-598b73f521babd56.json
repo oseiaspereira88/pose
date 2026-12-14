@@ -68,7 +68,10 @@
     {
       "id": "W18",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/housekeeping_test.go:155 — The R5 trace uses an unrelated name and held lock, so PID checking need never execute."
+      "text": "pose-mcp/internal/pose/housekeeping_test.go:155 — The R5 trace uses an unrelated name and held lock, so PID checking need never execute.",
+      "disposition": "wait",
+      "reason": "waits because the R5 trace rename and PID-path fixture is test hygiene scheduled with the next housekeeping test pass",
+      "decided_at": "2026-12-14T06:55:08Z"
     },
     {
       "id": "W19",
