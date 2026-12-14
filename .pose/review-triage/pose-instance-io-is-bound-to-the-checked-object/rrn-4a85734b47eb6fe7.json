@@ -36,7 +36,10 @@
     {
       "id": "Link17",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/instance_io.go:135 — Root.OpenFile retries confined links (Go root_unix.go:91). A link to the original inode passes SameFile and can satisfy the cache ignore check."
+      "text": "pose-mcp/internal/pose/instance_io.go:135 — Root.OpenFile retries confined links (Go root_unix.go:91). A link to the original inode passes SameFile and can satisfy the cache ignore check.",
+      "disposition": "wait",
+      "reason": "waits because confined-link retries are Go runtime behavior; binding the inode further needs the instance-io redesign",
+      "decided_at": "2026-12-14T01:38:18Z"
     },
     {
       "id": "Lock17",
