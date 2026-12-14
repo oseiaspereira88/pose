@@ -52,7 +52,10 @@
     {
       "id": "N187",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch_parallel_test.go:35 — The status probe searches the entire record for the group and the running key. Every group is already in groups, so a different running member can satisfy the assertion."
+      "text": "pose-mcp/internal/cli/review_batch_parallel_test.go:35 — The status probe searches the entire record for the group and the running key. Every group is already in groups, so a different running member can satisfy the assertion.",
+      "disposition": "wait",
+      "reason": "N187: status probe matching any running member is test strength only",
+      "decided_at": "2026-12-14T19:16:07Z"
     }
   ],
   "run": "rrn-e9975420d5e2e426",
