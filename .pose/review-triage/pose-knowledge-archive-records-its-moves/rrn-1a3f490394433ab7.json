@@ -28,7 +28,10 @@
     {
       "id": "Recovery7",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/archive_move_linux.go:138 — When a new source blocks undo and a new destination blocks putting the claim back, the second error is discarded. The original remains under a random name absent from the diagnostic. The portable path does the same at maintenance.go:970."
+      "text": "pose-mcp/internal/cli/archive_move_linux.go:138 — When a new source blocks undo and a new destination blocks putting the claim back, the second error is discarded. The original remains under a random name absent from the diagnostic. The portable path does the same at maintenance.go:970.",
+      "disposition": "wait",
+      "reason": "waits because reporting both failures and the claim name needs the archive recovery report the knowledge spec defines with Rollback7 follow-ups",
+      "decided_at": "2026-12-14T04:25:52Z"
     },
     {
       "id": "Open7",
