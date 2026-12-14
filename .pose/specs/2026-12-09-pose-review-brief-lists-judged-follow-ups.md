@@ -106,6 +106,7 @@ O plano e o bundle selam os follow-ups abertos que dizem por que esperam (`Parse
 - 2026-12-14: Batch round 38 brief Signal16 (regression of a275325b4): a name of two or more capitals followed by digits, such as BP209 or SIGUSR1, is ambiguous between an item and a signal, so it defers only with because, since, porque or pois; single-letter and mixed-case identifiers keep every reason word, until, as and até included. Tested beside BP209; mutant killed.
 - 2026-12-14: Round 39 Joint17: a dependency list mixing identifier shapes, such as N1 and BP209, defers with a causal word in either order; a capital name in it still never defers with a word of time or manner.
 - 2026-12-14: Round 39 Space17 (follow-up fixed now): "( it waits", a parenthesis set apart from the pronoun, reads as inside it, as "(it waits" does.
+- 2026-12-14: Round 40 Events18: the Joint17 branch also took a worker's events (waits for Timer1 and IRQ2 because the device requires both) for a dependency; a list holding a name of capitals now defers only after waits with or espera com.
 
 ### Follow-ups
 - [open] Classify in the conclusion a finding whose summary repeats a judged follow-up without `disputes <id>:` (spec pose-review-brief-lists-judged-follow-ups, non-goal): waits because the brief rule is the first step and round 22 is briefed with /18; measure how often round 23 re-raises before adding engine-side matching (owner:@pose-maintainers crit:low review:2027-01-31)

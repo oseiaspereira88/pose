@@ -40,3 +40,26 @@ func TestAPronounAfterASpacedParenthesisIsNotTheItem(t *testing.T) {
 		t.Fatalf("Space17: read %+v", got)
 	}
 }
+
+// Batch round 40, brief Events18: a list with a name of capitals waited for
+// is the worker's events, not a dependency; with "waits with" it is one.
+func TestAnEventListWaitedForIsNotADependency(t *testing.T) {
+	body := "## 7. Final Report\n\n### Follow-ups\n" +
+		"- [open] Verify the worker connects, waits for Timer1 and IRQ2 because the device requires both events.\n" +
+		"- [open] Verify the worker connects, waits for IRQ2 and Timer1 because the device requires both events.\n" +
+		"- [open] Add metrics, waits with Timer1 and BP209 because both need the new schema.\n" +
+		"- [open] Add metrics, waits for N1 because the schema changes.\n"
+	got := ParseJudgedFollowUps(body)
+	want := []string{
+		"Add metrics, waits with Timer1 and BP209 because both need the new schema.",
+		"Add metrics, waits for N1 because the schema changes.",
+	}
+	if len(got) != len(want) {
+		t.Fatalf("Events18: read %+v", got)
+	}
+	for i := range want {
+		if got[i].Text != want[i] {
+			t.Fatalf("Events18: follow-up %d is %q, want %q", i, got[i].Text, want[i])
+		}
+	}
+}

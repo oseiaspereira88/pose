@@ -281,7 +281,7 @@ func judgedCommaDeferral(before, marker, after string) bool {
 	// metrics, waits with N1 because both depend on the schema release"
 	// defers the item (batch round 34, brief N12Dependency). "waits for a
 	// lease" names no follow-up and stays one verb of a series.
-	if !judgedCausalMarkerRE.MatchString(marker) && !judgedDependencyRE.MatchString(after) {
+	if !judgedCausalMarkerRE.MatchString(marker) && !judgedDependencyRE.MatchString(after) && !(judgedWithMarkerRE.MatchString(marker) && judgedCapsDependencyRE.MatchString(after)) {
 		return false
 	}
 	clause := after
@@ -307,7 +307,17 @@ func judgedCommaDeferral(before, marker, after string) bool {
 // Signal16). A list that holds one keeps that rule, whatever its other
 // members: "waits with N1 and BP209 because" defers in either order (batch
 // round 39, brief Joint17).
-var judgedDependencyRE = regexp.MustCompile(`^\s+(?:` + judgedIDList(judgedIDPattern) + `(?:[.;!?,]|\s*$)|` + judgedIDList(`(?:`+judgedIDPattern+`|`+judgedMixedIDPattern+`)`) + `\s+(?:because|since|until|as|porque|pois|até)(?:[\s,;:]|$)|` + judgedIDList(`(?:`+judgedIDPattern+`|`+judgedMixedIDPattern+`|`+judgedCapsIDPattern+`)`) + `\s+(?:because|since|porque|pois)(?:[\s,;:]|$))`)
+var judgedDependencyRE = regexp.MustCompile(`^\s+(?:` + judgedIDList(judgedIDPattern) + `(?:[.;!?,]|\s*$)|` + judgedIDList(`(?:`+judgedIDPattern+`|`+judgedMixedIDPattern+`)`) + `\s+(?:because|since|until|as|porque|pois|até)(?:[\s,;:]|$))`)
+
+// judgedCapsDependencyRE is a list that holds a name of capitals, opening
+// its causal reason. It defers only in an item's context, a wait with
+// another follow-up: "waits for Timer1 and IRQ2 because the device
+// requires both events" names the events a worker waits for, one more
+// verb of its series (batch round 40, brief Events18).
+var judgedCapsDependencyRE = regexp.MustCompile(`^\s+` + judgedIDList(`(?:`+judgedIDPattern+`|`+judgedMixedIDPattern+`|`+judgedCapsIDPattern+`)`) + `\s+(?:because|since|porque|pois)(?:[\s,;:]|$)`)
+
+// judgedWithMarkerRE is the marker of a wait with another item.
+var judgedWithMarkerRE = regexp.MustCompile(`(?i)^(waits with|espera com)$`)
 
 // judgedIDList is one identifier of pattern, or several joined by a comma,
 // "and" or "e".
