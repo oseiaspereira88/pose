@@ -20,7 +20,10 @@
     {
       "id": "N143",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/delegation_events.go:447 — Claude stream_event content_block_start for tool_use disappears without a duplicate assistant block. A refusal result then triggers a false nudge."
+      "text": "pose-mcp/internal/pose/delegation_events.go:447 — Claude stream_event content_block_start for tool_use disappears without a duplicate assistant block. A refusal result then triggers a false nudge.",
+      "disposition": "wait",
+      "reason": "waits because decoding nested stream_event tool_use needs the per-format event validator, as Turn15",
+      "decided_at": "2026-12-14T04:43:25Z"
     },
     {
       "id": "N144",
