@@ -1,0 +1,16 @@
+{
+  "batch": "20261214T194924-7d104e45",
+  "follow_ups": [
+    {
+      "id": "RetentionFallback16",
+      "severity": "medium",
+      "text": "docs-site/docs/settings.md:116 — An unreadable retention suppresses only retention-based entries. A resumable runtime with a dead owner still becomes collectible after the fallback 72 hours. housekeeping.go:331-339,415-418,549-552 leaves its basis as owner, so cleanup.go:113-117 and doctor.go:1674-1682 still allow it. The promise of no age-based collection omits this risk.",
+      "disposition": "wait",
+      "reason": "RetentionFallback16: the spec is approved; this medium point is fixed after its close under another spec, so the approval is not reviewed again",
+      "decided_at": "2026-12-14T21:43:19Z"
+    }
+  ],
+  "run": "rrn-98def68c498c666a",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-settings-reference-page"
+}
