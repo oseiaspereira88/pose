@@ -36,7 +36,10 @@
     {
       "id": "W14",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/housekeeping.go:502 — Inventory can publish stall claims through delegation_active.go:288, including in another project."
+      "text": "pose-mcp/internal/pose/housekeeping.go:502 — Inventory can publish stall claims through delegation_active.go:288, including in another project.",
+      "disposition": "wait",
+      "reason": "waits because an inventory that publishes stall claims needs a read-only marker listing in delegation_active, a separate change",
+      "decided_at": "2026-12-14T06:55:08Z"
     },
     {
       "id": "W15",
