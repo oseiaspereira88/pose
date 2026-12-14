@@ -68,7 +68,10 @@
     {
       "id": "N12",
       "severity": "medium",
-      "text": "pose-mcp/internal/testgit/coverage_test.go:393 — The guard accepts stop := os.Exit followed by stop(m.Run()) and unreachable cleanup. It recognizes package selectors but misses function values."
+      "text": "pose-mcp/internal/testgit/coverage_test.go:393 — The guard accepts stop := os.Exit followed by stop(m.Run()) and unreachable cleanup. It recognizes package selectors but misses function values.",
+      "disposition": "wait",
+      "reason": "waits because extending the guard to function values is a test-infrastructure change; the tests it guards are reviewed",
+      "decided_at": "2026-12-14T11:53:31Z"
     }
   ],
   "run": "rrn-44e55c7e96f0a09f",
