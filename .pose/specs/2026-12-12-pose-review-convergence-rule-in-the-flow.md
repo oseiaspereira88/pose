@@ -1,8 +1,8 @@
 ---
 slug: pose-review-convergence-rule-in-the-flow
-status: in-progress
+status: done
 created_at: 2026-12-12
-completed_at:
+completed_at: 2026-12-14
 supersedes:
 depends_on:
 remediates:
