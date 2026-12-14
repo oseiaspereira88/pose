@@ -28,7 +28,10 @@
     {
       "id": "F233",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/check.go:181 — On layout 2 with both parents present, profile .pose/knowledge/reports/x and JSON .pose/reports/x pass comparison. Mapped publication at operation_files.go:173 replaces the profile."
+      "text": "pose-mcp/internal/cli/check.go:181 — On layout 2 with both parents present, profile .pose/knowledge/reports/x and JSON .pose/reports/x pass comparison. Mapped publication at operation_files.go:173 replaces the profile.",
+      "disposition": "wait",
+      "reason": "waits because the layout 2 profile and JSON clash needs the output aliasing model across commands, not one more check",
+      "decided_at": "2026-12-14T11:53:28Z"
     },
     {
       "id": "F234",
