@@ -20,7 +20,10 @@
     {
       "id": "Parent12",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_dispatch.go:3060 — A witnessed removal of the last file in a directory fails carry on a fresh checkout because linkAbove treats a missing ancestor as unsafe before absence is checked."
+      "text": "pose-mcp/internal/pose/review_dispatch.go:3060 — A witnessed removal of the last file in a directory fails carry on a fresh checkout because linkAbove treats a missing ancestor as unsafe before absence is checked.",
+      "disposition": "wait",
+      "reason": "waits because a removal under a missing ancestor is refused conservatively; proving absence before the ancestor check needs its own reproduction on a fresh checkout",
+      "decided_at": "2026-12-14T06:55:09Z"
     },
     {
       "id": "Inputs12",
