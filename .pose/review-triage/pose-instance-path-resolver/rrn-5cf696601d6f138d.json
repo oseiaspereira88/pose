@@ -52,7 +52,10 @@
     {
       "id": "V246",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/install.go:185 — Layout 99 published between line 102 and lock acquisition escapes admission. Forget clears the pin and the ID check at 257 allows installation to proceed."
+      "text": "pose-mcp/internal/cli/install.go:185 — Layout 99 published between line 102 and lock acquisition escapes admission. Forget clears the pin and the ID check at 257 allows installation to proceed.",
+      "disposition": "wait",
+      "reason": "waits because a concurrent installer publishing layout 99 mid-install is a race that needs install locking, a change of its own",
+      "decided_at": "2026-12-14T15:20:13Z"
     },
     {
       "id": "V247",
