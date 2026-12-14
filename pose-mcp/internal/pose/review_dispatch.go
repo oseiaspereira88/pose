@@ -2905,7 +2905,13 @@ func liveCheckoutDiffersFromHead(files Files, root, head string, entries []Revie
 		if why := materializedModesDiffer(subCapture, sub, rel); why != "" {
 			return why
 		}
-		// Its files' bytes are what a checkout of its pinned commit writes,
+		// Its own pinned submodules are held to the same, all the way down:
+		// status sees a grandchild only through its gitlink, so an edit it
+		// hides is not shown (batch round 34, Nested8).
+		if why := nestedPinsDiffer(files, ctx, sub, rel, 1); why != "" {
+			return why
+		}
+		// After the more specific checks above, its files' bytes are what a checkout of its pinned commit writes,
 		// all the way down: a line made CRLF under text eol=lf is cleaned
 		// back by Git, so status stays clean, but the bytes differ (batch
 		// round 36, approval N1).
@@ -2914,12 +2920,6 @@ func liveCheckoutDiffersFromHead(files Files, root, head string, entries []Revie
 				return rel + " (the submodule's files could not be compared with its pin: " + err.Error() + ")"
 			}
 			return rel + "/" + changed[0] + " (its bytes differ from what the submodule's pinned commit writes)"
-		}
-		// Its own pinned submodules are held to the same, all the way down:
-		// status sees a grandchild only through its gitlink, so an edit it
-		// hides is not shown (batch round 34, Nested8).
-		if why := nestedPinsDiffer(files, ctx, sub, rel, 1); why != "" {
-			return why
 		}
 	}
 	return ""
