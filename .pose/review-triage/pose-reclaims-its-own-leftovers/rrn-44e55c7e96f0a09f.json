@@ -52,7 +52,10 @@
     {
       "id": "N10",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/housekeeping.go:549 — Resumable retention uses the collector's hours passed at 415. In shared TMPDIR a project with a shorter retention can remove another project's still-resumable runtime."
+      "text": "pose-mcp/internal/pose/housekeeping.go:549 — Resumable retention uses the collector's hours passed at 415. In shared TMPDIR a project with a shorter retention can remove another project's still-resumable runtime.",
+      "disposition": "wait",
+      "reason": "waits because judging a resumable runtime by its own project's retention needs that project's settings read by the collector of another, a design change of its own",
+      "decided_at": "2026-12-14T11:53:31Z"
     },
     {
       "id": "N11",
