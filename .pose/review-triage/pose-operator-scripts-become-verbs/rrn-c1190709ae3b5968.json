@@ -1,0 +1,61 @@
+{
+  "batch": "20261214T123611-cb11a086",
+  "follow_ups": [
+    {
+      "id": "Inventory14",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/publish.go:344 — R1. Losing the first descriptor permits self-hashing at 380. Prior read errors also look empty at index_generation.go:1201.",
+      "disposition": "wait",
+      "reason": "waits because losing the first descriptor with no prior inventory needs the index generation protocol revised, a change of its own",
+      "decided_at": "2026-12-14T14:00:47Z"
+    },
+    {
+      "id": "Snapshot14",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/index_generation.go:1229 — R1. A replacement after 1214 pairs the second descriptor digest with the first file list."
+    },
+    {
+      "id": "Deletion14",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/publish.go:371 — R1. A missing alias drops out at index_generation.go:1248 so prior membership permits deletion despite continued descriptor membership."
+    },
+    {
+      "id": "Merge14",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/fixes.go:414 — R6/R8. mergeOptions=--squash can return success here and at 196 with upstream staged and HEAD behind."
+    },
+    {
+      "id": "Abort14",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/fixes.go:415 — R6/R8. A pending merge with a HEAD-identical tree passes status. A refused second merge aborts the original here and at 197."
+    },
+    {
+      "id": "Trailer14",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/commit.go:484 — R2/R7. A hook can drop extra trailers or add closed attribution even to a plain lane commit without failing verification."
+    },
+    {
+      "id": "Claim14",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/commit.go:532 — D2. An unchanged tracked path gets a modified claim when only the spec changes."
+    },
+    {
+      "id": "Last14",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/publish.go:319 — R1. Prefix truncation at 565 drops the final Git rejection after 5 KiB of progress before tail selection."
+    },
+    {
+      "id": "Handoff14",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/fixes.go:471 — R8. A clean checkout switch after 460 lets publish.go:214 adopt and push a different branch and tip. The batch lock excludes only batch commands."
+    },
+    {
+      "id": "Status14",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/publish.go:327 — R1. status.showUntrackedFiles=no hides an all-new index here. Publication skips its commit and later fails the clean check."
+    }
+  ],
+  "run": "rrn-c1190709ae3b5968",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-operator-scripts-become-verbs"
+}
