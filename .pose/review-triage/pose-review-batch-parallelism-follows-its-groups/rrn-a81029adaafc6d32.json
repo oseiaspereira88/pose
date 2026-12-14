@@ -1,0 +1,16 @@
+{
+  "batch": "20261214T123611-cb11a086",
+  "follow_ups": [
+    {
+      "id": "RunOverlap15",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_parallel_groups_run_test.go:47 — Both cases can pass if dispatch fails after recording Parallel or if groups run serially despite a ceiling of two. The fixture ignores exit status and observes no launches.",
+      "disposition": "wait",
+      "reason": "waits because the overlap fixture asks for launch observation and exit status, a test-only change; the parallel run is covered by the groups run tests",
+      "decided_at": "2026-12-14T14:57:49Z"
+    }
+  ],
+  "run": "rrn-a81029adaafc6d32",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-parallelism-follows-its-groups"
+}
