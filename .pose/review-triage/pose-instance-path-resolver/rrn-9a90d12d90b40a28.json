@@ -60,7 +60,10 @@
     {
       "id": "Q257",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/output.go:164 — Layout 2 check probes .pose/reports/x and creates its old parent, missing a directory at knowledge/reports/x until publication."
+      "text": "pose-mcp/internal/cli/output.go:164 — Layout 2 check probes .pose/reports/x and creates its old parent, missing a directory at knowledge/reports/x until publication.",
+      "disposition": "wait",
+      "reason": "waits because the old parent created by the layout 2 probe is empty and the publication creates the new one; dropping the probe goes with the output paths revision",
+      "decided_at": "2026-12-14T17:25:59Z"
     },
     {
       "id": "Q258",
