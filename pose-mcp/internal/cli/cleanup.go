@@ -234,60 +234,65 @@ var pruneWorktreeRegistration = func(root, worktree string) ([]byte, error) {
 // and its retirement.
 var beforeRegistrationRetire func()
 
-// removeGoneRegistration removes the registration of worktree, gone. An
-// engine runtime's parent is held by a file while Git forgets it. Any
-// other checkout, such as a batch sibling of the project, is retired as
-// Git's own prune retires one: its administrative directory is removed and
-// the worktree's path is never touched, so a checkout that comes back
-// there, and any edit in it, is never deleted (batch round 37, reclaims
-// S4; round 39, Z2, replacing the round 38 W2 reservation).
+// removeGoneRegistration removes the registration of worktree, gone, with
+// Git only: the spec forbids deleting Git's metadata by hand (batch round
+// 40, reclaims N1). Git is first told, through git worktree repair, that
+// the worktree lives at a path of this process's own private directory,
+// where nothing else can create anything; that path is emptied, and git
+// worktree remove, finding no checkout there, forgets only the metadata.
+// The worktree's own path is never touched: a checkout that comes back
+// there keeps every file, and is said (batch round 36, reclaims K3; batch
+// round 37, reclaims S4). A locked registration is refused by Git.
 func removeGoneRegistration(root, worktree string) ([]byte, error) {
-	dir, err := registrationPrunable(root, worktree)
+	admin, err := registrationPrunable(root, worktree)
 	if err != nil {
 		return nil, err
 	}
-	if posemodel.LeftoverFamilyOf(filepath.Base(filepath.Dir(worktree))) != "" {
-		release, err := holdGoneParent(worktree)
-		if err != nil {
-			return nil, err
+	// An engine runtime still there is not collected, and keeps its
+	// checkout's registration (batch round 36, reclaims K3).
+	if parent := filepath.Dir(worktree); posemodel.LeftoverFamilyOf(filepath.Base(parent)) != "" {
+		if _, err := os.Lstat(parent); !errors.Is(err, fs.ErrNotExist) {
+			return nil, fmt.Errorf("%s is there again, or cannot be checked; the registration of %s is kept", parent, worktree)
 		}
-		defer release()
-		return posemodel.RawHistoryGit(root, "worktree", "remove", "--", worktree).CombinedOutput()
+	}
+	private, err := os.MkdirTemp("", "pose-registration-")
+	if err != nil {
+		return nil, fmt.Errorf("the registration of %s cannot be moved aside: %v; it is kept", worktree, err)
+	}
+	defer os.Remove(private)
+	held := filepath.Join(private, "worktree")
+	link := filepath.Join(held, ".git")
+	if err := os.Mkdir(held, 0o700); err != nil {
+		return nil, fmt.Errorf("the registration of %s cannot be moved aside: %v; it is kept", worktree, err)
+	}
+	defer os.Remove(held)
+	if err := os.WriteFile(link, []byte("gitdir: "+filepath.ToSlash(admin)+"\n"), 0o600); err != nil {
+		os.Remove(link)
+		return nil, fmt.Errorf("the registration of %s cannot be moved aside: %v; it is kept", worktree, err)
 	}
 	if beforeRegistrationRetire != nil {
 		beforeRegistrationRetire()
 	}
-	if _, err := os.Lstat(worktree); !errors.Is(err, fs.ErrNotExist) {
-		return nil, fmt.Errorf("%s is present again; its registration is kept", worktree)
-	}
-	if info, err := os.Lstat(dir); err != nil || !info.IsDir() || info.Mode()&fs.ModeSymlink != 0 {
-		return nil, fmt.Errorf("the registration of %s is not a directory of the repository's; it is kept", worktree)
-	}
-	if err := os.RemoveAll(dir); err != nil {
-		return nil, fmt.Errorf("the registration of %s could not be removed: %v", worktree, err)
-	}
-	return []byte("retired the registration " + filepath.Base(dir) + "\n"), nil
-}
-
-// holdGoneParent takes the name of worktree's runtime directory with a file
-// of its own while a registration is removed, for an engine runtime's
-// checkout; other registrations are not held.
-func holdGoneParent(worktree string) (func(), error) {
-	parent := filepath.Dir(worktree)
-	if posemodel.LeftoverFamilyOf(filepath.Base(parent)) == "" {
-		return func() {}, nil
-	}
-	f, err := os.OpenFile(parent, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	out, err := posemodel.RawHistoryGit(root, "worktree", "repair", "--", held).CombinedOutput()
+	os.Remove(link)
 	if err != nil {
-		return nil, fmt.Errorf("%s is there again, or cannot be held while its registration is removed: %v; the registration is kept", parent, err)
+		return out, fmt.Errorf("Git could not move the registration of %s aside: %v; it is kept", worktree, err)
 	}
-	held, serr := f.Stat()
-	f.Close()
-	return func() {
-		if now, err := os.Lstat(parent); err == nil && serr == nil && os.SameFile(held, now) {
-			_ = os.Remove(parent)
-		}
-	}, nil
+	if moved, err := worktreeAdminDir(root, held); err != nil || moved != admin {
+		return out, fmt.Errorf("Git did not move the registration of %s aside; it is kept", worktree)
+	}
+	if err := os.Remove(held); err != nil {
+		return out, fmt.Errorf("the registration of %s was moved aside to %s, which cannot be emptied: %v", worktree, held, err)
+	}
+	removed, err := posemodel.RawHistoryGit(root, "worktree", "remove", "--", held).CombinedOutput()
+	out = append(out, removed...)
+	if err != nil {
+		return out, err
+	}
+	if _, err := os.Lstat(worktree); !errors.Is(err, fs.ErrNotExist) {
+		return out, fmt.Errorf("%s came back while its registration was removed; every file of it stays, and it is no longer registered", worktree)
+	}
+	return out, nil
 }
 
 // registrationPrunable is the one check the listing and the prune share
