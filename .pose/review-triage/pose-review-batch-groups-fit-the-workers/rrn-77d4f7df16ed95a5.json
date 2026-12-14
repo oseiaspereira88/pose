@@ -20,7 +20,10 @@
     {
       "id": "Fit93",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch.go:3771 — On a star, candidates of size two through half strand leaves. Splitting 200 members to singletons tries 1,328,247 such candidates and takes quartic work."
+      "text": "pose-mcp/internal/cli/review_batch.go:3771 — On a star, candidates of size two through half strand leaves. Splitting 200 members to singletons tries 1,328,247 such candidates and takes quartic work.",
+      "disposition": "wait",
+      "reason": "waits because the star split cost only appears at 200 members, beyond the group cap; a cheaper search waits for a measured need",
+      "decided_at": "2026-12-14T01:46:37Z"
     },
     {
       "id": "Fit94",
