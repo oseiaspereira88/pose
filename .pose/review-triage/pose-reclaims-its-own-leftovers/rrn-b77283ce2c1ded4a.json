@@ -1,0 +1,61 @@
+{
+  "batch": "20261214T022633-41a8c387",
+  "follow_ups": [
+    {
+      "id": "S10",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/doctor.go:1669 — Scan failure hides the check and partial results can show OK.",
+      "disposition": "wait",
+      "reason": "waits because surfacing scan problems in doctor needs the doctor check result type that carries warnings",
+      "decided_at": "2026-12-14T04:25:52Z"
+    },
+    {
+      "id": "S11",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:972 — Git and permission failures look like absent registrations."
+    },
+    {
+      "id": "S12",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/cleanup.go:265 — Every candidate repeats Git discovery and the admin scan, again on apply."
+    },
+    {
+      "id": "S13",
+      "severity": "low",
+      "text": "pose-mcp/internal/testgit/testgit_test.go:133 — Windows ignores TMPDIR alone here and in delegate_task_claim_round33_test.go:21 and delegate_task_retry_round34_test.go:23."
+    },
+    {
+      "id": "S14",
+      "severity": "low",
+      "text": "docs-site/docs/settings.md:116 — Unreadable retention keeps age candidates in cleanup.go:112 while doctor.go:1666 counts using 72 hours."
+    },
+    {
+      "id": "S15",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/housekeeping.go:477 — Dry runs and doctor can publish stall claims through delegation_active.go:288, including in another project named by an owner."
+    },
+    {
+      "id": "S16",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:460 — Manual-only removal contradicts the Linux process scan at review_reap_linux.go:179."
+    },
+    {
+      "id": "S17",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:1196 — Marker creation failure returns before root.Close is deferred and cleanup is installed, leaving the handle and runtime behind."
+    },
+    {
+      "id": "S18",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:1181 — A single page of 1024 entries can leave later intents permanently unseen behind invalid records."
+    },
+    {
+      "id": "S19",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/housekeeping_test.go:154 — The R5 trace still cites a nonfamily fixture with a held lock. The separate Linux test covers the PID case."
+    }
+  ],
+  "run": "rrn-b77283ce2c1ded4a",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-reclaims-its-own-leftovers"
+}
