@@ -12,7 +12,10 @@
     {
       "id": "Finish6",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch.go:1359 — For a project with convergence enabled and a changes-requested member with no blocker, finish removes the worktree at line 3367 before reporting at line 916. Reading the missing policy changes verdicts_against_convergence_rule from true in status to false in finish JSON for the same verdict."
+      "text": "pose-mcp/internal/cli/review_batch.go:1359 — For a project with convergence enabled and a changes-requested member with no blocker, finish removes the worktree at line 3367 before reporting at line 916. Reading the missing policy changes verdicts_against_convergence_rule from true in status to false in finish JSON for the same verdict.",
+      "disposition": "wait",
+      "reason": "waits because reading the convergence policy before the worktree goes needs the finish report ordering rework",
+      "decided_at": "2026-12-14T04:34:43Z"
     }
   ],
   "run": "rrn-5f6b37fd5da98c74",
