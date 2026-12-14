@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
@@ -126,5 +127,63 @@ func TestAnUndoBeforePublicationSaysWhereTheOriginalWent(t *testing.T) {
 	err := archiveRecorded(root, note, to, "knowledge-archive")
 	if err == nil || !strings.Contains(err.Error(), "the move was undone to ") || !strings.Contains(err.Error(), ".recovered-") {
 		t.Fatalf("Where10: the undo did not say where the original went: %v", err)
+	}
+}
+
+// Batch round 40, knowledge Long10: a name near the limit still has a
+// recovery name, cut at a whole character.
+func TestARecoveryNameFitsTheLimit(t *testing.T) {
+	for _, name := range []string{strings.Repeat("a", 251) + ".md", strings.Repeat("é", 125) + ".md", strings.Repeat("b", 255)} {
+		for _, got := range []string{archiveRecoveryName(name), archiveKeptName(name)} {
+			if len(got) > archiveNameMax || !utf8.ValidString(got) {
+				t.Fatalf("Long10: %d bytes, valid %v: %q", len(got), utf8.ValidString(got), got)
+			}
+		}
+		if strings.HasSuffix(archiveKeptName(name), ".md") {
+			t.Fatal("Long10: a kept name is one a purge reads")
+		}
+	}
+}
+
+// Batch round 40, knowledge Long10: with a long name, a save in its place
+// sends the original beside it; when even that fails, the original is
+// kept in the archive under a name no purge takes.
+func TestALongNamedOriginalIsNeverLeftToAPurge(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root writes a read-only directory")
+	}
+	for _, blocked := range []bool{false, true} {
+		root, _ := archiveFixture(t)
+		dir := filepath.Join(root, ".pose", "knowledge")
+		note := filepath.Join(dir, "2020-01-01-"+strings.Repeat("n", 238)+".md")
+		os.WriteFile(note, []byte("---\nexpires_at: 2020-02-01\n---\n"), 0o644)
+		to := filepath.Join(dir, "archive", filepath.Base(note))
+		journal := posemodel.InstancePath(root, "relocations")
+		afterArchiveMove = func() {
+			os.WriteFile(note, []byte("saved again\n"), 0o644)
+			os.RemoveAll(journal)
+			os.WriteFile(journal, []byte("not a journal\n"), 0o644)
+			if blocked {
+				os.Chmod(dir, 0o500)
+			}
+		}
+		err := archiveRecorded(root, note, to, "knowledge-archive")
+		afterArchiveMove = nil
+		os.Chmod(dir, 0o755)
+		if err == nil {
+			t.Fatal("Long10: the failed publication was not said")
+		}
+		left, _ := os.ReadDir(filepath.Join(dir, "archive"))
+		for _, e := range left {
+			if strings.HasSuffix(e.Name(), ".md") {
+				t.Fatalf("Long10 (blocked %v): an unjournaled original is left to a purge: %s (%v)", blocked, e.Name(), err)
+			}
+		}
+		if !blocked && !strings.Contains(err.Error(), ".recovered-") {
+			t.Fatalf("Long10: the original was not sent beside the save: %v", err)
+		}
+		if blocked && !strings.Contains(err.Error(), "which no purge takes") {
+			t.Fatalf("Long10: the kept original was not said: %v", err)
+		}
 	}
 }

@@ -857,6 +857,19 @@ func archiveRecorded(root, from, to, operation string) error {
 	if move.release != nil {
 		defer move.release()
 	}
+	// An original left in the archive with no journal entry is renamed out
+	// of what a purge reads, while it is still the object moved (batch
+	// round 40, knowledge Long10).
+	keepUnjournaled := func() string {
+		if move.held == nil || move.held() != nil {
+			return "; it may lie at " + relTo + " with no journal entry: move it out of the archive before any purge"
+		}
+		kept := pathpkg.Join(pathpkg.Dir(relTo), archiveKeptName(pathpkg.Base(relTo)))
+		if err := renameNoReplace(project, relTo, kept); err != nil {
+			return "; it lies at " + relTo + " with no journal entry (" + err.Error() + "): move it out of the archive before any purge"
+		}
+		return "; it was kept at " + kept + ", which no purge takes"
+	}
 	// Where an undo put the original back, said whenever an undo is: a
 	// save made in its place sends it beside, under a recovery name (batch
 	// round 40, knowledge Where10).
@@ -868,7 +881,7 @@ func archiveRecorded(root, from, to, operation string) error {
 	}
 	undone := func(err error) error {
 		if back := move.undo(); back != nil {
-			return fmt.Errorf("%s: %v; the move could not be undone: %v", from, err, back)
+			return fmt.Errorf("%s: %v; the move could not be undone: %v%s", from, err, back, keepUnjournaled())
 		}
 		return fmt.Errorf("%s: %v; the move was undone%s", from, err, undoneWhere())
 	}
@@ -1117,11 +1130,48 @@ func heldIn(project *os.Root, to string, source os.FileInfo) error {
 // 39, knowledge Save9).
 func archiveRecoveryName(name string) string {
 	ext := pathpkg.Ext(name)
+	if len(ext) > 16 {
+		ext = ""
+	}
+	return boundedArchiveName(strings.TrimSuffix(name, ext), ".recovered-"+archiveNameToken(), ext)
+}
+
+// archiveKeptName is the name an original that could not be moved back
+// keeps in the archive while it has no journal entry: it does not end in
+// .md, so no purge takes it for a stale report or an expired note (batch
+// round 40, knowledge Long10).
+func archiveKeptName(name string) string {
+	return boundedArchiveName(name, ".unjournaled-"+archiveNameToken(), "")
+}
+
+// archiveNameMax is the longest name a directory entry may have on the
+// file systems the engine runs on, in bytes.
+const archiveNameMax = 255
+
+// boundedArchiveName joins stem, mark and ext, cutting the stem, at a
+// whole character, so the name fits archiveNameMax: a source with a name
+// near the limit still has a recovery name (batch round 40, knowledge
+// Long10).
+func boundedArchiveName(stem, mark, ext string) string {
+	if room := archiveNameMax - len(mark) - len(ext); len(stem) > room {
+		if room < 0 {
+			room = 0
+		}
+		stem = stem[:room]
+		for stem != "" && !utf8.ValidString(stem) {
+			stem = stem[:len(stem)-1]
+		}
+	}
+	return stem + mark + ext
+}
+
+// archiveNameToken is the random part of a recovery or kept name.
+func archiveNameToken() string {
 	var b [4]byte
 	if _, err := rand.Read(b[:]); err != nil {
-		return fmt.Sprintf("%s.recovered-%x%s", strings.TrimSuffix(name, ext), uint32(time.Now().UnixNano()), ext)
+		return fmt.Sprintf("%08x", uint32(time.Now().UnixNano()))
 	}
-	return strings.TrimSuffix(name, ext) + ".recovered-" + hex.EncodeToString(b[:]) + ext
+	return hex.EncodeToString(b[:])
 }
 
 // archiveDigestMaxBytes bounds the archived content hashed, as the journal
