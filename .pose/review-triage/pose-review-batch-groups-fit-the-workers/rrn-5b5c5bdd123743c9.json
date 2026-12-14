@@ -36,7 +36,10 @@
     {
       "id": "Fit145",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch.go:2801 — With three done groups and one fresh quartet, switching groups to 1 after 2797 makes both rereads return one. Four workers survive where either stable setting yields one."
+      "text": "pose-mcp/internal/cli/review_batch.go:2801 — With three done groups and one fresh quartet, switching groups to 1 after 2797 makes both rereads return one. Four workers survive where either stable setting yields one.",
+      "disposition": "wait",
+      "reason": "waits because a setting changed mid-run is resolved at the next run; stable settings give one worker",
+      "decided_at": "2026-12-14T14:21:53Z"
     }
   ],
   "run": "rrn-5b5c5bdd123743c9",
