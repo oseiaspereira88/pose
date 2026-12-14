@@ -44,7 +44,10 @@
     {
       "id": "N176",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/review_dispatch.go:1447 — Gate pipe ends remain open until garbage collection on environment or draft setup failure at 1456 or 1498, before admission closes them."
+      "text": "pose-mcp/internal/pose/review_dispatch.go:1447 — Gate pipe ends remain open until garbage collection on environment or draft setup failure at 1456 or 1498, before admission closes them.",
+      "disposition": "wait",
+      "reason": "waits because the pipe ends left on a setup failure are closed by their finalizers; closing them at once goes with the shim protocol revision",
+      "decided_at": "2026-12-14T17:26:03Z"
     },
     {
       "id": "N177",
