@@ -142,3 +142,29 @@ func TestARuntimeStillThereKeepsItsRegistration(t *testing.T) {
 		t.Fatalf("K3: the held name stayed: %v", err)
 	}
 }
+
+// Batch round 36, reclaims K10: a batch record that outlived its worktree
+// does not claim an unrelated checkout that reused the path on another
+// branch.
+func TestABatchRecordDoesNotClaimAnotherBranchesCheckout(t *testing.T) {
+	root := committedRepo(t)
+	tmp := t.TempDir()
+	isolateTempDir(t, tmp)
+	id := "20261213T000000-abcdef12"
+	sibling := filepath.Join(filepath.Dir(root), "."+filepath.Base(root)+".pose-batch-"+id)
+	dir, err := batchGitDir(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	os.MkdirAll(dir, 0o755)
+	own, _ := json.Marshal(reviewBatch{Schema: reviewBatchSchema, ID: id, Branch: "pose-batch/" + id, Worktree: sibling, Origin: "main"})
+	os.WriteFile(batchRecordPath(dir, id), own, 0o644)
+	if out, err := exec.Command("git", "-C", root, "worktree", "add", "-q", "-b", "unrelated", sibling).CombinedOutput(); err != nil {
+		t.Fatalf("%v %s", err, out)
+	}
+	t.Cleanup(func() { os.RemoveAll(sibling) })
+	os.RemoveAll(sibling)
+	if got := cleanupPrunableRegistrations(root, false); len(got.Prunable) != 0 {
+		t.Fatalf("K10: an unrelated branch's checkout was claimed: %+v", got)
+	}
+}

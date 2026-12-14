@@ -279,6 +279,15 @@ func worktreeAdminDir(root, worktree string) (string, error) {
 // the engine's family name, or a batch-like name elsewhere, does not
 // qualify (batch round 33, N2; batch round 34, reclaims C5 and C8).
 func poseRegistration(root, worktree string) (string, bool) {
+	return poseRegistrationOn(root, worktree, "")
+}
+
+// poseRegistrationOn is poseRegistration for a registration Git lists on
+// branch (a full ref, or "" when not known): a batch worktree's must be
+// its batch's branch, so a record that outlived its worktree never claims
+// an unrelated checkout that reused the path (batch round 36, reclaims
+// K10).
+func poseRegistrationOn(root, worktree, branch string) (string, bool) {
 	if m := poseBatchWorktreeName.FindStringSubmatch(filepath.Base(worktree)); m != nil {
 		main, err := publishingCheckout(root)
 		if err != nil || filepath.Base(worktree) != "."+filepath.Base(main)+".pose-batch-"+m[1] || !sameDirectory(filepath.Dir(worktree), filepath.Dir(main)) {
@@ -301,7 +310,7 @@ func poseRegistration(root, worktree string) (string, bool) {
 			return "", false
 		}
 		var b reviewBatch
-		if json.Unmarshal(raw, &b) != nil || b.Schema != reviewBatchSchema || b.ID != m[1] || b.Worktree == "" || !sameDirectory(filepath.Dir(b.Worktree), filepath.Dir(worktree)) || filepath.Base(b.Worktree) != filepath.Base(worktree) || b.Origin == "" || b.Branch != "pose-batch/"+m[1] {
+		if json.Unmarshal(raw, &b) != nil || b.Schema != reviewBatchSchema || b.ID != m[1] || b.Worktree == "" || !sameDirectory(filepath.Dir(b.Worktree), filepath.Dir(worktree)) || filepath.Base(b.Worktree) != filepath.Base(worktree) || b.Origin == "" || b.Branch != "pose-batch/"+m[1] || branch != "" && branch != "refs/heads/"+b.Branch {
 			return "", false
 		}
 		return "the worktree of review batch " + m[1] + " is gone", true
@@ -357,12 +366,15 @@ func listPrunableRegistrationEntries(root string, kept *[]string) ([]cleanupRegi
 	// Only the engine's own registrations, gone and not locked: a locked
 	// registration is one its owner asked Git to keep (batch round 32, N2).
 	prunable := []cleanupRegistration{}
-	current, gone, locked := "", false, false
+	current, branch, gone, locked := "", "", false, false
 	flush := func() {
 		if current == "" || !gone || locked {
 			return
 		}
-		reason, ok := poseRegistration(root, current)
+		reason, ok := poseRegistrationOn(root, current, branch)
+		if ok && poseBatchWorktreeName.MatchString(filepath.Base(current)) && branch == "" {
+			ok = false
+		}
 		if !ok {
 			return
 		}
@@ -379,7 +391,9 @@ func listPrunableRegistrationEntries(root string, kept *[]string) ([]cleanupRegi
 		switch {
 		case strings.HasPrefix(line, "worktree "):
 			flush()
-			current, gone, locked = strings.TrimPrefix(line, "worktree "), false, false
+			current, branch, gone, locked = strings.TrimPrefix(line, "worktree "), "", false, false
+		case strings.HasPrefix(line, "branch "):
+			branch = strings.TrimPrefix(line, "branch ")
 		case line == "prunable" || strings.HasPrefix(line, "prunable "):
 			gone = true
 		case line == "locked" || strings.HasPrefix(line, "locked "):
