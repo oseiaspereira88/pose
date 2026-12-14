@@ -76,7 +76,10 @@
     {
       "id": "Status14",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/publish.go:327 — R1. status.showUntrackedFiles=no hides an all-new index here. Publication skips its commit and later fails the clean check."
+      "text": "pose-mcp/internal/cli/publish.go:327 — R1. status.showUntrackedFiles=no hides an all-new index here. Publication skips its commit and later fails the clean check.",
+      "disposition": "wait",
+      "reason": "waits because status.showUntrackedFiles=no is a local configuration the later clean check catches, failing rather than publishing wrongly; forcing the flag goes with Dirty13 in the next publish change",
+      "decided_at": "2026-12-14T14:00:47Z"
     }
   ],
   "run": "rrn-c1190709ae3b5968",
