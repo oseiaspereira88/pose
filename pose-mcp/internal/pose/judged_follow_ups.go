@@ -45,10 +45,13 @@ func ParseJudgedFollowUps(body string) []ReviewJudgedFollowUp {
 	var out []ReviewJudgedFollowUp
 	body = followupHTMLCommentRE.ReplaceAllString(body, "")
 	inFinal, inFollowups := false, false
-	pending := ""
+	// A bullet's lines are gathered and joined once, at its end: each
+	// continuation does not copy the growing bullet (batch round 43, brief
+	// Wrap21).
+	var pending strings.Builder
 	flush := func() {
-		item := pending
-		pending = ""
+		item := pending.String()
+		pending.Reset()
 		parsed := followupDispositionRE.FindStringSubmatch(item)
 		if parsed == nil || parsed[1] != "open" {
 			return
@@ -101,12 +104,13 @@ func ParseJudgedFollowUps(body string) []ReviewJudgedFollowUp {
 		}
 		if match := followupBulletRE.FindStringSubmatch(line); match != nil {
 			flush()
-			pending = match[1]
+			pending.WriteString(match[1])
 			continue
 		}
-		if pending != "" {
+		if pending.Len() > 0 {
 			if trimmed := strings.TrimSpace(line); trimmed != "" {
-				pending += " " + trimmed
+				pending.WriteString(" ")
+				pending.WriteString(trimmed)
 			} else {
 				flush()
 			}
