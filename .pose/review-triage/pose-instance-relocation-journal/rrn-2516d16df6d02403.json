@@ -84,7 +84,10 @@
     {
       "id": "Root21",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/open_dir_nofollow_unix.go:16 — Reopening project.Name() for each parent can follow a substituted root link outside the project."
+      "text": "pose-mcp/internal/cli/open_dir_nofollow_unix.go:16 — Reopening project.Name() for each parent can follow a substituted root link outside the project.",
+      "disposition": "wait",
+      "reason": "waits because a project root replaced by a link while a move runs needs a hostile local writer; holding the root descriptor across parents goes with the instance-io platform work",
+      "decided_at": "2026-12-14T17:26:00Z"
     }
   ],
   "run": "rrn-2516d16df6d02403",
