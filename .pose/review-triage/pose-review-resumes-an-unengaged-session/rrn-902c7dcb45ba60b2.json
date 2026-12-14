@@ -52,7 +52,10 @@
     {
       "id": "N147",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/review_run_continuity.go:848 — An exhausted nudge remains pending after a fresh retry succeeds. Only resume or handoff links clear it, so cli/review_run_continuity.go:10 still recommends a resume that line 582 refuses."
+      "text": "pose-mcp/internal/pose/review_run_continuity.go:848 — An exhausted nudge remains pending after a fresh retry succeeds. Only resume or handoff links clear it, so cli/review_run_continuity.go:10 still recommends a resume that line 582 refuses.",
+      "disposition": "wait",
+      "reason": "waits because clearing an exhausted nudge after a fresh retry needs the continuity link for retries",
+      "decided_at": "2026-12-14T04:43:25Z"
     }
   ],
   "run": "rrn-902c7dcb45ba60b2",
