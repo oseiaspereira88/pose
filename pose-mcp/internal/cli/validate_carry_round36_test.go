@@ -86,3 +86,63 @@ func TestTheCarryCacheKeepsNoOutput(t *testing.T) {
 		t.Fatal("N807: a run the reader refuses was kept")
 	}
 }
+
+// Batch round 37, prepare N901: a nested project's keep does not reorder
+// the root's entries: the root still evicts its oldest.
+func TestANestedProjectKeepsItsOwnOrder(t *testing.T) {
+	root := t.TempDir()
+	carryCacheGit(t, root, "init", "-q", "-b", "main")
+	sub := filepath.Join(root, "sub")
+	os.MkdirAll(sub, 0o755)
+	dir, err := validationCarryCacheDir(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stamp := time.Date(2030, 1, 1, 0, 0, 0, 0, time.UTC)
+	beforeCarryList = func() {
+		filepath.Walk(dir, func(p string, _ os.FileInfo, _ error) error { os.Chtimes(p, stamp, stamp); return nil })
+	}
+	defer func() { beforeCarryList = nil }()
+	for n := 0; n < 8; n++ {
+		keepValidationForCarry(root, round36KeptRun(n, "2026-12-13T00:00:10Z"))
+	}
+	keepValidationForCarry(sub, round36KeptRun(0, "2026-12-13T00:00:10Z"))
+	keepValidationForCarry(root, round36KeptRun(8, "2026-12-13T00:00:10Z"))
+	name := func(n int) string { return strings.Repeat(string(rune('0'+n)), 40) + "-strict.json" }
+	if _, err := os.Lstat(filepath.Join(dir, name(0))); err == nil {
+		t.Fatal("N901: the root's oldest survived after a nested keep")
+	}
+	if _, err := os.Lstat(filepath.Join(dir, name(1))); err != nil {
+		t.Fatalf("N901: the root evicted a newer entry: %v", err)
+	}
+}
+
+// Batch round 37, prepare N902: a cache file an earlier engine kept with
+// check output is read without it.
+func TestALegacyCacheFileIsReadWithoutOutput(t *testing.T) {
+	root := t.TempDir()
+	carryCacheGit(t, root, "init", "-q", "-b", "main")
+	run := round36KeptRun(0, "2026-12-13T00:00:00Z")
+	run.Checks[0].Output = "LEGACY_SECRET_MARKER"
+	dir, err := validationCarryCacheDir(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	os.MkdirAll(dir, 0o755)
+	raw, _ := marshalValidationJSON(run)
+	if err := os.WriteFile(filepath.Join(dir, run.GitHead+"-strict.json"), raw, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cache, err := openValidationCarryCache(root, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer cache.Close()
+	got, ok := readKeptValidation(cache, run.GitHead, "strict")
+	if !ok {
+		t.Fatal("fixture: the legacy run was not read")
+	}
+	if b, _ := marshalValidationJSON(got); strings.Contains(string(b), "LEGACY_SECRET_MARKER") {
+		t.Fatal("N902: a legacy cache file's output was read")
+	}
+}

@@ -2342,12 +2342,19 @@ func keepValidationForCarry(root string, run validationRunResult) {
 	// The publication order is kept under the lock beside the entries: a
 	// run that started earlier but was kept later is newer, whatever time
 	// it records or the clock stamps (batch round 36, prepare N801).
-	order := readCarryPublicationOrder(common + validationCarryOrderSuffix)
+	// Each project's cache keeps its own order: a nested project sharing
+	// the Git directory never reorders the root's entries (batch round 37,
+	// prepare N901).
+	orderPath, err := validationCarryOrderPath(root, common)
+	if err != nil {
+		return
+	}
+	order := readCarryPublicationOrder(orderPath)
 	order = append(slices.DeleteFunc(order, func(n string) bool { return n == name }), name)
 	if len(order) > validationCarryOrderMax {
 		order = order[len(order)-validationCarryOrderMax:]
 	}
-	_ = posemodel.WriteFileAtomic(common+validationCarryOrderSuffix, []byte(strings.Join(order, "\n")+"\n"), 0o600)
+	_ = posemodel.WriteFileAtomic(orderPath, []byte(strings.Join(order, "\n")+"\n"), 0o600)
 	position := map[string]int{}
 	for i, n := range order {
 		position[n] = i + 1
@@ -2419,6 +2426,21 @@ const (
 	validationCarryOrderMax    = 64
 )
 
+// validationCarryOrderPath is the publication order file of root's
+// project cache, beside the shared cache lock.
+func validationCarryOrderPath(root, common string) (string, error) {
+	prefix, err := posemodel.RawHistoryGit(root, "rev-parse", "--show-prefix").Output()
+	if err != nil {
+		return "", err
+	}
+	sub := gitPrefixKey(prefix)
+	if sub == "" {
+		return common + validationCarryOrderSuffix, nil
+	}
+	sum := sha256.Sum256([]byte(sub))
+	return common + ".p-" + hex.EncodeToString(sum[:8]) + validationCarryOrderSuffix, nil
+}
+
 // readCarryPublicationOrder reads the cache's publication order, bounded,
 // keeping only entry names; an unreadable order is none.
 func readCarryPublicationOrder(path string) []string {
@@ -2461,6 +2483,10 @@ func readKeptValidation(cache *os.Root, head, mode string) (validationRunResult,
 	if err != nil || len(raw) > validationCarryCacheMaxBytes || json.Unmarshal(raw, &run) != nil {
 		return run, false
 	}
+	// A cache file kept by an earlier engine may still hold check output:
+	// it is stripped on read, before anything publishes the run (batch
+	// round 37, prepare N902).
+	run = keptValidationOf(run)
 	return run, run.GitHead == head && run.Mode == mode && keptRunWhole(run)
 }
 
