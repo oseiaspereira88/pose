@@ -285,7 +285,7 @@ func dispatchGroupsInParallel(root, wt string, b *reviewBatch, jobs []batchGroup
 			if err := saveBatch(root, b); err != nil {
 				return true, err
 			}
-			return true, fmt.Errorf("%w; the forced stop could not confirm that pid %s and what it started ended, so its record stands: check it", errBatchSignalled, joinPIDs(pids))
+			return true, fmt.Errorf("%w; the forced stop could not confirm that pid %s and what it started ended, so its record stands: check it, then run pose review batch run to resume the interrupted runs", errBatchSignalled, joinPIDs(pids))
 		}
 		batchAfterReceive()
 		drain()
@@ -319,9 +319,9 @@ func dispatchGroupsInParallel(root, wt string, b *reviewBatch, jobs []batchGroup
 			for i, pid := range unheld {
 				pids[i] = strconv.Itoa(pid)
 			}
-			return true, fmt.Errorf("%w; the forced stop could not confirm that pid %s and what it started ended, so its record stands: check it", errBatchSignalled, strings.Join(pids, ", "))
+			return true, fmt.Errorf("%w; the forced stop could not confirm that pid %s and what it started ended, so its record stands: check it, then run pose review batch run to resume the interrupted runs", errBatchSignalled, strings.Join(pids, ", "))
 		}
-		return true, errBatchSignalled
+		return true, errBatchStoppedCleanly
 	}
 	// A dispatch that left review processes this pass could not verify
 	// ended is not settled, committed or closed over: the pass ends with
@@ -353,7 +353,14 @@ var batchAfterReceive = func() {}
 var batchAfterHandle = func() {}
 
 // errBatchSignalled is returned when a signal stopped a parallel pass.
-var errBatchSignalled = errors.New("a signal stopped the parallel dispatch: its children were stopped before the batch was released; `pose review batch run` resumes the interrupted runs")
+// It claims nothing about the children: a stop that confirmed they ended
+// says so, and one that could not says which stand (batch round 40, runs
+// N157).
+var errBatchSignalled = errors.New("a signal stopped the parallel dispatch")
+
+// errBatchStoppedCleanly is errBatchSignalled once the stop confirmed
+// every child ended.
+var errBatchStoppedCleanly = fmt.Errorf("%w: its children were stopped before the batch was released; `pose review batch run` resumes the interrupted runs", errBatchSignalled)
 
 // batchSignalContext is cancelled when this process is asked to stop.
 var batchSignalContext = func() (context.Context, context.CancelFunc) {
@@ -480,7 +487,7 @@ func (r *batchChildRegistry) start(cmd *exec.Cmd) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.stopped {
-		return errBatchSignalled
+		return errBatchStoppedCleanly
 	}
 	setProcessGroup(cmd)
 	bindChildLifetime(cmd)
@@ -895,8 +902,12 @@ func (r *batchChildRegistry) awaitLeftProcesses(pid int) error {
 				unresolved = append(unresolved, "review process "+strconv.Itoa(rec.PID)+" ended without confirming its run's processes ended")
 				continue
 			}
-			// Only the life judged here goes (batch round 40, runs N152).
-			_ = posemodel.RemoveBatchRecordOf(dir, rec.PID, rec.Start, true)
+			// Only the life judged here goes (batch round 40, runs N152),
+			// and a record that stays is said, not taken for a freed slot
+			// (batch round 40, runs N159).
+			if err := posemodel.RemoveBatchRecordOf(dir, rec.PID, rec.Start, true); err != nil {
+				unresolved = append(unresolved, "the record "+path+" of an ended review process cannot be removed: "+err.Error())
+			}
 		}
 		if len(unresolved) > 0 {
 			r.markUnresolved()

@@ -2,6 +2,7 @@ package cli
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -45,5 +46,38 @@ func TestALargeTreesRecordIsReadBack(t *testing.T) {
 	}
 	if _, err := os.Lstat(filepath.Join(dir, "4242.json")); !os.IsNotExist(err) {
 		t.Fatal("N153: the ended tree's record stayed")
+	}
+}
+
+// Batch round 40, runs N157: the signal's error claims the children
+// stopped only when the stop confirmed it.
+func TestOnlyAConfirmedStopSaysTheChildrenStopped(t *testing.T) {
+	if strings.Contains(errBatchSignalled.Error(), "were stopped") {
+		t.Fatalf("N157: the bare signal error claims the children stopped: %v", errBatchSignalled)
+	}
+	if !errors.Is(errBatchStoppedCleanly, errBatchSignalled) || !strings.Contains(errBatchStoppedCleanly.Error(), "were stopped") {
+		t.Fatalf("N157: the confirmed stop: %v", errBatchStoppedCleanly)
+	}
+}
+
+// Batch round 40, runs N159: an ended review process whose record cannot
+// be removed keeps its dispatch's slot unresolved, said.
+func TestARecordThatCannotGoKeepsTheSlotUnresolved(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root removes from a read-only directory")
+	}
+	dir := filepath.Join(t.TempDir(), "children")
+	shim := false
+	raw, _ := json.Marshal(batchChildRecord{PID: 999999, Start: "gone", Parent: 4242, Shim: &shim})
+	os.MkdirAll(dir, 0o755)
+	if err := os.WriteFile(filepath.Join(dir, "999999.json"), raw, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	os.Chmod(dir, 0o500)
+	defer os.Chmod(dir, 0o755)
+	r := &batchChildRegistry{dir: dir}
+	err := r.awaitLeftProcesses(4242)
+	if err == nil || !strings.Contains(err.Error(), "cannot be removed") || !r.hasUnresolved() {
+		t.Fatalf("N159: a record that stayed freed the slot: %v", err)
 	}
 }
