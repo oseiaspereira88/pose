@@ -25,7 +25,7 @@ An unknown key or an invalid value is reported by `pose check`. `pose settings` 
 | [`housekeeping.auto_cleanup`](#housekeepingauto_cleanup) | `proven` | what pose review batch finish, and a prepare that finds the previous batch finished, collect on their own under TMPDIR: proven only the directories whose recorded owner is gone, or released by the collecting process itself, retention also those without an owner past housekeeping.unowned_retention_hours, off nothing |
 | [`housekeeping.unowned_retention_hours`](#housekeepingunowned_retention_hours) | `72` | how many hours a directory the engine left under TMPDIR without an owner file stays before pose cleanup collects it |
 | [`machine.jobs`](#machinejobs) | `auto` | how much of the machine pose validate uses: auto keeps half the cores (at most 8), all uses every core the memory allows and falls back to at most 4, and never below 1, when no memory budget can be established, a number fixes it (pose check also takes a number); --jobs and POSE_CHECK_WORKERS still win |
-| [`review.batch_group_max_members`](#reviewbatch_group_max_members) | `6` | the most specs one review group holds, in pose review groups and in both kinds of review.batch_grouping; a group's members are reviewed one after another in one session, so the largest group sets how long a batch round takes |
+| [`review.batch_group_max_members`](#reviewbatch_group_max_members) | `6` | the most specs one review group holds, in pose review groups and in both kinds of review.batch_grouping; a group's members are reviewed one after another, in one session while each continuation is accepted, so the largest group sets how long a batch round takes |
 | [`review.batch_grouping`](#reviewbatch_grouping) | `auto` | in deferred mode, how the proposed review groups are formed (pose settings, pose check): accumulation takes what accumulated up to the ceiling, in groups of at most review.batch_group_max_members in order; auto takes the groups of pose review groups, judged by the agent; pose review batch prepare always groups as pose review groups does |
 | [`review.batch_parallel_groups`](#reviewbatch_parallel_groups) | `1` | how many groups pose review batch run dispatches at once, or groups for one per group of the batch; conclusions, record commits and closes still happen one group at a time, in group order; --parallel lowers it for one run, never above it |
 | [`review.deferred_mode`](#reviewdeferred_mode) | `auto` | in deferred mode, how the waiting specs are reviewed: batch at the batch head (pose delegate review --batch-head), per-spec at each spec's own head, or auto: the engine proposes one and the agent asks the person to accept it before dispatching |
@@ -71,7 +71,7 @@ When to change: add a sink to report activity to a board or service; leave it em
 
 Values: an integer, at least 1.
 
-In deferred mode, how many `in-progress` specs may wait. Above it, `pose check` and `pose settings` say that the batch closeout is due; nothing is refused. With `review.batch_grouping` `accumulation`, the deferred-mode proposal takes at most this many specs, oldest first.
+In deferred mode, how many `in-progress` specs may wait. `pose check` warns with how many wait and this ceiling, and adds, above it, that the batch closeout is due; `pose settings` says the same, with the review mode and, in batch mode, how to dispatch the groups. Nothing is refused. With `review.batch_grouping` `accumulation`, the deferred-mode proposal takes at most this many specs, oldest first.
 
 Interactions: ignored in `full` mode.
 
@@ -141,7 +141,7 @@ Values: an integer, at least 1.
 
 The most specs one review group holds, in `pose review groups` and in both kinds of `review.batch_grouping`. A group's members are reviewed one after another, in one session as long as each continuation is accepted; a refused continuation or a changed agent opens another session (see Review groups in POSE.md).
 
-Interactions: with `review.batch_parallel_groups`, smaller groups finish a round sooner when there are workers to run them. An unreadable value is the default.
+Interactions: with `review.batch_parallel_groups`, smaller groups finish a round sooner when there are workers to run them. An unreadable value, such as 0, is the default, 6: `pose review groups` still proposes the groups, reports the value as a problem and exits 1.
 
 When to change: lower it when one long session is slower than several short ones, or when long sessions are refused; raise it to keep related specs together.
 
@@ -168,7 +168,7 @@ Values: an integer of at least 1, or `groups`.
 
 How many groups `pose review batch run` dispatches at once. `groups` dispatches one per group of the batch. A number above the number of groups dispatches every group at once and ends; it is not an error. Conclusions, record commits and closes still happen one group at a time, in group order.
 
-Interactions: `--parallel` lowers it for one run, never above it. When it allows more workers than there are groups, `pose review batch prepare` splits the largest group until they fit (see `review.batch_group_max_members`). An unreadable value is 1.
+Interactions: `--parallel` lowers it for one run, never above it. When it allows more workers than there are groups, `pose review batch prepare` splits the largest group until they fit (see `review.batch_group_max_members`). An unreadable value is 1: `pose review batch run` says so in a hint, and a `--parallel` above 1 is refused, naming that fallback.
 
 When to change: raise it when the reviewer's usage limits allow several sessions at once; the largest group then sets how long a round takes.
 
@@ -192,7 +192,7 @@ When to change: set `batch` or `per-spec` to stop the agent from asking each tim
 
 Values: `vendor`, `model` or `session`.
 
-The reviewer independence a delegated review tries first: another vendor, another model of the same vendor, or the same model in a session other than the sealing one. Routing descends one level at a time, as far as the floor `review.json` declares and never below it. A value below a declared floor is refused.
+The reviewer independence a delegated review tries first: another vendor, another model of the same vendor, or the same model in a session other than the sealing one. Routing descends one level at a time, as far as the floor `review.json` declares and never below it. `pose settings set` refuses a value below a declared floor; a value stored before a stronger floor was declared stays, and routing then starts at that floor.
 
 Interactions: `--independence` raises it for one dispatch. The level reached is recorded in each run. An invalid value does not fall back: delegated review routing, `--independence` and the handoff stop on it until it is corrected.
 
@@ -221,6 +221,6 @@ Values: an integer, at least 1.
 
 How many independent specs `pose specs parallel-plan` puts in one batch to implement at once. Specs that depend on each other, or declare overlapping paths, never share a batch.
 
-Interactions: none with other settings. An unreadable value is 1.
+Interactions: `--max` overrides it for one plan, above or below it. Without `--max`, an unreadable value is 1, and the plan names why in its source of the maximum.
 
 When to change: raise it when several agents or worktrees implement at the same time.

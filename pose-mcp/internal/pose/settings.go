@@ -129,7 +129,7 @@ When to change: choose ` + "`" + `deferred` + "`" + ` when specs are small and f
 		DescriptionEN: "in deferred mode, how many in-progress specs may wait before the batch closeout is due",
 		Reference: `Values: an integer, at least 1.
 
-In deferred mode, how many ` + "`" + `in-progress` + "`" + ` specs may wait. Above it, ` + "`" + `pose check` + "`" + ` and ` + "`" + `pose settings` + "`" + ` say that the batch closeout is due; nothing is refused. With ` + "`" + `review.batch_grouping` + "`" + ` ` + "`" + `accumulation` + "`" + `, the deferred-mode proposal takes at most this many specs, oldest first.
+In deferred mode, how many ` + "`" + `in-progress` + "`" + ` specs may wait. ` + "`" + `pose check` + "`" + ` warns with how many wait and this ceiling, and adds, above it, that the batch closeout is due; ` + "`" + `pose settings` + "`" + ` says the same, with the review mode and, in batch mode, how to dispatch the groups. Nothing is refused. With ` + "`" + `review.batch_grouping` + "`" + ` ` + "`" + `accumulation` + "`" + `, the deferred-mode proposal takes at most this many specs, oldest first.
 
 Interactions: ignored in ` + "`" + `full` + "`" + ` mode.
 
@@ -211,7 +211,7 @@ When to change: list the schemas, public APIs and command catalogs whose change 
 		DescriptionEN: "the reviewer independence a delegated review tries first: vendor (another vendor), model (another model of the same vendor) or session (the same model in a session other than the sealing one); routing descends one level at a time to the review.json floor, never below it, and a value below a declared floor is refused; --independence raises it for one dispatch",
 		Reference: `Values: ` + "`" + `vendor` + "`" + `, ` + "`" + `model` + "`" + ` or ` + "`" + `session` + "`" + `.
 
-The reviewer independence a delegated review tries first: another vendor, another model of the same vendor, or the same model in a session other than the sealing one. Routing descends one level at a time, as far as the floor ` + "`" + `review.json` + "`" + ` declares and never below it. A value below a declared floor is refused.
+The reviewer independence a delegated review tries first: another vendor, another model of the same vendor, or the same model in a session other than the sealing one. Routing descends one level at a time, as far as the floor ` + "`" + `review.json` + "`" + ` declares and never below it. ` + "`" + `pose settings set` + "`" + ` refuses a value below a declared floor; a value stored before a stronger floor was declared stays, and routing then starts at that floor.
 
 Interactions: ` + "`" + `--independence` + "`" + ` raises it for one dispatch. The level reached is recorded in each run. An invalid value does not fall back: delegated review routing, ` + "`" + `--independence` + "`" + ` and the handoff stop on it until it is corrected.
 
@@ -224,18 +224,22 @@ When to change: ` + "`" + `model` + "`" + ` when no reviewer of another vendor i
 
 How many groups ` + "`" + `pose review batch run` + "`" + ` dispatches at once. ` + "`" + `groups` + "`" + ` dispatches one per group of the batch. A number above the number of groups dispatches every group at once and ends; it is not an error. Conclusions, record commits and closes still happen one group at a time, in group order.
 
-Interactions: ` + "`" + `--parallel` + "`" + ` lowers it for one run, never above it. When it allows more workers than there are groups, ` + "`" + `pose review batch prepare` + "`" + ` splits the largest group until they fit (see ` + "`" + `review.batch_group_max_members` + "`" + `). An unreadable value is 1.
+Interactions: ` + "`" + `--parallel` + "`" + ` lowers it for one run, never above it. When it allows more workers than there are groups, ` + "`" + `pose review batch prepare` + "`" + ` splits the largest group until they fit (see ` + "`" + `review.batch_group_max_members` + "`" + `). An unreadable value is 1: ` + "`" + `pose review batch run` + "`" + ` says so in a hint, and a ` + "`" + `--parallel` + "`" + ` above 1 is refused, naming that fallback.
 
 When to change: raise it when the reviewer's usage limits allow several sessions at once; the largest group then sets how long a round takes.`,
 	},
 	{
 		Key: SettingReviewBatchGroupMaxMembers, Kind: SettingKindInt, Default: "6", Min: 1,
 		DescriptionEN: "the most specs one review group holds, in pose review groups and in both kinds of review.batch_grouping; a group's members are reviewed one after another in one session, so the largest group sets how long a batch round takes",
+		// The page names the sessions a refusal or agent change opens; the
+		// one-line description pose settings list shows does not change
+		// (batch round 40, settings N126).
+		PageSummaryEN: "the most specs one review group holds, in pose review groups and in both kinds of review.batch_grouping; a group's members are reviewed one after another, in one session while each continuation is accepted, so the largest group sets how long a batch round takes",
 		Reference: `Values: an integer, at least 1.
 
 The most specs one review group holds, in ` + "`" + `pose review groups` + "`" + ` and in both kinds of ` + "`" + `review.batch_grouping` + "`" + `. A group's members are reviewed one after another, in one session as long as each continuation is accepted; a refused continuation or a changed agent opens another session (see Review groups in POSE.md).
 
-Interactions: with ` + "`" + `review.batch_parallel_groups` + "`" + `, smaller groups finish a round sooner when there are workers to run them. An unreadable value is the default.
+Interactions: with ` + "`" + `review.batch_parallel_groups` + "`" + `, smaller groups finish a round sooner when there are workers to run them. An unreadable value, such as 0, is the default, 6: ` + "`" + `pose review groups` + "`" + ` still proposes the groups, reports the value as a problem and exits 1.
 
 When to change: lower it when one long session is slower than several short ones, or when long sessions are refused; raise it to keep related specs together.`,
 	},
@@ -272,7 +276,7 @@ When to change: choose ` + "`" + `retention` + "`" + ` on a machine that ran an 
 
 How many independent specs ` + "`" + `pose specs parallel-plan` + "`" + ` puts in one batch to implement at once. Specs that depend on each other, or declare overlapping paths, never share a batch.
 
-Interactions: none with other settings. An unreadable value is 1.
+Interactions: ` + "`" + `--max` + "`" + ` overrides it for one plan, above or below it. Without ` + "`" + `--max` + "`" + `, an unreadable value is 1, and the plan names why in its source of the maximum.
 
 When to change: raise it when several agents or worktrees implement at the same time.`,
 	},
