@@ -1,0 +1,280 @@
+{
+  "run": {
+    "run_id": "rrn-3972c98667f13fb7",
+    "proof_id": "rrp-4e0e3a44ead0ebecc101dac2a6c011356c8d6a3b5d596839411244d40ea5ba48",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-cd75b8bb4d4f84fe",
+  "bundle_id": "rvb-430a57548fe9c587",
+  "bundle_digest": "sha256:430a57548fe9c587aa90e5514e51e470805711731aafd67f612eb38d1e3af044",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "View21"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Lock21"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "Migration21"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Timeout21"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Migration21"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Diagnostic21"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "Migration21"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Recreate21"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-b8c2889d150fcc17",
+      "rationale": "D1 localizes Git exclusion. D2 and instance_layout.go:54-56,86-89 separate editable governance, index generations and delivery proof from recomputable data, addressing configuration loss on regeneration."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/help-lists-every-command-integration",
+      "rationale": "Compared validate and extension help with the resolver and layout ADR. Help identifies both matrix locations and the cache needs no scaffold ignore edit."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Glob21"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Trace21"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-b8c2889d150fcc17",
+      "rationale": "The 18 attributed paths cover R1–R4, including lock survival on deletion and consumer paths. No rollout change."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "View21"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-b8c2889d150fcc17",
+      "rationale": "A scaffold rule alone misses existing installations. A shared initializer and existing path map suffice without a new cache service. Revisit D2 if any cached item becomes required proof."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-instance-cache-family --strict",
+      "rationale": "Checked attribution."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability",
+      "rationale": "Checked delivery reachability."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-b8c2889d150fcc17",
+      "rationale": "Checked structure."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked component scope."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Three HTTP consumer gaps outside this change."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Command completed with one uncovered marker and two unread unrelated specs. Partial scan."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected review rules."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed module build and test matrix under rule (n)."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed module build and test matrix under rule (n)."
+    }
+  ],
+  "evidence_refs": [
+    "Diagnostic21",
+    "Glob21",
+    "Lock21",
+    "Migration21",
+    "Recreate21",
+    "Timeout21",
+    "Trace21",
+    "View21",
+    "delegated-run:rrn-3972c98667f13fb7",
+    "integration:pose-mcp/go/help-lists-every-command-integration",
+    "structure:design-b8c2889d150fcc17"
+  ],
+  "findings": [
+    {
+      "id": "Lock21",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal.go:933",
+      "action": "Check physical ancestors and fail closed on lookup errors. Small, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "When Git fails through an alias to a nested project, the lexical ancestor walk misses the physical repository. A local writer can overlap a common-lock writer and lose updates.",
+      "review_by": "2026-12-20"
+    },
+    {
+      "id": "Glob21",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:1044",
+      "action": "Filter cache moves before glob analysis. Small, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "A .pose/bi[n]/ rule stops preview before the cache exemption at 1078, demanding an unnecessary project ignore edit.",
+      "review_by": "2026-12-20"
+    },
+    {
+      "id": "Migration21",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:279",
+      "action": "Refuse incompatible results during preview. Small guard in scope, broader relocation is separate.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "disputes J6: update_layout_test.go:31,83-89 proves readiness publication. Inventory starts inside .pose and misses tracked root reports rejected after publication at delivery_surface.go:189.",
+      "review_by": "2026-12-20"
+    },
+    {
+      "id": "View21",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/delivery_surface.go:189",
+      "action": "Resolve both boundaries in the operation file view. In scope, requires shared resolver work.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "disputes J7: instance_layout.go:32,281 admits declared layout 2 today. A delivery subdirectory linked to governance passes the lexical prefix and native cache check, placing evidence outside delivery.",
+      "review_by": "2026-12-20"
+    },
+    {
+      "id": "Recreate21",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:785",
+      "action": "Bind the move to the initialized directory and retry on replacement. In scope, more than a small edit.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Deletion after initialization at 781 lets MkdirAll recreate cache without its wildcard. Rename at 788 exposes bin to Git before checkpointing.",
+      "review_by": "2026-12-20"
+    },
+    {
+      "id": "Trace21",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/instance_layout_test.go:28",
+      "action": "Assert results maps to delivery/results and load a valid report. Small, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "The R4 table omits results and line 286 checks only cache rejection. Both traced tests allow a wrong non-cache mapping.",
+      "review_by": "2026-12-20"
+    },
+    {
+      "id": "Timeout21",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal.go:413",
+      "action": "Bound discovery with RawHistoryGitContext and report timeout. Small, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "RawHistoryGit runs under a background context. Stalled Git can hold up writers indefinitely before the lock timeout starts.",
+      "review_by": "2026-12-20"
+    },
+    {
+      "id": "Diagnostic21",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/closeout_verdict_cache.go:430",
+      "action": "Return a bounded reason code for each failure class. Small, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "The verdict writer collapses index failures and unsafe cache paths into one unusable-directory message, hiding the repair category.",
+      "review_by": "2026-12-20"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:430a57548fe9c587aa90e5514e51e470805711731aafd67f612eb38d1e3af044",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-3972c98667f13fb7",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-14T00:00:04Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-430a57548fe9c587",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "vbXhZuTLc5/RYqUErFBAPp1vy+jW8AnwxignNbAMVocQPa76+1Xf1Ph6Yt/KQfbtx/qEMy/rklfz1Am1yLTWAQ=="
+  },
+  "attested_at": "2026-12-14T00:00:04Z",
+  "path": ".pose/review-attestations/rva-cd75b8bb4d4f84fe.json"
+}
