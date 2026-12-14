@@ -1,0 +1,51 @@
+{
+  "batch": "20261214T050727-2b610968",
+  "follow_ups": [
+    {
+      "id": "Inventory11",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/publish.go:344 — R1. With no prior inventory, losing the first descriptor lets generated names supply their own expected digests at 380. index_generation.go:1201 also discards prior read errors.",
+      "disposition": "wait",
+      "reason": "waits because binding generated names to a prior inventory needs the index generation descriptor rework; a first publication has no prior to bind",
+      "decided_at": "2026-12-14T06:55:06Z"
+    },
+    {
+      "id": "Merge11",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/fixes.go:407 — R6/R8. A lane configured with mergeOptions=--squash can leave upstream staged and HEAD behind on successful merge here and at 196. Start reports success and publish selects the old tip."
+    },
+    {
+      "id": "Claim11",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/commit.go:532 — D2. An unchanged tracked path absent from Artifacts gets a modified claim even if only the spec changes."
+    },
+    {
+      "id": "Last11",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/publish.go:319 — R1. Git errors lose their final rejection line when progress exceeds 4096 bytes because sanitizeGitDiagnostic keeps only the prefix before publishFailureText selects the tail."
+    },
+    {
+      "id": "Push11",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/publish.go:527 — R1/D6. Git honors push.recurseSubmodules=only, which leaves the superproject unpushed. A successful submodule operation can produce push=ok without publishing the planned branch. On-demand can also send unplanned submodule updates."
+    },
+    {
+      "id": "Snapshot11",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/index_generation.go:1229 — R1. Line 1214 discards the validated descriptor bytes. A concurrent replacement before the second read binds the new descriptor digest to the old file list, allowing an unverified descriptor into the local commit."
+    },
+    {
+      "id": "Trailer11",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/commit.go:484 — R2/R7. The verifier checks only required POSE-Spec lines. A commit-msg hook dropping an extra --trailer or adding a closed spec attribution still yields success, including on the plain lane path with no expected attribution."
+    },
+    {
+      "id": "Remote11",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/fixes.go:73 — R8. fixes publish accepts an empty --remote because publish.go:541-543 treats the trailing newline of git remote as an empty configured name. It reaches fetch instead of returning usage."
+    }
+  ],
+  "run": "rrn-67acf9a0e548b7a7",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-operator-scripts-become-verbs"
+}
