@@ -44,7 +44,10 @@
     {
       "id": "Open19",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/relocation_journal.go:904 — A FIFO journal root passes confinement and blocks native Open before enumeration."
+      "text": "pose-mcp/internal/pose/relocation_journal.go:904 — A FIFO journal root passes confinement and blocks native Open before enumeration.",
+      "disposition": "wait",
+      "reason": "waits because opening the journal root without blocking needs the confined directory opener the relocation redesign shares with instance io",
+      "decided_at": "2026-12-14T04:25:51Z"
     },
     {
       "id": "List19",
