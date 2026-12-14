@@ -644,6 +644,14 @@ func (s Store) cleanupReviewResources(tmp string, owned os.FileInfo, worktree st
 	// locked file, so there it is released here, as before.
 	releaseAtEnd := runtime.GOOS != "windows"
 	if o != nil && o.releaseLock != nil && !releaseAtEnd {
+		// Before the runtime lock goes, the collectors of its directory are
+		// held off until the runtime is removed: none moves it while the
+		// teardown still works in it (batch round 36, reclaims K8).
+		unlockCollectors, err := holdCollectorLock(filepath.Dir(tmp))
+		if err != nil {
+			return fmt.Errorf("the collectors cannot be held off during cleanup; runtime resources retained: %v", err)
+		}
+		defer unlockCollectors()
 		o.releaseLock()
 	}
 	if o != nil && o.releaseLock != nil && releaseAtEnd {
