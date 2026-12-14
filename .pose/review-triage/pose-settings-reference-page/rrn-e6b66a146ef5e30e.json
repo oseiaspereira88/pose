@@ -52,7 +52,10 @@
     {
       "id": "SR107",
       "severity": "medium",
-      "text": "docs-site/docs/settings.md:116 — Unreadable retention makes doctor count aged scratch using 72 hours while cleanup keeps it (doctor.go:1666-1671, cleanup.go:96-115). Lines 102 and 116 omit batch fallback notes (housekeeping.go:845-853)."
+      "text": "docs-site/docs/settings.md:116 — Unreadable retention makes doctor count aged scratch using 72 hours while cleanup keeps it (doctor.go:1666-1671, cleanup.go:96-115). Lines 102 and 116 omit batch fallback notes (housekeeping.go:845-853).",
+      "disposition": "fix",
+      "reason": "fixed now: doctor matches cleanup on an unreadable retention and the settings page says so, with the batch note, commit 78cccf50b",
+      "decided_at": "2026-12-14T07:22:18Z"
     },
     {
       "id": "SR108",
