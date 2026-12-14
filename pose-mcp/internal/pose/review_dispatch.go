@@ -1538,7 +1538,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		if gateRead != nil {
 			_ = gateRead.Close()
 		}
-		release, err := holdBatchReviewProcess(cmd)
+		release, err := holdBatchReviewProcess(cmd, useShim)
 		if gateWrite != nil {
 			if err == nil {
 				if _, werr := gateWrite.Write([]byte{1}); werr != nil {

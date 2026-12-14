@@ -24,7 +24,11 @@ const BatchChildrenDirEnv = "POSE_BATCH_CHILDREN_DIR"
 // form the batch reads: the PID and the start time of that life. A record
 // that cannot be written is an error: the run must not proceed unseen by
 // the batch (batch round 33, runs N1).
-func holdBatchReviewProcess(cmd *exec.Cmd) (func(), error) {
+//
+// shim tells whether cmd is the review run shim: only then does the hold
+// wait for its confirmation; a direct adapter's record goes when it ended
+// (batch round 37, runs Darwin12).
+func holdBatchReviewProcess(cmd *exec.Cmd, shim bool) (func(), error) {
 	dir := os.Getenv(BatchChildrenDirEnv)
 	if dir == "" || cmd.Process == nil {
 		return func() {}, nil
@@ -40,7 +44,8 @@ func holdBatchReviewProcess(cmd *exec.Cmd) (func(), error) {
 		PID    int    `json:"pid"`
 		Start  string `json:"start,omitempty"`
 		Parent int    `json:"parent,omitempty"`
-	}{pid, batchProcessStart(pid), os.Getpid()})
+		Shim   bool   `json:"shim,omitempty"`
+	}{pid, batchProcessStart(pid), os.Getpid(), shim})
 	if err != nil {
 		return func() {}, err
 	}
@@ -57,7 +62,7 @@ func holdBatchReviewProcess(cmd *exec.Cmd) (func(), error) {
 	// confirmation outlives its registration (batch round 36, runs
 	// Release11 and Reuse11).
 	return func() {
-		if !BatchShimCleanedFor(dir, pid, start) {
+		if shim && !BatchShimCleanedFor(dir, pid, start) {
 			return
 		}
 		_ = os.Remove(path)

@@ -30,3 +30,13 @@ func terminateProcessGroup(cmd *exec.Cmd) error {
 	}
 	return syscall.Kill(-cmd.Process.Pid, syscall.SIGTERM)
 }
+
+// terminateProcessOnly asks the child alone to stop, through its process
+// handle, which never signals a pid its wait already reaped (batch round
+// 37, runs Signal12).
+func terminateProcessOnly(cmd *exec.Cmd) error {
+	if cmd.Process == nil {
+		return nil
+	}
+	return cmd.Process.Signal(syscall.SIGTERM)
+}

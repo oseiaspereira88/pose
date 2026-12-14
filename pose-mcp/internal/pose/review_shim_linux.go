@@ -83,6 +83,12 @@ func RunReviewShim(args []string) int {
 	cmd := &exec.Cmd{Path: args[0], Args: args[1:], Stdin: os.Stdin, Stdout: os.Stdout, Stderr: os.Stderr, Env: os.Environ()}
 	if err := cmd.Start(); err != nil {
 		report.Error = "the adapter could not run: " + err.Error()
+		// No adapter started: once its subtree is verified empty the run
+		// is confirmed ended, so the failure is reported and its slot is
+		// free for a retry (batch round 37, runs Start12).
+		if _, rerr := reapShimSubtree(); rerr == nil {
+			writeShimCleaned(cleanupDir)
+		}
 		write()
 		return 127
 	}

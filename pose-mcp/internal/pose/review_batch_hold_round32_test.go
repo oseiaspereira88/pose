@@ -19,7 +19,7 @@ func TestABatchDispatchHoldsItsReviewProcess(t *testing.T) {
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
 	}
-	release, err := holdBatchReviewProcess(cmd)
+	release, err := holdBatchReviewProcess(cmd, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -57,11 +57,11 @@ func TestARunThatCannotBeRegisteredIsRefused(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = cmd.Process.Kill(); _ = cmd.Wait() }()
-	if _, err := holdBatchReviewProcess(cmd); err == nil {
+	if _, err := holdBatchReviewProcess(cmd, false); err == nil {
 		t.Fatal("runs N1: an unwritable registration was reported as held")
 	}
 	t.Setenv(BatchChildrenDirEnv, "relative/dir")
-	if _, err := holdBatchReviewProcess(cmd); err == nil {
+	if _, err := holdBatchReviewProcess(cmd, false); err == nil {
 		t.Fatal("runs N1: a relative registration directory was ignored")
 	}
 }

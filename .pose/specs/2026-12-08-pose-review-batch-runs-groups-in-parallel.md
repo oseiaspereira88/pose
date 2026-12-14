@@ -90,6 +90,8 @@ Paralelizar membros dentro de um grupo (um grupo é uma sessão do agente). Esco
 - created: pose-mcp/internal/cli/review_batch_children_round34_linux_test.go
 - created: pose-mcp/internal/cli/review_batch_parallel_round35_test.go
 - created: pose-mcp/internal/pose/review_batch_hold_round36_test.go
+- created: pose-mcp/internal/cli/review_batch_parallel_round37_unix_test.go
+- created: pose-mcp/internal/pose/review_shim_round37_linux_test.go
 
 ### Delivery targets
 - capability:review-batch-parallel-groups module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
@@ -164,6 +166,7 @@ O agendador é provado com um despacho substituto que registra início e fim de 
 - 2026-12-13: The round 34 N2 fixture recorded a shim that ended without the cleanup confirmation round 35 Proof10 requires of a dead shim, so the dispatch was taken as unresolved. The fixture's shim now writes its confirmation as it ends.
 - 2026-12-13: Batch round 36: Unresolved11 (a pass whose dispatch left processes it could not verify ended returns errBatchUnresolved after draining, so nothing is settled, committed or closed over them), Release11 (a shim's hold is removed only with its cleanup confirmation), Reuse11 (the confirmation names the shim's start time and goes with the hold; one of another life of the PID proves nothing), Wait11 (only an exit the no-reap wait saw is marked, and a marked child's reap is awaited within the grace), Publish11 (child records and holds are published through a staged rename, and the readers take only .json records). Wait11 and Publish11 have no dedicated test; Wait11's non-Linux path was cross-compiled only.
 - 2026-12-13: Batch round 36 follow-up Scan11 (fixed on merit): when a process's stat cannot be read, the scan stays complete only if its /proc entry is proven absent; any other Lstat failure marks the scan incomplete, so stopAll does not kill the supervisor without inventorying a possibly live descendant. No dedicated test (an Lstat failure other than absence is not reproducible without privileges).
+- 2026-12-14: Batch round 37 runs Darwin12: records carry shim, and only a shim's record waits for its cleaned confirmation (hold release, awaitLeftProcesses, liveBatchChildren), so a direct adapter as on Darwin leaves no permanent hold. Start12: a shim whose adapter cannot start verifies its empty subtree and confirms, so the launch failure frees its slot. Proof12: a survivor that already has its own record (a shim's) keeps it rather than a PID/start-only one. Signal12: where the wait cannot leave the child unreaped (other Unix, failed waitid) the stop signals the child through its process handle only, never the numeric group. Each tested on Linux, mutants killed; Darwin not run (cross-vet only).
 
 ### Follow-ups
 - [open] Round 33 N4: stderr blocked in Hint after drain lets another job finish at quota and the next one launch, waits because synchronizing completion publication with admission is a change to the scheduler's event loop that needs its own blocked-stderr fixture (owner:@pose-maintainers crit:medium review:2027-01-31)

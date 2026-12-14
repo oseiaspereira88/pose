@@ -378,8 +378,11 @@ type batchChildRegistry struct {
 	// reaps it, and a stop signals only unmarked children while holding it,
 	// so a numeric PID or group it signals is never one reused after the
 	// reap (batch round 34, runs N5).
-	reap   sync.Mutex
-	exited map[*exec.Cmd]bool
+	reap sync.Mutex
+	// handleOnly marks a child whose wait reaps with no prior exit mark:
+	// it is signalled through its process handle only.
+	handleOnly map[*exec.Cmd]bool
+	exited     map[*exec.Cmd]bool
 	// unresolved says a dispatch left review processes this pass could not
 	// verify ended: no other group starts (batch round 35, runs Slot10).
 	unresolved bool
@@ -408,6 +411,9 @@ func joinPIDs(pids []int) string {
 	return strings.Join(out, ", ")
 }
 
+// batchWaitExitedNoReap is waitExitedNoReap, replaceable by a test.
+var batchWaitExitedNoReap = waitExitedNoReap
+
 // wait waits for cmd, a child this registry started, and reports its end.
 func (r *batchChildRegistry) wait(cmd *exec.Cmd) error {
 	// The child is marked before its reap whether or not the wait without
@@ -418,18 +424,30 @@ func (r *batchChildRegistry) wait(cmd *exec.Cmd) error {
 	// be made (other platforms, a failed waitid), a live child is never
 	// taken for exited, which would skip its stop and wait on it forever
 	// (batch round 36, runs Wait11).
-	if waitExitedNoReap(cmd.Process.Pid) {
+	if batchWaitExitedNoReap(cmd.Process.Pid) {
 		r.reap.Lock()
 		if r.exited == nil {
 			r.exited = map[*exec.Cmd]bool{}
 		}
 		r.exited[cmd] = true
 		r.reap.Unlock()
+	} else {
+		// Without a wait that leaves the child unreaped, its reap can come
+		// at any moment: a stop then signals the child only through its
+		// process handle, which refuses a reaped one, never the numeric
+		// group a later process may reuse (batch round 37, runs Signal12).
+		r.reap.Lock()
+		if r.handleOnly == nil {
+			r.handleOnly = map[*exec.Cmd]bool{}
+		}
+		r.handleOnly[cmd] = true
+		r.reap.Unlock()
 	}
 	err := cmd.Wait()
 	r.done(cmd)
 	r.reap.Lock()
 	delete(r.exited, cmd)
+	delete(r.handleOnly, cmd)
 	r.reap.Unlock()
 	return err
 }
@@ -595,7 +613,11 @@ func (r *batchChildRegistry) stopAll() {
 	r.reap.Lock()
 	for cmd, ended := range r.cmds {
 		running[cmd] = ended
-		if !r.hasExited(cmd) {
+		switch {
+		case r.hasExited(cmd):
+		case r.handleOnly[cmd]:
+			_ = terminateProcessOnly(cmd)
+		default:
 			_ = terminateProcessGroup(cmd)
 		}
 	}
@@ -670,7 +692,11 @@ func (r *batchChildRegistry) stopAll() {
 				r.leaveRunning(cmd.Process.Pid)
 				continue
 			}
-			_ = killProcessGroup(cmd)
+			if r.handleOnly[cmd] {
+				_ = cmd.Process.Kill()
+			} else {
+				_ = killProcessGroup(cmd)
+			}
 			// Only a process still the life the scan read, with its parent
 			// link, is signalled, and its group only when every member of
 			// it is owned (batch round 30, Kill5; batch round 32, N3).
@@ -730,8 +756,15 @@ func (r *batchChildRegistry) recordSurvivors(handles []processHandle) bool {
 		if time.Now().After(until) {
 			// Survivors keep the killed child's record too: it already
 			// lists them, so a write that fails here loses nothing.
+			// A survivor that already has a record, such as a review shim
+			// its dispatch registered, keeps it: overwriting it would drop
+			// the parent and shim marks that make its end need the shim's
+			// confirmation (batch round 37, runs Proof12).
 			if r.dir != "" {
 				for _, h := range alive {
+					if keepsOwnRecord(r.dir, h) {
+						continue
+					}
 					_ = writeBatchChildRecordOf(r.dir, h)
 				}
 			}
@@ -739,6 +772,17 @@ func (r *batchChildRegistry) recordSurvivors(handles []processHandle) bool {
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
+}
+
+// keepsOwnRecord reports whether h already has a readable record of its own
+// life, which a survivor's record must not replace.
+func keepsOwnRecord(dir string, h processHandle) bool {
+	raw, err := os.ReadFile(filepath.Join(dir, strconv.Itoa(h.pid)+".json"))
+	if err != nil {
+		return false
+	}
+	var rec batchChildRecord
+	return json.Unmarshal(raw, &rec) == nil && rec.PID == h.pid && (h.start == "" || rec.Start == h.start)
 }
 
 // batchChildRecord is one child process a batch run started, by its pid and
@@ -753,6 +797,11 @@ type batchChildRecord struct {
 	// Parent is the dispatch that recorded this process, the review shim
 	// it started (batch round 34, runs N2).
 	Parent int `json:"parent,omitempty"`
+	// Shim marks a process that is the review run shim: only its end needs
+	// the shim's confirmation that its run's processes ended; a direct
+	// adapter, as on Darwin, never writes one (batch round 37, runs
+	// Darwin12).
+	Shim bool `json:"shim,omitempty"`
 }
 
 // awaitLeftProcesses waits, after the dispatch pid ended, for the review
@@ -805,7 +854,7 @@ func (r *batchChildRegistry) awaitLeftProcesses(pid int) error {
 			// may have left the adapter's session running (batch round
 			// 35, runs Proof10).
 			cleaned := filepath.Join(dir, posemodel.BatchShimCleanedName(rec.PID))
-			if !posemodel.BatchShimCleanedFor(dir, rec.PID, rec.Start) {
+			if rec.Shim && !posemodel.BatchShimCleanedFor(dir, rec.PID, rec.Start) {
 				unresolved = append(unresolved, "review process "+strconv.Itoa(rec.PID)+" ended without confirming its run's processes ended")
 				continue
 			}
@@ -933,7 +982,7 @@ func liveBatchChildren(root string) ([]int, error) {
 		// A review process a dispatch recorded ended without confirming
 		// its run's processes ended: what it left is unknown, and the run
 		// refuses until it is looked at (batch round 35, runs Proof10).
-		if rec.Parent != 0 {
+		if rec.Parent != 0 && rec.Shim {
 			cleaned := filepath.Join(dir, posemodel.BatchShimCleanedName(rec.PID))
 			if !posemodel.BatchShimCleanedFor(dir, rec.PID, rec.Start) {
 				return nil, fmt.Errorf("review process %d ended without confirming that the processes of its run ended; check for a reviewer left running, then remove %s", rec.PID, path)

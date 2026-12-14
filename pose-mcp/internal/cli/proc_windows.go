@@ -18,3 +18,11 @@ func killProcessGroup(cmd *exec.Cmd) error {
 
 // terminateProcessGroup has no polite stop here: it kills the direct child.
 func terminateProcessGroup(cmd *exec.Cmd) error { return killProcessGroup(cmd) }
+
+// terminateProcessOnly kills the direct child through its handle.
+func terminateProcessOnly(cmd *exec.Cmd) error {
+	if cmd.Process == nil {
+		return nil
+	}
+	return cmd.Process.Kill()
+}

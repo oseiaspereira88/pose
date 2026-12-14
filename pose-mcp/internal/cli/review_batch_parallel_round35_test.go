@@ -27,7 +27,7 @@ func TestALeftShimIsReleasedOnlyWithItsCleanupConfirmed(t *testing.T) {
 	dead := gone.Process.Pid
 	const parent = 424242
 	write := func(dir string) string {
-		raw, _ := json.Marshal(batchChildRecord{PID: dead, Start: "1", Parent: parent})
+		raw, _ := json.Marshal(batchChildRecord{PID: dead, Start: "1", Parent: parent, Shim: true})
 		path := filepath.Join(dir, strconv.Itoa(dead)+".json")
 		os.WriteFile(path, raw, 0o644)
 		return path
@@ -92,5 +92,29 @@ func TestAnUnresolvedPassIsNotSettled(t *testing.T) {
 	_, err := dispatchGroupsInParallel(root, root, b, jobs, 2, &hints{})
 	if !errors.Is(err, errBatchUnresolved) {
 		t.Fatalf("Unresolved11: the pass ended with %v", err)
+	}
+}
+
+// Batch round 37, runs Proof12: a survivor that already has its own record,
+// such as a review shim, keeps it whole.
+func TestASurvivorKeepsItsOwnRecord(t *testing.T) {
+	dir := t.TempDir()
+	cmd := exec.Command("sleep", "30")
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { cmd.Process.Kill(); cmd.Wait() }()
+	h := processHandle{pid: cmd.Process.Pid, start: processStartTime(cmd.Process.Pid)}
+	if err := writeBatchChildRecordValue(dir, batchChildRecord{PID: h.pid, Start: h.start, Parent: 7, Shim: true}); err != nil {
+		t.Fatal(err)
+	}
+	r := &batchChildRegistry{dir: dir}
+	if r.recordSurvivors([]processHandle{h}) {
+		t.Fatal("fixture: the survivor was not alive")
+	}
+	raw, _ := os.ReadFile(filepath.Join(dir, strconv.Itoa(h.pid)+".json"))
+	var rec batchChildRecord
+	if json.Unmarshal(raw, &rec) != nil || !rec.Shim || rec.Parent != 7 {
+		t.Fatalf("Proof12: the survivor's own record was replaced: %s", raw)
 	}
 }

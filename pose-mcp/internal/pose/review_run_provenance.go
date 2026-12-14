@@ -958,7 +958,7 @@ func runProvenanceCommand(cmd *exec.Cmd, text string, admit ...func() (func(), e
 	}
 	// The run is admitted, registered with its batch, before its brief is
 	// written; one that cannot be is not reviewed (batch round 33, runs N1).
-	admitRun := func() (func(), error) { return holdBatchReviewProcess(cmd) }
+	admitRun := func() (func(), error) { return holdBatchReviewProcess(cmd, false) }
 	if len(admit) > 0 && admit[0] != nil {
 		admitRun = admit[0]
 	}
