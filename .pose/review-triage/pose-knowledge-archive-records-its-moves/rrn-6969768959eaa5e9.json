@@ -36,7 +36,10 @@
     {
       "id": "Open9",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/maintenance.go:1057 — When exclusive rename returns ENOTSUP, archive_move_fd.go:103 retries through portable code. A FIFO substituted after Lstat can block the lock holder."
+      "text": "pose-mcp/internal/cli/maintenance.go:1057 — When exclusive rename returns ENOTSUP, archive_move_fd.go:103 retries through portable code. A FIFO substituted after Lstat can block the lock holder.",
+      "disposition": "fix",
+      "reason": "fixed now: the portable move opens without blocking and refuses a non-regular object, commit 8a7764bf7",
+      "decided_at": "2026-12-14T09:43:32Z"
     },
     {
       "id": "Reason9",
