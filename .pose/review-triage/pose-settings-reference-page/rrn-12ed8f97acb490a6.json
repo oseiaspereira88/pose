@@ -1,0 +1,72 @@
+{
+  "batch": "20261214T074551-f1f66de8",
+  "follow_ups": [
+    {
+      "id": "Doc111",
+      "severity": "low",
+      "text": "docs-site/docs/settings.md:155 — Lines 29 and 155 direct readers to check for proposals. check.go:1774-1780 reports only counts, ceiling and due status.",
+      "disposition": "wait",
+      "reason": "waits because it is a wording fix of the ceiling hint, grouped with the parallel settings page revision",
+      "decided_at": "2026-12-14T09:43:36Z"
+    },
+    {
+      "id": "Doc112",
+      "severity": "low",
+      "text": "docs-site/docs/settings.md:195 — Lines 32 and 195 imply refusal even after the policy floor rises. delegate_handoff.go:451-453 raises the stored preference for routing.",
+      "disposition": "wait",
+      "reason": "waits because the independence floor wording goes with the routing docs revision",
+      "decided_at": "2026-12-14T09:43:36Z"
+    },
+    {
+      "id": "Doc113",
+      "severity": "low",
+      "text": "docs-site/docs/settings.md:114 — Lines 25 and 114 omit the same-process exception now in line 100. Released scratch can be collected while its producer lives (housekeeping.go:637-641).",
+      "disposition": "fix",
+      "reason": "fixed now: the summary and both references state the same-process exception, narrowed by Z9, commit 738e160a4",
+      "decided_at": "2026-12-14T09:43:36Z"
+    },
+    {
+      "id": "Doc114",
+      "severity": "low",
+      "text": "docs-site/docs/settings.md:144 — A zero member cap uses six but review groups also reports a problem and exits 1 (review_groups.go:82-96).",
+      "disposition": "wait",
+      "reason": "waits because the zero member cap wording goes with the groups docs revision",
+      "decided_at": "2026-12-14T09:43:36Z"
+    },
+    {
+      "id": "Doc115",
+      "severity": "low",
+      "text": "docs-site/docs/settings.md:224 — parallel-plan --max 3 overrides a setting of 1 and reports the fallback reason for invalid settings when no override is given (specs_parallel.go:49-74).",
+      "disposition": "wait",
+      "reason": "waits because the parallel-plan override wording goes with the parallel settings page revision",
+      "decided_at": "2026-12-14T09:43:36Z"
+    },
+    {
+      "id": "Doc116",
+      "severity": "low",
+      "text": "docs-site/docs/settings.md:171 — An invalid parallel setting produces a hint and --parallel 2 fails against the fallback of one (review_batch.go:2226-2227, review_batch_parallel.go:71-88).",
+      "disposition": "wait",
+      "reason": "waits because the invalid parallel setting wording goes with the parallel settings page revision",
+      "decided_at": "2026-12-14T09:43:36Z"
+    },
+    {
+      "id": "Doc117",
+      "severity": "low",
+      "text": "docs-site/docs/settings.md:28 — The summary promises one session even when a refusal or agent change opens another as line 142 explains.",
+      "disposition": "wait",
+      "reason": "waits because the one-session promise is reworded with the resume model change",
+      "decided_at": "2026-12-14T09:43:37Z"
+    },
+    {
+      "id": "Doc118",
+      "severity": "low",
+      "text": "docs-site/docs/settings.md:104 — The recommendation to use retention for older ownerless runtimes conflicts with line 114. housekeeping.go:349-352,461-468 keeps review runtimes without a project owner regardless of age.",
+      "disposition": "fix",
+      "reason": "fixed now: the retention advice names scratch of an earlier engine and says ownerless review runtimes stay, commit 738e160a4",
+      "decided_at": "2026-12-14T09:43:37Z"
+    }
+  ],
+  "run": "rrn-12ed8f97acb490a6",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-settings-reference-page"
+}

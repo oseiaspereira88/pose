@@ -1,0 +1,56 @@
+{
+  "batch": "20261214T074551-f1f66de8",
+  "follow_ups": [
+    {
+      "id": "Series17",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:289 — Verify the worker connects, waits because the queue is empty and exits. Plain and exits passes and suppresses a valid report.",
+      "disposition": "wait",
+      "reason": "waits because \"waits because X and exits\" and the noun list of List17 are the same syntax read two ways; no rule separates them without a parser",
+      "decided_at": "2026-12-14T09:43:35Z"
+    },
+    {
+      "id": "List17",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:289 — Add metrics, waits because the follow-up requires schema, API, and UI changes. The noun list vetoes the explicit cause.",
+      "disposition": "wait",
+      "reason": "waits because it is the counter-case of Series17; the reading is kept as it is until a parser separates them",
+      "decided_at": "2026-12-14T09:43:36Z"
+    },
+    {
+      "id": "Space17",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:235 — Verify startup of the worker ( it waits for a lease before connecting). A separate parenthesis bypasses the pronoun guard and falsely judges the item.",
+      "disposition": "fix",
+      "reason": "fixed now: a pronoun after a spaced parenthesis reads as inside it, commit e793a546e",
+      "decided_at": "2026-12-14T09:43:36Z"
+    },
+    {
+      "id": "Signal17",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:306 — Verify the worker connects, waits for SIGUSR1 because the protocol requires a signal. A cause for worker behavior still counts as deferral.",
+      "disposition": "wait",
+      "reason": "waits because a capital name with a causal word defers by the round 38 rule; this sentence is genuinely ambiguous",
+      "decided_at": "2026-12-14T09:43:36Z"
+    },
+    {
+      "id": "Cost17",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:286 — Repeating x, waits because y, then with spaces and no period scans every remaining suffix before rejecting coordination, taking quadratic time.",
+      "disposition": "wait",
+      "reason": "waits because the suffix scan is bounded by a follow-up line length",
+      "decided_at": "2026-12-14T09:43:36Z"
+    },
+    {
+      "id": "Wrap17",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:109 — Joining wrapped lines copies the growing bullet on every continuation before bounding it, causing quadratic copying.",
+      "disposition": "wait",
+      "reason": "waits because the copying is bounded by a follow-up bullet length",
+      "decided_at": "2026-12-14T09:43:36Z"
+    }
+  ],
+  "run": "rrn-dafe4431bb95148b",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-brief-lists-judged-follow-ups"
+}

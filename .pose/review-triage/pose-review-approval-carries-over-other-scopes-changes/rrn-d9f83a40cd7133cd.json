@@ -1,0 +1,48 @@
+{
+  "batch": "20261214T074551-f1f66de8",
+  "follow_ups": [
+    {
+      "id": "Parent13",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:3079 — A witnessed deletion of the last file in a directory fails carry on a fresh checkout because linkAbove rejects a missing ancestor before the absence check at 3093.",
+      "disposition": "fix",
+      "reason": "fixed now: a missing directory above a removed or uncommitted path proves it absent, commit 9a4715df4",
+      "decided_at": "2026-12-14T09:43:34Z"
+    },
+    {
+      "id": "Reason13",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_bundle.go:3787 — An untrailed edit can invalidate the approving run during candidate selection. review_closeout.go:2550-2566 drops the candidate, so verify reports a missing approval.",
+      "disposition": "wait",
+      "reason": "waits because an untrailed edit invalidating a run is the conservative outcome; reporting it as such is a message change",
+      "decided_at": "2026-12-14T09:43:34Z"
+    },
+    {
+      "id": "Identity13",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_run_provenance.go:1131 — The retry guard for an unchanged seal with declared implementation identity has no discriminating test. The lineage test uses a different seal.",
+      "disposition": "wait",
+      "reason": "waits because it asks only for a discriminating test",
+      "decided_at": "2026-12-14T09:43:34Z"
+    },
+    {
+      "id": "Inputs13",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_bundle.go:5376 — Dispatch tests do not exercise the consumed-input loop through carry. Removing it leaves the carry fixtures green.",
+      "disposition": "wait",
+      "reason": "waits because it asks only for a test of the consumed-input loop",
+      "decided_at": "2026-12-14T09:43:34Z"
+    },
+    {
+      "id": "Ancestor13",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:3065 — Lstat follows intermediate links on removed paths. An ignored parent linked outside the checkout makes the presence of an external file decide whether a sealed removal carries. The directory checks below skip these paths.",
+      "disposition": "fix",
+      "reason": "fixed now: a removed path is proven absent through real directories only, a link above proving nothing, commit 9a4715df4",
+      "decided_at": "2026-12-14T09:43:34Z"
+    }
+  ],
+  "run": "rrn-d9f83a40cd7133cd",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-approval-carries-over-other-scopes-changes"
+}

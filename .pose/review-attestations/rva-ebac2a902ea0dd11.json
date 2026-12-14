@@ -1,0 +1,291 @@
+{
+  "run": {
+    "run_id": "rrn-6969768959eaa5e9",
+    "proof_id": "rrp-78d41777180fe4cd84057eb18c4ecab3e0645a9b24c2c5ea2c60e2a2c417402a",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-ebac2a902ea0dd11",
+  "bundle_id": "rvb-adbc5a3b8fc45ea7",
+  "bundle_digest": "sha256:adbc5a3b8fc45ea7faec4bcf04d173f22e40f265f6497610a6155c91bfea41de",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Windows9"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Save9"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/machine-channel-integration",
+      "rationale": "Shared CLI modes and journal schema remain intact. R2 adds KEPT."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Open9"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Both commands share Store publication and resolution. No MCP interface changed."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Reason9"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Reviewed flags, record format and MCP surface. Existing commands reuse the relocation format and document KEPT."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Save9"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-4f6327e85af30d47",
+      "rationale": "R1 binds the digest to the moved object. R2 consults the journal before removal. R3 reads archived frontmatter.",
+      "mappings": [
+        {
+          "delta": "SD-d4c03d67",
+          "basis": "R2",
+          "disposition": "mapped",
+          "rationale": "The rule adds KEPT for protected files and unreadable journals without changing TTL."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Reason9"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Recovery9"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Windows9"
+    },
+    {
+      "id": "scope",
+      "disposition": "finding",
+      "evidence": "Claim9"
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Parent9"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-4f6327e85af30d47",
+      "rationale": "A bare rename and append cannot protect concurrent saves. Held handles and exclusive undo address that need without a second journal. A transactional store would remove the need for custom undo."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "failed",
+      "evidence": "command:pose artifact-check --spec pose-knowledge-archive-records-its-moves --strict",
+      "rationale": "Obsolete Linux creation claim."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-4f6327e85af30d47",
+      "rationale": "Checked governance delta."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Confirmed Go component."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Checked contract inventory."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited zero with incomplete scan of unrelated specs."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected Go rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "failed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability",
+      "rationale": "Strict check failed on archive_move_linux.go despite sealed reachability."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed module build."
+    }
+  ],
+  "evidence_refs": [
+    "Claim9",
+    "Open9",
+    "Parent9",
+    "Reason9",
+    "Recovery9",
+    "Save9",
+    "Windows9",
+    "delegated-run:rrn-6969768959eaa5e9",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/delivery-integration",
+    "integration:pose-mcp/go/machine-channel-integration",
+    "structure:design-4f6327e85af30d47"
+  ],
+  "findings": [
+    {
+      "id": "Save9",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/maintenance.go:920",
+      "action": "R1. Recreate the source after publishing a stale report. relocation_journal.go:1009 resolves the new source, so the code retracts before undo. archive_move_fd.go:141-143 cannot overwrite the save and returns the original to the archive without protection. The next purge deletes it. Preserve a protected recovery copy until undo succeeds.",
+      "disposition": "open"
+    },
+    {
+      "id": "Windows9",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/maintenance.go:1007",
+      "action": "R1. On Windows move archive aside and recreate it at the hook in knowledge_archive_round36_test.go:164. The portable check reopens the empty directory, retracts and skips undo at 899. The original is stranded, failing the untagged test at 159. Hold both parents through rollback.",
+      "disposition": "open"
+    },
+    {
+      "id": "Parent9",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/knowledge_usage.go:111",
+      "action": "Small in scope. Traverse from the instance without following links and test a linked parent.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "A linked knowledge parent admits external archive slugs. The adversarial corpus lacks this citation case.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Cost9",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/maintenance.go:1212",
+      "action": "Larger in scope. Resolve from one snapshot under a purge lock.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Every candidate reads and marshals the journal. Cold missing sources reload it at relocation_journal.go:1034.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Trace9",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/knowledge_archive_journal_test.go:17",
+      "action": "Small in scope. Add report and failure fixtures with disk assertions.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "The trace omits reports, failed publication and applied corrupt-journal retention. knowledge_purge_round32_test.go:32 previews only.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Recovery9",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/archive_move_fd.go:142",
+      "action": "Small in scope. Report both errors and the claim path.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "When both names refill, the fallback error and random recovery name are lost here and at maintenance.go:994.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Open9",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/maintenance.go:1057",
+      "action": "Small in scope. Refuse unsupported exclusive moves before portable opens on Unix.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "When exclusive rename returns ENOTSUP, archive_move_fd.go:103 retries through portable code. A FIFO substituted after Lstat can block the lock holder.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Reason9",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/maintenance.go:1239",
+      "action": "Small in scope. Explain named destinations separately in KEPT and both rule copies.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Direct membership at 1225 claims successful resolution even on digest mismatch. The governance text also omits this retention case.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Claim9",
+      "severity": "medium",
+      "evidence": "file:.pose/specs/2026-12-11-pose-knowledge-archive-records-its-moves.md:57",
+      "action": "The public POSE Artifacts contract declares archive_move_linux.go created, but 617415130 removed it. Strict artifact and surface checks fail. Reconcile the obsolete claim with the net change.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:adbc5a3b8fc45ea7faec4bcf04d173f22e40f265f6497610a6155c91bfea41de",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-6969768959eaa5e9",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-14T08:38:53Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-adbc5a3b8fc45ea7",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "7FYB8W5+89JpkhzXZ5QS9CVYZAkxucvLBn4ksN5QBqX3MuTDiQT8uzXtoRb+Xr0V2UT9BxWMQKQy3IH/O26ACw=="
+  },
+  "attested_at": "2026-12-14T08:38:53Z",
+  "path": ".pose/review-attestations/rva-ebac2a902ea0dd11.json"
+}

@@ -1,0 +1,72 @@
+{
+  "batch": "20261214T074551-f1f66de8",
+  "follow_ups": [
+    {
+      "id": "Lock23",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:933 — An external symlink to a nested project hides the physical parent repository from the lexical walk. Failed Git discovery then allows a local writer alongside the common lock holder, risking lost writes.",
+      "disposition": "wait",
+      "reason": "waits because this spec is approved with its change set intact, and a symlink to a nested project whose Git discovery fails is a rare setup; the lock order is revisited with the instance cache work",
+      "decided_at": "2026-12-14T09:43:30Z"
+    },
+    {
+      "id": "Glob23",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/layout_migration.go:1044 — A .pose/bi[n]/ glob stops preview before the exemption at 1078 even if only bin moves to cache. This demands a needless project ignore edit.",
+      "disposition": "wait",
+      "reason": "waits because this spec is approved with its change set intact, and a bracket glob only demands one needless ignore edit, and the preview stays safe",
+      "decided_at": "2026-12-14T09:43:30Z"
+    },
+    {
+      "id": "Migration23",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/layout_migration.go:279 — disputes J6: update_layout_test.go:31,83-89 proves readiness publication. Inventory misses tracked root reports that delivery_surface.go:189 rejects after publication.",
+      "disposition": "wait",
+      "reason": "waits because this spec is approved with its change set intact, and tracked root reports before publication are a migration inventory gap with no data loss; it goes with the migrator follow-up",
+      "decided_at": "2026-12-14T09:43:30Z"
+    },
+    {
+      "id": "View23",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delivery_surface.go:189 — disputes J7: instance_layout.go:32,281 admits declared layout 2 today. A delivery subdirectory linked into governance passes the lexical prefix and native cache exclusion, placing results outside delivery.",
+      "disposition": "wait",
+      "reason": "waits because this spec is approved with its change set intact, and a delivery subdirectory linked into governance is a hostile layout outside the threat model of this spec",
+      "decided_at": "2026-12-14T09:43:30Z"
+    },
+    {
+      "id": "Recreate23",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/layout_migration.go:785 — Deletion after initialization at 781 lets MkdirAll recreate cache without its wildcard. Rename at 788 exposes bin to Git before the checkpoint.",
+      "disposition": "wait",
+      "reason": "waits because this spec is approved with its change set intact, and the window between deletion and checkpoint in a migration is narrow and the next check reports the missing wildcard",
+      "decided_at": "2026-12-14T09:43:30Z"
+    },
+    {
+      "id": "Trace23",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/instance_layout_test.go:28 — The R4 table omits results and line 286 only checks cache rejection. A wrong non-cache family passes both traced tests.",
+      "disposition": "wait",
+      "reason": "waits because this spec is approved with its change set intact, and it asks only for a wider traced table, with no behavior wrong",
+      "decided_at": "2026-12-14T09:43:30Z"
+    },
+    {
+      "id": "Timeout23",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:413 — RawHistoryGit uses a background context. Stalled discovery can indefinitely delay the lock wait and its diagnostic.",
+      "disposition": "wait",
+      "reason": "waits because this spec is approved with its change set intact, and a stalled Git discovery under the lock is an environment fault; bounding it needs a context through the journal API",
+      "decided_at": "2026-12-14T09:43:30Z"
+    },
+    {
+      "id": "Diagnostic23",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/closeout_verdict_cache.go:430 — The verdict writer reports the same unusable directory for index errors and unsafe cache paths, hiding the repair category.",
+      "disposition": "wait",
+      "reason": "waits because this spec is approved with its change set intact, and it asks only for a finer repair category in a message",
+      "decided_at": "2026-12-14T09:43:31Z"
+    }
+  ],
+  "run": "rrn-d20b9c392eb2ae17",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-cache-family"
+}

@@ -1,0 +1,326 @@
+{
+  "run": {
+    "run_id": "rrn-7dfcd69d7c44c5c1",
+    "proof_id": "rrp-76b3dfd73f9facb30e8f710dda8db3b0f009e6f543ef6875ceaf109db09f5f1e",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-287ea57353a6941b",
+  "bundle_id": "rvb-5f5d07f57e64d46b",
+  "bundle_digest": "sha256:5f5d07f57e64d46b5dbdfc102128bc2883fa4097624b99b4d5753395dd91b901",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-b4229ba4bd2a6961",
+      "rationale": "D6 defines invocation as consent. D4 records stale inputs after close. Git configuration and concurrent edits remain risks evaluated below. J1 through J5 remain deferred."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Snapshot12"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "Trailer12"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "publish.go:544 rejects empty names. review_batch_triage.go:546 bounds regular UTF-8 input and rejects malformed rows before writes."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Merge12"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Last12"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/machine-channel-integration",
+      "rationale": "The positional triage form and JSON reporting remain alongside --from at review_batch_triage.go:607. No MCP schema migration is needed."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Deletion12"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "CLI dispatch reaches file triage and the existing batch store. The three HTTP consumer warnings concern unchanged routes."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-b4229ba4bd2a6961",
+      "rationale": "D1 and D3 put ordered gates in an explicit command. R3 groups decisions after one batch load. D4 retains reindexing because closing changes indexed inputs."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Compared docs-site/docs/cli.md:54,164-166 with help, both manuals and scaffold copies. TSV order, lane commands and publish options agree."
+    },
+    {
+      "id": "milestone-exit-gate-pose-operating-knowledge-scripts-become-verbs",
+      "disposition": "passed",
+      "evidence": "structure:design-b4229ba4bd2a6961",
+      "rationale": "TestPublishRunsTheStepsInOrder, TestPoseCommitUnderASpec and TestATriageFileRecordsEveryDecisionOrNone exercise all three operations without session scripts."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Last12"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Merge12"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-b4229ba4bd2a6961",
+      "rationale": "The attributed commits implement R1 through R8 with the D4 measurement. No remote CI or whole-batch orchestrator was added."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Push12"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-b4229ba4bd2a6961",
+      "rationale": "A simple command chain would validate mutable files and reload the batch per row. Isolation and grouping address these risks without a new scheduler. Immutable checkouts supplied by callers would make extra copies redundant."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-operator-scripts-become-verbs --strict",
+      "rationale": "Checked attributed paths."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-b4229ba4bd2a6961",
+      "rationale": "Compared command boundaries with D1 through D6."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Checked component scope."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked component scope."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "70 contracts evaluated. Three HTTP warnings outside this change."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited zero with two unrelated invalid specs. Direct diff scan found no added markers."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Checked applicable rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Checked applicable rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Checked triage reachability."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build passed."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "The matrix declares no docs-site check."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Sealed CLI tests passed."
+    }
+  ],
+  "evidence_refs": [
+    "Deletion12",
+    "Last12",
+    "Merge12",
+    "Push12",
+    "Snapshot12",
+    "Trailer12",
+    "delegated-run:rrn-7dfcd69d7c44c5c1",
+    "integration:pose-mcp/go/delivery-integration",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/machine-channel-integration",
+    "structure:design-b4229ba4bd2a6961",
+    "unit:pose-mcp/go/test-cli-0"
+  ],
+  "findings": [
+    {
+      "id": "Inventory12",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/publish.go:344",
+      "action": "Small, in scope. Propagate inventory errors and require a verified descriptor before staging.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R1. With no prior inventory, losing the first descriptor lets generated names supply their own expected hashes at 380. Prior read errors also become empty inventories.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Merge12",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/fixes.go:407",
+      "action": "Small, in scope. Override squash and verify ancestry and cleanliness after merge.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R6/R8. With lane mergeOptions=--squash, merge can succeed with main staged and HEAD behind at 196 and 407. Publish then selects the old tip.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Claim12",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/commit.go:532",
+      "action": "Small, in scope. Skip unchanged paths using a literal comparison against HEAD.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "D2. An unchanged tracked file absent from Artifacts receives a modified claim even when only the spec changes.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Last12",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/publish.go:319",
+      "action": "Small, in scope. Scrub before selecting the diagnostic tail and test long hook output.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R1. Sanitization at 563 keeps a prefix, losing the final Git rejection after 5 KiB of progress before the tail is selected.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Push12",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/publish.go:527",
+      "action": "Small, in scope. Pass --recurse-submodules=no and test both configurations.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R1/D6. push.recurseSubmodules=only can return success without sending the planned superproject branch. On-demand can push other repositories.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Snapshot12",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/index_generation.go:1229",
+      "action": "Small, in scope. Hash the raw bytes returned by readIndexDescriptor.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R1. A replacement after 1214 pairs a second descriptor digest with the first file list, admitting an unverified descriptor to the commit.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Trailer12",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/commit.go:484",
+      "action": "Small, in scope. Compare the requested trailer block and all attribution lines with the committed message.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R2/R7. A hook can drop an extra trailer or add closed attribution and still pass the required-line check, including on the plain lane path.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Deletion12",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/publish.go:371",
+      "action": "Small, in scope. Distinguish required aliases from verified files and refuse missing outputs before committing.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R1. Even with two valid descriptors, deleting a tracked alias after generation makes index_generation.go:1248 omit it. Prior membership then authorizes committing its deletion despite the new descriptor still listing the file.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Abort12",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/fixes.go:408",
+      "action": "Small, in scope. Refuse an existing MERGE_HEAD before merging and abort only a merge this invocation started.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R6/R8. A pending no-commit merge with a tree identical to HEAD passes status. When Git refuses a second merge, lines 197 and 408 abort the pre-existing merge.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:5f5d07f57e64d46b5dbdfc102128bc2883fa4097624b99b4d5753395dd91b901",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-7dfcd69d7c44c5c1",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-14T08:46:50Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-5f5d07f57e64d46b",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "GoDBh6egNGoCbNPEq60uI8dAipPpQmwW5K8GeDIVXoDyPahd8nqNTineQQbssjFyNlWFfJmMurTKsvRdmKdbDg=="
+  },
+  "attested_at": "2026-12-14T08:46:50Z",
+  "path": ".pose/review-attestations/rva-287ea57353a6941b.json"
+}

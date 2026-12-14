@@ -1,0 +1,366 @@
+{
+  "run": {
+    "run_id": "rrn-bae2674af82eea98",
+    "proof_id": "rrp-da8d778299c8e7fc14222545607da8f72b265f87ce8c755f6b5048b6764c4358",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-0e15ab1812a3182f",
+  "bundle_id": "rvb-986bb347f686e98b",
+  "bundle_digest": "sha256:986bb347f686e98b4107876052c785395d8d87227d704493077d830a78722180",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Z1"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Z2"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Z11"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Z3"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Z17"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/help-lists-every-command-integration",
+      "rationale": "Cleanup and settings are additive. Existing command forms and MCP requests remain intact."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Z4"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "finding",
+      "evidence": "Z10"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-6a993beb3d047de5",
+      "rationale": "Batch boundaries target the source of accumulation and retain operator control.",
+      "mappings": [
+        {
+          "delta": "SD-fcbee4b4",
+          "basis": "R3",
+          "disposition": "mapped",
+          "rationale": "The ADR authorizes automatic deletion at finish and prepare."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Z15"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Z17"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Z7"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-6a993beb3d047de5",
+      "rationale": "Producers, CLI, batch hooks, test isolation and manuals correspond to R1-R6."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Z1"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-6a993beb3d047de5",
+      "rationale": "Explicit cleanup alone misses R3. Batch hooks avoid scanning every command. Revisit if accumulation shifts outside batches."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "failed",
+      "evidence": "command:pose artifact-check --spec pose-reclaims-its-own-leftovers --strict",
+      "rationale": "Z10. Action mismatch and missing artifact."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "failed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "Z10. Action mismatch and missing artifact."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-6a993beb3d047de5"
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist"
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires attestation."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "No matrix check declared."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test"
+    }
+  ],
+  "evidence_refs": [
+    "Z1",
+    "Z10",
+    "Z11",
+    "Z15",
+    "Z17",
+    "Z2",
+    "Z3",
+    "Z4",
+    "Z7",
+    "delegated-run:rrn-bae2674af82eea98",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/help-lists-every-command-integration",
+    "structure:design-6a993beb3d047de5"
+  ],
+  "findings": [
+    {
+      "id": "Z1",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/housekeeping.go:830",
+      "action": "R1/R5. After a verified rename and crash, replacing the aside at that name with a same-user directory holding a runtime lock still leads to recursive deletion. Bind recovery to the original object and recheck protection.",
+      "disposition": "open"
+    },
+    {
+      "id": "Z2",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/cleanup.go:303",
+      "action": "R1/R2. Mode 0500 does not prevent renaming the reservation away and restoring a checkout in its place. Git force-removes the restored edits. Retain the registration without exclusive control.",
+      "disposition": "open"
+    },
+    {
+      "id": "Z3",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/housekeeping.go:522",
+      "action": "R1/R2. A continued round can use its predecessor's RuntimeID (review_dispatch.go:1164,3159). Its own attempt hashes elsewhere, so cleanup can delete a fresh resumable leftover. Match runtimeSourceOf.",
+      "disposition": "open"
+    },
+    {
+      "id": "Z4",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1007",
+      "action": "R3. Switching retention to proven after verification still deletes an ownerless aside because recovery tests only off. Persist and enforce the collection basis.",
+      "disposition": "open"
+    },
+    {
+      "id": "Z5",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1295",
+      "action": "R3. A completed deletion with a failed append is counted again on journal replay, even under off. A recovered deletion with another append failure counts zero. Count actual deletions independently.",
+      "disposition": "open"
+    },
+    {
+      "id": "Z6",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1011",
+      "action": "R3. Project B sharing TMPDIR can collect A's verified aside under another ID. A then journals the missing aside too. Share reservations across collectors.",
+      "disposition": "open"
+    },
+    {
+      "id": "Z7",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/testgit/coverage_test.go:302",
+      "action": "R6. Importing os as sys lets sys.Exit(m.Run()) followed by unreachable cleanup pass. Lines 31-47 also miss tests invoking a local production wrapper. Check resolved calls and exercise a leaking child.",
+      "disposition": "open"
+    },
+    {
+      "id": "Z8",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/housekeeping.go:449",
+      "action": "R3/R5. Windows fileIdentity always returns empty (open_regular_other.go:18). A dead task owner copied to a fresh same-name directory with a free lock authorizes immediate deletion. Require a real identity.",
+      "disposition": "open"
+    },
+    {
+      "id": "Z9",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/housekeeping.go:637",
+      "action": "R5. A concurrent producer in this process still holding the original scratch lock loses protection if the lock file is replaced. Require release evidence for the original lock.",
+      "disposition": "open"
+    },
+    {
+      "id": "Z10",
+      "severity": "medium",
+      "evidence": "file:.pose/specs/2026-12-12-pose-reclaims-its-own-leftovers.md:111",
+      "action": "The spec Artifacts contract declares the deleted round 37 test created. Both strict checks fail action and existence. Reconcile the claim with 79cb04fca.",
+      "disposition": "open"
+    },
+    {
+      "id": "Z11",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:972",
+      "action": "Distinguish lookup failure from absence.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Git discovery and admin read failures still look like absent registrations.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Z12",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/housekeeping.go:547",
+      "action": "Use a read-only marker listing.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Doctor and dry runs can write stall claims in the owner project via delegation_active.go:288.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Z13",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/cleanup.go:510",
+      "action": "Index registrations once and recheck selected metadata.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Every stale registration repeats Git discovery and a linear admin scan, again on apply.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Z14",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/housekeeping_test.go:157",
+      "action": "Trace a free-lock live PID fixture.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "The traced R5 test uses a nonfamily directory and held lock, bypassing PID checks.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Z15",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/doctor.go:1683",
+      "action": "Share eligibility and propagate incomplete scans.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Doctor counts reserved asides kept by cleanup.go:125 and treeBytes silently ignores unreadable subtrees at housekeeping.go:740.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Z16",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/start_lock_round38_platform_test.go:41",
+      "action": "Defer cleanup immediately after Start.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "A failed start-time probe exits before killing and waiting for the child.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Z17",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1267",
+      "action": "Report failed settlements with a bounded reason.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Recovery failures disappear without a result or diagnostic, leaving reserved entries stuck.",
+      "review_by": "2027-01-14"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:986bb347f686e98b4107876052c785395d8d87227d704493077d830a78722180",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-bae2674af82eea98",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-14T08:49:02Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-986bb347f686e98b",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "3yx6c1ZGfbymibsD7PIJ+Y88hhKE37bTsPeXAFdlX8rdVjDW/yiB5vu9CR8KsDuKVpVaEioZrr8JNmYUiXTcDA=="
+  },
+  "attested_at": "2026-12-14T08:49:02Z",
+  "path": ".pose/review-attestations/rva-0e15ab1812a3182f.json"
+}

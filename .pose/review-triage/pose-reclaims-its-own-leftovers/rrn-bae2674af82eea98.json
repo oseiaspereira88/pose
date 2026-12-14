@@ -1,0 +1,64 @@
+{
+  "batch": "20261214T074551-f1f66de8",
+  "follow_ups": [
+    {
+      "id": "Z11",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:972 — Git discovery and admin read failures still look like absent registrations.",
+      "disposition": "wait",
+      "reason": "waits because a Git discovery failure reported as no registration only skips a prune; nothing is deleted",
+      "decided_at": "2026-12-14T09:43:33Z"
+    },
+    {
+      "id": "Z12",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/housekeeping.go:547 — Doctor and dry runs can write stall claims in the owner project via delegation_active.go:288.",
+      "disposition": "wait",
+      "reason": "waits because the stall claim written while reading another project is a side effect of its reader; a read-only reader is a change of its own",
+      "decided_at": "2026-12-14T09:43:33Z"
+    },
+    {
+      "id": "Z13",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/cleanup.go:510 — Every stale registration repeats Git discovery and a linear admin scan, again on apply.",
+      "disposition": "wait",
+      "reason": "waits because repeating discovery per registration is a cost bounded by the few stale registrations",
+      "decided_at": "2026-12-14T09:43:34Z"
+    },
+    {
+      "id": "Z14",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/housekeeping_test.go:157 — The traced R5 test uses a nonfamily directory and held lock, bypassing PID checks.",
+      "disposition": "wait",
+      "reason": "waits because it asks only for a family directory in a traced test",
+      "decided_at": "2026-12-14T09:43:34Z"
+    },
+    {
+      "id": "Z15",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/doctor.go:1683 — Doctor counts reserved asides kept by cleanup.go:125 and treeBytes silently ignores unreadable subtrees at housekeeping.go:740.",
+      "disposition": "wait",
+      "reason": "waits because new asides are now reserved and kept by the scan (Z6, 7e6b5bfbe); the unreadable subtree size is a doctor estimate",
+      "decided_at": "2026-12-14T09:43:34Z"
+    },
+    {
+      "id": "Z16",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/start_lock_round38_platform_test.go:41 — A failed start-time probe exits before killing and waiting for the child.",
+      "disposition": "fix",
+      "reason": "fixed now: the platform test kills and waits for its child on every path out, commit f17a63882",
+      "decided_at": "2026-12-14T09:43:34Z"
+    },
+    {
+      "id": "Z17",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:1267 — Recovery failures disappear without a result or diagnostic, leaving reserved entries stuck.",
+      "disposition": "fix",
+      "reason": "fixed now: a recovery that cannot settle warns with its reason, commit f17a63882",
+      "decided_at": "2026-12-14T09:43:34Z"
+    }
+  ],
+  "run": "rrn-bae2674af82eea98",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-reclaims-its-own-leftovers"
+}
