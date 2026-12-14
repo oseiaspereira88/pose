@@ -20,7 +20,10 @@
     {
       "id": "Ref133",
       "severity": "low",
-      "text": "docs-site/docs/settings.md:114 — The free-lock paragraph says platforms other than macOS and Windows retain directories indefinitely. Linux also collects a proven dead owner per start_lock_linux.go:39-56,107 and housekeeping.go:685-705."
+      "text": "docs-site/docs/settings.md:114 — The free-lock paragraph says platforms other than macOS and Windows retain directories indefinitely. Linux also collects a proven dead owner per start_lock_linux.go:39-56,107 and housekeeping.go:685-705.",
+      "disposition": "fix",
+      "reason": "fixed now: the reference says Linux also judges a free lock owner, by start, boot and PID namespace, commit 7e667087a",
+      "decided_at": "2026-12-14T14:21:54Z"
     }
   ],
   "run": "rrn-65cd5f3cf4c714c8",
