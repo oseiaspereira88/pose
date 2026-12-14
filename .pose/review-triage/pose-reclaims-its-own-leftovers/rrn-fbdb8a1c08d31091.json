@@ -36,7 +36,10 @@
     {
       "id": "Q7",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/housekeeping_test.go:157 — The R5 fixture holds a lock on a nonfamily path, bypassing PID proof."
+      "text": "pose-mcp/internal/pose/housekeeping_test.go:157 — The R5 fixture holds a lock on a nonfamily path, bypassing PID proof.",
+      "disposition": "wait",
+      "reason": "Q7: R5 fixture on a nonfamily path is test-only; tighten with the next housekeeping test change",
+      "decided_at": "2026-12-14T19:16:05Z"
     },
     {
       "id": "Q8",
