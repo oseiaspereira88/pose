@@ -20,7 +20,10 @@
     {
       "id": "N145",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_shim_linux.go:62 — Subreaper setup failure returns 125 without confirming an empty subtree. An already published hold blocks retry despite no adapter starting."
+      "text": "pose-mcp/internal/pose/review_shim_linux.go:62 — Subreaper setup failure returns 125 without confirming an empty subtree. An already published hold blocks retry despite no adapter starting.",
+      "disposition": "wait",
+      "reason": "waits because a subreaper setup failure is rare, and its retry is refused, not wrong; confirming the empty subtree goes with the shim protocol",
+      "decided_at": "2026-12-14T09:43:35Z"
     },
     {
       "id": "N146",
