@@ -52,7 +52,10 @@
     {
       "id": "Cost20",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/delivery_integrity.go:518 — Equivalent records repeat comparisons and hashes. Cycles and growing paths walk to graph size at 736."
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:518 — Equivalent records repeat comparisons and hashes. Cycles and growing paths walk to graph size at 736.",
+      "disposition": "wait",
+      "reason": "waits because memoizing equivalent entries and bounding walks belongs to the chain search rewrite, as Cost19",
+      "decided_at": "2026-12-14T06:55:05Z"
     },
     {
       "id": "Git20",
