@@ -68,7 +68,10 @@
     {
       "id": "N13",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch.go:1266 — Unreadable recovery records are silently skipped, potentially reserving entries indefinitely."
+      "text": "pose-mcp/internal/cli/review_batch.go:1266 — Unreadable recovery records are silently skipped, potentially reserving entries indefinitely.",
+      "disposition": "wait",
+      "reason": "waits because an unreadable recovery record keeps its entry reserved, the conservative outcome; reporting it goes with N11 in the recovery protocol",
+      "decided_at": "2026-12-14T14:12:20Z"
     },
     {
       "id": "N14",
