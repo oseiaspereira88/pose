@@ -1,0 +1,1836 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-dc0afe32f4",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-instance-path-resolver",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:4e3f11e6818d5c45e8ba8aae40d815e864a59d5ebd4562e7efd8f1ffcbaf5e22",
+    "wire_bytes": 98034,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:15171abd2cf14a0e5d13b0e5adbea1d2ba7537f00cc55928fbeb34b5e9446f07",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.3-astra"
+    },
+    "config_digest": "sha256:8923a1a8ba64cb93b85aaa581ba7d0dd8d94af724deda0b6b1b00667b51228ba",
+    "command_template_digest": "sha256:22b702a726909ca70b6124496ae2255773f3db3008e51c35f0687131367af8d7",
+    "argv_digest": "sha256:c86d02edfd6904cfe5fa853ab43461acd168dba493aa05a61931a625ea06778d",
+    "executable_digest": "sha256:f9b71b1aa583ce0044f5b064997068db96696706e1922eff0dd071e25d9e6004",
+    "template_version": "review-brief/23",
+    "wire_digest": "sha256:4e3f11e6818d5c45e8ba8aae40d815e864a59d5ebd4562e7efd8f1ffcbaf5e22",
+    "notes_digest": "sha256:bdfa491184da9bf60e1440e141b7230a213f34c6fa4685d0f6198a24cd79c093",
+    "raw_transcript_digest": "sha256:28d24172899269cdf6714de88cebabd6309152bd698f58f065e745bac223fbaa",
+    "raw_output_digest": "sha256:a407b572ffc202266cb7930620d21b65685af6c0265e0c5cbcbda5b96c3f32e4",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:a18c27db79f6dcd47c218f16ecdd22d5eb902384be6c271930721936462d7bfd",
+  "tree_digest": "sha256:38c5fa232e72d5050926a15b01ef554861c7023ce89fe7d8076adf827c293c4d",
+  "brief_notes": "Convergence rule (from the project's review policy, not from the implementer):\n- This is a confirmation round (round 23; the policy confirms from round 10 on), and this rule replaces the ordinary one: state what became of each blocker of the previous round, and dispose as `blocker` only a high finding or a regression of the latest fixes, of any severity but low (say which change introduced it). Every other finding, and one raised and deferred before, is a `follow-up` with `action`, `owner` and `review_by`.\n- For each `follow-up`, say in its `action` the change you suggest and whether it is small and within this scope: the lead judges every follow-up on its merit and fixes now the ones worth it, whatever their severity.\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-dc0afe32f48898bafa9b9c12581433e6ef25d97b411b57c9e40469b760085c2c",
+  "reason": "batch review 20261214T101421-e5e5f868",
+  "schema_version": 1,
+  "run_id": "rrn-902ad23f628378fc",
+  "scope": "spec:pose-instance-path-resolver",
+  "bundle_id": "rvb-7a32d1bcd5e165e7",
+  "bundle_digest": "sha256:7a32d1bcd5e165e7ee337c7045fd8eb4dc6b21a9c1c13c14d4b926b16fb00b5c",
+  "sealed_commit": "ad72c32c7bb337c0e5784fc82c70e04198aab482",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "9ab7be6fd3e4bf5b18f323360341f610b49a1bf3",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "6f335a56b2fdff59cb39274401e6dbc48b3f5fec",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "5dd3ad6051e5eed96f94c091c97098cf699ea1e2",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    },
+    {
+      "commit": "aaedba5bf974e8d22c730198800fb476c2eba338",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-instance-cache-family"
+    },
+    {
+      "commit": "f681294be0386118b37d9d38c77203298d01a6d1",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-instance-path-resolver"
+    },
+    {
+      "commit": "31159892305d07ca24824e0ec01c921e87604188",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-knowledge-archive-records-its-moves"
+    },
+    {
+      "commit": "33615a43e9553520a855b4123f381c62da086807",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-approval-carries-over-other-scopes-changes"
+    },
+    {
+      "commit": "e8725c69803acfddf768d593ec23b0ccdeacfcad",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-batch-groups-fit-the-workers"
+    },
+    {
+      "commit": "ffd3b9416b852bf9fcb3e05e3b391afcefa119ae",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-batch-parallelism-follows-its-groups"
+    },
+    {
+      "commit": "af5d38906ededb2a0b2abf0ef5e6568ed2c05acd",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-batch-runs-groups-in-parallel"
+    },
+    {
+      "commit": "c9d130ae3870fc98f0ce1cf28d16e9ddf04d57a6",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-operator-scripts-become-verbs"
+    },
+    {
+      "commit": "fa7b3a038243e08ac03ac675b6c17cf9ca3a3a44",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-reclaims-its-own-leftovers"
+    },
+    {
+      "commit": "255d434bd1e8a3301c3fbb98ce410c8ead95cfc5",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-settings-reference-page"
+    },
+    {
+      "commit": "75fe108c695268e5f072fbbdca87a2d951239c20",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-brief-lists-judged-follow-ups"
+    },
+    {
+      "commit": "738e160a45095cef477f8f1ca027d65c26f87093",
+      "specs": [
+        "pose-settings-reference-page"
+      ],
+      "subject": "docs(settings): the cleanup settings say the same-process exception, recovery and the earlier-engine advice exactly"
+    },
+    {
+      "commit": "1ba5af4201f1713874377e751b0515a8819eef60",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-cache-family follow-up Lock23"
+    },
+    {
+      "commit": "39884daf835589b8a753570ff873e25f01170838",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-cache-family follow-up Glob23"
+    },
+    {
+      "commit": "d5e407ffb257da5a0ca645bee802be4c65d510ed",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-cache-family follow-up Migration23"
+    },
+    {
+      "commit": "da58d13d6ee6b022aebdd64f5c1a0cc268c7e884",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-cache-family follow-up View23"
+    },
+    {
+      "commit": "e9bc77f67b1a8084fd964f7e3a9c88dacb650fe4",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-cache-family follow-up Recreate23"
+    },
+    {
+      "commit": "3f4dce7f93b2e47064ee5322e95ee283185beff6",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-cache-family follow-up Trace23"
+    },
+    {
+      "commit": "4739f390665994e903f8d1823bc61b605d8ef57d",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-cache-family follow-up Timeout23"
+    },
+    {
+      "commit": "078fceb3c98003cf26c206bacfeaeac537670500",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-cache-family follow-up Diagnostic23"
+    },
+    {
+      "commit": "1f6c7fa2f901cacdab9dba61e01b1f3ba174fa4d",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-path-resolver follow-up Select22"
+    },
+    {
+      "commit": "c8d9ee571c73f123225c24bab0229aa90fb1dca8",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-path-resolver follow-up Redirect22"
+    },
+    {
+      "commit": "722483b1e7fa52bcaa4ec2c53aff0ca012d7cbf1",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-path-resolver follow-up Text22"
+    },
+    {
+      "commit": "47c06be8001fdc1764dbe590967efe8749143454",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-path-resolver follow-up Profile22"
+    },
+    {
+      "commit": "18308d4c2cc3a97e066332180a974d8832701820",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-path-resolver follow-up Link22"
+    },
+    {
+      "commit": "abd2d0031c72e36333d7ab3f04a2fd77c607437a",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-path-resolver follow-up Dot22"
+    },
+    {
+      "commit": "66f88a1e62e565024225a93fd6395d5e7d1a5a3e",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-path-resolver follow-up Install22"
+    },
+    {
+      "commit": "c46769018f486475d2c1ad4d18d6b36d537ef49d",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-path-resolver follow-up Probe22"
+    },
+    {
+      "commit": "85b95cf1f03a25fbf78b63c3cb0b549f65c17bd9",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-path-resolver follow-up Hint22"
+    },
+    {
+      "commit": "c9cf4ccd1d6f7f0586564ad11ec4182e70631ea4",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-path-resolver follow-up Order22"
+    },
+    {
+      "commit": "a0259436aebe505711a143ffa7ba63658b339ad1",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-path-resolver follow-up History22"
+    },
+    {
+      "commit": "e29ce045e3f3ae11054771e70c695db26f12e774",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-knowledge-archive-records-its-moves follow-up Parent9"
+    },
+    {
+      "commit": "60491f1fdfb9ee577456306b04490a120316e171",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-knowledge-archive-records-its-moves follow-up Cost9"
+    },
+    {
+      "commit": "2d890d4485ab9e2e9f6e06e68232e00cca6e879b",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-knowledge-archive-records-its-moves follow-up Trace9"
+    },
+    {
+      "commit": "16eb39339bdbe5f8cd865da1865d2978868e98d0",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-knowledge-archive-records-its-moves follow-up Recovery9"
+    },
+    {
+      "commit": "015479369c233eb5e7f7d9be7fd27514bc2e182b",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-knowledge-archive-records-its-moves follow-up Open9"
+    },
+    {
+      "commit": "02f4b2ec6a8cbede87c21df78155b331c2ecf449",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-knowledge-archive-records-its-moves follow-up Reason9"
+    },
+    {
+      "commit": "0c2347b07340726c71adb4892127b8ec22238e11",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-operator-scripts-become-verbs follow-up Inventory12"
+    },
+    {
+      "commit": "c83815f13f105bc2d305a123960cd0cee16a4935",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-operator-scripts-become-verbs follow-up Merge12"
+    },
+    {
+      "commit": "d6aadcf229fa63af5977bcd2fe7024c35e7d0d8c",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-operator-scripts-become-verbs follow-up Claim12"
+    },
+    {
+      "commit": "b07371fa6e5bc261924e319fdd93c3bf8bf662f7",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-operator-scripts-become-verbs follow-up Last12"
+    },
+    {
+      "commit": "e3c45490ede01b4fcb4f6676ca6f09156171c7ad",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-operator-scripts-become-verbs follow-up Push12"
+    },
+    {
+      "commit": "a95168c2aad42f859e0dd969216f145b3006c7ab",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-operator-scripts-become-verbs follow-up Snapshot12"
+    },
+    {
+      "commit": "6747fe5ee01e527e3bb769ae762b3f6cb0f6b915",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-operator-scripts-become-verbs follow-up Trailer12"
+    },
+    {
+      "commit": "8d5ca2d8856c8d3a31705ca8046dcee264033b2c",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-operator-scripts-become-verbs follow-up Deletion12"
+    },
+    {
+      "commit": "29ae377b26a5374a3153390770c0c22d1aa35635",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-operator-scripts-become-verbs follow-up Abort12"
+    },
+    {
+      "commit": "751d891393e8c341ec27b8080943a6a4805eda8a",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-reclaims-its-own-leftovers follow-up Z11"
+    },
+    {
+      "commit": "bbe7c5d35f3fed52e8d83e93c8c99ca19c9afbc6",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-reclaims-its-own-leftovers follow-up Z12"
+    },
+    {
+      "commit": "fe098d8639e29b49388157fb093de2104474c2f7",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-reclaims-its-own-leftovers follow-up Z13"
+    },
+    {
+      "commit": "e765083844ba3899b0fcbad4cfc0b6fbe3960ddc",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-reclaims-its-own-leftovers follow-up Z14"
+    },
+    {
+      "commit": "bb2b80917de72a1f179132b08413db6656482d94",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-reclaims-its-own-leftovers follow-up Z15"
+    },
+    {
+      "commit": "22aa2c044b920ba7a47286725548c8823cceacf7",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-reclaims-its-own-leftovers follow-up Z16"
+    },
+    {
+      "commit": "130d78d1205d5838b113e9646f00a66a464bbf14",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-reclaims-its-own-leftovers follow-up Z17"
+    },
+    {
+      "commit": "0ce02ef9c4820c545ea6561d931b5abed90d9800",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-approval-carries-over-other-scopes-changes follow-up Parent13"
+    },
+    {
+      "commit": "60d5db2c4835c69cd1f3112807bf979ba760dd12",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-approval-carries-over-other-scopes-changes follow-up Reason13"
+    },
+    {
+      "commit": "391bf21675f5fede2530533ddbd2806832085f3c",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-approval-carries-over-other-scopes-changes follow-up Identity13"
+    },
+    {
+      "commit": "18886392b890bf515bf696e095f1bac581b70980",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-approval-carries-over-other-scopes-changes follow-up Inputs13"
+    },
+    {
+      "commit": "e3068dd640d07dabff528382fcf80653ed78fb4f",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-approval-carries-over-other-scopes-changes follow-up Ancestor13"
+    },
+    {
+      "commit": "6f8fa584fd3c17bbec46bda57077481eedf646d0",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-batch-groups-fit-the-workers follow-up Fit121"
+    },
+    {
+      "commit": "c2e5567dd1910ced475e46144a6c8a43c6b95c1e",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-batch-groups-fit-the-workers follow-up Fit122"
+    },
+    {
+      "commit": "9047548737f22e1912413d1812077d8228f1b707",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-batch-groups-fit-the-workers follow-up Fit123"
+    },
+    {
+      "commit": "823e8a8ab10caa7bce4e5a9a3b9924e53c89308f",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-batch-groups-fit-the-workers follow-up Fit124"
+    },
+    {
+      "commit": "3e13093b440f7611cbf245e71879a3c7f14fb086",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-batch-groups-fit-the-workers follow-up Fit125"
+    },
+    {
+      "commit": "e8644f9613027391a6a8cb2baeebb0920ab763ef",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-batch-parallelism-follows-its-groups follow-up RunProof13"
+    },
+    {
+      "commit": "03cb92471edd8bdb7e73a875cafe7478c93d17e9",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-batch-runs-groups-in-parallel follow-up N143"
+    },
+    {
+      "commit": "96caaf110d00bd1d0c288dcc5312a36f69f0ca35",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-batch-runs-groups-in-parallel follow-up N144"
+    },
+    {
+      "commit": "41bfe4a21edfbd2894e5d8a8bc49991b04bdd9c7",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-batch-runs-groups-in-parallel follow-up N145"
+    },
+    {
+      "commit": "9f16280dba0bd49d3afdca5ddcb1287e5bfee530",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-batch-runs-groups-in-parallel follow-up N146"
+    },
+    {
+      "commit": "58aac0de9cf7a639b4ceb081e7a8b51de9e3866a",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-batch-runs-groups-in-parallel follow-up N147"
+    },
+    {
+      "commit": "6ef019a6836d982bcf51a70b9f482e28cf254a71",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-brief-lists-judged-follow-ups follow-up Series17"
+    },
+    {
+      "commit": "0f3a341a9e77a1101a591763987902548ba4459c",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-brief-lists-judged-follow-ups follow-up List17"
+    },
+    {
+      "commit": "e1c95c49e6d78f74d5915736bd56e3c52689a6c3",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-brief-lists-judged-follow-ups follow-up Space17"
+    },
+    {
+      "commit": "24670569f009f5cf7de032b0dee54b6f733d777b",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-brief-lists-judged-follow-ups follow-up Signal17"
+    },
+    {
+      "commit": "fd8952dcbf53806411bbee7fa75659d9cb56e365",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-brief-lists-judged-follow-ups follow-up Cost17"
+    },
+    {
+      "commit": "93933bc0fe3298dcb3285d0cae068e6e833573cb",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-brief-lists-judged-follow-ups follow-up Wrap17"
+    },
+    {
+      "commit": "a1b6d8ef4560c05680b32f67982f6d47330ba932",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-settings-reference-page follow-up Doc111"
+    },
+    {
+      "commit": "69957f2ed5994964c20f94d94dbbee05027fe7aa",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-settings-reference-page follow-up Doc112"
+    },
+    {
+      "commit": "595b75f71ba1617882eff3a54fac0b6dd445aadc",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-settings-reference-page follow-up Doc113"
+    },
+    {
+      "commit": "7a0b8be6177ad8ff07331ef8a2d3fd28b53ce8c6",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-settings-reference-page follow-up Doc114"
+    },
+    {
+      "commit": "be6a053f48e1f98ccbe302997be646fe78718d47",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-settings-reference-page follow-up Doc115"
+    },
+    {
+      "commit": "3fa1f6e8904f90e91be7411923c56628cd033d74",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-settings-reference-page follow-up Doc116"
+    },
+    {
+      "commit": "a5217fbe79ee2af48e83dccef28fb6874bd83049",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-settings-reference-page follow-up Doc117"
+    },
+    {
+      "commit": "1b4ac5c0d0e31ba27314262ef8ec8fda98dbe922",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-settings-reference-page follow-up Doc118"
+    },
+    {
+      "commit": "c0ed83a1d2da1c16a791ac0c3d78369933d25a5e",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): bring in review batch 20261214T074551-f1f66de8"
+    },
+    {
+      "commit": "a6183decd28736207fd46f249ee2198341e80182",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate the indexes of review batch 20261214T074551-f1f66de8"
+    },
+    {
+      "commit": "849e97f2dcdc789ce4c385f4a23e754c2688d87b",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "chore(pose): index pose-review-batch-runs-groups-in-parallel"
+    },
+    {
+      "commit": "69c98c26e8341c22be656cec26fde01e534ee84c",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "792b33601c30e10153f6dce59aa2c748c5a7fd1c",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "ad72c32c7bb337c0e5784fc82c70e04198aab482",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:5de93449b8d113765cb36ddc6186d8b67d2066f3ffc22d457f9c3f6cfce62028",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.3-astra",
+  "started_at": "2026-12-14T10:42:55.08614198Z",
+  "ended_at": "2026-12-14T10:49:55.678132702Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:56afdf58743bf521e4a6fb4e8d06eed5cb0eea9ec6775c375518b3db34dd886f",
+  "transcript_path": ".pose/review-runs/rrn-902ad23f628378fc.transcript",
+  "output": "decision: approved\n\nRound 23 has ten follow-ups and no new blocker. The ordered flag scan fixes Order19 through Order22. Fresh admission improves the pin findings, but lifetime remains shared. The other early blockers remain covered by the judged follow-ups.\n\nStrict artifact and surface checks passed. Integration assessed 70 contracts. I used the dispatched bundle `rvb-7a32d1bcd5e165e7` because the batch checkout recomputed a different bundle. The read-only sandbox prevented a local Go test build, so I used sealed results and inspected the regression test. The follow-up owners and dates are my recommendations.\n\nThe draft checker accepted the conclusion, including all 87 prior-finding entries. No repository changes or attestations were made.\n\n```pose-draft\n{\"schema\":\"pose.review.draft/v1\",\"decision\":\"approved\",\"prior_findings\":[{\"id\":\"R1-layout-not-pinned-per-operation\",\"status\":\"partial\",\"evidence\":\"instance_layout.go:254\"},\n{\"id\":\"R1-demo-declaration-diverges\",\"status\":\"not-fixed\",\"evidence\":\"capture.py:34\"},\n{\"id\":\"R1-validation-output-aliases\",\"status\":\"not-fixed\",\"evidence\":\"validate.go:1179\"},\n{\"id\":\"R2-P2-N1\",\"status\":\"partial\",\"evidence\":\"instance_layout.go:254\"},\n{\"id\":\"R2-P2-N2\",\"status\":\"not-fixed\",\"evidence\":\"instance_layout.go:557\"},\n{\"id\":\"R2-P2-N4\",\"status\":\"not-fixed\",\"evidence\":\"validate.go:1179\"},\n{\"id\":\"R2-P2-N6\",\"status\":\"not-fixed\",\"evidence\":\"capture.py:34\"},\n{\"id\":\"R3-ResolverSharedPin\",\"status\":\"partial\",\"evidence\":\"instance_layout.go:254\"},\n{\"id\":\"R3-ResolverReferencedPin\",\"status\":\"partial\",\"evidence\":\"instance_layout.go:275\"},\n{\"id\":\"R3-ResolverNestedBoundary\",\"status\":\"not-fixed\",\"evidence\":\"instance_layout.go:557\"},\n{\"id\":\"R3-ResolverValidationDestination\",\"status\":\"not-fixed\",\"evidence\":\"validate.go:1179\"},\n{\"id\":\"R3-ResolverDemoDeclaration\",\"status\":\"not-fixed\",\"evidence\":\"capture.py:34\"},\n{\"id\":\"R3-ResolverHistoricalDeclarationBound\",\"status\":\"not-fixed\",\"evidence\":\"release_manifest_integrity.go:521\"},\n{\"id\":\"R14-Select14\",\"status\":\"not-fixed\",\"evidence\":\"agent_project_context.go:64\"},\n{\"id\":\"R14-Redirect14\",\"status\":\"not-fixed\",\"evidence\":\"artifact_ref.go:257\"},\n{\"id\":\"R14-Text14\",\"status\":\"not-fixed\",\"evidence\":\"project_context.go:179\"},\n{\"id\":\"R15-Selection15\",\"status\":\"not-fixed\",\"evidence\":\"agent_project_context.go:64\"},\n{\"id\":\"R15-Redirect15\",\"status\":\"not-fixed\",\"evidence\":\"artifact_ref.go:257\"},\n{\"id\":\"R15-Text15\",\"status\":\"not-fixed\",\"evidence\":\"project_context.go:179\"},\n{\"id\":\"R15-Profile15\",\"status\":\"not-fixed\",\"evidence\":\"check.go:181\"},\n{\"id\":\"R16-Select16\",\"status\":\"not-fixed\",\"evidence\":\"agent_project_context.go:64\"},\n{\"id\":\"R16-Redirect16\",\"status\":\"not-fixed\",\"evidence\":\"artifact_ref.go:257\"},\n{\"id\":\"R16-Text16\",\"status\":\"not-fixed\",\"evidence\":\"project_context.go:179\"},\n{\"id\":\"R16-Profile16\",\"status\":\"not-fixed\",\"evidence\":\"check.go:181\"},\n{\"id\":\"R16-Link16\",\"status\":\"not-fixed\",\"evidence\":\"operation_files.go:183\"},\n{\"id\":\"R16-Dot16\",\"status\":\"not-fixed\",\"evidence\":\"instance_layout.go:570\"},\n{\"id\":\"R17-Select17\",\"status\":\"not-fixed\",\"evidence\":\"agent_project_context.go:64\"},\n{\"id\":\"R17-Redirect17\",\"status\":\"not-fixed\",\"evidence\":\"artifact_ref.go:257\"},\n{\"id\":\"R17-Text17\",\"status\":\"not-fixed\",\"evidence\":\"project_context.go:179\"},\n{\"id\":\"R17-Profile17\",\"status\":\"not-fixed\",\"evidence\":\"check.go:181\"},\n{\"id\":\"R17-Link17\",\"status\":\"not-fixed\",\"evidence\":\"operation_files.go:183\"},\n{\"id\":\"R17-Dot17\",\"status\":\"not-fixed\",\"evidence\":\"instance_layout.go:570\"},\n{\"id\":\"R17-Install17\",\"status\":\"not-fixed\",\"evidence\":\"install.go:185\"},\n{\"id\":\"R17-Probe17\",\"status\":\"not-fixed\",\"evidence\":\"output.go:164\"},\n{\"id\":\"R18-Select18\",\"status\":\"not-fixed\",\"evidence\":\"agent_project_context.go:64\"},\n{\"id\":\"R18-Redirect18\",\"status\":\"not-fixed\",\"evidence\":\"artifact_ref.go:257\"},\n{\"id\":\"R18-Text18\",\"status\":\"not-fixed\",\"evidence\":\"project_context.go:179\"},\n{\"id\":\"R18-Profile18\",\"status\":\"not-fixed\",\"evidence\":\"check.go:181\"},\n{\"id\":\"R18-Link18\",\"status\":\"not-fixed\",\"evidence\":\"operation_files.go:183\"},\n{\"id\":\"R18-Dot18\",\"status\":\"not-fixed\",\"evidence\":\"instance_layout.go:570\"},\n{\"id\":\"R18-Install18\",\"status\":\"not-fixed\",\"evidence\":\"install.go:185\"},\n{\"id\":\"R18-Probe18\",\"status\":\"not-fixed\",\"evidence\":\"output.go:164\"},\n{\"id\":\"R18-Hint18\",\"status\":\"not-fixed\",\"evidence\":\"skills_check.go:123\"},\n{\"id\":\"R19-Select19\",\"status\":\"not-fixed\",\"evidence\":\"agent_project_context.go:64\"},\n{\"id\":\"R19-Redirect19\",\"status\":\"not-fixed\",\"evidence\":\"artifact_ref.go:257\"},\n{\"id\":\"R19-Text19\",\"status\":\"not-fixed\",\"evidence\":\"project_context.go:179\"},\n{\"id\":\"R19-Profile19\",\"status\":\"not-fixed\",\"evidence\":\"check.go:181\"},\n{\"id\":\"R19-Link19\",\"status\":\"not-fixed\",\"evidence\":\"operation_files.go:183\"},\n{\"id\":\"R19-Dot19\",\"status\":\"not-fixed\",\"evidence\":\"instance_layout.go:570\"},\n{\"id\":\"R19-Install19\",\"status\":\"not-fixed\",\"evidence\":\"install.go:185\"},\n{\"id\":\"R19-Probe19\",\"status\":\"not-fixed\",\"evidence\":\"output.go:164\"},\n{\"id\":\"R19-Hint19\",\"status\":\"not-fixed\",\"evidence\":\"skills_check.go:123\"},\n{\"id\":\"R19-Order19\",\"status\":\"fixed\",\"evidence\":\"validate.go:1174\"},\n{\"id\":\"R19-History19\",\"status\":\"not-fixed\",\"evidence\":\"historycheck.go:93\"},\n{\"id\":\"R20-Select20\",\"status\":\"not-fixed\",\"evidence\":\"agent_project_context.go:64\"},\n{\"id\":\"R20-Redirect20\",\"status\":\"not-fixed\",\"evidence\":\"artifact_ref.go:257\"},\n{\"id\":\"R20-Text20\",\"status\":\"not-fixed\",\"evidence\":\"project_context.go:179\"},\n{\"id\":\"R20-Profile20\",\"status\":\"not-fixed\",\"evidence\":\"check.go:181\"},\n{\"id\":\"R20-Link20\",\"status\":\"not-fixed\",\"evidence\":\"operation_files.go:183\"},\n{\"id\":\"R20-Dot20\",\"status\":\"not-fixed\",\"evidence\":\"instance_layout.go:570\"},\n{\"id\":\"R20-Install20\",\"status\":\"not-fixed\",\"evidence\":\"install.go:185\"},\n{\"id\":\"R20-Probe20\",\"status\":\"not-fixed\",\"evidence\":\"output.go:164\"},\n{\"id\":\"R20-Hint20\",\"status\":\"not-fixed\",\"evidence\":\"skills_check.go:123\"},\n{\"id\":\"R20-Order20\",\"status\":\"fixed\",\"evidence\":\"validate.go:1174\"},\n{\"id\":\"R20-History20\",\"status\":\"not-fixed\",\"evidence\":\"historycheck.go:93\"},\n{\"id\":\"R21-Select21\",\"status\":\"not-fixed\",\"evidence\":\"agent_project_context.go:64\"},\n{\"id\":\"R21-Redirect21\",\"status\":\"not-fixed\",\"evidence\":\"artifact_ref.go:257\"},\n{\"id\":\"R21-Text21\",\"status\":\"not-fixed\",\"evidence\":\"project_context.go:179\"},\n{\"id\":\"R21-Profile21\",\"status\":\"not-fixed\",\"evidence\":\"check.go:181\"},\n{\"id\":\"R21-Link21\",\"status\":\"not-fixed\",\"evidence\":\"operation_files.go:183\"},\n{\"id\":\"R21-Dot21\",\"status\":\"not-fixed\",\"evidence\":\"instance_layout.go:570\"},\n{\"id\":\"R21-Install21\",\"status\":\"not-fixed\",\"evidence\":\"install.go:185\"},\n{\"id\":\"R21-Probe21\",\"status\":\"not-fixed\",\"evidence\":\"output.go:164\"},\n{\"id\":\"R21-Hint21\",\"status\":\"not-fixed\",\"evidence\":\"skills_check.go:123\"},\n{\"id\":\"R21-Order21\",\"status\":\"fixed\",\"evidence\":\"validate.go:1174\"},\n{\"id\":\"R21-History21\",\"status\":\"not-fixed\",\"evidence\":\"historycheck.go:93\"},\n{\"id\":\"R22-Select22\",\"status\":\"not-fixed\",\"evidence\":\"agent_project_context.go:64\"},\n{\"id\":\"R22-Redirect22\",\"status\":\"not-fixed\",\"evidence\":\"artifact_ref.go:257\"},\n{\"id\":\"R22-Text22\",\"status\":\"not-fixed\",\"evidence\":\"project_context.go:179\"},\n{\"id\":\"R22-Profile22\",\"status\":\"not-fixed\",\"evidence\":\"check.go:181\"},\n{\"id\":\"R22-Link22\",\"status\":\"not-fixed\",\"evidence\":\"operation_files.go:183\"},\n{\"id\":\"R22-Dot22\",\"status\":\"not-fixed\",\"evidence\":\"instance_layout.go:570\"},\n{\"id\":\"R22-Install22\",\"status\":\"not-fixed\",\"evidence\":\"install.go:185\"},\n{\"id\":\"R22-Probe22\",\"status\":\"not-fixed\",\"evidence\":\"output.go:164\"},\n{\"id\":\"R22-Hint22\",\"status\":\"not-fixed\",\"evidence\":\"skills_check.go:123\"},\n{\"id\":\"R22-Order22\",\"status\":\"fixed\",\"evidence\":\"validate.go:1174\"},\n{\"id\":\"R22-History22\",\"status\":\"not-fixed\",\"evidence\":\"historycheck.go:93\"}],\"sweep\":\"Compared d47aff6a with round 22 and traced R1-R4 across family mapping, literal counts, live and historical reads, CLI, MCP, preview, install, report writers, review classification, demo and scaffold. Used sealed build, unit shards, integration and installed journey. J1-J14 excluded from repeat findings.\",\"findings\":[{\"id\":\"F230\",\"severity\":\"medium\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/pose/agent_project_context.go\",\"line\":64,\"summary\":\"Selecting registered layout 99 B from layout 1 without a task reads B's revision and policy digests at 125-126 without admission.\",\"action\":\"Admit selectedStore before reads. Small, in scope.\",\"owner\":\"pose-mcp\",\"review_by\":\"2027-01-14\"},\n{\"id\":\"F231\",\"severity\":\"medium\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/pose/artifact_ref.go\",\"line\":257,\"summary\":\"Redirect failure copies target state alone, dropping the newer layout remedy from JSON.\",\"action\":\"Copy target.Diagnostic. Small, in scope.\",\"owner\":\"pose-mcp\",\"review_by\":\"2027-01-14\"},\n{\"id\":\"F232\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/project_context.go\",\"line\":179,\"summary\":\"Text omits the direct refusal's Diagnostic set at artifact_ref.go:180. Qualified routing at project_context.go:64 also reports only state.\",\"action\":\"Render nonempty diagnostics. Small, in scope.\",\"owner\":\"pose-mcp\",\"review_by\":\"2027-01-14\"},\n{\"id\":\"F233\",\"severity\":\"medium\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/check.go\",\"line\":181,\"summary\":\"On layout 2 with both parents present, profile .pose/knowledge/reports/x and JSON .pose/reports/x pass comparison. Mapped publication at operation_files.go:173 replaces the profile.\",\"action\":\"Resolve JSON before comparing destinations. Small, in scope.\",\"owner\":\"pose-mcp\",\"review_by\":\"2027-01-14\"},\n{\"id\":\"F234\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/pose/operation_files.go\",\"line\":183,\"summary\":\"Native Symlink uses raw newname where preview maps it at 540. With only project/specs on layout 2, creating .pose/specs/link fails live.\",\"action\":\"Map newname. Small, in scope.\",\"owner\":\"pose-mcp\",\"review_by\":\"2027-01-14\"},\n{\"id\":\"F235\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/pose/instance_layout.go\",\"line\":570,\"summary\":\"Native layout 2 reads leave .pose/./specs/x unchanged while ResolveInstanceRef:530 maps to project/specs/x.\",\"action\":\"Normalize dot segments before mapping. Small, in scope.\",\"owner\":\"pose-mcp\",\"review_by\":\"2027-01-14\"},\n{\"id\":\"F236\",\"severity\":\"medium\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/install.go\",\"line\":185,\"summary\":\"Layout 99 published while waiting after line 102 escapes admission. Forget clears the pin and the identity check at 257 permits writes with valid schema and ID.\",\"action\":\"Readmit under lock. Small, in scope.\",\"owner\":\"pose-mcp\",\"review_by\":\"2027-01-14\"},\n{\"id\":\"F237\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/output.go\",\"line\":164,\"summary\":\"On layout 2 check probes .pose/reports/x before mapped publication, creating the old parent and missing a directory at knowledge/reports/x.\",\"action\":\"Probe the resolved target. Small, in scope.\",\"owner\":\"pose-mcp\",\"review_by\":\"2027-01-14\"},\n{\"id\":\"F238\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/skills_check.go\",\"line\":123,\"summary\":\"On layout 1 missing project/specs/x.md with specs/x.md present under .pose gains a hint changing usage ID and output versus c7aca36f:116.\",\"action\":\"Gate hints on layout 2. Small, in scope.\",\"owner\":\"pose-mcp\",\"review_by\":\"2027-01-14\"},\n{\"id\":\"F239\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/historycheck.go\",\"line\":93,\"summary\":\"Git status failure without stdout after successful rev-parse now fails layout 1 with status-unreadable where c7aca36f:87 counted clean.\",\"action\":\"Specify the safer exit separately and test it. Small, separate scope.\",\"owner\":\"pose-mcp\",\"review_by\":\"2027-01-14\"}],\"criteria\":[{\"id\":\"assumption-integrity\",\"disposition\":\"passed\",\"evidence\":\"structure:design-939adc5e3f458be2\",\"rationale\":\"project_file.go:115 defaults new installs to 1. Layout 2 remains conditional. Sequential admission tests do not prove concurrent isolation, tracked in J8.\"},\n{\"id\":\"backend-concurrency\",\"disposition\":\"finding\",\"evidence\":\"F236\"},\n{\"id\":\"backend-contracts\",\"disposition\":\"finding\",\"evidence\":\"F231\"},\n{\"id\":\"backend-input-errors\",\"disposition\":\"finding\",\"evidence\":\"F230\"},\n{\"id\":\"backend-integration-impact\",\"disposition\":\"finding\",\"evidence\":\"F234\"},\n{\"id\":\"backend-observability\",\"disposition\":\"finding\",\"evidence\":\"F232\"},\n{\"id\":\"compatibility\",\"disposition\":\"finding\",\"evidence\":\"F238\"},\n{\"id\":\"correctness\",\"disposition\":\"finding\",\"evidence\":\"F233\"},\n{\"id\":\"cross-component-integration\",\"disposition\":\"finding\",\"evidence\":\"F230\"},\n{\"id\":\"design-causality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-939adc5e3f458be2\",\"rationale\":\"D1 limits literal growth per file. D2 longest-prefix mapping at instance_layout.go:337 handles governance exceptions under indexes. D3 fresh reads address stale entry checks, with pin lifetime deferred.\"},\n{\"id\":\"documentation\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/distributed-instructions-parity-integration\",\"rationale\":\"Checked scaffold parity and demo report names against both mappings. The demo parsing gap remains J13.\"},\n{\"id\":\"operability\",\"disposition\":\"finding\",\"evidence\":\"F237\"},\n{\"id\":\"requirements\",\"disposition\":\"finding\",\"evidence\":\"F235\"},\n{\"id\":\"scope\",\"disposition\":\"finding\",\"evidence\":\"F239\"},\n{\"id\":\"security\",\"disposition\":\"finding\",\"evidence\":\"F236\"},\n{\"id\":\"solution-proportionality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-939adc5e3f458be2\",\"rationale\":\"A prefix table and ratchet avoid a bulk rewrite. Constants alone cannot select per root. Revisit implicit path inference before enabling layout 2 for concurrent operations.\"}],\"tools\":[{\"id\":\"artifact-check\",\"disposition\":\"passed\",\"evidence\":\"command:pose artifact-check --spec pose-instance-path-resolver --strict\",\"rationale\":\"Ran for scope verification.\"},\n{\"id\":\"assess-integrate\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/cli-mcp-operation-results-integration\",\"rationale\":\"Ran for scope verification.\"},\n{\"id\":\"surface-check\",\"disposition\":\"passed\",\"evidence\":\"reachability:pose-mcp/go/delivery-reachability\",\"rationale\":\"Ran for scope verification.\"},\n{\"id\":\"assess-design\",\"disposition\":\"passed\",\"evidence\":\"structure:design-939adc5e3f458be2\",\"rationale\":\"Ran for scope verification.\"},\n{\"id\":\"assess-discover\",\"component\":\"examples\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess discover --no-persist --component examples\",\"rationale\":\"Ran for scope verification.\"},\n{\"id\":\"assess-discover\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess discover --no-persist --component pose-mcp\",\"rationale\":\"Ran for scope verification.\"},\n{\"id\":\"assess-tech-debt\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess tech-debt --no-persist\",\"rationale\":\"Ran for scope verification.\"},\n{\"id\":\"suggest-review\",\"component\":\"examples\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path examples\",\"rationale\":\"Ran for scope verification.\"},\n{\"id\":\"suggest-review\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path pose-mcp\",\"rationale\":\"Ran for scope verification.\"},\n{\"id\":\"review-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires completed review.\"},\n{\"id\":\"closeout-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires completed review.\"},\n{\"id\":\"validate\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\",\"rationale\":\"Sealed build.\"},\n{\"id\":\"validate\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\",\"rationale\":\"Sealed build.\"},\n{\"id\":\"validate\",\"component\":\"examples\",\"disposition\":\"not-used\",\"rationale\":\"No matrix producer for examples.\"}]}\n```",
+  "policy_digest": "sha256:8dae37834ffa7e6eba4351a247785d44e43aad1b53c9ada1f9f0ba3c8d53f373",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:43a2457a10a689878da1709fde00a18574b5c69c4e56119d7e0a76b192bb256d",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 23,
+  "brief_round": {
+    "number": 23,
+    "prior_run_id": "rrn-2dc571da64cbd854",
+    "prior_bundle_id": "rvb-d9727d5dab45c242",
+    "prior_head": "14e522fe7df29762094527a0f431b4c199a6f47b",
+    "prior_draft_digest": "sha256:4f0cbb7dc4d017616a80f7faa32cd184c9194d8281775005f688c505641f02f5",
+    "broken": "the draft of round 4 (rrn-22024d17fabf52b2) cannot be read: it carries no pose-draft block; the draft of round 5 (rrn-35398e5594b3a3e9) cannot be read: it carries no pose-draft block",
+    "open": [
+      {
+        "id": "R1-layout-not-pinned-per-operation",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/instance_layout.go",
+        "line": 120,
+        "summary": "R3 checks a shared 250 ms memo at entry and re-reads it during path resolution. A warm MCP process can accept a previously supported layout after the declaration changes, and an in-flight operation can switch path families when the memo refreshes. The memo is outside the governed read view and its store can republish an old read after invalidation. Validate and pin the admitted declaration for the operation.",
+        "carried": "partial",
+        "source": "rrn-422e2b4659e6148d",
+        "origin": "layout-not-pinned-per-operation"
+      },
+      {
+        "id": "R1-demo-declaration-diverges",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "examples/demo/capture.py",
+        "line": 34,
+        "summary": "The demo's `project.json` reader accepts duplicate `layout_version` keys and selects the last one, while the Go engine rejects the declaration. It also reads the declaration without the engine's regular-file size bound and echoes arbitrary invalid values. Align the demo with the shared project.json layout contract.",
+        "carried": "not-fixed",
+        "source": "rrn-422e2b4659e6148d",
+        "origin": "demo-declaration-diverges"
+      },
+      {
+        "id": "R1-validation-output-aliases",
+        "round": 1,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/validate.go",
+        "line": 1052,
+        "summary": "The `pose validate` output contract checks only cleaned spellings. Distinct spellings of one destination on a case-insensitive filesystem or through a symlinked parent pass preflight. The subsequent writers can replace one requested report with another. Check resolved output destinations before running validation.",
+        "carried": "not-fixed",
+        "source": "rrn-422e2b4659e6148d",
+        "origin": "validation-output-aliases"
+      },
+      {
+        "id": "R2-P2-N1",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/instance_layout.go",
+        "line": 121,
+        "summary": "R3: A warm process can admit a newly unsupported declaration from the shared memo, and subsequent reads can switch path families while the operation is running. Admit each root with a fresh declaration and pin it throughout the operation.",
+        "carried": "partial",
+        "source": "rrn-c3d4685ec71c0031",
+        "origin": "P2-N1"
+      },
+      {
+        "id": "R2-P2-N2",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/instance_layout.go",
+        "line": 389,
+        "summary": "R1: The innermost path segment named .pose is treated as an instance boundary even if it is an ordinary directory inside a governed artifact tree. Relative and absolute inputs can select different roots for the same artifact. Bind native and preview I/O to the caller's project root.",
+        "carried": "not-fixed",
+        "source": "rrn-c3d4685ec71c0031",
+        "origin": "P2-N2"
+      },
+      {
+        "id": "R2-P2-N4",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/validate.go",
+        "line": 1164,
+        "summary": "The pose validate output contract is still based on path strings. Aliases through a symlinked parent or a case-insensitive filesystem can overwrite another requested report. Check destination identity and confinement before running the job.",
+        "carried": "not-fixed",
+        "source": "rrn-c3d4685ec71c0031",
+        "origin": "P2-N4"
+      },
+      {
+        "id": "R2-P2-N6",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "examples/demo/capture.py",
+        "line": 30,
+        "summary": "The demo accepts duplicate declaration keys, reads the file without the regular-file size bound, and can echo an entire invalid value. Match the engine's file and parsing contract.",
+        "carried": "not-fixed",
+        "source": "rrn-c3d4685ec71c0031",
+        "origin": "P2-N6"
+      },
+      {
+        "id": "R3-ResolverSharedPin",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/instance_layout.go",
+        "line": 209,
+        "summary": "R3/D3: admission pin is shared by process and root, not scoped to an operation. A later concurrent admission replaces the layout used by an already admitted request; the sequential test does not cover this. Bind layout to operation lifetime and propagate through Files.",
+        "carried": "partial",
+        "source": "rrn-905d6c99be5defb0",
+        "origin": "ResolverSharedPin"
+      },
+      {
+        "id": "R3-ResolverReferencedPin",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/instance_layout.go",
+        "line": 225,
+        "summary": "R3: a referenced root can reuse a pin left by an earlier selected operation instead of admitting its current declaration. The reference guard must use the active operation's root binding, not process-wide prior pins.",
+        "carried": "partial",
+        "source": "rrn-905d6c99be5defb0",
+        "origin": "ResolverReferencedPin"
+      },
+      {
+        "id": "R3-ResolverNestedBoundary",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/instance_layout.go",
+        "line": 418,
+        "summary": "R1: native path inference treats an ordinary nested .pose segment within an artifact as a separate instance. Relative and absolute/preview paths can resolve differently. Bind path translation to the caller's instance root.",
+        "carried": "not-fixed",
+        "source": "rrn-905d6c99be5defb0",
+        "origin": "ResolverNestedBoundary"
+      },
+      {
+        "id": "R3-ResolverValidationDestination",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/validate.go",
+        "line": 1172,
+        "summary": "Public pose validate output contract: cleaned strings do not establish distinct confined destinations. Filesystem aliases can cause requested reports to overwrite each other. Check destination identity before validation and preserve confinement at publication.",
+        "carried": "not-fixed",
+        "source": "rrn-905d6c99be5defb0",
+        "origin": "ResolverValidationDestination"
+      },
+      {
+        "id": "R3-ResolverDemoDeclaration",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "examples/demo/capture.py",
+        "line": 34,
+        "summary": "R2/R3: demo declaration parsing differs from engine on duplicate keys and bounded regular-file reading. Use equivalent strict bounded declaration semantics.",
+        "carried": "not-fixed",
+        "source": "rrn-905d6c99be5defb0",
+        "origin": "ResolverDemoDeclaration"
+      },
+      {
+        "id": "R3-ResolverHistoricalDeclarationBound",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/release_manifest_integrity.go",
+        "line": 511,
+        "summary": "R3: the historical declaration reader accepts any blob and reads it without the live declaration's regular-file and size checks. Apply equivalent declaration validation to tagged trees.",
+        "carried": "not-fixed",
+        "source": "rrn-905d6c99be5defb0",
+        "origin": "ResolverHistoricalDeclarationBound"
+      },
+      {
+        "id": "R14-Select14",
+        "round": 14,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/agent_project_context.go",
+        "line": 55,
+        "summary": "R3. From a supported checkout, pose context --project-id B can select a registered layout 99 root. cli.go:468 checks only the working root. With no task, lines 64 and 125-126 read B and produce a context revision without admission.",
+        "carried": "not-fixed",
+        "source": "rrn-761fd81b538faba5",
+        "origin": "Select14"
+      },
+      {
+        "id": "R14-Redirect14",
+        "round": 14,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/artifact_ref.go",
+        "line": 257,
+        "summary": "R3. A spec redirect to a newer layout returns redirect-target-unavailable-project and drops the upgrade diagnostic set at line 180. Even JSON callers lose the remedy.",
+        "carried": "not-fixed",
+        "source": "rrn-761fd81b538faba5",
+        "origin": "Redirect14"
+      },
+      {
+        "id": "R14-Text14",
+        "round": 14,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/artifact_ref.go",
+        "line": 180,
+        "summary": "Direct reference refusals populate Diagnostic, but cli/project_context.go:179-185 renders only state, revision and digest. Human readers get unavailable-project without the R3 update instruction.",
+        "carried": "not-fixed",
+        "source": "rrn-761fd81b538faba5",
+        "origin": "Text14"
+      },
+      {
+        "id": "R15-Selection15",
+        "round": 15,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/agent_project_context.go",
+        "line": 64,
+        "summary": "R3. From a supported checkout, context --project-id B without a task reads revision and policy digests for B even when B declares layout 99. StoreFor only selects a store.",
+        "carried": "not-fixed",
+        "source": "rrn-ebc552010a4b2563",
+        "origin": "Selection15"
+      },
+      {
+        "id": "R15-Redirect15",
+        "round": 15,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/artifact_ref.go",
+        "line": 257,
+        "summary": "R3. A failed redirect prefixes the target state and discards its layout diagnostic, so JSON loses the upgrade instruction.",
+        "carried": "not-fixed",
+        "source": "rrn-ebc552010a4b2563",
+        "origin": "Redirect15"
+      },
+      {
+        "id": "R15-Text15",
+        "round": 15,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/artifact_ref.go",
+        "line": 180,
+        "summary": "R3. The direct refusal sets Diagnostic but cli/project_context.go:179-185 omits it from text, leaving users with unavailable-project and no remedy.",
+        "carried": "not-fixed",
+        "source": "rrn-ebc552010a4b2563",
+        "origin": "Text15"
+      },
+      {
+        "id": "R15-Profile15",
+        "round": 15,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/check.go",
+        "line": 179,
+        "summary": "R1. On layout 2 with both parents present, pose check --cpu-profile .pose/knowledge/reports/x --json-out .pose/reports/x compares different names. Line 340 publishes the profile first. Line 358 then publishes JSON through operation_files.go:173 to the same path with ExpectAny, replacing the profile.",
+        "carried": "not-fixed",
+        "source": "rrn-ebc552010a4b2563",
+        "origin": "Profile15"
+      },
+      {
+        "id": "R16-Select16",
+        "round": 16,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/agent_project_context.go",
+        "line": 64,
+        "summary": "R3. From layout 1, context --project-id B without a task returns a revision and hashes policies at 125-126 even if registered B declares layout 99. StoreFor only selects B.",
+        "carried": "not-fixed",
+        "source": "rrn-c2186d12eebe3fcc",
+        "origin": "Select16"
+      },
+      {
+        "id": "R16-Redirect16",
+        "round": 16,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/artifact_ref.go",
+        "line": 257,
+        "summary": "R3. A redirect to a newer layout drops the target upgrade diagnostic, leaving JSON with only redirect-target-unavailable-project.",
+        "carried": "not-fixed",
+        "source": "rrn-c2186d12eebe3fcc",
+        "origin": "Redirect16"
+      },
+      {
+        "id": "R16-Text16",
+        "round": 16,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/artifact_ref.go",
+        "line": 180,
+        "summary": "R3. Direct refusal sets Diagnostic but cli/project_context.go:179-185 omits it, hiding the upgrade instruction in text.",
+        "carried": "not-fixed",
+        "source": "rrn-c2186d12eebe3fcc",
+        "origin": "Text16"
+      },
+      {
+        "id": "R16-Profile16",
+        "round": 16,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/check.go",
+        "line": 179,
+        "summary": "R1. In layout 2 with both directories present, --cpu-profile .pose/knowledge/reports/x and --json-out .pose/reports/x compare distinct. JSON publication at 357 maps onto the completed profile via operation_files.go:173 and replaces it.",
+        "carried": "not-fixed",
+        "source": "rrn-c2186d12eebe3fcc",
+        "origin": "Profile16"
+      },
+      {
+        "id": "R16-Link16",
+        "round": 16,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/operation_files.go",
+        "line": 183,
+        "summary": "R1. Native Symlink uses the raw destination while preview resolves it at 1392 and 540. With only .pose/project/specs present on layout 2, preview can create .pose/specs/link but live creation fails for a missing parent.",
+        "carried": "not-fixed",
+        "source": "rrn-c2186d12eebe3fcc",
+        "origin": "Link16"
+      },
+      {
+        "id": "R16-Dot16",
+        "round": 16,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/instance_layout.go",
+        "line": 561,
+        "summary": "R1. Native ReadFile on .pose/./specs/x maps the unnormalized suffix ./specs/x unchanged on layout 2. ResolveInstanceRef selects .pose/project/specs/x, so the readers disagree even without links.",
+        "carried": "not-fixed",
+        "source": "rrn-c2186d12eebe3fcc",
+        "origin": "Dot16"
+      },
+      {
+        "id": "R17-Select17",
+        "round": 17,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/agent_project_context.go",
+        "line": 64,
+        "summary": "R3. From layout 1, context --project-id B without a task reads revision and policy digests at 125-126 for registered B on layout 99. StoreFor only selects B.",
+        "carried": "not-fixed",
+        "source": "rrn-c36b84d2a2e98c72",
+        "origin": "Select17"
+      },
+      {
+        "id": "R17-Redirect17",
+        "round": 17,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/artifact_ref.go",
+        "line": 257,
+        "summary": "R3. A redirect to layout 99 returns redirect-target-unavailable-project without the target upgrade diagnostic in JSON.",
+        "carried": "not-fixed",
+        "source": "rrn-c36b84d2a2e98c72",
+        "origin": "Redirect17"
+      },
+      {
+        "id": "R17-Text17",
+        "round": 17,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/artifact_ref.go",
+        "line": 180,
+        "summary": "R3. Direct refusal sets Diagnostic but cli/project_context.go:179-185 hides the update instruction in text.",
+        "carried": "not-fixed",
+        "source": "rrn-c36b84d2a2e98c72",
+        "origin": "Text17"
+      },
+      {
+        "id": "R17-Profile17",
+        "round": 17,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/check.go",
+        "line": 179,
+        "summary": "R1. On layout 2 with both parents present, --cpu-profile .pose/knowledge/reports/x and --json-out .pose/reports/x pass comparison. JSON at 357 maps through operation_files.go:173 and replaces the profile finished at 339.",
+        "carried": "not-fixed",
+        "source": "rrn-c36b84d2a2e98c72",
+        "origin": "Profile17"
+      },
+      {
+        "id": "R17-Link17",
+        "round": 17,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/operation_files.go",
+        "line": 183,
+        "summary": "R1. Native Symlink uses raw newname while preview maps it at 1392 and 540. With only .pose/project/specs present, .pose/specs/link succeeds only in preview.",
+        "carried": "not-fixed",
+        "source": "rrn-c36b84d2a2e98c72",
+        "origin": "Link17"
+      },
+      {
+        "id": "R17-Dot17",
+        "round": 17,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/instance_layout.go",
+        "line": 561,
+        "summary": "R1. On layout 2 native ReadFile leaves .pose/./specs/x unmapped while ResolveInstanceRef at 521 selects .pose/project/specs/x.",
+        "carried": "not-fixed",
+        "source": "rrn-c36b84d2a2e98c72",
+        "origin": "Dot17"
+      },
+      {
+        "id": "R17-Install17",
+        "round": 17,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/install.go",
+        "line": 102,
+        "summary": "R3. Install checks before waiting for the lock, then forgets admission at 185. If a concurrent installer declares layout 99 with valid schema and ID, the check at 257 accepts it. InstanceRel treats 99 as layout 2 and installation can write at 354.",
+        "carried": "not-fixed",
+        "source": "rrn-c36b84d2a2e98c72",
+        "origin": "Install17"
+      },
+      {
+        "id": "R17-Probe17",
+        "round": 17,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/operation_files.go",
+        "line": 173,
+        "summary": "R1. On layout 2 check --json-out .pose/reports/x creates and probes the old directory in cli/output.go:163-178, then publishes under knowledge/reports. A directory at the real destination goes undetected until publication.",
+        "carried": "not-fixed",
+        "source": "rrn-c36b84d2a2e98c72",
+        "origin": "Probe17"
+      },
+      {
+        "id": "R18-Select18",
+        "round": 18,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/agent_project_context.go",
+        "line": 64,
+        "summary": "R3. From layout 1, context --project-id B without a task reads B revision and policy digests at 125-126 even for layout 99. StoreFor only selects B.",
+        "carried": "not-fixed",
+        "source": "rrn-a1181bc050842dca",
+        "origin": "Select18"
+      },
+      {
+        "id": "R18-Redirect18",
+        "round": 18,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/artifact_ref.go",
+        "line": 257,
+        "summary": "R3. Redirect to layout 99 returns redirect-target-unavailable-project but drops the target upgrade diagnostic in JSON.",
+        "carried": "not-fixed",
+        "source": "rrn-a1181bc050842dca",
+        "origin": "Redirect18"
+      },
+      {
+        "id": "R18-Text18",
+        "round": 18,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/artifact_ref.go",
+        "line": 180,
+        "summary": "R3. Direct refusal sets Diagnostic but cli/project_context.go:179-185 omits the upgrade remedy from text.",
+        "carried": "not-fixed",
+        "source": "rrn-a1181bc050842dca",
+        "origin": "Text18"
+      },
+      {
+        "id": "R18-Profile18",
+        "round": 18,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/check.go",
+        "line": 179,
+        "summary": "R1. With both parents present on layout 2, --cpu-profile .pose/knowledge/reports/x and --json-out .pose/reports/x pass comparison. JSON at 357 maps through operation_files.go:173 and replaces the profile finished at 339.",
+        "carried": "not-fixed",
+        "source": "rrn-a1181bc050842dca",
+        "origin": "Profile18"
+      },
+      {
+        "id": "R18-Link18",
+        "round": 18,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/operation_files.go",
+        "line": 183,
+        "summary": "R1. Native Symlink uses raw newname while preview maps it at 1392 and 540. With only .pose/project/specs present, .pose/specs/link succeeds only in preview.",
+        "carried": "not-fixed",
+        "source": "rrn-a1181bc050842dca",
+        "origin": "Link18"
+      },
+      {
+        "id": "R18-Dot18",
+        "round": 18,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/instance_layout.go",
+        "line": 561,
+        "summary": "R1. On layout 2 native ReadFile leaves .pose/./specs/x unmapped while ResolveInstanceRef at 521 selects .pose/project/specs/x.",
+        "carried": "not-fixed",
+        "source": "rrn-a1181bc050842dca",
+        "origin": "Dot18"
+      },
+      {
+        "id": "R18-Install18",
+        "round": 18,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/install.go",
+        "line": 185,
+        "summary": "R3. Install forgets admission after acquiring the lock. If another installer published layout 99 after line 102, project_file.go:37-56 accepts a valid ID and schema at 257 and writes can proceed at 354.",
+        "carried": "not-fixed",
+        "source": "rrn-a1181bc050842dca",
+        "origin": "Install18"
+      },
+      {
+        "id": "R18-Probe18",
+        "round": 18,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/operation_files.go",
+        "line": 173,
+        "summary": "R1. On layout 2 check --json-out .pose/reports/x probes and creates the legacy parent in cli/output.go:163-178. A directory at knowledge/reports/x goes undetected until mapped publication.",
+        "carried": "not-fixed",
+        "source": "rrn-a1181bc050842dca",
+        "origin": "Probe18"
+      },
+      {
+        "id": "R18-Hint18",
+        "round": 18,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/skills_check.go",
+        "line": 123,
+        "summary": "R4. A layout 1 link to missing .pose/project/specs/x.md with .pose/specs/x.md present gains a hint absent at c7aca36:115-117. This changes both the usage ID at 261 and output at 266. skills_link_layout_test.go:50 requires the difference.",
+        "carried": "not-fixed",
+        "source": "rrn-a1181bc050842dca",
+        "origin": "Hint18"
+      },
+      {
+        "id": "R19-Select19",
+        "round": 19,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/agent_project_context.go",
+        "line": 64,
+        "summary": "R3. From layout 1, context --project-id B without a task reads revision and policy digests (125-126) for layout 99 B without admission.",
+        "carried": "not-fixed",
+        "source": "rrn-dea143586f75ba7d",
+        "origin": "Select19"
+      },
+      {
+        "id": "R19-Redirect19",
+        "round": 19,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/artifact_ref.go",
+        "line": 257,
+        "summary": "R3. A failed redirect copies only state, losing the layout upgrade remedy in JSON.",
+        "carried": "not-fixed",
+        "source": "rrn-dea143586f75ba7d",
+        "origin": "Redirect19"
+      },
+      {
+        "id": "R19-Text19",
+        "round": 19,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/artifact_ref.go",
+        "line": 180,
+        "summary": "R3. Direct refusal sets Diagnostic but cli/project_context.go:179-185 hides the update instruction.",
+        "carried": "not-fixed",
+        "source": "rrn-dea143586f75ba7d",
+        "origin": "Text19"
+      },
+      {
+        "id": "R19-Profile19",
+        "round": 19,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/check.go",
+        "line": 179,
+        "summary": "R1. On layout 2 with both parents present, --cpu-profile .pose/knowledge/reports/x and --json-out .pose/reports/x compare distinct. JSON at 357 replaces the finished profile via operation_files.go:173.",
+        "carried": "not-fixed",
+        "source": "rrn-dea143586f75ba7d",
+        "origin": "Profile19"
+      },
+      {
+        "id": "R19-Link19",
+        "round": 19,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/operation_files.go",
+        "line": 183,
+        "summary": "R1. With only project/specs under .pose on layout 2, preview maps .pose/specs/link at 1392 and 540 while native Symlink fails on the raw parent.",
+        "carried": "not-fixed",
+        "source": "rrn-dea143586f75ba7d",
+        "origin": "Link19"
+      },
+      {
+        "id": "R19-Dot19",
+        "round": 19,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/instance_layout.go",
+        "line": 561,
+        "summary": "R1. Native reads leave .pose/./specs/x unmapped on layout 2 while ResolveInstanceRef:521 selects project/specs/x.",
+        "carried": "not-fixed",
+        "source": "rrn-dea143586f75ba7d",
+        "origin": "Dot19"
+      },
+      {
+        "id": "R19-Install19",
+        "round": 19,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/install.go",
+        "line": 185,
+        "summary": "R3. If another installer publishes layout 99 after line 102, forgetting admission under lock lets valid schema and ID pass at 257 and writes proceed at 354.",
+        "carried": "not-fixed",
+        "source": "rrn-dea143586f75ba7d",
+        "origin": "Install19"
+      },
+      {
+        "id": "R19-Probe19",
+        "round": 19,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/operation_files.go",
+        "line": 173,
+        "summary": "R1. For layout 2 check --json-out .pose/reports/x, output.go:164-171 creates and probes the legacy parent, missing a directory at knowledge/reports/x until publication.",
+        "carried": "not-fixed",
+        "source": "rrn-dea143586f75ba7d",
+        "origin": "Probe19"
+      },
+      {
+        "id": "R19-Hint19",
+        "round": 19,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/skills_check.go",
+        "line": 123,
+        "summary": "R4. For a missing .pose/project/specs/x.md with .pose/specs/x.md present on layout 1, the hint required by skills_link_layout_test.go:50 changes output and usage ID at 261-266 versus c7aca36f:116.",
+        "carried": "not-fixed",
+        "source": "rrn-dea143586f75ba7d",
+        "origin": "Hint19"
+      },
+      {
+        "id": "R19-Order19",
+        "round": 19,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/validate.go",
+        "line": 1171,
+        "summary": "R4. On layout 1 the new collision error for --json-out results.json --sarif ./results.json can reverse the flags and vary the printed path because it iterates a map. The alias test checks only a substring.",
+        "carried": "not-fixed",
+        "source": "rrn-dea143586f75ba7d",
+        "origin": "Order19"
+      },
+      {
+        "id": "R19-History19",
+        "round": 19,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/historycheck.go",
+        "line": 92,
+        "summary": "R4. If rev-parse succeeds but git status fails without stdout for a history JSONL, layout 1 now emits status-unreadable and exits 1 at 128-131. The base counted it clean at 87-91.",
+        "carried": "not-fixed",
+        "source": "rrn-dea143586f75ba7d",
+        "origin": "History19"
+      },
+      {
+        "id": "R20-Select20",
+        "round": 20,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/agent_project_context.go",
+        "line": 64,
+        "summary": "R3. From layout 1, context --project-id B without a task reads revision and policy digests for registered layout 99 B. StoreFor only selects B.",
+        "carried": "not-fixed",
+        "source": "rrn-4405cb48c9f626ab",
+        "origin": "Select20"
+      },
+      {
+        "id": "R20-Redirect20",
+        "round": 20,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/artifact_ref.go",
+        "line": 257,
+        "summary": "R3. A redirect to layout 99 copies only the failed target state, dropping the upgrade remedy in JSON.",
+        "carried": "not-fixed",
+        "source": "rrn-4405cb48c9f626ab",
+        "origin": "Redirect20"
+      },
+      {
+        "id": "R20-Text20",
+        "round": 20,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/artifact_ref.go",
+        "line": 180,
+        "summary": "R3. Direct refusal sets Diagnostic but cli/project_context.go:179-185 omits the upgrade remedy in text.",
+        "carried": "not-fixed",
+        "source": "rrn-4405cb48c9f626ab",
+        "origin": "Text20"
+      },
+      {
+        "id": "R20-Profile20",
+        "round": 20,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/check.go",
+        "line": 179,
+        "summary": "R1. With both parents present on layout 2, --cpu-profile .pose/knowledge/reports/x and --json-out .pose/reports/x compare distinct. JSON replaces the completed profile via operation_files.go:173.",
+        "carried": "not-fixed",
+        "source": "rrn-4405cb48c9f626ab",
+        "origin": "Profile20"
+      },
+      {
+        "id": "R20-Link20",
+        "round": 20,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/operation_files.go",
+        "line": 183,
+        "summary": "R1. With only project/specs under .pose on layout 2, preview maps .pose/specs/link while native Symlink uses the missing raw parent.",
+        "carried": "not-fixed",
+        "source": "rrn-4405cb48c9f626ab",
+        "origin": "Link20"
+      },
+      {
+        "id": "R20-Dot20",
+        "round": 20,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/instance_layout.go",
+        "line": 561,
+        "summary": "R1. Layout 2 native reads leave .pose/./specs/x unmapped while ResolveInstanceRef selects project/specs/x.",
+        "carried": "not-fixed",
+        "source": "rrn-4405cb48c9f626ab",
+        "origin": "Dot20"
+      },
+      {
+        "id": "R20-Install20",
+        "round": 20,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/install.go",
+        "line": 185,
+        "summary": "R3. If another installer publishes layout 99 while this one waits, forgetting admission under lock lets valid ID and schema pass at 257 and writes proceed at 354.",
+        "carried": "not-fixed",
+        "source": "rrn-4405cb48c9f626ab",
+        "origin": "Install20"
+      },
+      {
+        "id": "R20-Probe20",
+        "round": 20,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/operation_files.go",
+        "line": 173,
+        "summary": "R1. Layout 2 check --json-out .pose/reports/x creates and probes the legacy parent, missing a directory at knowledge/reports/x until publication.",
+        "carried": "not-fixed",
+        "source": "rrn-4405cb48c9f626ab",
+        "origin": "Probe20"
+      },
+      {
+        "id": "R20-Hint20",
+        "round": 20,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/skills_check.go",
+        "line": 123,
+        "summary": "R4. A missing .pose/project/specs/x.md with .pose/specs/x.md present gains a layout 1 hint versus c7aca36f:116, changing output and usage ID.",
+        "carried": "not-fixed",
+        "source": "rrn-4405cb48c9f626ab",
+        "origin": "Hint20"
+      },
+      {
+        "id": "R20-Order20",
+        "round": 20,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/validate.go",
+        "line": 1171,
+        "summary": "R4. For --json-out results.json --sarif ./results.json on layout 1, map iteration varies flag order and the spelling printed.",
+        "carried": "not-fixed",
+        "source": "rrn-4405cb48c9f626ab",
+        "origin": "Order20"
+      },
+      {
+        "id": "R20-History20",
+        "round": 20,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/historycheck.go",
+        "line": 92,
+        "summary": "R4. When rev-parse succeeds but status fails without stdout, layout 1 emits status-unreadable and exits 1 where c7aca36f:87-91 counted clean.",
+        "carried": "not-fixed",
+        "source": "rrn-4405cb48c9f626ab",
+        "origin": "History20"
+      },
+      {
+        "id": "R21-Select21",
+        "round": 21,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/agent_project_context.go",
+        "line": 64,
+        "summary": "R3. From layout 1, context --project-id B without a task reads B revision and policy digests at 125-126 even if B declares layout 99. StoreFor only selects B.",
+        "carried": "not-fixed",
+        "source": "rrn-17450794fb3126eb",
+        "origin": "Select21"
+      },
+      {
+        "id": "R21-Redirect21",
+        "round": 21,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/artifact_ref.go",
+        "line": 257,
+        "summary": "R3. A redirect to layout 99 copies only the failure state and loses the target upgrade diagnostic in JSON.",
+        "carried": "not-fixed",
+        "source": "rrn-17450794fb3126eb",
+        "origin": "Redirect21"
+      },
+      {
+        "id": "R21-Text21",
+        "round": 21,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/artifact_ref.go",
+        "line": 180,
+        "summary": "R3. Direct refusal sets Diagnostic but cli/project_context.go:179-185 omits the upgrade remedy from text.",
+        "carried": "not-fixed",
+        "source": "rrn-17450794fb3126eb",
+        "origin": "Text21"
+      },
+      {
+        "id": "R21-Profile21",
+        "round": 21,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/check.go",
+        "line": 179,
+        "summary": "R1. With both parents present on layout 2, --cpu-profile .pose/knowledge/reports/x and --json-out .pose/reports/x pass comparison. JSON at 357 replaces the completed profile via operation_files.go:173.",
+        "carried": "not-fixed",
+        "source": "rrn-17450794fb3126eb",
+        "origin": "Profile21"
+      },
+      {
+        "id": "R21-Link21",
+        "round": 21,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/operation_files.go",
+        "line": 183,
+        "summary": "R1. With only project/specs under .pose on layout 2, preview maps .pose/specs/link at 540 while native Symlink uses the missing raw parent.",
+        "carried": "not-fixed",
+        "source": "rrn-17450794fb3126eb",
+        "origin": "Link21"
+      },
+      {
+        "id": "R21-Dot21",
+        "round": 21,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/instance_layout.go",
+        "line": 561,
+        "summary": "R1. Layout 2 native reads leave .pose/./specs/x unmapped while ResolveInstanceRef at 521 selects project/specs/x.",
+        "carried": "not-fixed",
+        "source": "rrn-17450794fb3126eb",
+        "origin": "Dot21"
+      },
+      {
+        "id": "R21-Install21",
+        "round": 21,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/install.go",
+        "line": 185,
+        "summary": "R3. If another installer publishes layout 99 after line 102, forgetting admission under lock lets valid schema and ID pass at 257 and writes proceed at 354.",
+        "carried": "not-fixed",
+        "source": "rrn-17450794fb3126eb",
+        "origin": "Install21"
+      },
+      {
+        "id": "R21-Probe21",
+        "round": 21,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/operation_files.go",
+        "line": 173,
+        "summary": "R1. On layout 2 check --json-out .pose/reports/x creates and probes the legacy parent at cli/output.go:164-171, missing a directory at knowledge/reports/x until publication.",
+        "carried": "not-fixed",
+        "source": "rrn-17450794fb3126eb",
+        "origin": "Probe21"
+      },
+      {
+        "id": "R21-Hint21",
+        "round": 21,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/skills_check.go",
+        "line": 123,
+        "summary": "R4. Missing .pose/project/specs/x.md with .pose/specs/x.md present gains a layout 1 hint versus c7aca36f:116, changing output and usage ID at 261-266.",
+        "carried": "not-fixed",
+        "source": "rrn-17450794fb3126eb",
+        "origin": "Hint21"
+      },
+      {
+        "id": "R21-Order21",
+        "round": 21,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/validate.go",
+        "line": 1171,
+        "summary": "R4. For --json-out results.json --sarif ./results.json on layout 1, map iteration varies flag order and printed spelling.",
+        "carried": "not-fixed",
+        "source": "rrn-17450794fb3126eb",
+        "origin": "Order21"
+      },
+      {
+        "id": "R21-History21",
+        "round": 21,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/historycheck.go",
+        "line": 92,
+        "summary": "R4. When rev-parse succeeds but status fails without stdout, layout 1 emits status-unreadable and exits 1 where c7aca36f:87-91 counted clean.",
+        "carried": "not-fixed",
+        "source": "rrn-17450794fb3126eb",
+        "origin": "History21"
+      },
+      {
+        "id": "R22-Select22",
+        "round": 22,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/agent_project_context.go",
+        "line": 64,
+        "summary": "From layout 1, context --project-id B without a task reads revision and policy digests at 125-126 for registered layout 99 B without admission.",
+        "source": "rrn-2dc571da64cbd854",
+        "origin": "Select22"
+      },
+      {
+        "id": "R22-Redirect22",
+        "round": 22,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/artifact_ref.go",
+        "line": 257,
+        "summary": "A failed redirect copies only state, losing the layout 99 upgrade diagnostic in JSON.",
+        "source": "rrn-2dc571da64cbd854",
+        "origin": "Redirect22"
+      },
+      {
+        "id": "R22-Text22",
+        "round": 22,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/artifact_ref.go",
+        "line": 180,
+        "summary": "Direct refusal sets Diagnostic but cli/project_context.go:179-185 omits the upgrade remedy in text.",
+        "source": "rrn-2dc571da64cbd854",
+        "origin": "Text22"
+      },
+      {
+        "id": "R22-Profile22",
+        "round": 22,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/check.go",
+        "line": 179,
+        "summary": "On layout 2 with both parents present, --cpu-profile .pose/knowledge/reports/x and --json-out .pose/reports/x pass comparison. JSON at 357 replaces the profile via operation_files.go:173.",
+        "source": "rrn-2dc571da64cbd854",
+        "origin": "Profile22"
+      },
+      {
+        "id": "R22-Link22",
+        "round": 22,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/operation_files.go",
+        "line": 183,
+        "summary": "With only project/specs under .pose on layout 2, preview maps .pose/specs/link at 1392 and 540 while native Symlink uses the missing raw parent.",
+        "source": "rrn-2dc571da64cbd854",
+        "origin": "Link22"
+      },
+      {
+        "id": "R22-Dot22",
+        "round": 22,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/instance_layout.go",
+        "line": 561,
+        "summary": "Layout 2 native reads leave .pose/./specs/x unmapped while ResolveInstanceRef at 521 selects project/specs/x.",
+        "source": "rrn-2dc571da64cbd854",
+        "origin": "Dot22"
+      },
+      {
+        "id": "R22-Install22",
+        "round": 22,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/install.go",
+        "line": 185,
+        "summary": "If another installer publishes layout 99 after line 102, forgetting admission under lock lets valid schema and ID pass at 257 and writes proceed at 354.",
+        "source": "rrn-2dc571da64cbd854",
+        "origin": "Install22"
+      },
+      {
+        "id": "R22-Probe22",
+        "round": 22,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/operation_files.go",
+        "line": 173,
+        "summary": "Layout 2 check --json-out .pose/reports/x creates and probes the legacy parent at output.go:164-171, missing a directory at knowledge/reports/x until publication.",
+        "source": "rrn-2dc571da64cbd854",
+        "origin": "Probe22"
+      },
+      {
+        "id": "R22-Hint22",
+        "round": 22,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/skills_check.go",
+        "line": 123,
+        "summary": "Missing .pose/project/specs/x.md with .pose/specs/x.md present gains a layout 1 hint versus c7aca36f:116, changing output and usage ID at 261-266.",
+        "source": "rrn-2dc571da64cbd854",
+        "origin": "Hint22"
+      },
+      {
+        "id": "R22-Order22",
+        "round": 22,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/validate.go",
+        "line": 1171,
+        "summary": "On layout 1 --json-out results.json --sarif ./results.json yields varying flag order and printed spelling from map iteration.",
+        "source": "rrn-2dc571da64cbd854",
+        "origin": "Order22"
+      },
+      {
+        "id": "R22-History22",
+        "round": 22,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/historycheck.go",
+        "line": 92,
+        "summary": "When rev-parse succeeds but status fails without stdout, layout 1 emits status-unreadable and exits 1 where c7aca36f:87-91 counted clean.",
+        "source": "rrn-2dc571da64cbd854",
+        "origin": "History22"
+      }
+    ]
+  },
+  "thread": {
+    "round": 23,
+    "mode": "new",
+    "from": "rrn-2dc571da64cbd854",
+    "reason": "review group review-20261214-797d98ea9fd34a56: a member run on its own opens its own session"
+  },
+  "group": "review-20261214-797d98ea9fd34a56"
+}
