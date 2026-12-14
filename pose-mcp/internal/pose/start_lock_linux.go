@@ -102,3 +102,6 @@ func appSpecificID(kind, raw string) string {
 	sum := sha256.Sum256([]byte("pose-start-lock/" + kind + "/" + raw))
 	return hex.EncodeToString(sum[:16])
 }
+
+// probeRuntimeOwner judges a runtime's owner as a start lock's.
+func probeRuntimeOwner(owner StartLockOwner) (string, string) { return probeStartLockOwner(owner) }

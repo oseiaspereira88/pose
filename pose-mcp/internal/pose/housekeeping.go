@@ -635,7 +635,7 @@ func leftoverDecision(path string, info fs.FileInfo, retentionHours int, now tim
 			// before the collection in the same process).
 			self := currentStartLockOwner("", "", "")
 			ownedHere := owner.PID == self.PID && owner.Host == self.Host && owner.BootID == self.BootID && owner.PIDNamespace == self.PIDNamespace && owner.ProcessStart == self.ProcessStart
-			if liveness, detail := probeStartLockOwner(owner); liveness != LockOwnerDead && !ownedHere {
+			if liveness, detail := probeRuntimeOwner(owner); liveness != LockOwnerDead && !ownedHere {
 				return LeftoverKeep, LeftoverBasisOwner, "its runtime lock is free but its owner is not proven gone (" + detail + "); remove it by hand once no run uses it"
 			}
 			return LeftoverCollect, LeftoverBasisOwner, "the run that created it ended: its runtime lock is free"

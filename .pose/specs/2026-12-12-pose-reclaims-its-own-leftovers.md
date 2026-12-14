@@ -112,6 +112,13 @@ R6 sozinho resolve a maior parte do acúmulo desta máquina e não muda nenhum c
 - modified: pose-mcp/internal/pose/start_lock.go
 - created: pose-mcp/internal/pose/housekeeping_round38_test.go
 - created: pose-mcp/internal/cli/review_batch_cleanup_round38_test.go
+- modified: pose-mcp/internal/pose/start_lock_other.go
+- modified: pose-mcp/internal/pose/start_lock_linux.go
+- created: pose-mcp/internal/pose/start_lock_darwin.go
+- created: pose-mcp/internal/pose/start_lock_windows.go
+- created: pose-mcp/internal/pose/process_start_darwin.go
+- created: pose-mcp/internal/pose/process_start_windows.go
+- created: pose-mcp/internal/pose/start_lock_round38_platform_test.go
 
 ### Delivery targets
 - capability:engine-reclaims-its-own-leftovers module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
@@ -190,6 +197,7 @@ Cada requisito tem um teste que reprova antes da mudança: uma entrada viva, ret
 - 2026-12-14: Batch round 38 reclaims W4: a review runtime whose lock is free is checked against its own project's active runs too, not only the lockless ones, so an aged review in project A is not collected by B while A's marker names it. W20: a runtime whose owner ended is looked up in its project's review history; when its attempt was interrupted resumably and no run continued it, or the history cannot all be read, it is kept until the retention passes. Tested with a recorded resumable run and in-memory chains; four mutants killed.
 - 2026-12-14: Batch round 38 reclaims W1, W5, W6, W7. An intent now names the exact aside its removal moves the entry to (from its removal ID) and records once the aside is verified, before deletion. Recovery acts only for intents of the trusted TMPDIR and only on that aside, rechecked as a directory of this user: an unverified aside is put back, a verified one deleted, and a completed record deletes nothing (W1). Whether the removal happened follows from those records, with no inode (W6). The deletion runs only when housekeeping.auto_cleanup is not off, and removals finished by the recovery count in the collection's totals (W5). An aside an unsettled intent names is skipped by the flow and kept by pose cleanup (W7). Intents of an earlier engine are journaled by identity, and nothing is deleted for them. Tested; eight mutants killed.
 - 2026-12-14: Batch round 38 reclaims W2: the reservation is built beside the name, with its .git file and read-only, and moved to the name only while it is free, so nothing can be written into it for the forced removal to delete. Git cannot delete the read-only reservation but retires the registration; the registration gone is the outcome, and the reservation is then removed by its own identity. Tested with a write attempted after the reservation; two mutants killed. On Windows a read-only mode does not stop new entries in a directory (cross-vetted only).
+- 2026-12-14: Batch round 38 reclaims W9: on macOS and Windows the owner a run publishes records its process start (kern.proc.pid start time; process creation time), and a runtime whose lock is free is collected when that pid is not running, has exited, or now runs a process started at another time, on the same host. A start lock is still judged only on Linux; other platforms keep the earlier behavior. Platform test added for darwin and windows; cross-vetted only, not run here.
 
 ### Follow-ups
 - [open] Round 33 N9: a package calling delegation through Go without a literal Git command bypasses the coverage test, waits because it is a heuristic over the tests' own sources, and a producer fixture to exercise it is test-of-tests work with little to protect beyond the isolation the suites already have (owner:@pose-maintainers crit:medium review:2027-01-31)

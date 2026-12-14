@@ -1,4 +1,4 @@
-//go:build !linux
+//go:build !linux && !darwin && !windows
 
 package pose
 
@@ -13,3 +13,6 @@ func identifyStartLockProcess(*StartLockOwner) {}
 func probeStartLockOwner(owner StartLockOwner) (string, string) {
 	return LockOwnerUnknown, "the liveness of a lock owner can be checked only on Linux; confirm no start is running before removing the lock"
 }
+
+// probeRuntimeOwner is probeStartLockOwner here: no platform proof.
+func probeRuntimeOwner(owner StartLockOwner) (string, string) { return probeStartLockOwner(owner) }
