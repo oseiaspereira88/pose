@@ -84,7 +84,10 @@
     {
       "id": "Root20",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/open_dir_nofollow_unix.go:16 — Unix moves reopen project.Name() for each parent. A root link swap can redirect the destination outside the held project."
+      "text": "pose-mcp/internal/cli/open_dir_nofollow_unix.go:16 — Unix moves reopen project.Name() for each parent. A root link swap can redirect the destination outside the held project.",
+      "disposition": "wait",
+      "reason": "waits because holding the project root by handle across parents needs the confined opener the relocation redesign introduces",
+      "decided_at": "2026-12-14T06:55:06Z"
     }
   ],
   "run": "rrn-6a0316213d87d7cc",
