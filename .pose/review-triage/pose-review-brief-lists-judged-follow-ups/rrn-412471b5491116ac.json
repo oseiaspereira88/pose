@@ -28,7 +28,10 @@
     {
       "id": "Cost22",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/judged_follow_ups.go:292 — Repeated x, waits because y, then without periods scans every remaining suffix before rejection, taking quadratic time."
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:292 — Repeated x, waits because y, then without periods scans every remaining suffix before rejection, taking quadratic time.",
+      "disposition": "wait",
+      "reason": "Cost22: as Cost21 in round 43, quadratic suffix scan needs a single-pass clause index",
+      "decided_at": "2026-12-14T21:43:18Z"
     },
     {
       "id": "Empty22",
