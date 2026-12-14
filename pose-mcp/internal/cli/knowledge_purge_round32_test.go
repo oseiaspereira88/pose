@@ -19,7 +19,10 @@ func TestAPurgeSaysWhatReallyHappened(t *testing.T) {
 		t.Fatal(err)
 	}
 	var err error
-	if label, note := purgeLabel(root, stuck, true, &err); label == "PURGED" || err == nil || !strings.Contains(note, "removal failed") {
+	// What is not one regular file is kept before any removal, said, since
+	// a purge removes only the object it judged (batch round 41, knowledge
+	// Identity11).
+	if label, note := purgeLabel(root, stuck, true, &err); label != "KEPT" || note == "" {
 		t.Fatalf("N5: a failed removal read %q %q (%v)", label, note, err)
 	}
 	journal := posemodel.InstancePath(root, "relocations")
@@ -132,4 +135,11 @@ func TestAnUnrecordableArchiveMovesNothing(t *testing.T) {
 	if _, err := os.Stat(from); err != nil {
 		t.Fatalf("N3: the file moved: %v", err)
 	}
+}
+
+// purgeLabel is purgeLabelIf for the object at path when it is read, as a
+// caller judges it.
+func purgeLabel(root, path string, apply bool, err *error) (string, string) {
+	judged, _ := os.Lstat(path)
+	return purgeLabelIf(root, path, apply, err, judged, nil)
 }

@@ -769,7 +769,14 @@ func ReadRegularFrontmatter(path string, info os.FileInfo) ([]byte, error) {
 	if err != nil || !opened.Mode().IsRegular() || !os.SameFile(opened, info) {
 		return nil, fmt.Errorf("%s changed or is not a regular file", filepath.Base(path))
 	}
-	reader := bufio.NewReader(io.LimitReader(f, relocationContentMaxBytes))
+	return ReadFrontmatterFrom(f)
+}
+
+// ReadFrontmatterFrom reads r's frontmatter, line by line through its
+// closing delimiter and no further, within the bound a relocated file is
+// moved under; a reader that opens no frontmatter gives its first line.
+func ReadFrontmatterFrom(r io.Reader) ([]byte, error) {
+	reader := bufio.NewReader(io.LimitReader(r, relocationContentMaxBytes))
 	var out []byte
 	for first := true; ; first = false {
 		line, err := reader.ReadBytes('\n')

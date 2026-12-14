@@ -736,8 +736,13 @@ func knowledgeHousekeepingAt(root string, args []string, stdout, stderr io.Write
 		if err != nil || !info.Mode().IsRegular() {
 			continue
 		}
-		raw, err := posemodel.ReadRegularFileBounded(path, info, knowledgeNoteMaxBytes)
+		// Only its frontmatter is read, streamed through its closing line:
+		// a large note is judged like any other, and one that cannot be
+		// read is said, not skipped in silence (batch round 41, knowledge
+		// Size11).
+		raw, err := posemodel.ReadRegularFrontmatter(path, info)
 		if err != nil {
+			fmt.Fprintf(stderr, "SKIPPED|%s|it cannot be read: %v\n", path, err)
 			continue
 		}
 		fm, err := parseFlatFrontmatter(raw)
@@ -772,7 +777,10 @@ func knowledgeHousekeepingAt(root string, args []string, stdout, stderr io.Write
 			// Judged by this object and its expiry: the removal claims
 			// it under the lock and asks both again (batch round 40,
 			// knowledge Expiry10).
-			judged, _ := os.Lstat(path)
+			// The object judged is the one read above: a note gone or
+			// replaced since is never removed by name (batch round 41,
+			// knowledge Identity11).
+			judged := info
 			eligible := func(content []byte) bool {
 				fm, perr := parseFlatFrontmatter(content)
 				if perr != nil {
@@ -791,9 +799,6 @@ func knowledgeHousekeepingAt(root string, args []string, stdout, stderr io.Write
 	}
 	return 0
 }
-
-// knowledgeNoteMaxBytes bounds a knowledge note the housekeeping reads.
-const knowledgeNoteMaxBytes = 1 << 20
 
 // archiveRecorded moves an expired artifact into its archive and records
 // the move in the relocation journal, so sealed evidence that cites the old
@@ -863,6 +868,22 @@ func archiveRecorded(root, from, to, operation string) error {
 	if betweenArchiveCheckAndMove != nil {
 		betweenArchiveCheckAndMove()
 	}
+	// The guard stands from before the move until it is recorded or
+	// undone; only an original left unjournaled at the archive's name keeps
+	// it (batch round 41, knowledge Protection11).
+	guard := pathpkg.Join(pathpkg.Dir(relTo), archiveGuardName(pathpkg.Base(relTo)))
+	if err := writeArchiveGuard(project, guard, relFrom); err != nil {
+		if errors.Is(err, fs.ErrExist) {
+			return fmt.Errorf("%s: an earlier move to %s was never recorded nor undone, as %s says; nothing was moved", from, relTo, guard)
+		}
+		return fmt.Errorf("%s: its purge guard %s cannot be written (%v); nothing was moved", from, guard, err)
+	}
+	keepGuard := false
+	defer func() {
+		if !keepGuard {
+			_ = project.Remove(guard)
+		}
+	}()
 	// Both parents stay pinned through the move and its undo: a parent
 	// replaced by a link after the check above is refused, not followed
 	// (batch round 34, Move4).
@@ -878,11 +899,13 @@ func archiveRecorded(root, from, to, operation string) error {
 	// round 40, knowledge Long10).
 	keepUnjournaled := func() string {
 		if move.held == nil || move.held() != nil {
-			return "; if it still lies at " + relTo + ", it has no journal entry: move it out of the archive before any purge"
+			keepGuard = true
+			return "; if it still lies at " + relTo + ", it has no journal entry, and " + guard + " keeps it from any purge: move it out of the archive, then remove that guard"
 		}
 		kept := pathpkg.Join(pathpkg.Dir(relTo), archiveKeptName(pathpkg.Base(relTo)))
 		if err := renameNoReplace(project, relTo, kept); err != nil {
-			return "; it lies at " + relTo + " with no journal entry (" + err.Error() + "): move it out of the archive before any purge"
+			keepGuard = true
+			return "; it lies at " + relTo + " with no journal entry (" + err.Error() + "), and " + guard + " keeps it from any purge: move it out of the archive, then remove that guard"
 		}
 		return "; it was kept at " + kept + ", which no purge takes"
 	}
@@ -1318,16 +1341,6 @@ func lockKnowledgeArchive(root string) (func(), error) {
 	return posemodel.LockFileAt(filepath.Join(cache, "knowledge-archive.lock"), "the archive lock")
 }
 
-// purgeLabel purges path when apply is set and the relocation journal does
-// not resolve a recorded path to it, and names what happened. The check and
-// the removal run under the archive lock, and the removal is confined to
-// the project root (batch round 31, Race and Escape). A failed removal and
-// a journal that cannot be read are said as such, never as PURGED or as a
-// resolution the journal confirmed (batch round 32, N5).
-func purgeLabel(root, path string, apply bool, err *error) (label, note string) {
-	return purgeLabelIf(root, path, apply, err, nil, nil)
-}
-
 // purgeLabelIf is purgeLabel for the object judged, when given: under the
 // lock the file is first claimed under a private name, then checked to be
 // that object, unchanged, and, with eligible, still eligible by its own
@@ -1336,6 +1349,9 @@ func purgeLabel(root, path string, apply bool, err *error) (label, note string) 
 func purgeLabelIf(root, path string, apply bool, err *error, judged os.FileInfo, eligible func([]byte) bool) (label, note string) {
 	if linked := linkedArchiveParent(root, path); linked != "" {
 		return "KEPT", "|its directory " + linked + " is a link or cannot be read, so the journal cannot be checked against the path removed"
+	}
+	if guard, held := archiveGuarded(path); held {
+		return "KEPT", "|its move was never recorded nor undone, as " + guard + " says; once its journal entry is repaired, or it is moved out of the archive, remove that guard"
 	}
 	if !apply {
 		if held, why := journaled(root, path); held {
@@ -1358,6 +1374,9 @@ func purgeLabelIf(root, path string, apply bool, err *error, judged os.FileInfo,
 	if held, why := journaled(root, path); held {
 		return "KEPT", "|" + why
 	}
+	if guard, held := archiveGuarded(path); held {
+		return "KEPT", "|its move was never recorded nor undone, as " + guard + " says; once its journal entry is repaired, or it is moved out of the archive, remove that guard"
+	}
 	rel, rerr := projectRel(root, path)
 	if rerr != nil {
 		*err = rerr
@@ -1374,11 +1393,7 @@ func purgeLabelIf(root, path string, apply bool, err *error, judged os.FileInfo,
 	}
 	defer dir.Close()
 	if judged == nil {
-		if rmErr := dir.Remove(pathpkg.Base(rel)); rmErr != nil {
-			*err = rmErr
-			return "FAILED", "|the removal failed"
-		}
-		return "PURGED", ""
+		return "KEPT", "|it was not judged as one object"
 	}
 	// The claim moves inside the project root, whose parents the one-step
 	// rename opens without following a link.
@@ -1389,6 +1404,42 @@ func purgeLabelIf(root, path string, apply bool, err *error, judged os.FileInfo,
 	}
 	defer project.Close()
 	return purgeClaimed(project, rel, err, judged, eligible)
+}
+
+// archiveGuardName is the purge guard of an archived name: a fixed-length
+// name a purge never lists, written before a move into the archive and
+// removed once the move is recorded or undone, so an original an
+// interrupted or failed move leaves unjournaled in the archive is never
+// purged (batch round 41, knowledge Protection11).
+func archiveGuardName(base string) string {
+	sum := sha256.Sum256([]byte(base))
+	return ".pose-purge-guard-" + hex.EncodeToString(sum[:16])
+}
+
+// archiveGuarded reports the guard of path, when one stands or cannot be
+// checked.
+func archiveGuarded(path string) (string, bool) {
+	guard := filepath.Join(filepath.Dir(path), archiveGuardName(filepath.Base(path)))
+	_, err := os.Lstat(guard)
+	return guard, !errors.Is(err, fs.ErrNotExist)
+}
+
+// writeArchiveGuard writes rel's guard durably through project.
+func writeArchiveGuard(project *os.Root, guard, from string) error {
+	f, err := project.OpenFile(guard, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+	if err != nil {
+		return err
+	}
+	_, werr := f.Write([]byte("moving from " + from + "\n"))
+	serr := f.Sync()
+	cerr := f.Close()
+	if werr != nil {
+		return werr
+	}
+	if serr != nil {
+		return serr
+	}
+	return cerr
 }
 
 // beforeArchiveRestore is a test seam run before an undo that could not
@@ -1427,7 +1478,7 @@ func purgeClaimed(dir *os.Root, name string, err *error, judged os.FileInfo, eli
 		if oerr != nil {
 			return keep("it cannot be read again")
 		}
-		content, rerr := io.ReadAll(io.LimitReader(f, 1<<20))
+		content, rerr := posemodel.ReadFrontmatterFrom(f)
 		f.Close()
 		if rerr != nil || !eligible(content) {
 			return keep("it is no longer eligible")
@@ -1597,7 +1648,13 @@ func cmdReportsHousekeeping(root string, args []string, stdout, stderr io.Writer
 				fmt.Fprintf(stdout, "DRY-RUN ARCHIVE|%s|%s|%s\n", path, target, e.Name()[:10])
 			}
 		} else {
-			judged, _ := os.Lstat(path)
+			// A report that cannot be judged as one object is kept (batch
+			// round 41, knowledge Identity11).
+			judged, lerr := os.Lstat(path)
+			if lerr != nil || !judged.Mode().IsRegular() {
+				fmt.Fprintf(stdout, "KEPT|%s|%s|it cannot be judged as one regular file\n", path, e.Name()[:10])
+				continue
+			}
 			label, note := purgeLabelIf(root, path, apply, &err, judged, nil)
 			fmt.Fprintf(stdout, "%s|%s|%s%s\n", label, path, e.Name()[:10], note)
 		}
