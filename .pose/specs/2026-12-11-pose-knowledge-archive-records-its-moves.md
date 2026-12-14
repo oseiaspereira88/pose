@@ -65,6 +65,9 @@ Mudar os prazos de vencimento ou de expurgo.
 - created: pose-mcp/internal/cli/archive_rename_darwin.go
 - modified: pose-mcp/internal/cli/validate_carry_round36_test.go
 - created: pose-mcp/internal/pose/delivery_removed_round39_test.go
+- created: pose-mcp/internal/cli/archive_move_windows.go
+- created: pose-mcp/internal/cli/knowledge_archive_round39_test.go
+- created: pose-mcp/internal/cli/knowledge_archive_round39_unix_test.go
 
 ### Delivery targets
 - capability:knowledge-archive-records-its-moves module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
@@ -103,5 +106,6 @@ Um repositório de fixture arquiva uma nota vencida, resolve o caminho antigo pe
 - 2026-12-14: Batch round 37 knowledge Rollback7: both paths must pass the resolver's path syntax (ValidateArtifactPathSyntax, no glob characters such as brackets) before anything moves; an entry retracted because it no longer resolves undoes the move while the destination still holds the moved object, so the only copy is never left unjournaled. Length7: the claim name is a fixed-length random basename (.pose-archiving-<16 hex>), so a name that fits its directories is archived whatever its length. Tested; mutants killed.
 - 2026-12-14: Batch round 38 knowledge InPlace8: identity is checked apart from metadata (held); an archived note only touched after its entry was published is the same object, so the retraction undoes the move instead of leaving the only copy unjournaled (tested, mutant killed). Portable8: the descriptor-held move, its undo and the identity check now run on Darwin as on Linux (renameatx_np with RENAME_EXCL), so an archive directory renamed aside and recreated does not stop the undo; Darwin is cross-vetted only, not run; the portable path remains for other platforms. Also gofmt of a round 37 test import.
 - 2026-12-14: Round 39 relocation-journal seal: archive_move_linux.go, created and later deleted here after pose-instance-relocation-journal changed it, is declared removed; the action check accepts a removal on the spec's attributed deleting commit when its net change set shows nothing, so the later removal supersedes the other spec's change.
+- 2026-12-14: Round 39 Save9 and Windows9: on a failed check the original is moved back before its journal entry is retracted, and the entry stays when it cannot be; an undo over a recreated source puts the original beside it under a recovery name, out of the archive; on Windows both parents are held open without sharing deletion through the move and its undo (cross-compiled only).
 
 ### Follow-ups

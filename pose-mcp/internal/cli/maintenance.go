@@ -880,13 +880,25 @@ func archiveRecorded(root, from, to, operation string) error {
 	// The destination still holds the moved object once the entry is
 	// published, or the entry is retracted: a replacement would be resolved
 	// under the old path.
+	// The original is moved back before its entry is retracted, and the
+	// entry stays when it cannot be: unjournaled in the archive, the note's
+	// only copy would be left to a purge (batch round 39, knowledge Save9
+	// and Windows9).
+	undoThenRetract := func(why error) error {
+		if back := move.undo(); back != nil {
+			return fmt.Errorf("%s: %v; the move could not be undone (%v), so its journal entry stays", from, why, back)
+		}
+		where := ""
+		if move.landed != nil && move.landed() != relFrom {
+			where = " to " + move.landed() + ", beside the file saved in its place"
+		}
+		if rerr := retract(); rerr != nil {
+			return fmt.Errorf("%s: %v; the move was undone%s, and its journal entry could not be retracted: %v", from, why, where, rerr)
+		}
+		return fmt.Errorf("%s: %v; its journal entry was retracted and the move undone%s", from, why, where)
+	}
 	if move.stillMoved != nil {
 		if err := move.stillMoved(); err != nil {
-			if retract != nil {
-				if rerr := retract(); rerr != nil {
-					return fmt.Errorf("%s: %v; its journal entry could not be retracted: %v", from, err, rerr)
-				}
-			}
 			// An equivalent entry already there gives no retraction: it
 			// stays, and the message says so (batch round 36, knowledge
 			// Retract6).
@@ -894,13 +906,13 @@ func archiveRecorded(root, from, to, operation string) error {
 				return fmt.Errorf("%s: %v; an equivalent journal entry was already there and stays, and the replacement is left in place", from, err)
 			}
 			// The same object only touched since it was hashed is the
-			// note's only copy: unjournaled, it is moved back (batch round
-			// 38, knowledge InPlace8).
+			// note's only copy: it is moved back (batch round 38,
+			// knowledge InPlace8).
 			if move.held != nil && move.held() == nil {
-				if back := move.undo(); back != nil {
-					return fmt.Errorf("%s: %v; its journal entry was retracted, and the move could not be undone: %v", from, err, back)
-				}
-				return fmt.Errorf("%s: %v; its journal entry was retracted and the move undone", from, err)
+				return undoThenRetract(err)
+			}
+			if rerr := retract(); rerr != nil {
+				return fmt.Errorf("%s: %v; its journal entry could not be retracted: %v", from, err, rerr)
 			}
 			return fmt.Errorf("%s: %v; its journal entry was retracted and the replacement left in place", from, err)
 		}
@@ -917,17 +929,14 @@ func archiveRecorded(root, from, to, operation string) error {
 		if retract == nil {
 			return fmt.Errorf("%s: %v; an equivalent journal entry was already there and stays", from, why)
 		}
+		// The moved file is moved back while it is still the object
+		// moved, so its only copy is not left to a purge (batch round 37,
+		// knowledge Rollback7).
+		if move.held == nil || move.held() == nil {
+			return undoThenRetract(why)
+		}
 		if rerr := retract(); rerr != nil {
 			return fmt.Errorf("%s: %v; its journal entry could not be retracted: %v", from, why, rerr)
-		}
-		// Retracted, the moved file is unjournaled where it lies: it is
-		// moved back while it is still the object moved, so its only copy
-		// is not left to a purge (batch round 37, knowledge Rollback7).
-		if move.held == nil || move.held() == nil {
-			if back := move.undo(); back != nil {
-				return fmt.Errorf("%s: %v; its journal entry was retracted, and the move could not be undone: %v", from, why, back)
-			}
-			return fmt.Errorf("%s: %v; its journal entry was retracted and the move undone", from, why)
 		}
 		return fmt.Errorf("%s: %v; its journal entry was retracted", from, why)
 	}
@@ -981,6 +990,7 @@ func portableArchiveMove(project *os.Root, from, to string) (archiveMove, error)
 		}
 		return archiveMove{}, putBack(err)
 	}
+	landed := ""
 	undo := func() error {
 		c := pathpkg.Join(pathpkg.Dir(to), archiveClaimName(pathpkg.Base(to)))
 		if err := renameNoReplace(project, to, c); err != nil {
@@ -991,9 +1001,19 @@ func portableArchiveMove(project *os.Root, from, to string) (archiveMove, error)
 			return fmt.Errorf("%s no longer holds the archived file: another writer replaced it", to)
 		}
 		if err := renameNoReplace(project, c, from); err != nil {
+			// A save recreated the source: the original goes beside it
+			// under a recovery name (batch round 39, knowledge Save9).
+			if _, lerr := project.Lstat(from); lerr == nil {
+				r := pathpkg.Join(pathpkg.Dir(from), archiveRecoveryName(pathpkg.Base(from)))
+				if rerr := renameNoReplace(project, c, r); rerr == nil {
+					landed = r
+					return nil
+				}
+			}
 			_ = renameNoReplace(project, c, to)
 			return err
 		}
+		landed = from
 		return nil
 	}
 	if moved, err := regularIdentity(project, to); err != nil || !os.SameFile(moved, source) {
@@ -1020,7 +1040,20 @@ func portableArchiveMove(project *os.Root, from, to string) (archiveMove, error)
 		}
 		return nil
 	}
-	return archiveMove{undo: undo, release: func() {}, digest: digest, stillMoved: stillMoved, held: held}, nil
+	return archiveMove{undo: undo, release: func() {}, digest: digest, stillMoved: stillMoved, held: held, landed: func() string { return landed }}, nil
+}
+
+// archiveRecoveryName is the name beside its source an undone archive
+// takes when a save recreated the source: the note's stem, a recovery
+// mark and its extension, so it stays a note of the same kind (batch round
+// 39, knowledge Save9).
+func archiveRecoveryName(name string) string {
+	ext := pathpkg.Ext(name)
+	var b [4]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		return fmt.Sprintf("%s.recovered-%x%s", strings.TrimSuffix(name, ext), uint32(time.Now().UnixNano()), ext)
+	}
+	return strings.TrimSuffix(name, ext) + ".recovered-" + hex.EncodeToString(b[:]) + ext
 }
 
 // archiveDigestMaxBytes bounds the archived content hashed, as the journal

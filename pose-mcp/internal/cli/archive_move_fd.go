@@ -30,6 +30,10 @@ type archiveMove struct {
 	// object, whatever its times: what the undo can still move back
 	// (batch round 38, knowledge InPlace8).
 	held func() error
+	// landed is where the last undo put the moved object back: its
+	// source, or a recovery name beside it (batch round 39, knowledge
+	// Save9).
+	landed func() string
 }
 
 // moveArchive moves from to to inside project through both parents opened
@@ -125,6 +129,7 @@ func moveArchive(project *os.Root, from, to string) (archiveMove, error) {
 		}
 		return archiveMove{}, &os.LinkError{Op: "rename", Old: from, New: to, Err: err}
 	}
+	landed := ""
 	undo := func() error {
 		// Only the moved object goes back: the destination's name is
 		// claimed privately first and checked, so a replacement at it is
@@ -139,9 +144,21 @@ func moveArchive(project *os.Root, from, to string) (archiveMove, error) {
 			return err
 		}
 		if err := renameatNoReplace(toFd, c, fromFd, path.Base(from)); err != nil {
+			// A save recreated the source: the original goes beside it
+			// under a recovery name, out of the archive a purge empties,
+			// never over the save (batch round 39, knowledge Save9).
+			var occupied unix.Stat_t
+			if unix.Fstatat(fromFd, path.Base(from), &occupied, unix.AT_SYMLINK_NOFOLLOW) == nil {
+				r := archiveRecoveryName(path.Base(from))
+				if rerr := renameatNoReplace(toFd, c, fromFd, r); rerr == nil {
+					landed = path.Join(path.Dir(from), r)
+					return nil
+				}
+			}
 			_ = renameatNoReplace(toFd, c, toFd, path.Base(to))
 			return err
 		}
+		landed = from
 		return nil
 	}
 	if err := isMoved(toFd, path.Base(to)); err != nil {
@@ -173,5 +190,5 @@ func moveArchive(project *os.Root, from, to string) (archiveMove, error) {
 		return nil
 	}
 	stillHeld := func() error { return isMoved(toFd, path.Base(to)) }
-	return archiveMove{undo: undo, release: release, digest: digest, stillMoved: stillMoved, held: stillHeld}, nil
+	return archiveMove{undo: undo, release: release, digest: digest, stillMoved: stillMoved, held: stillHeld, landed: func() string { return landed }}, nil
 }

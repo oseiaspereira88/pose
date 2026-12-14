@@ -103,12 +103,21 @@ func TestARecreatedArchiveDirectoryIsNotJournaled(t *testing.T) {
 		t.Fatal(err)
 	}
 	to := filepath.Join(archive, filepath.Base(note))
+	var aside error
 	betweenArchiveRecordAndCheck = func() {
-		os.Rename(archive, filepath.Join(root, "archive-aside"))
+		aside = os.Rename(archive, filepath.Join(root, "archive-aside"))
 		os.MkdirAll(archive, 0o755)
 	}
 	defer func() { betweenArchiveRecordAndCheck = nil }()
 	err := archiveRecorded(root, note, to, "knowledge-archive")
+	// A held archive cannot be renamed aside: the move stands (batch round
+	// 39, knowledge Windows9).
+	if aside != nil {
+		if err != nil {
+			t.Fatalf("Windows9: a held archive did not stand: %v", err)
+		}
+		return
+	}
 	if err == nil || !strings.Contains(err.Error(), "retracted") {
 		t.Fatalf("Directory6: an emptied archive path stayed journaled: %v", err)
 	}
@@ -159,12 +168,22 @@ func TestALongNameIsArchived(t *testing.T) {
 func TestARetractedArchiveIsMovedBack(t *testing.T) {
 	root, note := archiveFixture(t)
 	archive := filepath.Join(root, ".pose", "knowledge", "archive")
+	// Where the move holds its parents so they cannot be renamed, as on
+	// Windows, the archive stays where it is and the move stands (batch
+	// round 39, knowledge Windows9).
+	var aside error
 	betweenArchiveRecordAndCheck = func() {
-		os.Rename(archive, filepath.Join(root, "archive-aside"))
+		aside = os.Rename(archive, filepath.Join(root, "archive-aside"))
 		os.MkdirAll(archive, 0o755)
 	}
 	defer func() { betweenArchiveRecordAndCheck = nil }()
 	err := archiveRecorded(root, note, filepath.Join(archive, filepath.Base(note)), "knowledge-archive")
+	if aside != nil {
+		if err != nil {
+			t.Fatalf("Windows9: a held archive did not stand: %v", err)
+		}
+		return
+	}
 	if err == nil || !strings.Contains(err.Error(), "move undone") {
 		t.Fatalf("Rollback7: a retracted archive stayed moved: %v", err)
 	}
