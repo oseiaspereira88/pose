@@ -28,7 +28,10 @@
     {
       "id": "N134",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/delegation_events.go:304 — A Claude assistant message with absent or null content passes validation. The decoder drops it, so a later refusal triggers unengaged despite an unreadable message."
+      "text": "pose-mcp/internal/pose/delegation_events.go:304 — A Claude assistant message with absent or null content passes validation. The decoder drops it, so a later refusal triggers unengaged despite an unreadable message.",
+      "disposition": "wait",
+      "reason": "waits because rejecting a null assistant content needs the delegation event decoder rework",
+      "decided_at": "2026-12-14T01:46:39Z"
     },
     {
       "id": "N135",
