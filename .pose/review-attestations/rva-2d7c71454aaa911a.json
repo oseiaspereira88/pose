@@ -1,0 +1,234 @@
+{
+  "run": {
+    "run_id": "rrn-231b1753b35e42a7",
+    "proof_id": "rrp-31a4b9a1bb89b09101780c1375925c4b1aa5158d2b91697763aff775a402ee80",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-2d7c71454aaa911a",
+  "bundle_id": "rvb-7d09b2dc295444bc",
+  "bundle_digest": "sha256:7d09b2dc295444bc0edaf27666813954f838a9d01c8fe26c64864e471244c3c0",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-2",
+      "rationale": "Verified the two-group fixture and separate overlap probe. Successful concurrent completion through that fixture remains unproven. No accepted limit was declared."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-3",
+      "rationale": "The scheduler bounds admission, joins the signal watcher and drains children. The probe covers one, two, three and eight slots for three jobs."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/configuration-review-integration",
+      "rationale": "The setting adds groups while retaining numeric storage and the default of one."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-1",
+      "rationale": "The CLI rejects all as a value and refuses flags above the ceiling. The resolver floors zero groups at one."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration",
+      "rationale": "Traced the resolved count into serial and parallel delegation at review_batch.go:2471-2499 and 2568."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-3",
+      "rationale": "The scheduler probe checks running groups and final parallelism. Invalid settings produce a fallback hint at review_batch.go:2155."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-1",
+      "rationale": "Checked the flag, stored types and machine.jobs exception. Quoted counts remain invalid for batch groups and valid for legacy machine.jobs. No MCP signature changed."
+    },
+    {
+      "id": "correctness",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-1",
+      "rationale": "Resolver cases cover seven groups, zero groups, lowering to three and an invalid word. The separate dispatch test checks excess slots."
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Compared the CLI reference and both distributed manuals with the Go setting and dispatch paths."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-3681ad166a4d81d1",
+      "rationale": "D1 resolves the count during run so R1 follows the actual group plan as it varies. The existing scheduler takes the resulting integer."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "The English and Portuguese parallelism paragraphs match their scaffold copies and CLI reference line 53 describes groups and lowering."
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-1",
+      "rationale": "Checked positive flag validation and the above-ceiling error. It names the setting, ceiling and corrective command."
+    },
+    {
+      "id": "requirements",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-2",
+      "rationale": "R1 is covered by the resolver table, command ceiling fixture and independent scheduler probe. The two prior test limitations remain."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-3681ad166a4d81d1",
+      "rationale": "The attributed commits implement R1 and D1 with parser compatibility tests, diagnostics and documentation. Quota prediction stays out of scope."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-adapter-containment-integration",
+      "rationale": "Inspected the allowed word, integer conversion and bounded diagnostics. Only a numeric limit reaches dispatch. Child authority and paths are unchanged."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-3681ad166a4d81d1",
+      "rationale": "A CLI-only special case would leave settings set rejecting groups. Reusing enum-or-int and the scheduler suffices unless admission must also predict reviewer quota."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-batch-parallelism-follows-its-groups --strict",
+      "rationale": "All 15 claims observed across ten commits."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-3681ad166a4d81d1",
+      "rationale": "Checked D1 against the observed structure."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Checked component scope without persistence."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked component scope without persistence."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration",
+      "rationale": "The assessment ran successfully. This change introduces no HTTP routes or new inter-service contracts."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Scan incomplete on two sources. Direct inspection found no new debt markers in the attributed Go changes."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Resolved component review rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Resolved component review rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability",
+      "rationale": "Checked strict delivery reachability."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Used the sealed passing result under rule (n)."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "The matrix declares no docs-site producer."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-2",
+      "rationale": "Used the sealed passing result under rule (n)."
+    }
+  ],
+  "evidence_refs": [
+    "delegated-run:rrn-231b1753b35e42a7",
+    "integration:pose-mcp/go/configuration-review-integration",
+    "integration:pose-mcp/go/delegated-adapter-containment-integration",
+    "integration:pose-mcp/go/delegation-surface-integration",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "structure:design-3681ad166a4d81d1",
+    "unit:pose-mcp/go/test-cli-1",
+    "unit:pose-mcp/go/test-cli-2",
+    "unit:pose-mcp/go/test-cli-3"
+  ],
+  "findings": null,
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:7d09b2dc295444bc0edaf27666813954f838a9d01c8fe26c64864e471244c3c0",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-231b1753b35e42a7",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-14T06:02:59Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-7d09b2dc295444bc",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "1sly6eZ0E0NQ9T1Ihy6XCVcjQXLSK3YyiYqROLglD5FsXUfcEz4qeEiGF2CX2du6/xUO4TkuaC7mVxmsd4Q9Cg=="
+  },
+  "attested_at": "2026-12-14T06:02:59Z",
+  "path": ".pose/review-attestations/rva-2d7c71454aaa911a.json"
+}

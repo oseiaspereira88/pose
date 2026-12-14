@@ -1,0 +1,40 @@
+{
+  "batch": "20261214T050727-2b610968",
+  "follow_ups": [
+    {
+      "id": "Reason12",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_bundle.go:3787 — An invalidated approving run disappears at review_closeout.go:2550-2566. An untrailed edit then looks like a missing approval.",
+      "disposition": "wait",
+      "reason": "waits because naming an invalidated approving run in the carry reason needs the closeout reason model of the approval spec follow-up",
+      "decided_at": "2026-12-14T06:55:08Z"
+    },
+    {
+      "id": "Identity12",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_run_provenance.go:1131 — The sealed identity retry guard still lacks a discriminating test. The lineage test uses a different seal.",
+      "disposition": "wait",
+      "reason": "waits because a discriminating sealed-identity retry test needs a fixture with two seals of one lineage, scheduled with Inputs12",
+      "decided_at": "2026-12-14T06:55:08Z"
+    },
+    {
+      "id": "Parent12",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:3060 — A witnessed removal of the last file in a directory fails carry on a fresh checkout because linkAbove treats a missing ancestor as unsafe before absence is checked.",
+      "disposition": "wait",
+      "reason": "waits because a removal under a missing ancestor is refused conservatively; proving absence before the ancestor check needs its own reproduction on a fresh checkout",
+      "decided_at": "2026-12-14T06:55:09Z"
+    },
+    {
+      "id": "Inputs12",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_bundle.go:5376 — The new consumed-input loop has no carry-level regression test. Dispatch tests alone stay green if the retry drops this check.",
+      "disposition": "wait",
+      "reason": "waits because the carry-level consumed-input test needs the dispatch fixture refactor shared with Identity12",
+      "decided_at": "2026-12-14T06:55:09Z"
+    }
+  ],
+  "run": "rrn-8f6250561bff09a0",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-approval-carries-over-other-scopes-changes"
+}

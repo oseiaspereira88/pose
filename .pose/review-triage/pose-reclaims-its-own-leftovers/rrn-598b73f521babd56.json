@@ -1,0 +1,96 @@
+{
+  "batch": "20261214T050727-2b610968",
+  "follow_ups": [
+    {
+      "id": "W10",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/doctor.go:1669 — Scan errors hide the check and partial results can show OK.",
+      "disposition": "fix",
+      "reason": "fixed now: doctor warns when the scan fails or could not judge entries, commit 78cccf50b",
+      "decided_at": "2026-12-14T06:55:07Z"
+    },
+    {
+      "id": "W11",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:972 — Git discovery and permission errors are reported as absent registrations.",
+      "disposition": "wait",
+      "reason": "waits because telling Git discovery errors from absent registrations needs the registration inventory rework of W19",
+      "decided_at": "2026-12-14T06:55:07Z"
+    },
+    {
+      "id": "W12",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/delegate_task_retry_round34_test.go:32 — Windows retry still uses missing TMP and TEMP after only TMPDIR is restored.",
+      "disposition": "fix",
+      "reason": "fixed now: the retry fixture restores TMP and TEMP with TMPDIR, commit 78cccf50b",
+      "decided_at": "2026-12-14T06:55:07Z"
+    },
+    {
+      "id": "W13",
+      "severity": "low",
+      "text": "docs-site/docs/settings.md:116 — Unreadable retention keeps age candidates in cleanup.go:112 but doctor.go:1666 counts at 72 hours.",
+      "disposition": "fix",
+      "reason": "fixed now: with the retention unreadable doctor counts nothing by age, as cleanup, commit 78cccf50b",
+      "decided_at": "2026-12-14T06:55:07Z"
+    },
+    {
+      "id": "W14",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/housekeeping.go:502 — Inventory can publish stall claims through delegation_active.go:288, including in another project.",
+      "disposition": "wait",
+      "reason": "waits because an inventory that publishes stall claims needs a read-only marker listing in delegation_active, a separate change",
+      "decided_at": "2026-12-14T06:55:08Z"
+    },
+    {
+      "id": "W15",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:460 — Linux can automatically remove unconfirmed runs, while ownerless lockless reviews are retained indefinitely despite the documented expiry.",
+      "disposition": "fix",
+      "reason": "fixed now: unconfirmed runs are no longer collected on Linux (W3, 2bb98ae87) and the reference says an ownerless review runtime is kept, commit 78cccf50b",
+      "decided_at": "2026-12-14T06:55:08Z"
+    },
+    {
+      "id": "W16",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:1196 — Mark failure returns before root.Close and cleanup are installed, leaking the handle and populated runtime.",
+      "disposition": "fix",
+      "reason": "fixed now: a failed unconfirmed mark closes the runtime root and removes the runtime, commit 78cccf50b",
+      "decided_at": "2026-12-14T06:55:08Z"
+    },
+    {
+      "id": "W17",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:1190 — One page of 1024 invalid records can permanently hide later pending events.",
+      "disposition": "fix",
+      "reason": "fixed now: every page of the intents directory is read, commit 78cccf50b",
+      "decided_at": "2026-12-14T06:55:08Z"
+    },
+    {
+      "id": "W18",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/housekeeping_test.go:155 — The R5 trace uses an unrelated name and held lock, so PID checking need never execute.",
+      "disposition": "wait",
+      "reason": "waits because the R5 trace rename and PID-path fixture is test hygiene scheduled with the next housekeeping test pass",
+      "decided_at": "2026-12-14T06:55:08Z"
+    },
+    {
+      "id": "W19",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/cleanup.go:309 — Each stale registration repeats Git discovery and scans admin entries, with two further checks on apply. Inventory is quadratic.",
+      "disposition": "wait",
+      "reason": "waits because a single registration inventory per cleanup is a performance change for Phase B",
+      "decided_at": "2026-12-14T06:55:08Z"
+    },
+    {
+      "id": "W21",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_reap_round37_linux_test.go:33 — Killing only the shell leaves its sleep 30 child running after this test.",
+      "disposition": "fix",
+      "reason": "fixed now: the reference-scan test and the scan it tested were removed with W3, commits 2bb98ae87 and 79cb04fca",
+      "decided_at": "2026-12-14T06:55:08Z"
+    }
+  ],
+  "run": "rrn-598b73f521babd56",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-reclaims-its-own-leftovers"
+}

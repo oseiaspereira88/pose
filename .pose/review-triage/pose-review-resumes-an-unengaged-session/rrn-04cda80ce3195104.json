@@ -1,0 +1,64 @@
+{
+  "batch": "20261214T050727-2b610968",
+  "follow_ups": [
+    {
+      "id": "N151",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delegation_events.go:359 — Claude success accepts absent or null result and null is_error. Line 718 loses the final and earlier refusal text can trigger R1.",
+      "disposition": "wait",
+      "reason": "waits because Claude success with absent result needs the event decoder rework, as Stream16",
+      "decided_at": "2026-12-14T07:13:14Z"
+    },
+    {
+      "id": "N152",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delegation_events.go:214 — A Codex turn and refusal pass even with Claude tool_use between them. Lines 108-111 drop the call and line 765 omits the incomplete marker.",
+      "disposition": "wait",
+      "reason": "waits because interleaved Claude tool_use between Codex turn and refusal needs the event decoder rework",
+      "decided_at": "2026-12-14T07:13:14Z"
+    },
+    {
+      "id": "N153",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delegation_events.go:491 — Claude stream_event tool_use without an assistant copy disappears. A nonempty refusal result bypasses the fragment check at line 214 and triggers a nudge.",
+      "disposition": "wait",
+      "reason": "waits because stream_event tool_use without an assistant copy needs the event decoder rework",
+      "decided_at": "2026-12-14T07:13:14Z"
+    },
+    {
+      "id": "N154",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delegation_events.go:327 — An assistant message with absent or null content passes and disappears at line 498. A later refusal can trigger a nudge on unreadable evidence.",
+      "disposition": "wait",
+      "reason": "waits because absent assistant content needs the event decoder rework",
+      "decided_at": "2026-12-14T07:13:14Z"
+    },
+    {
+      "id": "N155",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delegation_list.go:146 — List copies resumable=true at line 132 after a second refusal. Only wait masks exhaustion, while resume refuses it.",
+      "disposition": "wait",
+      "reason": "waits because list exhaustion display needs the delegation list resumability model change",
+      "decided_at": "2026-12-14T07:13:14Z"
+    },
+    {
+      "id": "N156",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:53 — The retry description omits readable events and absence of a draft, implying valid drafts are retried. It also omits no-final recovery.",
+      "disposition": "wait",
+      "reason": "waits because the retry description revision goes with the decoder rework, which changes what is retried",
+      "decided_at": "2026-12-14T07:13:15Z"
+    },
+    {
+      "id": "N157",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_run_continuity.go:848 — A successful fresh retry leaves the exhausted run pending because it has no continuation link. cli/review_run_continuity.go:10 recommends a resume that line 582 refuses.",
+      "disposition": "wait",
+      "reason": "waits because linking a fresh retry to the exhausted run needs a continuation link kind in the resume model",
+      "decided_at": "2026-12-14T07:13:15Z"
+    }
+  ],
+  "run": "rrn-04cda80ce3195104",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-resumes-an-unengaged-session"
+}

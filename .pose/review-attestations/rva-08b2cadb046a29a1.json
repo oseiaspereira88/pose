@@ -1,0 +1,332 @@
+{
+  "run": {
+    "run_id": "rrn-6a0316213d87d7cc",
+    "proof_id": "rrp-daf41a3a8b340dc6f890a812ac656839981ec919159b1b5da4f6d0895c840dd2",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-08b2cadb046a29a1",
+  "bundle_id": "rvb-d46da0f2946552b7",
+  "bundle_digest": "sha256:d46da0f2946552b7269169162b03ecb6451dbfff35daeeb345aecb00edbdfe00",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Backup20"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Restore20"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Schema 1 and legacy names remain readable at relocation_journal.go:142-151."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Open20"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Chain20"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Backup20"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/release-review-archive-integration",
+      "rationale": "Checked legacy journal names and release manifest fallback. No new CLI flags or MCP signatures."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Retry20"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-f0c3e22e0dc2a55c",
+      "rationale": "D1 and D2 preserve sealed paths via digest-named records and checked resolution. D5 centralizes publication and index_generation.go:954 covers R4."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "structure:design-f0c3e22e0dc2a55c",
+      "rationale": "Compared D5 and the corrected fallback description at spec_format.go:470-474 with the two move branches. No new scaffold command."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Open20"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Crash20"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-f0c3e22e0dc2a55c",
+      "rationale": "Compared declared artifacts with cs-a3200d910c23. Journal writers, consumers and validation destination protection serve R1-R4."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Retry20"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-f0c3e22e0dc2a55c",
+      "rationale": "A layout alias alone cannot represent arbitrary moves or branch forks. D1 uses one file per move without a database. Reconsider if journal size makes bounded scanning impractical."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-instance-relocation-journal --strict",
+      "rationale": "Strict attribution exited zero."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-f0c3e22e0dc2a55c",
+      "rationale": "Checked design against D1-D5."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Confirmed component."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Checked delivery consumers."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited zero with an incomplete scan of two unrelated specs."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review and attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review and attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected Go review rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability",
+      "rationale": "Strict check found zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build per rule n."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Sealed unit results per rule n."
+    }
+  ],
+  "evidence_refs": [
+    "Backup20",
+    "Chain20",
+    "Crash20",
+    "Open20",
+    "Restore20",
+    "Retry20",
+    "delegated-run:rrn-6a0316213d87d7cc",
+    "integration:pose-mcp/go/delivery-integration",
+    "integration:pose-mcp/go/release-review-archive-integration",
+    "structure:design-f0c3e22e0dc2a55c"
+  ],
+  "findings": [
+    {
+      "id": "Retry20",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/publish_held_dir.go:85",
+      "action": "With no prior result, repeat the Stage19 same-size edit once, then fail the second PublishFault. The nil return clears staged, skipping cleanup at 110 and leaving corrupt validation evidence live. Preserve the last published identity across errors.",
+      "disposition": "open"
+    },
+    {
+      "id": "Backup20",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/publish_held_dir.go:72",
+      "action": "If linking the old result fails, publication proceeds without a backup. Three Stage19 edits then remove the last staged result at 114 and lose the original. Fail before replacing an unprotected result.",
+      "disposition": "open"
+    },
+    {
+      "id": "Restore20",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/publish_held_dir.go:106",
+      "action": "Regression in e8a2012a0. If another writer replaces the result and PublishFault returns an error before the first rename, rollback overwrites that unrelated result with the backup. Restore only over an owned publication.",
+      "disposition": "open"
+    },
+    {
+      "id": "Chain20",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/delivery_integrity.go:506",
+      "action": "Unify exact and inherited traversal. In scope, substantial.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "After src/x to docs/x and docs to arch, moving arch/x to final while retaining arch/other fails preflight because only directory hops are followed.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Pin20",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/delivery_integrity.go:465",
+      "action": "Pin one tree and read bounded blobs by ID. In scope, substantial.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "HEAD can change after sizing at 461 or before checking the stop at 620. Diff cleanliness also substitutes for committed record bytes.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Disk20",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/delivery_integrity.go:754",
+      "action": "Check every live stop for a regular file. Small, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Directory-only moves skip disk checks. A deleted child passes on index and commit alone.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Crash20",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/spec_format.go:316",
+      "action": "Persist and reconcile move intent. In scope, substantial.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Interruption before 323 leaves a converted item a retry skips. Release also moves before recording at release_lifecycle.go:366-393.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Open20",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal.go:904",
+      "action": "Use a nonblocking directory opener. Small, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "A FIFO at the journal root passes confinement and blocks native Open before enumeration.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "List20",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal.go:683",
+      "action": "List and read through the held directory. In scope, moderate.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "A directory swap after 680 hides conflicts from the path listing while 740 links into the original journal.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Cost20",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/delivery_integrity.go:518",
+      "action": "Group destinations and cap graph hops and path length. In scope, moderate.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Equivalent records repeat comparisons and hashes. Cycles and growing paths walk to graph size at 736.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Git20",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/delivery_integrity.go:419",
+      "action": "Stream bounded direct entries. In scope, moderate.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Recursive tree and diff output buffers nested paths before filtering.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Reservation20",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/spec_format.go:509",
+      "action": "Avoid removing unproven reservations. Small, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "A file substituted between mkdir and Lstat becomes the witness and is deleted after failed directory rename.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Link20",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal.go:740",
+      "action": "Publish from protected staging and check ownership on cleanup. In scope, moderate.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Replacing tmp after close publishes another object. The witness protects only undo.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Root20",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/open_dir_nofollow_unix.go:16",
+      "action": "Open both parents relative to one held root. In scope, moderate.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Unix moves reopen project.Name() for each parent. A root link swap can redirect the destination outside the held project.",
+      "review_by": "2027-01-14"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:d46da0f2946552b7269169162b03ecb6451dbfff35daeeb345aecb00edbdfe00",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-6a0316213d87d7cc",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-14T05:59:40Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-d46da0f2946552b7",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "/zK+r1AbUGfVV7vGM3LOhD1X56WvhJC1t6+sksb5RYgchXmx+YxpdHvDtx64Dj8zD4CNhMOBTl6S26fNflCgCQ=="
+  },
+  "attested_at": "2026-12-14T05:59:40Z",
+  "path": ".pose/review-attestations/rva-08b2cadb046a29a1.json"
+}

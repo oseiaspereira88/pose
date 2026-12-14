@@ -1,0 +1,32 @@
+{
+  "batch": "20261214T050727-2b610968",
+  "follow_ups": [
+    {
+      "id": "Stream16",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delegation_events.go:214 — R2 still fails if Claude system init precedes the round36 nested tool_use and empty result. The turn bypasses line 244 and the decoder at 491 drops the call. A file refusal can trigger a nudge or two retries. Codex turn.started plus a Claude call has the same effect.",
+      "disposition": "wait",
+      "reason": "waits because ordering system init before nested tool_use needs the event decoder rework shared with N152 and N153",
+      "decided_at": "2026-12-14T07:04:14Z"
+    },
+    {
+      "id": "Format16",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch.go:159 — Recovery can retry a plain refusal after the adapter switches to structured events, or lose a result-only retry after the opposite switch. A turnless recording is classified by current policy.",
+      "disposition": "wait",
+      "reason": "waits because classifying a recording by the policy of its run needs the run-recorded event format of the decoder rework",
+      "decided_at": "2026-12-14T07:04:14Z"
+    },
+    {
+      "id": "Cost16",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:53 — Six covers ordinary attempts and nudges. Usage resumes and refused continuations add launches. A nudge that triggers redispatch can itself appear in unengaged_runs at review_batch.go:2807. Group retries can also share a predecessor's session via review_batch.go:2411 and review_rounds.go:718.",
+      "disposition": "wait",
+      "reason": "waits because the launch count table goes with the retry documentation revision of N156",
+      "decided_at": "2026-12-14T07:04:15Z"
+    }
+  ],
+  "run": "rrn-ad7bcea9ae064fbe",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-retries-an-unengaged-run"
+}

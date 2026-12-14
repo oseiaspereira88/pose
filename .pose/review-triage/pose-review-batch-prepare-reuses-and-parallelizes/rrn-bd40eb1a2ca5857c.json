@@ -1,0 +1,48 @@
+{
+  "batch": "20261214T050727-2b610968",
+  "follow_ups": [
+    {
+      "id": "N1001",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/validate.go:2538 — Every candidate buffers its entire ancestry range and builds another graph before validation. One distant base can exhaust memory.",
+      "disposition": "wait",
+      "reason": "waits because bounding ancestry buffering is part of memory stage 2 in Phase B",
+      "decided_at": "2026-12-14T06:55:10Z"
+    },
+    {
+      "id": "N1002",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch.go:4281 — Direct seals bypass the 16 MiB capture limit at line 484 and retain every job's warnings and blockers at 4306.",
+      "disposition": "wait",
+      "reason": "waits because capping direct seal capture is part of memory stage 2 in Phase B",
+      "decided_at": "2026-12-14T06:55:11Z"
+    },
+    {
+      "id": "N1003",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validate_carry_cache_round30_unix_test.go:60 — The seed and wrong-head payload at 45 fail validate.go:2499 independently of path and identity checks.",
+      "disposition": "wait",
+      "reason": "waits because separating the seed failure from path and identity checks is test hygiene for the next prepare test pass",
+      "decided_at": "2026-12-14T06:55:11Z"
+    },
+    {
+      "id": "N1004",
+      "severity": "low",
+      "text": ".pose/specs/2026-12-11-pose-review-batch-prepare-reuses-and-parallelizes.md:25 — The per-seal process baseline conflicts with Main at 15f9bc35f^ review_batch.go:280. Incremental memoization gains remain unverified.",
+      "disposition": "wait",
+      "reason": "waits because measuring incremental memoization is the Phase B performance baseline work",
+      "decided_at": "2026-12-14T06:55:11Z"
+    },
+    {
+      "id": "N1005",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validate.go:2333 — Lock and publication failures silently resemble empty caches. Line 2357 also ignores failure to persist publication order.",
+      "disposition": "wait",
+      "reason": "waits because surfacing lock and publication failures of the carry cache needs the cache diagnostics planned with memory stage 2",
+      "decided_at": "2026-12-14T06:55:11Z"
+    }
+  ],
+  "run": "rrn-bd40eb1a2ca5857c",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-prepare-reuses-and-parallelizes"
+}

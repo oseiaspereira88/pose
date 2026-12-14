@@ -1,0 +1,32 @@
+{
+  "batch": "20261214T050727-2b610968",
+  "follow_ups": [
+    {
+      "id": "Wait13",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch_parallel.go:707 — Forced cancellation ignores kill errors and waits indefinitely for ended, including when inherited output pipes keep Cmd.Wait blocked.",
+      "disposition": "wait",
+      "reason": "waits because bounding the forced-cancel wait needs the pipe-closing change of the batch process supervisor revision",
+      "decided_at": "2026-12-14T07:13:13Z"
+    },
+    {
+      "id": "Drain13",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch_parallel.go:210 — If an admission save fails, the drain ignores abandonment. A child left running after failed hold publication can block the pass indefinitely.",
+      "disposition": "wait",
+      "reason": "waits because abandonment after a failed admission save needs the supervisor revision of Wait13",
+      "decided_at": "2026-12-14T07:13:13Z"
+    },
+    {
+      "id": "Setup13",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_shim_linux.go:62 — A shim that cannot become a subreaper exits 125 without confirming that no adapter started. A published hold then blocks retry despite an empty subtree.",
+      "disposition": "wait",
+      "reason": "waits because confirming no adapter started after a subreaper failure needs the shim protocol revision",
+      "decided_at": "2026-12-14T07:13:13Z"
+    }
+  ],
+  "run": "rrn-ee2a595e4b7895ae",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-runs-groups-in-parallel"
+}

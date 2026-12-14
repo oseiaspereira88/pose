@@ -1,0 +1,285 @@
+{
+  "run": {
+    "run_id": "rrn-9351efacc55cb6c1",
+    "proof_id": "rrp-3d0f3b6de7f0b4f2ad750510c3f6970699aa99e4c61ef6eb8d0d1938a517dadd",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-74c9f4233002dbea",
+  "bundle_id": "rvb-fd42ce8ce0405d0a",
+  "bundle_digest": "sha256:fd42ce8ce0405d0a9a0f559ac172eb504a7c4ff0569d0ccefceaf3777c17977a",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Portable8",
+      "rationale": "Cross-compilation establishes buildability. Darwin runtime recovery remains unverified and its path lookup contradicts the pinned-parent assumption. No accepted limits."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "InPlace8"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Both commands preserve flags and use the existing journal format. R2 adds KEPT."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Open8"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Portable8"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Reason8"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Checked both housekeeping handlers and RecordRelocationOfDigest. Existing records remain readable, KEPT is specified, and no MCP schema changes."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "InPlace8"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-dacb97192b9faec1",
+      "rationale": "Unrecorded moves broke historical reads. Recording the held digest, protecting destinations and scanning archived slugs address R1-R3.",
+      "mappings": [
+        {
+          "delta": "SD-d4c03d67",
+          "basis": "R2",
+          "disposition": "mapped",
+          "rationale": "The retention rule must explain why journal evidence overrides age-based purge."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Reason8",
+      "rationale": "Both scaffold copies match their locale but omit the direct-destination distinction."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Recovery8"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "InPlace8",
+      "rationale": "The note fixture covers R2 and R3. R1 rollback fails under metadata changes and directory replacement."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-dacb97192b9faec1",
+      "rationale": "Reviewed the attributed CLI, resolver helpers, tests and rules against R1-R3. Expiry and retention intervals are unchanged."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Parent8"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-dacb97192b9faec1",
+      "rationale": "A plain rename and append cannot protect concurrent replacements or reverse publication failure. Exclusive claims reuse the journal without new storage. A transactional move primitive would remove that need."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-knowledge-archive-records-its-moves --strict",
+      "rationale": "Checked attribution."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability",
+      "rationale": "Checked capability reachability."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-dacb97192b9faec1",
+      "rationale": "Inspected governance delta."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked component scope."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Three unobserved HTTP consumers outside this change."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Ran successfully. Two unrelated specs unreadable, one uncovered marker."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected review rules."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Sealed CLI tests."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires attestation."
+    }
+  ],
+  "evidence_refs": [
+    "InPlace8",
+    "Open8",
+    "Parent8",
+    "Portable8",
+    "Reason8",
+    "Recovery8",
+    "delegated-run:rrn-9351efacc55cb6c1",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/delivery-integration",
+    "structure:design-dacb97192b9faec1"
+  ],
+  "findings": [
+    {
+      "id": "InPlace8",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/maintenance.go:884",
+      "action": "R1. Touching a stale report after publication changes mtime on the same inode. archive_move_linux.go:166 rejects it, then lines 885-896 retract and return without undo. The only copy is now purgeable. Separate identity from metadata and restore the held file.",
+      "disposition": "open"
+    },
+    {
+      "id": "Portable8",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/maintenance.go:998",
+      "action": "R1. Rename archive aside and recreate it after publication as in knowledge_archive_round36_test.go:158. On Darwin the portable check reopens the empty directory by name. Lines 884-896 retract without restoring the note, failing that test. Retain directory handles through undo.",
+      "disposition": "open"
+    },
+    {
+      "id": "Parent8",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/knowledge_usage.go:111",
+      "action": "Pin ancestors without following links and test a linked parent. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "A linked knowledge parent lets external archive slugs satisfy citations. No linked-parent case covers this gate in the adversarial corpus.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Cost8",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/maintenance.go:1196",
+      "action": "Share a snapshot under the purge lock and retain on error. In scope, larger change.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Every candidate rereads and serializes all entries. Cold resolution reloads them per absent source at relocation_journal.go:1034.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Trace8",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/knowledge_archive_journal_test.go:17",
+      "action": "Add these three CLI cases. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The trace lacks reports, publication failure rollback and applied corrupt-journal retention.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Recovery8",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/archive_move_linux.go:138",
+      "action": "Report the claim and both errors on both paths. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "If both names are reoccupied during undo, the fallback error is lost and the stranded claim is unnamed. maintenance.go:985 does the same.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Open8",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/maintenance.go:1041",
+      "action": "Use nonblocking no-follow Unix opens and verify identity. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "On Darwin a FIFO substituted after Lstat can hang the lock holder. The digest open at 1056 also blocks before validation.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Reason8",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/maintenance.go:1223",
+      "action": "Distinguish recorded and resolved destinations in output and both rules. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "A direct destination with changed bytes stays protected at 1209 even when resolution fails, yet KEPT claims successful resolution.",
+      "review_by": "2027-01-14"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:fd42ce8ce0405d0a9a0f559ac172eb504a7c4ff0569d0ccefceaf3777c17977a",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-9351efacc55cb6c1",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-14T06:11:45Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-fd42ce8ce0405d0a",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "XmZjCqqjwF48XgpqkkVU76h7PeXo+dL57ortM4YXRJjgjpzWKJcNvzIuqdOcCMad0oy9Hq6f1yCKywWlYInYAA=="
+  },
+  "attested_at": "2026-12-14T06:11:45Z",
+  "path": ".pose/review-attestations/rva-74c9f4233002dbea.json"
+}

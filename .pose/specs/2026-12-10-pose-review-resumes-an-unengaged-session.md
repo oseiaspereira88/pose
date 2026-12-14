@@ -1,8 +1,8 @@
 ---
 slug: pose-review-resumes-an-unengaged-session
-status: in-progress
+status: done
 created_at: 2026-12-10
-completed_at:
+completed_at: 2026-12-14
 supersedes:
 depends_on: pose-review-batch-retries-an-unengaged-run
 remediates:

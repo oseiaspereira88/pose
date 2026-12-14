@@ -1,0 +1,48 @@
+{
+  "batch": "20261214T050727-2b610968",
+  "follow_ups": [
+    {
+      "id": "Series16",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:289 — Verify the worker connects, waits because the queue is empty and exits. Plain and exits escapes the coordination check and suppresses a valid report.",
+      "disposition": "wait",
+      "reason": "waits because coordination wording beyond the reason grammar needs the judged follow-up parser rework",
+      "decided_at": "2026-12-14T07:13:14Z"
+    },
+    {
+      "id": "List16",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:289 — Add cache metrics, waits because the follow-up requires schema, API, and UI changes. The noun list vetoes an explicit reason.",
+      "disposition": "wait",
+      "reason": "waits because a noun list followed by an explicit reason needs the judged follow-up parser rework, as Series16",
+      "decided_at": "2026-12-14T07:13:14Z"
+    },
+    {
+      "id": "Space16",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:235 — Verify startup of the worker ( it waits for a lease before connecting) passes at 258 because the opening parenthesis occupies a separate field.",
+      "disposition": "wait",
+      "reason": "waits because a parenthesis field before the reason needs the judged follow-up tokenizer of the parser rework",
+      "decided_at": "2026-12-14T07:13:14Z"
+    },
+    {
+      "id": "Cost16",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:286 — Repeating x, waits because y, then with spaces and no period scans each remaining suffix before rejecting coordination, taking quadratic time.",
+      "disposition": "wait",
+      "reason": "waits because bounding the suffix scan is a performance change of the judged follow-up parser rework, as Wrap16",
+      "decided_at": "2026-12-14T07:13:14Z"
+    },
+    {
+      "id": "Wrap16",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:109 — Each continuation copies the growing pending bullet before bounding it, causing quadratic copying.",
+      "disposition": "wait",
+      "reason": "waits because bounding the pending bullet before copying is a performance change of the parser rework",
+      "decided_at": "2026-12-14T07:13:14Z"
+    }
+  ],
+  "run": "rrn-32f893582027e469",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-brief-lists-judged-follow-ups"
+}

@@ -1,0 +1,96 @@
+{
+  "batch": "20261214T050727-2b610968",
+  "follow_ups": [
+    {
+      "id": "Chain20",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:506 — After src/x to docs/x and docs to arch, moving arch/x to final while retaining arch/other fails preflight because only directory hops are followed.",
+      "disposition": "wait",
+      "reason": "waits because following an exact last move past a retained sibling needs the chain search rewrite the journal spec defers, as Chain19",
+      "decided_at": "2026-12-14T06:55:05Z"
+    },
+    {
+      "id": "Pin20",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:465 — HEAD can change after sizing at 461 or before checking the stop at 620. Diff cleanliness also substitutes for committed record bytes.",
+      "disposition": "wait",
+      "reason": "waits because pinning one revision across reads needs the delivery integrity rework that reads through one tree, as Pin19",
+      "decided_at": "2026-12-14T06:55:05Z"
+    },
+    {
+      "id": "Disk20",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:754 — Directory-only moves skip disk checks. A deleted child passes on index and commit alone.",
+      "disposition": "wait",
+      "reason": "waits because directory-only moves need child tracking the delivery graph does not model yet, as Disk19",
+      "decided_at": "2026-12-14T06:55:05Z"
+    },
+    {
+      "id": "Crash20",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/spec_format.go:316 — Interruption before 323 leaves a converted item a retry skips. Release also moves before recording at release_lifecycle.go:366-393.",
+      "disposition": "wait",
+      "reason": "waits because recording a conversion before it is visible needs the spec-format journal step the relocation redesign adds for format and release, as Crash19",
+      "decided_at": "2026-12-14T06:55:05Z"
+    },
+    {
+      "id": "Open20",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:904 — A FIFO at the journal root passes confinement and blocks native Open before enumeration.",
+      "disposition": "wait",
+      "reason": "waits because opening the journal root without blocking needs the confined directory opener the relocation redesign shares with instance io, as Open19",
+      "decided_at": "2026-12-14T06:55:05Z"
+    },
+    {
+      "id": "List20",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:683 — A directory swap after 680 hides conflicts from the path listing while 740 links into the original journal.",
+      "disposition": "wait",
+      "reason": "waits because listing through the held directory handle needs the relocation journal redesign, as List19",
+      "decided_at": "2026-12-14T06:55:05Z"
+    },
+    {
+      "id": "Cost20",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:518 — Equivalent records repeat comparisons and hashes. Cycles and growing paths walk to graph size at 736.",
+      "disposition": "wait",
+      "reason": "waits because memoizing equivalent entries and bounding walks belongs to the chain search rewrite, as Cost19",
+      "decided_at": "2026-12-14T06:55:05Z"
+    },
+    {
+      "id": "Git20",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:419 — Recursive tree and diff output buffers nested paths before filtering.",
+      "disposition": "wait",
+      "reason": "waits because bounding ls-tree and diff output needs the streamed Git reader the delivery integrity rework introduces, as Git19",
+      "decided_at": "2026-12-14T06:55:05Z"
+    },
+    {
+      "id": "Reservation20",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/spec_format.go:509 — A file substituted between mkdir and Lstat becomes the witness and is deleted after failed directory rename.",
+      "disposition": "wait",
+      "reason": "waits because binding the witness to the created directory needs the fd-based reservation the relocation redesign brings to spec format",
+      "decided_at": "2026-12-14T06:55:06Z"
+    },
+    {
+      "id": "Link20",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:740 — Replacing tmp after close publishes another object. The witness protects only undo.",
+      "disposition": "wait",
+      "reason": "waits because publishing the linked object by handle needs the held-directory publication of the relocation redesign; the witness keeps undo safe meanwhile",
+      "decided_at": "2026-12-14T06:55:06Z"
+    },
+    {
+      "id": "Root20",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/open_dir_nofollow_unix.go:16 — Unix moves reopen project.Name() for each parent. A root link swap can redirect the destination outside the held project.",
+      "disposition": "wait",
+      "reason": "waits because holding the project root by handle across parents needs the confined opener the relocation redesign introduces",
+      "decided_at": "2026-12-14T06:55:06Z"
+    }
+  ],
+  "run": "rrn-6a0316213d87d7cc",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-relocation-journal"
+}
