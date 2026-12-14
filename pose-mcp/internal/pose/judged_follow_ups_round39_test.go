@@ -27,3 +27,16 @@ func TestAMixedDependencyListDefersInEitherOrder(t *testing.T) {
 		}
 	}
 }
+
+// Batch round 39, brief Space17: a pronoun after a parenthesis set apart
+// is inside it, as one right after it is.
+func TestAPronounAfterASpacedParenthesisIsNotTheItem(t *testing.T) {
+	body := "## 7. Final Report\n\n### Follow-ups\n" +
+		"- [open] Verify startup of the worker ( it waits for a lease before connecting).\n" +
+		"- [open] Verify startup of the worker (it waits for a lease before connecting).\n" +
+		"- [open] Add metrics (this waits for the schema release).\n"
+	got := ParseJudgedFollowUps(body)
+	if len(got) != 1 || got[0].Text != "Add metrics (this waits for the schema release)." {
+		t.Fatalf("Space17: read %+v", got)
+	}
+}

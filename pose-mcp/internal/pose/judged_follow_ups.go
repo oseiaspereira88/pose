@@ -232,7 +232,9 @@ func judgedReasonClauseStartAt(before string, depth int) bool {
 	// likely the description's own subject ("the worker (it waits for a
 	// lease)"); only "this" names the item there (batch round 32,
 	// N10Pronoun).
-	if last == "it" && strings.HasPrefix(raw[len(raw)-1], "(") {
+	// A parenthesis apart from the pronoun, "( it waits", opens it too
+	// (batch round 39, brief Space17).
+	if last == "it" && (strings.HasPrefix(raw[len(raw)-1], "(") || len(raw) >= 2 && strings.HasSuffix(raw[len(raw)-2], "(")) {
 		return false
 	}
 	if last == "it" || last == "this" || last == "isto" || last == "isso" {
