@@ -36,7 +36,10 @@
     {
       "id": "Recreate24",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/layout_migration.go:785 — Deletion after initialization at 781 lets MkdirAll recreate cache without its wildcard. Rename at 788 then exposes bin to Git before checkpointing."
+      "text": "pose-mcp/internal/pose/layout_migration.go:785 — Deletion after initialization at 781 lets MkdirAll recreate cache without its wildcard. Rename at 788 then exposes bin to Git before checkpointing.",
+      "disposition": "wait",
+      "reason": "waits because a cache deleted between initialization and rename during migration is a concurrent manual action; recreating the wildcard goes with the migration checkpoint protocol",
+      "decided_at": "2026-12-14T15:20:12Z"
     },
     {
       "id": "Trace24",
