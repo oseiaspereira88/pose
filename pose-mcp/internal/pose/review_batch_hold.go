@@ -112,7 +112,9 @@ func BatchShimCleanedFor(dir string, pid int, start string) bool {
 	if err != nil {
 		return false
 	}
-	return strings.TrimSpace(string(raw)) == "cleaned start="+start
+	// An empty start proves no identity: an old marker without one never
+	// confirms a reused pid (batch round 37, runs Identity12).
+	return start != "" && strings.TrimSpace(string(raw)) == "cleaned start="+start
 }
 
 // ReviewShimCleanupDirEnv names the batch children directory to a review

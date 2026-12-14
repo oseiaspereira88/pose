@@ -48,3 +48,13 @@ func TestADirectAdapterHoldGoesWhenItEnds(t *testing.T) {
 		t.Fatalf("Darwin12: a direct adapter's hold stayed: %v", err)
 	}
 }
+
+// Batch round 37, runs Identity12: a confirmation with no start identity
+// confirms nothing.
+func TestAnEmptyStartConfirmsNothing(t *testing.T) {
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, BatchShimCleanedName(4242)), []byte("cleaned start=\n"), 0o644)
+	if BatchShimCleanedFor(dir, 4242, "") {
+		t.Fatal("Identity12: an empty start confirmed a shim")
+	}
+}
