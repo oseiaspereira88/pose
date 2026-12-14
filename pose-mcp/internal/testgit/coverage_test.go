@@ -165,7 +165,13 @@ func gitUseOf(file *ast.File) (starts, isolates bool) {
 		// The isolation's lifecycle, not a mention of Isolate: its cleanup
 		// is assigned from the call before m.Run, and called after it
 		// (batch round 36, reclaims K7).
-		isolates = isolates || isolationLifecycle(fn)
+		// Isolate is resolved to this package, by the import's name, and
+		// the direct drop of the repository variables counts only here,
+		// where Isolate itself is tested (batch round 37, reclaims S8).
+		isolates = isolates || isolationLifecycle(fn, testgitImportNames(file))
+		if file.Name.Name != "testgit" {
+			continue
+		}
 		// This package tests Isolate itself, so its TestMain drops the
 		// repository variables directly, without the global configuration
 		// Isolate would also set.
@@ -192,10 +198,16 @@ func TestTheStartupGuardReadsSyntax(t *testing.T) {
 		{"package p\n// exec.Command(\"git\")\nvar s = `exec.Command(\"git\"`\nfunc TestMain(m *testing.M) { /* Isolate() */ _ = \"Isolate()\" }\n", false, false},
 		// Batch round 36, reclaims K7: a call whose cleanup never runs, or
 		// one after the tests ran, is no isolation.
-		{"package p\nfunc TestMain(m *testing.M) { testgit.Isolate(); os.Exit(m.Run()) }\n", false, false},
-		{"package p\nfunc TestMain(m *testing.M) { code := m.Run(); c, _ := testgit.Isolate(); c(); os.Exit(code) }\n", false, false},
-		{"package p\nfunc TestMain(m *testing.M) { c, _ := testgit.Isolate(); code := m.Run(); c(); os.Exit(code) }\n", false, true},
+		{"package p\nimport \"github.com/harne8/pose-mcp/internal/testgit\"\nfunc TestMain(m *testing.M) { testgit.Isolate(); os.Exit(m.Run()) }\n", false, false},
+		{"package p\nimport \"github.com/harne8/pose-mcp/internal/testgit\"\nfunc TestMain(m *testing.M) { code := m.Run(); c, _ := testgit.Isolate(); c(); os.Exit(code) }\n", false, false},
+		{"package p\nimport \"github.com/harne8/pose-mcp/internal/testgit\"\nfunc TestMain(m *testing.M) { c, _ := testgit.Isolate(); code := m.Run(); c(); os.Exit(code) }\n", false, true},
 		{"package p\nfunc helper() { testgit.Isolate() }\n", false, false},
+		// Batch round 37, reclaims S8: an Isolate of another package, and
+		// the direct drop outside testgit, are no isolation.
+		{"package p\nimport other \"example.com/other\"\nfunc TestMain(m *testing.M) { c, _ := other.Isolate(); code := m.Run(); c(); os.Exit(code) }\n", false, false},
+		{"package p\nfunc TestMain(m *testing.M) { c, _ := testgit.Isolate(); code := m.Run(); c(); os.Exit(code) }\n", false, false},
+		{"package p\nfunc TestMain(m *testing.M) { for _, n := range repositoryVariables { os.Unsetenv(n) }; os.Exit(m.Run()) }\n", false, false},
+		{"package p\nimport tg \"github.com/harne8/pose-mcp/internal/testgit\"\nfunc TestMain(m *testing.M) { c, _ := tg.Isolate(); code := m.Run(); c(); os.Exit(code) }\n", false, true},
 	}
 	for i, c := range cases {
 		file, err := parser.ParseFile(token.NewFileSet(), "x_test.go", c.src, 0)
@@ -208,10 +220,31 @@ func TestTheStartupGuardReadsSyntax(t *testing.T) {
 	}
 }
 
+// testgitImportNames are the names this package's Isolate is called by in
+// file: its import's name, "." for a dot import or the package itself.
+func testgitImportNames(file *ast.File) map[string]bool {
+	names := map[string]bool{}
+	if file.Name.Name == "testgit" {
+		names["."] = true
+	}
+	for _, imp := range file.Imports {
+		if path, err := strconv.Unquote(imp.Path.Value); err != nil || path != "github.com/harne8/pose-mcp/internal/testgit" {
+			continue
+		}
+		switch {
+		case imp.Name == nil:
+			names["testgit"] = true
+		case imp.Name.Name != "_":
+			names[imp.Name.Name] = true
+		}
+	}
+	return names
+}
+
 // isolationLifecycle reports whether TestMain fn, in its own statements,
 // assigns a cleanup from a call to Isolate, then runs the tests, then calls
 // that cleanup.
-func isolationLifecycle(fn *ast.FuncDecl) bool {
+func isolationLifecycle(fn *ast.FuncDecl, names map[string]bool) bool {
 	runner := ""
 	if params := fn.Type.Params.List; len(params) == 1 && len(params[0].Names) == 1 {
 		runner = params[0].Names[0].Name
@@ -224,9 +257,10 @@ func isolationLifecycle(fn *ast.FuncDecl) bool {
 		}
 		switch f := call.Fun.(type) {
 		case *ast.Ident:
-			return f.Name == "Isolate"
+			return f.Name == "Isolate" && names["."]
 		case *ast.SelectorExpr:
-			return f.Sel.Name == "Isolate"
+			pkg, ok := f.X.(*ast.Ident)
+			return ok && f.Sel.Name == "Isolate" && names[pkg.Name]
 		}
 		return false
 	}
