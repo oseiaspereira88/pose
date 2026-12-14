@@ -52,7 +52,10 @@
     {
       "id": "K17",
       "severity": "low",
-      "text": "docs-site/docs/settings.md:116 — The reference says unreadable retention uses the default and doctor agrees with cleanup. cleanup.go:112 keeps age candidates while doctor.go:1666 uses 72 hours."
+      "text": "docs-site/docs/settings.md:116 — The reference says unreadable retention uses the default and doctor agrees with cleanup. cleanup.go:112 keeps age candidates while doctor.go:1666 uses 72 hours.",
+      "disposition": "wait",
+      "reason": "waits because aligning the unreadable retention default between doctor and cleanup needs the shared settings reader of the cleanup listing rework",
+      "decided_at": "2026-12-14T01:46:36Z"
     },
     {
       "id": "K18",
