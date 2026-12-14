@@ -107,12 +107,14 @@ func TestARecoveryActsOnItsOwnAsideOnly(t *testing.T) {
 	if !round38Pending(t, root, "5555000011112222") {
 		t.Fatal("W1: an intent outside the trusted TMPDIR was dropped")
 	}
-	// W5: the finished removals are this collection's too.
+	// W5: the removal this collection finished is its own too; one whose
+	// aside was already gone was counted by the pass that deleted it
+	// (batch round 40, reclaims N2).
 	counted := map[string]bool{}
 	for _, e := range result.Removed {
 		counted[filepath.Base(e.Path)] = true
 	}
-	if !counted["pose-index-111"] || !counted["pose-index-333"] || result.Freed < 20 {
+	if !counted["pose-index-111"] || counted["pose-index-333"] || result.Freed < 10 {
 		t.Fatalf("W5: the finished removals were not counted: %+v %d", result.Removed, result.Freed)
 	}
 }

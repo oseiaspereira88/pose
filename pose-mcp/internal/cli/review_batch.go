@@ -1289,13 +1289,18 @@ func reconcileRemovalIntents(store posemodel.Store, mode string, stderr io.Write
 				_ = dir.Remove(name)
 				continue
 			}
-			// Gone by this removal, now or before its stop: counted once,
-			// here, and recorded done before its journal is appended, so
-			// a failed append is never counted again (batch round 39,
-			// reclaims Z5).
-			deletedNow = append(deletedNow, posemodel.Leftover{Family: intent.Family, Path: intent.Path, Bytes: intent.Bytes, Decision: posemodel.LeftoverCollect, Reason: "an interrupted removal, finished"})
+			// Counted only when this pass deleted it: an aside already gone
+			// was deleted, and counted, by an earlier pass whose record of
+			// it was not saved, so a replay never counts it again, whatever
+			// the mode (batch round 40, reclaims N2). It is recorded done
+			// before its journal is appended (batch round 39, reclaims Z5),
+			// and a record that cannot be saved is said.
+			if outcome == posemodel.SettleDeleted {
+				deletedNow = append(deletedNow, posemodel.Leftover{Family: intent.Family, Path: intent.Path, Bytes: intent.Bytes, Decision: posemodel.LeftoverCollect, Reason: "an interrupted removal, finished"})
+			}
 			intent.Completed = true
-			if writeRemovalIntent(store.Root, intent) != nil {
+			if err := writeRemovalIntentOf(store.Root, intent); err != nil {
+				warnActivity(stderr, fmt.Errorf("the finished removal of %s could not be recorded done: %w; the next collection records it without counting it again", intent.Path, err))
 				continue
 			}
 		default:
@@ -1320,6 +1325,10 @@ func reconcileRemovalIntents(store posemodel.Store, mode string, stderr io.Write
 	}
 	return deletedNow
 }
+
+// writeRemovalIntentOf saves a recovered removal's record; tests stand in
+// a failed save.
+var writeRemovalIntentOf = writeRemovalIntent
 
 // journalRemovalOf appends a recovered removal's record; tests stand in a
 // failed append.

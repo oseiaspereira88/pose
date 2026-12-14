@@ -110,3 +110,29 @@ func TestAnUnsettledRecoverySaysWhy(t *testing.T) {
 		t.Fatalf("Z17: an unsettled recovery said nothing: %q", stderr.String())
 	}
 }
+
+// Batch round 40, reclaims N2: an aside already gone was counted by the
+// pass that deleted it; a replay whose record of it could not be saved
+// never counts it again, and the failed save is said.
+func TestAFailedSaveNeverCountsADeletionTwice(t *testing.T) {
+	root := batchInstance(t, "")
+	tmp := t.TempDir()
+	isolateTempDir(t, tmp)
+	round38Intent(t, root, tmp, "7777000011112222", "pose-index-777", true, true)
+	writeRemovalIntentOf = func(string, removalIntent) error { return os.ErrPermission }
+	defer func() { writeRemovalIntentOf = writeRemovalIntent }()
+	var said strings.Builder
+	first := collectBatchLeftovers(root, "", &said)
+	if round39Removed(first, "pose-index-777") != 1 {
+		t.Fatalf("N2: the deletion was not counted: %+v", first.Removed)
+	}
+	if !strings.Contains(said.String(), "could not be recorded done") {
+		t.Fatalf("N2: the failed save was not said: %q", said.String())
+	}
+	for _, mode := range []string{posemodel.AutoCleanupProven, posemodel.AutoCleanupOff} {
+		round39Mode(t, root, mode)
+		if again := collectBatchLeftovers(root, "", io.Discard); round39Removed(again, "pose-index-777") != 0 {
+			t.Fatalf("N2: a replay under %s counted the deletion again: %+v", mode, again.Removed)
+		}
+	}
+}
