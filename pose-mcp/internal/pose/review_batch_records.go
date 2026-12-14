@@ -32,8 +32,13 @@ var batchRecordsLockWait = 30 * time.Second
 // LockBatchRecords takes dir's record lock. Where the platform has no file
 // lock, the records go unordered, as before.
 func LockBatchRecords(dir string) (func(), error) {
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	// The records directory is the batch's: a missing one is never made
+	// here, so a dispatch whose batch is gone is refused (batch round 32,
+	// runs N1).
+	if info, err := os.Lstat(dir); err != nil {
 		return nil, err
+	} else if !info.IsDir() {
+		return nil, fmt.Errorf("%s is not a directory", dir)
 	}
 	deadline := time.Now().Add(batchRecordsLockWait)
 	for {
