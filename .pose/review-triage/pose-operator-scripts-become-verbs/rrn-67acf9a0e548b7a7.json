@@ -36,7 +36,10 @@
     {
       "id": "Push11",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/publish.go:527 — R1/D6. Git honors push.recurseSubmodules=only, which leaves the superproject unpushed. A successful submodule operation can produce push=ok without publishing the planned branch. On-demand can also send unplanned submodule updates."
+      "text": "pose-mcp/internal/cli/publish.go:527 — R1/D6. Git honors push.recurseSubmodules=only, which leaves the superproject unpushed. A successful submodule operation can produce push=ok without publishing the planned branch. On-demand can also send unplanned submodule updates.",
+      "disposition": "wait",
+      "reason": "waits because pinning push.recurseSubmodules needs a decision on submodule publication in the operator verbs; the planned branch is checked after the push",
+      "decided_at": "2026-12-14T06:55:07Z"
     },
     {
       "id": "Snapshot11",
