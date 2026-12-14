@@ -893,6 +893,15 @@ func archiveRecorded(root, from, to, operation string) error {
 			if retract == nil {
 				return fmt.Errorf("%s: %v; an equivalent journal entry was already there and stays, and the replacement is left in place", from, err)
 			}
+			// The same object only touched since it was hashed is the
+			// note's only copy: unjournaled, it is moved back (batch round
+			// 38, knowledge InPlace8).
+			if move.held != nil && move.held() == nil {
+				if back := move.undo(); back != nil {
+					return fmt.Errorf("%s: %v; its journal entry was retracted, and the move could not be undone: %v", from, err, back)
+				}
+				return fmt.Errorf("%s: %v; its journal entry was retracted and the move undone", from, err)
+			}
 			return fmt.Errorf("%s: %v; its journal entry was retracted and the replacement left in place", from, err)
 		}
 	}
@@ -914,7 +923,7 @@ func archiveRecorded(root, from, to, operation string) error {
 		// Retracted, the moved file is unjournaled where it lies: it is
 		// moved back while it is still the object moved, so its only copy
 		// is not left to a purge (batch round 37, knowledge Rollback7).
-		if move.stillMoved == nil || move.stillMoved() == nil {
+		if move.held == nil || move.held() == nil {
 			if back := move.undo(); back != nil {
 				return fmt.Errorf("%s: %v; its journal entry was retracted, and the move could not be undone: %v", from, why, back)
 			}
@@ -1004,7 +1013,14 @@ func portableArchiveMove(project *os.Root, from, to string) (archiveMove, error)
 		}
 		return nil
 	}
-	return archiveMove{undo: undo, release: func() {}, digest: digest, stillMoved: stillMoved}, nil
+	held := func() error {
+		now, err := regularIdentity(project, to)
+		if err != nil || !os.SameFile(now, source) {
+			return fmt.Errorf("%s no longer holds the archived file: another writer replaced it", to)
+		}
+		return nil
+	}
+	return archiveMove{undo: undo, release: func() {}, digest: digest, stillMoved: stillMoved, held: held}, nil
 }
 
 // archiveDigestMaxBytes bounds the archived content hashed, as the journal

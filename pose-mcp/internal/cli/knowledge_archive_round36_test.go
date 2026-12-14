@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
@@ -169,5 +170,25 @@ func TestARetractedArchiveIsMovedBack(t *testing.T) {
 	}
 	if _, err := os.Lstat(note); err != nil {
 		t.Fatalf("Rollback7: the file is not back: %v", err)
+	}
+}
+
+// Batch round 38, knowledge InPlace8: an archived note only touched after
+// its entry was published is the same object: the retracted move is
+// undone, so its only copy is not left unjournaled.
+func TestATouchedArchiveIsMovedBack(t *testing.T) {
+	root, note := archiveFixture(t)
+	to := filepath.Join(root, ".pose", "knowledge", "archive", filepath.Base(note))
+	betweenArchiveRecordAndCheck = func() {
+		later := time.Now().Add(time.Hour)
+		os.Chtimes(to, later, later)
+	}
+	defer func() { betweenArchiveRecordAndCheck = nil }()
+	err := archiveRecorded(root, note, to, "knowledge-archive")
+	if err == nil || !strings.Contains(err.Error(), "move undone") {
+		t.Fatalf("InPlace8: a touched archive stayed moved: %v", err)
+	}
+	if _, err := os.Lstat(note); err != nil {
+		t.Fatalf("InPlace8: the note is not back: %v", err)
 	}
 }

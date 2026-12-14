@@ -1,4 +1,4 @@
-//go:build !linux
+//go:build !linux && !darwin
 
 package cli
 
@@ -10,6 +10,7 @@ type archiveMove struct {
 	release    func()
 	digest     string
 	stillMoved func() error
+	held       func() error
 }
 
 // moveArchive is the portable move: the parents were checked before it and
