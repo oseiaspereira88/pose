@@ -1,0 +1,76 @@
+{
+  "batch": "20261214T022633-41a8c387",
+  "follow_ups": [
+    {
+      "id": "Clean19",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/publish_held_dir.go:125 — A PublishFault replacement followed by an error deletes the replacement.",
+      "disposition": "fix",
+      "reason": "fixed now: a failed publication removes only the staging file it created, commit 5a0d9f23f",
+      "decided_at": "2026-12-14T04:25:50Z"
+    },
+    {
+      "id": "Chain19",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:499 — For src/x to docs/x, docs to arch, arch/x to final with arch/other retained, the precheck rejects missing arch/x before following its exact move."
+    },
+    {
+      "id": "Pin19",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:458 — HEAD can change between sizing and reading records or before destination lookup at 613. Diff cleanliness at 432 also substitutes for committed bytes."
+    },
+    {
+      "id": "Disk19",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:747 — Directory-only moves skip disk verification. An unstaged child deletion passes via the index and HEAD."
+    },
+    {
+      "id": "Crash19",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/spec_format.go:316 — Interruption before recording at 323 leaves a converted spec retry can skip. Release has the same gap at release_lifecycle.go:366–393."
+    },
+    {
+      "id": "Open19",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:904 — A FIFO journal root passes confinement and blocks native Open before enumeration."
+    },
+    {
+      "id": "List19",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:683 — A directory swap after 680 hides conflicts from the pathname listing while 740 publishes through the original handle."
+    },
+    {
+      "id": "Cost19",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:511 — Equivalent entries repeat pairwise comparisons and hashes. Cycles and growing paths still walk to journal size at 729."
+    },
+    {
+      "id": "Git19",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:412 — Recursive ls-tree and diff buffer nested names outside the journal listing cap."
+    },
+    {
+      "id": "Reservation19",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/spec_format.go:511 — Failed directory fallback deletes a file substituted for its reservation."
+    },
+    {
+      "id": "Link19",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:740 — Replacing tmp after Close publishes another object. The witness protects undo only."
+    },
+    {
+      "id": "Root19",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/open_dir_nofollow_unix.go:16 — Unix moves reopen project.Name() separately for each parent. Replacing the root path with a link between opens can redirect the destination outside the held project."
+    },
+    {
+      "id": "Docs19",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/spec_format.go:471 — The comment promises refusal without exclusive rename, but directories use a reservation at 501."
+    }
+  ],
+  "run": "rrn-8a61e276fd5da121",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-relocation-journal"
+}
