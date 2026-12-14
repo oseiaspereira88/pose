@@ -1,0 +1,56 @@
+{
+  "batch": "20261214T101421-e5e5f868",
+  "follow_ups": [
+    {
+      "id": "Inventory13",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/publish.go:344 — R1. Losing the first descriptor lets generated files supply their own hashes at 380. Prior read failures also look like an empty inventory.",
+      "disposition": "wait",
+      "reason": "waits because losing the first descriptor with no prior inventory needs the index generation protocol revised, a change of its own",
+      "decided_at": "2026-12-14T11:53:30Z"
+    },
+    {
+      "id": "Merge13",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/fixes.go:407 — R6/R8. Lane mergeOptions=--squash leaves main staged and HEAD behind on success here and at 196. Publication pins the old tip."
+    },
+    {
+      "id": "Claim13",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/commit.go:532 — D2. An unchanged tracked file gets a modified claim even when only the spec changes."
+    },
+    {
+      "id": "Last13",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/publish.go:319 — R1. Prefix truncation at 565 loses a final Git rejection after 5 KiB of progress before tail selection."
+    },
+    {
+      "id": "Snapshot13",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/index_generation.go:1229 — R1. Replacement after 1214 pairs the second descriptor digest with the first file list, admitting an unverified descriptor."
+    },
+    {
+      "id": "Trailer13",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/commit.go:484 — R2/R7. A hook can drop extra trailers or add closed attribution even on a plain lane commit without failing verification."
+    },
+    {
+      "id": "Deletion13",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/publish.go:371 — R1. A tracked alias deleted after generation drops out at index_generation.go:1248. Prior membership permits deletion despite the new descriptor listing it."
+    },
+    {
+      "id": "Abort13",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/fixes.go:408 — R6/R8. A pending merge with a tree identical to HEAD passes status. A second merge fails and aborts the existing merge here and at 197."
+    },
+    {
+      "id": "Dirty13",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/fixes.go:445 — R8. status.showUntrackedFiles=no hides an unrelated untracked file, allowing fast-forward at 450 before publishTarget rejects the dirty checkout at publish.go:146."
+    }
+  ],
+  "run": "rrn-8a7de41679668ed0",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-operator-scripts-become-verbs"
+}
