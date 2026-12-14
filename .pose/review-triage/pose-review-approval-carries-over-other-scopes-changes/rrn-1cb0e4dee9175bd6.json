@@ -20,7 +20,10 @@
     {
       "id": "Parent11",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_dispatch.go:3060 — When alpha deletes the last file in a directory with a valid later-removal witness, linkAbove treats the missing parent as unsafe before the absence check. A fresh checkout loses carry while one retaining the empty directory can pass."
+      "text": "pose-mcp/internal/pose/review_dispatch.go:3060 — When alpha deletes the last file in a directory with a valid later-removal witness, linkAbove treats the missing parent as unsafe before the absence check. A fresh checkout loses carry while one retaining the empty directory can pass.",
+      "disposition": "wait",
+      "reason": "waits because ordering the absence check before the parent link check needs the witness walk rework of the live carry comparison",
+      "decided_at": "2026-12-14T04:25:53Z"
     }
   ],
   "run": "rrn-1cb0e4dee9175bd6",
