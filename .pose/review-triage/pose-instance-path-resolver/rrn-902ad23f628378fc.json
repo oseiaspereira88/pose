@@ -76,7 +76,10 @@
     {
       "id": "F239",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/historycheck.go:93 — Git status failure without stdout after successful rev-parse now fails layout 1 with status-unreadable where c7aca36f:87 counted clean."
+      "text": "pose-mcp/internal/cli/historycheck.go:93 — Git status failure without stdout after successful rev-parse now fails layout 1 with status-unreadable where c7aca36f:87 counted clean.",
+      "disposition": "wait",
+      "reason": "waits because a status failure reported as unreadable is the safer report; matching the old clean count would hide the failure",
+      "decided_at": "2026-12-14T11:53:29Z"
     }
   ],
   "run": "rrn-902ad23f628378fc",
