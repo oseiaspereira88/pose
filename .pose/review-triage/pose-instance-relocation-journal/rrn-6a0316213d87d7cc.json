@@ -60,7 +60,10 @@
     {
       "id": "Git20",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/delivery_integrity.go:419 — Recursive tree and diff output buffers nested paths before filtering."
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:419 — Recursive tree and diff output buffers nested paths before filtering.",
+      "disposition": "wait",
+      "reason": "waits because bounding ls-tree and diff output needs the streamed Git reader the delivery integrity rework introduces, as Git19",
+      "decided_at": "2026-12-14T06:55:05Z"
     },
     {
       "id": "Reservation20",
