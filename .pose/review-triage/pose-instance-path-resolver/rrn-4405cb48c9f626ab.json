@@ -84,7 +84,10 @@
     {
       "id": "History20",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/historycheck.go:92 — R4. When rev-parse succeeds but status fails without stdout, layout 1 emits status-unreadable and exits 1 where c7aca36f:87-91 counted clean."
+      "text": "pose-mcp/internal/cli/historycheck.go:92 — R4. When rev-parse succeeds but status fails without stdout, layout 1 emits status-unreadable and exits 1 where c7aca36f:87-91 counted clean.",
+      "disposition": "wait",
+      "reason": "waits because the unreadable-status exit for history JSONL is revisited with the resolver redesign that introduced it, as History19",
+      "decided_at": "2026-12-14T04:25:50Z"
     }
   ],
   "run": "rrn-4405cb48c9f626ab",
