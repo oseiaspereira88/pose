@@ -1343,12 +1343,18 @@ func (s Store) removalCommitStale(path, commit string) string {
 	if err != nil {
 		return "its deleting commit " + commit + " cannot be read: " + err.Error()
 	}
-	out, err := captureGovernanceGit(files, s.Root, producer, "--literal-pathspecs", "rev-list", "-1", "--full-history", commit+"..HEAD", "--", path)
+	out, err := captureGovernanceGit(files, s.Root, producer, "--literal-pathspecs", "rev-list", "--full-history", commit+"..HEAD", "--", path)
 	if err != nil {
 		return "the history after its deleting commit " + commit + " cannot be read: " + err.Error()
 	}
-	if later := strings.TrimSpace(string(out)); later != "" {
-		return "commit " + later + " touches it after its deleting commit " + commit
+	for _, later := range strings.Fields(string(out)) {
+		touched, why := s.touchesAfterDeletion(files, producer, path, commit, later)
+		if why != "" {
+			return why
+		}
+		if touched {
+			return "commit " + later + " touches it after its deleting commit " + commit
+		}
 	}
 	// An empty answer proves nothing about history a shallow clone lacks.
 	shallow, err := captureGovernanceGit(files, s.Root, producer, "rev-parse", "--is-shallow-repository")
@@ -1359,6 +1365,46 @@ func (s Store) removalCommitStale(path, commit string) string {
 		return "this clone is shallow, so the history after its deleting commit " + commit + " is incomplete"
 	}
 	return ""
+}
+
+// touchesAfterDeletion says whether later changes path against a parent
+// that already holds the deletion. A side whose history predates the
+// deletion, as a review batch branch cut before it, differs from a merge
+// that keeps the deletion without touching it again (batch round 40,
+// relocation-journal seal).
+func (s Store) touchesAfterDeletion(files Files, producer, path, commit, later string) (bool, string) {
+	parents, err := captureGovernanceGit(files, s.Root, producer, "rev-parse", later+"^@")
+	if err != nil {
+		return false, "the history after its deleting commit " + commit + " cannot be read: " + err.Error()
+	}
+	entry := func(rev string) (string, error) {
+		out, err := captureGovernanceGit(files, s.Root, producer, "--literal-pathspecs", "ls-tree", "-z", rev, "--", path)
+		return string(out), err
+	}
+	here, err := entry(later)
+	if err != nil {
+		return false, "the history after its deleting commit " + commit + " cannot be read: " + err.Error()
+	}
+	for _, parent := range strings.Fields(string(parents)) {
+		if parent != commit {
+			_, err := captureGovernanceGit(files, s.Root, producer, "merge-base", "--is-ancestor", commit, parent)
+			var exit *exec.ExitError
+			if errors.As(err, &exit) && exit.ExitCode() == 1 {
+				continue
+			}
+			if err != nil {
+				return false, "the history after its deleting commit " + commit + " cannot be read: " + err.Error()
+			}
+		}
+		there, err := entry(parent)
+		if err != nil {
+			return false, "the history after its deleting commit " + commit + " cannot be read: " + err.Error()
+		}
+		if there != here {
+			return true, ""
+		}
+	}
+	return false, ""
 }
 
 func (s Store) reviewBundleFragmentOwners(set ChangeSet, graph DeliveryIntegrityGraph, pending string) []string {
