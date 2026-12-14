@@ -20,7 +20,10 @@
     {
       "id": "L6",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/housekeeping.go:604 — Doctor and dry runs can publish stall claims in the owner project through delegation_active.go:288."
+      "text": "pose-mcp/internal/pose/housekeeping.go:604 — Doctor and dry runs can publish stall claims in the owner project through delegation_active.go:288.",
+      "disposition": "wait",
+      "reason": "waits because a read-only reader for doctor and dry runs is a change to the stall claim protocol of its own",
+      "decided_at": "2026-12-14T17:26:01Z"
     },
     {
       "id": "L7",
