@@ -1,0 +1,51 @@
+{
+  "batch": "20261214T074551-f1f66de8",
+  "follow_ups": [
+    {
+      "id": "Doc111",
+      "severity": "low",
+      "text": "docs-site/docs/settings.md:155 — Lines 29 and 155 direct readers to check for proposals. check.go:1774-1780 reports only counts, ceiling and due status.",
+      "disposition": "wait",
+      "reason": "waits because it is a wording fix of the ceiling hint, grouped with the parallel settings page revision",
+      "decided_at": "2026-12-14T09:43:36Z"
+    },
+    {
+      "id": "Doc112",
+      "severity": "low",
+      "text": "docs-site/docs/settings.md:195 — Lines 32 and 195 imply refusal even after the policy floor rises. delegate_handoff.go:451-453 raises the stored preference for routing."
+    },
+    {
+      "id": "Doc113",
+      "severity": "low",
+      "text": "docs-site/docs/settings.md:114 — Lines 25 and 114 omit the same-process exception now in line 100. Released scratch can be collected while its producer lives (housekeeping.go:637-641)."
+    },
+    {
+      "id": "Doc114",
+      "severity": "low",
+      "text": "docs-site/docs/settings.md:144 — A zero member cap uses six but review groups also reports a problem and exits 1 (review_groups.go:82-96)."
+    },
+    {
+      "id": "Doc115",
+      "severity": "low",
+      "text": "docs-site/docs/settings.md:224 — parallel-plan --max 3 overrides a setting of 1 and reports the fallback reason for invalid settings when no override is given (specs_parallel.go:49-74)."
+    },
+    {
+      "id": "Doc116",
+      "severity": "low",
+      "text": "docs-site/docs/settings.md:171 — An invalid parallel setting produces a hint and --parallel 2 fails against the fallback of one (review_batch.go:2226-2227, review_batch_parallel.go:71-88)."
+    },
+    {
+      "id": "Doc117",
+      "severity": "low",
+      "text": "docs-site/docs/settings.md:28 — The summary promises one session even when a refusal or agent change opens another as line 142 explains."
+    },
+    {
+      "id": "Doc118",
+      "severity": "low",
+      "text": "docs-site/docs/settings.md:104 — The recommendation to use retention for older ownerless runtimes conflicts with line 114. housekeeping.go:349-352,461-468 keeps review runtimes without a project owner regardless of age."
+    }
+  ],
+  "run": "rrn-12ed8f97acb490a6",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-settings-reference-page"
+}
