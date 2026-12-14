@@ -69,9 +69,13 @@ func publishInHeldDir(dir *os.Root, target string, data []byte, perm fs.FileMode
 	backup := ""
 	prior, perr := dir.Lstat(base)
 	if perr == nil && prior.Mode().IsRegular() {
-		if name, err := linkAsideInHeldDir(dir, base); err == nil {
-			backup = name
+		// A result that cannot be kept aside is not replaced unprotected
+		// (batch round 38, relocation Backup20).
+		name, err := heldDirLinkAside(dir, base)
+		if err != nil {
+			return fmt.Errorf("pose: the result at %s could not be kept aside before it is replaced (%v); nothing was published", target, err)
 		}
+		backup = name
 	}
 	// The aside is the prior result only while it is that object: one
 	// replaced meanwhile is neither restored nor removed.
@@ -80,12 +84,30 @@ func publishInHeldDir(dir *os.Root, target string, data []byte, perm fs.FileMode
 		return err == nil && os.SameFile(now, prior)
 	}
 	var err error
-	var staged fs.FileInfo
+	// Every object this call published at the name: what an error leaves
+	// there is undone only when it is one of them, and a failed attempt
+	// does not forget the last one (batch round 38, relocation Retry20 and
+	// Restore20).
+	var ours []fs.FileInfo
+	ownsName := func() bool {
+		now, lerr := dir.Lstat(base)
+		if lerr != nil {
+			return false
+		}
+		for _, o := range ours {
+			if os.SameFile(now, o) {
+				return true
+			}
+		}
+		return false
+	}
 	for attempt := 0; attempt < 3; attempt++ {
+		var staged fs.FileInfo
 		staged, err = publishOnceInHeldDir(dir, target, data, perm)
 		if err != nil {
 			break
 		}
+		ours = append(ours, staged)
 		if publishedIs(dir, base, staged, data) {
 			if backup != "" && asideIsPrior() {
 				dir.Remove(backup)
@@ -103,19 +125,27 @@ func publishInHeldDir(dir *os.Root, target string, data []byte, perm fs.FileMode
 			dir.Remove(backup)
 			return err
 		}
+		if !ownsName() {
+			// Another writer's result is at the name: it is not
+			// overwritten with the older one.
+			dir.Remove(backup)
+			return fmt.Errorf("%w; another result is at the name now and is left as it is", err)
+		}
 		if rerr := dir.Rename(backup, base); rerr != nil {
 			return fmt.Errorf("%w; the result there before could not be put back from %s: %v", err, backup, rerr)
 		}
 		return fmt.Errorf("%w; the result there before was put back", err)
-	case staged != nil:
+	case ownsName():
 		// Nothing was there before: a published object that is not what
-		// was written is removed, when it is still the staged one.
-		if now, lerr := dir.Lstat(base); lerr == nil && os.SameFile(now, staged) {
-			dir.Remove(base)
-		}
+		// was written is removed, when it is still one this call put
+		// there.
+		dir.Remove(base)
 	}
 	return err
 }
+
+// heldDirLinkAside is linkAsideInHeldDir; a test makes it fail.
+var heldDirLinkAside = linkAsideInHeldDir
 
 // linkAsideInHeldDir links name to a fresh private name in dir and returns
 // it.
