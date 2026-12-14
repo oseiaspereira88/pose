@@ -12,7 +12,10 @@
     {
       "id": "Fit112",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch.go:997 — JSON emits the restored graph on every part. A 200-member clique split into singletons repeats 19,900 edges 200 times."
+      "text": "pose-mcp/internal/cli/review_batch.go:997 — JSON emits the restored graph on every part. A 200-member clique split into singletons repeats 19,900 edges 200 times.",
+      "disposition": "wait",
+      "reason": "waits because emitting the restored graph once is a JSON size change for Phase B",
+      "decided_at": "2026-12-14T06:55:09Z"
     },
     {
       "id": "Fit113",
