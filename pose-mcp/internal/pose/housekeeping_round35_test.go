@@ -166,3 +166,17 @@ func TestAnotherProjectsActiveRunKeepsItsRuntime(t *testing.T) {
 		t.Fatalf("K2: another project's active runtime was collectable: %+v %v", scan.Entries, err)
 	}
 }
+
+// Batch round 37, reclaims S2: a lockless review runtime with no owner
+// naming its project may be another project's sharing TMPDIR: it is kept.
+func TestAnOwnerlessLocklessRuntimeIsKept(t *testing.T) {
+	path, _ := reviewRunRuntimeDirPath("rat-" + strings.Repeat("0123456789abcdef", 4))
+	tmp := t.TempDir()
+	dir := mkLeftover(t, tmp, filepath.Base(path), 100*time.Hour)
+	old := time.Now().Add(-100 * time.Hour)
+	os.Chtimes(dir, old, old)
+	scan, err := ScanLeftoversFor(t.TempDir(), tmp, 72, time.Now())
+	if err != nil || len(scan.Entries) != 1 || scan.Entries[0].Decision != LeftoverKeep {
+		t.Fatalf("S2: an ownerless runtime was collectable: %+v %v", scan.Entries, err)
+	}
+}

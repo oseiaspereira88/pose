@@ -436,10 +436,14 @@ const (
 // legacyRuntimeInUse says why the lockless review runtime at path may be
 // in use, or "": its project is the one its owner names, else root.
 func legacyRuntimeInUse(root, path string, active map[string]bool) string {
-	project := root
-	if owner, state := readRuntimeOwner(path); state == ownerValid && owner.Worktree != "" {
-		project = owner.Worktree
+	// A runtime with no owner naming its project may be another project's
+	// sharing this TMPDIR: this project's markers say nothing of it, so it
+	// is kept (batch round 37, reclaims S2).
+	owner, state := readRuntimeOwner(path)
+	if state != ownerValid || owner.Worktree == "" {
+		return "its project cannot be established, so its active runs cannot be checked; remove it by hand once no run uses it"
 	}
+	project := owner.Worktree
 	if project == "" {
 		return "its project is unknown, so its active runs cannot be checked; remove it by hand once no run uses it"
 	}
