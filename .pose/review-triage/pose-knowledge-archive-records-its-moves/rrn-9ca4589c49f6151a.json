@@ -52,7 +52,10 @@
     {
       "id": "Read10",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/maintenance.go:732 — Knowledge archive and purge still read every .md via ReadFile at 1522 before the bounded move checks. A FIFO stalls either command."
+      "text": "pose-mcp/internal/cli/maintenance.go:732 — Knowledge archive and purge still read every .md via ReadFile at 1522 before the bounded move checks. A FIFO stalls either command.",
+      "disposition": "fix",
+      "reason": "fixed now: archive and purge listings read only regular notes, bounded, never waiting on a FIFO, commit d27f46862",
+      "decided_at": "2026-12-14T11:53:29Z"
     },
     {
       "id": "Comment10",
