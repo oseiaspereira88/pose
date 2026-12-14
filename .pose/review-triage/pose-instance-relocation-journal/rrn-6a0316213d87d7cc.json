@@ -20,7 +20,10 @@
     {
       "id": "Disk20",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/delivery_integrity.go:754 — Directory-only moves skip disk checks. A deleted child passes on index and commit alone."
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:754 — Directory-only moves skip disk checks. A deleted child passes on index and commit alone.",
+      "disposition": "wait",
+      "reason": "waits because directory-only moves need child tracking the delivery graph does not model yet, as Disk19",
+      "decided_at": "2026-12-14T06:55:05Z"
     },
     {
       "id": "Crash20",
