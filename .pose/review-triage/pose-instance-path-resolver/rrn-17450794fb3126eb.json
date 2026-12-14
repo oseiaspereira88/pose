@@ -60,7 +60,10 @@
     {
       "id": "Probe21",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/operation_files.go:173 — R1. On layout 2 check --json-out .pose/reports/x creates and probes the legacy parent at cli/output.go:164-171, missing a directory at knowledge/reports/x until publication."
+      "text": "pose-mcp/internal/pose/operation_files.go:173 — R1. On layout 2 check --json-out .pose/reports/x creates and probes the legacy parent at cli/output.go:164-171, missing a directory at knowledge/reports/x until publication.",
+      "disposition": "wait",
+      "reason": "waits for the instance-path resolver redesign still under review, which maps the output parent, as Probe20",
+      "decided_at": "2026-12-14T06:55:04Z"
     },
     {
       "id": "Hint21",
