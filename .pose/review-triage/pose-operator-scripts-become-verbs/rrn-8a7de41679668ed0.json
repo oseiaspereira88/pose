@@ -60,7 +60,10 @@
     {
       "id": "Abort13",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/fixes.go:408 — R6/R8. A pending merge with a tree identical to HEAD passes status. A second merge fails and aborts the existing merge here and at 197."
+      "text": "pose-mcp/internal/cli/fixes.go:408 — R6/R8. A pending merge with a tree identical to HEAD passes status. A second merge fails and aborts the existing merge here and at 197.",
+      "disposition": "wait",
+      "reason": "waits because a pending no-commit merge before publication is a manual state the docs ask to resolve first; guarding it goes with Merge13",
+      "decided_at": "2026-12-14T11:53:30Z"
     },
     {
       "id": "Dirty13",
