@@ -36,7 +36,10 @@
     {
       "id": "Open22",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/relocation_journal.go:904 — A FIFO journal root blocks native Open before listing limits."
+      "text": "pose-mcp/internal/pose/relocation_journal.go:904 — A FIFO journal root blocks native Open before listing limits.",
+      "disposition": "wait",
+      "reason": "Open22: FIFO journal root needs a no-block open in the native layer; independent hardening",
+      "decided_at": "2026-12-14T19:16:04Z"
     },
     {
       "id": "List22",
