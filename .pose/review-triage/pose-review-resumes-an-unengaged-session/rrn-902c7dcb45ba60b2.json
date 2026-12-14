@@ -36,7 +36,10 @@
     {
       "id": "N145",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/delegation_list.go:146 — List exposes resumable=true after a second refusal although wait masks it and resume refuses it."
+      "text": "pose-mcp/internal/pose/delegation_list.go:146 — List exposes resumable=true after a second refusal although wait masks it and resume refuses it.",
+      "disposition": "wait",
+      "reason": "waits because hiding resumable after a second refusal needs the list view to read the continuation state wait reads",
+      "decided_at": "2026-12-14T04:43:25Z"
     },
     {
       "id": "N146",
