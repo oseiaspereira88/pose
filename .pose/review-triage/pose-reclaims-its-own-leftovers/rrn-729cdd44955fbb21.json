@@ -1,0 +1,86 @@
+{
+  "batch": "20261214T194924-7d104e45",
+  "follow_ups": [
+    {
+      "id": "V5",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/cleanup.go:731 — Interruption between repair and unlink leaves held/.git present and invisible to prunable discovery.",
+      "disposition": "wait",
+      "reason": "V5: as Q3 in round 43, interruption between repair and unlink needs an intent-ordered recovery; next cleanup reports it",
+      "decided_at": "2026-12-14T21:27:27Z"
+    },
+    {
+      "id": "V6",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:972 — Admin and Git lookup errors look like absence."
+    },
+    {
+      "id": "V7",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/housekeeping.go:605 — Inventory can write stall claims in the owner project via delegation_active.go:288."
+    },
+    {
+      "id": "V8",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/cleanup.go:743 — Git discovery and linear admin scans per entry make inventory quadratic."
+    },
+    {
+      "id": "V9",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/housekeeping_test.go:157 — R5 uses a nonfamily directory with a held lock, bypassing PID proof."
+    },
+    {
+      "id": "V10",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/housekeeping.go:804 — Ignored walk and stat errors can leave doctor reporting OK with incomplete totals."
+    },
+    {
+      "id": "V11",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/housekeeping.go:550 — A one-hour collector expires a two-hour resumable runtime despite its owner's 72-hour policy."
+    },
+    {
+      "id": "V12",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/housekeeping.go:1250 — Failed deletion skips unreserve while review_batch.go:1035 drops the intent."
+    },
+    {
+      "id": "V13",
+      "severity": "medium",
+      "text": "pose-mcp/internal/testgit/coverage_test.go:393 — The R6 guard accepts stop := os.Exit then stop(m.Run()) before unreachable cleanup."
+    },
+    {
+      "id": "V14",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:1266 — Unreadable intents silently prevent recovery."
+    },
+    {
+      "id": "V15",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/cleanup.go:202 — Raw multiline Git diagnostics reach JSON and text without bounds or redaction."
+    },
+    {
+      "id": "V16",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/cleanup.go:356 — Repair can change gitdir then fail, losing the original mapping."
+    },
+    {
+      "id": "V17",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/cleanup.go:383 — Repair of a different checkout at original can succeed and discard the old mapping."
+    },
+    {
+      "id": "V18",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/cleanup.go:115 — Unreadable retention defaults to 72h. A 73h resumable runtime has owner basis and escapes this filter and doctor.go:1678 despite settings.md:116."
+    },
+    {
+      "id": "V19",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/doctor.go:1683 — Doctor counts pending asides without reservation files that cleanup.go:125 keeps."
+    }
+  ],
+  "run": "rrn-729cdd44955fbb21",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-reclaims-its-own-leftovers"
+}
