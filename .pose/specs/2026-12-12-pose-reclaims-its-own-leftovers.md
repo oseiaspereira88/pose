@@ -108,7 +108,7 @@ R6 sozinho resolve a maior parte do acúmulo desta máquina e não muda nenhum c
 - modified: pose-mcp/internal/pose/review_reap_other.go
 - created: pose-mcp/internal/pose/housekeeping_round36_linux_test.go
 - created: pose-mcp/internal/cli/cleanup_round36_unix_test.go
-- created: pose-mcp/internal/pose/review_reap_round37_linux_test.go
+- removed: pose-mcp/internal/pose/review_reap_round37_linux_test.go
 - modified: pose-mcp/internal/pose/start_lock.go
 - created: pose-mcp/internal/pose/housekeeping_round38_test.go
 - created: pose-mcp/internal/cli/review_batch_cleanup_round38_test.go
@@ -202,6 +202,7 @@ Cada requisito tem um teste que reprova antes da mudança: uma entrada viva, ret
 - 2026-12-14: Batch round 38 reclaims W20: the cleanup reference says a runtime whose review was interrupted and can still be resumed is kept for the retention after its process ends.
 - 2026-12-14: Batch round 38 reclaims follow-ups fixed on merit. W10: a failed scan warns, and entries it could not judge keep the check from reading as clean. W13/SR107: with the retention unreadable, doctor counts nothing by age, as pose cleanup. W16: a failed unconfirmed mark closes the runtime root and removes the runtime. W17: every page of the intents directory is read. W12: the retry fixture restores TMP and TEMP with TMPDIR. W15/SR103/SR105: the settings and cleanup references say what keeps a review runtime (its project's active runs, a resumable run, an unconfirmed end, no owner naming its project), that a collector's own released scratch needs no owner proof, and the macOS/Windows owner proof. Fit116: the accumulation comment names the configured cap. W13, W17 tested with mutants killed; W10's problems branch and W16 have no dedicated test.
 - 2026-12-14: The W10 test was removed before commit 78cccf50b and left its time import, which fails the package's test build.
+- 2026-12-14: Round 39 Z10: review_reap_round37_linux_test.go, deleted in 79cb04fca, is declared removed, so the strict action and existence checks hold.
 
 ### Follow-ups
 - [open] Round 33 N9: a package calling delegation through Go without a literal Git command bypasses the coverage test, waits because it is a heuristic over the tests' own sources, and a producer fixture to exercise it is test-of-tests work with little to protect beyond the isolation the suites already have (owner:@pose-maintainers crit:medium review:2027-01-31)
