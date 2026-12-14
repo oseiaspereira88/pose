@@ -44,7 +44,10 @@
     {
       "id": "Lock17",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/relocation_journal.go:536 — The existing lock loses its witness at 527. A replacement regular file can split writers and the open lacks O_NONBLOCK."
+      "text": "pose-mcp/internal/pose/relocation_journal.go:536 — The existing lock loses its witness at 527. A replacement regular file can split writers and the open lacks O_NONBLOCK.",
+      "disposition": "wait",
+      "reason": "waits because keeping the first lock witness needs the lock-file rework of the relocation journal redesign",
+      "decided_at": "2026-12-14T01:38:18Z"
     },
     {
       "id": "Tests17",
