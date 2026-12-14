@@ -12,7 +12,10 @@
     {
       "id": "C252",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/layout_migration.go:1044 — The glob preflight rejects .pose/bi[n]/ before the cache exemption at 1078 even when only bin moves, demanding a needless ignore edit."
+      "text": "pose-mcp/internal/pose/layout_migration.go:1044 — The glob preflight rejects .pose/bi[n]/ before the cache exemption at 1078 even when only bin moves, demanding a needless ignore edit.",
+      "disposition": "wait",
+      "reason": "C252: needless ignore edit only on a bracketed glob; cosmetic preflight strictness, no data at risk",
+      "decided_at": "2026-12-14T19:16:02Z"
     },
     {
       "id": "C253",
