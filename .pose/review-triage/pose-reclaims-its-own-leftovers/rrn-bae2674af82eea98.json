@@ -36,7 +36,10 @@
     {
       "id": "Z15",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/doctor.go:1683 — Doctor counts reserved asides kept by cleanup.go:125 and treeBytes silently ignores unreadable subtrees at housekeeping.go:740."
+      "text": "pose-mcp/internal/cli/doctor.go:1683 — Doctor counts reserved asides kept by cleanup.go:125 and treeBytes silently ignores unreadable subtrees at housekeeping.go:740.",
+      "disposition": "wait",
+      "reason": "waits because new asides are now reserved and kept by the scan (Z6, 7e6b5bfbe); the unreadable subtree size is a doctor estimate",
+      "decided_at": "2026-12-14T09:43:34Z"
     },
     {
       "id": "Z16",
