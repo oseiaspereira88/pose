@@ -12,7 +12,10 @@
     {
       "id": "N182",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/review_batch_parallel.go:213 — An admission save failure drains only results. Abandoning a TERM-resistant child after hold failure leaves this receive blocked."
+      "text": "pose-mcp/internal/cli/review_batch_parallel.go:213 — An admission save failure drains only results. Abandoning a TERM-resistant child after hold failure leaves this receive blocked.",
+      "disposition": "wait",
+      "reason": "N182: admission save failure drain needs the same bounded wait as N181",
+      "decided_at": "2026-12-14T19:16:07Z"
     },
     {
       "id": "N183",
