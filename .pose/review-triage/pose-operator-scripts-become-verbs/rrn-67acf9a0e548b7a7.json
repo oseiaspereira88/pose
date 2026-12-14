@@ -28,7 +28,10 @@
     {
       "id": "Last11",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/publish.go:319 — R1. Git errors lose their final rejection line when progress exceeds 4096 bytes because sanitizeGitDiagnostic keeps only the prefix before publishFailureText selects the tail."
+      "text": "pose-mcp/internal/cli/publish.go:319 — R1. Git errors lose their final rejection line when progress exceeds 4096 bytes because sanitizeGitDiagnostic keeps only the prefix before publishFailureText selects the tail.",
+      "disposition": "wait",
+      "reason": "waits because keeping the final rejection line needs the Git diagnostic tail selection rework shared by publish and fixes",
+      "decided_at": "2026-12-14T06:55:07Z"
     },
     {
       "id": "Push11",
