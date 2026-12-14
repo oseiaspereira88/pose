@@ -84,7 +84,10 @@
     {
       "id": "L14",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/cleanup.go:325 — If Git moved the registration but verification fails, dropping the private directory destroys the original mapping."
+      "text": "pose-mcp/internal/cli/cleanup.go:325 — If Git moved the registration but verification fails, dropping the private directory destroys the original mapping.",
+      "disposition": "fix",
+      "reason": "fixed now: a move Git made that the check cannot confirm keeps the private record of the original path and says how to repair it, commit 1adb4f3cd",
+      "decided_at": "2026-12-14T17:26:02Z"
     },
     {
       "id": "L15",
