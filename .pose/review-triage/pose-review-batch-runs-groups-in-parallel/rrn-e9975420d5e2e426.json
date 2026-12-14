@@ -44,7 +44,10 @@
     {
       "id": "N186",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/close_commit.go:129 — A JSON candidate admitted by name above 4 MiB at line 90 can shrink to malformed JSON before the second stat. This branch accepts it without either pass decoding it, and commitPaths stages it."
+      "text": "pose-mcp/internal/cli/close_commit.go:129 — A JSON candidate admitted by name above 4 MiB at line 90 can shrink to malformed JSON before the second stat. This branch accepts it without either pass decoding it, and commitPaths stages it.",
+      "disposition": "wait",
+      "reason": "N186: a JSON candidate shrinking between stats needs a single-read admission path",
+      "decided_at": "2026-12-14T19:16:07Z"
     },
     {
       "id": "N187",
