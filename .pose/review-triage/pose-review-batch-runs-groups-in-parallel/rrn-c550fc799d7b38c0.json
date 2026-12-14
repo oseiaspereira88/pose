@@ -20,7 +20,10 @@
     {
       "id": "N173",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_shim_linux.go:62 — Subreaper setup failure exits before cleanup proof. A published hold blocks retry although no adapter started."
+      "text": "pose-mcp/internal/pose/review_shim_linux.go:62 — Subreaper setup failure exits before cleanup proof. A published hold blocks retry although no adapter started.",
+      "disposition": "wait",
+      "reason": "waits because a subreaper setup failure is rare and its retry is refused, not wrong; confirming the empty subtree goes with the shim protocol",
+      "decided_at": "2026-12-14T17:26:03Z"
     },
     {
       "id": "N174",
