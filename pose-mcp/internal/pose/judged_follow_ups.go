@@ -307,7 +307,11 @@ func judgedCommaDeferral(before, marker, after string) bool {
 // Signal16). A list that holds one keeps that rule, whatever its other
 // members: "waits with N1 and BP209 because" defers in either order (batch
 // round 39, brief Joint17).
-var judgedDependencyRE = regexp.MustCompile(`^\s+(?:` + judgedIDList(judgedIDPattern) + `(?:[.;!?,]|\s*$)|` + judgedIDList(`(?:`+judgedIDPattern+`|`+judgedMixedIDPattern+`)`) + `\s+(?:because|since|until|as|porque|pois|até)(?:[\s,;:]|$))`)
+//
+// A comma closes the identifier only before a word in lower case or the
+// end: "waits for N1, SIGUSR1 until shutdown" goes on to a name of
+// capitals, which keeps its own rule (batch round 40, brief Prefix18).
+var judgedDependencyRE = regexp.MustCompile(`^\s+(?:` + judgedIDList(judgedIDPattern) + `(?:[.;!?]|,(?:\s+[a-z]|\s*$)|\s*$)|` + judgedIDList(`(?:`+judgedIDPattern+`|`+judgedMixedIDPattern+`)`) + `\s+(?:because|since|until|as|porque|pois|até)(?:[\s,;:]|$))`)
 
 // judgedCapsDependencyRE is a list that holds a name of capitals, opening
 // its causal reason. It defers only in an item's context, a wait with

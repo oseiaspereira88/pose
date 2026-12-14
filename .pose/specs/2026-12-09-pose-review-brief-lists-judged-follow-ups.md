@@ -107,6 +107,7 @@ O plano e o bundle selam os follow-ups abertos que dizem por que esperam (`Parse
 - 2026-12-14: Round 39 Joint17: a dependency list mixing identifier shapes, such as N1 and BP209, defers with a causal word in either order; a capital name in it still never defers with a word of time or manner.
 - 2026-12-14: Round 39 Space17 (follow-up fixed now): "( it waits", a parenthesis set apart from the pronoun, reads as inside it, as "(it waits" does.
 - 2026-12-14: Round 40 Events18: the Joint17 branch also took a worker's events (waits for Timer1 and IRQ2 because the device requires both) for a dependency; a list holding a name of capitals now defers only after waits with or espera com.
+- 2026-12-14: Round 40 Prefix18 (follow-up fixed now): waits for N1, SIGUSR1 until shutdown no longer reads N1 as closing the clause, so the name of capitals keeps its own rule; Signal18 is answered by the Events18 change (9b89853ef), and both are tested.
 
 ### Follow-ups
 - [open] Classify in the conclusion a finding whose summary repeats a judged follow-up without `disputes <id>:` (spec pose-review-brief-lists-judged-follow-ups, non-goal): waits because the brief rule is the first step and round 22 is briefed with /18; measure how often round 23 re-raises before adding engine-side matching (owner:@pose-maintainers crit:low review:2027-01-31)

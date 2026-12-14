@@ -63,3 +63,24 @@ func TestAnEventListWaitedForIsNotADependency(t *testing.T) {
 		}
 	}
 }
+
+// Batch round 40, brief Prefix18 and Signal18: an identifier closed by a
+// comma before a name of capitals, and a single name of capitals waited
+// for with a cause, are the worker's, not dependencies.
+func TestACommaBeforeACapitalNameIsNotTheEnd(t *testing.T) {
+	body := "## 7. Final Report\n\n### Follow-ups\n" +
+		"- [open] Verify the worker connects, waits for N1, SIGUSR1 until shutdown.\n" +
+		"- [open] Verify the worker connects, waits for SIGUSR1 because the protocol requires a signal.\n" +
+		"- [open] Add metrics, waits with N1, because the schema changes.\n" +
+		"- [open] Add metrics, waits with N1.\n"
+	got := ParseJudgedFollowUps(body)
+	want := []string{"Add metrics, waits with N1, because the schema changes.", "Add metrics, waits with N1."}
+	if len(got) != len(want) {
+		t.Fatalf("Prefix18/Signal18: read %+v", got)
+	}
+	for i := range want {
+		if got[i].Text != want[i] {
+			t.Fatalf("Prefix18: follow-up %d is %q, want %q", i, got[i].Text, want[i])
+		}
+	}
+}
