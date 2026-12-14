@@ -52,7 +52,10 @@
     {
       "id": "Trailer12",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/commit.go:484 — R2/R7. A hook can drop an extra trailer or add closed attribution and still pass the required-line check, including on the plain lane path."
+      "text": "pose-mcp/internal/cli/commit.go:484 — R2/R7. A hook can drop an extra trailer or add closed attribution and still pass the required-line check, including on the plain lane path.",
+      "disposition": "wait",
+      "reason": "waits because a hook rewriting trailers is a local tamper the closeout trailer check still catches; exact trailer comparison goes with the lane commit review",
+      "decided_at": "2026-12-14T09:43:33Z"
     },
     {
       "id": "Deletion12",
