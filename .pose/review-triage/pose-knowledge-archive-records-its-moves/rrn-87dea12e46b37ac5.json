@@ -36,7 +36,10 @@
     {
       "id": "Cost13",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/maintenance.go:1570 — Each candidate reads and marshals all records. Cold missing sources reread at relocation_journal.go:1034."
+      "text": "pose-mcp/internal/cli/maintenance.go:1570 — Each candidate reads and marshals all records. Cold missing sources reread at relocation_journal.go:1034.",
+      "disposition": "wait",
+      "reason": "Cost13: candidate rereads are performance only at current knowledge sizes",
+      "decided_at": "2026-12-14T19:16:05Z"
     },
     {
       "id": "Trace13",
