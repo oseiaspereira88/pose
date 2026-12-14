@@ -12,7 +12,10 @@
     {
       "id": "N1002",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/review_batch.go:4281 — Direct seals bypass the 16 MiB capture limit at line 484 and retain every job's warnings and blockers at 4306."
+      "text": "pose-mcp/internal/cli/review_batch.go:4281 — Direct seals bypass the 16 MiB capture limit at line 484 and retain every job's warnings and blockers at 4306.",
+      "disposition": "wait",
+      "reason": "waits because capping direct seal capture is part of memory stage 2 in Phase B",
+      "decided_at": "2026-12-14T06:55:11Z"
     },
     {
       "id": "N1003",
