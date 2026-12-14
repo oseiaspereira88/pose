@@ -20,7 +20,10 @@
     {
       "id": "Migration24",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/layout_migration.go:279 — disputes J6: update_layout_test.go:31,83-89 publishes layout 2 in the readiness build. Inventory skips tracked root reports that delivery_surface.go:189 then rejects."
+      "text": "pose-mcp/internal/pose/layout_migration.go:279 — disputes J6: update_layout_test.go:31,83-89 publishes layout 2 in the readiness build. Inventory skips tracked root reports that delivery_surface.go:189 then rejects.",
+      "disposition": "wait",
+      "reason": "waits because tracked root reports during the readiness build are a migration edge the delivery check refuses visibly; inventorying them goes with the next migration revision",
+      "decided_at": "2026-12-14T15:20:11Z"
     },
     {
       "id": "View24",
