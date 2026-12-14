@@ -20,7 +20,10 @@
     {
       "id": "N1003",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/validate_carry_cache_round30_unix_test.go:60 — The seed and wrong-head payload at 45 fail validate.go:2499 independently of path and identity checks."
+      "text": "pose-mcp/internal/cli/validate_carry_cache_round30_unix_test.go:60 — The seed and wrong-head payload at 45 fail validate.go:2499 independently of path and identity checks.",
+      "disposition": "wait",
+      "reason": "waits because separating the seed failure from path and identity checks is test hygiene for the next prepare test pass",
+      "decided_at": "2026-12-14T06:55:11Z"
     },
     {
       "id": "N1004",
