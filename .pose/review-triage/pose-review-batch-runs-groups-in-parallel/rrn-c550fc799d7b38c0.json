@@ -28,7 +28,10 @@
     {
       "id": "N174",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/review_batch_parallel.go:324 — The signal branch claims a clean stop before checking unresolved. A live shim at 922, missing proof at 904 or survivors at 742 need not populate unheld."
+      "text": "pose-mcp/internal/cli/review_batch_parallel.go:324 — The signal branch claims a clean stop before checking unresolved. A live shim at 922, missing proof at 904 or survivors at 742 need not populate unheld.",
+      "disposition": "wait",
+      "reason": "waits because ordering the unresolved check before the clean-stop claim goes with N171 in the stop protocol revision",
+      "decided_at": "2026-12-14T17:26:03Z"
     },
     {
       "id": "N175",
