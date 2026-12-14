@@ -36,7 +36,10 @@
     {
       "id": "Ancestor13",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_dispatch.go:3065 — Lstat follows intermediate links on removed paths. An ignored parent linked outside the checkout makes the presence of an external file decide whether a sealed removal carries. The directory checks below skip these paths."
+      "text": "pose-mcp/internal/pose/review_dispatch.go:3065 — Lstat follows intermediate links on removed paths. An ignored parent linked outside the checkout makes the presence of an external file decide whether a sealed removal carries. The directory checks below skip these paths.",
+      "disposition": "fix",
+      "reason": "fixed now: a removed path is proven absent through real directories only, a link above proving nothing, commit 9a4715df4",
+      "decided_at": "2026-12-14T09:43:34Z"
     }
   ],
   "run": "rrn-d9f83a40cd7133cd",
