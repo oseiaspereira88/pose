@@ -1168,8 +1168,11 @@ func cmdValidateWithStore(store posemodel.Store, args []string, stdout, stderr i
 	// Two outputs that resolve to one file would replace each other: refuse
 	// them before anything runs (batch review round 3 of
 	// pose-instance-path-resolver, validation-output-alias-collision).
+	// In a fixed order, so the refusal names the same flags, in the same
+	// order, every time (batch round 39, path-resolver Order22).
 	seenOutputs := map[string]string{}
-	for flag, out := range map[string]string{"--json-out": jsonOut, "--junit": junitOut, "--sarif": sarifOut, "--emit-plan": planOut} {
+	for _, output := range []struct{ flag, out string }{{"--json-out", jsonOut}, {"--junit", junitOut}, {"--sarif", sarifOut}, {"--emit-plan", planOut}} {
+		flag, out := output.flag, output.out
 		if out == "" {
 			continue
 		}

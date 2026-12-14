@@ -274,6 +274,7 @@ Os testes são `TestALayoutOneGraphKeepsRecordedPaths`, `TestALayoutOneTreeAnswe
 - 2026-12-12: Round 30 Root13 and Advice13: the layout refusal names no absolute path, and pose_mcp_context advises repair-layout-declaration (status layout-invalid) for an unreadable or invalid declaration, update-engine only for a newer layout. Test TestMCPContextTellsAnInvalidLayoutFromANewerOne; two mutations fail it.
 - 2026-12-12: Round 30 Authority13: with the authority's admission refused, pose_mcp_context adds neither its Git revision nor its policy digests to the context revision. Pin13: refreshes and referenced admissions store the remembered layout under one lock and never replace a pin an admission stored meanwhile. Tests TestMCPContextLeavesARefusedAuthorityUnread and TestALateRefreshKeepsAnAdmissionsPin; mutations of the revision guard and the pin check fail them (the policy-digest guard is defensive: path validation already neutralizes that read on a refused root).
 - 2026-12-12: Round 30 Advice13 (5fd658dd1) wraps a newer layout in ErrInstanceLayoutNewer, so the update refusal says the layout is newer before naming the version; TestVersionAndUpdateHonourTheLayoutGuard asserted the previous wording and failed in a package run.
+- 2026-12-14: Round 39 Order22 (follow-up fixed now): validate reads its result outputs in a fixed order, so a clash names the same flags, in the same order and spelling, every time.
 
 ## 7. Final Report
 
