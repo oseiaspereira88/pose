@@ -60,7 +60,10 @@
     {
       "id": "Cost18",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/delivery_integrity.go:511 — Equivalent moves repeat pairwise checks and hashes. The graph walk at 729 still scales with journal size for cycles and growing paths."
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:511 — Equivalent moves repeat pairwise checks and hashes. The graph walk at 729 still scales with journal size for cycles and growing paths.",
+      "disposition": "wait",
+      "reason": "waits because repeated comparisons are a cost, not a fault; memoizing waits for a measured need",
+      "decided_at": "2026-12-14T01:46:34Z"
     },
     {
       "id": "Git18",
