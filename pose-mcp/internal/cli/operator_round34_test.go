@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -230,5 +231,38 @@ func TestANestedProjectFileIsClaimedAsModified(t *testing.T) {
 	}
 	if got := commitClaim(filepath.Join(top, "proj"), "lib/a.go"); got != "modified: lib/a.go" {
 		t.Fatalf("Claim7: %q", got)
+	}
+}
+
+// Batch round 37, operator Message10: an index commit whose commit-msg hook
+// removed the attribution is refused before check and push.
+func TestAnIndexCommitWithoutItsTrailerIsNotPushed(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("uses a shell hook")
+	}
+	checked := false
+	project, remote := publishFixture(t, false, func(name, dir, p string) (int, string) {
+		switch name {
+		case "index":
+			os.WriteFile(filepath.Join(p, ".pose/indexes/spec-graph.json"), []byte("{\"n\":2}\n"), 0o644)
+		case "check":
+			checked = true
+		}
+		return 0, "ok"
+	})
+	hook := filepath.Join(project, ".git", "hooks", "commit-msg")
+	os.MkdirAll(filepath.Dir(hook), 0o755)
+	if err := os.WriteFile(hook, []byte("#!/bin/sh\nsed -i '/^POSE-Spec:/d' \"$1\"\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	var lines publishLines
+	if code := publishSteps(project, "alpha", "origin", &lines); code == 0 || !strings.Contains(strings.Join(lines.lines, "\n"), "lost its trailer") {
+		t.Fatalf("Message10: an untrailed index commit was published: %d %v", code, lines.lines)
+	}
+	if checked {
+		t.Fatal("Message10: check ran on an untrailed index commit")
+	}
+	if out, _ := exec.Command("git", "-C", remote, "rev-parse", "--verify", "-q", "refs/heads/main").Output(); len(out) != 0 {
+		t.Fatalf("Message10: the untrailed commit was pushed: %s", out)
 	}
 }

@@ -447,6 +447,12 @@ func publishSteps(root, slug, remote string, r publishReporter) int {
 		if _, parents := git("rev-list", "--parents", "-n", "1", pinned); strings.Join(strings.Fields(parents), " ") != pinned+" "+start {
 			return fail("index-commit", 1, "the index commit on "+branch+" is not the sole child of "+start[:12]+"; nothing was pushed")
 		}
+		// Its message keeps the attribution: a commit-msg hook that
+		// removed it is caught before check and push (batch round 37,
+		// operator Message10).
+		if err := commitCarriesTrailers(root, pinned, "POSE-Spec: "+slug+"\n"); err != nil {
+			return fail("index-commit", 1, err.Error()+"; nothing was pushed")
+		}
 		if _, tree := git("rev-parse", "--verify", pinned+"^{tree}"); strings.TrimSpace(tree) != staged {
 			return fail("index-commit", 1, "the index commit does not hold the tree staged for it; nothing was pushed")
 		}
