@@ -36,7 +36,10 @@
     {
       "id": "F234",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/operation_files.go:183 — Native Symlink uses raw newname where preview maps it at 540. With only project/specs on layout 2, creating .pose/specs/link fails live."
+      "text": "pose-mcp/internal/pose/operation_files.go:183 — Native Symlink uses raw newname where preview maps it at 540. With only project/specs on layout 2, creating .pose/specs/link fails live.",
+      "disposition": "wait",
+      "reason": "waits because a link created through a missing raw parent on layout 2 is a preview mismatch with no write outside the instance",
+      "decided_at": "2026-12-14T11:53:28Z"
     },
     {
       "id": "F235",
