@@ -12,7 +12,10 @@
     {
       "id": "N142",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/delegation_events.go:208 — A Codex turn and refusal satisfy the format check even with a Claude tool_use between them. The decoder drops the call and publication omits the incomplete marker."
+      "text": "pose-mcp/internal/pose/delegation_events.go:208 — A Codex turn and refusal satisfy the format check even with a Claude tool_use between them. The decoder drops the call and publication omits the incomplete marker.",
+      "disposition": "wait",
+      "reason": "waits because rejecting a turn with an undecoded call between needs the per-format event validator, as Turn15",
+      "decided_at": "2026-12-14T04:43:24Z"
     },
     {
       "id": "N143",
