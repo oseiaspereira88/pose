@@ -3085,6 +3085,13 @@ func materializationDiffers(root, commit string, entries []ReviewBundleSubjectEn
 		}
 		switch mode {
 		case "120000":
+			// A carried approval never covers a link: the bundle hashed
+			// its target, which can change with no commit, and the link
+			// text alone does not bind it (batch round 37, approval
+			// Link11; as dispatch inputs refuse links).
+			if compareBytes {
+				return rel + " (it is a link, whose target a carried approval cannot bind)"
+			}
 			target, rerr := os.Readlink(filepath.Join(root, filepath.FromSlash(rel)))
 			if info.Mode()&os.ModeSymlink == 0 || rerr != nil || gitBlobID("sha1", []byte(target)) != object && gitBlobID("sha256", []byte(target)) != object {
 				return rel + " (it is not the link the sealed commit records)"

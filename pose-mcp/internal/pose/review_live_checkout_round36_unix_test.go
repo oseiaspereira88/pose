@@ -74,3 +74,23 @@ func TestAnIgnoredRecreationIsNotProvenAbsent(t *testing.T) {
 		t.Fatalf("N2: an ignored recreation carried: %q", got)
 	}
 }
+
+// Batch round 37, approval Link11: a committed link in the subject carries
+// nothing, whatever its target holds.
+func TestACommittedLinkDoesNotCarry(t *testing.T) {
+	git := round36Git(t)
+	root := t.TempDir()
+	git(root, "init", "-q")
+	os.WriteFile(filepath.Join(root, ".gitignore"), []byte("target.txt\n"), 0o644)
+	os.WriteFile(filepath.Join(root, "target.txt"), []byte("ignored\n"), 0o644)
+	if err := os.Symlink("target.txt", filepath.Join(root, "beta.txt")); err != nil {
+		t.Fatal(err)
+	}
+	git(root, "add", "-A")
+	git(root, "commit", "-q", "-m", "link")
+	head := git(root, "rev-parse", "HEAD")
+	entries := []ReviewBundleSubjectEntry{{Path: "beta.txt", Action: "modified", Class: "file"}}
+	if got := liveCheckoutDiffersFromHead(NativeFiles(), root, head, entries); !strings.Contains(got, "link") {
+		t.Fatalf("Link11: a committed link carried: %q", got)
+	}
+}

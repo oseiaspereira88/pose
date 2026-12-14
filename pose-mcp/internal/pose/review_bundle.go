@@ -5369,6 +5369,18 @@ func (s Store) approvalCarriesHereWhy(approved, prepared ReviewBundle, reviewed 
 	if mismatch := liveCheckoutDiffersFromHead(s.fsys(), s.Root, strings.TrimSpace(string(current)), prepared.Payload.Subject.Entries); mismatch != "" {
 		return false, "the checkout differs from HEAD at " + boundedCarryReason(mismatch)
 	}
+	// The consumed inputs are held to the live regular-file check the
+	// ordinary verification makes: a rule replaced by a link to identical
+	// bytes keeps its digest and must not carry (batch round 37, approval
+	// Inputs11).
+	for _, input := range prepared.Payload.ConsumedInputs {
+		switch input.Kind {
+		case "governed-config", "review-profile", "rule":
+			if err := verifyDispatchInput(s.Root, input.Path, input.Digest, false); err != nil {
+				return false, "a consumed input is not the regular file reviewed: " + boundedCarryReason(err.Error())
+			}
+		}
+	}
 	return true, ""
 }
 
