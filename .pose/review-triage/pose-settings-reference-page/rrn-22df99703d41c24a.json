@@ -1,0 +1,41 @@
+{
+  "batch": "20261214T101421-e5e5f868",
+  "follow_ups": [
+    {
+      "id": "N121",
+      "severity": "low",
+      "text": "docs-site/docs/settings.md:155 — check.go:1774-1780 prints count, ceiling and due status. settings_cmd.go:231-243 gives group guidance.",
+      "disposition": "fix",
+      "reason": "fixed now: the page says what pose check and pose settings print about the ceiling, commit edf360e18",
+      "decided_at": "2026-12-14T11:53:33Z"
+    },
+    {
+      "id": "N122",
+      "severity": "low",
+      "text": "docs-site/docs/settings.md:195 — settings_cmd.go:100-109 rejects a low setting, but delegate_handoff.go:451-453 raises a stored session preference after a model floor increase."
+    },
+    {
+      "id": "N123",
+      "severity": "low",
+      "text": "docs-site/docs/settings.md:144 — review_groups.go:82-96 uses six for zero, reports a problem and exits 1. Only the fallback is documented."
+    },
+    {
+      "id": "N124",
+      "severity": "low",
+      "text": "docs-site/docs/settings.md:224 — specs_parallel.go:49-74 lets --max 3 override 1 and reports the fallback reason without an override. Both are omitted."
+    },
+    {
+      "id": "N125",
+      "severity": "low",
+      "text": "docs-site/docs/settings.md:171 — review_batch.go:2252-2253 hints on fallback and review_batch_parallel.go:71-88 rejects --parallel 2 against fallback 1. The page omits the diagnostics."
+    },
+    {
+      "id": "N126",
+      "severity": "low",
+      "text": "docs-site/docs/settings.md:28 — The summary promises one session despite refused continuations and agent changes documented at line 142."
+    }
+  ],
+  "run": "rrn-22df99703d41c24a",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-settings-reference-page"
+}
