@@ -28,7 +28,10 @@
     {
       "id": "Recovery10",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/archive_move_fd.go:162 — If source and recovery fail and destination refills, final restore failure and the private claim path are lost. Also maintenance.go:1017."
+      "text": "pose-mcp/internal/cli/archive_move_fd.go:162 — If source and recovery fail and destination refills, final restore failure and the private claim path are lost. Also maintenance.go:1017.",
+      "disposition": "fix",
+      "reason": "fixed now: an undo that cannot put the original back says the private claim it is left at, commit d27f46862",
+      "decided_at": "2026-12-14T11:53:29Z"
     },
     {
       "id": "Reason10",
