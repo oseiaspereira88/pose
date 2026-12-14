@@ -44,7 +44,10 @@
     {
       "id": "Size20",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/artifact_integrity.go:995 — Line 2510 repeats shared retry errors per spec. Joining 100 copies of 64 KiB exceeds 6 MiB."
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:995 — Line 2510 repeats shared retry errors per spec. Joining 100 copies of 64 KiB exceeds 6 MiB.",
+      "disposition": "wait",
+      "reason": "waits because a total cap on joined retry diagnostics needs the allowance redesign this spec still has under review, as Size19",
+      "decided_at": "2026-12-14T01:30:03Z"
     },
     {
       "id": "Legacy20",
