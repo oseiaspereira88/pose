@@ -446,7 +446,7 @@ func gitCommitPaths(root string, all []string, body string, r interface{ Contrac
 	if out, err := posemodel.RawGit(append([]string{"-C", root, "--literal-pathspecs", "add", "-A", "--"}, all...)...).CombinedOutput(); err != nil {
 		return fail("git add: " + sanitizeGitDiagnostic(strings.TrimSpace(string(out))))
 	}
-	cmd := posemodel.RawGit(append([]string{"-C", root, "--literal-pathspecs", "commit", "-q", "-F", "-", "--"}, all...)...)
+	cmd := posemodel.RawGit(append([]string{"-C", root, "--literal-pathspecs", "commit", "-q", "--cleanup=verbatim", "-F", "-", "--"}, all...)...)
 	cmd.Stdin = strings.NewReader(body)
 	if out, err := cmd.CombinedOutput(); err != nil {
 		return fail("git commit: " + sanitizeGitDiagnostic(strings.TrimSpace(string(out))))
@@ -455,8 +455,34 @@ func gitCommitPaths(root string, all []string, body string, r interface{ Contrac
 	if err != nil {
 		return fail("git rev-parse: " + err.Error())
 	}
+	// The message is taken verbatim, so no cleanup setting or comment
+	// character drops the trailer; the commit is checked to carry it
+	// (batch round 36, operator Trailer9).
+	if err := commitCarriesTrailers(root, strings.TrimSpace(string(head)), body); err != nil {
+		return fail(err.Error() + "; check the commit with `git show -s HEAD`")
+	}
 	r.ContractLine("commit=" + strings.TrimSpace(string(head)))
 	return 0
+}
+
+// commitCarriesTrailers checks that commit's message keeps every POSE-Spec
+// line of body.
+func commitCarriesTrailers(root, commit, body string) error {
+	out, err := posemodel.RawGit("-C", root, "show", "-s", "--format=%B", commit).Output()
+	if err != nil {
+		return fmt.Errorf("the commit's message cannot be read: %v", err)
+	}
+	have := map[string]bool{}
+	for _, line := range strings.Split(string(out), "\n") {
+		have[strings.TrimRight(line, "\r")] = true
+	}
+	for _, line := range strings.Split(body, "\n") {
+		line = strings.TrimRight(line, "\r")
+		if strings.HasPrefix(line, "POSE-Spec:") && !have[line] {
+			return fmt.Errorf("commit %s lost its trailer %q", commit, line)
+		}
+	}
+	return nil
 }
 
 var commitTrailerKey = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9-]*$`)

@@ -353,7 +353,7 @@ func commitPaths(root string, paths []string, subject, slug string) (string, err
 		cleanup := unstage()
 		return "", fmt.Errorf("git add: %v: %s%s", err, out, cleanup)
 	}
-	commit := append([]string{"commit", "-q", "-m", subject, "-m", "POSE-Spec: " + slug, "--"}, paths...)
+	commit := append([]string{"commit", "-q", "--cleanup=verbatim", "-m", subject, "-m", "POSE-Spec: " + slug, "--"}, paths...)
 	if out, err := closeGitOutput(git(commit...)); err != nil {
 		cleanup := unstage()
 		return "", fmt.Errorf("git commit: %v: %s%s", err, out, cleanup)

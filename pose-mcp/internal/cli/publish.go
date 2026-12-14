@@ -399,7 +399,7 @@ func publishSteps(root, slug, remote string, r publishReporter) int {
 			return fail("index-commit", code, staged)
 		}
 		staged = strings.TrimSpace(staged)
-		if code, out := git(append([]string{"--literal-pathspecs", "commit", "-q", "-m", "chore(pose): index " + slug, "-m", "POSE-Spec: " + slug, "--"}, paths...)...); code != 0 {
+		if code, out := git(append([]string{"--literal-pathspecs", "commit", "-q", "--cleanup=verbatim", "-m", "chore(pose): index " + slug, "-m", "POSE-Spec: " + slug, "--"}, paths...)...); code != 0 {
 			return fail("index-commit", code, out)
 		}
 		indexCommitted = true

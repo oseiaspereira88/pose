@@ -3420,7 +3420,7 @@ func settleIndexConflicts(root string, b *reviewBatch, mergeErr error) error {
 			return err
 		}
 	}
-	if _, err := batchGit(root, "commit", "-q", "-m", "chore(pose): bring in review batch "+b.ID, "-m", "POSE-Spec: "+b.Trailer); err != nil {
+	if _, err := batchGit(root, "commit", "-q", "--cleanup=verbatim", "-m", "chore(pose): bring in review batch "+b.ID, "-m", "POSE-Spec: "+b.Trailer); err != nil {
 		_, _ = batchGit(root, "merge", "--abort")
 		return err
 	}
