@@ -341,20 +341,23 @@ func ScanLeftoversFor(root, dir string, retentionHours int, now time.Time) (Left
 		entry := Leftover{Family: family, Path: path, scanned: info}
 		entry.scannedChange, _ = latestChange(path, info.ModTime())
 		entry.Decision, entry.Basis, entry.Reason = leftoverDecision(path, info, retentionHours, now)
-		if entry.Decision == LeftoverCollect && family == "review-runtime" && !hasRuntimeLockFile(path) {
-			// A lockless review runtime's own project, the one its owner
-			// names, is asked whether a run of it is active; markers that
-			// cannot all be read prove nothing (batch round 36, reclaims
-			// K2).
+		// A review runtime's own project, the one its owner names, is
+		// asked whether a run of it is active, whether its lock is free or
+		// it has none: markers that cannot all be read, or a project that
+		// cannot be established, prove nothing (batch round 36, reclaims
+		// K2; round 38, W4).
+		if entry.Decision == LeftoverCollect && family == "review-runtime" {
 			if why := legacyRuntimeInUse(root, path, active); why != "" {
 				entry.Decision, entry.Basis, entry.Reason = LeftoverKeep, LeftoverBasisOwner, why
 			}
-		} else if entry.Decision == LeftoverCollect && family == "review-runtime" {
-			// A free lock conflicts with an active marker naming the run:
-			// a replaced lock file is no proof the run ended (batch round
-			// 37, reclaims S3).
-			if name := leftoverRunName(filepath.Base(path)); active == nil || active[name] {
-				entry.Decision, entry.Basis, entry.Reason = LeftoverKeep, LeftoverBasisOwner, "an active delegation of its project names its run, or its markers cannot all be read; remove it by hand once no run uses it"
+		}
+		// A run whose owner ended may have been interrupted resumably: its
+		// runtime is kept until the retention passes, as a resumable
+		// session keeps its directory until the resume or the deadline
+		// (batch round 38, reclaims W20).
+		if entry.Decision == LeftoverCollect && entry.Basis == LeftoverBasisOwner && family == "review-runtime" {
+			if why := resumableRuntimeKept(path, entry.scannedChange, retentionHours, now); why != "" {
+				entry.Decision, entry.Reason = LeftoverKeep, why
 			}
 		}
 		entry.Bytes = treeBytes(path)
@@ -480,6 +483,48 @@ func legacyRuntimeInUse(root, path string, active map[string]bool) string {
 	// The project the scan runs for is asked too.
 	if name := leftoverRunName(filepath.Base(path)); names[name] || active[name] {
 		return "in use: an active delegation of its project names its run"
+	}
+	return ""
+}
+
+// resumableRuntimeKept says why a review runtime whose owner ended is kept
+// for a resume: its project's history records its attempt as interrupted,
+// resumable and not yet continued, or cannot be read, and the retention has
+// not passed since the runtime last changed. It is "" when it can go.
+func resumableRuntimeKept(path string, changed time.Time, retentionHours int, now time.Time) string {
+	if age := now.Sub(changed); age >= time.Duration(min(retentionHours, maxRetentionHours))*time.Hour {
+		return ""
+	}
+	owner, state := readRuntimeOwner(path)
+	if state != ownerValid || owner.Worktree == "" {
+		return "its project cannot be established, so whether its run can be resumed cannot be checked; it is kept for the retention"
+	}
+	runs, lost, err := (Store{Root: owner.Worktree}).ReadReviewRuns("")
+	if err != nil || len(lost) > 0 {
+		return "the review history of its project cannot all be read, so whether its run can be resumed cannot be checked; it is kept for the retention"
+	}
+	if id := resumableRunOf(runs, filepath.Base(path)); id != "" {
+		return fmt.Sprintf("its run %s was interrupted and can be resumed; it is kept for the %dh retention (%s)", id, retentionHours, SettingHousekeepingUnownedRetentionHours)
+	}
+	return ""
+}
+
+// resumableRunOf is the run whose runtime is named name, when it was
+// interrupted resumably and no run continued it yet.
+func resumableRunOf(runs []ReviewRun, name string) string {
+	continued := map[string]bool{}
+	for _, run := range runs {
+		if run.Resumes != "" {
+			continued[run.Resumes] = true
+		}
+	}
+	for _, run := range runs {
+		if dir, ok := reviewRunRuntimeDirPath(run.AttemptID); !ok || filepath.Base(dir) != name {
+			continue
+		}
+		if run.Status == ReviewRunInterrupted && run.Interruption != nil && run.Interruption.Resumable && !continued[run.RunID] {
+			return run.RunID
+		}
 	}
 	return ""
 }
