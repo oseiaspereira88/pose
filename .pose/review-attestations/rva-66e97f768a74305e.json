@@ -1,0 +1,293 @@
+{
+  "run": {
+    "run_id": "rrn-a4438a658c3e20ff",
+    "proof_id": "rrp-2f35470d5a096ed64ce679db6354bb24dfeae58e48f96e9bc478354987d87637",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-66e97f768a74305e",
+  "bundle_id": "rvb-b595211403cad8c8",
+  "bundle_digest": "sha256:b595211403cad8c84bd813e77440058bb2157ec34de7410e7e457744d627fb40",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-3f9eac7e0c70bbc7",
+      "rationale": "D6 defines invocation as consent. D4 records stale index reproduction. J1-J5 remain deferred, with no accepted limit."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Inventory10"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/help-lists-every-command-integration",
+      "rationale": "CLI adds verbs and retains positional triage."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Rollback10"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "CLI reuses existing gates and store."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Last10"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/machine-channel-integration",
+      "rationale": "Positional triage remains available, TSV is opt-in and MCP schemas are unchanged."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Rollback10"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "Strict surface check connects dispatch and triage."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-3f9eac7e0c70bbc7",
+      "rationale": "D1 and D3 centralize gate order, D2 binds claims to commits, and R3 groups decisions after a single batch load. D4 explains per-close indexing."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "CLI reference lines 54 and 164-166 show TSV and verbs. Both manuals and scaffold describe lane behavior."
+    },
+    {
+      "id": "milestone-exit-gate-pose-operating-knowledge-scripts-become-verbs",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Native publish, commit and file triage dispatch without session scripts."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Rollback10"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Rollback10"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-3f9eac7e0c70bbc7",
+      "rationale": "R1-R8 cover lanes and batch waits. No remote CI or full batch orchestrator added."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Inventory10"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-3f9eac7e0c70bbc7",
+      "rationale": "Direct handlers reuse existing gates. A shell alias cannot validate all rows before writes. One index pass becomes sufficient if D4 stops reproducing."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-operator-scripts-become-verbs --strict",
+      "rationale": "42 attributed commits"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "70 contracts, three unrelated HTTP consumer gaps."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability",
+      "rationale": "One target, zero findings"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited zero, incomplete scan of two older specs and one uncovered marker. No new markers in verb code."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-3f9eac7e0c70bbc7",
+      "rationale": "Observed design, no structural deltas listed"
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Check component scope and rules"
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Check component scope and rules"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Check component scope and rules"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Check component scope and rules"
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review and attestation"
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review and attestation"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build"
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "No matrix producer for docs-site"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Sealed CLI tests"
+    }
+  ],
+  "evidence_refs": [
+    "Inventory10",
+    "Last10",
+    "Rollback10",
+    "delegated-run:rrn-a4438a658c3e20ff",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/help-lists-every-command-integration",
+    "integration:pose-mcp/go/machine-channel-integration",
+    "integration:pose-mcp/go/spec-surface-integration",
+    "structure:design-3f9eac7e0c70bbc7",
+    "unit:pose-mcp/go/test-cli-0"
+  ],
+  "findings": [
+    {
+      "id": "Rollback10",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/commit.go:461",
+      "action": "Regression from f9acd3a85. A successful commit-msg hook removing POSE-Spec leaves a new HEAD. Verification returns failure and lines 328-333 restore the old spec and index, staging reversals of the just-committed log and code. Reproduced with M on the spec and MM on the source. Separate post-commit verification failure from rejection and preserve committed state.",
+      "disposition": "open"
+    },
+    {
+      "id": "Inventory10",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/publish.go:344",
+      "action": "Small and in scope. Require verified output after index, propagate prior read errors and test loss on first generation.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "R1. With no prior generation, losing the first descriptor before inventory still lets generated names supply their own expected digest at 380. The earlier inventory also discards read errors at index_generation.go:1201.",
+      "review_by": "2027-01-13"
+    },
+    {
+      "id": "Message10",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/publish.go:435",
+      "action": "Small and in scope. Check the pinned message before check and push and test a rewriting hook.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "R1/D3. A commit-msg hook can successfully remove the index attribution despite verbatim cleanup. Lines 442-481 verify parent, tree and paths only and allow an untrailed commit to reach check and push.",
+      "review_by": "2027-01-13"
+    },
+    {
+      "id": "Merge10",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/fixes.go:407",
+      "action": "Small and in scope. Require the fetched commit to be an ancestor of lane HEAD and a clean merge result at both sites.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "R6/R8. With branch.pose-fixes/demo.mergeOptions=--squash the merge exits zero with upstream staged and HEAD still behind. Start at 196 reports success and publish pins the old lane tip.",
+      "review_by": "2027-01-13"
+    },
+    {
+      "id": "Claim10",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/commit.go:529",
+      "action": "Small and in scope. Check for a path delta before adding a new claim and test an unchanged path.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "D2. An unchanged tracked file absent from Artifacts gets a modified claim. A disposable fixture returned success with only the spec changed, creating a claim with no corresponding source delta.",
+      "review_by": "2027-01-13"
+    },
+    {
+      "id": "Last10",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/publish.go:319",
+      "action": "Small and in scope. Preserve the sanitized suffix for Git failures and test the final rejection line.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Git failures are prefix-truncated before publishFailureText selects the tail. A 5 KiB hook progress line followed by a short rejection loses the reason, unlike the fixed build path.",
+      "review_by": "2027-01-13"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:b595211403cad8c84bd813e77440058bb2157ec34de7410e7e457744d627fb40",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-a4438a658c3e20ff",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-14T03:28:32Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-b595211403cad8c8",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "e2F8muUeG46/uhAIa6FoH8w0zRx6SHHP7yMecWEhspfYKfMhFOBDGZpbElDngKDG1SRCN4xlg3C480DibdCJDQ=="
+  },
+  "attested_at": "2026-12-14T03:28:32Z",
+  "path": ".pose/review-attestations/rva-66e97f768a74305e.json"
+}
