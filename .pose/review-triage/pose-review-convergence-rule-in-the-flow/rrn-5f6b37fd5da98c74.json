@@ -1,0 +1,21 @@
+{
+  "batch": "20261214T022633-41a8c387",
+  "follow_ups": [
+    {
+      "id": "Decode6",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/settings_cmd.go:184 — With numeric convergence.blocks, settings list returns success because it ignores the policy decode error that check reports. This is the remaining Read5 issue.",
+      "disposition": "wait",
+      "reason": "waits because settings list reporting the policy decode error needs the settings read error surface shared with check",
+      "decided_at": "2026-12-14T04:34:43Z"
+    },
+    {
+      "id": "Finish6",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:1359 — For a project with convergence enabled and a changes-requested member with no blocker, finish removes the worktree at line 3367 before reporting at line 916. Reading the missing policy changes verdicts_against_convergence_rule from true in status to false in finish JSON for the same verdict."
+    }
+  ],
+  "run": "rrn-5f6b37fd5da98c74",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-convergence-rule-in-the-flow"
+}
