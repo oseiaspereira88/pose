@@ -338,8 +338,14 @@ func ScanLeftoversFor(root, dir string, retentionHours int, now time.Time) (Left
 		entry := Leftover{Family: family, Path: path, scanned: info}
 		entry.scannedChange, _ = latestChange(path, info.ModTime())
 		entry.Decision, entry.Basis, entry.Reason = leftoverDecision(path, info, retentionHours, now)
-		if entry.Decision == LeftoverCollect && active[leftoverRunName(e.Name())] && !hasRuntimeLockFile(path) {
-			entry.Decision, entry.Basis, entry.Reason = LeftoverKeep, LeftoverBasisOwner, "in use: an active delegation of the project names its run"
+		if entry.Decision == LeftoverCollect && family == "review-runtime" && !hasRuntimeLockFile(path) {
+			// A lockless review runtime's own project, the one its owner
+			// names, is asked whether a run of it is active; markers that
+			// cannot all be read prove nothing (batch round 36, reclaims
+			// K2).
+			if why := legacyRuntimeInUse(root, path, active); why != "" {
+				entry.Decision, entry.Basis, entry.Reason = LeftoverKeep, LeftoverBasisOwner, why
+			}
 		}
 		entry.Bytes = treeBytes(path)
 		scan.Entries = append(scan.Entries, entry)
@@ -393,23 +399,30 @@ const maxRetentionHours = int(math.MaxInt64 / int64(time.Hour))
 // absent, or present but not this run's or unreadable (batch round 35,
 // settings N73).
 func ownerPublished(dir string) ownerPublication {
+	_, state := readRuntimeOwner(dir)
+	return state
+}
+
+// readRuntimeOwner reads dir's owner file and says whether it is this
+// run's.
+func readRuntimeOwner(dir string) (StartLockOwner, ownerPublication) {
+	var owner StartLockOwner
 	path := filepath.Join(dir, runtimeOwnerFile)
 	info, err := os.Lstat(path)
 	if errors.Is(err, fs.ErrNotExist) {
-		return ownerAbsent
+		return owner, ownerAbsent
 	}
 	if err != nil {
-		return ownerInvalid
+		return owner, ownerInvalid
 	}
 	raw, err := ReadRegularFileBounded(path, info, 64<<10)
 	if err != nil {
-		return ownerInvalid
+		return owner, ownerInvalid
 	}
-	var owner StartLockOwner
 	if json.Unmarshal(raw, &owner) != nil || !ownerFitsEntry(owner, leftoverRunName(filepath.Base(dir))) {
-		return ownerInvalid
+		return owner, ownerInvalid
 	}
-	return ownerValid
+	return owner, ownerValid
 }
 
 type ownerPublication int
@@ -420,16 +433,50 @@ const (
 	ownerInvalid
 )
 
-// activeRuntimeNames are the review runtime names of root's delegation
-// markers whose run is not proven ended.
-func activeRuntimeNames(root string) map[string]bool {
-	out := map[string]bool{}
-	if root == "" {
-		return out
+// legacyRuntimeInUse says why the lockless review runtime at path may be
+// in use, or "": its project is the one its owner names, else root.
+func legacyRuntimeInUse(root, path string, active map[string]bool) string {
+	project := root
+	if owner, state := readRuntimeOwner(path); state == ownerValid && owner.Worktree != "" {
+		project = owner.Worktree
 	}
-	markers, _, err := (Store{Root: root}).ListDelegationActive()
-	if err != nil {
-		return out
+	if project == "" {
+		return "its project is unknown, so its active runs cannot be checked; remove it by hand once no run uses it"
+	}
+	names := active
+	if project != root {
+		var ok bool
+		if names, ok = activeRuntimeNamesOf(project); !ok {
+			return "the active runs of its project " + project + " cannot all be read; remove it by hand once no run uses it"
+		}
+	} else if active == nil {
+		return "the active runs of its project cannot all be read; remove it by hand once no run uses it"
+	}
+	// The project the scan runs for is asked too.
+	if name := leftoverRunName(filepath.Base(path)); names[name] || active[name] {
+		return "in use: an active delegation of its project names its run"
+	}
+	return ""
+}
+
+// activeRuntimeNames are the review runtime names of root's delegation
+// markers whose run is not proven ended; nil when they cannot all be read.
+func activeRuntimeNames(root string) map[string]bool {
+	if root == "" {
+		return map[string]bool{}
+	}
+	out, ok := activeRuntimeNamesOf(root)
+	if !ok {
+		return nil
+	}
+	return out
+}
+
+func activeRuntimeNamesOf(root string) (map[string]bool, bool) {
+	out := map[string]bool{}
+	markers, lost, err := (Store{Root: root}).ListDelegationActive()
+	if err != nil || len(lost) > 0 {
+		return nil, false
 	}
 	for _, m := range markers {
 		if m.Liveness == LockOwnerDead {
@@ -439,7 +486,7 @@ func activeRuntimeNames(root string) map[string]bool {
 			out[filepath.Base(path)] = true
 		}
 	}
-	return out
+	return out, true
 }
 
 // TerminationUnconfirmedFile marks a runtime whose run could not confirm
@@ -505,8 +552,15 @@ func leftoverDecision(path string, info fs.FileInfo, retentionHours int, now tim
 		// owner, which it does once it holds the lock: a lock without one is
 		// a start not yet past its creation, or no run's (batch round 34,
 		// reclaims C1). Such a directory is judged as one without an owner.
-		switch ownerPublished(path) {
+		owner, published := readRuntimeOwner(path)
+		switch published {
 		case ownerValid:
+			// A free lock against a live owner is conflicting evidence: a
+			// run whose lock file was replaced still holds the old one
+			// (batch round 36, reclaims K20).
+			if liveness, detail := probeStartLockOwner(owner); liveness != LockOwnerDead {
+				return LeftoverKeep, LeftoverBasisOwner, "its runtime lock is free but its owner is not proven gone (" + detail + "); remove it by hand once no run uses it"
+			}
 			return LeftoverCollect, LeftoverBasisOwner, "the run that created it ended: its runtime lock is free"
 		case ownerInvalid:
 			// An owner file that cannot be read, or names another run, is

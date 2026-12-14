@@ -137,3 +137,47 @@ func TestTheMarkDoesNotFollowALink(t *testing.T) {
 		t.Fatalf("K19: the target outside the runtime changed: %q", raw)
 	}
 }
+
+// Batch round 36, reclaims K2: a lockless review runtime whose owner names
+// another project is kept while that project's active runs name it, as
+// seen from a scan run for a third project.
+func TestAnotherProjectsActiveRunKeepsItsRuntime(t *testing.T) {
+	a := Store{Root: t.TempDir()}
+	attempt := "rat-" + strings.Repeat("fedcba9876543210", 4)
+	_, cancel := context.WithCancel(context.Background())
+	stop, _, err := a.markDelegationActive(activeRun(attempt), cancel)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer stop()
+	path, _ := reviewRunRuntimeDirPath(attempt)
+	tmp := t.TempDir()
+	dir := mkLeftover(t, tmp, filepath.Base(path), 100*time.Hour)
+	gone := exec.Command("true")
+	if err := gone.Run(); err != nil {
+		t.Fatal(err)
+	}
+	writeOwnerFor(t, dir, func(o *StartLockOwner) { o.PID, o.ProcessStart, o.Worktree = gone.Process.Pid, "1", a.Root })
+	old := time.Now().Add(-100 * time.Hour)
+	os.Chtimes(filepath.Join(dir, runtimeOwnerFile), old, old)
+	os.Chtimes(dir, old, old)
+	scan, err := ScanLeftoversFor(t.TempDir(), tmp, 72, time.Now())
+	if err != nil || len(scan.Entries) != 1 || scan.Entries[0].Decision != LeftoverKeep {
+		t.Fatalf("K2: another project's active runtime was collectable: %+v %v", scan.Entries, err)
+	}
+}
+
+// Batch round 36, reclaims K20: a free lock against a live owner keeps the
+// runtime.
+func TestAFreeLockWithALiveOwnerIsKept(t *testing.T) {
+	tmp := t.TempDir()
+	dir := mkLeftover(t, tmp, "pose-review-run-abcdef0123", 100*time.Hour)
+	writeOwnerFor(t, dir, nil)
+	if err := os.WriteFile(filepath.Join(dir, runtimeLockFile), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	scan, err := ScanLeftovers(tmp, 72, time.Now())
+	if err != nil || len(scan.Entries) != 1 || scan.Entries[0].Decision != LeftoverKeep {
+		t.Fatalf("K20: a free lock against a live owner was collectable: %+v %v", scan.Entries, err)
+	}
+}
