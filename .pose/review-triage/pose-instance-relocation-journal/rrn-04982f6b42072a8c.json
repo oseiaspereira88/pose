@@ -12,7 +12,10 @@
     {
       "id": "Pin22",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/delivery_integrity.go:465 — HEAD can change between sizing and reading or before line 620. Diff cleanliness at 439 substitutes for committed bytes."
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:465 — HEAD can change between sizing and reading or before line 620. Diff cleanliness at 439 substitutes for committed bytes.",
+      "disposition": "wait",
+      "reason": "Pin22: HEAD pinning across sizing and reading needs a commit-pinned read path in the journal",
+      "decided_at": "2026-12-14T19:16:03Z"
     },
     {
       "id": "Disk22",
