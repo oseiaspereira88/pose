@@ -1,0 +1,31 @@
+{
+  "batch": "20261214T123611-cb11a086",
+  "follow_ups": [
+    {
+      "id": "N163",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch_parallel.go:741 — Forced stop ignores the group kill error at 733 and waits indefinitely for ended. A failed signal or inherited output pipe blocks watcher join.",
+      "disposition": "wait",
+      "reason": "waits because an unbounded wait after a failed kill needs the stop protocol to bound joins, a change of its own",
+      "decided_at": "2026-12-14T14:21:53Z"
+    },
+    {
+      "id": "N164",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch_parallel.go:210 — After an admission save error the drain waits only for results. A TERM-resistant child abandoned at 730 can block cancellation forever."
+    },
+    {
+      "id": "N165",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_shim_linux.go:62 — Subreaper setup failure exits before cleanup proof. A published hold then blocks retry although no adapter started."
+    },
+    {
+      "id": "N166",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch_parallel.go:324 — Signal handling returns a clean stop before checking unresolved at 330. A dead dispatcher with a live shim exits the wait at 919 on stop, and an unconfirmed dead shim sets unresolved at 913. Neither requires an unheld PID."
+    }
+  ],
+  "run": "rrn-009dfd3f82a3c3a4",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-runs-groups-in-parallel"
+}
