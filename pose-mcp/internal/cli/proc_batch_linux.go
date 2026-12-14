@@ -4,6 +4,7 @@ package cli
 
 import (
 	"errors"
+	"io/fs"
 	"os"
 	"os/exec"
 	"strconv"
@@ -102,7 +103,10 @@ func processDescendantsScan(pid int) ([]processHandle, bool) {
 		}
 		f := procStatRead(p)
 		if f == nil {
-			if _, err := os.Lstat("/proc/" + e.Name()); err == nil {
+			// Only a process proven gone is no gap: an Lstat that fails
+			// for another reason than absence leaves it possibly live
+			// (batch round 36, runs Scan11).
+			if _, err := os.Lstat("/proc/" + e.Name()); !errors.Is(err, fs.ErrNotExist) {
 				complete = false
 			}
 			continue
