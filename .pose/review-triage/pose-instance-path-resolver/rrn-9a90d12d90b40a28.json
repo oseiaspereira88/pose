@@ -52,7 +52,10 @@
     {
       "id": "Q256",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/install.go:185 — Layout 99 published after line 102 before locking escapes admission. Forget clears the pin and the ID check at 257 accepts valid schema and ID before writes."
+      "text": "pose-mcp/internal/cli/install.go:185 — Layout 99 published after line 102 before locking escapes admission. Forget clears the pin and the ID check at 257 accepts valid schema and ID before writes.",
+      "disposition": "wait",
+      "reason": "waits because locking the install against a concurrent layout 99 publication needs install locking, a change of its own",
+      "decided_at": "2026-12-14T17:25:59Z"
     },
     {
       "id": "Q257",
