@@ -293,8 +293,16 @@ func judgedCommaDeferral(before, marker, after string) bool {
 // N1, J2, F03 or R11-N4, as a dependency names the item it waits with.
 // The identifier must close the clause or open its reason: "waits for
 // SIGUSR1 and exits" names a signal, one more verb of the worker's series,
-// not an item it waits with (batch round 35, brief Signal13).
-var judgedDependencyRE = regexp.MustCompile(`^\s+(?:R[0-9]+-)?[A-Z][A-Za-z]*[0-9]+(?:[.;!?,]|\s*$|\s+(?:because|since|until|as|porque|pois|até)\b)`)
+// not an item it waits with (batch round 35, brief Signal13). Several
+// identifiers joined by a comma, "and" or "e" are one dependency ("waits
+// with N1 and J2 because ..."), and a reason word ends at a space or the
+// end, not at Go's ASCII word boundary, which never follows "até" (batch
+// round 36, brief Joint14 and Ate14).
+var judgedDependencyRE = regexp.MustCompile(`^\s+` + judgedIDPattern + `(?:\s*,\s*` + judgedIDPattern + `|\s+(?:and|e)\s+` + judgedIDPattern + `)*(?:[.;!?,]|\s*$|\s+(?:because|since|until|as|porque|pois|até)(?:\s|$))`)
+
+// judgedIDPattern is a follow-up's identifier, such as N1, J2, F03 or
+// R11-N4.
+const judgedIDPattern = `(?:R[0-9]+-)?[A-Z][A-Za-z]*[0-9]+`
 
 // judgedCausalMarkerRE is the marker that states a cause.
 var judgedCausalMarkerRE = regexp.MustCompile(`(?i)^(waits because|espera porque)$`)

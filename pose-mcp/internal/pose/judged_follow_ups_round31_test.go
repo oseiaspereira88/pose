@@ -103,3 +103,28 @@ func TestACommaDependencyOnAnotherFollowUpDefers(t *testing.T) {
 		}
 	}
 }
+
+// Batch round 36, brief Ate14 and Joint14: a Portuguese "até" reason and a
+// wait with two follow-ups both defer the item; a signal before a further
+// verb still does not.
+func TestJointAndAteDependenciesDefer(t *testing.T) {
+	body := "## 7. Final Report\n\n### Follow-ups\n" +
+		"- [open] Medir o cache, espera com F03 até a API mudar.\n" +
+		"- [open] Add metrics, waits with N1 and J2 because both block delivery.\n" +
+		"- [open] Add metrics, waits with N1, J2 because both block delivery.\n" +
+		"- [open] Verify the worker connects, waits for SIGUSR1 and exits.\n"
+	got := ParseJudgedFollowUps(body)
+	want := []string{
+		"Medir o cache, espera com F03 até a API mudar.",
+		"Add metrics, waits with N1 and J2 because both block delivery.",
+		"Add metrics, waits with N1, J2 because both block delivery.",
+	}
+	if len(got) != len(want) {
+		t.Fatalf("Ate14/Joint14: read %+v", got)
+	}
+	for i := range want {
+		if got[i].Text != want[i] {
+			t.Fatalf("Ate14/Joint14: follow-up %d is %q, want %q", i, got[i].Text, want[i])
+		}
+	}
+}
