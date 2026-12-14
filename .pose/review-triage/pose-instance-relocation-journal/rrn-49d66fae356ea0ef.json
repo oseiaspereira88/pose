@@ -84,7 +84,10 @@
     {
       "id": "Link18",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/relocation_journal.go:740 — Replacing tmp after Close links the replacement under the journal name. The witness only protects undo."
+      "text": "pose-mcp/internal/pose/relocation_journal.go:740 — Replacing tmp after Close links the replacement under the journal name. The witness only protects undo.",
+      "disposition": "wait",
+      "reason": "waits because binding the journal link to the closed staging file needs the relocation journal redesign",
+      "decided_at": "2026-12-14T01:46:34Z"
     }
   ],
   "run": "rrn-49d66fae356ea0ef",
