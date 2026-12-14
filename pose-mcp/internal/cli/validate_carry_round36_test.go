@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"runtime"
 	"os"
 	"path/filepath"
 	"strings"
@@ -73,7 +74,9 @@ func TestTheCarryCacheKeepsNoOutput(t *testing.T) {
 	if strings.Contains(string(raw), "INHERITED_SECRET_MARKER") {
 		t.Fatal("N808: a check's output entered the cache")
 	}
-	if info, _ := os.Stat(path); info.Mode().Perm()&0o077 != 0 {
+	// Windows reports only 0666 or 0444 for a regular file: access there is
+	// its ACLs', not a mode (batch round 37, prepare N908).
+	if info, _ := os.Stat(path); runtime.GOOS != "windows" && info.Mode().Perm()&0o077 != 0 {
 		t.Fatalf("N808: the cache entry is readable by others: %v", info.Mode())
 	}
 	big := round36KeptRun(1, "2026-12-13T00:00:00Z")
