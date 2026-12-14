@@ -1,0 +1,51 @@
+{
+  "batch": "20261213T231001-44b1722a",
+  "follow_ups": [
+    {
+      "id": "Lock21",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:933 — When Git fails through an alias to a nested project, the lexical ancestor walk misses the physical repository. A local writer can overlap a common-lock writer and lose updates.",
+      "disposition": "wait",
+      "reason": "waits because physical discovery behind an aliased nested project needs the instance-path resolver change under review in its own spec",
+      "decided_at": "2026-12-14T01:38:17Z"
+    },
+    {
+      "id": "Glob21",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/layout_migration.go:1044 — A .pose/bi[n]/ rule stops preview before the cache exemption at 1078, demanding an unnecessary project ignore edit."
+    },
+    {
+      "id": "Migration21",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/layout_migration.go:279 — disputes J6: update_layout_test.go:31,83-89 proves readiness publication. Inventory starts inside .pose and misses tracked root reports rejected after publication at delivery_surface.go:189."
+    },
+    {
+      "id": "View21",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delivery_surface.go:189 — disputes J7: instance_layout.go:32,281 admits declared layout 2 today. A delivery subdirectory linked to governance passes the lexical prefix and native cache check, placing evidence outside delivery."
+    },
+    {
+      "id": "Recreate21",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/layout_migration.go:785 — Deletion after initialization at 781 lets MkdirAll recreate cache without its wildcard. Rename at 788 exposes bin to Git before checkpointing."
+    },
+    {
+      "id": "Trace21",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/instance_layout_test.go:28 — The R4 table omits results and line 286 checks only cache rejection. Both traced tests allow a wrong non-cache mapping."
+    },
+    {
+      "id": "Timeout21",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:413 — RawHistoryGit runs under a background context. Stalled Git can hold up writers indefinitely before the lock timeout starts."
+    },
+    {
+      "id": "Diagnostic21",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/closeout_verdict_cache.go:430 — The verdict writer collapses index failures and unsafe cache paths into one unusable-directory message, hiding the repair category."
+    }
+  ],
+  "run": "rrn-3972c98667f13fb7",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-cache-family"
+}
