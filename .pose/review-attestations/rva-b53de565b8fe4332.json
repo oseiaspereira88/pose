@@ -1,0 +1,283 @@
+{
+  "run": {
+    "run_id": "rrn-3fd7ddee0b8498e3",
+    "proof_id": "rrp-1f88613ac446945a1cc8b543c6c61a6ac25cdb517bccfb7103a71114ed969b31",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-b53de565b8fe4332",
+  "bundle_id": "rvb-462847864ae8bef1",
+  "bundle_digest": "sha256:462847864ae8bef1d41335c4cea693c27d594bec40039c24872b40928538da77",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-ccca1437c593809b",
+      "rationale": "Verified layout admission and readiness publication separately. The fresh journey compares outputs. Warm reuse remains unproved there and is tracked in J4."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "C251"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "C253"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "C257"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/extension-target-integration",
+      "rationale": "Wizard:28, extension.go:220, validate_carry.go:132,771 and index_generation.go:959-961 use the same layout map."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "C258"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "C253"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "C255"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-ccca1437c593809b",
+      "rationale": "D1 puts the wildcard beside disposable files. D2 and the layout ADR separate editable governance, published index generations and delivery evidence so regeneration preserves inputs."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/help-lists-every-command-integration",
+      "rationale": "Checked validate and extension help against the layout map. D1 requires no scaffold edit to the project ignore file."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "C252"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "C256"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-ccca1437c593809b",
+      "rationale": "The 18 claimed paths cover cache ownership, consumers, migration and tests. Moving locks prevents cache deletion from removing coordination."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "C254"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-ccca1437c593809b",
+      "rationale": "A local wildcard plus the existing resolver avoids editing every project. A wildcard alone cannot detect tracked files. Revisit if cache content becomes authoritative."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-instance-cache-family --strict",
+      "rationale": "Checked attribution."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-ccca1437c593809b",
+      "rationale": "Examined structure."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked component."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Three HTTP routes lacked observed consumers outside this change."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited zero with one uncovered marker and two unrelated unreadable specs. Scan incomplete."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Checked rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability",
+      "rationale": "Checked capability."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed module tests."
+    }
+  ],
+  "evidence_refs": [
+    "C251",
+    "C252",
+    "C253",
+    "C254",
+    "C255",
+    "C256",
+    "C257",
+    "C258",
+    "delegated-run:rrn-3fd7ddee0b8498e3",
+    "integration:pose-mcp/go/extension-target-integration",
+    "integration:pose-mcp/go/help-lists-every-command-integration",
+    "structure:design-ccca1437c593809b"
+  ],
+  "findings": [
+    {
+      "id": "C251",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal.go:933",
+      "action": "Check physical ancestors before fallback and test an external alias. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "An alias to a nested project hides the physical parent .git from the lexical walk. Failed Git discovery permits a local writer alongside a common lock holder, risking lost updates.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "C252",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:1044",
+      "action": "Exclude cache-only moves from glob checks and test mixed moves. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "The glob preflight rejects .pose/bi[n]/ before the cache exemption at 1078 even when only bin moves, demanding a needless ignore edit.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "C253",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:279",
+      "action": "Refuse incompatible root reports in preview with relocation guidance. Small and in scope. Moving arbitrary files is broader.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "disputes J6: update_layout_test.go:31,83-89 proves readiness publication. Inventory skips tracked root reports that delivery_surface.go:189 then rejects.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "C254",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/delivery_surface.go:189",
+      "action": "Resolve results through Files and enforce delivery containment. In scope but needs a shared resolver.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "disputes J7: instance_layout.go:32,281 admits layout 2 today. A delivery child linked into governance passes the lexical prefix and cache exclusion, placing proof outside delivery.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "C255",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:785",
+      "action": "Keep the initialized cache handle through the move and retry if detached. In scope and larger than a local edit.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Deletion after initialization at 781 lets MkdirAll recreate cache without its wildcard. Rename at 788 then exposes bin to Git before checkpointing.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "C256",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/instance_layout_test.go:28",
+      "action": "Assert results maps to delivery/results and load a valid report. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "The R4 path table omits results and line 286 checks only cache rejection. A wrong non-cache mapping passes both traced tests.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "C257",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal.go:413",
+      "action": "Bound discovery with RawHistoryGitContext and return a timeout error. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Git discovery uses a background context and can stall indefinitely before the lock wait at 360 starts.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "C258",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/closeout_verdict_cache.go:430",
+      "action": "Return distinct sanitized failure categories in timings. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "The verdict writer masks index failure and unsafe paths with the same unusable-directory message, hiding the repair category.",
+      "review_by": "2027-01-14"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:462847864ae8bef1d41335c4cea693c27d594bec40039c24872b40928538da77",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-3fd7ddee0b8498e3",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-14T18:46:25Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-462847864ae8bef1",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "9aFNAE0k6HbfhID3tK5zGqpfoR4MkH4sgSH0aGvLuiFXrevLwtOGO0LUt6ss+mpGzZc2gLEbBXOYZrYuckzUCQ=="
+  },
+  "attested_at": "2026-12-14T18:46:25Z",
+  "path": ".pose/review-attestations/rva-b53de565b8fe4332.json"
+}
