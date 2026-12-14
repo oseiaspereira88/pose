@@ -971,10 +971,13 @@ func forgetBatchWorktree(root, worktree string) error {
 	if _, err := worktreeAdminDir(root, worktree); err != nil {
 		return nil
 	}
-	if _, err := registrationPrunable(root, worktree); err != nil {
-		return err
-	}
-	if _, err := batchGit(root, "worktree", "remove", worktree); err != nil {
+	// Its name is reserved for the removal: the worktree is a sibling of
+	// the project, whose parent no file can hold (batch round 37, reclaims
+	// S4).
+	if out, err := removeGoneRegistration(root, worktree); err != nil {
+		if len(out) > 0 {
+			return fmt.Errorf("the registration of %s could not be removed: %w: %s", worktree, err, sanitizeGitDiagnostic(strings.TrimSpace(string(out))))
+		}
 		return fmt.Errorf("the registration of %s could not be removed: %w", worktree, err)
 	}
 	return nil

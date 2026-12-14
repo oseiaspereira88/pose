@@ -168,3 +168,25 @@ func TestABatchRecordDoesNotClaimAnotherBranchesCheckout(t *testing.T) {
 		t.Fatalf("K10: an unrelated branch's checkout was claimed: %+v", got)
 	}
 }
+
+// Batch round 37, reclaims S4: a clean checkout that comes back at the
+// batch path after the check is never deleted by the removal.
+func TestACheckoutReturningDuringTheRemovalIsKept(t *testing.T) {
+	root := committedRepo(t)
+	w := filepath.Join(t.TempDir(), "batch")
+	if out, err := exec.Command("git", "-C", root, "worktree", "add", "-q", "--detach", w).CombinedOutput(); err != nil {
+		t.Fatalf("%v %s", err, out)
+	}
+	aside := filepath.Join(t.TempDir(), "aside")
+	if err := os.Rename(w, aside); err != nil {
+		t.Fatal(err)
+	}
+	beforeRegistrationReserve = func() { os.Rename(aside, w) }
+	defer func() { beforeRegistrationReserve = nil }()
+	if err := forgetBatchWorktree(root, w); err == nil {
+		t.Fatal("S4: a returning checkout's registration was reported retired")
+	}
+	if _, err := os.Lstat(filepath.Join(w, ".git")); err != nil {
+		t.Fatalf("S4: a clean checkout returning during the removal was deleted: %v", err)
+	}
+}

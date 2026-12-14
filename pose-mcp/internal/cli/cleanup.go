@@ -135,7 +135,17 @@ func cmdCleanup(args []string, stdout, stderr io.Writer) int {
 		}
 	}
 	if rootErr == nil {
-		report.Prune = cleanupPrunableRegistrations(root, apply)
+		// A runtime this run collects, or with --apply collected, no
+		// longer holds its registration's checkout name.
+		collected := map[string]bool{}
+		for _, e := range scan.Entries {
+			if e.Decision == posemodel.LeftoverCollect {
+				if _, err := os.Lstat(e.Path); !apply || errors.Is(err, fs.ErrNotExist) {
+					collected[e.Path] = true
+				}
+			}
+		}
+		report.Prune = cleanupPrunableRegistrationsAfter(root, apply, collected)
 	}
 	code := 0
 	// A prune --apply asked for and Git refused is a failure too (batch
@@ -157,8 +167,14 @@ func cmdCleanup(args []string, stdout, stderr io.Writer) int {
 // root's repository whose worktree is gone: a removed review runtime leaves
 // one behind in the repository that dispatched it.
 func cleanupPrunableRegistrations(root string, apply bool) *cleanupWorktreeRegistrations {
+	return cleanupPrunableRegistrationsAfter(root, apply, nil)
+}
+
+// cleanupPrunableRegistrationsAfter is cleanupPrunableRegistrations once
+// the runtimes in collected are, or will be, removed.
+func cleanupPrunableRegistrationsAfter(root string, apply bool, collected map[string]bool) *cleanupWorktreeRegistrations {
 	out := &cleanupWorktreeRegistrations{Prunable: []string{}, Entries: []cleanupRegistration{}}
-	entries, err := listPrunableRegistrationEntries(root, &out.Kept)
+	entries, err := listPrunableRegistrationEntries(root, &out.Kept, collected)
 	if err != nil {
 		out.Error = err.Error()
 		return out
@@ -200,12 +216,51 @@ var pruneWorktreeRegistration = func(root, worktree string) ([]byte, error) {
 	// checkout, forgets only the metadata. A runtime whose directory is
 	// still there is uncertain, and its registration is kept (batch round
 	// 36, reclaims K3).
-	release, err := holdGoneParent(worktree)
+	return removeGoneRegistration(root, worktree)
+}
+
+// beforeRegistrationReserve runs, in tests, between a registration's
+// check and the reservation of its name.
+var beforeRegistrationReserve func()
+
+// removeGoneRegistration removes the registration of worktree, gone, with
+// its name reserved for the whole removal, so a checkout that comes back
+// there is never deleted by Git. An engine runtime's parent is held by a
+// file; any other checkout, such as a batch sibling of the project, is
+// held at its own path by a directory of this process that Git validates
+// as the registration's and deletes with it (batch round 37, reclaims S4).
+func removeGoneRegistration(root, worktree string) ([]byte, error) {
+	dir, err := registrationPrunable(root, worktree)
 	if err != nil {
 		return nil, err
 	}
-	defer release()
-	return posemodel.RawHistoryGit(root, "worktree", "remove", "--", worktree).CombinedOutput()
+	if posemodel.LeftoverFamilyOf(filepath.Base(filepath.Dir(worktree))) != "" {
+		release, err := holdGoneParent(worktree)
+		if err != nil {
+			return nil, err
+		}
+		defer release()
+		return posemodel.RawHistoryGit(root, "worktree", "remove", "--", worktree).CombinedOutput()
+	}
+	if beforeRegistrationReserve != nil {
+		beforeRegistrationReserve()
+	}
+	if err := os.Mkdir(worktree, 0o700); err != nil {
+		return nil, fmt.Errorf("%s is there again, or cannot be held while its registration is removed: %v; the registration is kept", worktree, err)
+	}
+	held, serr := os.Lstat(worktree)
+	defer func() {
+		if now, err := os.Lstat(worktree); err == nil && serr == nil && os.SameFile(held, now) {
+			_ = os.Remove(filepath.Join(worktree, ".git"))
+			_ = os.Remove(worktree)
+		}
+	}()
+	if err := os.WriteFile(filepath.Join(worktree, ".git"), []byte("gitdir: "+dir+"\n"), 0o600); err != nil {
+		return nil, fmt.Errorf("%s could not be held while its registration is removed: %v; the registration is kept", worktree, err)
+	}
+	// Forced only over the reservation: it holds nothing but its .git
+	// file, and Git refuses a registration that is locked.
+	return posemodel.RawHistoryGit(root, "worktree", "remove", "--force", "--", worktree).CombinedOutput()
 }
 
 // holdGoneParent takes the name of worktree's runtime directory with a file
@@ -372,7 +427,7 @@ var poseBatchWorktreeName = regexp.MustCompile(`^\..+\.pose-batch-([0-9]{8}T[0-9
 // listPrunableRegistrations lists the worktrees of root's repository Git
 // marks prunable.
 func listPrunableRegistrations(root string) ([]string, error) {
-	entries, err := listPrunableRegistrationEntries(root, new([]string))
+	entries, err := listPrunableRegistrationEntries(root, new([]string), nil)
 	paths := []string{}
 	for _, e := range entries {
 		paths = append(paths, e.Path)
@@ -382,7 +437,11 @@ func listPrunableRegistrations(root string) ([]string, error) {
 
 // listPrunableRegistrationEntries lists the engine's prunable registrations
 // with the size of each one's metadata and why it is the engine's.
-func listPrunableRegistrationEntries(root string, kept *[]string) ([]cleanupRegistration, error) {
+//
+// A registration whose engine runtime is still there and not collected is
+// kept: its removal holds the runtime's name, which a kept runtime still
+// takes (batch round 37, reclaims S9).
+func listPrunableRegistrationEntries(root string, kept *[]string, collected map[string]bool) ([]cleanupRegistration, error) {
 	raw, err := posemodel.RawHistoryGit(root, "worktree", "list", "--porcelain").Output()
 	if err != nil {
 		return nil, fmt.Errorf("git worktree list: %w", err)
@@ -408,6 +467,12 @@ func listPrunableRegistrationEntries(root string, kept *[]string) ([]cleanupRegi
 		if err != nil {
 			*kept = append(*kept, err.Error())
 			return
+		}
+		if parent := filepath.Dir(current); posemodel.LeftoverFamilyOf(filepath.Base(parent)) != "" && !collected[parent] {
+			if _, err := os.Lstat(parent); !errors.Is(err, fs.ErrNotExist) {
+				*kept = append(*kept, fmt.Sprintf("the runtime %s of %s is kept, so its registration is kept with it", parent, current))
+				return
+			}
 		}
 		prunable = append(prunable, cleanupRegistration{Path: current, Bytes: posemodel.TreeBytes(dir), Reason: reason + "; its registration is unlocked"})
 	}

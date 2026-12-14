@@ -154,3 +154,23 @@ func TestForgettingTheBatchWorktreeKeepsAReturnedCheckout(t *testing.T) {
 		t.Fatal("C6: a gone worktree's registration stayed")
 	}
 }
+
+// Batch round 37, reclaims S9: a registration whose runtime is still there
+// and not collected is said kept in the inventory, not listed prunable.
+func TestARegistrationInAKeptRuntimeIsSaidKept(t *testing.T) {
+	root := committedRepo(t)
+	tmp := t.TempDir()
+	isolateTempDir(t, tmp)
+	runtime := filepath.Join(tmp, "pose-review-run-82")
+	registeredGone(t, root, filepath.Join(runtime, "worktree"))
+	if err := os.MkdirAll(runtime, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	got := cleanupPrunableRegistrations(root, false)
+	if len(got.Prunable) != 0 || len(got.Kept) != 1 || !strings.Contains(got.Kept[0], "is kept") {
+		t.Fatalf("S9: a registration of a kept runtime was listed prunable: %+v", got)
+	}
+	if got := cleanupPrunableRegistrationsAfter(root, false, map[string]bool{runtime: true}); len(got.Prunable) != 1 {
+		t.Fatalf("S9: a registration of a collected runtime was kept: %+v", got)
+	}
+}
