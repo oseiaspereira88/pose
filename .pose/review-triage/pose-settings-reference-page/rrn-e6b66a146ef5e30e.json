@@ -1,0 +1,56 @@
+{
+  "batch": "20261214T050727-2b610968",
+  "follow_ups": [
+    {
+      "id": "SR101",
+      "severity": "low",
+      "text": "docs-site/docs/settings.md:155 — Lines 29 and 155 promise group proposals in pose check. check.go:1774-1780 reports only counts, ceiling and due status.",
+      "disposition": "wait",
+      "reason": "waits because the settings page wording on group proposals is revised with the pose check groups report",
+      "decided_at": "2026-12-14T07:22:18Z"
+    },
+    {
+      "id": "SR102",
+      "severity": "low",
+      "text": "docs-site/docs/settings.md:195 — Lines 32 and 195 imply unconditional refusal. After a floor increase, delegate_handoff.go:451-453 raises the stored default for routing."
+    },
+    {
+      "id": "SR103",
+      "severity": "low",
+      "text": "docs-site/docs/settings.md:100 — Lines 25, 100 and 114 require owner death even for released scratch owned by the collector. housekeeping.go:565-570 permits immediate collection."
+    },
+    {
+      "id": "SR104",
+      "severity": "low",
+      "text": "docs-site/docs/settings.md:144 — A zero member cap uses six but review groups reports a problem and exits 1 (review_groups.go:82-96)."
+    },
+    {
+      "id": "SR105",
+      "severity": "low",
+      "text": "docs-site/docs/settings.md:114 — Lines 100 and 114 say age alone decides. Active registrations or unreadable inventory protect lockless review runtimes (housekeeping.go:341-348,438-457). Unconfirmed termination can also prevent collection at line 540."
+    },
+    {
+      "id": "SR106",
+      "severity": "low",
+      "text": "docs-site/docs/settings.md:224 — parallel-plan --max 3 overrides a setting of 1 and the plan reports the fallback reason for invalid settings (specs_parallel.go:49-74). Both are omitted."
+    },
+    {
+      "id": "SR107",
+      "severity": "medium",
+      "text": "docs-site/docs/settings.md:116 — Unreadable retention makes doctor count aged scratch using 72 hours while cleanup keeps it (doctor.go:1666-1671, cleanup.go:96-115). Lines 102 and 116 omit batch fallback notes (housekeeping.go:845-853)."
+    },
+    {
+      "id": "SR108",
+      "severity": "low",
+      "text": "docs-site/docs/settings.md:171 — Line 17 promises reporting details. An invalid parallel setting produces a hint and --parallel 2 fails against the fallback ceiling (review_batch.go:2136-2137, review_batch_parallel.go:71-88)."
+    },
+    {
+      "id": "SR109",
+      "severity": "low",
+      "text": "docs-site/docs/settings.md:28 — The table promises one session even though line 142 allows a fresh session after refusal or agent change."
+    }
+  ],
+  "run": "rrn-e6b66a146ef5e30e",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-settings-reference-page"
+}
