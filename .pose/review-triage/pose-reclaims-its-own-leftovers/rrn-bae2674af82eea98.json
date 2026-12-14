@@ -12,7 +12,10 @@
     {
       "id": "Z12",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/housekeeping.go:547 — Doctor and dry runs can write stall claims in the owner project via delegation_active.go:288."
+      "text": "pose-mcp/internal/pose/housekeeping.go:547 — Doctor and dry runs can write stall claims in the owner project via delegation_active.go:288.",
+      "disposition": "wait",
+      "reason": "waits because the stall claim written while reading another project is a side effect of its reader; a read-only reader is a change of its own",
+      "decided_at": "2026-12-14T09:43:33Z"
     },
     {
       "id": "Z13",
