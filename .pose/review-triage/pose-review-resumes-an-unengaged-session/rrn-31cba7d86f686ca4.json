@@ -1,0 +1,41 @@
+{
+  "batch": "20261213T231001-44b1722a",
+  "follow_ups": [
+    {
+      "id": "N131",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delegation_events.go:336 — Claude success accepts missing or null result and null is_error. Earlier refusal text can trigger an R1 nudge on incomplete evidence.",
+      "disposition": "wait",
+      "reason": "waits because validating a null result and is_error needs the delegation event decoder rework this spec defers",
+      "decided_at": "2026-12-14T01:46:39Z"
+    },
+    {
+      "id": "N132",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delegation_events.go:213 — A Codex turn.started and refusal satisfy the format check even with an intervening Claude tool_use. Codex drops the call and publication omits the incomplete marker, allowing a false nudge."
+    },
+    {
+      "id": "N133",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delegation_events.go:468 — Claude stream_event content_block_start for tool_use is ignored. A refusal result without a duplicate assistant block then qualifies as unengaged despite tool work."
+    },
+    {
+      "id": "N134",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delegation_events.go:304 — A Claude assistant message with absent or null content passes validation. The decoder drops it, so a later refusal triggers unengaged despite an unreadable message."
+    },
+    {
+      "id": "N135",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delegation_list.go:146 — After a second refusal, list exposes interruption.resumable=true from line 132. Only wait checks the private exhausted flag, while PlanReviewResume refuses the run at review_run_continuity.go:582."
+    },
+    {
+      "id": "N136",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:53 — The retry description omits the no-draft and readable-event conditions and the no-final recovery path. It implies even a valid draft without tools is retried."
+    }
+  ],
+  "run": "rrn-31cba7d86f686ca4",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-resumes-an-unengaged-session"
+}
