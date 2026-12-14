@@ -1,0 +1,46 @@
+{
+  "batch": "20261214T175105-2a376e74",
+  "follow_ups": [
+    {
+      "id": "Retry13",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/archive_move_fd.go:63 — c46d64f discards unlink errors on directory sync and source open failure, likewise at 104 and maintenance.go:1091 on refusal. Revoke archive writes after guard creation and fail source open. Restoring permissions leaves retries blocked by a misleading earlier-move error.",
+      "disposition": "wait",
+      "reason": "Retry13: unlink errors on guard cleanup need a retry-safe guard record; permissions restore case is rare",
+      "decided_at": "2026-12-14T19:16:04Z"
+    },
+    {
+      "id": "Fresh13",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/maintenance.go:766 — Renewal while waiting at 850 archives a fresh note and prints the old expiry."
+    },
+    {
+      "id": "Parent13",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/knowledge_usage.go:111 — A linked knowledge parent supplies outside archive slugs despite leaf checks."
+    },
+    {
+      "id": "Slug13",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/knowledge_usage.go:128 — Delimited slug alone satisfies a citation without the governed fields at maintenance.go:1782."
+    },
+    {
+      "id": "Cost13",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/maintenance.go:1570 — Each candidate reads and marshals all records. Cold missing sources reread at relocation_journal.go:1034."
+    },
+    {
+      "id": "Trace13",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/knowledge_archive_journal_test.go:17 — The trace lacks report archive and purge and applied unreadable journal retention."
+    },
+    {
+      "id": "Reason13",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/maintenance.go:1597 — Direct membership at 1583 reports resolution even for digest mismatch. Governance line 44 omits this case."
+    }
+  ],
+  "run": "rrn-87dea12e46b37ac5",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-knowledge-archive-records-its-moves"
+}
