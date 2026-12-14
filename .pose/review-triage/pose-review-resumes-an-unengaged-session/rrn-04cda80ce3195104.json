@@ -12,7 +12,10 @@
     {
       "id": "N152",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/delegation_events.go:214 — A Codex turn and refusal pass even with Claude tool_use between them. Lines 108-111 drop the call and line 765 omits the incomplete marker."
+      "text": "pose-mcp/internal/pose/delegation_events.go:214 — A Codex turn and refusal pass even with Claude tool_use between them. Lines 108-111 drop the call and line 765 omits the incomplete marker.",
+      "disposition": "wait",
+      "reason": "waits because interleaved Claude tool_use between Codex turn and refusal needs the event decoder rework",
+      "decided_at": "2026-12-14T07:13:14Z"
     },
     {
       "id": "N153",
