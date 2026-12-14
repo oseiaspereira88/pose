@@ -12,7 +12,10 @@
     {
       "id": "Identity11",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/review_run_provenance.go:1131 — The identity-aware retry guard lacks a discriminating run test. review_run_governs_round31_test.go:8 exercises a different seal in lineage."
+      "text": "pose-mcp/internal/pose/review_run_provenance.go:1131 — The identity-aware retry guard lacks a discriminating run test. review_run_governs_round31_test.go:8 exercises a different seal in lineage.",
+      "disposition": "wait",
+      "reason": "waits because a discriminating run fixture for the identity-aware retry guard needs the lineage fixture builder of the carry tests",
+      "decided_at": "2026-12-14T04:25:53Z"
     },
     {
       "id": "Parent11",
