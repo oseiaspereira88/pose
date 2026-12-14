@@ -15,6 +15,11 @@ type archiveMove struct {
 	stillMoved func() error
 	held       func() error
 	landed     func() string
+	// keep renames the moved object, still at the destination, to a name
+	// beside it no purge takes, through the directory the move reached,
+	// and checks it is that object there (batch round 43, knowledge
+	// Rotate13).
+	keep func(kept string) error
 }
 
 // moveArchive is the portable move: the parents were checked before it and

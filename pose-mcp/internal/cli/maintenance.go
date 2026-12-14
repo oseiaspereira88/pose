@@ -904,12 +904,16 @@ func archiveRecorded(root, from, to, operation string) error {
 	// of what a purge reads, while it is still the object moved (batch
 	// round 40, knowledge Long10).
 	keepUnjournaled := func() string {
-		if move.held == nil || move.held() != nil {
+		if move.held == nil || move.keep == nil || move.held() != nil {
 			keepGuard = true
 			return "; if it still lies at " + relTo + ", it has no journal entry, and " + guard + " keeps it from any purge: move it out of the archive, then remove that guard"
 		}
+		// Renamed through the directory the move reached, and checked to be
+		// the moved object there, before its guard goes: an archive rotated
+		// meanwhile keeps a namesake in its new directory untouched (batch
+		// round 43, knowledge Rotate13).
 		kept := pathpkg.Join(pathpkg.Dir(relTo), archiveKeptName(pathpkg.Base(relTo)))
-		if err := renameNoReplace(project, relTo, kept); err != nil {
+		if err := move.keep(pathpkg.Base(kept)); err != nil {
 			keepGuard = true
 			return "; it lies at " + relTo + " with no journal entry (" + err.Error() + "), and " + guard + " keeps it from any purge: move it out of the archive, then remove that guard"
 		}
@@ -1175,7 +1179,21 @@ func portableArchiveMove(project *os.Root, from, to, guard string) (archiveMove,
 		return nil
 	}
 	held := func() error { return heldIn(project, to, source) }
-	return archiveMove{undo: undo, release: func() {}, unguard: unguard, digest: digest, stillMoved: stillMoved, held: held, landed: func() string { return landed }}, nil
+	keep := func(kept string) error {
+		k := pathpkg.Join(pathpkg.Dir(to), kept)
+		if err := renameNoReplace(project, to, k); err != nil {
+			return err
+		}
+		if now, err := regularIdentity(project, k); err != nil || !os.SameFile(now, source) {
+			why := fmt.Errorf("%s no longer holds the archived file: another writer replaced it", to)
+			if back := renameNoReplace(project, k, to); back != nil {
+				return fmt.Errorf("%v; what was there could not be put back and is left at %s (%v)", why, k, back)
+			}
+			return why
+		}
+		return nil
+	}
+	return archiveMove{undo: undo, release: func() {}, unguard: unguard, digest: digest, stillMoved: stillMoved, held: held, landed: func() string { return landed }, keep: keep}, nil
 }
 
 // errArchiveReplaced marks a destination proven to hold another object

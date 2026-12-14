@@ -37,6 +37,11 @@ type archiveMove struct {
 	// source, or a recovery name beside it (batch round 39, knowledge
 	// Save9).
 	landed func() string
+	// keep renames the moved object, still at the destination, to a name
+	// beside it no purge takes, through the directory the move reached,
+	// and checks it is that object there (batch round 43, knowledge
+	// Rotate13).
+	keep func(kept string) error
 }
 
 // moveArchive moves from to to inside project through both parents opened
@@ -244,5 +249,17 @@ func moveArchive(project *os.Root, from, to, guard string) (archiveMove, error) 
 		return nil
 	}
 	stillHeld := func() error { return isMoved(toFd, path.Base(to)) }
-	return archiveMove{undo: undo, release: release, unguard: unguard, digest: digest, stillMoved: stillMoved, held: stillHeld, landed: func() string { return landed }}, nil
+	keep := func(kept string) error {
+		if err := renameatNoReplace(toFd, path.Base(to), toFd, kept); err != nil {
+			return err
+		}
+		if err := isMoved(toFd, kept); err != nil {
+			if back := renameatNoReplace(toFd, kept, toFd, path.Base(to)); back != nil {
+				return fmt.Errorf("%v; what was there could not be put back at %s and is left at %s (%v)", err, to, path.Join(path.Dir(to), kept), back)
+			}
+			return err
+		}
+		return nil
+	}
+	return archiveMove{undo: undo, release: release, unguard: unguard, digest: digest, stillMoved: stillMoved, held: stillHeld, landed: func() string { return landed }, keep: keep}, nil
 }
