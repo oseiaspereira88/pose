@@ -106,6 +106,7 @@ R6 sozinho resolve a maior parte do acúmulo desta máquina e não muda nenhum c
 - created: pose-mcp/internal/cli/review_batch_cleanup_round35_test.go
 - modified: pose-mcp/internal/pose/review_reap_linux.go
 - modified: pose-mcp/internal/pose/review_reap_other.go
+- created: pose-mcp/internal/pose/housekeeping_round36_linux_test.go
 
 ### Delivery targets
 - capability:engine-reclaims-its-own-leftovers module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
@@ -170,6 +171,7 @@ Cada requisito tem um teste que reprova antes da mudança: uma entrada viva, ret
 - 2026-12-13: Batch round 36 K10: the listing passes the branch Git registered for each worktree, and a batch-like registration qualifies only on the branch its batch record names; one Git lists on no branch does not qualify.
 - 2026-12-13: Batch round 36 K7: a package isolates only when its TestMain assigns a cleanup from a call to Isolate, then runs the tests, then calls that cleanup, in its own statements; a mention of Isolate, a call after m.Run or a cleanup never called is refused. The guard checks syntax; no leaking child is run.
 - 2026-12-13: Batch round 36 K8: where the runtime lock is released before the teardown ends (Windows, which cannot remove a locked file), the collectors' lock of the runtime's directory is taken first and held until the runtime is removed, so no collector moves it meanwhile. Cross-compiled only.
+- 2026-12-13: Batch round 36 K20 follow-through: flock and LockFileEx are per open file, so a lock this process takes freely is not held by this process through another file; an owner naming this very process (pid, host, boot, namespace, start) is therefore ended, as a publication's scratch released before the collection in the same process. Restores TestALiveScratchProducerIsKept (C11), which K20 had broken; the K20 test now uses a live child process as the owner and moved to a Linux-only file.
 
 ### Follow-ups
 - [open] Round 33 N9: a package calling delegation through Go without a literal Git command bypasses the coverage test, waits because it is a heuristic over the tests' own sources, and a producer fixture to exercise it is test-of-tests work with little to protect beyond the isolation the suites already have (owner:@pose-maintainers crit:medium review:2027-01-31)

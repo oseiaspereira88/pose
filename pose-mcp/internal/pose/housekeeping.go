@@ -558,7 +558,13 @@ func leftoverDecision(path string, info fs.FileInfo, retentionHours int, now tim
 			// A free lock against a live owner is conflicting evidence: a
 			// run whose lock file was replaced still holds the old one
 			// (batch round 36, reclaims K20).
-			if liveness, detail := probeStartLockOwner(owner); liveness != LockOwnerDead {
+			// An owner that is this very process held the lock through
+			// another open file, which the lock just taken shows released:
+			// its producer ended here (as a publication's scratch, released
+			// before the collection in the same process).
+			self := currentStartLockOwner("", "", "")
+			ownedHere := owner.PID == self.PID && owner.Host == self.Host && owner.BootID == self.BootID && owner.PIDNamespace == self.PIDNamespace && owner.ProcessStart == self.ProcessStart
+			if liveness, detail := probeStartLockOwner(owner); liveness != LockOwnerDead && !ownedHere {
 				return LeftoverKeep, LeftoverBasisOwner, "its runtime lock is free but its owner is not proven gone (" + detail + "); remove it by hand once no run uses it"
 			}
 			return LeftoverCollect, LeftoverBasisOwner, "the run that created it ended: its runtime lock is free"
