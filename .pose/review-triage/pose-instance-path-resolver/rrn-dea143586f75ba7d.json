@@ -1,0 +1,66 @@
+{
+  "batch": "20261213T231001-44b1722a",
+  "follow_ups": [
+    {
+      "id": "Select19",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/agent_project_context.go:64 — R3. From layout 1, context --project-id B without a task reads revision and policy digests (125-126) for layout 99 B without admission.",
+      "disposition": "wait",
+      "reason": "waits for the instance-path resolver redesign still under review, which changes project selection",
+      "decided_at": "2026-12-14T01:46:32Z"
+    },
+    {
+      "id": "Redirect19",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/artifact_ref.go:257 — R3. A failed redirect copies only state, losing the layout upgrade remedy in JSON."
+    },
+    {
+      "id": "Text19",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/artifact_ref.go:180 — R3. Direct refusal sets Diagnostic but cli/project_context.go:179-185 hides the update instruction."
+    },
+    {
+      "id": "Profile19",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/check.go:179 — R1. On layout 2 with both parents present, --cpu-profile .pose/knowledge/reports/x and --json-out .pose/reports/x compare distinct. JSON at 357 replaces the finished profile via operation_files.go:173."
+    },
+    {
+      "id": "Link19",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/operation_files.go:183 — R1. With only project/specs under .pose on layout 2, preview maps .pose/specs/link at 1392 and 540 while native Symlink fails on the raw parent."
+    },
+    {
+      "id": "Dot19",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/instance_layout.go:561 — R1. Native reads leave .pose/./specs/x unmapped on layout 2 while ResolveInstanceRef:521 selects project/specs/x."
+    },
+    {
+      "id": "Install19",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/install.go:185 — R3. If another installer publishes layout 99 after line 102, forgetting admission under lock lets valid schema and ID pass at 257 and writes proceed at 354."
+    },
+    {
+      "id": "Probe19",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/operation_files.go:173 — R1. For layout 2 check --json-out .pose/reports/x, output.go:164-171 creates and probes the legacy parent, missing a directory at knowledge/reports/x until publication."
+    },
+    {
+      "id": "Hint19",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/skills_check.go:123 — R4. For a missing .pose/project/specs/x.md with .pose/specs/x.md present on layout 1, the hint required by skills_link_layout_test.go:50 changes output and usage ID at 261-266 versus c7aca36f:116."
+    },
+    {
+      "id": "Order19",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validate.go:1171 — R4. On layout 1 the new collision error for --json-out results.json --sarif ./results.json can reverse the flags and vary the printed path because it iterates a map. The alias test checks only a substring."
+    },
+    {
+      "id": "History19",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/historycheck.go:92 — R4. If rev-parse succeeds but git status fails without stdout for a history JSONL, layout 1 now emits status-unreadable and exits 1 at 128-131. The base counted it clean at 87-91."
+    }
+  ],
+  "run": "rrn-dea143586f75ba7d",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-path-resolver"
+}
