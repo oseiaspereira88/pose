@@ -116,6 +116,17 @@ func cmdCleanup(args []string, stdout, stderr io.Writer) int {
 			}
 		}
 	}
+	// An aside an interrupted removal of this project names is settled by
+	// that removal's recovery, which records it (batch round 38, reclaims
+	// W7).
+	if rootErr == nil {
+		reserved := pendingRemovalAsides(root)
+		for i := range scan.Entries {
+			if e := &scan.Entries[i]; e.Decision == posemodel.LeftoverCollect && reserved[filepath.Base(e.Path)] {
+				e.Decision, e.Reason = posemodel.LeftoverKeep, "an interrupted removal of this project holds it; the next batch close or prepare finishes and records it"
+			}
+		}
+	}
 	report.Scan = scan
 	if apply {
 		for _, e := range scan.Entries {

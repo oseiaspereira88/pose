@@ -766,41 +766,99 @@ func (l Leftover) Identity() string {
 // FileIdentity is the device and inode of info, or "".
 func FileIdentity(info fs.FileInfo) string { return fileIdentity(info) }
 
-// FinishInterruptedCollection removes the aside a collection of path moved
-// the directory of identity to and was stopped before deleting: the
-// removal is then complete, and recorded once under its own intent, never
-// again as the aside's (batch round 37, reclaims S6). It reports whether
-// such an aside was there.
-func FinishInterruptedCollection(path, identity string) (bool, error) {
-	if identity == "" {
-		return false, nil
+// LeftoverRemoval is how a caller follows one removal: Suffix names the
+// aside the entry is moved to (twelve hex digits, random when empty), and
+// Verified is called once the aside is proven the very tree the scan
+// judged, before it is deleted; an error from it puts the entry back
+// (batch round 38, reclaims W1 and W6: a recovery knows the exact aside and
+// whether it was verified, so it needs no inode).
+type LeftoverRemoval struct {
+	Suffix   string
+	Verified func() error
+}
+
+// ErrLeftoverReserved marks an entry a pending removal holds.
+var ErrLeftoverReserved = errors.New("is held by an interrupted removal")
+
+// CollectingName is the aside a removal of entry with suffix moves it to.
+func CollectingName(entry, suffix string) string {
+	return leftoverRunName(entry) + ".pose-collecting-" + suffix
+}
+
+// SettleInterruptedCollection settles a removal of path a collection was
+// stopped in, by the aside it named and whether it recorded the aside
+// verified. It acts only in dir, the trusted temporary directory, and only
+// on that exact aside, checked again to be a directory of this user's:
+// an unverified aside is put back, and a verified one deleted when
+// destroy allows. removed says the directory is gone by this removal;
+// settled says nothing of it is left to do (batch round 38, reclaims W1,
+// W5 and W6).
+func SettleInterruptedCollection(dir, path, aside string, verified, destroy bool) (removed, settled bool, err error) {
+	clean := filepath.Clean(dir)
+	entry := filepath.Base(path)
+	if filepath.Dir(path) != clean || leftoverFamilyOf(entry) == "" || filepath.Base(aside) != aside || !collectingSuffix.MatchString(aside) || leftoverRunName(aside) != leftoverRunName(entry) {
+		return false, false, fmt.Errorf("%s names no removal in %s", path, clean)
 	}
-	scanDir := filepath.Dir(path)
-	unlock, err := holdCollectorLock(scanDir)
+	unlock, err := holdCollectorLock(clean)
 	if err != nil {
-		return false, err
+		return false, false, err
 	}
 	defer unlock()
-	entries, err := os.ReadDir(scanDir)
+	asidePath := filepath.Join(clean, aside)
+	info, err := os.Lstat(asidePath)
+	if errors.Is(err, fs.ErrNotExist) {
+		// Unverified, nothing was deleted: the entry was never moved, or
+		// was put back. Verified, the deletion ended.
+		return verified, true, nil
+	}
 	if err != nil {
-		return false, err
+		return false, false, err
 	}
-	prefix := leftoverRunName(filepath.Base(path)) + ".pose-collecting-"
-	for _, e := range entries {
-		if !strings.HasPrefix(e.Name(), prefix) {
-			continue
-		}
-		aside := filepath.Join(scanDir, e.Name())
-		info, err := os.Lstat(aside)
-		if err != nil || !info.IsDir() || fileIdentity(info) != identity {
-			continue
-		}
-		return true, os.RemoveAll(aside)
+	if !info.IsDir() || info.Mode()&fs.ModeSymlink != 0 || !ownedByCurrentUser(asidePath, info) {
+		return false, false, fmt.Errorf("%s is not the directory its removal moved aside", asidePath)
 	}
-	return false, nil
+	if !verified {
+		// Never proven the tree the scan judged: it goes back.
+		if err := renameNoReplacePath(asidePath, path); err != nil {
+			return false, false, fmt.Errorf("%s could not be put back from %s: %v", path, asidePath, err)
+		}
+		return false, true, nil
+	}
+	if !destroy {
+		return false, false, nil
+	}
+	if err := removeAside(asidePath); err != nil {
+		return false, false, err
+	}
+	return true, true, nil
+}
+
+// removeAside deletes an aside, making the directories a run left without
+// write permission writable inside it only.
+func removeAside(aside string) error {
+	if err := os.RemoveAll(aside); err == nil {
+		return nil
+	}
+	root, err := os.OpenRoot(aside)
+	if err != nil {
+		return err
+	}
+	_ = fs.WalkDir(root.FS(), ".", func(rel string, d fs.DirEntry, err error) error {
+		if err == nil && d.IsDir() {
+			_ = root.Chmod(rel, 0o700)
+		}
+		return nil
+	})
+	_ = root.Close()
+	return os.RemoveAll(aside)
 }
 
 func RemoveLeftover(scanDir string, entry Leftover) error {
+	return RemoveLeftoverFollowed(scanDir, entry, LeftoverRemoval{})
+}
+
+// RemoveLeftoverFollowed is RemoveLeftover followed by how.
+func RemoveLeftoverFollowed(scanDir string, entry Leftover, how LeftoverRemoval) error {
 	if entry.Decision != LeftoverCollect {
 		return fmt.Errorf("%s is kept: %s", entry.Path, entry.Reason)
 	}
@@ -849,11 +907,18 @@ func RemoveLeftover(scanDir string, entry Leftover) error {
 		}
 	}
 	defer release()
-	var suffix [6]byte
-	if _, err := rand.Read(suffix[:]); err != nil {
-		return err
+	suffix := how.Suffix
+	if suffix == "" {
+		var b [6]byte
+		if _, err := rand.Read(b[:]); err != nil {
+			return err
+		}
+		suffix = hex.EncodeToString(b[:])
 	}
-	aside := filepath.Join(filepath.Dir(entry.Path), leftoverRunName(filepath.Base(entry.Path))) + ".pose-collecting-" + hex.EncodeToString(suffix[:])
+	aside := filepath.Join(filepath.Dir(entry.Path), CollectingName(filepath.Base(entry.Path), suffix))
+	if !collectingSuffix.MatchString(aside) {
+		return fmt.Errorf("%s: %q names no aside; it is left in place", entry.Path, suffix)
+	}
 	if err := os.Rename(entry.Path, aside); err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
 			return fmt.Errorf("%s %w", entry.Path, ErrLeftoverGone)
@@ -878,26 +943,17 @@ func RemoveLeftover(scanDir string, entry Leftover) error {
 	if changed, complete := latestChange(aside, info.ModTime()); !complete || changed.After(entry.scannedChange) {
 		return putBack("was written to since the scan")
 	}
+	if how.Verified != nil {
+		if err := how.Verified(); err != nil {
+			return putBack(fmt.Sprintf("could not record its removal: %v,", err))
+		}
+	}
 	release()
 	// The collectors' lock is held through the deletion: the aside is
 	// itself a name a scan lists, and a second collector moving it before
 	// this removal ends would count, and journal, the same bytes (batch
 	// round 35, reclaims J3).
-	if err := os.RemoveAll(aside); err == nil {
-		return nil
-	}
-	root, err := os.OpenRoot(aside)
-	if err != nil {
-		return err
-	}
-	_ = fs.WalkDir(root.FS(), ".", func(rel string, d fs.DirEntry, err error) error {
-		if err == nil && d.IsDir() {
-			_ = root.Chmod(rel, 0o700)
-		}
-		return nil
-	})
-	_ = root.Close()
-	return os.RemoveAll(aside)
+	return removeAside(aside)
 }
 
 // HousekeepingAutoCleanupMode is what root's settings say the batch flow
@@ -945,8 +1001,8 @@ type AutoCleanup struct {
 // an interruption keeps every earlier removal's record (batch round 34,
 // reclaims C21).
 func AutoCollectLeftovers(root, dir string, now time.Time, onRemoved ...func(Leftover)) AutoCleanup {
-	return AutoCollectLeftoversWith(root, dir, now, func(Leftover) (func(bool), error) {
-		return func(bool) {}, nil
+	return AutoCollectLeftoversWith(root, dir, now, func(Leftover) (LeftoverRemoval, func(bool), error) {
+		return LeftoverRemoval{}, func(bool) {}, nil
 	}, onRemoved...)
 }
 
@@ -954,7 +1010,7 @@ func AutoCollectLeftovers(root, dir string, now time.Time, onRemoved ...func(Lef
 // of each removal: an entry before refuses is left in place, and the
 // function before returns is told whether the removal happened (batch
 // round 35, reclaims J9: a removal's intent is persisted before it runs).
-func AutoCollectLeftoversWith(root, dir string, now time.Time, before func(Leftover) (func(removed bool), error), onRemoved ...func(Leftover)) AutoCleanup {
+func AutoCollectLeftoversWith(root, dir string, now time.Time, before func(Leftover) (LeftoverRemoval, func(removed bool), error), onRemoved ...func(Leftover)) AutoCleanup {
 	mode, err := HousekeepingAutoCleanupMode(root)
 	result := AutoCleanup{Mode: mode, Removed: []Leftover{}}
 	notes := []string{}
@@ -985,12 +1041,17 @@ func AutoCollectLeftoversWith(root, dir string, now time.Time, before func(Lefto
 			result.Unproven++
 			continue
 		}
-		after, err := before(e)
+		how, after, err := before(e)
+		if errors.Is(err, ErrLeftoverReserved) {
+			// Its own removal's recovery settles it (batch round 38,
+			// reclaims W7).
+			continue
+		}
 		if err != nil {
 			result.Failed = append(result.Failed, fmt.Sprintf("%s is left in place: %v", e.Path, err))
 			continue
 		}
-		if err := RemoveLeftover(scan.Dir, e); err != nil {
+		if err := RemoveLeftoverFollowed(scan.Dir, e, how); err != nil {
 			after(false)
 			if !errors.Is(err, ErrLeftoverGone) {
 				result.Failed = append(result.Failed, err.Error())

@@ -997,22 +997,40 @@ func removalID() string {
 // batch that ended (by the directory when a prepare collects).
 func collectBatchLeftovers(root, batch string, stderr io.Writer) *posemodel.AutoCleanup {
 	store := posemodel.Store{Root: root}
+	mode, _ := posemodel.HousekeepingAutoCleanupMode(root)
 	// A removal's intent is written before it runs and dropped once its
 	// record is journaled: a failed append, or a stop between the removal
 	// and its record, leaves the intent, which the next collection
-	// journals (batch round 35, reclaims J9).
-	reconcileRemovalIntents(store, stderr)
+	// journals (batch round 35, reclaims J9). Its deletion is finished
+	// only where the setting lets the flow collect, and counted with this
+	// collection's (batch round 38, reclaims W5).
+	resumed := reconcileRemovalIntents(store, mode != posemodel.AutoCleanupOff, stderr)
+	// An aside an unsettled intent names is its removal's alone: no new
+	// removal takes it under another identity (batch round 38, reclaims
+	// W7).
+	reserved := pendingRemovalAsides(root)
 	// Each removal is journaled as it succeeds, before the next starts
 	// (batch round 34, reclaims C21).
-	result := posemodel.AutoCollectLeftoversWith(root, "", time.Now(), func(e posemodel.Leftover) (func(bool), error) {
+	result := posemodel.AutoCollectLeftoversWith(root, "", time.Now(), func(e posemodel.Leftover) (posemodel.LeftoverRemoval, func(bool), error) {
+		if reserved[filepath.Base(e.Path)] {
+			return posemodel.LeftoverRemoval{}, nil, posemodel.ErrLeftoverReserved
+		}
 		// Each removal carries its own identity: the same resumed name
 		// removed again at an unchanged HEAD is a second record, not a
-		// repeat of the first (batch round 32, N12).
-		intent := removalIntent{Removal: removalID(), Family: e.Family, Entry: filepath.Base(e.Path), Path: e.Path, Bytes: e.Bytes, Batch: batch, Identity: e.Identity()}
+		// repeat of the first (batch round 32, N12). Its aside is named
+		// by it, and the intent records once the aside is verified, so a
+		// recovery acts on that aside only and needs no inode (batch
+		// round 38, reclaims W1 and W6).
+		id := removalID()
+		intent := removalIntent{Removal: id, Family: e.Family, Entry: filepath.Base(e.Path), Path: e.Path, Bytes: e.Bytes, Batch: batch, Aside: posemodel.CollectingName(filepath.Base(e.Path), id[:12])}
 		if err := writeRemovalIntent(root, intent); err != nil {
-			return nil, fmt.Errorf("its removal cannot be recorded first: %w", err)
+			return posemodel.LeftoverRemoval{}, nil, fmt.Errorf("its removal cannot be recorded first: %w", err)
 		}
-		return func(removed bool) {
+		how := posemodel.LeftoverRemoval{Suffix: id[:12], Verified: func() error {
+			intent.Verified = true
+			return writeRemovalIntent(root, intent)
+		}}
+		return how, func(removed bool) {
 			if !removed {
 				_ = dropRemovalIntent(root, intent.Removal)
 				return
@@ -1028,6 +1046,10 @@ func collectBatchLeftovers(root, batch string, stderr io.Writer) *posemodel.Auto
 			}
 		}, nil
 	})
+	for _, e := range resumed {
+		result.Removed = append(result.Removed, e)
+		result.Freed += e.Bytes
+	}
 	return &result
 }
 
@@ -1040,10 +1062,14 @@ type removalIntent struct {
 	Bytes     int64  `json:"bytes"`
 	Batch     string `json:"batch,omitempty"`
 	Completed bool   `json:"completed,omitempty"`
-	// Identity is the removed directory's device and inode: a directory
-	// at the name that is not it was created after the removal, which did
-	// happen (batch round 37, reclaims S5).
+	// Identity is the removed directory's device and inode, in an intent
+	// an engine before Aside wrote (batch round 37, reclaims S5).
 	Identity string `json:"identity,omitempty"`
+	// Aside is the exact name the removal moves the entry to, and
+	// Verified says the aside was proven the tree the scan judged before
+	// its deletion began (batch round 38, reclaims W1 and W6).
+	Aside    string `json:"aside,omitempty"`
+	Verified bool   `json:"verified,omitempty"`
 }
 
 // removalIntentMaxBytes bounds an intent record when read.
@@ -1060,7 +1086,8 @@ func (i removalIntent) valid() bool {
 	// The family must be one the engine names: an unknown entry's empty
 	// family would equal an omitted one (batch round 37, reclaims S7).
 	return removalIDPattern.MatchString(i.Removal) && i.Entry != "" && i.Family != "" && posemodel.LeftoverFamilyOf(i.Entry) == i.Family &&
-		filepath.IsAbs(i.Path) && filepath.Base(i.Path) == i.Entry && i.Bytes >= 0 && (i.Batch == "" || reviewBatchIDPattern.MatchString(i.Batch))
+		filepath.IsAbs(i.Path) && filepath.Base(i.Path) == i.Entry && i.Bytes >= 0 && (i.Batch == "" || reviewBatchIDPattern.MatchString(i.Batch)) &&
+		(i.Aside == "" || i.Aside == posemodel.CollectingName(i.Entry, i.Removal[:12])) && (!i.Verified || i.Aside != "")
 }
 
 // openRemovalIntents opens the intents' directory through the instance's
@@ -1173,37 +1200,78 @@ func removalJournaled(root, removal string) (journaled, ok bool) {
 	return false, true
 }
 
-// reconcileRemovalIntents settles the intents an earlier collection left.
-// One recorded done is journaled, once; one not recorded done whose entry
-// is gone may have been removed, and is journaled too; one whose entry is
-// still there and was not recorded done did not remove it, and is dropped.
-func reconcileRemovalIntents(store posemodel.Store, stderr io.Writer) {
-	dir, err := openRemovalIntents(store.Root, false)
-	if err != nil {
-		return
-	}
-	defer dir.Close()
+// removalIntentNames lists the intents' file names.
+func removalIntentNames(dir *os.Root) []string {
 	f, err := dir.Open(".")
 	if err != nil {
-		return
+		return nil
 	}
 	entries, err := f.ReadDir(1024)
 	f.Close()
 	if err != nil && !errors.Is(err, io.EOF) {
-		return
+		return nil
 	}
+	names := []string{}
 	for _, e := range entries {
-		if !e.Type().IsRegular() || !strings.HasSuffix(e.Name(), ".json") || strings.HasPrefix(e.Name(), ".") {
+		if e.Type().IsRegular() && strings.HasSuffix(e.Name(), ".json") && !strings.HasPrefix(e.Name(), ".") {
+			names = append(names, e.Name())
+		}
+	}
+	return names
+}
+
+// pendingRemovalAsides are the asides that root's unsettled intents name.
+func pendingRemovalAsides(root string) map[string]bool {
+	out := map[string]bool{}
+	dir, err := openRemovalIntents(root, false)
+	if err != nil {
+		return out
+	}
+	defer dir.Close()
+	for _, name := range removalIntentNames(dir) {
+		if intent, ok := readRemovalIntent(dir, name); ok && !intent.Completed && intent.Aside != "" {
+			out[intent.Aside] = true
+		}
+	}
+	return out
+}
+
+// reconcileRemovalIntents settles the intents an earlier collection left,
+// for entries of the trusted temporary directory only (batch round 38,
+// reclaims W1). One recorded done is journaled, once. One that named its
+// aside is settled by it: an aside never verified is put back, one
+// verified is deleted when destroy allows, and the removal is journaled
+// when the directory went. An intent from an engine before the aside was
+// named is judged by its identity, and nothing is deleted for it. It
+// returns the removals journaled now.
+func reconcileRemovalIntents(store posemodel.Store, destroy bool, stderr io.Writer) []posemodel.Leftover {
+	journaledNow := []posemodel.Leftover{}
+	dir, err := openRemovalIntents(store.Root, false)
+	if err != nil {
+		return journaledNow
+	}
+	defer dir.Close()
+	trusted := filepath.Clean(os.TempDir())
+	for _, name := range removalIntentNames(dir) {
+		intent, ok := readRemovalIntent(dir, name)
+		if !ok || filepath.Dir(intent.Path) != trusted {
 			continue
 		}
-		intent, ok := readRemovalIntent(dir, e.Name())
-		if !ok {
-			continue
-		}
-		if !intent.Completed {
+		switch {
+		case intent.Completed:
+		case intent.Aside != "":
+			removed, settled, err := posemodel.SettleInterruptedCollection(trusted, intent.Path, intent.Aside, intent.Verified, destroy)
+			if err != nil || !settled {
+				continue
+			}
+			if !removed {
+				_ = dir.Remove(name)
+				continue
+			}
+		default:
 			if info, err := os.Lstat(intent.Path); err == nil {
 				if intent.Identity == "" || posemodel.FileIdentity(info) == intent.Identity {
-					_ = dir.Remove(e.Name())
+					_ = dir.Remove(name)
 					continue
 				}
 				// Another directory at the name: the one removed is gone,
@@ -1212,20 +1280,20 @@ func reconcileRemovalIntents(store posemodel.Store, stderr io.Writer) {
 				continue
 			}
 		}
-		// A collection stopped between its move aside and the deletion is
-		// finished here, and recorded once under this intent (batch round
-		// 37, reclaims S6).
-		if _, err := posemodel.FinishInterruptedCollection(intent.Path, intent.Identity); err != nil {
-			continue
-		}
 		journaled, ok := removalJournaled(store.Root, intent.Removal)
 		if !ok {
 			continue
 		}
-		if journaled || journalRemoval(store, intent, stderr) {
-			_ = dir.Remove(e.Name())
+		if journaled {
+			_ = dir.Remove(name)
+			continue
+		}
+		if journalRemoval(store, intent, stderr) {
+			journaledNow = append(journaledNow, posemodel.Leftover{Family: intent.Family, Path: intent.Path, Bytes: intent.Bytes, Decision: posemodel.LeftoverCollect, Reason: "an interrupted removal, finished"})
+			_ = dir.Remove(name)
 		}
 	}
+	return journaledNow
 }
 
 // reportBatch renders a batch verb's result, as text or JSON.

@@ -111,6 +111,7 @@ R6 sozinho resolve a maior parte do acúmulo desta máquina e não muda nenhum c
 - created: pose-mcp/internal/pose/review_reap_round37_linux_test.go
 - modified: pose-mcp/internal/pose/start_lock.go
 - created: pose-mcp/internal/pose/housekeeping_round38_test.go
+- created: pose-mcp/internal/cli/review_batch_cleanup_round38_test.go
 
 ### Delivery targets
 - capability:engine-reclaims-its-own-leftovers module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
@@ -187,6 +188,7 @@ Cada requisito tem um teste que reprova antes da mudança: uma entrada viva, ret
 - 2026-12-14: Batch round 38 reclaims W8: the lifecycle guard rejects a TestMain whose run statement exits (os.Exit(m.Run())), or that exits, returns, panics or calls log.Fatal after the run and before calling the cleanup, since the cleanup is then unreachable; an exit before the run is still allowed. Syntax cases added; both mutants killed. The suggested leaking-child exercise is still not added.
 - 2026-12-14: Batch round 38 reclaims W3: no process scan proves an unconfirmed termination stale, since a helper with a clean environment can hold the runtime's path where no scan reads it; the round 36 K1 scan and the round 37 S1 reference scan are removed, and the mark keeps the runtime until manual removal, as the CLI reference already says. Tested; mutant killed.
 - 2026-12-14: Batch round 38 reclaims W4: a review runtime whose lock is free is checked against its own project's active runs too, not only the lockless ones, so an aged review in project A is not collected by B while A's marker names it. W20: a runtime whose owner ended is looked up in its project's review history; when its attempt was interrupted resumably and no run continued it, or the history cannot all be read, it is kept until the retention passes. Tested with a recorded resumable run and in-memory chains; four mutants killed.
+- 2026-12-14: Batch round 38 reclaims W1, W5, W6, W7. An intent now names the exact aside its removal moves the entry to (from its removal ID) and records once the aside is verified, before deletion. Recovery acts only for intents of the trusted TMPDIR and only on that aside, rechecked as a directory of this user: an unverified aside is put back, a verified one deleted, and a completed record deletes nothing (W1). Whether the removal happened follows from those records, with no inode (W6). The deletion runs only when housekeeping.auto_cleanup is not off, and removals finished by the recovery count in the collection's totals (W5). An aside an unsettled intent names is skipped by the flow and kept by pose cleanup (W7). Intents of an earlier engine are journaled by identity, and nothing is deleted for them. Tested; eight mutants killed.
 
 ### Follow-ups
 - [open] Round 33 N9: a package calling delegation through Go without a literal Git command bypasses the coverage test, waits because it is a heuristic over the tests' own sources, and a producer fixture to exercise it is test-of-tests work with little to protect beyond the isolation the suites already have (owner:@pose-maintainers crit:medium review:2027-01-31)

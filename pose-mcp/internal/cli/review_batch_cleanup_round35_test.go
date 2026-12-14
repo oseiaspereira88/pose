@@ -120,9 +120,9 @@ func TestAnIntentWithNoFamilyIsInvalid(t *testing.T) {
 	}
 }
 
-// Batch round 37, reclaims S5 and S6: an unfinished intent whose directory
-// was removed and its name recreated is journaled; one stopped with its
-// directory moved aside is finished and journaled once.
+// Batch round 37, reclaims S5, and round 38, W1: an unfinished intent of
+// an engine before the aside was named, whose directory was removed and
+// its name recreated, is journaled; nothing is deleted for it.
 func TestAnInterruptedRemovalIsJournaledOnce(t *testing.T) {
 	root := batchInstance(t, "")
 	tmp := t.TempDir()
@@ -142,19 +142,8 @@ func TestAnInterruptedRemovalIsJournaledOnce(t *testing.T) {
 	if err := writeRemovalIntent(root, removalIntent{Removal: "aaaa000011112222", Family: "index-scratch", Entry: filepath.Base(recreated), Path: recreated, Identity: removed}); err != nil {
 		t.Fatal(err)
 	}
-	moved := filepath.Join(tmp, "pose-index-828282")
-	os.Mkdir(moved, 0o700)
-	asideIdentity := identityOf(moved)
-	aside := moved + ".pose-collecting-0123456789ab"
-	os.Rename(moved, aside)
-	if err := writeRemovalIntent(root, removalIntent{Removal: "bbbb000011112222", Family: "index-scratch", Entry: filepath.Base(moved), Path: moved, Identity: asideIdentity}); err != nil {
-		t.Fatal(err)
-	}
 	collectBatchLeftovers(root, "", os.Stderr)
 	collectBatchLeftovers(root, "", os.Stderr)
-	if _, err := os.Lstat(aside); !os.IsNotExist(err) {
-		t.Fatalf("S6: the interrupted collection's aside was left: %v", err)
-	}
 	events, _ := posemodel.ReadActivity(root, posemodel.ActivityFilter{})
 	byRemoval := map[string]int{}
 	for _, e := range events {
@@ -162,10 +151,10 @@ func TestAnInterruptedRemovalIsJournaledOnce(t *testing.T) {
 			byRemoval[e.Payload["removal"]]++
 		}
 	}
-	if byRemoval["aaaa000011112222"] != 1 {
+	if byRemoval["aaaa000011112222"] != 1 || len(byRemoval) != 1 {
 		t.Fatalf("S5: a removal whose name was recreated was not journaled once: %v", byRemoval)
 	}
-	if byRemoval["bbbb000011112222"] != 1 || len(byRemoval) != 2 {
-		t.Fatalf("S6: an interrupted collection was not journaled once: %v", byRemoval)
+	if _, err := os.Stat(recreated); err != nil {
+		t.Fatalf("S5: the recreated directory was touched: %v", err)
 	}
 }
