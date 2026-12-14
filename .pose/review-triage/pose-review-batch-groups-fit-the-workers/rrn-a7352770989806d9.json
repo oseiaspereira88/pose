@@ -12,7 +12,10 @@
     {
       "id": "Fit102",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch.go:997 — JSON reports repeat the original graph per part. A 200-member clique split 200 ways emits 3,980,000 edge pairs."
+      "text": "pose-mcp/internal/cli/review_batch.go:997 — JSON reports repeat the original graph per part. A 200-member clique split 200 ways emits 3,980,000 edge pairs.",
+      "disposition": "wait",
+      "reason": "waits because emitting the graph once per batch changes the JSON report shape, a contract change for the next schema version",
+      "decided_at": "2026-12-14T04:34:41Z"
     },
     {
       "id": "Fit103",
