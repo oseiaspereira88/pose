@@ -12,7 +12,10 @@
     {
       "id": "N144",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/review_batch_parallel.go:210 — After admission save failure the drain ignores abandonment. A TERM-resistant child left running after failed hold publication can stall cancellation."
+      "text": "pose-mcp/internal/cli/review_batch_parallel.go:210 — After admission save failure the drain ignores abandonment. A TERM-resistant child left running after failed hold publication can stall cancellation.",
+      "disposition": "wait",
+      "reason": "waits because the drain after a failed admission save goes with N143 in the stop protocol",
+      "decided_at": "2026-12-14T09:43:35Z"
     },
     {
       "id": "N145",
