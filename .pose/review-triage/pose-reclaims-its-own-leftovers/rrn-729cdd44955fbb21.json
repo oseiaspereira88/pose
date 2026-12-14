@@ -92,7 +92,10 @@
     {
       "id": "V16",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/cleanup.go:356 — Repair can change gitdir then fail, losing the original mapping."
+      "text": "pose-mcp/internal/cli/cleanup.go:356 — Repair can change gitdir then fail, losing the original mapping.",
+      "disposition": "wait",
+      "reason": "V16: as Q14 in round 43, repair exiting nonzero after updating gitdir is a Git contract edge; the record path stays recoverable",
+      "decided_at": "2026-12-14T21:27:29Z"
     },
     {
       "id": "V17",
