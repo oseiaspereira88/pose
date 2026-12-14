@@ -28,7 +28,10 @@
     {
       "id": "L7",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/cleanup.go:575 — Listing repeats Git discovery and scans admin entries for each candidate, again on apply. Reads grow quadratically."
+      "text": "pose-mcp/internal/cli/cleanup.go:575 — Listing repeats Git discovery and scans admin entries for each candidate, again on apply. Reads grow quadratically.",
+      "disposition": "wait",
+      "reason": "waits because repeated discovery per candidate is a cost bounded by the few stale registrations a project has",
+      "decided_at": "2026-12-14T17:26:01Z"
     },
     {
       "id": "L8",
