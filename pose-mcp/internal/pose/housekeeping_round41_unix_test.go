@@ -93,3 +93,29 @@ func TestAnAsideSwappedOnceOpenIsDeletedByItsHandle(t *testing.T) {
 		t.Fatalf("N2: a file outside TMPDIR was deleted through the link: %v", err)
 	}
 }
+
+// Batch round 42, reclaims L4: a regular file put at the aside's name once
+// the aside was renamed away is never unlinked; an empty directory put
+// there is not the one emptied, and stays too.
+func TestAFileAtTheAsidesNameOnceRenamedStays(t *testing.T) {
+	for _, kind := range []string{"file", "directory"} {
+		t.Run(kind, func(t *testing.T) {
+			dir, path, aside := round39Aside(t)
+			asidePath := filepath.Join(dir, aside)
+			identity := pathIdentity(asidePath)
+			afterAsideReleased = func(a string) {
+				os.Rename(a, a+".moved")
+				if kind == "file" {
+					os.WriteFile(a, []byte("unrelated"), 0o644)
+				} else {
+					os.Mkdir(a, 0o755)
+				}
+			}
+			t.Cleanup(func() { afterAsideReleased = nil })
+			_, _ = SettleInterruptedCollection(dir, path, aside, identity, true, true)
+			if _, err := os.Lstat(asidePath); err != nil {
+				t.Fatalf("L4: the %s put at the aside's name was removed: %v", kind, err)
+			}
+		})
+	}
+}

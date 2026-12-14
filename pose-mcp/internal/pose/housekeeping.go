@@ -33,6 +33,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 )
 
@@ -1104,7 +1105,13 @@ func removeAsideHolding(aside string, want os.FileInfo, release func()) error {
 	}
 	// The directory itself goes only empty: whatever a new holder put in
 	// it once the lock was released stays (batch round 41, reclaims N3).
-	if err := os.Remove(aside); err != nil {
+	// Only the directory verified goes, and only as a directory: a file put
+	// at its name once it was renamed away is never unlinked (batch round
+	// 42, reclaims L4).
+	if now, err := os.Lstat(aside); err != nil || !now.IsDir() || !os.SameFile(now, want) {
+		return fmt.Errorf("%s was emptied, but its name no longer holds the directory emptied; what is there is left in place", aside)
+	}
+	if err := syscall.Rmdir(aside); err != nil {
 		return fmt.Errorf("%s was emptied, but something was put in it once its lock was released; it is left in place: %v", aside, err)
 	}
 	return nil

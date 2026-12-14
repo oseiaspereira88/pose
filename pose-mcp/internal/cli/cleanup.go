@@ -245,19 +245,36 @@ const (
 	registrationOriginalFile = "original"
 )
 
+// registrationAsideHeader opens the record of a registration moved aside.
+const registrationAsideHeader = "pose.registration-aside/v1"
+
 // registrationAsideOriginal is the path a registration moved aside to
-// worktree was registered at, when worktree is such an aside.
-func registrationAsideOriginal(worktree string) (string, bool) {
+// worktree was registered at, when worktree is such an aside of root's
+// repository. The proof is bound to the repository: the record names the
+// administrative directory Git keeps for the aside, which must be the one
+// root's repository holds for worktree, and the private directory is a
+// directory of its own, never a link (batch round 42, reclaims L2).
+func registrationAsideOriginal(root, worktree string) (string, bool) {
 	private := filepath.Dir(worktree)
 	if filepath.Base(worktree) != "worktree" || !strings.HasPrefix(filepath.Base(private), registrationAsidePrefix) || !sameDirectory(filepath.Dir(private), os.TempDir()) {
+		return "", false
+	}
+	if info, err := os.Lstat(private); err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
 		return "", false
 	}
 	raw, err := readGitdirFile(filepath.Join(private, registrationOriginalFile))
 	if err != nil {
 		return "", false
 	}
-	original := strings.TrimSpace(string(raw))
-	if original == "" || !filepath.IsAbs(original) {
+	lines := strings.Split(strings.TrimSuffix(string(raw), "\n"), "\n")
+	if len(lines) != 3 || lines[0] != registrationAsideHeader {
+		return "", false
+	}
+	original, admin := lines[1], lines[2]
+	if !filepath.IsAbs(original) || !filepath.IsAbs(admin) {
+		return "", false
+	}
+	if found, err := worktreeAdminDir(root, worktree); err != nil || found != admin {
 		return "", false
 	}
 	return original, true
@@ -277,7 +294,7 @@ func registrationAsideOriginal(worktree string) (string, bool) {
 // K3; batch round 37, reclaims S4). A locked registration is refused by
 // Git.
 func removeGoneRegistration(root, worktree string) ([]byte, error) {
-	if original, ok := registrationAsideOriginal(worktree); ok {
+	if original, ok := registrationAsideOriginal(root, worktree); ok {
 		if _, err := registrationPrunable(root, worktree); err != nil {
 			return nil, err
 		}
@@ -300,7 +317,7 @@ func removeGoneRegistration(root, worktree string) ([]byte, error) {
 	}
 	held := filepath.Join(private, "worktree")
 	link := filepath.Join(held, ".git")
-	if err := writeSynced(filepath.Join(private, registrationOriginalFile), []byte(worktree+"\n")); err != nil {
+	if err := writeSynced(filepath.Join(private, registrationOriginalFile), []byte(registrationAsideHeader+"\n"+worktree+"\n"+admin+"\n")); err != nil {
 		dropRegistrationAside(private)
 		return nil, fmt.Errorf("the registration of %s cannot be moved aside: %v; it is kept", worktree, err)
 	}
@@ -333,13 +350,21 @@ func removeGoneRegistration(root, worktree string) ([]byte, error) {
 // original, or gives it back when a checkout is at original again.
 func finishRegistrationAside(root, original, held string) ([]byte, error) {
 	private := filepath.Dir(held)
-	if _, err := os.Lstat(original); !errors.Is(err, fs.ErrNotExist) {
+	// A checkout back at original, or one that cannot be checked, gets its
+	// registration back.
+	giveBack := func() ([]byte, error, bool) {
+		if _, err := os.Lstat(original); errors.Is(err, fs.ErrNotExist) {
+			return nil, nil, false
+		}
 		out, rerr := posemodel.RawHistoryGit(root, "worktree", "repair", "--", original).CombinedOutput()
 		if rerr != nil {
-			return out, fmt.Errorf("%s is there again, or cannot be checked, while its registration is moved aside to %s, and Git could not give it back (%v); run git worktree repair %s", original, held, rerr, original)
+			return out, fmt.Errorf("%s is there again, or cannot be checked, while its registration is moved aside to %s, and Git could not give it back (%v); run git worktree repair %s", original, held, rerr, original), true
 		}
 		dropRegistrationAside(private)
-		return out, fmt.Errorf("%s is there again; its registration is given back and kept", original)
+		return out, fmt.Errorf("%s is there again; its registration is given back and kept", original), true
+	}
+	if out, err, back := giveBack(); back {
+		return out, err
 	}
 	if err := os.Remove(filepath.Join(held, ".git")); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return nil, fmt.Errorf("the registration of %s, moved aside to %s, cannot be emptied (%v); the next pose cleanup takes it up again", original, held, err)
@@ -349,6 +374,12 @@ func finishRegistrationAside(root, original, held string) ([]byte, error) {
 	}
 	if afterRegistrationAside != nil {
 		afterRegistrationAside()
+	}
+	// The last look comes right before Git removes the registration: a
+	// checkout restored while the aside was emptied keeps its HEAD and
+	// index (batch round 42, reclaims L1).
+	if out, err, back := giveBack(); back {
+		return out, err
 	}
 	out, err := posemodel.RawHistoryGit(root, "worktree", "remove", "--", held).CombinedOutput()
 	if err != nil {
@@ -473,7 +504,7 @@ func poseRegistration(root, worktree string) (string, bool) {
 func poseRegistrationOn(root, worktree, branch string) (string, bool) {
 	// A registration this engine moved aside for its removal is taken up
 	// again (batch round 41, reclaims N4).
-	if original, ok := registrationAsideOriginal(worktree); ok {
+	if original, ok := registrationAsideOriginal(root, worktree); ok {
 		return "a registration of " + original + " the engine moved aside to remove", true
 	}
 	if m := poseBatchWorktreeName.FindStringSubmatch(filepath.Base(worktree)); m != nil {

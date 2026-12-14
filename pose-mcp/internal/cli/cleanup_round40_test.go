@@ -135,3 +135,59 @@ func TestARefusedRemovalIsTakenUpAgain(t *testing.T) {
 		})
 	}
 }
+
+// Batch round 42, reclaims L1: a checkout restored once the aside was
+// emptied, right before Git removes the registration, gets it back with
+// its staged content.
+func TestACheckoutRestoredAtTheLastMomentKeepsItsIndex(t *testing.T) {
+	t.Setenv("TMPDIR", t.TempDir())
+	root := committedRepo(t)
+	w, away := stagedWorktree(t, root)
+	afterRegistrationAside = func() { os.Rename(away, w) }
+	t.Cleanup(func() { afterRegistrationAside = nil })
+	if _, err := removeGoneRegistration(root, w); err == nil || !strings.Contains(err.Error(), "given back") {
+		t.Fatalf("L1: the restored checkout's registration was not given back: %v", err)
+	}
+	if _, err := worktreeAdminDir(root, w); err != nil {
+		t.Fatalf("L1: the registration does not name the checkout again: %v", err)
+	}
+	assertStaged(t, w, "L1")
+	if left := asidesLeft(t); len(left) != 0 {
+		t.Fatalf("L1: the private directory stayed: %v", left)
+	}
+}
+
+// Batch round 42, reclaims L2: a checkout of the user's at a name like the
+// engine's private directory, with an unrelated original, is not the
+// engine's: its record names no administrative directory of this
+// repository for it.
+func TestAForgedAsideIsNotTheEngines(t *testing.T) {
+	for _, record := range []string{"legacy", "other-admin"} {
+		t.Run(record, func(t *testing.T) {
+			tmp := t.TempDir()
+			t.Setenv("TMPDIR", tmp)
+			root := committedRepo(t)
+			private := filepath.Join(tmp, registrationAsidePrefix+"manual")
+			held := filepath.Join(private, "worktree")
+			os.Mkdir(private, 0o700)
+			if out, err := exec.Command("git", "-C", root, "worktree", "add", "-q", "--detach", held).CombinedOutput(); err != nil {
+				t.Fatalf("git worktree add: %v %s", err, out)
+			}
+			unrelated := filepath.Join(t.TempDir(), "unrelated")
+			raw := unrelated + "\n"
+			if record == "other-admin" {
+				raw = registrationAsideHeader + "\n" + unrelated + "\n" + filepath.Join(t.TempDir(), "worktrees", "x") + "\n"
+			}
+			if err := os.WriteFile(filepath.Join(private, registrationOriginalFile), []byte(raw), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			os.RemoveAll(held)
+			if _, ok := registrationAsideOriginal(root, held); ok {
+				t.Fatal("L2: a forged record was taken for the engine's")
+			}
+			if why, ok := poseRegistration(root, held); ok {
+				t.Fatalf("L2: a user's checkout was claimed: %s", why)
+			}
+		})
+	}
+}
