@@ -12,7 +12,10 @@
     {
       "id": "Merge12",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/fixes.go:407 — R6/R8. With lane mergeOptions=--squash, merge can succeed with main staged and HEAD behind at 196 and 407. Publish then selects the old tip."
+      "text": "pose-mcp/internal/cli/fixes.go:407 — R6/R8. With lane mergeOptions=--squash, merge can succeed with main staged and HEAD behind at 196 and 407. Publish then selects the old tip.",
+      "disposition": "wait",
+      "reason": "waits because a lane configured with --squash is a misconfiguration the lane docs exclude; refusing it goes with the lane options review",
+      "decided_at": "2026-12-14T09:43:33Z"
     },
     {
       "id": "Claim12",
