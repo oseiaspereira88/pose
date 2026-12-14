@@ -36,7 +36,10 @@
     {
       "id": "Last10",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/publish.go:319 — Git failures are prefix-truncated before publishFailureText selects the tail. A 5 KiB hook progress line followed by a short rejection loses the reason, unlike the fixed build path."
+      "text": "pose-mcp/internal/cli/publish.go:319 — Git failures are prefix-truncated before publishFailureText selects the tail. A 5 KiB hook progress line followed by a short rejection loses the reason, unlike the fixed build path.",
+      "disposition": "wait",
+      "reason": "waits because keeping the tail of Git failures needs the diagnostic bound moved after selection in the shared git runner of the operator rework",
+      "decided_at": "2026-12-14T04:25:52Z"
     }
   ],
   "run": "rrn-a4438a658c3e20ff",
