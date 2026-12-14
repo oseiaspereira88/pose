@@ -36,7 +36,7 @@ func registeredGone(t *testing.T, root, w string) {
 	if out, err := exec.Command("git", "-C", root, "worktree", "add", "-q", "--detach", w).CombinedOutput(); err != nil {
 		t.Fatalf("%v %s", err, out)
 	}
-	if err := os.RemoveAll(w); err != nil {
+	if err := removeGoneCheckout(w); err != nil {
 		t.Fatal(err)
 	}
 }

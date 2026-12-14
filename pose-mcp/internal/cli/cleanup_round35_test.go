@@ -109,3 +109,36 @@ func TestARegistrationThatCannotBeRetiredIsSaid(t *testing.T) {
 		t.Fatalf("J12: an unlisted registration is a failure: %v", err)
 	}
 }
+
+// removeGoneCheckout removes a fixture checkout as the engine's collection
+// does: an engine runtime's checkout goes with its runtime directory.
+func removeGoneCheckout(w string) error {
+	if posemodel.LeftoverFamilyOf(filepath.Base(filepath.Dir(w))) != "" {
+		return os.RemoveAll(filepath.Dir(w))
+	}
+	return os.RemoveAll(w)
+}
+
+// Batch round 36, reclaims K3: while the registration of an engine
+// runtime's checkout is removed, the runtime's name is held, so no checkout
+// comes back below it; a runtime still there keeps its registration.
+func TestARuntimeStillThereKeepsItsRegistration(t *testing.T) {
+	root := committedRepo(t)
+	tmp := t.TempDir()
+	isolateTempDir(t, tmp)
+	w := filepath.Join(tmp, "pose-review-run-83", "worktree")
+	if out, err := exec.Command("git", "-C", root, "worktree", "add", "-q", "--detach", w).CombinedOutput(); err != nil {
+		t.Fatalf("%v %s", err, out)
+	}
+	os.RemoveAll(w)
+	if _, err := pruneWorktreeRegistration(root, w); err == nil {
+		t.Fatal("K3: a registration whose runtime is still there was removed")
+	}
+	os.RemoveAll(filepath.Dir(w))
+	if _, err := pruneWorktreeRegistration(root, w); err != nil {
+		t.Fatalf("K3: a gone runtime's registration was kept: %v", err)
+	}
+	if _, err := os.Lstat(filepath.Dir(w)); !os.IsNotExist(err) {
+		t.Fatalf("K3: the held name stayed: %v", err)
+	}
+}

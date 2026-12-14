@@ -113,7 +113,7 @@ func TestCleanupFailsWhenThePruneFails(t *testing.T) {
 	if out, err := exec.Command("git", "-C", root, "worktree", "add", "-q", "--detach", gone).CombinedOutput(); err != nil {
 		t.Fatalf("%v %s", err, out)
 	}
-	os.RemoveAll(gone)
+	removeGoneCheckout(gone)
 	prior := pruneWorktreeRegistration
 	t.Cleanup(func() { pruneWorktreeRegistration = prior })
 	pruneWorktreeRegistration = func(string, string) ([]byte, error) {
@@ -175,7 +175,7 @@ func TestCleanupForgetsOnlyTheEnginesRegistrations(t *testing.T) {
 		t.Fatalf("%v %s", err, out)
 	}
 	for _, w := range []string{engine, locked, user, shaped} {
-		os.RemoveAll(w)
+		removeGoneCheckout(w)
 	}
 	var out, errB bytes.Buffer
 	var code int

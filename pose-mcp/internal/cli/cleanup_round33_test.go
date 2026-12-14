@@ -33,7 +33,7 @@ func TestAWorktreePresentAgainKeepsItsRegistrationAndFiles(t *testing.T) {
 	if raw, err := os.ReadFile(edit); err != nil || string(raw) != "work\n" {
 		t.Fatalf("N3: the checkout lost its edit: %q %v", raw, err)
 	}
-	os.RemoveAll(w)
+	removeGoneCheckout(w)
 	if _, err := pruneWorktreeRegistration(root, w); err != nil {
 		t.Fatalf("a gone worktree's registration was not removed: %v", err)
 	}

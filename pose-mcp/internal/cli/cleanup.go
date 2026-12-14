@@ -194,7 +194,39 @@ var pruneWorktreeRegistration = func(root, worktree string) ([]byte, error) {
 	if _, err := registrationPrunable(root, worktree); err != nil {
 		return nil, err
 	}
+	// A runtime's checkout cannot come back while Git removes its
+	// registration: a file of this process holds the gone runtime's name,
+	// so nothing is created or mounted below it, and Git, finding no
+	// checkout, forgets only the metadata. A runtime whose directory is
+	// still there is uncertain, and its registration is kept (batch round
+	// 36, reclaims K3).
+	release, err := holdGoneParent(worktree)
+	if err != nil {
+		return nil, err
+	}
+	defer release()
 	return posemodel.RawHistoryGit(root, "worktree", "remove", "--", worktree).CombinedOutput()
+}
+
+// holdGoneParent takes the name of worktree's runtime directory with a file
+// of its own while a registration is removed, for an engine runtime's
+// checkout; other registrations are not held.
+func holdGoneParent(worktree string) (func(), error) {
+	parent := filepath.Dir(worktree)
+	if posemodel.LeftoverFamilyOf(filepath.Base(parent)) == "" {
+		return func() {}, nil
+	}
+	f, err := os.OpenFile(parent, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
+		return nil, fmt.Errorf("%s is there again, or cannot be held while its registration is removed: %v; the registration is kept", parent, err)
+	}
+	held, serr := f.Stat()
+	f.Close()
+	return func() {
+		if now, err := os.Lstat(parent); err == nil && serr == nil && os.SameFile(held, now) {
+			_ = os.Remove(parent)
+		}
+	}, nil
 }
 
 // registrationPrunable is the one check the listing and the prune share
