@@ -1,0 +1,294 @@
+{
+  "run": {
+    "run_id": "rrn-ee2a595e4b7895ae",
+    "proof_id": "rrp-e825ae170eec9e7c5fb7cd7edbe13255ea9932e3cd8fb464164e417e3ab55971",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-b393d3676b0be670",
+  "bundle_id": "rvb-63c2f706ba45a58b",
+  "bundle_digest": "sha256:63c2f706ba45a58bc30ad03c2da70e059f1fd1f7623614fb0f29f9e0fbb6db78",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-83c60465adb61e8b",
+      "rationale": "D3 limits tree inspection to Linux. The Darwin build and direct adapter fixture support release logic only. PID stability after fallback reap remains unproved. No new risk was assumed accepted."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Tree13",
+      "rationale": "The fallback loses root identity."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "Legacy13",
+      "rationale": "Older holds lose their cleanup requirement."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Wait13",
+      "rationale": "Forced shutdown is unbounded."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Snapshot13",
+      "rationale": "Registration can race recovery."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Drain13",
+      "rationale": "Abandonment diagnostics can be unreachable."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "Legacy13",
+      "rationale": "CLI flags and optional status fields are additive, but old Linux holds change meaning."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Hold13",
+      "rationale": "Survivor publication can erase proof obligations."
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "The new setting and flag agree across CLI docs and both scaffold instructions. No changed HTTP or MCP endpoint."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-83c60465adb61e8b",
+      "rationale": "D1 and D2 support separate dispatch processes for working-directory isolation and a project ceiling. One coordinator orders settlement after dispatch to avoid committing during writes. D3 needs stable process identity."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Compared POSE.md:934, Portuguese instructions, both scaffold paragraphs and docs-site/docs/cli.md:53 for defaults, override and settlement order."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Setup13",
+      "rationale": "A setup failure can require manual hold removal."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Snapshot13",
+      "rationale": "R1 and R2 have bounds and scheduling fixtures. R3 and D3 fail during recovery. R4 and R5 retain the judged limitations."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-83c60465adb61e8b",
+      "rationale": "R1–R5 cover settings, group dispatch, serial settlement, quota and status. D3 covers cleanup. No within-group parallelism or automatic quota selection."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Tree13",
+      "rationale": "Signals can cross the owned process boundary."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-83c60465adb61e8b",
+      "rationale": "A simple worker pool would share the working directory and leave no crash recovery evidence. The registry serves D3. A simpler design would suffice with isolated dispatch state and guaranteed process-tree teardown."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-batch-runs-groups-in-parallel --strict",
+      "rationale": "Resolved cs-21940d82e2a9."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-83c60465adb61e8b",
+      "rationale": "Completed for this scope."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Completed for this scope."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Completed for this scope."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-adapter-containment-integration",
+      "rationale": "Three unrelated HTTP consumer gaps."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited zero with one uncovered item. Two unrelated August specs made the scan incomplete."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Completed for this scope."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Completed for this scope."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "Completed for this scope."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "No validation producer in the matrix."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Sealed CLI suite."
+    }
+  ],
+  "evidence_refs": [
+    "Drain13",
+    "Hold13",
+    "Legacy13",
+    "Setup13",
+    "Snapshot13",
+    "Tree13",
+    "Wait13",
+    "delegated-run:rrn-ee2a595e4b7895ae",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "structure:design-83c60465adb61e8b"
+  ],
+  "findings": [
+    {
+      "id": "Tree13",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel.go:668",
+      "action": "After failed Linux Waitid, Wait can reap while pipes drain. The fallback in f9aeda568 protects only the direct handle. A reused root PID supplies an unrelated tree to the scan and lines 679–704 signal its children. Their pidfds confirm the wrong tree. Require stable root ownership through the scan or retain the hold without signalling descendants.",
+      "disposition": "open"
+    },
+    {
+      "id": "Hold13",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel.go:768",
+      "action": "A shim registered with an empty start after a procfs error can have a known start at the survivor scan. Line 785 rejects the existing record and 768 overwrites its parent and shim flags. A read failure has the same effect. Recovery then skips cleanup proof at 985. Never replace an existing or uncertain hold with a weaker one.",
+      "disposition": "open"
+    },
+    {
+      "id": "Legacy13",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel.go:985",
+      "action": "Regression in f9aeda568. Linux holds from 20c14b501 have parent but no shim field. They decode as false and recovery deletes them at 992 even when cleanup failed without confirmation. Preserve proof requirements for legacy Linux records and test recovery across the upgrade.",
+      "disposition": "open"
+    },
+    {
+      "id": "Snapshot13",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel.go:937",
+      "action": "Recovery lists the directory once. An orphan dispatcher can publish a shim hold after ReadDir and die before its own PID check at 965. The pass removes the dead dispatcher and reports no live work while the shim still reaps. Recheck after all potential publishers have ended before run or finish proceeds.",
+      "disposition": "open"
+    },
+    {
+      "id": "Wait13",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel.go:707",
+      "action": "Bound the join and preserve the hold on timeout or signal failure. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Forced cancellation ignores kill errors and waits indefinitely for ended, including when inherited output pipes keep Cmd.Wait blocked.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Drain13",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel.go:210",
+      "action": "Select on abandonment during the error drain and retain the save error and PID. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "If an admission save fails, the drain ignores abandonment. A child left running after failed hold publication can block the pass indefinitely.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Setup13",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_shim_linux.go:62",
+      "action": "Cover pre-launch setup and gate failures with explicit no-start confirmation. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "A shim that cannot become a subreaper exits 125 without confirming that no adapter started. A published hold then blocks retry despite an empty subtree.",
+      "review_by": "2027-01-14"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:63c2f706ba45a58bc30ad03c2da70e059f1fd1f7623614fb0f29f9e0fbb6db78",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-ee2a595e4b7895ae",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-14T06:05:07Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-63c2f706ba45a58b",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "WQNc9LMhN6N7vsThi2SI/BdBFtlhSFBlw9M8YLQDHWEY+eih4u1LRcZKWzF70EjF8TSz5EjClh4Ek7CDjRHRBA=="
+  },
+  "attested_at": "2026-12-14T06:05:07Z",
+  "path": ".pose/review-attestations/rva-b393d3676b0be670.json"
+}
