@@ -52,7 +52,10 @@
     {
       "id": "N157",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/review_run_continuity.go:848 — A successful fresh retry leaves the exhausted run pending because it has no continuation link. cli/review_run_continuity.go:10 recommends a resume that line 582 refuses."
+      "text": "pose-mcp/internal/pose/review_run_continuity.go:848 — A successful fresh retry leaves the exhausted run pending because it has no continuation link. cli/review_run_continuity.go:10 recommends a resume that line 582 refuses.",
+      "disposition": "wait",
+      "reason": "waits because linking a fresh retry to the exhausted run needs a continuation link kind in the resume model",
+      "decided_at": "2026-12-14T07:13:15Z"
     }
   ],
   "run": "rrn-04cda80ce3195104",
