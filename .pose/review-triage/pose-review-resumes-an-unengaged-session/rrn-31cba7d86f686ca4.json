@@ -36,7 +36,10 @@
     {
       "id": "N135",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/delegation_list.go:146 — After a second refusal, list exposes interruption.resumable=true from line 132. Only wait checks the private exhausted flag, while PlanReviewResume refuses the run at review_run_continuity.go:582."
+      "text": "pose-mcp/internal/pose/delegation_list.go:146 — After a second refusal, list exposes interruption.resumable=true from line 132. Only wait checks the private exhausted flag, while PlanReviewResume refuses the run at review_run_continuity.go:582.",
+      "disposition": "wait",
+      "reason": "waits because exposing the exhausted flag in list needs the delegation list output revision",
+      "decided_at": "2026-12-14T01:46:39Z"
     },
     {
       "id": "N136",
