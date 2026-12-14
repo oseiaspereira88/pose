@@ -2878,6 +2878,16 @@ func liveCheckoutDiffersFromHead(files Files, root, head string, entries []Revie
 			return rel + " (HEAD does not record it as a submodule)"
 		}
 		sub := filepath.Join(root, filepath.FromSlash(rel))
+		// The submodule is read only at its own directory: a link there,
+		// or above it, to another clean checkout of the same pin would
+		// pass every check below (batch round 38, approval Pin12; as the
+		// ordinary dispatch refuses).
+		if linkAbove(root, rel, map[string]bool{}) {
+			return rel + " (a directory above the submodule is a link, or not a directory)"
+		}
+		if info, err := os.Lstat(sub); err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
+			return rel + " (the submodule's checkout is not a directory of its own)"
+		}
 		subCapture := func(args ...string) ([]byte, error) {
 			return CaptureGovernanceRawHistoryGitContextIn(files, ctx, sub, "approval-carry-live", 1<<20, args...)
 		}
@@ -3043,15 +3053,20 @@ func materializationDiffers(root, commit string, entries []ReviewBundleSubjectEn
 	}
 	checkedDirs := map[string]bool{}
 	for _, entry := range entries {
-		if entry.Class == "submodule" {
-			continue
-		}
 		// The absence the bundle sealed is part of what it reviewed: a removed path, and the old
-		// side of a rename, must still be absent, whatever Git was told to ignore.
+		// side of a rename, must still be absent, whatever Git was told to ignore. A renamed
+		// submodule's old path is held to it too (batch round 38, approval OldPin12), and only
+		// a path proven absent passes: one that cannot be inspected is not (approval Absent12).
 		for _, gone := range removedSides(entry) {
-			if _, err := os.Lstat(filepath.Join(root, filepath.FromSlash(gone))); err == nil {
+			if _, err := os.Lstat(filepath.Join(root, filepath.FromSlash(gone))); !errors.Is(err, fs.ErrNotExist) {
+				if err != nil {
+					return gone + " (the bundle sealed it as removed, and its absence cannot be proven: " + err.Error() + ")"
+				}
 				return gone + " (the bundle sealed it as removed, and it is there)"
 			}
+		}
+		if entry.Class == "submodule" {
+			continue
 		}
 		if entry.Action == "removed" {
 			continue

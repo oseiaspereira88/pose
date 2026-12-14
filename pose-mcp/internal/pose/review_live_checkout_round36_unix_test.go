@@ -94,3 +94,48 @@ func TestACommittedLinkDoesNotCarry(t *testing.T) {
 		t.Fatalf("Link11: a committed link carried: %q", got)
 	}
 }
+
+// Batch round 38, approval Absent12, OldPin12 and Pin12: a sealed removal
+// whose path cannot be inspected, the old path of a renamed submodule
+// recreated, and a submodule path that is a link all carry nothing.
+func TestTheLiveCarryHoldsAbsencesAndSubmodulePaths(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root reads a directory without permission")
+	}
+	git := round36Git(t)
+	child := t.TempDir()
+	git(child, "init", "-q")
+	os.WriteFile(filepath.Join(child, "c.txt"), []byte("c\n"), 0o644)
+	git(child, "add", "-A")
+	git(child, "commit", "-q", "-m", "child")
+	pin := git(child, "rev-parse", "HEAD")
+	root := t.TempDir()
+	git(root, "init", "-q")
+	os.WriteFile(filepath.Join(root, "a.txt"), []byte("a\n"), 0o644)
+	git(root, "add", "-A")
+	git(root, "update-index", "--add", "--cacheinfo", "160000,"+pin+",sub")
+	git(root, "commit", "-q", "-m", "parent")
+	head := git(root, "rev-parse", "HEAD")
+
+	locked := filepath.Join(root, "locked")
+	os.Mkdir(locked, 0o700)
+	os.Chmod(locked, 0)
+	defer os.Chmod(locked, 0o700)
+	if got := liveCheckoutDiffersFromHead(NativeFiles(), root, head, []ReviewBundleSubjectEntry{{Path: "locked/x.txt", Action: "removed", Class: "file"}}); !strings.Contains(got, "cannot be proven") {
+		t.Fatalf("Absent12: an uninspectable removal carried: %q", got)
+	}
+	os.Chmod(locked, 0o700)
+
+	os.MkdirAll(filepath.Join(root, "oldsub"), 0o755)
+	if got := liveCheckoutDiffersFromHead(NativeFiles(), root, head, []ReviewBundleSubjectEntry{{Path: "sub", OldPath: "oldsub", Action: "renamed", Class: "submodule"}}); !strings.Contains(got, "oldsub") {
+		t.Fatalf("OldPin12: a recreated old submodule path carried: %q", got)
+	}
+	os.Remove(filepath.Join(root, "oldsub"))
+
+	if err := os.Symlink(child, filepath.Join(root, "sub")); err != nil {
+		t.Fatal(err)
+	}
+	if got := liveCheckoutDiffersFromHead(NativeFiles(), root, head, []ReviewBundleSubjectEntry{{Path: "sub", Action: "modified", Class: "submodule"}}); !strings.Contains(got, "not a directory of its own") {
+		t.Fatalf("Pin12: a linked submodule checkout carried: %q", got)
+	}
+}
