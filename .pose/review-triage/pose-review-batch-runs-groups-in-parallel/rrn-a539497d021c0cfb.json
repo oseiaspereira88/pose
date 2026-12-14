@@ -1,0 +1,36 @@
+{
+  "batch": "20261214T074551-f1f66de8",
+  "follow_ups": [
+    {
+      "id": "N143",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch_parallel.go:714 — Forced stop ignores signal errors at 706 and waits indefinitely for ended. A failed kill or inherited output pipe prevents the watcher joining.",
+      "disposition": "wait",
+      "reason": "waits because an unbounded wait after a failed kill needs the stop protocol to bound joins, a change of its own",
+      "decided_at": "2026-12-14T09:43:35Z"
+    },
+    {
+      "id": "N144",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch_parallel.go:210 — After admission save failure the drain ignores abandonment. A TERM-resistant child left running after failed hold publication can stall cancellation."
+    },
+    {
+      "id": "N145",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_shim_linux.go:62 — Subreaper setup failure returns 125 without confirming an empty subtree. An already published hold blocks retry despite no adapter starting."
+    },
+    {
+      "id": "N146",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch_parallel.go:992 — Recovery and slot checks at 854 read child JSON without type or size limits. A FIFO blocks the lock holder and an oversized record exhausts memory."
+    },
+    {
+      "id": "N147",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_parallel.go:676 — Regression in 48541b4a7. After attempting Kill on a handle-only child, leaveRunning reports a hold failure and says the child was not killed at 285 or 319 even when Kill succeeded."
+    }
+  ],
+  "run": "rrn-a539497d021c0cfb",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-runs-groups-in-parallel"
+}
