@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"syscall"
 	"time"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
@@ -320,7 +321,6 @@ func removeGoneRegistration(root, worktree string) ([]byte, error) {
 		return nil, fmt.Errorf("the registration of %s cannot be moved aside: %v; it is kept", worktree, err)
 	}
 	held := filepath.Join(private, "worktree")
-	link := filepath.Join(held, ".git")
 	if err := writeSynced(filepath.Join(private, registrationOriginalFile), []byte(registrationAsideHeader+"\n"+worktree+"\n"+admin+"\n")); err != nil {
 		dropRegistrationAside(private)
 		return nil, fmt.Errorf("the registration of %s cannot be moved aside: %v; it is kept", worktree, err)
@@ -329,7 +329,17 @@ func removeGoneRegistration(root, worktree string) ([]byte, error) {
 		dropRegistrationAside(private)
 		return nil, fmt.Errorf("the registration of %s cannot be moved aside: %v; it is kept", worktree, err)
 	}
-	if err := os.WriteFile(link, []byte("gitdir: "+filepath.ToSlash(admin)+"\n"), 0o600); err != nil {
+	// The directory is pinned once made: its Git pointer is written and
+	// removed through it, never through a link put at its name (batch
+	// round 43, reclaims Q2).
+	heldRoot, _, err := pinOwnDir(held)
+	if err == nil {
+		err = writePinned(heldRoot, ".git", []byte("gitdir: "+filepath.ToSlash(admin)+"\n"))
+	}
+	if err != nil {
+		if heldRoot != nil {
+			heldRoot.Close()
+		}
 		dropRegistrationAside(private)
 		return nil, fmt.Errorf("the registration of %s cannot be moved aside: %v; it is kept", worktree, err)
 	}
@@ -337,7 +347,8 @@ func removeGoneRegistration(root, worktree string) ([]byte, error) {
 		beforeRegistrationRetire()
 	}
 	out, err := posemodel.RawHistoryGit(root, "worktree", "repair", "--", held).CombinedOutput()
-	os.Remove(link)
+	heldRoot.Remove(".git")
+	heldRoot.Close()
 	if err == nil && afterRegistrationRepair != nil {
 		afterRegistrationRepair()
 	}
@@ -375,10 +386,10 @@ func finishRegistrationAside(root, original, held string) ([]byte, error) {
 	if out, err, back := giveBack(); back {
 		return out, err
 	}
-	if err := os.Remove(filepath.Join(held, ".git")); err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return nil, fmt.Errorf("the registration of %s, moved aside to %s, cannot be emptied (%v); the next pose cleanup takes it up again", original, held, err)
-	}
-	if err := os.Remove(held); err != nil && !errors.Is(err, fs.ErrNotExist) {
+	// Only what this process put in its own directory goes, through the
+	// directory pinned: one replaced by a link to another checkout leaves
+	// that checkout's Git pointer alone (batch round 43, reclaims Q2).
+	if err := emptyPinnedDir(held, ".git"); err != nil {
 		return nil, fmt.Errorf("the registration of %s, moved aside to %s, cannot be emptied (%v); the next pose cleanup takes it up again", original, held, err)
 	}
 	if afterRegistrationAside != nil {
@@ -386,11 +397,28 @@ func finishRegistrationAside(root, original, held string) ([]byte, error) {
 	}
 	// The last look comes right before Git removes the registration: a
 	// checkout restored while the aside was emptied keeps its HEAD and
-	// index (batch round 42, reclaims L1).
+	// index (batch round 42, reclaims L1). From that look until Git is
+	// done, original is fenced by this process's own file, so no checkout
+	// can be restored there while Git removes its HEAD and index (batch
+	// round 43, reclaims Q1); a fence that cannot be put keeps the
+	// registration.
 	if out, err, back := giveBack(); back {
 		return out, err
 	}
+	unfence, err := fenceRegistrationOriginal(original)
+	if errors.Is(err, fs.ErrExist) {
+		if out, err, back := giveBack(); back {
+			return out, err
+		}
+	}
+	if err != nil {
+		return nil, fmt.Errorf("%s cannot be kept free while Git removes its registration (%v); the registration stays moved aside to %s, and the next pose cleanup takes it up again, or gives it back if %s returns", original, err, held, original)
+	}
+	if beforeRegistrationRemove != nil {
+		beforeRegistrationRemove()
+	}
 	out, err := posemodel.RawHistoryGit(root, "worktree", "remove", "--", held).CombinedOutput()
+	unfence()
 	if err != nil {
 		return out, fmt.Errorf("%v; the registration of %s stays moved aside to %s, and the next pose cleanup takes it up again, or gives it back if %s returns", err, original, held, original)
 	}
@@ -402,13 +430,113 @@ func finishRegistrationAside(root, original, held string) ([]byte, error) {
 }
 
 // dropRegistrationAside removes this process's private directory of a
-// registration, entry by entry and never recursively.
+// registration, entry by entry and never recursively, each directory
+// through itself pinned (batch round 43, reclaims Q2).
 func dropRegistrationAside(private string) {
-	held := filepath.Join(private, "worktree")
-	_ = os.Remove(filepath.Join(held, ".git"))
-	_ = os.Remove(held)
-	_ = os.Remove(filepath.Join(private, registrationOriginalFile))
-	_ = os.Remove(private)
+	_ = emptyPinnedDir(filepath.Join(private, "worktree"), ".git")
+	_ = emptyPinnedDir(private, registrationOriginalFile)
+}
+
+// beforeRegistrationRemove runs, in tests, while original is fenced and
+// before Git removes the registration.
+var beforeRegistrationRemove func()
+
+// fenceRegistrationOriginal puts this process's own empty file at
+// original, making its parent first when it is missing, so no checkout can
+// be restored there, by a rename or a new checkout, until the returned
+// function takes the fence down; it removes only what it made, while it is
+// still that object.
+func fenceRegistrationOriginal(original string) (func(), error) {
+	parent := filepath.Dir(original)
+	var made fs.FileInfo
+	if err := os.Mkdir(parent, 0o700); err == nil {
+		made, _ = os.Lstat(parent)
+	} else if !errors.Is(err, fs.ErrExist) {
+		return nil, err
+	}
+	unmake := func() {
+		if now, err := os.Lstat(parent); made != nil && err == nil && now.IsDir() && os.SameFile(now, made) {
+			_ = syscall.Rmdir(parent)
+		}
+	}
+	f, err := os.OpenFile(original, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
+		unmake()
+		return nil, err
+	}
+	fence, err := f.Stat()
+	f.Close()
+	if err != nil {
+		return nil, err
+	}
+	return func() {
+		if now, err := os.Lstat(original); err == nil && os.SameFile(now, fence) {
+			_ = os.Remove(original)
+		}
+		unmake()
+	}, nil
+}
+
+// pinOwnDir opens dir, a directory this process made, without following a
+// link at its name: the handle is that directory, whatever its name holds
+// later.
+func pinOwnDir(dir string) (*os.Root, fs.FileInfo, error) {
+	before, err := os.Lstat(dir)
+	if err != nil {
+		return nil, nil, err
+	}
+	if !before.IsDir() {
+		return nil, nil, fmt.Errorf("%s is no longer this process's directory", dir)
+	}
+	r, err := os.OpenRoot(dir)
+	if err != nil {
+		return nil, nil, err
+	}
+	if now, err := r.Stat("."); err != nil || !os.SameFile(now, before) {
+		r.Close()
+		return nil, nil, fmt.Errorf("%s is no longer this process's directory", dir)
+	}
+	return r, before, nil
+}
+
+// writePinned writes a new file name in r durably.
+func writePinned(r *os.Root, name string, raw []byte) error {
+	f, err := r.OpenFile(name, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
+		return err
+	}
+	_, werr := f.Write(raw)
+	if cerr := f.Close(); werr == nil {
+		return cerr
+	}
+	return werr
+}
+
+// emptyPinnedDir removes names from dir through dir pinned, then dir
+// itself, only while its name is still that directory; a dir already gone
+// is empty.
+func emptyPinnedDir(dir string, names ...string) error {
+	r, before, err := pinOwnDir(dir)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	defer r.Close()
+	for _, name := range names {
+		if err := r.Remove(name); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
+	}
+	if now, err := os.Lstat(dir); err != nil || !now.IsDir() || !os.SameFile(now, before) {
+		return fmt.Errorf("%s is no longer this process's directory", dir)
+	}
+	// Rmdir removes only an empty directory, never a file put at the name.
+	if err := syscall.Rmdir(dir); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	return nil
 }
 
 // writeSynced writes a new file durably.

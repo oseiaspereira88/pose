@@ -129,6 +129,7 @@ R6 sozinho resolve a maior parte do acúmulo desta máquina e não muda nenhum c
 - created: pose-mcp/internal/cli/cleanup_round40_test.go
 - created: pose-mcp/internal/pose/housekeeping_round40_unix_test.go
 - created: pose-mcp/internal/pose/housekeeping_round41_unix_test.go
+- created: pose-mcp/internal/cli/cleanup_round43_test.go
 
 ### Delivery targets
 - capability:engine-reclaims-its-own-leftovers module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
@@ -223,6 +224,7 @@ Cada requisito tem um teste que reprova antes da mudança: uma entrada viva, ret
 - 2026-12-14: Round 41 N14 (fixed now): review_reap_round37_linux_test.go was created and deleted within this spec's range, so it has no net change; its removed declaration (round 39 Z10) made artifact-check --strict fail with action-mismatch, and without it the strict check and lint-spec pass.
 - 2026-12-14 — batch round 42, reclaims L1, L2 and L4: the aside's record carries a header, the original path and the administrative directory Git keeps for it, which must be the one this repository holds for the aside, in a private directory that is no link; a checkout restored once the aside was emptied, right before git worktree remove, gets its registration back; the emptied runtime aside goes only as the directory verified, by rmdir. Tests in cleanup_round40_test.go and housekeeping_round41_unix_test.go.
 - 2026-12-14 — batch round 42, reclaims L14 (follow-up fixed now): when Git moved a registration aside and the check cannot confirm it, the private record of the original path stays and the error says how to repair it. Test TestAnUnconfirmedMoveKeepsTheOriginalPath.
+- 2026-12-14: round 43: Q1 and Q2 fixed; original is fenced by an own file from the last look until Git is done, and the private directories are emptied through pinned handles
 
 ### Follow-ups
 - [open] Round 33 N9: a package calling delegation through Go without a literal Git command bypasses the coverage test, waits because it is a heuristic over the tests' own sources, and a producer fixture to exercise it is test-of-tests work with little to protect beyond the isolation the suites already have (owner:@pose-maintainers crit:medium review:2027-01-31)
