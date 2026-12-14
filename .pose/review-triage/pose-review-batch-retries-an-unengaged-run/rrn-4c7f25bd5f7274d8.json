@@ -1,0 +1,26 @@
+{
+  "batch": "20261214T022633-41a8c387",
+  "follow_ups": [
+    {
+      "id": "Turn15",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delegation_events.go:214 — A Codex turn.started followed by Claude tool_use or a Claude system init followed by nested tool_use passes on the turn alone. The configured decoder drops the call and a file refusal qualifies for a retry.",
+      "disposition": "wait",
+      "reason": "waits because judging a turn by every decoded event needs the per-format event validator that also settles N142",
+      "decided_at": "2026-12-14T04:34:42Z"
+    },
+    {
+      "id": "Format15",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch.go:159 — Changing adapter policy before recovery reverses eligibility for a turnless refusal. A plain final can buy retries and a structured result can lose them."
+    },
+    {
+      "id": "Runs15",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:53 — Six counts ordinary attempts and nudges only. Usage resumes and rejected continuations add launches. A failed nudge that triggers redispatch is itself listed by run ID at review_batch.go:2735-2740,2788."
+    }
+  ],
+  "run": "rrn-4c7f25bd5f7274d8",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-retries-an-unengaged-run"
+}
