@@ -1,0 +1,36 @@
+{
+  "batch": "20261213T231001-44b1722a",
+  "follow_ups": [
+    {
+      "id": "N802",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validate_carry_cache_round30_unix_test.go:60 — The invalid seed and wrong-head record at line 45 fail whole-run checks independently of the path and head protections.",
+      "disposition": "wait",
+      "reason": "waits because the seed fixture is tightened with the carry cache test consolidation",
+      "decided_at": "2026-12-14T01:46:37Z"
+    },
+    {
+      "id": "N803",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/validate.go:2452 — One distant candidate buffers its entire ancestry and duplicates it in a graph before validation. Eight files do not bound history size."
+    },
+    {
+      "id": "N804",
+      "severity": "low",
+      "text": ".pose/specs/2026-12-11-pose-review-batch-prepare-reuses-and-parallelizes.md:25 — The process-per-seal baseline conflicts with Main at review_batch.go:280 before 15f9bc35f. Incremental memoization savings remain unverified."
+    },
+    {
+      "id": "N805",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validate.go:2316 — Lock and publication errors return silently, so repeated failures look like cache misses."
+    },
+    {
+      "id": "N806",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch.go:4003 — Direct seals drop the 16 MiB capture bound and retain all warnings and blockers across jobs until return at line 4035."
+    }
+  ],
+  "run": "rrn-d5728f0989c8a4fb",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-prepare-reuses-and-parallelizes"
+}
