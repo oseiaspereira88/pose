@@ -192,6 +192,9 @@ func ownerFitsEntry(owner StartLockOwner, entry string) bool {
 // comes before the run removes dir.
 func writeRuntimeOwner(dir, root, operation string) (func(), error) {
 	owner := currentStartLockOwner(root, "runtime:"+filepath.Base(dir), operation)
+	if info, err := os.Lstat(dir); err == nil {
+		owner.Directory = fileIdentity(info)
+	}
 	raw, err := json.Marshal(owner)
 	if err != nil {
 		return func() {}, err
@@ -346,6 +349,13 @@ func ScanLeftoversFor(root, dir string, retentionHours int, now time.Time) (Left
 			if why := legacyRuntimeInUse(root, path, active); why != "" {
 				entry.Decision, entry.Basis, entry.Reason = LeftoverKeep, LeftoverBasisOwner, why
 			}
+		} else if entry.Decision == LeftoverCollect && family == "review-runtime" {
+			// A free lock conflicts with an active marker naming the run:
+			// a replaced lock file is no proof the run ended (batch round
+			// 37, reclaims S3).
+			if name := leftoverRunName(filepath.Base(path)); active == nil || active[name] {
+				entry.Decision, entry.Basis, entry.Reason = LeftoverKeep, LeftoverBasisOwner, "an active delegation of its project names its run, or its markers cannot all be read; remove it by hand once no run uses it"
+			}
 		}
 		entry.Bytes = treeBytes(path)
 		scan.Entries = append(scan.Entries, entry)
@@ -419,10 +429,21 @@ func readRuntimeOwner(dir string) (StartLockOwner, ownerPublication) {
 	if err != nil {
 		return owner, ownerInvalid
 	}
-	if json.Unmarshal(raw, &owner) != nil || !ownerFitsEntry(owner, leftoverRunName(filepath.Base(dir))) {
+	if json.Unmarshal(raw, &owner) != nil || !ownerFitsEntry(owner, leftoverRunName(filepath.Base(dir))) || !ownerBindsDir(owner, dir) {
 		return owner, ownerInvalid
 	}
 	return owner, ownerValid
+}
+
+// ownerBindsDir reports whether owner was written in dir itself, by the
+// directory identity it records; where the platform gives none, the name
+// is all there is.
+func ownerBindsDir(owner StartLockOwner, dir string) bool {
+	info, err := os.Lstat(dir)
+	if err != nil {
+		return false
+	}
+	return owner.Directory == fileIdentity(info)
 }
 
 type ownerPublication int
@@ -600,7 +621,7 @@ func leftoverDecision(path string, info fs.FileInfo, retentionHours int, now tim
 		if json.Unmarshal(raw, &owner) != nil {
 			return LeftoverKeep, LeftoverBasisOwner, "its owner file cannot be read; remove it by hand once no run uses it"
 		}
-		if !ownerFitsEntry(owner, leftoverRunName(filepath.Base(path))) {
+		if !ownerFitsEntry(owner, leftoverRunName(filepath.Base(path))) || !ownerBindsDir(owner, path) {
 			return LeftoverKeep, LeftoverBasisOwner, "its owner file does not name this directory's run; remove it by hand once no run uses it"
 		}
 		liveness, detail := probeStartLockOwner(owner)

@@ -109,6 +109,7 @@ R6 sozinho resolve a maior parte do acúmulo desta máquina e não muda nenhum c
 - created: pose-mcp/internal/pose/housekeeping_round36_linux_test.go
 - created: pose-mcp/internal/cli/cleanup_round36_unix_test.go
 - created: pose-mcp/internal/pose/review_reap_round37_linux_test.go
+- modified: pose-mcp/internal/pose/start_lock.go
 
 ### Delivery targets
 - capability:engine-reclaims-its-own-leftovers module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
@@ -177,6 +178,7 @@ Cada requisito tem um teste que reprova antes da mudança: uma entrada viva, ret
 - 2026-12-13: Batch round 36 follow-up K11 (fixed on merit): worktreeAdminDir reads each gitdir through readGitdirFile, which opens only a regular file without blocking and reads at most 64 KiB, so a FIFO or a huge file in the admin directory cannot stall or exhaust the cleanup.
 - 2026-12-14: Batch round 37 reclaims S1: beyond the TMPDIR and sealed-checkout environment tags, runtimeProcessesProvenEnded scans every process of this user for the runtime in its command line, as its working directory, or under an open file; one that cannot be inspected and started after the termination mark counts as the run's. Tested with a clean-environment helper naming the runtime in argv and one working in it; mutant killed.
 - 2026-12-14: Batch round 37 reclaims S2: a lockless review runtime with no valid owner naming its project may belong to another project sharing TMPDIR, whose markers this scan does not read; it is kept with that reason instead of being judged by this project's markers. Tested; mutant killed.
+- 2026-12-14: Batch round 37 reclaims S3: a runtime owner records the identity of the directory it was written in (directory, device:inode where the platform gives one), and an owner that does not bind the current directory is not its run's on the free-lock and lockless paths, so a dead owner copied into a later same-name directory collects nothing; a review runtime whose free lock would collect it is kept while an active delegation marker of the project names its run or the markers cannot all be read. Tested (copied owner into a new inode; free lock with an active marker); mutants on the binding and the marker check killed (the lockless-path check alone is also covered by the S2 rule).
 
 ### Follow-ups
 - [open] Round 33 N9: a package calling delegation through Go without a literal Git command bypasses the coverage test, waits because it is a heuristic over the tests' own sources, and a producer fixture to exercise it is test-of-tests work with little to protect beyond the isolation the suites already have (owner:@pose-maintainers crit:medium review:2027-01-31)

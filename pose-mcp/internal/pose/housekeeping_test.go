@@ -17,6 +17,9 @@ func writeOwnerFor(t *testing.T, dir string, mutate func(*StartLockOwner)) {
 		operation = runtimeOwnerTaskOperation
 	}
 	owner := currentStartLockOwner(t.TempDir(), "runtime:"+filepath.Base(dir), operation)
+	if info, err := os.Lstat(dir); err == nil {
+		owner.Directory = fileIdentity(info)
+	}
 	if mutate != nil {
 		mutate(&owner)
 	}

@@ -32,6 +32,10 @@ type StartLockOwner struct {
 	PID           int    `json:"pid"`
 	ProcessStart  string `json:"process_start,omitempty"`
 	AcquiredAt    string `json:"acquired_at"`
+	// Directory is the identity of the runtime directory a runtime owner
+	// was written in: a copy of it in a later directory of the same name
+	// does not fit (batch round 37, reclaims S3).
+	Directory string `json:"directory,omitempty"`
 }
 
 // StartLockOwnerSchemaVersion is the schema of StartLockOwner.

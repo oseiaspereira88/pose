@@ -180,3 +180,50 @@ func TestAnOwnerlessLocklessRuntimeIsKept(t *testing.T) {
 		t.Fatalf("S2: an ownerless runtime was collectable: %+v %v", scan.Entries, err)
 	}
 }
+
+// Batch round 37, reclaims S3: a dead owner copied into a later directory
+// of the same name does not fit it, and a free lock does not outweigh an
+// active marker naming the run.
+func TestACopiedOwnerAndAFreeLockDoNotCollectALiveRuntime(t *testing.T) {
+	attempt := "rat-" + strings.Repeat("0123456789abcdef", 4)
+	path, _ := reviewRunRuntimeDirPath(attempt)
+	tmp := t.TempDir()
+	dir := mkLeftover(t, tmp, filepath.Base(path), 100*time.Hour)
+	gone := exec.Command("true")
+	if err := gone.Run(); err != nil {
+		t.Fatal(err)
+	}
+	writeOwnerFor(t, dir, func(o *StartLockOwner) { o.PID, o.ProcessStart = gone.Process.Pid, "1" })
+	raw, _ := os.ReadFile(filepath.Join(dir, runtimeOwnerFile))
+	// The earlier directory is kept aside, so the later one is another
+	// inode.
+	os.Rename(dir, filepath.Join(t.TempDir(), "earlier"))
+	os.Mkdir(dir, 0o700)
+	os.WriteFile(filepath.Join(dir, runtimeOwnerFile), raw, 0o600)
+	old := time.Now().Add(-100 * time.Hour)
+	os.Chtimes(filepath.Join(dir, runtimeOwnerFile), old, old)
+	os.Chtimes(dir, old, old)
+	scan, err := ScanLeftoversFor(t.TempDir(), tmp, 72, time.Now())
+	if err != nil || len(scan.Entries) != 1 || scan.Entries[0].Decision != LeftoverKeep {
+		t.Fatalf("S3: a copied dead owner collected a fresh directory: %+v %v", scan.Entries, err)
+	}
+
+	s := Store{Root: t.TempDir()}
+	_, cancel := context.WithCancel(context.Background())
+	stop, _, err := s.markDelegationActive(activeRun(attempt), cancel)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer stop()
+	os.RemoveAll(dir)
+	os.Mkdir(dir, 0o700)
+	writeOwnerFor(t, dir, func(o *StartLockOwner) { o.PID, o.ProcessStart, o.Worktree = gone.Process.Pid, "1", s.Root })
+	os.WriteFile(filepath.Join(dir, runtimeLockFile), nil, 0o600)
+	os.Chtimes(filepath.Join(dir, runtimeOwnerFile), old, old)
+	os.Chtimes(filepath.Join(dir, runtimeLockFile), old, old)
+	os.Chtimes(dir, old, old)
+	scan, err = ScanLeftoversFor(s.Root, tmp, 72, time.Now())
+	if err != nil || len(scan.Entries) != 1 || scan.Entries[0].Decision != LeftoverKeep {
+		t.Fatalf("S3: a free lock collected a runtime an active marker names: %+v %v", scan.Entries, err)
+	}
+}
