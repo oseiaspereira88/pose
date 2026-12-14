@@ -12,7 +12,10 @@
     {
       "id": "Read17",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/instance_io.go:137 — Open errors lose their cause. The filter at 377 also converts ESTALE to a conflict, blaming edits at settings.go:738."
+      "text": "pose-mcp/internal/pose/instance_io.go:137 — Open errors lose their cause. The filter at 377 also converts ESTALE to a conflict, blaming edits at settings.go:738.",
+      "disposition": "wait",
+      "reason": "waits because keeping open causes and ESTALE apart needs the error taxonomy of the instance-io redesign",
+      "decided_at": "2026-12-14T01:38:18Z"
     },
     {
       "id": "Fallback17",
