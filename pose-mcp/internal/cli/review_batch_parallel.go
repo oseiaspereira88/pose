@@ -272,17 +272,20 @@ func dispatchGroupsInParallel(root, wt string, b *reviewBatch, jobs []batchGroup
 			absorb(r)
 		case <-batchChildren.abandonedChannel():
 			pids := batchChildren.unheldChildren()
-			progress.Hint("pose review batch: the stop could not hold pid " + joinPIDs(pids) + ", which was asked to stop and left running; the pass ends without waiting for it")
+			// Whether it was killed through its handle only or not killed at
+			// all, its end is unconfirmed, and the messages say no more
+			// (batch round 39, runs N147).
+			progress.Hint("pose review batch: the stop could not confirm that pid " + joinPIDs(pids) + " and what it started ended; the pass ends without waiting for it")
 			for i := range jobs {
 				if jobs[i].started && !jobs[i].received {
-					jobs[i].code, jobs[i].errOut = 1, "the dispatch was asked to stop and left running (pid "+joinPIDs(pids)+"); its record stands for the next run"
+					jobs[i].code, jobs[i].errOut = 1, "the dispatch's end was not confirmed by the stop (pid "+joinPIDs(pids)+"); its record stands for the next run"
 				}
 			}
 			b.Running = nil
 			if err := saveBatch(root, b); err != nil {
 				return true, err
 			}
-			return true, fmt.Errorf("%w; the record of pid %s could not be updated for a forced stop, so it was asked to stop and not killed: check it", errBatchSignalled, joinPIDs(pids))
+			return true, fmt.Errorf("%w; the forced stop could not confirm that pid %s and what it started ended, so its record stands: check it", errBatchSignalled, joinPIDs(pids))
 		}
 		batchAfterReceive()
 		drain()
@@ -316,7 +319,7 @@ func dispatchGroupsInParallel(root, wt string, b *reviewBatch, jobs []batchGroup
 			for i, pid := range unheld {
 				pids[i] = strconv.Itoa(pid)
 			}
-			return true, fmt.Errorf("%w; the record of pid %s could not be updated for a forced stop, so it was asked to stop and not killed: check it", errBatchSignalled, strings.Join(pids, ", "))
+			return true, fmt.Errorf("%w; the forced stop could not confirm that pid %s and what it started ended, so its record stands: check it", errBatchSignalled, strings.Join(pids, ", "))
 		}
 		return true, errBatchSignalled
 	}
@@ -851,7 +854,7 @@ func (r *batchChildRegistry) awaitLeftProcesses(pid int) error {
 				continue
 			}
 			path := filepath.Join(dir, e.Name())
-			raw, err := os.ReadFile(path)
+			raw, err := readBatchChildRecord(path)
 			if errors.Is(err, fs.ErrNotExist) {
 				continue
 			}
@@ -964,6 +967,24 @@ func liveBatchChildren(root string) ([]int, error) {
 	}
 }
 
+// batchChildRecordMaxBytes bounds a child record when read.
+const batchChildRecordMaxBytes = 16 << 10
+
+// readBatchChildRecord reads a child record: a regular file, bounded,
+// opened without waiting on a FIFO, so a record put there by anyone never
+// blocks the lock holder or exhausts its memory (batch round 39, runs
+// N146). A record gone meanwhile reads as not existing.
+func readBatchChildRecord(path string) ([]byte, error) {
+	info, err := os.Lstat(path)
+	if err != nil {
+		return nil, err
+	}
+	if !info.Mode().IsRegular() {
+		return nil, fmt.Errorf("%s is not a regular file", path)
+	}
+	return posemodel.ReadRegularFileBounded(path, info, batchChildRecordMaxBytes)
+}
+
 // afterBatchChildrenListing runs, in tests, after a listing of the records.
 var afterBatchChildrenListing func()
 
@@ -989,7 +1010,7 @@ func liveBatchChildrenOnce(dir string) ([]int, bool, error) {
 			continue
 		}
 		path := filepath.Join(dir, e.Name())
-		raw, err := os.ReadFile(path)
+		raw, err := readBatchChildRecord(path)
 		if errors.Is(err, fs.ErrNotExist) {
 			continue
 		}
