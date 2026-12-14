@@ -3068,6 +3068,16 @@ func materializationDiffers(root, commit string, entries []ReviewBundleSubjectEn
 				}
 				return gone + " (the bundle sealed it as removed, and it is there)"
 			}
+			// Deleting it from the checkout proves nothing of the commit:
+			// the commit compared must not record it either (batch round
+			// 39, approval Gone13).
+			out, err := capture("ls-tree", "-z", commit, "--", gone)
+			if err != nil {
+				return gone + " (the bundle sealed it as removed, and its record in the commit could not be read: " + err.Error() + ")"
+			}
+			if len(bytes.TrimSpace(out)) != 0 {
+				return gone + " (the bundle sealed it as removed, and the commit records it)"
+			}
 		}
 		if entry.Class == "submodule" {
 			continue

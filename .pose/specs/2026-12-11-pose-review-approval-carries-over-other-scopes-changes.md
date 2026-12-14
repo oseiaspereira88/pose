@@ -65,6 +65,7 @@ Revisar, na spec aprovada, o efeito cruzado da mudança de outra spec no mesmo a
 - created: pose-mcp/internal/pose/review_live_checkout_round34_unix_test.go
 - created: pose-mcp/internal/pose/approval_carry_checkout_round34_test.go
 - created: pose-mcp/internal/pose/review_live_checkout_round36_unix_test.go
+- created: pose-mcp/internal/pose/review_live_checkout_round39_unix_test.go
 
 ### Delivery targets
 - capability:review-approval-carry module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
@@ -121,6 +122,7 @@ Fixture de lote: beta é aprovada com o close retido. Um commit de alpha num arq
 - 2026-12-13: Batch round 36 N1 follow-through: the recursive byte comparison of a pinned submodule runs after the mode, hidden-entry and nested-pin checks, so their specific diagnostics come first (TestAGrandchildHiddenEditIsSeen, Mode9, failed in verify_push with the generic byte message); a byte-only difference such as a CRLF line is still caught.
 - 2026-12-14: Batch round 37 approval Link11: the live carry comparison refuses a subject entry that is a link (its hashed target can change with no commit; dispatch inputs refuse links too); tested, mutant killed. Inputs11: every consumed governed-config, review-profile and rule input of the prepared bundle passes the same live regular-file check (verifyDispatchInput) the ordinary verification makes, so a rule replaced by a link to identical bytes does not carry; no carry-level test (verifyDispatchInput's link refusal is tested on the dispatch path).
 - 2026-12-14: Batch round 38 approval Absent12: a sealed removal passes only when its path is proven absent (ErrNotExist); one that cannot be inspected carries nothing. OldPin12: the removed sides are checked before submodule entries are skipped, so a renamed submodule's old path recreated under an ignore rule is caught. Pin12: a submodule whose path, or a directory above it, is a link is refused before Git runs in it, as the ordinary dispatch refuses. Tested; three mutants killed.
+- 2026-12-14: Round 39 Gone13: a removed path and a rename's old side must be absent from the checkout and from the commit compared, sealed or HEAD; deleting the path from the checkout alone no longer carries an approval.
 
 ### Follow-ups
 - [open] Round 33 Batch7: requiring every digest at both snapshots rejects a shared entry changed between them on the next eligible edit, waits because selecting the authenticated snapshot per entry changes the carry proof's contract, which needs its own decision record (owner:@pose-maintainers crit:medium review:2027-01-31)
