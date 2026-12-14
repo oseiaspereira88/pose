@@ -97,6 +97,7 @@ Verbos finos sobre os comandos existentes. O R3 lê o registro do lote uma vez e
 - created: pose-mcp/internal/cli/publish_round36_test.go
 - created: pose-mcp/internal/pose/index_digests_round36_test.go
 - created: pose-mcp/internal/cli/review_batch_triage_round36_unix_test.go
+- created: pose-mcp/internal/cli/publish_remote_round38_test.go
 
 ### Delivery targets
 - capability:review-batch-triage-file module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
@@ -178,6 +179,7 @@ Os verbos `pose publish`, `pose commit` e `pose fixes start|commit|publish`, a t
 - 2026-12-13: Batch round 36 follow-ups fixed on merit: Last9, the size cut of a failed step's diagnostic keeps the end, so a long progress line before a short fatal one no longer pushes the error out; Pipe9, pose review batch triage --from opens only a regular file, without blocking, and checks the handle is what was named, so an idle FIFO is refused at once.
 - 2026-12-14: Batch round 37 operator Rollback10 (regression from f9acd3a85): gitCommitPaths says whether the commit was made; a failure after it, such as a commit-msg hook that removed POSE-Spec, no longer restores the spec and the index over what the commit recorded, and the failure says the commit was made and how to restore the trailer (git commit --amend). Tested with a hook that drops the trailer; mutant killed.
 - 2026-12-14: Batch round 37 follow-up operator Message10, fixed on merit: after the pinned index commit's parent check, its message must keep POSE-Spec for the spec (commitCarriesTrailers), so a commit-msg hook that removed it fails the publish before check and push. Tested with such a hook; mutant killed.
+- 2026-12-14: Batch round 38 operator Remote11: requireConfiguredRemote no longer matches the empty name the listing's trailing newline yields, so fixes publish --remote '' is a usage error. Tested; mutant killed.
 
 ### Follow-ups
 - [open] Round 33 N1: spec writes, staging, fetches and triage writes precede an announced plan, waits because announcing paths, lanes and decisions first is a change to every verb's output contract (text and JSON), better done as one pass over the verbs than piecemeal in a review round (owner:@pose-maintainers crit:medium review:2027-01-31)

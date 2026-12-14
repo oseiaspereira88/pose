@@ -538,8 +538,10 @@ func requireConfiguredRemote(root, remote string) error {
 	if err != nil {
 		return fmt.Errorf("the configured remotes cannot be listed: %v", err)
 	}
+	// An empty name is no remote: the listing's trailing newline is not
+	// one (batch round 38, operator Remote11).
 	for _, name := range strings.Split(string(out), "\n") {
-		if strings.TrimSpace(name) == remote {
+		if remote != "" && strings.TrimSpace(name) == remote {
 			return nil
 		}
 	}
