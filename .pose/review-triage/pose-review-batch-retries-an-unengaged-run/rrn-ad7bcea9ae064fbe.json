@@ -12,7 +12,10 @@
     {
       "id": "Format16",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/review_batch.go:159 — Recovery can retry a plain refusal after the adapter switches to structured events, or lose a result-only retry after the opposite switch. A turnless recording is classified by current policy."
+      "text": "pose-mcp/internal/cli/review_batch.go:159 — Recovery can retry a plain refusal after the adapter switches to structured events, or lose a result-only retry after the opposite switch. A turnless recording is classified by current policy.",
+      "disposition": "wait",
+      "reason": "waits because classifying a recording by the policy of its run needs the run-recorded event format of the decoder rework",
+      "decided_at": "2026-12-14T07:04:14Z"
     },
     {
       "id": "Cost16",
