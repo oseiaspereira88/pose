@@ -76,3 +76,26 @@ func TestAFileMoveIsOneStepWhereThePlatformHasIt(t *testing.T) {
 		t.Fatalf("N1403: the source was touched: %q", raw)
 	}
 }
+
+// Batch round 37, relocation Reservation19: a file put in place of a
+// directory move's reservation is not removed when the move then fails.
+func TestAFailedDirectoryMoveLeavesWhatReplacedItsReservation(t *testing.T) {
+	dir := t.TempDir()
+	project, err := os.OpenRoot(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer project.Close()
+	os.MkdirAll(filepath.Join(dir, "spec"), 0o755)
+	t.Cleanup(func() { betweenClaimAndRename = nil })
+	betweenClaimAndRename = func(to string) {
+		os.Remove(filepath.Join(dir, to))
+		os.WriteFile(filepath.Join(dir, to), []byte("theirs\n"), 0o644)
+	}
+	if err := renameNoReplace(project, "spec", "moved"); err == nil {
+		t.Fatal("fixture: the move over a file succeeded")
+	}
+	if raw, err := os.ReadFile(filepath.Join(dir, "moved")); err != nil || string(raw) != "theirs\n" {
+		t.Fatalf("Reservation19: the file in place of the reservation was removed: %q %v", raw, err)
+	}
+}
