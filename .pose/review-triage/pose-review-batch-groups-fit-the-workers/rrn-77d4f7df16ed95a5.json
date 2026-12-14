@@ -36,7 +36,10 @@
     {
       "id": "Fit95",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch.go:2801 — With three done groups and one fresh quartet, line 2797 reads groups as four. If the setting changes to 1 before 2801, both later reads return one. The comparison fails and run splits four ways. Either stable setting gives one worker."
+      "text": "pose-mcp/internal/cli/review_batch.go:2801 — With three done groups and one fresh quartet, line 2797 reads groups as four. If the setting changes to 1 before 2801, both later reads return one. The comparison fails and run splits four ways. Either stable setting gives one worker.",
+      "disposition": "wait",
+      "reason": "waits because reading the parallelism once per run needs the run setting snapshot, part of the run loop refactor",
+      "decided_at": "2026-12-14T01:46:37Z"
     }
   ],
   "run": "rrn-77d4f7df16ed95a5",
