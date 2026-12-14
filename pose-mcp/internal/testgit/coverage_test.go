@@ -208,6 +208,10 @@ func TestTheStartupGuardReadsSyntax(t *testing.T) {
 		{"package p\nfunc TestMain(m *testing.M) { c, _ := testgit.Isolate(); code := m.Run(); c(); os.Exit(code) }\n", false, false},
 		{"package p\nfunc TestMain(m *testing.M) { for _, n := range repositoryVariables { os.Unsetenv(n) }; os.Exit(m.Run()) }\n", false, false},
 		{"package p\nimport tg \"github.com/harne8/pose-mcp/internal/testgit\"\nfunc TestMain(m *testing.M) { c, _ := tg.Isolate(); code := m.Run(); c(); os.Exit(code) }\n", false, true},
+		// Batch round 38, reclaims W8: an exit before the cleanup leaves it
+		// unreachable.
+		{"package p\nimport \"github.com/harne8/pose-mcp/internal/testgit\"\nfunc TestMain(m *testing.M) { c, _ := testgit.Isolate(); os.Exit(m.Run()); c() }\n", false, false},
+		{"package p\nimport \"github.com/harne8/pose-mcp/internal/testgit\"\nfunc TestMain(m *testing.M) { c, _ := testgit.Isolate(); code := m.Run(); if code != 0 { os.Exit(code) }; c(); os.Exit(code) }\n", false, false},
 	}
 	for i, c := range cases {
 		file, err := parser.ParseFile(token.NewFileSet(), "x_test.go", c.src, 0)
@@ -278,6 +282,31 @@ func isolationLifecycle(fn *ast.FuncDecl, names map[string]bool) bool {
 		})
 		return found
 	}
+	// A statement that leaves TestMain, such as os.Exit(m.Run()) or a
+	// return, before the cleanup is called makes the cleanup unreachable
+	// (batch round 38, reclaims W8).
+	exits := func(n ast.Node) bool {
+		found := false
+		ast.Inspect(n, func(n ast.Node) bool {
+			switch x := n.(type) {
+			case *ast.FuncLit:
+				return false
+			case *ast.ReturnStmt:
+				found = true
+			case *ast.CallExpr:
+				switch f := x.Fun.(type) {
+				case *ast.Ident:
+					found = found || f.Name == "panic"
+				case *ast.SelectorExpr:
+					if pkg, ok := f.X.(*ast.Ident); ok {
+						found = found || pkg.Name == "os" && f.Sel.Name == "Exit" || pkg.Name == "log" && strings.HasPrefix(f.Sel.Name, "Fatal") || pkg.Name == "runtime" && f.Sel.Name == "Goexit"
+					}
+				}
+			}
+			return !found
+		})
+		return found
+	}
 	for _, stmt := range fn.Body.List {
 		switch {
 		case cleanup == "":
@@ -287,7 +316,10 @@ func isolationLifecycle(fn *ast.FuncDecl, names map[string]bool) bool {
 				}
 			}
 		case !ran:
-			ran = runs(stmt)
+			// An exit before the tests run leaves nothing to clean.
+			if ran = runs(stmt); ran && exits(stmt) {
+				return false
+			}
 		default:
 			if es, ok := stmt.(*ast.ExprStmt); ok {
 				if call, ok := es.X.(*ast.CallExpr); ok && len(call.Args) == 0 {
@@ -295,6 +327,9 @@ func isolationLifecycle(fn *ast.FuncDecl, names map[string]bool) bool {
 						return true
 					}
 				}
+			}
+			if exits(stmt) {
+				return false
 			}
 		}
 	}
