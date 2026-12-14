@@ -52,7 +52,10 @@
     {
       "id": "Z266",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/install.go:185 — R3. Layout 99 published between line 102 and lock acquisition escapes admission. Forget clears the pin and the identity check at 257 accepts valid schema and ID before writes."
+      "text": "pose-mcp/internal/cli/install.go:185 — R3. Layout 99 published between line 102 and lock acquisition escapes admission. Forget clears the pin and the identity check at 257 accepts valid schema and ID before writes.",
+      "disposition": "wait",
+      "reason": "Z266: layout 99 published inside the install window needs lock-first admission, a larger change",
+      "decided_at": "2026-12-14T19:16:03Z"
     },
     {
       "id": "Z267",
