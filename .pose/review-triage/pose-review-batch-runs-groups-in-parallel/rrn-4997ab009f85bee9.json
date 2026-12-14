@@ -36,7 +36,10 @@
     {
       "id": "N159",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/review_batch_parallel.go:1051 — Recovery deletes cleanup proof before removing its hold. Interruption or unlink failure at 1056 leaves a confirmed shim permanently unconfirmed on retry. Slot cleanup at 882 also ignores removal failure."
+      "text": "pose-mcp/internal/cli/review_batch_parallel.go:1051 — Recovery deletes cleanup proof before removing its hold. Interruption or unlink failure at 1056 leaves a confirmed shim permanently unconfirmed on retry. Slot cleanup at 882 also ignores removal failure.",
+      "disposition": "fix",
+      "reason": "fixed now: the record is removed before its proof (a73a77c79), and a record that cannot be removed leaves the slot unresolved, commit f6a2802bb",
+      "decided_at": "2026-12-14T11:53:32Z"
     }
   ],
   "run": "rrn-4997ab009f85bee9",
