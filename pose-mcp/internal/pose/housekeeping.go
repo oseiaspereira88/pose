@@ -559,10 +559,11 @@ func leftoverDecision(path string, info fs.FileInfo, retentionHours int, now tim
 	// A run that could not confirm its processes ended left them its
 	// runtime: it stays until someone checks by hand, whatever the lock
 	// says (batch round 35, reclaims J19).
-	// Where the run's processes can be listed by the environment they
-	// inherit, a complete scan that finds none of them proves the mark
-	// stale (batch round 36, reclaims K1).
-	if _, err := os.Lstat(filepath.Join(path, TerminationUnconfirmedFile)); !errors.Is(err, fs.ErrNotExist) && !runtimeProcessesProvenEnded(path) {
+	// No scan proves the mark stale: a helper with a clean environment can
+	// hold the runtime's path without naming it anywhere a scan reads, so
+	// the mark stands until someone confirms the end (batch round 38,
+	// reclaims W3, replacing the round 36 K1 scan).
+	if _, err := os.Lstat(filepath.Join(path, TerminationUnconfirmedFile)); !errors.Is(err, fs.ErrNotExist) {
 		return LeftoverKeep, LeftoverBasisOwner, "its run could not confirm its processes ended, and they may still use it; remove it by hand once none runs"
 	}
 	// A run's lock is its lifetime on every platform: held, the run is

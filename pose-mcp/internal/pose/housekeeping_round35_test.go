@@ -77,8 +77,8 @@ func TestAnActiveDelegationKeepsItsLocklessRuntime(t *testing.T) {
 }
 
 // Batch round 35, reclaims J19, and round 36, K1: a runtime marked
-// unconfirmed is kept while a process of its run may still use it; on Linux
-// a complete scan that finds none of them lets it go.
+// unconfirmed is kept while a process of its run may still use it, and
+// after: only a person removes it.
 func TestAnUnconfirmedTerminationKeepsTheRuntime(t *testing.T) {
 	tmp := t.TempDir()
 	dir := mkLeftover(t, tmp, "pose-review-run-1234567890", 200*time.Hour)
@@ -108,13 +108,12 @@ func TestAnUnconfirmedTerminationKeepsTheRuntime(t *testing.T) {
 	if err != nil || len(scan.Entries) != 1 || scan.Entries[0].Decision != LeftoverKeep {
 		t.Fatalf("J19/K1: a runtime a survivor uses was collectable: %+v %v", scan.Entries, err)
 	}
-	if runtime.GOOS != "linux" {
-		return
-	}
+	// Batch round 38, reclaims W3: with no process found, the mark still
+	// stands: no scan proves the end.
 	os.Chtimes(dir, old, old)
 	scan, err = ScanLeftovers(tmp, 72, time.Now())
-	if err != nil || len(scan.Entries) != 1 || scan.Entries[0].Decision != LeftoverCollect {
-		t.Fatalf("K1: a runtime no process uses stayed: %+v %v", scan.Entries, err)
+	if err != nil || len(scan.Entries) != 1 || scan.Entries[0].Decision != LeftoverKeep {
+		t.Fatalf("W3: a runtime marked unconfirmed was collectable: %+v %v", scan.Entries, err)
 	}
 }
 

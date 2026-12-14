@@ -16,7 +16,3 @@ func RunReviewShim(args []string) int { return 125 }
 func parseReviewShimReport([]byte) (reviewShimReport, error) { return reviewShimReport{}, nil }
 
 func stopReviewShim(cmd *exec.Cmd) func() error { return cmd.Cancel }
-
-// runtimeProcessesProvenEnded cannot list a run's processes by their
-// environment here: an unconfirmed runtime stays.
-func runtimeProcessesProvenEnded(string) bool { return false }
