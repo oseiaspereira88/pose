@@ -12,7 +12,10 @@
     {
       "id": "Scan11",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/proc_batch_linux.go:105 — D3. A failed stat followed by a non-absence Lstat error still counts as a complete scan. stopAll can kill the supervisor without inventorying a live descendant."
+      "text": "pose-mcp/internal/cli/proc_batch_linux.go:105 — D3. A failed stat followed by a non-absence Lstat error still counts as a complete scan. stopAll can kill the supervisor without inventorying a live descendant.",
+      "disposition": "fix",
+      "reason": "fixed now: only a process proven gone is no gap in the scan, commit aff0af62a",
+      "decided_at": "2026-12-14T01:46:38Z"
     }
   ],
   "run": "rrn-e899a6a06ad87422",
