@@ -28,7 +28,10 @@
     {
       "id": "Profile22",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/check.go:179 — On layout 2 with both parents present, --cpu-profile .pose/knowledge/reports/x and --json-out .pose/reports/x pass comparison. JSON at 357 replaces the profile via operation_files.go:173."
+      "text": "pose-mcp/internal/cli/check.go:179 — On layout 2 with both parents present, --cpu-profile .pose/knowledge/reports/x and --json-out .pose/reports/x pass comparison. JSON at 357 replaces the profile via operation_files.go:173.",
+      "disposition": "wait",
+      "reason": "waits because the layout 2 profile and JSON clash needs the output aliasing model across commands, not one more check",
+      "decided_at": "2026-12-14T09:43:31Z"
     },
     {
       "id": "Link22",
