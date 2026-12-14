@@ -28,7 +28,10 @@
     {
       "id": "N166",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/review_batch_parallel.go:324 — Signal handling returns a clean stop before checking unresolved at 330. A dead dispatcher with a live shim exits the wait at 919 on stop, and an unconfirmed dead shim sets unresolved at 913. Neither requires an unheld PID."
+      "text": "pose-mcp/internal/cli/review_batch_parallel.go:324 — Signal handling returns a clean stop before checking unresolved at 330. A dead dispatcher with a live shim exits the wait at 919 on stop, and an unconfirmed dead shim sets unresolved at 913. Neither requires an unheld PID.",
+      "disposition": "wait",
+      "reason": "waits because a signal arriving with an unresolved record reports a clean stop while the record still blocks the next run; ordering the check goes with N163 in the stop protocol",
+      "decided_at": "2026-12-14T14:21:53Z"
     }
   ],
   "run": "rrn-009dfd3f82a3c3a4",
