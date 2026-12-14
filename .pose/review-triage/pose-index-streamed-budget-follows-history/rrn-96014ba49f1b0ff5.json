@@ -1,0 +1,51 @@
+{
+  "batch": "20261213T231001-44b1722a",
+  "follow_ups": [
+    {
+      "id": "Split20",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/index_batched_reads.go:111 — Eight cuts 32 KiB short of 64 MiB hold 480 MiB and waste 31.75 MiB. The remaining 0.25 MiB forces 32 of 64 15 MiB patches to singles despite fitting quartets under R4.",
+      "disposition": "wait",
+      "reason": "waits because packing fitting quartets after cuts needs the splitter search beyond the first misfit, as Split19",
+      "decided_at": "2026-12-14T01:30:02Z"
+    },
+    {
+      "id": "Budget20",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:657 — After a 129 MiB individual failure the skipped 40 MiB sibling stays charged, exceeding 32 MiB of sequential slack. Only cut reads refund at governance_read_view_stream.go:164."
+    },
+    {
+      "id": "Memory20",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/index_batched_reads.go:160 — Two 60 MiB children coexist before hashing despite D2."
+    },
+    {
+      "id": "Drift20",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2646 — Overlapping index and check reset and drain each other's warnings at index.go:63 and check.go:309."
+    },
+    {
+      "id": "Cause20",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2660 — A changed diff driver can produce show/2 drift without abbreviation growth."
+    },
+    {
+      "id": "Size20",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:995 — Line 2510 repeats shared retry errors per spec. Joining 100 copies of 64 KiB exceeds 6 MiB."
+    },
+    {
+      "id": "Legacy20",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2467 — (cites limit L2) L2 permits ending a failed show/2 reread because the warning and recorded identity survive."
+    },
+    {
+      "id": "Inputs20",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:1039 — (cites limit L3) L3 permits changes restored between the samples at 928 and 1039 because only endpoint stability is promised."
+    }
+  ],
+  "run": "rrn-96014ba49f1b0ff5",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-index-streamed-budget-follows-history"
+}
