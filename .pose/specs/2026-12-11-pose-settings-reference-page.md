@@ -30,11 +30,11 @@ A fonte é o registro (`settingDefinitions`), não um texto mantido à mão em p
 
 ### Non-goals
 
-Traduzir a página. Mudar o comportamento de alguma setting, com uma exceção autorizada (D3): o teto de `housekeeping.unowned_retention_hours`.
+Traduzir a página. Mudar o comportamento de alguma setting, com duas exceções autorizadas: o teto de `housekeeping.unowned_retention_hours` (D3) e o diretório com lock livre e dono ilegível, que a retenção deixa de coletar (D4).
 
 ## 2. Requirements
 
-- R1: Cada definição do registro ganha um texto de referência (valores, limites, interações e quando mudar), além da descrição de uma linha.
+- R1: Cada definição do registro ganha um texto de referência (valores, limites, interações e quando mudar), além da descrição de uma linha; onde uma exceção autorizada mudou o comportamento (D3, D4), o texto o declara.
 - R2: `go generate` escreve `docs-site/docs/settings.md` a partir do registro, com uma seção por chave em ordem, incluindo tipo, valores aceitos, mínimo e padrão; a página entra na navegação do docs-site.
 - R3: Um teste reprova quando a página não é a que o gerador produz agora, e quando uma definição do registro não tem texto de referência.
 - R4: `pose settings --help`, a linha da CLI em `cli.md` e as menções no POSE.md apontam para a página.
@@ -81,6 +81,7 @@ Campo `Reference` em `SettingDefinition`, preenchido para as chaves atuais. Gera
 - D1: O texto de referência fica em `SettingDefinition.Reference`, ao lado da descrição de uma linha, e a página é renderizada por `SettingsReferencePage` no pacote do registro; o gerador (`go generate ./internal/pose`) só grava o resultado. Assim o teste de drift compara com a mesma função, sem rodar o gerador.
 - D2: Os ponteiros do manual e do help usam a URL publicada (`https://docs.harne8.com/POSE/settings/`), porque uma instância instalada não tem o docs-site; a tabela da CLI no docs-site usa o link relativo.
 - D3: `housekeeping.unowned_retention_hours` acima de 2.562.047 horas passou a ser lido como 2.562.047 (fe62873e8). Antes, a conversão para duração estourava e uma retenção enorme virava negativa, coletando na hora diretórios recentes. É uma mudança de comportamento autorizada como correção de segurança, fora do non-goal; a página a declara. Aceito no lote da rodada 31 (Ref34).
+- D4: Um diretório sob TMPDIR com o runtime lock livre ao lado de um arquivo de dono que não pode ser lido, ou que nomeia outra execução, é mantido até ser removido à mão, como o caso sem lock o mantém; a retenção julga só o diretório sem arquivo de dono (4d8601f8, lote da rodada 35, N73). Antes, `pose cleanup --apply` e `auto_cleanup=retention` coletavam esse diretório depois da retenção. É uma mudança de comportamento autorizada como correção de segurança (um dono ilegível não prova o fim da execução), fora do non-goal; a página a declara e o R1 a descreve. Autorizada pelo usuário em 2026-12-13, em resposta ao bloqueador N81 do lote da rodada 36.
 - D1: A página é gerada, não escrita à mão, porque as chaves mudam com o motor e uma página à mão já ficou para trás (o help só cita `gates.*`).
 
 ## 6. Validation
@@ -111,3 +112,4 @@ A página `docs-site/docs/settings.md`, gerada do registro, com uma seção por 
 - 2026-12-13: Round 33 N51 (medium, fixed on merit): the work.contract_surfaces section says a glob outside its rules, such as ["../api"], is not ignored: pose suggest --changes stops with exit 1 naming it, and how to correct it (a path relative to the instance root, such as api/**, or removal). settings.md regenerated.
 - 2026-12-13: Batch round 34: N61 (the retention text puts the runtime lock first, then the owner, and says only ownerless entries age out) and N62 (the grouping text describes both passes; a pair sharing only a common path is grouped by the second), page regenerated.
 - 2026-12-13: Batch round 35: N71 (auto_cleanup's reference says the process guarantee is the lockless case's, and a free lock proves an end only with its owner published), N72 (the grouping reference names the distinct slug words that score and that pose-alpha and pose-beta stay apart; tested), N73 (a free runtime lock beside an owner file that cannot be read or names another run keeps the directory, as without a lock; the retention judges only a directory without one). settings.md regenerated.
+- 2026-12-13: Batch round 36 settings N81: the non-goal now names two authorized exceptions, D3 (retention ceiling) and D4 (a free runtime lock beside an owner file that cannot be read, or names another run, keeps the directory until removed by hand; retention judges only a directory without an owner file), authorized by the user on 2026-12-13; R1 requires the reference to declare such exceptions, and TestTheSettingsReferenceStatesTheEnginesBehavior checks the D4 sentence.

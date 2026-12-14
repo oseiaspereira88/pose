@@ -24,6 +24,8 @@ func TestTheSettingsReferenceStatesTheEnginesBehavior(t *testing.T) {
 		"`POSE_CHECK_WORKERS` does not change it",
 		"which this key alone accepts",
 		"is read as 2,562,047",
+		// D4 (batch round 36, N81): the authorized exception is declared.
+		"a free lock beside an owner file that cannot be read, or names another run, keeps the directory until it is removed by hand",
 	} {
 		if !strings.Contains(page, want) {
 			t.Errorf("the settings reference does not say %q", want)
