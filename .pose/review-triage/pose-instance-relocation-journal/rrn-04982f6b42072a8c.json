@@ -100,7 +100,10 @@
     {
       "id": "Digest22",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/spec_format.go:323 — Spec format and release_lifecycle.go:393 hash the destination by name after moving. A concurrent save can bind the journal to different bytes and rollback can move the replacement back."
+      "text": "pose-mcp/internal/cli/spec_format.go:323 — Spec format and release_lifecycle.go:393 hash the destination by name after moving. A concurrent save can bind the journal to different bytes and rollback can move the replacement back.",
+      "disposition": "wait",
+      "reason": "Digest22: hashing by name after the move needs digest-before-move in spec format and release",
+      "decided_at": "2026-12-14T19:16:04Z"
     }
   ],
   "run": "rrn-04982f6b42072a8c",
