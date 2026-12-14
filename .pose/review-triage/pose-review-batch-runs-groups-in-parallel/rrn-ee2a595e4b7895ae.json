@@ -20,7 +20,10 @@
     {
       "id": "Setup13",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_shim_linux.go:62 — A shim that cannot become a subreaper exits 125 without confirming that no adapter started. A published hold then blocks retry despite an empty subtree."
+      "text": "pose-mcp/internal/pose/review_shim_linux.go:62 — A shim that cannot become a subreaper exits 125 without confirming that no adapter started. A published hold then blocks retry despite an empty subtree.",
+      "disposition": "wait",
+      "reason": "waits because confirming no adapter started after a subreaper failure needs the shim protocol revision",
+      "decided_at": "2026-12-14T07:13:13Z"
     }
   ],
   "run": "rrn-ee2a595e4b7895ae",
