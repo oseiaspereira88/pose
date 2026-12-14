@@ -1,0 +1,56 @@
+{
+  "batch": "20261214T101421-e5e5f868",
+  "follow_ups": [
+    {
+      "id": "N4",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/cleanup.go:255 — The runtime parent file is closed at 285 and can be renamed away. A restored clean checkout can still be removed by Git.",
+      "disposition": "fix",
+      "reason": "fixed now: no parent is held any more; the registration is moved by git worktree repair to a private path and removed there, so Git never removes a restored checkout, commit 42a031bcb",
+      "decided_at": "2026-12-14T11:53:30Z"
+    },
+    {
+      "id": "N5",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:972 — Git discovery and permission failures look like absent registrations."
+    },
+    {
+      "id": "N6",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/housekeeping.go:604 — Doctor and dry runs can publish stall claims via delegation_active.go:288 in the owner project."
+    },
+    {
+      "id": "N7",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/cleanup.go:316 — Listing and applying repeat Git discovery and a linear admin scan per stale registration, quadratic in the inventory."
+    },
+    {
+      "id": "N8",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/housekeeping_test.go:157 — The traced R5 fixture uses a nonfamily directory and a held lock so PID checks can be skipped."
+    },
+    {
+      "id": "N9",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/housekeeping.go:803 — treeBytes ignores walk and stat failures. Doctor can report OK on incomplete totals."
+    },
+    {
+      "id": "N10",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/housekeeping.go:549 — Resumable retention uses the collector's hours passed at 415. In shared TMPDIR a project with a shorter retention can remove another project's still-resumable runtime."
+    },
+    {
+      "id": "N11",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/housekeeping.go:896 — A failed removal after verification drops the intent at review_batch.go:1035 but leaves its reservation file. A stale reservation is ignored and never reclaimed."
+    },
+    {
+      "id": "N12",
+      "severity": "medium",
+      "text": "pose-mcp/internal/testgit/coverage_test.go:393 — The guard accepts stop := os.Exit followed by stop(m.Run()) and unreachable cleanup. It recognizes package selectors but misses function values."
+    }
+  ],
+  "run": "rrn-44e55c7e96f0a09f",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-reclaims-its-own-leftovers"
+}
