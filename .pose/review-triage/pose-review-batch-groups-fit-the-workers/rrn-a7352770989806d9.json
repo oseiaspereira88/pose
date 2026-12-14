@@ -1,0 +1,36 @@
+{
+  "batch": "20261214T022633-41a8c387",
+  "follow_ups": [
+    {
+      "id": "Fit101",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:3885 — Fresh parts [a] and [b] with a damaged original [a] pass the scope check. Line 3909 then drops b from dispatch.",
+      "disposition": "wait",
+      "reason": "waits because checking every fresh part against its original needs the scope check rework of group refitting",
+      "decided_at": "2026-12-14T04:34:41Z"
+    },
+    {
+      "id": "Fit102",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:997 — JSON reports repeat the original graph per part. A 200-member clique split 200 ways emits 3,980,000 edge pairs."
+    },
+    {
+      "id": "Fit103",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:3771 — A 200-member star split to singletons tries 1,328,247 multi-member cuts that strand leaves. Repeated connectivity scans make this quartic."
+    },
+    {
+      "id": "Fit104",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:657 — The CLI reference and both manuals omit run-time refitting. With --parallel 1 four fresh parts can rejoin while started groups retain their identity."
+    },
+    {
+      "id": "Fit105",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:2801 — Three done groups and one fresh quartet give four workers at 2797 if groups changes to 1 before both rereads. Neither stable setting would split the quartet."
+    }
+  ],
+  "run": "rrn-a7352770989806d9",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-groups-fit-the-workers"
+}
