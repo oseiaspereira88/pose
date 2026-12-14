@@ -58,6 +58,7 @@ Mudar os prazos de vencimento ou de expurgo.
 - created: pose-mcp/internal/cli/archive_move_other.go
 - created: pose-mcp/internal/cli/knowledge_archive_round34_linux_test.go
 - modified: pose-mcp/internal/pose/relocation_journal.go
+- created: pose-mcp/internal/cli/knowledge_archive_round36_test.go
 
 ### Delivery targets
 - capability:knowledge-archive-records-its-moves module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
@@ -91,5 +92,6 @@ Um repositório de fixture arquiva uma nota vencida, resolve o caminho antigo pe
 - 2026-12-13: Batch round 34: Move4 (on Linux both parents are opened without following a link and the move and its undo go through those descriptors; after the move both paths are checked again on every platform), Header4 (an archived note's frontmatter is streamed through its closing line within the relocation bound, not cut at 64 KiB), Encoding4 (a path that is not valid UTF-8 is refused before anything moves). The check after the move has no test of its own on Linux, where the pinned parents refuse first.
 - 2026-12-13: Batch round 35 Identity5: on Linux the source is opened without following a link and held through the move; the journal records the digest read through that descriptor (new posemodel RecordRelocationOfDigest), the entry is retracted when the destination no longer holds the moved object after publication, and the undo moves back only that object, leaving a replacement in place and failing.
 - 2026-12-13: Batch round 35 follow-up Prefix5.
+- 2026-12-13: Batch round 36 knowledge: Source6 claims the source under a private name and checks it is the opened object, putting a save back; Undo6 claims the destination before moving back; Portable6 does both through os.Root handles, hashes through a handle checked to be the moved object and offers stillMoved; Directory6 retracts an entry that no longer resolves to the destination; Windows6 is covered by the handle-confined Windows move (Win18). The portable path is exercised on Linux only.
 
 ### Follow-ups

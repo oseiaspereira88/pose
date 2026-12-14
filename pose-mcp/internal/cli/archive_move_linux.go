@@ -83,26 +83,62 @@ func moveArchive(project *os.Root, from, to string) (archiveMove, error) {
 		}
 		return nil
 	}
-	err = unix.Renameat2(fromFd, path.Base(from), toFd, path.Base(to), unix.RENAME_NOREPLACE)
+	// The source is first claimed under a private name in its own
+	// directory and checked to be the held object: a save that replaced
+	// it after the check above is put back, never archived (batch round
+	// 36, knowledge Source6).
+	if archiveBeforeClaim != nil {
+		archiveBeforeClaim()
+	}
+	claim := archiveClaimName(path.Base(from))
+	err = unix.Renameat2(fromFd, path.Base(from), fromFd, claim, unix.RENAME_NOREPLACE)
 	switch {
 	case err == nil:
 	case errors.Is(err, unix.EINVAL), errors.Is(err, unix.ENOSYS), errors.Is(err, unix.EOPNOTSUPP):
 		release()
 		return portableArchiveMove(project, from, to)
-	case errors.Is(err, unix.EEXIST):
-		release()
-		return archiveMove{}, fmt.Errorf("%s already exists: it is never replaced: %w", to, fs.ErrExist)
 	default:
 		release()
+		return archiveMove{}, &os.LinkError{Op: "rename", Old: from, New: claim, Err: err}
+	}
+	if err := isMoved(fromFd, claim); err != nil {
+		back := unix.Renameat2(fromFd, claim, fromFd, path.Base(from), unix.RENAME_NOREPLACE)
+		release()
+		if back != nil {
+			return archiveMove{}, fmt.Errorf("%s was replaced while it was archived, and the replacement could not be put back from %s: %v", from, claim, back)
+		}
+		return archiveMove{}, fmt.Errorf("%s was replaced while it was archived; the replacement was put back", from)
+	}
+	err = unix.Renameat2(fromFd, claim, toFd, path.Base(to), unix.RENAME_NOREPLACE)
+	if err != nil {
+		back := unix.Renameat2(fromFd, claim, fromFd, path.Base(from), unix.RENAME_NOREPLACE)
+		release()
+		if back != nil {
+			return archiveMove{}, fmt.Errorf("%s could not be archived (%v), nor put back from %s: %v", from, err, claim, back)
+		}
+		if errors.Is(err, unix.EEXIST) {
+			return archiveMove{}, fmt.Errorf("%s already exists: it is never replaced: %w", to, fs.ErrExist)
+		}
 		return archiveMove{}, &os.LinkError{Op: "rename", Old: from, New: to, Err: err}
 	}
 	undo := func() error {
-		// Only the moved object goes back: a replacement at the
-		// destination's name is left there and the undo fails.
-		if err := isMoved(toFd, path.Base(to)); err != nil {
+		// Only the moved object goes back: the destination's name is
+		// claimed privately first and checked, so a replacement at it is
+		// left there and the undo fails (batch round 36, knowledge
+		// Undo6).
+		c := archiveClaimName(path.Base(to))
+		if err := unix.Renameat2(toFd, path.Base(to), toFd, c, unix.RENAME_NOREPLACE); err != nil {
 			return err
 		}
-		return unix.Renameat2(toFd, path.Base(to), fromFd, path.Base(from), unix.RENAME_NOREPLACE)
+		if err := isMoved(toFd, c); err != nil {
+			_ = unix.Renameat2(toFd, c, toFd, path.Base(to), unix.RENAME_NOREPLACE)
+			return err
+		}
+		if err := unix.Renameat2(toFd, c, fromFd, path.Base(from), unix.RENAME_NOREPLACE); err != nil {
+			_ = unix.Renameat2(toFd, c, toFd, path.Base(to), unix.RENAME_NOREPLACE)
+			return err
+		}
+		return nil
 	}
 	if err := isMoved(toFd, path.Base(to)); err != nil {
 		return archiveMove{undo: undo, release: release}, fmt.Errorf("the move landed on another object: %w", err)
@@ -115,10 +151,22 @@ func moveArchive(project *os.Root, from, to string) (archiveMove, error) {
 	if err != nil {
 		return archiveMove{undo: undo, release: release}, err
 	}
+	var hashed unix.Stat_t
+	if err := unix.Fstat(srcFd, &hashed); err != nil {
+		return archiveMove{undo: undo, release: release}, err
+	}
 	digest := "sha256:" + hex.EncodeToString(h.Sum(nil))
-	return archiveMove{undo: undo, release: release, digest: digest, stillMoved: func() error { return isMoved(toFd, path.Base(to)) }}, nil
+	stillMoved := func() error {
+		if err := isMoved(toFd, path.Base(to)); err != nil {
+			return err
+		}
+		// Written in place since it was hashed, its content is not the
+		// journal's (batch round 36, knowledge Directory6).
+		var now unix.Stat_t
+		if err := unix.Fstat(srcFd, &now); err != nil || now.Size != hashed.Size || now.Mtim != hashed.Mtim || now.Ctim != hashed.Ctim {
+			return fmt.Errorf("%s was written to after it was archived", to)
+		}
+		return nil
+	}
+	return archiveMove{undo: undo, release: release, digest: digest, stillMoved: stillMoved}, nil
 }
-
-// archiveDigestMaxBytes bounds the archived content hashed, as the journal
-// bounds a relocated file.
-const archiveDigestMaxBytes = 256 << 20

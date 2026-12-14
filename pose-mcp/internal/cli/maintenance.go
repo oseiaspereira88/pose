@@ -4,6 +4,7 @@ import (
 	"archive/tar"
 	"archive/zip"
 	"compress/gzip"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -883,6 +884,22 @@ func archiveRecorded(root, from, to, operation string) error {
 			return fmt.Errorf("%s: %v; its journal entry was retracted and the replacement left in place", from, err)
 		}
 	}
+	// The published entry must resolve, by path and content, to where the
+	// file was moved: a destination directory renamed aside and recreated
+	// leaves the pinned one passing while the path holds nothing (batch
+	// round 36, knowledge Directory6).
+	if resolved, err := store.ResolveRelocatedPath(relFrom); err != nil || resolved != relTo {
+		why := err
+		if why == nil {
+			why = fmt.Errorf("its journal resolves it to %s", resolved)
+		}
+		if retract != nil {
+			if rerr := retract(); rerr != nil {
+				return fmt.Errorf("%s: %v; its journal entry could not be retracted: %v", from, why, rerr)
+			}
+		}
+		return fmt.Errorf("%s: %v; its journal entry was retracted", from, why)
+	}
 	return nil
 }
 
@@ -895,11 +912,143 @@ var betweenArchiveRecordAndCheck func()
 var betweenArchiveCheckAndMove func()
 
 // portableArchiveMove is moveNoReplace with its undo by name.
+//
+// The moved object is bound by its identity, read through an opened handle,
+// on every platform: the source is claimed under a private name and
+// checked before it goes on, its destination is checked after the move,
+// its content is hashed through a handle opened on the destination and
+// checked to be the same object, and the undo claims the destination's
+// name before it moves anything back (batch round 36, knowledge Portable6,
+// Source6 and Undo6).
 func portableArchiveMove(project *os.Root, from, to string) (archiveMove, error) {
-	if err := moveNoReplace(project, from, to); err != nil {
+	source, err := regularIdentity(project, from)
+	if err != nil {
 		return archiveMove{}, err
 	}
-	return archiveMove{undo: func() error { return moveNoReplace(project, to, from) }, release: func() {}}, nil
+	if archiveBeforeClaim != nil {
+		archiveBeforeClaim()
+	}
+	claim := pathpkg.Join(pathpkg.Dir(from), archiveClaimName(pathpkg.Base(from)))
+	if err := renameNoReplace(project, from, claim); err != nil {
+		if errors.Is(err, fs.ErrExist) {
+			return archiveMove{}, fmt.Errorf("%s already exists: it is never replaced", claim)
+		}
+		return archiveMove{}, err
+	}
+	putBack := func(why error) error {
+		if back := renameNoReplace(project, claim, from); back != nil {
+			return fmt.Errorf("%v, and it could not be put back from %s: %v", why, claim, back)
+		}
+		return why
+	}
+	if claimed, err := regularIdentity(project, claim); err != nil || !os.SameFile(claimed, source) {
+		return archiveMove{}, putBack(fmt.Errorf("%s was replaced while it was archived; the replacement was put back", from))
+	}
+	if err := renameNoReplace(project, claim, to); err != nil {
+		if errors.Is(err, fs.ErrExist) {
+			err = fmt.Errorf("%s already exists: it is never replaced", to)
+		}
+		return archiveMove{}, putBack(err)
+	}
+	undo := func() error {
+		c := pathpkg.Join(pathpkg.Dir(to), archiveClaimName(pathpkg.Base(to)))
+		if err := renameNoReplace(project, to, c); err != nil {
+			return err
+		}
+		if now, err := regularIdentity(project, c); err != nil || !os.SameFile(now, source) {
+			_ = renameNoReplace(project, c, to)
+			return fmt.Errorf("%s no longer holds the archived file: another writer replaced it", to)
+		}
+		if err := renameNoReplace(project, c, from); err != nil {
+			_ = renameNoReplace(project, c, to)
+			return err
+		}
+		return nil
+	}
+	if moved, err := regularIdentity(project, to); err != nil || !os.SameFile(moved, source) {
+		return archiveMove{undo: undo, release: func() {}}, fmt.Errorf("the move landed on another object")
+	}
+	digest, hashed, err := digestIdentity(project, to, source)
+	if err != nil {
+		return archiveMove{undo: undo, release: func() {}}, err
+	}
+	stillMoved := func() error {
+		now, err := regularIdentity(project, to)
+		if err != nil || !os.SameFile(now, source) {
+			return fmt.Errorf("%s no longer holds the archived file: another writer replaced it", to)
+		}
+		if now.Size() != hashed.Size() || !now.ModTime().Equal(hashed.ModTime()) {
+			return fmt.Errorf("%s was written to after it was archived", to)
+		}
+		return nil
+	}
+	return archiveMove{undo: undo, release: func() {}, digest: digest, stillMoved: stillMoved}, nil
+}
+
+// archiveDigestMaxBytes bounds the archived content hashed, as the journal
+// bounds a relocated file.
+const archiveDigestMaxBytes = 256 << 20
+
+// archiveBeforeClaim is a test seam run after the source's identity is
+// taken and before it is claimed.
+var archiveBeforeClaim func()
+
+// archiveClaimName is a private name beside name, which no writer uses.
+func archiveClaimName(name string) string {
+	var b [8]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		return "." + name + ".pose-archiving-" + strconv.FormatInt(time.Now().UnixNano(), 10)
+	}
+	return "." + name + ".pose-archiving-" + hex.EncodeToString(b[:])
+}
+
+// regularIdentity is name's identity, read through a handle opened on it,
+// which must be a regular file that is not a link.
+func regularIdentity(project *os.Root, name string) (os.FileInfo, error) {
+	info, err := project.Lstat(name)
+	if err != nil {
+		return nil, err
+	}
+	if !info.Mode().IsRegular() {
+		return nil, fmt.Errorf("%s is not a regular file", name)
+	}
+	f, err := project.OpenFile(name, os.O_RDONLY, 0)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	opened, err := f.Stat()
+	if err != nil {
+		return nil, err
+	}
+	return opened, nil
+}
+
+// digestIdentity hashes name through a handle checked to be want, and
+// returns the handle's identity once hashed.
+func digestIdentity(project *os.Root, name string, want os.FileInfo) (string, os.FileInfo, error) {
+	f, err := project.OpenFile(name, os.O_RDONLY, 0)
+	if err != nil {
+		return "", nil, err
+	}
+	defer f.Close()
+	opened, err := f.Stat()
+	if err != nil || !opened.Mode().IsRegular() || !os.SameFile(opened, want) {
+		return "", nil, fmt.Errorf("%s no longer holds the archived file", name)
+	}
+	h := sha256.New()
+	n, err := io.Copy(h, io.LimitReader(f, archiveDigestMaxBytes+1))
+	if err == nil && n > archiveDigestMaxBytes {
+		err = fmt.Errorf("%s exceeds %d bytes", name, archiveDigestMaxBytes)
+	}
+	if err != nil {
+		return "", nil, err
+	}
+	hashed, err := f.Stat()
+	if err != nil {
+		return "", nil, err
+	}
+	return "sha256:" + hex.EncodeToString(h.Sum(nil)), hashed, nil
 }
 
 // projectRel is path relative to root, slash-separated, refusing one that
