@@ -102,11 +102,13 @@ Teste de ponta a ponta com o agente falso de rodadas num repositório em que o H
 - R5 [deferred-integration: medido na revisão em lote das specs em andamento, que usa este caminho]
 
 ### Execution log
+- 2026-12-14: Rodada 41, pré-voo do relocation-journal: uma entrada que outra spec apagou antes do commit de checkout do bundle, ausente na base e no HEAD do lote, passa a ser mostrada como mudada depois (ausente), não recusada; o selo já aceitou essa deleção como substituição. Uma entrada com outro conteúdo na base continua recusada. Teste `TestAnEntryDeletedBeforeTheCheckoutIsShownGone`; o mutante reprova.
 - 2026-12-14: D5: acima do teto, o run grava o tamanho do intervalo e só os commits que mudaram entradas do assunto, sem recusar. Teste `TestARangePastTheBoundRecordsTheSubjectsCommits`, com um caminho que seria padrão (`[a].go`); três mutantes reprovam (sem `--literal-pathspecs`, sem o tamanho gravado e sem o corte).
 - 2026-12-11: o `pose validate` reprovou `TestAPanicInAnInProcessCommandIsAFailedRunNotACrash` uma vez: o teste contava os slots globais de execução em processo sem esperar que outros runs do pacote devolvessem os seus. Ele passa a esperar, como o teste de abandono vizinho. A mutação que não devolve o slot continua reprovando o teste.
 - 2026-12-04 (rodada 1): 11 bloqueios e 3 follow-ups, todos tratados em D4, exceto a R5, que é o próprio lote.
 - 2026-12-04: implementação e testes; os testes de recusa e de réplica reprovam sem a correção.
 - 2026-12-14: D5 (maintainer decision, amending D4): a range past 2000 commits is recorded, not refused; the run records its size and only the other specs' commits that changed the subject entries, the newest 2000, read with literal pathspecs from standard input; the brief says the cut.
+- 2026-12-14: Round 41 relocation-journal preflight: an entry absent at both the bundle's checkout commit and the batch head, whose seal accepted another spec's deletion, is listed as changed later instead of refusing the whole group.
 
 ## 7. Final Report
 

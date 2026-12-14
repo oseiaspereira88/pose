@@ -75,3 +75,40 @@ func TestARangePastTheBoundRecordsTheSubjectsCommits(t *testing.T) {
 		t.Fatal("a whole range's brief line changed")
 	}
 }
+
+// Batch round 41, relocation-journal preflight: an entry another spec
+// deleted before the bundle's checkout commit is shown gone, not refused;
+// one absent only at the head with other content at the base still is.
+func TestAnEntryDeletedBeforeTheCheckoutIsShownGone(t *testing.T) {
+	root := t.TempDir()
+	git := func(args ...string) string {
+		t.Helper()
+		out, err := exec.Command("git", append([]string{"-C", root}, args...)...).CombinedOutput()
+		if err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+		return strings.TrimSpace(string(out))
+	}
+	git("init", "-q")
+	git("config", "user.name", "Dev")
+	git("config", "user.email", "dev@example.invalid")
+	os.WriteFile(filepath.Join(root, "gone.go"), []byte("sealed\n"), 0o644)
+	os.WriteFile(filepath.Join(root, "kept.go"), []byte("other\n"), 0o644)
+	git("add", "-A")
+	git("commit", "-q", "-m", "mine\n\nPOSE-Spec: mine")
+	git("rm", "-q", "gone.go")
+	git("commit", "-q", "-m", "supersede\n\nPOSE-Spec: theirs")
+	base := git("rev-parse", "HEAD")
+	bundle := ReviewBundle{}
+	bundle.Payload.Scope.Ref = "spec:mine"
+	bundle.Payload.Subject.Head = base
+	bundle.Payload.Subject.Entries = []ReviewBundleSubjectEntry{{Action: "modified", Path: "gone.go", Class: "implementation", Digest: digestBytes([]byte("sealed\n"))}}
+	plan, err := batchHeadCheckout(&batchHeadSelection{ctx: context.Background(), commit: base}, root, bundle)
+	if err != nil || len(plan.touched) != 1 || plan.touched[0] != "gone.go" {
+		t.Fatalf("an entry deleted before the checkout was not shown gone: %+v %v", plan, err)
+	}
+	bundle.Payload.Subject.Entries[0].Path = "kept.go"
+	if _, err := batchHeadCheckout(&batchHeadSelection{ctx: context.Background(), commit: base}, root, bundle); err == nil {
+		t.Fatal("an entry with other content at the checkout was accepted")
+	}
+}

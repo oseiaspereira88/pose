@@ -171,6 +171,16 @@ func batchHeadCheckout(sel *batchHeadSelection, root string, bundle ReviewBundle
 		if err != nil {
 			return batchHeadPlan{}, err
 		}
+		// An entry another spec deleted before the bundle's checkout commit
+		// is absent on both sides: the seal took its content from the
+		// change set and accepted that deletion as superseding it (batch
+		// round 40, relocation-journal seal), so the checkout shows it
+		// gone, as for any entry a later commit changed (batch round 41,
+		// relocation-journal preflight).
+		if atBase == "" && atHead == "" && e.Digest != "" {
+			plan.touched = append(plan.touched, path)
+			continue
+		}
 		if atBase != e.Digest {
 			return batchHeadPlan{}, fmt.Errorf("pose: the subject entry %s holds its sealed content neither at the bundle's checkout commit nor at the batch head; seal the bundle again", path)
 		}
