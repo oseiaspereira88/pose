@@ -264,13 +264,37 @@ func worktreeAdminDir(root, worktree string) (string, error) {
 	want := filepath.Join(worktree, ".git")
 	for _, e := range entries {
 		dir := filepath.Join(admin, e.Name())
-		raw, err := os.ReadFile(filepath.Join(dir, "gitdir"))
+		// A gitdir is a short path: it is read bounded, from a regular file
+		// opened without blocking, so a FIFO or a huge file in the admin
+		// directory cannot stall or exhaust the cleanup (batch round 36,
+		// reclaims K11).
+		raw, err := readGitdirFile(filepath.Join(dir, "gitdir"))
 		if err == nil && filepath.Clean(gitOutputLine(raw)) == want {
 			return dir, nil
 		}
 	}
 	return "", fmt.Errorf("no registration of %s was found", worktree)
 }
+
+// readGitdirFile reads a worktree registration's gitdir file, bounded.
+func readGitdirFile(path string) ([]byte, error) {
+	f, err := openRegularNoBlock(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	raw, err := io.ReadAll(io.LimitReader(f, gitdirFileMaxBytes+1))
+	if err != nil {
+		return nil, err
+	}
+	if len(raw) > gitdirFileMaxBytes {
+		return nil, fmt.Errorf("%s exceeds %d bytes", path, gitdirFileMaxBytes)
+	}
+	return raw, nil
+}
+
+// gitdirFileMaxBytes bounds a gitdir file: a path, at most a few KiB.
+const gitdirFileMaxBytes = 64 << 10
 
 // poseRegistration says why a registered worktree path is one the engine
 // creates: a review runtime's checkout, or a publication's gate checkout,
