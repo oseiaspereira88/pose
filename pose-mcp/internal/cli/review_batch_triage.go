@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -582,34 +583,43 @@ func readTriageFile(path string) ([]triageDecision, error) {
 func cmdReviewBatchTriage(root string, args []string, stdout, stderr io.Writer) int {
 	const usage = "Usage: pose review batch triage <spec slug> <follow-up> fix|wait --reason <why> [--json]\n       pose review batch triage --from <file> [--json]"
 	positional := []string{}
-	reason, from, asJSON := "", "", false
+	reason, from, asJSON := "", "", slices.Contains(args, "--json")
+	// A usage refusal keeps the --json contract wherever --json stands,
+	// a missing --reason value included (batch round 36, triage Json18).
+	bad := func() int {
+		if asJSON {
+			reportBatch(stdout, stderr, "triage", nil, errors.New(strings.ReplaceAll(usage, "\n      ", ";")), true)
+			return 2
+		}
+		return usageError(stderr, usage)
+	}
 	for i := 0; i < len(args); i++ {
 		switch args[i] {
 		case "--json":
 			asJSON = true
 		case "--from":
 			if i+1 >= len(args) || strings.HasPrefix(args[i+1], "--") {
-				return usageError(stderr, usage)
+				return bad()
 			}
 			from = args[i+1]
 			i++
 		case "--reason":
 			// An option is not a reason (batch round 15, triage F04).
 			if i+1 >= len(args) || strings.HasPrefix(args[i+1], "--") {
-				return usageError(stderr, usage)
+				return bad()
 			}
 			reason = args[i+1]
 			i++
 		default:
 			if strings.HasPrefix(args[i], "-") {
-				return usageError(stderr, usage)
+				return bad()
 			}
 			positional = append(positional, args[i])
 		}
 	}
 	if from != "" {
 		if len(positional) > 0 || reason != "" {
-			return usageError(stderr, usage)
+			return bad()
 		}
 		decisions, err := readTriageFile(from)
 		if err != nil {
@@ -630,7 +640,7 @@ func cmdReviewBatchTriage(root string, args []string, stdout, stderr io.Writer) 
 		return reportBatch(stdout, stderr, "triage", b, err, asJSON)
 	}
 	if len(positional) != 3 || (positional[2] != triageFix && positional[2] != triageWait) {
-		return usageError(stderr, usage)
+		return bad()
 	}
 	slug := strings.TrimPrefix(positional[0], "spec:")
 	// A refused reason keeps the --json contract, as a refused file does

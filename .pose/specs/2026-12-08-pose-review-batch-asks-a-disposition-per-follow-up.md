@@ -70,6 +70,7 @@ Classificar o mérito automaticamente. Mudar o formato da conclusão registrada.
 - created: pose-mcp/internal/cli/review_batch_wait_reason_test.go
 - modified: docs-site/docs/cli.md
 - created: pose-mcp/internal/cli/review_batch_triage_read_test.go
+- created: pose-mcp/internal/cli/review_batch_triage_round36_test.go
 
 ### Delivery targets
 - capability:review-batch-follow-up-disposition module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
@@ -148,3 +149,4 @@ Rodada 20 (2026-12-09): corrigidos BT203 e BT204. Um registro de triagem commita
 - 2026-12-12: Round 30 Carry12: a fix decided in an abandoned batch keeps its reason and time when the next batch carries the approval and rewrites the record. Result12: a triage refused at the record bound, or failing to write or commit, undoes the decisions of every scope whose record was not committed, so the result shows the durable state. Wait12: a policy name is no spec slug and a scheduled external event is a cause. Docs12: cli.md describes what prepare does with decided approvals. Tests TestACarriedFixKeepsItsReasonAndTime, TestARefusedTriageReportsTheDurableState, TestAWaitReasonNamesARealCause; mutations of the carry and the undo fail them.
 - 2026-12-13: Batch round 34 follow-ups: Wait16 (the wait reason is normalized before it is matched, so doubled spacing does not hide a restatement), Docs16 (the CLI reference and the bilingual help say an approval closes when its follow-ups are all waits, and a fix sends it back for review).
 - 2026-12-13: Batch round 35 follow-up Json17: a missing or non-UTF-8 --reason with --json writes the error document, as a refused file does.
+- 2026-12-13: Batch round 36 follow-up Json18 (fixed on merit): --json is read before the arguments are parsed, so a missing --reason value, or any other usage refusal, writes the JSON error document under --json instead of text usage alone.
