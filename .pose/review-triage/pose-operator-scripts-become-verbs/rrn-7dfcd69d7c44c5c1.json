@@ -1,0 +1,56 @@
+{
+  "batch": "20261214T074551-f1f66de8",
+  "follow_ups": [
+    {
+      "id": "Inventory12",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/publish.go:344 — R1. With no prior inventory, losing the first descriptor lets generated names supply their own expected hashes at 380. Prior read errors also become empty inventories.",
+      "disposition": "wait",
+      "reason": "waits because losing the first descriptor with no prior inventory needs the index generation protocol revised, a change of its own",
+      "decided_at": "2026-12-14T09:43:33Z"
+    },
+    {
+      "id": "Merge12",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/fixes.go:407 — R6/R8. With lane mergeOptions=--squash, merge can succeed with main staged and HEAD behind at 196 and 407. Publish then selects the old tip."
+    },
+    {
+      "id": "Claim12",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/commit.go:532 — D2. An unchanged tracked file absent from Artifacts receives a modified claim even when only the spec changes."
+    },
+    {
+      "id": "Last12",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/publish.go:319 — R1. Sanitization at 563 keeps a prefix, losing the final Git rejection after 5 KiB of progress before the tail is selected."
+    },
+    {
+      "id": "Push12",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/publish.go:527 — R1/D6. push.recurseSubmodules=only can return success without sending the planned superproject branch. On-demand can push other repositories."
+    },
+    {
+      "id": "Snapshot12",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/index_generation.go:1229 — R1. A replacement after 1214 pairs a second descriptor digest with the first file list, admitting an unverified descriptor to the commit."
+    },
+    {
+      "id": "Trailer12",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/commit.go:484 — R2/R7. A hook can drop an extra trailer or add closed attribution and still pass the required-line check, including on the plain lane path."
+    },
+    {
+      "id": "Deletion12",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/publish.go:371 — R1. Even with two valid descriptors, deleting a tracked alias after generation makes index_generation.go:1248 omit it. Prior membership then authorizes committing its deletion despite the new descriptor still listing the file."
+    },
+    {
+      "id": "Abort12",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/fixes.go:408 — R6/R8. A pending no-commit merge with a tree identical to HEAD passes status. When Git refuses a second merge, lines 197 and 408 abort the pre-existing merge."
+    }
+  ],
+  "run": "rrn-7dfcd69d7c44c5c1",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-operator-scripts-become-verbs"
+}
