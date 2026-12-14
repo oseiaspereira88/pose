@@ -12,7 +12,10 @@
     {
       "id": "Cost10",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/maintenance.go:1255 — Purge parses and marshals all records per file and cold resolution rereads them per missing source (relocation_journal.go:1034)."
+      "text": "pose-mcp/internal/cli/maintenance.go:1255 — Purge parses and marshals all records per file and cold resolution rereads them per missing source (relocation_journal.go:1034).",
+      "disposition": "wait",
+      "reason": "waits because reading the journal per candidate is bounded by the knowledge size and correct",
+      "decided_at": "2026-12-14T11:53:29Z"
     },
     {
       "id": "Trace10",
