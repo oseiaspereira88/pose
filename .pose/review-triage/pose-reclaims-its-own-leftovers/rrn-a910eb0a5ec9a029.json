@@ -76,7 +76,10 @@
     {
       "id": "L13",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch.go:1266 — Unreadable intents are silently skipped and may reserve entries indefinitely."
+      "text": "pose-mcp/internal/cli/review_batch.go:1266 — Unreadable intents are silently skipped and may reserve entries indefinitely.",
+      "disposition": "wait",
+      "reason": "waits because an unreadable intent keeps its entry reserved, the conservative outcome; saying so goes with L11 in the recovery protocol",
+      "decided_at": "2026-12-14T17:26:02Z"
     },
     {
       "id": "L14",
