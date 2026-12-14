@@ -64,6 +64,7 @@ Revisar, na spec aprovada, o efeito cruzado da mudança de outra spec no mesmo a
 - created: pose-mcp/internal/pose/approval_carry_anchor_round33_test.go
 - created: pose-mcp/internal/pose/review_live_checkout_round34_unix_test.go
 - created: pose-mcp/internal/pose/approval_carry_checkout_round34_test.go
+- created: pose-mcp/internal/pose/review_live_checkout_round36_unix_test.go
 
 ### Delivery targets
 - capability:review-approval-carry module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
@@ -116,6 +117,7 @@ Fixture de lote: beta é aprovada com o close retido. Um commit de alpha num arq
 - 2026-12-13: Round 33: the mediums of this scope not fixed in the round were judged on merit and recorded under ### Follow-ups, each with why it waits.
 - 2026-12-13: Batch round 34: Anchor8 (the walk's start is the newest candidate whose trailer names exactly the scope; beta-extra is not beta), Nested8 (a carry's live check follows nested submodule pins all the way down; the run-proof carry waives only a subject that drifted), Checkout8 (an ordinary run that sealed the bundle's checkout commit binds the anchor as a batch-head run does). The drift restriction has no discriminating test: its mutant survives.
 - 2026-12-13: Batch round 35: Anchor9 (the walk's start must be a commit of the change sets the approved bundle names, as the index records them; a later trailer-tagged revert outside them leaves the anchor ambiguous), Spacing9 (the start's prefilter greps the trailer prefix alone; the exact parse decides), Mode9 (each submodule and nested submodule's tracked files must be materialized with the execute bits their pins record, any execute bit counting), Identity9 (an unchanged scope is recognized by its sealed identity, sealedBundleMatches, so a declared implementation the preparation omits still waives no live-check failure; no dedicated test).
+- 2026-12-13: Batch round 36 approval N1: the live carry check compares each pinned submodule's files with what its pinned commit writes, all the way down (gitMaterializedChangesForInContext), so a line made CRLF under text eol=lf, cleaned back by Git with status clean, is a differing checkout. N2: a subject path HEAD does not record must be proven absent from the checkout in the live comparison; a recreation under an ignore rule carries nothing. Both tested; mutants killed.
 
 ### Follow-ups
 - [open] Round 33 Batch7: requiring every digest at both snapshots rejects a shared entry changed between them on the next eligible edit, waits because selecting the authenticated snapshot per entry changes the carry proof's contract, which needs its own decision record (owner:@pose-maintainers crit:medium review:2027-01-31)

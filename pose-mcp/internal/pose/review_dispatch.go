@@ -2905,6 +2905,16 @@ func liveCheckoutDiffersFromHead(files Files, root, head string, entries []Revie
 		if why := materializedModesDiffer(subCapture, sub, rel); why != "" {
 			return why
 		}
+		// Its files' bytes are what a checkout of its pinned commit writes,
+		// all the way down: a line made CRLF under text eol=lf is cleaned
+		// back by Git, so status stays clean, but the bytes differ (batch
+		// round 36, approval N1).
+		if changed, err := gitMaterializedChangesForInContext(ctx, files, sub, fields[2], nil, ""); err != nil || len(changed) > 0 {
+			if err != nil {
+				return rel + " (the submodule's files could not be compared with its pin: " + err.Error() + ")"
+			}
+			return rel + "/" + changed[0] + " (its bytes differ from what the submodule's pinned commit writes)"
+		}
 		// Its own pinned submodules are held to the same, all the way down:
 		// status sees a grandchild only through its gitlink, so an edit it
 		// hides is not shown (batch round 34, Nested8).
@@ -3057,7 +3067,16 @@ func materializationDiffers(root, commit string, entries []ReviewBundleSubjectEn
 		meta, _, ok := strings.Cut(strings.TrimSuffix(string(out), "\x00"), "\t")
 		fields := strings.Fields(meta)
 		if !ok || len(fields) < 3 {
-			continue // not in the sealed commit
+			// Not in the commit. A live comparison requires it proven
+			// absent: a file recreated under an ignore rule is not shown
+			// by status, and its local bytes would otherwise carry an
+			// approval nobody reviewed (batch round 36, approval N2).
+			if compareBytes {
+				if _, lerr := os.Lstat(filepath.Join(root, filepath.FromSlash(rel))); !errors.Is(lerr, fs.ErrNotExist) {
+					return rel + " (the commit does not record it, and it is not proven absent from the checkout)"
+				}
+			}
+			continue
 		}
 		mode, object := fields[0], fields[2]
 		info, lerr := os.Lstat(filepath.Join(root, filepath.FromSlash(rel)))
