@@ -47,3 +47,46 @@ func TestAReplacedStagingFileIsNotPublished(t *testing.T) {
 		t.Fatal("Stage17: the replacement at the staging name was removed")
 	}
 }
+
+// Batch round 36, relocation Stage18: a staging file edited in place after
+// its check, its size and time kept, is caught once published, and the
+// write is published again over it.
+func TestAnEditedStagingFileIsPublishedAgain(t *testing.T) {
+	tmp := t.TempDir()
+	target := filepath.Join(tmp, "results.json")
+	dir, err := os.OpenRoot(tmp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer dir.Close()
+	edits := 0
+	PublishFault = func(string) error {
+		if edits > 0 {
+			return nil
+		}
+		entries, _ := os.ReadDir(tmp)
+		for _, e := range entries {
+			if strings.HasPrefix(e.Name(), ".results.json.") {
+				path := filepath.Join(tmp, e.Name())
+				info, _ := os.Stat(path)
+				os.Chmod(path, 0o644)
+				f, _ := os.OpenFile(path, os.O_WRONLY, 0)
+				f.WriteAt([]byte("bad\n"), 0)
+				f.Close()
+				os.Chtimes(path, info.ModTime(), info.ModTime())
+				edits++
+			}
+		}
+		return nil
+	}
+	defer func() { PublishFault = nil }()
+	if err := publishInHeldDir(dir, target, []byte("new\n"), 0o444); err != nil {
+		t.Fatal(err)
+	}
+	if edits != 1 {
+		t.Fatal("fixture: the staging file was not edited")
+	}
+	if raw, _ := os.ReadFile(target); string(raw) != "new\n" {
+		t.Fatalf("Stage18: what was published is not what was written: %q", raw)
+	}
+}

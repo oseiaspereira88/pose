@@ -1,9 +1,11 @@
 package pose
 
 import (
+	"bytes"
 	"crypto/rand"
 	"encoding/binary"
 	"errors"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -52,13 +54,55 @@ func (v *governanceRootVectorFiles) publishInHeldDir(dir *os.Root, target string
 // renames it into place, all through dir; on failure only the staging file
 // is removed.
 func publishInHeldDir(dir *os.Root, target string, data []byte, perm fs.FileMode) error {
+	// What is published is checked to be the bytes written, by identity and
+	// content, through the name after the rename: a staging file swapped or
+	// edited in place between its check and the rename is caught, and the
+	// write is staged and published again over it (batch round 36,
+	// relocation Stage18).
+	var err error
+	for attempt := 0; attempt < 3; attempt++ {
+		var staged fs.FileInfo
+		staged, err = publishOnceInHeldDir(dir, target, data, perm)
+		if err != nil {
+			return err
+		}
+		if publishedIs(dir, filepath.Base(target), staged, data) {
+			return syncHeldDir(dir, target)
+		}
+		err = errors.New("pose: what was published at " + target + " is not what was written; nothing else was published")
+	}
+	return err
+}
+
+// publishedIs reports whether name in dir is the staged file with data.
+func publishedIs(dir *os.Root, name string, staged fs.FileInfo, data []byte) bool {
+	f, err := dir.OpenFile(name, os.O_RDONLY, 0)
+	if err != nil {
+		return false
+	}
+	defer f.Close()
+	info, err := f.Stat()
+	if err != nil || !info.Mode().IsRegular() || !os.SameFile(info, staged) || info.Size() != int64(len(data)) {
+		return false
+	}
+	now, err := dir.Lstat(name)
+	if err != nil || !os.SameFile(now, info) {
+		return false
+	}
+	got, err := io.ReadAll(io.LimitReader(f, int64(len(data))+1))
+	return err == nil && bytes.Equal(got, data)
+}
+
+// publishOnceInHeldDir stages data and renames it into place, and returns
+// the staged file's identity.
+func publishOnceInHeldDir(dir *os.Root, target string, data []byte, perm fs.FileMode) (fs.FileInfo, error) {
 	base := filepath.Base(target)
 	var staged *os.File
 	var name string
 	for range 16 {
 		var nonce [8]byte
 		if _, err := rand.Read(nonce[:]); err != nil {
-			return err
+			return nil, err
 		}
 		// A decimal suffix: the index tells an interrupted write by its
 		// digits (batch round 35, relocation Temp17).
@@ -69,11 +113,11 @@ func publishInHeldDir(dir *os.Root, target string, data []byte, perm fs.FileMode
 			break
 		}
 		if !errors.Is(err, fs.ErrExist) {
-			return err
+			return nil, err
 		}
 	}
 	if staged == nil {
-		return errors.New("pose: no staging name was free beside " + target)
+		return nil, errors.New("pose: no staging name was free beside " + target)
 	}
 	published := false
 	defer func() {
@@ -99,11 +143,11 @@ func publishInHeldDir(dir *os.Root, target string, data []byte, perm fs.FileMode
 		err = cerr
 	}
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if PublishFault != nil {
 		if err := PublishFault(target); err != nil {
-			return err
+			return nil, err
 		}
 	}
 	// The staging name must still name the bytes synced: one replaced
@@ -112,12 +156,17 @@ func publishInHeldDir(dir *os.Root, target string, data []byte, perm fs.FileMode
 	// relocation Stage17; as instance_io.go does).
 	if now, err := dir.Lstat(name); err != nil || !os.SameFile(synced, now) || now.Size() != synced.Size() || !now.ModTime().Equal(synced.ModTime()) {
 		published = true
-		return errors.New("pose: the staging file of " + target + " changed before it was published; nothing was published")
+		return nil, errors.New("pose: the staging file of " + target + " changed before it was published; nothing was published")
 	}
 	if err := dir.Rename(name, base); err != nil {
-		return err
+		return nil, err
 	}
 	published = true
+	return synced, nil
+}
+
+// syncHeldDir makes a publication in dir durable.
+func syncHeldDir(dir *os.Root, target string) error {
 	if PublishSyncHook != nil {
 		if err := PublishSyncHook("dir", target); err != nil {
 			return &PublishDurabilityError{Path: target, Err: err}
