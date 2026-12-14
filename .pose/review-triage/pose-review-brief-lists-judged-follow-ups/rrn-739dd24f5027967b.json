@@ -12,7 +12,10 @@
     {
       "id": "Timers19",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/judged_follow_ups.go:314 — Verify the worker connects, waits for Timer1 and Timer2 because the device requires both events. Both names match the narrow ID pattern and suppress a valid report."
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:314 — Verify the worker connects, waits for Timer1 and Timer2 because the device requires both events. Both names match the narrow ID pattern and suppress a valid report.",
+      "disposition": "wait",
+      "reason": "waits because Timer1 has the shape of a follow-up identifier; telling an event name from an item needs the parser of Series19",
+      "decided_at": "2026-12-14T14:21:53Z"
     },
     {
       "id": "List19",
