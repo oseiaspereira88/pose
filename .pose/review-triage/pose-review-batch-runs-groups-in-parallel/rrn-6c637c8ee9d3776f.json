@@ -20,7 +20,10 @@
     {
       "id": "Identity12",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/review_batch_hold.go:110 — Both start lookups can return empty on procfs errors. The comparison accepts cleaned start= with no identity, so an old empty marker can confirm a reused PID."
+      "text": "pose-mcp/internal/pose/review_batch_hold.go:110 — Both start lookups can return empty on procfs errors. The comparison accepts cleaned start= with no identity, so an old empty marker can confirm a reused PID.",
+      "disposition": "fix",
+      "reason": "fixed now: a confirmation with no start identity confirms nothing, commit f1ac664cc",
+      "decided_at": "2026-12-14T04:34:42Z"
     }
   ],
   "run": "rrn-6c637c8ee9d3776f",
