@@ -52,7 +52,10 @@
     {
       "id": "Install21",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/install.go:185 — R3. If another installer publishes layout 99 after line 102, forgetting admission under lock lets valid schema and ID pass at 257 and writes proceed at 354."
+      "text": "pose-mcp/internal/cli/install.go:185 — R3. If another installer publishes layout 99 after line 102, forgetting admission under lock lets valid schema and ID pass at 257 and writes proceed at 354.",
+      "disposition": "wait",
+      "reason": "waits for the instance-path resolver redesign still under review, which re-admits under the install lock, as Install20",
+      "decided_at": "2026-12-14T06:55:04Z"
     },
     {
       "id": "Probe21",
