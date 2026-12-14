@@ -1,0 +1,46 @@
+{
+  "batch": "20261214T074551-f1f66de8",
+  "follow_ups": [
+    {
+      "id": "Z11",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:972 — Git discovery and admin read failures still look like absent registrations.",
+      "disposition": "wait",
+      "reason": "waits because a Git discovery failure reported as no registration only skips a prune; nothing is deleted",
+      "decided_at": "2026-12-14T09:43:33Z"
+    },
+    {
+      "id": "Z12",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/housekeeping.go:547 — Doctor and dry runs can write stall claims in the owner project via delegation_active.go:288."
+    },
+    {
+      "id": "Z13",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/cleanup.go:510 — Every stale registration repeats Git discovery and a linear admin scan, again on apply."
+    },
+    {
+      "id": "Z14",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/housekeeping_test.go:157 — The traced R5 test uses a nonfamily directory and held lock, bypassing PID checks."
+    },
+    {
+      "id": "Z15",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/doctor.go:1683 — Doctor counts reserved asides kept by cleanup.go:125 and treeBytes silently ignores unreadable subtrees at housekeeping.go:740."
+    },
+    {
+      "id": "Z16",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/start_lock_round38_platform_test.go:41 — A failed start-time probe exits before killing and waiting for the child."
+    },
+    {
+      "id": "Z17",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:1267 — Recovery failures disappear without a result or diagnostic, leaving reserved entries stuck."
+    }
+  ],
+  "run": "rrn-bae2674af82eea98",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-reclaims-its-own-leftovers"
+}
