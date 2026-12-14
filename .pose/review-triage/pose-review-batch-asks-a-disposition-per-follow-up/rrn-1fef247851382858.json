@@ -44,7 +44,10 @@
     {
       "id": "Json18",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch_triage.go:599 — With wait --json --reason the missing value still produces text usage only. Omitting the flag returns JSON."
+      "text": "pose-mcp/internal/cli/review_batch_triage.go:599 — With wait --json --reason the missing value still produces text usage only. Omitting the flag returns JSON.",
+      "disposition": "fix",
+      "reason": "fixed now: a usage refusal under --json writes the JSON error document, commit 8d0a09ce7",
+      "decided_at": "2026-12-14T01:46:37Z"
     }
   ],
   "run": "rrn-1fef247851382858",
