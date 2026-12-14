@@ -28,7 +28,10 @@
     {
       "id": "Recovery8",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/archive_move_linux.go:138 — If both names are reoccupied during undo, the fallback error is lost and the stranded claim is unnamed. maintenance.go:985 does the same."
+      "text": "pose-mcp/internal/cli/archive_move_linux.go:138 — If both names are reoccupied during undo, the fallback error is lost and the stranded claim is unnamed. maintenance.go:985 does the same.",
+      "disposition": "wait",
+      "reason": "waits because naming a stranded claim when both names are reoccupied needs the claim registry the archive journal hardening adds",
+      "decided_at": "2026-12-14T06:55:06Z"
     },
     {
       "id": "Open8",
