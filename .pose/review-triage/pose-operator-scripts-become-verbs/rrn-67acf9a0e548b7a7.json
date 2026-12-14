@@ -60,7 +60,10 @@
     {
       "id": "Remote11",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/fixes.go:73 — R8. fixes publish accepts an empty --remote because publish.go:541-543 treats the trailing newline of git remote as an empty configured name. It reaches fetch instead of returning usage."
+      "text": "pose-mcp/internal/cli/fixes.go:73 — R8. fixes publish accepts an empty --remote because publish.go:541-543 treats the trailing newline of git remote as an empty configured name. It reaches fetch instead of returning usage.",
+      "disposition": "fix",
+      "reason": "fixed now: an empty remote name is no configured remote, commit 0e95217d7",
+      "decided_at": "2026-12-14T06:55:07Z"
     }
   ],
   "run": "rrn-67acf9a0e548b7a7",
