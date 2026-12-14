@@ -235,6 +235,10 @@ var pruneWorktreeRegistration = func(root, worktree string) ([]byte, error) {
 // Git removes it.
 var beforeRegistrationRetire, afterRegistrationAside func()
 
+// afterRegistrationRepair runs, in tests, once Git moved a registration
+// aside and before the move is checked.
+var afterRegistrationRepair func()
+
 // registrationAsidePrefix names the private directory, in the temporary
 // directory, a gone registration is moved to for its removal; the file
 // registrationOriginalFile in it keeps the path it was registered at, so
@@ -334,13 +338,18 @@ func removeGoneRegistration(root, worktree string) ([]byte, error) {
 	}
 	out, err := posemodel.RawHistoryGit(root, "worktree", "repair", "--", held).CombinedOutput()
 	os.Remove(link)
+	if err == nil && afterRegistrationRepair != nil {
+		afterRegistrationRepair()
+	}
 	if err != nil {
 		dropRegistrationAside(private)
 		return out, fmt.Errorf("Git could not move the registration of %s aside: %v; it is kept", worktree, err)
 	}
+	// Git may have moved the registration even when the check cannot
+	// confirm it: the record of the original path stays, for the next
+	// cleanup or for git worktree repair (batch round 42, reclaims L14).
 	if moved, err := worktreeAdminDir(root, held); err != nil || moved != admin {
-		dropRegistrationAside(private)
-		return out, fmt.Errorf("Git did not move the registration of %s aside; it is kept", worktree)
+		return out, fmt.Errorf("Git's move of the registration of %s aside to %s cannot be confirmed; the original path stays recorded in %s: run git worktree repair %s if it returns", worktree, held, private, worktree)
 	}
 	more, err := finishRegistrationAside(root, worktree, held)
 	return append(out, more...), err

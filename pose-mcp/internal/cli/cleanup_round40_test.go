@@ -191,3 +191,27 @@ func TestAForgedAsideIsNotTheEngines(t *testing.T) {
 		})
 	}
 }
+
+// Batch round 42, reclaims L14: a move Git made that cannot be confirmed
+// keeps the record of the original path.
+func TestAnUnconfirmedMoveKeepsTheOriginalPath(t *testing.T) {
+	t.Setenv("TMPDIR", t.TempDir())
+	root := committedRepo(t)
+	w, _ := stagedWorktree(t, root)
+	admin, err := worktreeAdminDir(root, w)
+	if err != nil {
+		t.Fatal(err)
+	}
+	afterRegistrationRepair = func() { os.WriteFile(filepath.Join(admin, "gitdir"), []byte("/elsewhere/.git\n"), 0o644) }
+	t.Cleanup(func() { afterRegistrationRepair = nil })
+	if _, err := removeGoneRegistration(root, w); err == nil || !strings.Contains(err.Error(), "cannot be confirmed") {
+		t.Fatalf("L14: an unconfirmed move was not said: %v", err)
+	}
+	left := asidesLeft(t)
+	if len(left) != 1 {
+		t.Fatalf("L14: the private directory went: %v", left)
+	}
+	if raw, err := os.ReadFile(filepath.Join(left[0], registrationOriginalFile)); err != nil || !strings.Contains(string(raw), w) {
+		t.Fatalf("L14: the original path was not kept: %v %q", err, raw)
+	}
+}
