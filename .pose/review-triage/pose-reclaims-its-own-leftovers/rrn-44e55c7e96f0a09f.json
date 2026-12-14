@@ -28,7 +28,10 @@
     {
       "id": "N7",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/cleanup.go:316 — Listing and applying repeat Git discovery and a linear admin scan per stale registration, quadratic in the inventory."
+      "text": "pose-mcp/internal/cli/cleanup.go:316 — Listing and applying repeat Git discovery and a linear admin scan per stale registration, quadratic in the inventory.",
+      "disposition": "wait",
+      "reason": "waits because repeating discovery per registration is a cost bounded by the few stale registrations",
+      "decided_at": "2026-12-14T11:53:31Z"
     },
     {
       "id": "N8",
