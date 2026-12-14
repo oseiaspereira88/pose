@@ -12,7 +12,7 @@ import (
 func TestAPublishStepKeepsABoundedTail(t *testing.T) {
 	tail := &publishTail{limit: 16}
 	tail.Write([]byte(strings.Repeat("x", 100)))
-	tail.Write([]byte("end\x1b[2J\n"))
+	tail.Write([]byte(" end\x1b[2J\n"))
 	got := tail.String()
 	if len(tail.buf) > 16 || !strings.Contains(got, "end?[2J") || !strings.HasPrefix(got, "(earlier output not kept)") {
 		t.Fatalf("F11: the tail is %q (%d bytes kept)", got, len(tail.buf))

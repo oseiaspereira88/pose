@@ -67,6 +67,15 @@ func (t *publishTail) String() string {
 		return '?'
 	}, t.buf)
 	if t.truncated {
+		// The cut can split a token: a URL whose scheme was cut would keep
+		// its credentials past the redaction that looks for the scheme, so
+		// the incomplete leading token is dropped (batch round 36,
+		// operator Tail9; as tailBuffer does).
+		if i := bytes.IndexAny(clean, " \t\r\n"); i >= 0 {
+			clean = clean[i:]
+		} else {
+			clean = nil
+		}
 		return "(earlier output not kept)\n" + string(clean)
 	}
 	return string(clean)
