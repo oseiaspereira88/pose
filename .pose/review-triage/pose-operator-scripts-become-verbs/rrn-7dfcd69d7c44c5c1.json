@@ -28,7 +28,10 @@
     {
       "id": "Last12",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/publish.go:319 — R1. Sanitization at 563 keeps a prefix, losing the final Git rejection after 5 KiB of progress before the tail is selected."
+      "text": "pose-mcp/internal/cli/publish.go:319 — R1. Sanitization at 563 keeps a prefix, losing the final Git rejection after 5 KiB of progress before the tail is selected.",
+      "disposition": "wait",
+      "reason": "waits because the sanitized tail is a message detail; the push result is still reported",
+      "decided_at": "2026-12-14T09:43:33Z"
     },
     {
       "id": "Push12",
