@@ -105,3 +105,24 @@ func TestAQualifiedOrProseFollowedItemStillDefers(t *testing.T) {
 		}
 	}
 }
+
+// TestACapitalSignalOrVersionAfterTheCommaKeepsItsReading covers brief
+// Signal20 and Version20 (batch round 42).
+func TestACapitalSignalOrVersionAfterTheCommaKeepsItsReading(t *testing.T) {
+	body := "## 7. Final Report\n\n### Follow-ups\n" +
+		"- [open] Verify the worker connects, waits for N1, SIGTERM until shutdown.\n" +
+		"- [open] Verify the worker connects, waits for N1, SIGTERM.\n" +
+		"- [open] Add metrics, waits with N1, v2 migration tracked in N1.\n" +
+		"- [open] Add metrics, waits with N1, APIs move first.\n" +
+		"- [open] Add metrics, waits with N1, API migration tracked in N1.\n"
+	got := ParseJudgedFollowUps(body)
+	want := []string{"Add metrics, waits with N1, v2 migration tracked in N1.", "Add metrics, waits with N1, APIs move first.", "Add metrics, waits with N1, API migration tracked in N1."}
+	if len(got) != len(want) {
+		t.Fatalf("Signal20/Version20: read %+v", got)
+	}
+	for i := range want {
+		if got[i].Text != want[i] {
+			t.Fatalf("Signal20/Version20: follow-up %d is %q, want %q", i, got[i].Text, want[i])
+		}
+	}
+}

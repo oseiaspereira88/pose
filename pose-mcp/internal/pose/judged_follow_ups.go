@@ -281,7 +281,7 @@ func judgedCommaDeferral(before, marker, after string) bool {
 	// metrics, waits with N1 because both depend on the schema release"
 	// defers the item (batch round 34, brief N12Dependency). "waits for a
 	// lease" names no follow-up and stays one verb of a series.
-	if !judgedCausalMarkerRE.MatchString(marker) && !judgedDependencyRE.MatchString(after) && !(judgedWithMarkerRE.MatchString(marker) && judgedCapsDependencyRE.MatchString(after)) {
+	if !judgedCausalMarkerRE.MatchString(marker) && !judgedDependency(after) && !(judgedWithMarkerRE.MatchString(marker) && judgedCapsDependencyRE.MatchString(after)) {
 		return false
 	}
 	clause := after
@@ -316,7 +316,35 @@ func judgedCommaDeferral(before, marker, after string) bool {
 // brief Comma19). A name of capitals qualified by its spec, such as
 // cache#BP209, is an item, never a signal: it defers like any identifier
 // (batch round 41, brief Qualified19).
-var judgedDependencyRE = regexp.MustCompile(`^\s+(?:` + judgedIDList(`(?:`+judgedIDPattern+`|`+judgedQualifiedCapsIDPattern+`)`) + `(?:[.;!?]|,(?:\s+\pL+(?:[^\pL\pN]|$)|\s*$)|\s*$)|` + judgedIDList(`(?:`+judgedIDPattern+`|`+judgedMixedIDPattern+`|`+judgedQualifiedCapsIDPattern+`)`) + `\s+(?:because|since|until|as|porque|pois|até)(?:[\s,;:]|$))`)
+var judgedDependencyRE = regexp.MustCompile(`^\s+(?:` + judgedIDList(`(?:`+judgedIDPattern+`|`+judgedQualifiedCapsIDPattern+`)`) + `(?:[.;!?]|,(?:\s+(?:\p{Ll}[\pL\pN]*|\p{Lu}\pL*)(?:[^\pL\pN]|$)|\s*$)|\s*$)|` + judgedIDList(`(?:`+judgedIDPattern+`|`+judgedMixedIDPattern+`|`+judgedQualifiedCapsIDPattern+`)`) + `\s+(?:because|since|until|as|porque|pois|até)(?:[\s,;:]|$))`)
+
+// judgedDependency reports whether after opens with a dependency on
+// another follow-up. A word of capitals only after the identifier's comma
+// is prose, as API in "waits with N1, API migration tracked in N1", only
+// when a word in lower case of the clause follows it, and never a word of
+// time or manner: "waits for N1, SIGTERM until shutdown" names a signal
+// the worker waits for (batch round 42, brief Signal20).
+func judgedDependency(after string) bool {
+	if !judgedDependencyRE.MatchString(after) {
+		return false
+	}
+	m := judgedCapsAfterCommaRE.FindStringSubmatch(after)
+	if m == nil {
+		return true
+	}
+	next := m[1]
+	if next == "" || !unicode.IsLower([]rune(next)[0]) {
+		return false
+	}
+	return !judgedTimeOrMannerWords[strings.ToLower(next)]
+}
+
+// judgedCapsAfterCommaRE is an identifier list closed by a comma before a
+// word of two or more capitals and no digit; its group is the next word.
+var judgedCapsAfterCommaRE = regexp.MustCompile(`^\s+` + judgedIDList(`(?:`+judgedIDPattern+`|`+judgedQualifiedCapsIDPattern+`)`) + `,\s+\p{Lu}{2,}(?:\s+([\pL\pN]+)|[^\pL\pN\s]|$)`)
+
+// judgedTimeOrMannerWords tie a name of capitals to the worker's wait.
+var judgedTimeOrMannerWords = map[string]bool{"until": true, "as": true, "while": true, "unless": true, "até": true, "enquanto": true}
 
 // judgedCapsDependencyRE is a list that holds a name of capitals, opening
 // its causal reason. It defers only in an item's context, a wait with
