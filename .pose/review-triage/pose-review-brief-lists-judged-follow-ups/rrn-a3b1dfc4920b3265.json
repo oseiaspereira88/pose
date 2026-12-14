@@ -1,0 +1,46 @@
+{
+  "batch": "20261213T231001-44b1722a",
+  "follow_ups": [
+    {
+      "id": "Names14",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:297 — N12Dependency and cache#J2 still fail after waits with, omitting explicit deferrals.",
+      "disposition": "fix",
+      "reason": "fixed now: suffixed and spec-qualified identifiers are read, commit 0ca24d466",
+      "decided_at": "2026-12-14T01:46:38Z"
+    },
+    {
+      "id": "Series14",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:303 — Verify the worker connects, waits because the queue is empty and exits. This still triggers repeat suppression at review_brief.go:681."
+    },
+    {
+      "id": "Signal14",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:297 — Verify the worker connects, waits for SIGUSR1. The final period still qualifies the signal as a dependency without any deferral."
+    },
+    {
+      "id": "List14",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:303 — Add cache metrics, waits because the follow-up requires schema, API, and UI changes. The noun list vetoes the reason."
+    },
+    {
+      "id": "Space14",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:235 — Verify startup of the worker ( it waits for a lease before connecting) still qualifies because the opening parenthesis occupies a separate field."
+    },
+    {
+      "id": "Cost14",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:286 — Repeating 'x, waits because y, then ' searches each suffix for punctuation before rejecting coordination, taking quadratic time."
+    },
+    {
+      "id": "Wrap14",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:109 — Each continuation copies the pending bullet before bounding it, making wrapped input quadratic."
+    }
+  ],
+  "run": "rrn-a3b1dfc4920b3265",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-brief-lists-judged-follow-ups"
+}
