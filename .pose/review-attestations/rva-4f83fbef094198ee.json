@@ -1,0 +1,338 @@
+{
+  "run": {
+    "run_id": "rrn-c1190709ae3b5968",
+    "proof_id": "rrp-2bc6e34449608fe66ea85d0a3280ad851a5acd7dcd86f125befddc7556b1f5c3",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-4f83fbef094198ee",
+  "bundle_id": "rvb-6cf905770a4b9135",
+  "bundle_digest": "sha256:6cf905770a4b91358a2a9285f075519c17acffc0f633f3bd19cc7cb15fe9ce7d",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-94b3edf7f46a176d",
+      "rationale": "D4 records stale inputs after close and D6 defines invocation consent. Stable checkout and descriptor assumptions remain risks in Handoff14 and Snapshot14."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Handoff14"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/machine-channel-integration",
+      "rationale": "Single triage and JSON errors remain available at review_batch_triage.go:607."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Status14"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/engine-reads-raw-history-integration",
+      "rationale": "Checked raw Git calls and shared batch locking."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Last14"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/help-lists-every-command-integration",
+      "rationale": "Additive CLI verbs retain positional triage and existing record schema. MCP is unchanged."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Merge14"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Compared CLI registration, help and shipped instructions."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-94b3edf7f46a176d",
+      "rationale": "D1–D3 centralize operator sequencing and attribution. R3 groups decisions before close. D4 explains per-close indexing."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "POSE.md:429–431, Portuguese scaffold and CLI reference describe the commands and normal flow."
+    },
+    {
+      "id": "milestone-exit-gate-pose-operating-knowledge-scripts-become-verbs",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Publish, scoped commit and file triage have native dispatch and command fixtures without session scripts."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Last14"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Trailer14"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-94b3edf7f46a176d",
+      "rationale": "R1–R8 cover publication, attribution, triage, waits and lanes. No new gate was added."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Inventory14"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-94b3edf7f46a176d",
+      "rationale": "Simple aliases cannot preflight a batch or bind a checked tip. Shared Git and close helpers suffice without a scheduler. Revisit per-close indexing if D4 stops reproducing."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-operator-scripts-become-verbs --strict",
+      "rationale": "Confirmed cs-1cf7f9b75caa."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Three unobserved HTTP consumers outside the diff."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability",
+      "rationale": "Checked triage delivery."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-94b3edf7f46a176d",
+      "rationale": "Reviewed structure."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Selected rules."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Checked component."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected rules."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked component."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Scan incomplete on two older specs. No new markers found in the verb diff."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed attestation."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed attestation."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "Matrix has no docs-site producer."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Sealed CLI tests."
+    }
+  ],
+  "evidence_refs": [
+    "Handoff14",
+    "Inventory14",
+    "Last14",
+    "Merge14",
+    "Status14",
+    "Trailer14",
+    "delegated-run:rrn-c1190709ae3b5968",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/engine-reads-raw-history-integration",
+    "integration:pose-mcp/go/help-lists-every-command-integration",
+    "integration:pose-mcp/go/machine-channel-integration",
+    "structure:design-94b3edf7f46a176d",
+    "unit:pose-mcp/go/test-cli-0"
+  ],
+  "findings": [
+    {
+      "id": "Inventory14",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/publish.go:344",
+      "action": "Require verified generation output and propagate prior errors. Small, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R1. Losing the first descriptor permits self-hashing at 380. Prior read errors also look empty at index_generation.go:1201.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Snapshot14",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/index_generation.go:1229",
+      "action": "Hash the raw bytes returned at 1214. Small, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R1. A replacement after 1214 pairs the second descriptor digest with the first file list.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Deletion14",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/publish.go:371",
+      "action": "Check removals against declared names separately. Small, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R1. A missing alias drops out at index_generation.go:1248 so prior membership permits deletion despite continued descriptor membership.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Merge14",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/fixes.go:414",
+      "action": "Check ancestry and cleanliness after merge. Small, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R6/R8. mergeOptions=--squash can return success here and at 196 with upstream staged and HEAD behind.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Abort14",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/fixes.go:415",
+      "action": "Refuse existing MERGE_HEAD before merging. Small, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R6/R8. A pending merge with a HEAD-identical tree passes status. A refused second merge aborts the original here and at 197.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Trailer14",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/commit.go:484",
+      "action": "Compare attribution sets and required trailer block. Small, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R2/R7. A hook can drop extra trailers or add closed attribution even to a plain lane commit without failing verification.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Claim14",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/commit.go:532",
+      "action": "Skip unchanged paths after comparing with HEAD. Small, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "D2. An unchanged tracked path gets a modified claim when only the spec changes.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Last14",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/publish.go:319",
+      "action": "Select the sanitized tail before truncation. Small, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R1. Prefix truncation at 565 drops the final Git rejection after 5 KiB of progress before tail selection.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Handoff14",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/fixes.go:471",
+      "action": "Pass the expected branch and lane tip into publication and compare at snapshot. Small, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R8. A clean checkout switch after 460 lets publish.go:214 adopt and push a different branch and tip. The batch lock excludes only batch commands.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Status14",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/publish.go:327",
+      "action": "Force untracked reporting as at 146. Small, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R1. status.showUntrackedFiles=no hides an all-new index here. Publication skips its commit and later fails the clean check.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:6cf905770a4b91358a2a9285f075519c17acffc0f633f3bd19cc7cb15fe9ce7d",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-c1190709ae3b5968",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-14T13:34:31Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-6cf905770a4b9135",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "UEL8aE6ica7PlipyQnWxZiusU1X9B7U2+G+8ihHnNHCuKEvqm0INoTmzY6ghBl/9f6Wui6lusmxELo/zO7n3Bg=="
+  },
+  "attested_at": "2026-12-14T13:34:31Z",
+  "path": ".pose/review-attestations/rva-4f83fbef094198ee.json"
+}
