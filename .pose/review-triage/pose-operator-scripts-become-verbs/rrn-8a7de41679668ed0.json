@@ -68,7 +68,10 @@
     {
       "id": "Dirty13",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/fixes.go:445 — R8. status.showUntrackedFiles=no hides an unrelated untracked file, allowing fast-forward at 450 before publishTarget rejects the dirty checkout at publish.go:146."
+      "text": "pose-mcp/internal/cli/fixes.go:445 — R8. status.showUntrackedFiles=no hides an unrelated untracked file, allowing fast-forward at 450 before publishTarget rejects the dirty checkout at publish.go:146.",
+      "disposition": "fix",
+      "reason": "fixed now: every lane checkout check reads status with --untracked-files=normal, commit 4412722d6",
+      "decided_at": "2026-12-14T11:53:30Z"
     }
   ],
   "run": "rrn-8a7de41679668ed0",
