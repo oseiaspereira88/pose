@@ -18,6 +18,9 @@ import (
 // archiveMove is a move of one knowledge file whose parents stay pinned
 // until release: the undo goes through the same directories the move did.
 type archiveMove struct {
+	// unguard removes the purge guard the move wrote, through the
+	// directory it moved into (batch round 42, knowledge Guard12).
+	unguard func() error
 	undo    func() error
 	release func()
 	// digest is the moved object's content, read through the descriptor
@@ -40,7 +43,7 @@ type archiveMove struct {
 // without following a link, in one exclusive step; the undo renames back
 // through the same descriptors. Where the file system lacks the exclusive
 // step, the portable move is used.
-func moveArchive(project *os.Root, from, to string) (archiveMove, error) {
+func moveArchive(project *os.Root, from, to, guard string) (archiveMove, error) {
 	fromFd, err := openDirNoFollow(project.Name(), path.Dir(from))
 	if err != nil {
 		return archiveMove{}, err
@@ -50,9 +53,37 @@ func moveArchive(project *os.Root, from, to string) (archiveMove, error) {
 		unix.Close(fromFd)
 		return archiveMove{}, err
 	}
+	// The purge guard is written through the destination's directory as
+	// the move will reach it: a directory rotated meanwhile takes the
+	// guard along with what is moved into it (batch round 42, knowledge
+	// Guard12).
+	var unguard func() error
 	release := func() {
+		if unguard != nil {
+			_ = unguard()
+		}
 		unix.Close(fromFd)
 		unix.Close(toFd)
+	}
+	if guard != "" {
+		gfd, err := unix.Openat(toFd, path.Base(guard), unix.O_WRONLY|unix.O_CREAT|unix.O_EXCL|unix.O_NOFOLLOW|unix.O_CLOEXEC, 0o644)
+		if err != nil {
+			release()
+			return archiveMove{}, &archiveGuardError{guard: guard, err: err}
+		}
+		remove := func() error { return unix.Unlinkat(toFd, path.Base(guard), 0) }
+		if err := fillArchiveGuard(os.NewFile(uintptr(gfd), guard), from, remove); err != nil {
+			release()
+			return archiveMove{}, &archiveGuardError{guard: guard, err: err}
+		}
+		unguard = remove
+		if err := unix.Fsync(toFd); err != nil {
+			release()
+			return archiveMove{}, &archiveGuardError{guard: guard, err: err}
+		}
+		if afterArchiveGuard != nil {
+			afterArchiveGuard()
+		}
 	}
 	// The source is opened without following a link and held: the journal
 	// hashes this object, and the undo moves back only this object (batch
@@ -63,10 +94,16 @@ func moveArchive(project *os.Root, from, to string) (archiveMove, error) {
 		return archiveMove{}, err
 	}
 	held := os.NewFile(uintptr(srcFd), from)
-	release = func() {
+	closeAll := func() {
 		held.Close()
 		unix.Close(fromFd)
 		unix.Close(toFd)
+	}
+	release = func() {
+		if unguard != nil {
+			_ = unguard()
+		}
+		closeAll()
 	}
 	var st unix.Stat_t
 	if err := unix.Fstat(srcFd, &st); err != nil {
@@ -104,7 +141,7 @@ func moveArchive(project *os.Root, from, to string) (archiveMove, error) {
 	case err == nil:
 	case errors.Is(err, unix.EINVAL), errors.Is(err, unix.ENOSYS), errors.Is(err, unix.EOPNOTSUPP), errors.Is(err, unix.ENOTSUP):
 		release()
-		return portableArchiveMove(project, from, to)
+		return portableArchiveMove(project, from, to, guard)
 	default:
 		release()
 		return archiveMove{}, &os.LinkError{Op: "rename", Old: from, New: claim, Err: err}
@@ -129,6 +166,9 @@ func moveArchive(project *os.Root, from, to string) (archiveMove, error) {
 		}
 		return archiveMove{}, &os.LinkError{Op: "rename", Old: from, New: to, Err: err}
 	}
+	// Moved, the original's guard is the caller's to remove, once the move
+	// is recorded or undone.
+	release = closeAll
 	landed := ""
 	undo := func() error {
 		// Only the moved object goes back: the destination's name is
@@ -176,7 +216,7 @@ func moveArchive(project *os.Root, from, to string) (archiveMove, error) {
 		return nil
 	}
 	if err := isMoved(toFd, path.Base(to)); err != nil {
-		return archiveMove{undo: undo, release: release}, fmt.Errorf("the move landed on another object: %w", err)
+		return archiveMove{undo: undo, release: release, unguard: unguard}, fmt.Errorf("the move landed on another object: %w", err)
 	}
 	h := sha256.New()
 	n, err := io.Copy(h, io.LimitReader(io.NewSectionReader(held, 0, 1<<62), archiveDigestMaxBytes+1))
@@ -184,11 +224,11 @@ func moveArchive(project *os.Root, from, to string) (archiveMove, error) {
 		err = fmt.Errorf("%s exceeds %d bytes", to, archiveDigestMaxBytes)
 	}
 	if err != nil {
-		return archiveMove{undo: undo, release: release}, err
+		return archiveMove{undo: undo, release: release, unguard: unguard}, err
 	}
 	var hashed unix.Stat_t
 	if err := unix.Fstat(srcFd, &hashed); err != nil {
-		return archiveMove{undo: undo, release: release}, err
+		return archiveMove{undo: undo, release: release, unguard: unguard}, err
 	}
 	digest := "sha256:" + hex.EncodeToString(h.Sum(nil))
 	stillMoved := func() error {
@@ -204,5 +244,5 @@ func moveArchive(project *os.Root, from, to string) (archiveMove, error) {
 		return nil
 	}
 	stillHeld := func() error { return isMoved(toFd, path.Base(to)) }
-	return archiveMove{undo: undo, release: release, digest: digest, stillMoved: stillMoved, held: stillHeld, landed: func() string { return landed }}, nil
+	return archiveMove{undo: undo, release: release, unguard: unguard, digest: digest, stillMoved: stillMoved, held: stillHeld, landed: func() string { return landed }}, nil
 }

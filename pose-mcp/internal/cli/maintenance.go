@@ -871,29 +871,35 @@ func archiveRecorded(root, from, to, operation string) error {
 	// The guard stands from before the move until it is recorded or
 	// undone; only an original left unjournaled at the archive's name keeps
 	// it (batch round 41, knowledge Protection11).
+	// The move writes it through the directory it moves into, and removes
+	// it on any failure before the move (batch round 42, knowledge Guard12
+	// and Retry12).
 	guard := pathpkg.Join(pathpkg.Dir(relTo), archiveGuardName(pathpkg.Base(relTo)))
-	if err := writeArchiveGuard(project, guard, relFrom); err != nil {
-		if errors.Is(err, fs.ErrExist) {
-			return fmt.Errorf("%s: an earlier move to %s was never recorded nor undone, as %s says; nothing was moved", from, relTo, guard)
-		}
-		return fmt.Errorf("%s: its purge guard %s cannot be written (%v); nothing was moved", from, guard, err)
-	}
-	keepGuard := false
-	defer func() {
-		if !keepGuard {
-			_ = project.Remove(guard)
-		}
-	}()
 	// Both parents stay pinned through the move and its undo: a parent
 	// replaced by a link after the check above is refused, not followed
 	// (batch round 34, Move4).
-	move, err := moveArchive(project, relFrom, relTo)
+	move, err := moveArchive(project, relFrom, relTo, guard)
+	var guardErr *archiveGuardError
+	if errors.As(err, &guardErr) {
+		if errors.Is(guardErr.err, fs.ErrExist) {
+			return fmt.Errorf("%s: an earlier move to %s was never recorded nor undone, as %s says; nothing was moved", from, relTo, guard)
+		}
+		return fmt.Errorf("%s: its purge guard %s cannot be written (%v); nothing was moved", from, guard, guardErr.err)
+	}
 	if err != nil && move.undo == nil {
 		return fmt.Errorf("%s: %w; nothing was moved", from, err)
 	}
 	if move.release != nil {
 		defer move.release()
 	}
+	// Removed before the directories are released, through the one the
+	// move reached.
+	keepGuard := false
+	defer func() {
+		if !keepGuard && move.unguard != nil {
+			_ = move.unguard()
+		}
+	}()
 	// An original left in the archive with no journal entry is renamed out
 	// of what a purge reads, while it is still the object moved (batch
 	// round 40, knowledge Long10).
@@ -1059,9 +1065,31 @@ var betweenArchiveCheckAndMove func()
 // checked to be the same object, and the undo claims the destination's
 // name before it moves anything back (batch round 36, knowledge Portable6,
 // Source6 and Undo6).
-func portableArchiveMove(project *os.Root, from, to string) (archiveMove, error) {
+func portableArchiveMove(project *os.Root, from, to, guard string) (archiveMove, error) {
 	source, err := regularIdentity(project, from)
 	if err != nil {
+		return archiveMove{}, err
+	}
+	var unguard func() error
+	if guard != "" {
+		f, err := project.OpenFile(guard, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+		if err != nil {
+			return archiveMove{}, &archiveGuardError{guard: guard, err: err}
+		}
+		remove := func() error { return project.Remove(guard) }
+		if err := fillArchiveGuard(f, from, remove); err != nil {
+			return archiveMove{}, &archiveGuardError{guard: guard, err: err}
+		}
+		unguard = remove
+		if afterArchiveGuard != nil {
+			afterArchiveGuard()
+		}
+	}
+	// Nothing moved, the guard goes with the failure.
+	unmoved := func(err error) (archiveMove, error) {
+		if unguard != nil {
+			_ = unguard()
+		}
 		return archiveMove{}, err
 	}
 	if archiveBeforeClaim != nil {
@@ -1070,9 +1098,9 @@ func portableArchiveMove(project *os.Root, from, to string) (archiveMove, error)
 	claim := pathpkg.Join(pathpkg.Dir(from), archiveClaimName(pathpkg.Base(from)))
 	if err := renameNoReplace(project, from, claim); err != nil {
 		if errors.Is(err, fs.ErrExist) {
-			return archiveMove{}, fmt.Errorf("%s already exists: it is never replaced", claim)
+			return unmoved(fmt.Errorf("%s already exists: it is never replaced", claim))
 		}
-		return archiveMove{}, err
+		return unmoved(err)
 	}
 	putBack := func(why error) error {
 		if back := renameNoReplace(project, claim, from); back != nil {
@@ -1081,13 +1109,13 @@ func portableArchiveMove(project *os.Root, from, to string) (archiveMove, error)
 		return why
 	}
 	if claimed, err := regularIdentity(project, claim); err != nil || !os.SameFile(claimed, source) {
-		return archiveMove{}, putBack(fmt.Errorf("%s was replaced while it was archived; the replacement was put back", from))
+		return unmoved(putBack(fmt.Errorf("%s was replaced while it was archived; the replacement was put back", from)))
 	}
 	if err := renameNoReplace(project, claim, to); err != nil {
 		if errors.Is(err, fs.ErrExist) {
 			err = fmt.Errorf("%s already exists: it is never replaced", to)
 		}
-		return archiveMove{}, putBack(err)
+		return unmoved(putBack(err))
 	}
 	landed := ""
 	undo := func() error {
@@ -1127,11 +1155,11 @@ func portableArchiveMove(project *os.Root, from, to string) (archiveMove, error)
 		return nil
 	}
 	if moved, err := regularIdentity(project, to); err != nil || !os.SameFile(moved, source) {
-		return archiveMove{undo: undo, release: func() {}}, fmt.Errorf("the move landed on another object")
+		return archiveMove{undo: undo, release: func() {}, unguard: unguard}, fmt.Errorf("the move landed on another object")
 	}
 	digest, hashed, err := digestIdentity(project, to, source)
 	if err != nil {
-		return archiveMove{undo: undo, release: func() {}}, err
+		return archiveMove{undo: undo, release: func() {}, unguard: unguard}, err
 	}
 	stillMoved := func() error {
 		if err := heldIn(project, to, source); err != nil {
@@ -1147,7 +1175,7 @@ func portableArchiveMove(project *os.Root, from, to string) (archiveMove, error)
 		return nil
 	}
 	held := func() error { return heldIn(project, to, source) }
-	return archiveMove{undo: undo, release: func() {}, digest: digest, stillMoved: stillMoved, held: held, landed: func() string { return landed }}, nil
+	return archiveMove{undo: undo, release: func() {}, unguard: unguard, digest: digest, stillMoved: stillMoved, held: held, landed: func() string { return landed }}, nil
 }
 
 // errArchiveReplaced marks a destination proven to hold another object
@@ -1424,22 +1452,45 @@ func archiveGuarded(path string) (string, bool) {
 	return guard, !errors.Is(err, fs.ErrNotExist)
 }
 
-// writeArchiveGuard writes rel's guard durably through project.
-func writeArchiveGuard(project *os.Root, guard, from string) error {
-	f, err := project.OpenFile(guard, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
-	if err != nil {
-		return err
+// archiveGuardError is a purge guard that could not be written: nothing
+// was moved.
+type archiveGuardError struct {
+	guard string
+	err   error
+}
+
+func (e *archiveGuardError) Error() string { return e.guard + ": " + e.err.Error() }
+func (e *archiveGuardError) Unwrap() error { return e.err }
+
+// beforeArchiveGuardFill is a test seam run on a guard just created,
+// before it is written; afterArchiveGuard once it stands.
+var (
+	beforeArchiveGuardFill func(*os.File)
+	afterArchiveGuard      func()
+)
+
+// fillArchiveGuard writes and syncs the guard f, just created. A guard
+// that cannot be written goes through remove: it would refuse every later
+// move to the same name as an earlier one never recorded (batch round 42,
+// knowledge Retry12).
+func fillArchiveGuard(f *os.File, from string, remove func() error) error {
+	if beforeArchiveGuardFill != nil {
+		beforeArchiveGuardFill(f)
 	}
-	_, werr := f.Write([]byte("moving from " + from + "\n"))
-	serr := f.Sync()
-	cerr := f.Close()
-	if werr != nil {
-		return werr
+	_, err := f.Write([]byte("moving from " + from + "\n"))
+	if serr := f.Sync(); err == nil {
+		err = serr
 	}
-	if serr != nil {
-		return serr
+	if cerr := f.Close(); err == nil {
+		err = cerr
 	}
-	return cerr
+	if err == nil {
+		return nil
+	}
+	if rerr := remove(); rerr != nil {
+		return fmt.Errorf("%v, and the guard could not be removed (%v): remove it before the next archive", err, rerr)
+	}
+	return err
 }
 
 // beforeArchiveRestore is a test seam run before an undo that could not

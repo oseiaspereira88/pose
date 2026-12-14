@@ -13,6 +13,9 @@ import (
 
 // archiveMove is a move of one knowledge file and its undo.
 type archiveMove struct {
+	// unguard removes the purge guard the move wrote, through the
+	// directory it moved into (batch round 42, knowledge Guard12).
+	unguard    func() error
 	undo       func() error
 	release    func()
 	digest     string
@@ -25,12 +28,12 @@ type archiveMove struct {
 // sharing their deletion: Windows then refuses to rename or remove either
 // directory until release, so the checks and the undo by name reach the
 // directories the move did (batch round 39, knowledge Windows9).
-func moveArchive(project *os.Root, from, to string) (archiveMove, error) {
+func moveArchive(project *os.Root, from, to, guard string) (archiveMove, error) {
 	unhold, err := holdArchiveParents(project.Name(), path.Dir(from), path.Dir(to))
 	if err != nil {
 		return archiveMove{}, err
 	}
-	m, err := portableArchiveMove(project, from, to)
+	m, err := portableArchiveMove(project, from, to, guard)
 	if m.undo == nil {
 		unhold()
 		return m, err

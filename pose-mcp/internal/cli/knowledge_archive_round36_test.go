@@ -13,8 +13,8 @@ import (
 // archiveMoves are the moves under test: the platform's and the portable
 // one, which other systems use.
 var archiveMoves = map[string]func(*os.Root, string, string) (archiveMove, error){
-	"platform": moveArchive,
-	"portable": portableArchiveMove,
+	"platform": func(p *os.Root, from, to string) (archiveMove, error) { return moveArchive(p, from, to, "") },
+	"portable": func(p *os.Root, from, to string) (archiveMove, error) { return portableArchiveMove(p, from, to, "") },
 }
 
 // Batch round 36, knowledge Source6: a save that replaced the source after

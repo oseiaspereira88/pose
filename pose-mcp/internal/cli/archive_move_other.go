@@ -6,6 +6,9 @@ import "os"
 
 // archiveMove is a move of one knowledge file and its undo.
 type archiveMove struct {
+	// unguard removes the purge guard the move wrote, through the
+	// directory it moved into (batch round 42, knowledge Guard12).
+	unguard    func() error
 	undo       func() error
 	release    func()
 	digest     string
@@ -16,6 +19,6 @@ type archiveMove struct {
 
 // moveArchive is the portable move: the parents were checked before it and
 // are checked again after it.
-func moveArchive(project *os.Root, from, to string) (archiveMove, error) {
-	return portableArchiveMove(project, from, to)
+func moveArchive(project *os.Root, from, to, guard string) (archiveMove, error) {
+	return portableArchiveMove(project, from, to, guard)
 }

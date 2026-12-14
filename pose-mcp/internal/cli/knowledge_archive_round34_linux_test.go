@@ -114,7 +114,7 @@ func TestTheArchiveUndoMovesOnlyTheMovedObject(t *testing.T) {
 	relTo := ".pose/knowledge/archive/" + filepath.Base(note)
 	original, _ := os.ReadFile(note)
 	sum := sha256.Sum256(original)
-	move, err := moveArchive(project, relFrom, relTo)
+	move, err := moveArchive(project, relFrom, relTo, "")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -72,6 +72,7 @@ Mudar os prazos de vencimento ou de expurgo.
 - created: pose-mcp/internal/cli/knowledge_archive_round40_unix_test.go
 - created: pose-mcp/internal/cli/knowledge_purge_round40_test.go
 - created: pose-mcp/internal/cli/knowledge_archive_round41_test.go
+- created: pose-mcp/internal/cli/knowledge_archive_round42_test.go
 
 ### Delivery targets
 - capability:knowledge-archive-records-its-moves module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
@@ -120,5 +121,6 @@ Um repositório de fixture arquiva uma nota vencida, resolve o caminho antigo pe
 - 2026-12-14: Round 40 follow-ups fixed now: Read10, the archive and purge listings read only regular notes, bounded, never waiting on a FIFO; Recovery10, an undo that can neither move the original out nor put it back at a refilled name says the private claim it is left at; Comment10, the archive comment describes the one-step rename.
 - 2026-12-14: Round 41 Identity11, Size11 and Protection11: the knowledge purge judges the object read for its listing and the reports purge keeps what it cannot Lstat as one regular file, and a purge with no judged object keeps it; listing, archive and purge read only a note's frontmatter, streamed, so a large note is judged like any other, and an unreadable one is said; a purge guard is written durably before an archive move and removed once it is recorded or undone, so an original a failed move leaves unjournaled in the archive is kept by every purge (dry run and under the lock) until the guard is removed.
 - 2026-12-14: verify_push for chain 42 failed TestDirectPrintSitesOnlyShrink: the Size11 and Identity11 lines added two direct prints to maintenance.go; they now go through cliout's ContractLine.
+- 2026-12-14 — batch round 42, knowledge Guard12 and Retry12: the purge guard is created, synced and removed through the destination directory the move pins, so a directory rotated meanwhile takes the guard along with the moved original; a guard that cannot be written, and one written before a refused move, is removed and the failure says so. Tests in knowledge_archive_round42_test.go.
 
 ### Follow-ups
