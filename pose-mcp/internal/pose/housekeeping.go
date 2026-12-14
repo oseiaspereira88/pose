@@ -1148,7 +1148,7 @@ func RenameNoReplace(from, to string) error { return renameNoReplacePath(from, t
 
 func renameIfAbsent(from, to string) error {
 	if _, err := os.Lstat(to); err == nil {
-		return fmt.Errorf("%s exists", to)
+		return &fs.PathError{Op: "rename", Path: to, Err: fs.ErrExist}
 	} else if !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}

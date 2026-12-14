@@ -93,6 +93,9 @@ Paralelizar membros dentro de um grupo (um grupo é uma sessão do agente). Esco
 - created: pose-mcp/internal/cli/review_batch_parallel_round37_unix_test.go
 - created: pose-mcp/internal/pose/review_shim_round37_linux_test.go
 - created: pose-mcp/internal/cli/review_batch_parallel_round38_linux_test.go
+- created: pose-mcp/internal/pose/review_batch_hold_round39_linux_test.go
+- modified: pose-mcp/internal/pose/housekeeping.go
+- created: pose-mcp/internal/cli/review_batch_parallel_round39_linux_test.go
 
 ### Delivery targets
 - capability:review-batch-parallel-groups module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
@@ -170,6 +173,7 @@ O agendador é provado com um despacho substituto que registra início e fim de 
 - 2026-12-14: Batch round 37 runs Darwin12: records carry shim, and only a shim's record waits for its cleaned confirmation (hold release, awaitLeftProcesses, liveBatchChildren), so a direct adapter as on Darwin leaves no permanent hold. Start12: a shim whose adapter cannot start verifies its empty subtree and confirms, so the launch failure frees its slot. Proof12: a survivor that already has its own record (a shim's) keeps it rather than a PID/start-only one. Signal12: where the wait cannot leave the child unreaped (other Unix, failed waitid) the stop signals the child through its process handle only, never the numeric group. Each tested on Linux, mutants killed; Darwin not run (cross-vet only).
 - 2026-12-14: Batch round 37 follow-up runs Identity12, fixed on merit: BatchShimCleanedFor requires a nonempty start, so an old marker without one never confirms a reused pid when both start lookups fail; the round 34 fixture now records the real start. Tested; mutant killed.
 - 2026-12-14: Batch round 38 runs Legacy13 (regression of f9aeda568): the shim field is written always and read as optional; a dispatch record without it, from an engine before it, still needs the shim's confirmation on Linux. Hold13: a survivor never replaces an existing or unreadable record. Tree13: where the wait cannot leave the child unreaped, the forced stop kills it through its handle, signals no descendant and leaves it recorded. Snapshot13: once a listing removed an ended dispatch's record, the records are listed again until none is removed, so a hold published after the listing is found. Each tested on Linux; mutants killed.
+- 2026-12-14: Round 39 N141: a hold is published without replacing a record; an earlier life of the PID is removed only when it is another start and, for a shim, confirmed cleaned, else the run is refused; a release removes only its own life's record and confirmation. N142: an ended record that cannot be removed is an error, not another listing.
 
 ### Follow-ups
 - [open] Round 33 N4: stderr blocked in Hint after drain lets another job finish at quota and the next one launch, waits because synchronizing completion publication with admission is a change to the scheduler's event loop that needs its own blocked-stderr fixture (owner:@pose-maintainers crit:medium review:2027-01-31)

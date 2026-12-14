@@ -1029,10 +1029,15 @@ func liveBatchChildrenOnce(dir string) ([]int, bool, error) {
 			}
 			_ = os.Remove(cleaned)
 		}
+		// A record that stays is no progress: the error is returned rather
+		// than the directory listed again, which would find it again for
+		// ever under the batch lock (batch round 39, runs N142).
+		if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return nil, false, fmt.Errorf("the record %s of an ended child cannot be removed: %w", path, err)
+		}
 		if rec.Parent == 0 {
 			removedDispatch = true
 		}
-		_ = os.Remove(path)
 	}
 	sort.Ints(live)
 	return live, removedDispatch, nil

@@ -2,7 +2,9 @@ package pose
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -50,24 +52,102 @@ func holdBatchReviewProcess(cmd *exec.Cmd, shim bool) (func(), error) {
 		return func() {}, err
 	}
 	path := filepath.Join(dir, strconv.Itoa(pid)+".json")
-	// Published whole: a reader never sees a record half written (batch
-	// round 36, runs Publish11).
-	if err := WriteFileAtomic(path, raw, 0o644); err != nil {
+	start := batchProcessStart(pid)
+	// Published whole, and never over another life's record: a reused PID
+	// whose earlier shim still lacks its cleanup confirmation keeps that
+	// record, and this run is refused rather than registered over it (batch
+	// round 36, runs Publish11; batch round 39, runs N141).
+	if err := publishBatchHold(dir, pid, start, raw); err != nil {
 		return func() {}, fmt.Errorf("the run could not be registered with its batch: %w", err)
 	}
-	start := batchProcessStart(pid)
 	// The hold goes only with the shim's confirmation that its run's
 	// processes ended, and the confirmation with it: a shim whose cleanup
 	// failed keeps its record for the batch to find, and no stale
 	// confirmation outlives its registration (batch round 36, runs
-	// Release11 and Reuse11).
+	// Release11 and Reuse11). Only this life's record and confirmation
+	// go (batch round 39, runs N141).
 	return func() {
 		if shim && !BatchShimCleanedFor(dir, pid, start) {
 			return
 		}
-		_ = os.Remove(path)
-		_ = os.Remove(filepath.Join(dir, BatchShimCleanedName(pid)))
+		if batchHoldStart(path) == start {
+			_ = os.Remove(path)
+		}
+		if BatchShimCleanedFor(dir, pid, start) {
+			_ = os.Remove(filepath.Join(dir, BatchShimCleanedName(pid)))
+		}
 	}, nil
+}
+
+// batchHoldRecord is the part of a hold the publication reads back.
+type batchHoldRecord struct {
+	PID   int    `json:"pid"`
+	Start string `json:"start,omitempty"`
+	Shim  bool   `json:"shim"`
+}
+
+// batchHoldStart is the start time path's record names, or "" when it
+// cannot be read.
+func batchHoldStart(path string) string {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return ""
+	}
+	var rec batchHoldRecord
+	if json.Unmarshal(raw, &rec) != nil {
+		return ""
+	}
+	return rec.Start
+}
+
+// publishBatchHold publishes raw as pid's record in dir without replacing
+// one: a record already there is an earlier life of the PID, removed only
+// when that life is resolved — another start, and for a shim its cleanup
+// confirmation.
+func publishBatchHold(dir string, pid int, start string, raw []byte) error {
+	path := filepath.Join(dir, strconv.Itoa(pid)+".json")
+	for attempt := 0; ; attempt++ {
+		tmp, err := os.CreateTemp(dir, "."+filepath.Base(path)+".*.tmp")
+		if err != nil {
+			return err
+		}
+		name := tmp.Name()
+		_, werr := tmp.Write(raw)
+		if werr == nil {
+			werr = tmp.Chmod(0o644)
+		}
+		if cerr := tmp.Close(); werr == nil {
+			werr = cerr
+		}
+		if werr == nil {
+			werr = renameNoReplacePath(name, path)
+		}
+		if werr == nil {
+			return nil
+		}
+		_ = os.Remove(name)
+		if !errors.Is(werr, fs.ErrExist) || attempt > 0 {
+			return werr
+		}
+		earlier, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		var rec batchHoldRecord
+		if json.Unmarshal(earlier, &rec) != nil || rec.PID != pid {
+			return fmt.Errorf("the record %s of an earlier process cannot be read; check that process and remove the record", path)
+		}
+		if start == "" || rec.Start == "" || rec.Start == start {
+			return fmt.Errorf("the record %s cannot be told from this process's life; check that process and remove the record", path)
+		}
+		if rec.Shim && !BatchShimCleanedFor(dir, pid, rec.Start) {
+			return fmt.Errorf("an earlier review process %d ended without confirming that the processes of its run ended; check for a reviewer left running, then remove %s", pid, path)
+		}
+		if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
+		_ = os.Remove(filepath.Join(dir, BatchShimCleanedName(pid)))
+	}
 }
 
 // WriteFileAtomic publishes data at path through a staged file renamed
