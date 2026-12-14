@@ -36,7 +36,10 @@
     {
       "id": "Wait18",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch_triage.go:125 — A classification alone such as 'non-blocking' passes despite the workflow promise. No triage case in testdata/adversarial covers this."
+      "text": "pose-mcp/internal/cli/review_batch_triage.go:125 — A classification alone such as 'non-blocking' passes despite the workflow promise. No triage case in testdata/adversarial covers this.",
+      "disposition": "wait",
+      "reason": "waits because rejecting a bare classification as a wait reason needs the reason vocabulary the workflow revision defines",
+      "decided_at": "2026-12-14T01:46:36Z"
     },
     {
       "id": "Json18",
