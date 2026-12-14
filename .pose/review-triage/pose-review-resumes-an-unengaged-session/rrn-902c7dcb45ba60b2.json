@@ -1,0 +1,46 @@
+{
+  "batch": "20261214T022633-41a8c387",
+  "follow_ups": [
+    {
+      "id": "N141",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delegation_events.go:315 — Claude success with missing or null result or null is_error passes validation. A previous assistant refusal still triggers unengaged on incomplete evidence.",
+      "disposition": "wait",
+      "reason": "waits because requiring a result and is_error on Claude success needs the per-format event validator, as Turn15",
+      "decided_at": "2026-12-14T04:43:24Z"
+    },
+    {
+      "id": "N142",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delegation_events.go:208 — A Codex turn and refusal satisfy the format check even with a Claude tool_use between them. The decoder drops the call and publication omits the incomplete marker."
+    },
+    {
+      "id": "N143",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delegation_events.go:447 — Claude stream_event content_block_start for tool_use disappears without a duplicate assistant block. A refusal result then triggers a false nudge."
+    },
+    {
+      "id": "N144",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delegation_events.go:283 — Missing or null assistant content passes validation and disappears at line 454. A subsequent refusal can trigger a nudge on unreadable evidence."
+    },
+    {
+      "id": "N145",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delegation_list.go:146 — List exposes resumable=true after a second refusal although wait masks it and resume refuses it."
+    },
+    {
+      "id": "N146",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:53 — The retry description includes valid drafts and unreadable streams by implication and omits recovery after tool work without a final."
+    },
+    {
+      "id": "N147",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_run_continuity.go:848 — An exhausted nudge remains pending after a fresh retry succeeds. Only resume or handoff links clear it, so cli/review_run_continuity.go:10 still recommends a resume that line 582 refuses."
+    }
+  ],
+  "run": "rrn-902c7dcb45ba60b2",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-resumes-an-unengaged-session"
+}
