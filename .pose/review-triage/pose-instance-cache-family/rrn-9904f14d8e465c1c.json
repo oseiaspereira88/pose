@@ -1,0 +1,51 @@
+{
+  "batch": "20261214T022633-41a8c387",
+  "follow_ups": [
+    {
+      "id": "Lock22",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:933 — A project alias outside the worktree hides its physical ancestor .git. Failed discovery allows a local lock alongside a healthy common lock, risking lost writes.",
+      "disposition": "wait",
+      "reason": "waits because physical discovery behind an aliased project needs the instance-path resolver change under review, as Lock21",
+      "decided_at": "2026-12-14T04:25:48Z"
+    },
+    {
+      "id": "Timeout22",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:413 — RawHistoryGit uses a background context. Stalled discovery can prevent the 30 second lock wait from starting."
+    },
+    {
+      "id": "Recreate22",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/layout_migration.go:785 — Deletion after initialization at 781 lets MkdirAll recreate cache without its wildcard. Rename at 788 then exposes bin to Git before checkpointing."
+    },
+    {
+      "id": "Glob22",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/layout_migration.go:1044 — A .pose/bi[n]/ pattern blocks preview before the exemption at 1078 even when only bin moves into cache, demanding a needless project ignore edit."
+    },
+    {
+      "id": "Migration22",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/layout_migration.go:279 — disputes J6: update_layout_test.go:31,83-89 proves readiness publication. Inventory omits tracked root reports whose paths delivery_surface.go:189 then rejects."
+    },
+    {
+      "id": "View22",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delivery_surface.go:189 — disputes J7: instance_layout.go:32,281 admits declared layout 2 today. A delivery subdirectory linked to governance passes the lexical prefix and native cache exclusion, placing results outside delivery."
+    },
+    {
+      "id": "Trace22",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/instance_layout_test.go:28 — The R4 table omits results and line 286 checks only cache rejection. A wrong non-cache family passes both traced tests."
+    },
+    {
+      "id": "Diagnostic22",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/closeout_verdict_cache.go:430 — The verdict writer hides index failures and unsafe paths behind the same unusable directory message, losing the repair category."
+    }
+  ],
+  "run": "rrn-9904f14d8e465c1c",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-cache-family"
+}
