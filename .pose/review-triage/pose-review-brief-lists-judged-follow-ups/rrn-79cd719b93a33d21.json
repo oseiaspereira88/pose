@@ -28,7 +28,10 @@
     {
       "id": "Cost15",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/judged_follow_ups.go:286 — Repeating x, waits because y, then with spaces and no period searches every remaining suffix before rejecting it, taking quadratic time."
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:286 — Repeating x, waits because y, then with spaces and no period searches every remaining suffix before rejecting it, taking quadratic time.",
+      "disposition": "wait",
+      "reason": "waits because the quadratic suffix search goes away with the clause parser, as Series15",
+      "decided_at": "2026-12-14T04:34:43Z"
     },
     {
       "id": "Wrap15",
