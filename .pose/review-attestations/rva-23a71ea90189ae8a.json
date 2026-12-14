@@ -1,0 +1,290 @@
+{
+  "run": {
+    "run_id": "rrn-e9975420d5e2e426",
+    "proof_id": "rrp-79e0e7ce9b856b0824cc7c0e21818f634743788882c1cd43cf63069b21641dc4",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-23a71ea90189ae8a",
+  "bundle_id": "rvb-634454e8a4ed9df2",
+  "bundle_digest": "sha256:634454e8a4ed9df28eb5ada43a66404e2466ca12961d2f4ecd5b37b5fdb39a68",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-c30a6e7fe25bec0e",
+      "rationale": "D3 limits process-tree assurance to Linux. I checked proc_batch_other.go and treated cross-builds as compile evidence only. Cancellation failures remain risks."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N181"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/machine-channel-integration",
+      "rationale": "Optional parallel and running fields preserve older records at review_batch.go:264."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N182"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N183"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N184"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Checked the serial default, positive run-only override, additive status fields and legacy hold handling. Existing clients need no migration."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N181"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-review-capability-integration",
+      "rationale": "Checked delegate argument forwarding at review_batch.go:2504 and the real CLI fixture at review_batch_parallel_test.go:159."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-c30a6e7fe25bec0e",
+      "rationale": "D1 isolates working-directory changes in child processes. D2 caps admission. D3 uses registered holds to keep recovery from settling live reviews."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Compared POSE.md:934, Portuguese line 930, scaffold paragraphs and CLI table against the default, ceiling and settlement order."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N184"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N187"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-c30a6e7fe25bec0e",
+      "rationale": "R1–R5 cover group scheduling and status. The changes preserve serial member dispatch and add no automatic quota sizing."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N186"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-c30a6e7fe25bec0e",
+      "rationale": "A goroutine pool alone shares process-wide chdir. Child isolation and one writer suffice without a persistent queue. Reconsider if dispatch becomes directory-independent."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-batch-runs-groups-in-parallel --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-c30a6e7fe25bec0e"
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-review-capability-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Command completed with incomplete coverage of two unrelated August specs and one uncovered marker."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review completion."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review completion."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "No check declared for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "N181",
+    "N182",
+    "N183",
+    "N184",
+    "N186",
+    "N187",
+    "delegated-run:rrn-e9975420d5e2e426",
+    "integration:pose-mcp/go/delegated-review-capability-integration",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/machine-channel-integration",
+    "structure:design-c30a6e7fe25bec0e",
+    "unit:pose-mcp/go/test-cli-0"
+  ],
+  "findings": [
+    {
+      "id": "N181",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel.go:744",
+      "action": "Bound the wait, retain the hold and report survivors. In scope, needs process tests.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Forced stop discards kill errors at 736 and waits indefinitely for ended. A failed kill or inherited pipe can strand the watcher and batch lock.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N182",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel.go:213",
+      "action": "Select on abandonment in the error drain too. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "An admission save failure drains only results. Abandoning a TERM-resistant child after hold failure leaves this receive blocked.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N183",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_shim_linux.go:62",
+      "action": "Confirm an empty subtree on pre-admission failures. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Subreaper setup failure exits without cleanup proof. A published hold then blocks retry although no adapter started.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N184",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel.go:327",
+      "action": "Join the watcher and check outstanding shim holds before claiming success. In scope, needs signal tests.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Signal handling reports a clean stop before checking unresolved at 333. A live shim at 925 or missing proof at 907 need not set unheld.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N185",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:1447",
+      "action": "Defer cleanup of both gate ends on allocation. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Environment or draft setup failure at 1456 or 1498 leaves gate descriptors open until garbage collection.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N186",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/close_commit.go:129",
+      "action": "Revalidate smaller replacements and bind staging to validated bytes. In scope, beyond a small fix.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "A JSON candidate admitted by name above 4 MiB at line 90 can shrink to malformed JSON before the second stat. This branch accepts it without either pass decoding it, and commitPaths stages it.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N187",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel_test.go:35",
+      "action": "Decode the record and check membership in Running. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The status probe searches the entire record for the group and the running key. Every group is already in groups, so a different running member can satisfy the assertion.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:634454e8a4ed9df28eb5ada43a66404e2466ca12961d2f4ecd5b37b5fdb39a68",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-e9975420d5e2e426",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-14T18:58:25Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-634454e8a4ed9df2",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "KzIZsbEbmyDtZUT+lxGel0yFSyzikCAMNFVkGCB97+y/tWV3Eko7qmccIJhwFVV9WTDgTt6E+nUS4uwqSMGYAA=="
+  },
+  "attested_at": "2026-12-14T18:58:25Z",
+  "path": ".pose/review-attestations/rva-23a71ea90189ae8a.json"
+}
