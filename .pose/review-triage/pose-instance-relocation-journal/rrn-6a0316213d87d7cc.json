@@ -44,7 +44,10 @@
     {
       "id": "List20",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/relocation_journal.go:683 — A directory swap after 680 hides conflicts from the path listing while 740 links into the original journal."
+      "text": "pose-mcp/internal/pose/relocation_journal.go:683 — A directory swap after 680 hides conflicts from the path listing while 740 links into the original journal.",
+      "disposition": "wait",
+      "reason": "waits because listing through the held directory handle needs the relocation journal redesign, as List19",
+      "decided_at": "2026-12-14T06:55:05Z"
     },
     {
       "id": "Cost20",
