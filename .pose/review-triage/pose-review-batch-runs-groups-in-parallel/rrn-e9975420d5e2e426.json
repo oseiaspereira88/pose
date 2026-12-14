@@ -28,7 +28,10 @@
     {
       "id": "N184",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/review_batch_parallel.go:327 — Signal handling reports a clean stop before checking unresolved at 333. A live shim at 925 or missing proof at 907 need not set unheld."
+      "text": "pose-mcp/internal/cli/review_batch_parallel.go:327 — Signal handling reports a clean stop before checking unresolved at 333. A live shim at 925 or missing proof at 907 need not set unheld.",
+      "disposition": "wait",
+      "reason": "N184: clean-stop report ordering versus unresolved shims needs the stop state machine revisited",
+      "decided_at": "2026-12-14T19:16:07Z"
     },
     {
       "id": "N185",
