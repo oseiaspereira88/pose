@@ -36,7 +36,10 @@
     {
       "id": "N8",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/housekeeping_test.go:157 — The traced R5 fixture uses a nonfamily directory and a held lock so PID checks can be skipped."
+      "text": "pose-mcp/internal/pose/housekeeping_test.go:157 — The traced R5 fixture uses a nonfamily directory and a held lock so PID checks can be skipped.",
+      "disposition": "wait",
+      "reason": "waits because it asks only for a family directory in a traced test",
+      "decided_at": "2026-12-14T11:53:31Z"
     },
     {
       "id": "N9",
