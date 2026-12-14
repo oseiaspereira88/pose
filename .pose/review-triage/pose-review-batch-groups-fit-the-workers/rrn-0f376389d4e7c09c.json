@@ -1,0 +1,36 @@
+{
+  "batch": "20261214T074551-f1f66de8",
+  "follow_ups": [
+    {
+      "id": "Fit121",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:4267 — Fresh parts [a] and [b] with damaged original [a] pass the scope check. Rejoining at 4291 drops b from dispatch.",
+      "disposition": "wait",
+      "reason": "waits because a damaged original part beside fresh parts needs the group repair model; it is rare and visible at prepare",
+      "decided_at": "2026-12-14T09:43:34Z"
+    },
+    {
+      "id": "Fit122",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:1307 — JSON repeats the restored graph per part. A clique of 200 split into singletons emits 3,980,000 pairs."
+    },
+    {
+      "id": "Fit123",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:4153 — Splitting a 200-member star to singletons tries 1,328,247 multi-member cuts that strand leaves. Repeated scans take quartic time."
+    },
+    {
+      "id": "Fit124",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:662 — The reference and both manuals describe prepare alone. Run with --parallel 1 can reunite four fresh parts while started groups keep their identities."
+    },
+    {
+      "id": "Fit125",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:3150 — With three done groups and one fresh quartet, switching groups to 1 after line 3146 makes both rereads return one. Four workers survive where either stable setting yields one."
+    }
+  ],
+  "run": "rrn-0f376389d4e7c09c",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-groups-fit-the-workers"
+}
