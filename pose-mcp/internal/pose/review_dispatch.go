@@ -1314,7 +1314,10 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		return finish(ReviewRunFailed, "sealed checkout inputs unavailable: "+err.Error())
 	} else if blockers := checkoutBlockers(prepared.Blockers); len(blockers) > 0 {
 		return finish(ReviewRunFailed, fmt.Sprintf("sealed checkout blocked: %v", blockers))
-	} else if differing := sealedInputsThatDiffer(plan.Bundle, prepared, worktree); len(differing) > 0 {
+	} else if differing := sealedInputsThatDiffer(material, prepared, worktree); len(differing) > 0 {
+		// The subject is compared without the entries the batch moved
+		// past, as the trees are: the checkout shows those at the batch
+		// head (batch round 41, relocation-journal preflight).
 		return finish(ReviewRunFailed, fmt.Sprintf("sealed checkout inputs differ: %v", differing))
 	}
 	if err := verifyDispatchWorktreeForContext(setupCtx, worktree, plan.SealedCommit, submodules); err != nil {
