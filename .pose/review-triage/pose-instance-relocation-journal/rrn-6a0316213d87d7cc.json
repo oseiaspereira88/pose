@@ -76,7 +76,10 @@
     {
       "id": "Link20",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/relocation_journal.go:740 — Replacing tmp after close publishes another object. The witness protects only undo."
+      "text": "pose-mcp/internal/pose/relocation_journal.go:740 — Replacing tmp after close publishes another object. The witness protects only undo.",
+      "disposition": "wait",
+      "reason": "waits because publishing the linked object by handle needs the held-directory publication of the relocation redesign; the witness keeps undo safe meanwhile",
+      "decided_at": "2026-12-14T06:55:06Z"
     },
     {
       "id": "Root20",
