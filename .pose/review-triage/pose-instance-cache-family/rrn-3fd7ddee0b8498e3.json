@@ -1,0 +1,51 @@
+{
+  "batch": "20261214T175105-2a376e74",
+  "follow_ups": [
+    {
+      "id": "C251",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:933 — An alias to a nested project hides the physical parent .git from the lexical walk. Failed Git discovery permits a local writer alongside a common lock holder, risking lost updates.",
+      "disposition": "wait",
+      "reason": "C251: nested-project alias over a failed Git discovery is a rare layout; needs a physical-parent walk design",
+      "decided_at": "2026-12-14T19:16:02Z"
+    },
+    {
+      "id": "C252",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/layout_migration.go:1044 — The glob preflight rejects .pose/bi[n]/ before the cache exemption at 1078 even when only bin moves, demanding a needless ignore edit."
+    },
+    {
+      "id": "C253",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/layout_migration.go:279 — disputes J6: update_layout_test.go:31,83-89 proves readiness publication. Inventory skips tracked root reports that delivery_surface.go:189 then rejects."
+    },
+    {
+      "id": "C254",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delivery_surface.go:189 — disputes J7: instance_layout.go:32,281 admits layout 2 today. A delivery child linked into governance passes the lexical prefix and cache exclusion, placing proof outside delivery."
+    },
+    {
+      "id": "C255",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/layout_migration.go:785 — Deletion after initialization at 781 lets MkdirAll recreate cache without its wildcard. Rename at 788 then exposes bin to Git before checkpointing."
+    },
+    {
+      "id": "C256",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/instance_layout_test.go:28 — The R4 path table omits results and line 286 checks only cache rejection. A wrong non-cache mapping passes both traced tests."
+    },
+    {
+      "id": "C257",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:413 — Git discovery uses a background context and can stall indefinitely before the lock wait at 360 starts."
+    },
+    {
+      "id": "C258",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/closeout_verdict_cache.go:430 — The verdict writer masks index failure and unsafe paths with the same unusable-directory message, hiding the repair category."
+    }
+  ],
+  "run": "rrn-3fd7ddee0b8498e3",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-cache-family"
+}
