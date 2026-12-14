@@ -1,0 +1,41 @@
+{
+  "batch": "20261214T074551-f1f66de8",
+  "follow_ups": [
+    {
+      "id": "Parent9",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/knowledge_usage.go:111 — A linked knowledge parent admits external archive slugs. The adversarial corpus lacks this citation case.",
+      "disposition": "wait",
+      "reason": "waits because a linked knowledge parent for citations needs the knowledge read model, beyond the archive moves this spec covers",
+      "decided_at": "2026-12-14T09:43:32Z"
+    },
+    {
+      "id": "Cost9",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/maintenance.go:1212 — Every candidate reads and marshals the journal. Cold missing sources reload it at relocation_journal.go:1034."
+    },
+    {
+      "id": "Trace9",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/knowledge_archive_journal_test.go:17 — The trace omits reports, failed publication and applied corrupt-journal retention. knowledge_purge_round32_test.go:32 previews only."
+    },
+    {
+      "id": "Recovery9",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/archive_move_fd.go:142 — When both names refill, the fallback error and random recovery name are lost here and at maintenance.go:994."
+    },
+    {
+      "id": "Open9",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/maintenance.go:1057 — When exclusive rename returns ENOTSUP, archive_move_fd.go:103 retries through portable code. A FIFO substituted after Lstat can block the lock holder."
+    },
+    {
+      "id": "Reason9",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/maintenance.go:1239 — Direct membership at 1225 claims successful resolution even on digest mismatch. The governance text also omits this retention case."
+    }
+  ],
+  "run": "rrn-6969768959eaa5e9",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-knowledge-archive-records-its-moves"
+}
