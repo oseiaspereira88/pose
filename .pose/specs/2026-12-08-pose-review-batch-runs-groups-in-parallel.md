@@ -100,6 +100,7 @@ Paralelizar membros dentro de um grupo (um grupo é uma sessão do agente). Esco
 - created: pose-mcp/internal/pose/review_batch_records_round40_test.go
 - created: pose-mcp/internal/pose/review_batch_records_round40_unix_test.go
 - created: pose-mcp/internal/cli/review_batch_parallel_round40_test.go
+- created: pose-mcp/internal/pose/review_batch_hold_round41_unix_test.go
 
 ### Delivery targets
 - capability:review-batch-parallel-groups module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
@@ -182,6 +183,7 @@ O agendador é provado com um despacho substituto que registra início e fim de 
 - 2026-12-14: Round 40 N151, N152, N153 and N158: every publication, retirement and removal of a batch child record takes the lock beside the records directory; a record is replaced only by its own life and removed only while it names the life judged, with that life's confirmation, so a dispatcher reusing a dead unconfirmed shim's PID is refused and a release never takes a later life's hold; writer and reader share one 1 MiB bound; hold release and collision read the record bounded, as a regular file.
 - 2026-12-14: Round 40 follow-ups fixed now: N157, the bare signal error no longer claims the children stopped, which only a confirmed stop says, and the unconfirmed stop says how to resume; N159, an ended review process whose record cannot be removed leaves its dispatch's slot unresolved, said; the proof-before-hold order was fixed with N152 in a73a77c79.
 - 2026-12-14: Round 40 N151-N158 regression found by the package run: the record lock created a missing children directory, so a dispatch whose batch is gone was registered instead of refused (round 32, runs N1); the lock now requires the directory to be there.
+- 2026-12-14: Round 41 N161, N162 and N167: the shim stages its cleanup confirmation and renames it over the name, never opening a link or FIFO there; the confirmation is read through the checked handle, bounded and nonblocking, so a swapped FIFO never stalls the record lock holder; the slot cleanup takes a record only under its PID's own name, as the run's listing does.
 
 ### Follow-ups
 - [open] Round 33 N4: stderr blocked in Hint after drain lets another job finish at quota and the next one launch, waits because synchronizing completion publication with admission is a change to the scheduler's event loop that needs its own blocked-stderr fixture (owner:@pose-maintainers crit:medium review:2027-01-31)

@@ -192,7 +192,11 @@ func BatchShimCleanedFor(dir string, pid int, start string) bool {
 	if err != nil || !info.Mode().IsRegular() || info.Size() > 256 {
 		return false
 	}
-	raw, err := os.ReadFile(path)
+	beforeShimCleanedRead(path)
+	// The checked file is the one read, without waiting: a FIFO swapped in
+	// after the check never stalls the holder of the record lock (batch
+	// round 41, runs N162).
+	raw, err := ReadRegularFileBounded(path, info, 256)
 	if err != nil {
 		return false
 	}
@@ -200,6 +204,10 @@ func BatchShimCleanedFor(dir string, pid int, start string) bool {
 	// confirms a reused pid (batch round 37, runs Identity12).
 	return start != "" && strings.TrimSpace(string(raw)) == "cleaned start="+start
 }
+
+// beforeShimCleanedRead runs between the check of a confirmation and its
+// read; tests replace the file there.
+var beforeShimCleanedRead = func(string) {}
 
 // ReviewShimCleanupDirEnv names the batch children directory to a review
 // shim: once it verified every process of its run ended, it writes its
@@ -219,11 +227,23 @@ func writeShimCleaned(dir string) {
 		return
 	}
 	path := filepath.Join(dir, BatchShimCleanedName(os.Getpid()))
-	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o644)
+	// A staged file of its own is renamed over the name: whatever stands
+	// there, a link to another file or a FIFO, is replaced, never opened
+	// (batch round 41, runs N161).
+	f, err := os.CreateTemp(dir, "."+BatchShimCleanedName(os.Getpid())+".*")
 	if err != nil {
 		return
 	}
-	_, _ = f.Write([]byte("cleaned start=" + batchProcessStart(os.Getpid()) + "\n"))
-	_ = f.Sync()
-	_ = f.Close()
+	staged := f.Name()
+	_, werr := f.Write([]byte("cleaned start=" + batchProcessStart(os.Getpid()) + "\n"))
+	serr := f.Sync()
+	cerr := f.Close()
+	if werr != nil || serr != nil || cerr != nil || os.Rename(staged, path) != nil {
+		_ = os.Remove(staged)
+		return
+	}
+	if d, err := os.Open(dir); err == nil {
+		_ = d.Sync()
+		_ = d.Close()
+	}
 }

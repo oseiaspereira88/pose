@@ -882,8 +882,11 @@ func (r *batchChildRegistry) awaitLeftProcesses(pid int) error {
 			if errors.Is(err, fs.ErrNotExist) {
 				continue
 			}
+			// A record is its PID's only under that PID's name: a copy under
+			// another name would retire, by its embedded PID, a record it
+			// does not stand for (batch round 41, runs N167).
 			var rec batchChildRecord
-			if err != nil || json.Unmarshal(raw, &rec) != nil || rec.PID <= 0 {
+			if err != nil || json.Unmarshal(raw, &rec) != nil || rec.PID <= 0 || e.Name() != strconv.Itoa(rec.PID)+".json" {
 				unresolved = append(unresolved, path+" cannot be read")
 				continue
 			}

@@ -81,3 +81,25 @@ func TestARecordThatCannotGoKeepsTheSlotUnresolved(t *testing.T) {
 		t.Fatalf("N159: a record that stayed freed the slot: %v", err)
 	}
 }
+
+// Batch round 41, runs N167: a record under another PID's name never
+// retires, by its embedded PID, the record that PID's name holds.
+func TestAMisnamedRecordRetiresNoOtherHold(t *testing.T) {
+	dir := t.TempDir()
+	shim, plain := true, false
+	hold, _ := json.Marshal(batchChildRecord{PID: 999999, Start: "gone", Parent: 4242, Shim: &shim})
+	copyRaw, _ := json.Marshal(batchChildRecord{PID: 999999, Start: "gone", Parent: 4242, Shim: &plain})
+	if err := os.WriteFile(filepath.Join(dir, "999999.json"), hold, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "111.json"), copyRaw, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	r := &batchChildRegistry{dir: dir}
+	if err := r.awaitLeftProcesses(4242); err == nil || !r.hasUnresolved() {
+		t.Fatalf("N167: the misnamed record was accepted: %v", err)
+	}
+	if got, err := os.ReadFile(filepath.Join(dir, "999999.json")); err != nil || string(got) != string(hold) {
+		t.Fatalf("N167: the unconfirmed shim's hold was retired: %v", err)
+	}
+}
