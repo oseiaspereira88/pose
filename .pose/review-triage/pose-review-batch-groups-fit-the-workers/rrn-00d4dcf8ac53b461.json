@@ -12,7 +12,10 @@
     {
       "id": "Fit132",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch.go:997 — JSON serializes the expanded family on every part. A 200-member clique split into singletons emits 3,980,000 edge pairs."
+      "text": "pose-mcp/internal/cli/review_batch.go:997 — JSON serializes the expanded family on every part. A 200-member clique split into singletons emits 3,980,000 edge pairs.",
+      "disposition": "wait",
+      "reason": "waits because the JSON size grows only for pathological cliques far beyond the six-member cap",
+      "decided_at": "2026-12-14T11:53:31Z"
     },
     {
       "id": "Fit133",
