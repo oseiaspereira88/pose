@@ -44,7 +44,10 @@
     {
       "id": "S15",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/housekeeping.go:477 — Dry runs and doctor can publish stall claims through delegation_active.go:288, including in another project named by an owner."
+      "text": "pose-mcp/internal/pose/housekeeping.go:477 — Dry runs and doctor can publish stall claims through delegation_active.go:288, including in another project named by an owner.",
+      "disposition": "wait",
+      "reason": "waits because a read-only marker reader for dry runs needs the delegation marker API split into read and claim",
+      "decided_at": "2026-12-14T04:25:53Z"
     },
     {
       "id": "S16",
