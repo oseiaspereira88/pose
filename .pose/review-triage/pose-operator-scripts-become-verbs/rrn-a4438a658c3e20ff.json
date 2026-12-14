@@ -12,7 +12,10 @@
     {
       "id": "Message10",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/publish.go:435 — R1/D3. A commit-msg hook can successfully remove the index attribution despite verbatim cleanup. Lines 442-481 verify parent, tree and paths only and allow an untrailed commit to reach check and push."
+      "text": "pose-mcp/internal/cli/publish.go:435 — R1/D3. A commit-msg hook can successfully remove the index attribution despite verbatim cleanup. Lines 442-481 verify parent, tree and paths only and allow an untrailed commit to reach check and push.",
+      "disposition": "fix",
+      "reason": "fixed now: publish refuses an index commit that lost its attribution, commit 8cb5f299c",
+      "decided_at": "2026-12-14T04:25:52Z"
     },
     {
       "id": "Merge10",
