@@ -3882,9 +3882,17 @@ func closeWaitsOn(wt, slug string) []string {
 		return nil
 	}
 	waits := []string{}
+	aggregate := false
 	for _, dep := range sp.DependsOn {
 		dep = strings.TrimSpace(dep)
 		if dep == "" {
+			continue
+		}
+		// A local milestone or roadmap is resolved as readiness resolves
+		// it, through its members, below: it is not a spec (batch round
+		// 36, operator Wait9).
+		if ref, err := posemodel.ParseArtifactRef(dep); err == nil && ref.Project == "" && (ref.Kind == "milestone" || ref.Kind == "roadmap") {
+			aggregate = true
 			continue
 		}
 		// A local dependency resolves as the close gate resolves it, typed
@@ -3908,6 +3916,19 @@ func closeWaitsOn(wt, slug string) []string {
 		}
 		if d.Status != "done" {
 			waits = append(waits, local+" ("+d.Status+")")
+		}
+	}
+	if aggregate {
+		r, err := store.SpecReadiness(slug)
+		if err != nil {
+			return append(waits, "its milestone or roadmap dependencies (they cannot be resolved: "+escapeFindingText(err.Error())+")")
+		}
+		for _, w := range r.WaitingOn {
+			ref, err := posemodel.ParseArtifactRef(w.Ref)
+			if err != nil || ref.Project != "" || (ref.Kind != "milestone" && ref.Kind != "roadmap") {
+				continue
+			}
+			waits = append(waits, w.Ref+" ("+escapeFindingText(w.Reason)+")")
 		}
 	}
 	return waits
