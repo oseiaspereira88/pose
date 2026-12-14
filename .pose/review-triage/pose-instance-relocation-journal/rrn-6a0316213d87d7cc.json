@@ -68,7 +68,10 @@
     {
       "id": "Reservation20",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/spec_format.go:509 — A file substituted between mkdir and Lstat becomes the witness and is deleted after failed directory rename."
+      "text": "pose-mcp/internal/cli/spec_format.go:509 — A file substituted between mkdir and Lstat becomes the witness and is deleted after failed directory rename.",
+      "disposition": "wait",
+      "reason": "waits because binding the witness to the created directory needs the fd-based reservation the relocation redesign brings to spec format",
+      "decided_at": "2026-12-14T06:55:06Z"
     },
     {
       "id": "Link20",
