@@ -20,7 +20,10 @@
     {
       "id": "Read18",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch_triage.go:264 — Recovery ignores read and decode errors here and at 274. Carry does likewise at review_batch.go:1708,1738,1763. Corruption looks like missing decisions."
+      "text": "pose-mcp/internal/cli/review_batch_triage.go:264 — Recovery ignores read and decode errors here and at 274. Carry does likewise at review_batch.go:1708,1738,1763. Corruption looks like missing decisions.",
+      "disposition": "wait",
+      "reason": "waits because surfacing corrupt triage records needs the triage reader to return decode errors, part of the batch record reader rework",
+      "decided_at": "2026-12-14T01:46:36Z"
     },
     {
       "id": "Legacy18",
