@@ -28,7 +28,10 @@
     {
       "id": "Disk18",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/delivery_integrity.go:747 — A directory-only chain with an unstaged child deletion passes on index and commit alone."
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:747 — A directory-only chain with an unstaged child deletion passes on index and commit alone.",
+      "disposition": "wait",
+      "reason": "waits because directory-only moves need child tracking the delivery graph does not model yet",
+      "decided_at": "2026-12-14T01:46:34Z"
     },
     {
       "id": "Crash18",
