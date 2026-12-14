@@ -20,7 +20,12 @@ func TestAResumeThatNeverLaunchedCanBeRetried(t *testing.T) {
 	if len(runs) != 1 {
 		t.Fatalf("runs: %v", runs)
 	}
-	t.Setenv("TMPDIR", filepath.Join(t.TempDir(), "missing"))
+	missingTemp := filepath.Join(t.TempDir(), "missing")
+	// Windows reads TMP or TEMP, not TMPDIR (batch round 37, reclaims
+	// S13).
+	for _, name := range []string{"TMPDIR", "TMP", "TEMP"} {
+		t.Setenv(name, missingTemp)
+	}
 	if code, out, errOut := runPoseSplit(t, root, "delegate", "resume", runs[0].RunID, "--prompt", prompt); code == 0 {
 		t.Fatalf("fixture: the continuation started without a temporary directory: %s %s", out, errOut)
 	}

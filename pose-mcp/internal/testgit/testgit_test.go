@@ -130,7 +130,11 @@ func TestIsolateCleanupRestoresTheGlobalConfig(t *testing.T) {
 // back (spec pose-reclaims-its-own-leftovers R6).
 func TestIsolateGivesTheSuiteAPrivateTempDir(t *testing.T) {
 	outer := t.TempDir()
-	t.Setenv("TMPDIR", outer)
+	// Windows reads TMP or TEMP, not TMPDIR (batch round 37, reclaims
+	// S13).
+	for _, name := range []string{"TMPDIR", "TMP", "TEMP"} {
+		t.Setenv(name, outer)
+	}
 	t.Setenv("GIT_CONFIG_GLOBAL", os.Getenv("GIT_CONFIG_GLOBAL"))
 	cleanup, err := Isolate()
 	if err != nil {
