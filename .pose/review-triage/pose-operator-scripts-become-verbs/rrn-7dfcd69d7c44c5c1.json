@@ -60,7 +60,10 @@
     {
       "id": "Deletion12",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/publish.go:371 — R1. Even with two valid descriptors, deleting a tracked alias after generation makes index_generation.go:1248 omit it. Prior membership then authorizes committing its deletion despite the new descriptor still listing the file."
+      "text": "pose-mcp/internal/cli/publish.go:371 — R1. Even with two valid descriptors, deleting a tracked alias after generation makes index_generation.go:1248 omit it. Prior membership then authorizes committing its deletion despite the new descriptor still listing the file.",
+      "disposition": "wait",
+      "reason": "waits because the alias deletion authorization goes with the index generation protocol of Inventory12",
+      "decided_at": "2026-12-14T09:43:33Z"
     },
     {
       "id": "Abort12",
