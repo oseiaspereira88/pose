@@ -12,7 +12,10 @@
     {
       "id": "Series14",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/judged_follow_ups.go:303 — Verify the worker connects, waits because the queue is empty and exits. This still triggers repeat suppression at review_brief.go:681."
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:303 — Verify the worker connects, waits because the queue is empty and exits. This still triggers repeat suppression at review_brief.go:681.",
+      "disposition": "wait",
+      "reason": "waits because telling a causal wait from a worker verb series needs the clause parser rework; the current rule keeps explicit causes",
+      "decided_at": "2026-12-14T01:46:38Z"
     },
     {
       "id": "Signal14",
