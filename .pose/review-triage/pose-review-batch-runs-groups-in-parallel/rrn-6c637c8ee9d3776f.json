@@ -12,7 +12,10 @@
     {
       "id": "Drain12",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/review_batch_parallel.go:210 — An admission save failure drains only results. A TERM-resistant child abandoned after a failed hold never sends, so the coordinator misses cancellation."
+      "text": "pose-mcp/internal/cli/review_batch_parallel.go:210 — An admission save failure drains only results. A TERM-resistant child abandoned after a failed hold never sends, so the coordinator misses cancellation.",
+      "disposition": "wait",
+      "reason": "waits because draining an abandoned child on an admission failure needs the coordinator cancellation channel rework",
+      "decided_at": "2026-12-14T04:34:42Z"
     },
     {
       "id": "Identity12",
