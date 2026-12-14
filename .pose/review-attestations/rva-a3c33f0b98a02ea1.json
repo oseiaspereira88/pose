@@ -1,0 +1,323 @@
+{
+  "run": {
+    "run_id": "rrn-e6b66a146ef5e30e",
+    "proof_id": "rrp-2df4d718e7b22c92ae10aa2b0f5f61f0fdfe05ce2f479d89aa497c40ebbd730c",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-a3c33f0b98a02ea1",
+  "bundle_id": "rvb-831b9018b8a98329",
+  "bundle_digest": "sha256:831b9018b8a9832956fbc015de629281ad48fb8927adc9dfbef16e3dd848aced",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-74f7d864c2c6b9bc",
+      "rationale": "Checked D1 against 14 live registry entries and D2 against site_url. Publication remains unverified. Reader exceptions are tracked below."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Rendering uses local state. Held locks keep scratch and invalid owners fail closed."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/machine-channel-integration",
+      "rationale": "Both documentation fields are excluded from JSON."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "D3 bounds durations and D4 distinguishes missing and malformed owners."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/help-lists-every-command-integration",
+      "rationale": "Verified settings --help and the generator path."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Invalid owners return a bounded keep reason and manual remedy."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/machine-channel-integration",
+      "rationale": "Compared attributed list descriptions, JSON and help. Only D3 and D4 alter cleanup behavior."
+    },
+    {
+      "id": "correctness",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "The drift test compares exact bytes. Huge retention and malformed owners have regression tests."
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Checked CLI, navigation and both scaffold links. Three HTTP consumer gaps are unrelated."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-74f7d864c2c6b9bc",
+      "rationale": "D1 makes registry edits visible to the drift test. D2 gives installed users an external link. D3 prevents overflow and D4 preserves uncertain ownership."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "SR101"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "SR104"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "SR107",
+      "rationale": "R1 has reader exceptions. R2-R4 have registry, drift and pointer coverage."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-74f7d864c2c6b9bc",
+      "rationale": "Attributed code matches R1-R4 and the approved D3/D4 exceptions."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Generator uses static definitions. Bounded owner reads preserve uncertain directories. No new credential access."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-74f7d864c2c6b9bc",
+      "rationale": "A manual table cannot enforce R3. A local renderer and thin writer suffice while the registry owns all keys. External keys would require revisiting coverage."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-settings-reference-page --strict",
+      "rationale": "Strict attribution passed."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Three unrelated HTTP gaps."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "One target, zero findings."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-74f7d864c2c6b9bc",
+      "rationale": "Observed sealed design."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Inspected docs coverage."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Selected docs rules."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Inspected Go coverage."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected Go rules."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Two unrelated specs unreadable. No new markers in attributed Go diff."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed batch build."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "No matrix producer for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed batch build."
+    }
+  ],
+  "evidence_refs": [
+    "SR101",
+    "SR104",
+    "SR107",
+    "delegated-run:rrn-e6b66a146ef5e30e",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/help-lists-every-command-integration",
+    "integration:pose-mcp/go/machine-channel-integration",
+    "structure:design-74f7d864c2c6b9bc",
+    "unit:pose-mcp/go/test-pose-0"
+  ],
+  "findings": [
+    {
+      "id": "SR101",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/settings.md:155",
+      "action": "Small, in scope. Point to pose settings for accumulation and pose review groups for auto.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Lines 29 and 155 promise group proposals in pose check. check.go:1774-1780 reports only counts, ceiling and due status.",
+      "review_by": "2026-12-28"
+    },
+    {
+      "id": "SR102",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/settings.md:195",
+      "action": "Small, in scope. Distinguish settings set refusal from dispatch after policy changes.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Lines 32 and 195 imply unconditional refusal. After a floor increase, delegate_handoff.go:451-453 raises the stored default for routing.",
+      "review_by": "2026-12-28"
+    },
+    {
+      "id": "SR103",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/settings.md:100",
+      "action": "Small, in scope. Qualify the summary and both references for same-process release.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Lines 25, 100 and 114 require owner death even for released scratch owned by the collector. housekeeping.go:565-570 permits immediate collection.",
+      "review_by": "2026-12-28"
+    },
+    {
+      "id": "SR104",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/settings.md:144",
+      "action": "Small, in scope. Document both the fallback and exit status.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "A zero member cap uses six but review groups reports a problem and exits 1 (review_groups.go:82-96).",
+      "review_by": "2026-12-28"
+    },
+    {
+      "id": "SR105",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/settings.md:114",
+      "action": "Small, in scope. Explain the registration and termination checks before age applies.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Lines 100 and 114 say age alone decides. Active registrations or unreadable inventory protect lockless review runtimes (housekeeping.go:341-348,438-457). Unconfirmed termination can also prevent collection at line 540.",
+      "review_by": "2026-12-28"
+    },
+    {
+      "id": "SR106",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/settings.md:224",
+      "action": "Small, in scope. Describe --max precedence and the reported source.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "parallel-plan --max 3 overrides a setting of 1 and the plan reports the fallback reason for invalid settings (specs_parallel.go:49-74). Both are omitted.",
+      "review_by": "2026-12-28"
+    },
+    {
+      "id": "SR107",
+      "severity": "medium",
+      "evidence": "file:docs-site/docs/settings.md:116",
+      "action": "Small, in scope. Distinguish manual cleanup, doctor and batch fallback notes.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Unreadable retention makes doctor count aged scratch using 72 hours while cleanup keeps it (doctor.go:1666-1671, cleanup.go:96-115). Lines 102 and 116 omit batch fallback notes (housekeeping.go:845-853).",
+      "review_by": "2026-12-28"
+    },
+    {
+      "id": "SR108",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/settings.md:171",
+      "action": "Small, in scope. Describe the hint and above-ceiling refusal.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Line 17 promises reporting details. An invalid parallel setting produces a hint and --parallel 2 fails against the fallback ceiling (review_batch.go:2136-2137, review_batch_parallel.go:71-88).",
+      "review_by": "2026-12-28"
+    },
+    {
+      "id": "SR109",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/settings.md:28",
+      "action": "Small, in scope. Use PageSummaryEN to qualify session reuse without changing list output.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The table promises one session even though line 142 allows a fresh session after refusal or agent change.",
+      "review_by": "2026-12-28"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:831b9018b8a9832956fbc015de629281ad48fb8927adc9dfbef16e3dd848aced",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-e6b66a146ef5e30e",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-14T06:09:37Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-831b9018b8a98329",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "aQChz90gYoCeFNiMhliF3sELSGu7x42Wqqn7AH8ImApcTSReeXtaHb9MT4/BvWGFPoqtP7h1r1Lc4CHdz1uLDw=="
+  },
+  "attested_at": "2026-12-14T06:09:37Z",
+  "path": ".pose/review-attestations/rva-a3c33f0b98a02ea1.json"
+}
