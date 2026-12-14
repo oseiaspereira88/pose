@@ -1,0 +1,291 @@
+{
+  "run": {
+    "run_id": "rrn-a539497d021c0cfb",
+    "proof_id": "rrp-e36256d22c8fb7b7f1cc7e51f23a15ab29a19b4be310f010948eda649869b280",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-fd38450613df6f73",
+  "bundle_id": "rvb-6be5287afdf1faf0",
+  "bundle_digest": "sha256:6be5287afdf1faf01920e3d3929dba16bfcba1e509e9c84407397325e8bbb528",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N141",
+      "rationale": "Start-bound confirmation is verified. Exclusive PID filenames across unresolved lifetimes are assumed. No accepted limit covers this."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N141"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Run-only positive flag and optional status fields at review_batch.go:263,794,812."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N146"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N141"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N147"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/machine-channel-integration",
+      "rationale": "Default one, optional JSON fields and Linux legacy hold decoding preserve earlier inputs and records."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N142"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "finding",
+      "evidence": "N141"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-2e46ab3a4dc72fcd",
+      "rationale": "D1 isolates working directory changes in child processes. D2 caps quota exposure. One coordinator serializes R3 writes after dispatch."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "POSE.md:934, Portuguese line 930, both scaffold copies and cli.md:53 agree on defaults, override and settlement order."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N142"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N141",
+      "rationale": "R1 and R2 have ceiling and overlap tests. D3 ownership fails under PID reuse. J1-J4 remain judged separately."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-2e46ab3a4dc72fcd",
+      "rationale": "The setting, scheduler, status and cleanup implement R1-R5 and D3 without adding member concurrency or quota prediction."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N141"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-2e46ab3a4dc72fcd",
+      "rationale": "In-process workers would share cwd. Per-group processes plus one writer avoid a shared-state rewrite. Reconsider if dispatch becomes directory-independent."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-batch-runs-groups-in-parallel --strict",
+      "rationale": "Verified cs-009c79354d6c."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-2e46ab3a4dc72fcd",
+      "rationale": "Checked design against D1-D3."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Checked component boundaries."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Selected review rules."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked component boundaries."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected review rules."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Checked integration inventory and CLI boundaries."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Command succeeded with incomplete coverage of two unrelated specs."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded conclusion."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded conclusion."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability",
+      "rationale": "Checked declared capability."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "No matrix producer for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Sealed CLI suite."
+    }
+  ],
+  "evidence_refs": [
+    "N141",
+    "N142",
+    "N146",
+    "N147",
+    "delegated-run:rrn-a539497d021c0cfb",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/machine-channel-integration",
+    "structure:design-2e46ab3a4dc72fcd"
+  ],
+  "findings": [
+    {
+      "id": "N141",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/review_batch_hold.go:55",
+      "action": "D3. A second dispatcher can register a reused shim PID while the first dead shim still lacks cleanup proof. Rename replaces the first hold. The first dispatch skips the new parent at review_batch_parallel.go:863 and can settle over surviving work. Reserve new holds without replacement and release only the registered lifetime.",
+      "disposition": "open"
+    },
+    {
+      "id": "N142",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel.go:1035",
+      "action": "Regression in 48541b4a7. A readable dead dispatcher record in a non-writable children directory sets removedDispatch even when unlink fails. Lines 959-964 then rescan forever under the batch lock. Return the removal error and relist only on progress.",
+      "disposition": "open"
+    },
+    {
+      "id": "N143",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel.go:714",
+      "action": "Bound the wait and retain ownership on timeout. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Forced stop ignores signal errors at 706 and waits indefinitely for ended. A failed kill or inherited output pipe prevents the watcher joining.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "N144",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel.go:210",
+      "action": "Select on abandonment as at 273 and preserve the save error. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "After admission save failure the drain ignores abandonment. A TERM-resistant child left running after failed hold publication can stall cancellation.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "N145",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_shim_linux.go:62",
+      "action": "Confirm verified empty pre-launch exits and test setup refusal. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Subreaper setup failure returns 125 without confirming an empty subtree. An already published hold blocks retry despite no adapter starting.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "N146",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel.go:992",
+      "action": "Share a bounded regular-file reader as in loadOpenBatch. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Recovery and slot checks at 854 read child JSON without type or size limits. A FIFO blocks the lock holder and an oversized record exhausts memory.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "N147",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel.go:676",
+      "action": "Distinguish an unverified kill from a failed hold and report the signal result. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Regression in 48541b4a7. After attempting Kill on a handle-only child, leaveRunning reports a hold failure and says the child was not killed at 285 or 319 even when Kill succeeded.",
+      "review_by": "2027-01-14"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:6be5287afdf1faf01920e3d3929dba16bfcba1e509e9c84407397325e8bbb528",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-a539497d021c0cfb",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-14T08:45:38Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-6be5287afdf1faf0",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "My4ODz9bZrJ2vUp5SrKDFfu8STRUPRaT4zK/IJsAs6XGWir2qL2m50VS+GWqNEkoORcGEAYVDvKKzSj8TafTBQ=="
+  },
+  "attested_at": "2026-12-14T08:45:38Z",
+  "path": ".pose/review-attestations/rva-fd38450613df6f73.json"
+}
