@@ -84,7 +84,10 @@
     {
       "id": "Parity17",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/writer_publication.go:240 — The path publisher writes despite Stat failure and skips sync for a visible record."
+      "text": "pose-mcp/internal/pose/writer_publication.go:240 — The path publisher writes despite Stat failure and skips sync for a visible record.",
+      "disposition": "wait",
+      "reason": "waits because aligning the path publisher after a Stat failure needs the writer publication rework",
+      "decided_at": "2026-12-14T01:38:18Z"
     },
     {
       "id": "Mode17",
