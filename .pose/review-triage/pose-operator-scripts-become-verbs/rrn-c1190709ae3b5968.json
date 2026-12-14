@@ -52,7 +52,10 @@
     {
       "id": "Claim14",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/commit.go:532 — D2. An unchanged tracked path gets a modified claim when only the spec changes."
+      "text": "pose-mcp/internal/cli/commit.go:532 — D2. An unchanged tracked path gets a modified claim when only the spec changes.",
+      "disposition": "wait",
+      "reason": "waits because a modified claim for an unchanged file is a conservative over-claim, not a lost one",
+      "decided_at": "2026-12-14T14:00:47Z"
     },
     {
       "id": "Last14",
