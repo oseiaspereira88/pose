@@ -36,7 +36,10 @@
     {
       "id": "N907",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/validate.go:2333 — Lock and publication failures silently resemble ordinary cache misses."
+      "text": "pose-mcp/internal/cli/validate.go:2333 — Lock and publication failures silently resemble ordinary cache misses.",
+      "disposition": "wait",
+      "reason": "waits because reporting lock and publication failures needs the carry cache result type that tells them from misses",
+      "decided_at": "2026-12-14T04:34:42Z"
     },
     {
       "id": "N908",
