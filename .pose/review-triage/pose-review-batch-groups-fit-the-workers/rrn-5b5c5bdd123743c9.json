@@ -12,7 +12,10 @@
     {
       "id": "Fit142",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch.go:997 — JSON reports expand original_edges on every part. A 200-member clique split 200 ways emits 3,980,000 pairs."
+      "text": "pose-mcp/internal/cli/review_batch.go:997 — JSON reports expand original_edges on every part. A 200-member clique split 200 ways emits 3,980,000 pairs.",
+      "disposition": "wait",
+      "reason": "waits because the JSON size grows only for pathological cliques far beyond the six-member cap",
+      "decided_at": "2026-12-14T14:21:52Z"
     },
     {
       "id": "Fit143",
