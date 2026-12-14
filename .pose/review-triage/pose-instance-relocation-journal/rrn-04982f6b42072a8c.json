@@ -92,7 +92,10 @@
     {
       "id": "Pair22",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/spec_format.go:355 — If the amendment move conflicts after spec.md succeeds, only the amendment is rolled back. The dated folder is skipped on retry at 218, separating the spec from its history."
+      "text": "pose-mcp/internal/cli/spec_format.go:355 — If the amendment move conflicts after spec.md succeeds, only the amendment is rolled back. The dated folder is skipped on retry at 218, separating the spec from its history.",
+      "disposition": "wait",
+      "reason": "Pair22: spec and amendment pair rollback needs a two-entry transaction in the journal",
+      "decided_at": "2026-12-14T19:16:04Z"
     },
     {
       "id": "Digest22",
