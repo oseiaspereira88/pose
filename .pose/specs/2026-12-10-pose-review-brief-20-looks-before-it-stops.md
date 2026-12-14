@@ -1,8 +1,8 @@
 ---
 slug: pose-review-brief-20-looks-before-it-stops
-status: in-progress
+status: done
 created_at: 2026-12-10
-completed_at:
+completed_at: 2026-12-14
 supersedes:
 depends_on: pose-review-brief-lists-judged-follow-ups
 remediates:
