@@ -1,0 +1,16 @@
+{
+  "batch": "20261214T175105-2a376e74",
+  "follow_ups": [
+    {
+      "id": "Dispatch17",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_parallel_groups_run_test.go:47 — The command test discards run status and checks a ceiling recorded before launch. Failed or serialized dispatch can pass. The separate scheduler probe uses numeric limits.",
+      "disposition": "wait",
+      "reason": "Dispatch17: command test discarding run status is test strength; scheduler probe covers the limit",
+      "decided_at": "2026-12-14T19:16:07Z"
+    }
+  ],
+  "run": "rrn-4af667210f3149c6",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-parallelism-follows-its-groups"
+}

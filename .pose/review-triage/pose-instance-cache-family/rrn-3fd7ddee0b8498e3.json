@@ -1,0 +1,72 @@
+{
+  "batch": "20261214T175105-2a376e74",
+  "follow_ups": [
+    {
+      "id": "C251",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:933 — An alias to a nested project hides the physical parent .git from the lexical walk. Failed Git discovery permits a local writer alongside a common lock holder, risking lost updates.",
+      "disposition": "wait",
+      "reason": "C251: nested-project alias over a failed Git discovery is a rare layout; needs a physical-parent walk design",
+      "decided_at": "2026-12-14T19:16:02Z"
+    },
+    {
+      "id": "C252",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/layout_migration.go:1044 — The glob preflight rejects .pose/bi[n]/ before the cache exemption at 1078 even when only bin moves, demanding a needless ignore edit.",
+      "disposition": "wait",
+      "reason": "C252: needless ignore edit only on a bracketed glob; cosmetic preflight strictness, no data at risk",
+      "decided_at": "2026-12-14T19:16:02Z"
+    },
+    {
+      "id": "C253",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/layout_migration.go:279 — disputes J6: update_layout_test.go:31,83-89 proves readiness publication. Inventory skips tracked root reports that delivery_surface.go:189 then rejects.",
+      "disposition": "wait",
+      "reason": "C253: disputed J6 reading on tracked root reports needs the delivery-surface owner to settle it",
+      "decided_at": "2026-12-14T19:16:02Z"
+    },
+    {
+      "id": "C254",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delivery_surface.go:189 — disputes J7: instance_layout.go:32,281 admits layout 2 today. A delivery child linked into governance passes the lexical prefix and cache exclusion, placing proof outside delivery.",
+      "disposition": "wait",
+      "reason": "C254: disputed J7 about delivery children linked into governance needs a layout-2 link policy first",
+      "decided_at": "2026-12-14T19:16:02Z"
+    },
+    {
+      "id": "C255",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/layout_migration.go:785 — Deletion after initialization at 781 lets MkdirAll recreate cache without its wildcard. Rename at 788 then exposes bin to Git before checkpointing.",
+      "disposition": "wait",
+      "reason": "C255: migration crash window between delete and rename needs a checkpoint redesign, not a local fix",
+      "decided_at": "2026-12-14T19:16:02Z"
+    },
+    {
+      "id": "C256",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/instance_layout_test.go:28 — The R4 path table omits results and line 286 checks only cache rejection. A wrong non-cache mapping passes both traced tests.",
+      "disposition": "wait",
+      "reason": "C256: R4 path table coverage gap is test-only; extend with the next layout change",
+      "decided_at": "2026-12-14T19:16:02Z"
+    },
+    {
+      "id": "C257",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:413 — Git discovery uses a background context and can stall indefinitely before the lock wait at 360 starts.",
+      "disposition": "wait",
+      "reason": "C257: Git discovery without deadline predates the lock wait; bound it with the shared git timeout work",
+      "decided_at": "2026-12-14T19:16:02Z"
+    },
+    {
+      "id": "C258",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/closeout_verdict_cache.go:430 — The verdict writer masks index failure and unsafe paths with the same unusable-directory message, hiding the repair category.",
+      "disposition": "wait",
+      "reason": "C258: verdict writer message granularity is diagnostics only; the failure is still refused",
+      "decided_at": "2026-12-14T19:16:02Z"
+    }
+  ],
+  "run": "rrn-3fd7ddee0b8498e3",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-cache-family"
+}

@@ -1,0 +1,64 @@
+{
+  "batch": "20261214T175105-2a376e74",
+  "follow_ups": [
+    {
+      "id": "N181",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch_parallel.go:744 — Forced stop discards kill errors at 736 and waits indefinitely for ended. A failed kill or inherited pipe can strand the watcher and batch lock.",
+      "disposition": "wait",
+      "reason": "N181: kill error and inherited pipe stranding need a bounded wait design for the watcher",
+      "decided_at": "2026-12-14T19:16:07Z"
+    },
+    {
+      "id": "N182",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch_parallel.go:213 — An admission save failure drains only results. Abandoning a TERM-resistant child after hold failure leaves this receive blocked.",
+      "disposition": "wait",
+      "reason": "N182: admission save failure drain needs the same bounded wait as N181",
+      "decided_at": "2026-12-14T19:16:07Z"
+    },
+    {
+      "id": "N183",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_shim_linux.go:62 — Subreaper setup failure exits without cleanup proof. A published hold then blocks retry although no adapter started.",
+      "disposition": "wait",
+      "reason": "N183: subreaper setup failure proof needs a shim-side cleanup record",
+      "decided_at": "2026-12-14T19:16:07Z"
+    },
+    {
+      "id": "N184",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch_parallel.go:327 — Signal handling reports a clean stop before checking unresolved at 333. A live shim at 925 or missing proof at 907 need not set unheld.",
+      "disposition": "wait",
+      "reason": "N184: clean-stop report ordering versus unresolved shims needs the stop state machine revisited",
+      "decided_at": "2026-12-14T19:16:07Z"
+    },
+    {
+      "id": "N185",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:1447 — Environment or draft setup failure at 1456 or 1498 leaves gate descriptors open until garbage collection.",
+      "disposition": "fix",
+      "reason": "fixed in d3b975e26: the shim pipes close on environment and draft-check setup failure",
+      "decided_at": "2026-12-14T19:16:07Z"
+    },
+    {
+      "id": "N186",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/close_commit.go:129 — A JSON candidate admitted by name above 4 MiB at line 90 can shrink to malformed JSON before the second stat. This branch accepts it without either pass decoding it, and commitPaths stages it.",
+      "disposition": "wait",
+      "reason": "N186: a JSON candidate shrinking between stats needs a single-read admission path",
+      "decided_at": "2026-12-14T19:16:07Z"
+    },
+    {
+      "id": "N187",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_parallel_test.go:35 — The status probe searches the entire record for the group and the running key. Every group is already in groups, so a different running member can satisfy the assertion.",
+      "disposition": "wait",
+      "reason": "N187: status probe matching any running member is test strength only",
+      "decided_at": "2026-12-14T19:16:07Z"
+    }
+  ],
+  "run": "rrn-e9975420d5e2e426",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-runs-groups-in-parallel"
+}

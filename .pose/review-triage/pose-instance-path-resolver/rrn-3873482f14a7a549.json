@@ -1,0 +1,88 @@
+{
+  "batch": "20261214T175105-2a376e74",
+  "follow_ups": [
+    {
+      "id": "Z260",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/agent_project_context.go:64 — R3. From layout 1, context --project-id B without a task reads revision and policy digests at 125-126 for registered layout 99 B without admission.",
+      "disposition": "wait",
+      "reason": "Z260: layout-99 admission for context without a task needs the admission ADR scope decided",
+      "decided_at": "2026-12-14T19:16:02Z"
+    },
+    {
+      "id": "Z261",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/artifact_ref.go:257 — R3. Redirect failure copies state alone and drops the layout upgrade diagnostic from JSON.",
+      "disposition": "wait",
+      "reason": "Z261: redirect-failure JSON diagnostic loss is reporting only; state stays correct",
+      "decided_at": "2026-12-14T19:16:02Z"
+    },
+    {
+      "id": "Z262",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/project_context.go:179 — R3. Text and routing at line 64 omit the upgrade remedy from artifact_ref.go:180.",
+      "disposition": "wait",
+      "reason": "Z262: missing upgrade remedy in text output is a wording gap, routed with Z261",
+      "decided_at": "2026-12-14T19:16:03Z"
+    },
+    {
+      "id": "Z263",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/check.go:181 — R1. With both parents on layout 2, profile .pose/knowledge/reports/x and JSON .pose/reports/x compare distinct. Mapped publication at operation_files.go:173 replaces the profile.",
+      "disposition": "wait",
+      "reason": "Z263: distinct comparison of mapped profile paths on layout 2 needs the layout-2 mapping finished",
+      "decided_at": "2026-12-14T19:16:03Z"
+    },
+    {
+      "id": "Z264",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/operation_files.go:183 — R1. With only project/specs under .pose on layout 2, preview maps .pose/specs/link at 540 while native Symlink uses the missing raw parent.",
+      "disposition": "wait",
+      "reason": "Z264: native symlink preview mismatch only with a partial layout-2 tree; follows Z263",
+      "decided_at": "2026-12-14T19:16:03Z"
+    },
+    {
+      "id": "Z265",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/instance_layout.go:570 — R1. Native reads leave .pose/./specs/x unmapped on layout 2 while ResolveInstanceRef at 530 selects project/specs/x.",
+      "disposition": "wait",
+      "reason": "Z265: dot-segment native reads unmapped on layout 2 follow the same mapping work as Z263",
+      "decided_at": "2026-12-14T19:16:03Z"
+    },
+    {
+      "id": "Z266",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/install.go:185 — R3. Layout 99 published between line 102 and lock acquisition escapes admission. Forget clears the pin and the identity check at 257 accepts valid schema and ID before writes.",
+      "disposition": "wait",
+      "reason": "Z266: layout 99 published inside the install window needs lock-first admission, a larger change",
+      "decided_at": "2026-12-14T19:16:03Z"
+    },
+    {
+      "id": "Z267",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/output.go:164 — R1. Layout 2 check probes .pose/reports/x and creates the old parent, missing a directory at knowledge/reports/x until publication.",
+      "disposition": "wait",
+      "reason": "Z267: old-parent probe on layout 2 is transient until publication; follows the mapping work",
+      "decided_at": "2026-12-14T19:16:03Z"
+    },
+    {
+      "id": "Z268",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/skills_check.go:123 — R4. On layout 1 a missing .pose/project/specs/x.md with .pose/specs/x.md present gains a hint changing output and usage ID at 261-266 versus c7aca36f:116.",
+      "disposition": "wait",
+      "reason": "Z268: skills_check hint change on layout 1 alters a usage id only in a broken tree; low impact",
+      "decided_at": "2026-12-14T19:16:03Z"
+    },
+    {
+      "id": "Z269",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/historycheck.go:93 — R4. After successful rev-parse, status failure without stdout now fails layout 1 with status-unreadable where c7aca36f:87 counted clean.",
+      "disposition": "wait",
+      "reason": "Z269: status failure classification on layout 1 is stricter, not unsafe; revisit with historycheck",
+      "decided_at": "2026-12-14T19:16:03Z"
+    }
+  ],
+  "run": "rrn-3873482f14a7a549",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-path-resolver"
+}

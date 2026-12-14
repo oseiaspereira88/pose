@@ -1,0 +1,16 @@
+{
+  "batch": "20261214T175105-2a376e74",
+  "follow_ups": [
+    {
+      "id": "LegacyOwner15",
+      "severity": "low",
+      "text": "docs-site/docs/settings.md:114 — The Linux lockless guidance promises collection once the named process is gone. Older owner records without directory identity are kept even with a dead PID. housekeeping.go:735-738 checks ownerBindsDir before liveness, and housekeeping_round39_unix_test.go:100-108 covers missing identity. The same check applies with a free lock at line 492.",
+      "disposition": "fix",
+      "reason": "fixed in 43165e0f1: the retention text says an older owner record without its directory keeps it",
+      "decided_at": "2026-12-14T19:16:08Z"
+    }
+  ],
+  "run": "rrn-e1869a50f80e0033",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-settings-reference-page"
+}

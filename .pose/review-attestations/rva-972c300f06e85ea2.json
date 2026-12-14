@@ -1,0 +1,243 @@
+{
+  "run": {
+    "run_id": "rrn-e1869a50f80e0033",
+    "proof_id": "rrp-dc32bb6e0ae39c0e624c85990e6578edcc4160ba1276c0d1397031fe02f27e86",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-972c300f06e85ea2",
+  "bundle_id": "rvb-6467a1351e43f1ee",
+  "bundle_digest": "sha256:6467a1351e43f1eed52044e3b6fd9209f83dd364e3dd9b143dd953ff19b3a22c",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-4e4ce30836a9a95b",
+      "rationale": "Compared all 14 registry keys and defaults with CLI JSON. D2 assumes the configured site URL is published. Live hosting was not tested. The legacy owner caveat is tracked separately."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "The renderer uses a local builder and sorted copy. Cleanup preserves held locks and checks same-process holds at housekeeping.go:676-705."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/help-lists-every-command-integration",
+      "rationale": "settings.go:101-107 excludes page-only fields from JSON. The CLI list regression test covers text and JSON."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "D3 caps hours before multiplication. D4 distinguishes absent and malformed owner records with a bounded read at housekeeping.go:478-495."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Verified the registry renderer, CLI pointers and installed manual copies against the site path."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "housekeeping.go:707-711 explains why a directory was kept and when manual removal is safe without printing the owner record."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/help-lists-every-command-integration",
+      "rationale": "Compared original list descriptions and inspected JSON and help. Only D3 and D4 change cleanup behavior. No file schema or MCP operation changed."
+    },
+    {
+      "id": "correctness",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Reviewed the renderer and negative tests for missing references, overflow and malformed owners. All 14 sections matched CLI keys and defaults."
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "The CLI pointer test checks both languages, scaffold copies, navigation and CLI documentation. The live help printed the configured URL."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-4e4ce30836a9a95b",
+      "rationale": "D1 places explanations beside the validators and renders from the sorted registry. Byte comparison catches stale output. D2 makes the page reachable from installed instances without site sources."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "LegacyOwner15",
+      "rationale": "The legacy owner identity prerequisite is missing from the retention guidance."
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/help-lists-every-command-integration",
+      "rationale": "Verified the help URL, settings preview and apply instructions, drift repair command and explicit keep reason for unreadable owners."
+    },
+    {
+      "id": "requirements",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "R1-R3 have registry, validator and byte comparison tests. R4 has TestTheSettingsPointersReachThePage and direct help verification. The legacy qualification is a documentation follow-up."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-4e4ce30836a9a95b",
+      "rationale": "Checked the attributed edits against R1-R4. The two cleanup changes correspond to the explicitly authorized D3 and D4."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "The generator uses registry constants. Owner files are bounded and checked against the directory. Invalid evidence keeps the directory. No new credentials or external calls were introduced."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-4e4ce30836a9a95b",
+      "rationale": "A static page would require a second inventory and fail R3 without equivalent comparison logic. A small renderer and writer suffice. Revisit the single English text field if localized pages become required."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-settings-reference-page --strict",
+      "rationale": "Exit 0. All 23 claims matched the observed count across 19 commits. Repository-wide provenance diagnostics were also emitted."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-4e4ce30836a9a95b",
+      "rationale": "No structural deltas reported."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Inspected component coverage without persistence."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Checked the applicable review rules."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Inspected component coverage without persistence."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Checked the applicable review rules."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Exit 0. Three HTTP consumer gaps are outside this change."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exit 0. Two unrelated specs were unreadable. Direct inspection found no new markers in attributed additions."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires POSE to record the review conclusion first."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires POSE to record the review conclusion first."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/public-claims-provenance-integration",
+      "rationale": "One target, 244 results, zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Used the sealed Go build and test results under rule (n)."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Used the sealed Go build and test results under rule (n)."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "The matrix declares no docs-site check. The Go drift and pointer tests cover the site files."
+    }
+  ],
+  "evidence_refs": [
+    "LegacyOwner15",
+    "build:pose-mcp/go/build",
+    "delegated-run:rrn-e1869a50f80e0033",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/help-lists-every-command-integration",
+    "structure:design-4e4ce30836a9a95b",
+    "unit:pose-mcp/go/test-pose-0"
+  ],
+  "findings": [
+    {
+      "id": "LegacyOwner15",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/settings.md:114",
+      "action": "Small and in scope. Qualify the process checks in settings.go:255 and 270 with the matching directory identity requirement, mention manual cleanup after verifying disuse, and regenerate the page.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The Linux lockless guidance promises collection once the named process is gone. Older owner records without directory identity are kept even with a dead PID. housekeeping.go:735-738 checks ownerBindsDir before liveness, and housekeeping_round39_unix_test.go:100-108 covers missing identity. The same check applies with a free lock at line 492.",
+      "review_by": "2026-12-28"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:6467a1351e43f1eed52044e3b6fd9209f83dd364e3dd9b143dd953ff19b3a22c",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-e1869a50f80e0033",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-14T19:02:02Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-6467a1351e43f1ee",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "TEXlh4SixVBWRHHJk35ysjJqJhHL7nI6i7TEHEQ5nsfEgSFVm0YGJit6uVLzzAkzoVRcWrT/RdXn/PysvoOjDw=="
+  },
+  "attested_at": "2026-12-14T19:02:02Z",
+  "path": ".pose/review-attestations/rva-972c300f06e85ea2.json"
+}

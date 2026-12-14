@@ -1,0 +1,1286 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-7813472ab7",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-instance-cache-family",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:999838bddeedbb2ab6df256e2acb218ec0955cb4846df69fdb9afdac5ffd0014",
+    "wire_bytes": 68285,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:31b1d36fdead2ca1556a63e08e208cd9cca74e396f66bf77a17956ba09abd2ab",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.3-astra"
+    },
+    "config_digest": "sha256:8923a1a8ba64cb93b85aaa581ba7d0dd8d94af724deda0b6b1b00667b51228ba",
+    "command_template_digest": "sha256:22b702a726909ca70b6124496ae2255773f3db3008e51c35f0687131367af8d7",
+    "argv_digest": "sha256:2ec2be5329736fe0156d84f2623bd3ea11626f468f511cbf4530d58bc91ea0d2",
+    "executable_digest": "sha256:f9b71b1aa583ce0044f5b064997068db96696706e1922eff0dd071e25d9e6004",
+    "template_version": "review-brief/23",
+    "wire_digest": "sha256:999838bddeedbb2ab6df256e2acb218ec0955cb4846df69fdb9afdac5ffd0014",
+    "notes_digest": "sha256:01c742356d303890e8a475407e4aa1e7cc8a0411922d0ea6806b2a2c05a4ea6c",
+    "raw_transcript_digest": "sha256:9e19412f36bc3ecdfe408f0ac294a11ed7ba82f03b1d992a0f94b470d7aac354",
+    "raw_output_digest": "sha256:887eaf460cae387064ceaf17de60b6c8c0414dbe00fb9744fe2e7b4dd9b1269a",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:6038bae652e79122052b92baaadebbf1b32b7ec4646cf9a9e6e00cde28835361",
+  "tree_digest": "sha256:ce94c15a7e780d2b8676b3cde61f358bbc846bdb11b16ea1b18271620e793202",
+  "brief_notes": "Convergence rule (from the project's review policy, not from the implementer):\n- This is a confirmation round (round 25; the policy confirms from round 10 on), and this rule replaces the ordinary one: state what became of each blocker of the previous round, and dispose as `blocker` only a high finding or a regression of the latest fixes, of any severity but low (say which change introduced it). Every other finding, and one raised and deferred before, is a `follow-up` with `action`, `owner` and `review_by`.\n- For each `follow-up`, say in its `action` the change you suggest and whether it is small and within this scope: the lead judges every follow-up on its merit and fixes now the ones worth it, whatever their severity.\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-7813472ab7756a18d489fd23ac2f0e4d749249a13fbc184be207931b6acb42e0",
+  "reason": "batch review 20261214T175105-2a376e74",
+  "schema_version": 1,
+  "run_id": "rrn-3fd7ddee0b8498e3",
+  "scope": "spec:pose-instance-cache-family",
+  "bundle_id": "rvb-462847864ae8bef1",
+  "bundle_digest": "sha256:462847864ae8bef1d41335c4cea693c27d594bec40039c24872b40928538da77",
+  "sealed_commit": "ace3b94eee57f5fa86f764c4dcc169a172cdc5cd",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "5fd658dd1c5f7b61c1a459593c700a9ae55b1c2f",
+      "specs": [
+        "pose-instance-path-resolver"
+      ],
+      "subject": "fix(pose): an invalid layout declaration is repaired, not an engine update"
+    },
+    {
+      "commit": "fcaeb36bcd8ad9233697db846033487822a761fe",
+      "specs": [
+        "pose-instance-path-resolver"
+      ],
+      "subject": "fix(pose): a refused authority stays unread and a late refresh keeps the pin"
+    },
+    {
+      "commit": "3fcdb63dd0acd59cb9faa71728b6ba7ae3436e6a",
+      "specs": [
+        "pose-index-streamed-budget-follows-history"
+      ],
+      "subject": "fix(pose): a digest read under an unsafe rendering is published without one"
+    },
+    {
+      "commit": "6da74cc39d6c7b29f318be4b8c017757a4c78beb",
+      "specs": [
+        "pose-close-orders-the-batch-records"
+      ],
+      "subject": "fix(pose): an ignored approval keeps the close, and checkpoint paths are confined"
+    },
+    {
+      "commit": "eb67c455d683d4eefa4f14205c80c9ef74f09b53",
+      "specs": [
+        "pose-engine-diagnoses-operating-pitfalls"
+      ],
+      "subject": "fix(pose): the pitfall diagnostics stay advisory, count targets and quote what they show"
+    },
+    {
+      "commit": "887c3197f7fd50c2006b869e2aa7ebd329958ed0",
+      "specs": [
+        "pose-instance-io-is-bound-to-the-checked-object"
+      ],
+      "subject": "fix(pose): confined publications compare, stage and sync; locks keep their checked parent"
+    },
+    {
+      "commit": "3fd551d0eafb446238ba2b2e096c66287e733444",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): journal authority is the commit, chains carry one file, and moves never replace"
+    },
+    {
+      "commit": "0e22f3092f642db6d6e345587bf1ddd70eb84f73",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): renamed fragments meet the ledger, the migration counts as the writer, and the rollback retracts what it rest"
+    },
+    {
+      "commit": "a82116ddffe7cb5b37f2b8fbc939cffdb8366f58",
+      "specs": [
+        "pose-instance-layout-migrator"
+      ],
+      "subject": "fix(pose): a clean layout preview does not advise an apply this build refuses"
+    },
+    {
+      "commit": "1bef773628da688fc2b8631a94c625c388b4d792",
+      "specs": [
+        "pose-engine-diagnoses-operating-pitfalls"
+      ],
+      "subject": "fix(pose): other list markers in parsed sections are lint warnings, not reader errors"
+    },
+    {
+      "commit": "16e56ee6d7c39fbf20197e927ca041e7f8204d94",
+      "specs": [
+        "pose-review-batch-prepare-reuses-and-parallelizes"
+      ],
+      "subject": "fix(pose): the carry cache is keyed by project path, opened as checked, and kept under a lock"
+    },
+    {
+      "commit": "8fe146ef8854f3c3b6809643e53c6c0eb3f5c173",
+      "specs": [
+        "pose-instance-io-is-bound-to-the-checked-object"
+      ],
+      "subject": "fix(pose): the writer lock directory is made and opened through its anchor's handle"
+    },
+    {
+      "commit": "75ef80a073b0b5823d9cc77052d11669dbe9412c",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): a followed results move keeps its results directory as well as its name"
+    },
+    {
+      "commit": "e762774f56c89c83133baa6c04b6b6d12ccced85",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): journal entries are published and undone through the journal directory's handle"
+    },
+    {
+      "commit": "b530080358ad0557385a25f87e071d49e85b3068",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): journal chains end at the carried bytes, and a committed fork or blocked record is never bypassed"
+    },
+    {
+      "commit": "89031ebf75aba9cc0527cd58cd39e73621bd60ef",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): a moved artifact whose destination changed is reported with that cause"
+    },
+    {
+      "commit": "84d2005d4695ca5b50cad82820c840082bf80ed1",
+      "specs": [
+        "pose-instance-io-is-bound-to-the-checked-object"
+      ],
+      "subject": "fix(pose): the lock anchor is walked without links, and an exclusive write cut short leaves nothing"
+    },
+    {
+      "commit": "ce633bead491ae42848bb578906c50592d8d1a90",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): a relocation undo is bound to the entry its publication created"
+    },
+    {
+      "commit": "b4b245aeea265ca3b7d25dbbefacb55cea507024",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): a results move is followed only to a place the engine keeps results"
+    },
+    {
+      "commit": "45e816beec78c60570b7d604b75c4d796f37c0d0",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): the results destination check spells no instance literal"
+    },
+    {
+      "commit": "3cf4174cdbccdb3d7eb82514ff9c5094279ade19",
+      "specs": [
+        "pose-instance-io-is-bound-to-the-checked-object"
+      ],
+      "subject": "fix(pose): the writer lock anchors only in the common directory Git names"
+    },
+    {
+      "commit": "9d1137f9cdb0969d3a9f02a93699ceaac39a9df8",
+      "specs": [
+        "pose-check-workers-fit-memory"
+      ],
+      "subject": "test(cli): the cache journey fixes the check's worker count"
+    },
+    {
+      "commit": "32e20199b8f126c555be0ce1d0d800e20a8688e0",
+      "specs": [
+        "pose-instance-io-is-bound-to-the-checked-object"
+      ],
+      "subject": "fix(pose): the lock anchor keeps the identities it discovered"
+    },
+    {
+      "commit": "b0bb79b5554a960b4a0d6f6df5e1df68327586ba",
+      "specs": [
+        "pose-review-batch-asks-a-disposition-per-follow-up"
+      ],
+      "subject": "fix(cli): a restated wait is seen through spacing; docs say a fix reopens"
+    },
+    {
+      "commit": "95a648dc7485e05a9090bd92286f62a583552156",
+      "specs": [
+        "pose-knowledge-archive-records-its-moves"
+      ],
+      "subject": "fix(cli): the archive journal and undo are bound to the moved object"
+    },
+    {
+      "commit": "d1c17bfa793206e7c30372beb4e8a2376c9a08fb",
+      "specs": [
+        "pose-instance-io-is-bound-to-the-checked-object"
+      ],
+      "subject": "fix(pose): an existing pose-locks is bound to its first lookup"
+    },
+    {
+      "commit": "b22e91e940cccc8ecdfc11ddacefc8c21e85a971",
+      "specs": [
+        "pose-operator-scripts-become-verbs"
+      ],
+      "subject": "fix(cli): operator redacts cut tokens, binds staged index blobs, reads full lane refs"
+    },
+    {
+      "commit": "ab6d334d5b39112300bae7f48b1c71e72acee87d",
+      "specs": [
+        "pose-review-batch-prepare-reuses-and-parallelizes"
+      ],
+      "subject": "fix(cli): a carried check matches the matrix; the cache keeps its newest entries on tied times"
+    },
+    {
+      "commit": "474ae646160cab68343534dac6dfd89426ef67f5",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): staging names carry decimal suffixes the index recognizes"
+    },
+    {
+      "commit": "167c00f7107921213e5d441ec6d88492fd2a657b",
+      "specs": [
+        "pose-operator-scripts-become-verbs"
+      ],
+      "subject": "fix(cli): the index commit requires a verified generation and keeps removals out of the staged tree"
+    }
+  ],
+  "batch_commits_range": 2281,
+  "kind": "review",
+  "brief_digest": "sha256:7303476ce36443e8e6aaa01873e3e643ea88d9a1776106753c36aa229b343af1",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.3-astra",
+  "started_at": "2026-12-14T18:25:14.360387631Z",
+  "ended_at": "2026-12-14T18:32:04.033526321Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:527ad3cbf5d83fb4e758d3bcd8b1a45515f76b46008e386ae3e9bca67405f460",
+  "transcript_path": ".pose/review-runs/rrn-3fd7ddee0b8498e3.transcript",
+  "output": "decision: approved\n\nRound 24 had no blockers. All eight risks remain follow-ups under the confirmation policy. I found no high severity defect or new regression. Locations refer to `ced052434`.\n\nThe sandbox refused Go build-directory creation, so I used the sealed batch validation evidence for `rvb-462847864ae8bef1`. Strict attribution and surface checks passed. The repository remained clean.\n\nThe dispatched `review draft-check` accepted the conclusion.\n\n```pose-draft\n{\"schema\":\"pose.review.draft/v1\",\"decision\":\"approved\",\"prior_findings\":[{\"id\":\"R13-Cache13LockSplit\",\"status\":\"partial\",\"evidence\":\"relocation_journal.go:424,933 rejects visible Git entries only\"},\n{\"id\":\"R13-Cache13IgnoreGlob\",\"status\":\"not-fixed\",\"evidence\":\"layout_migration.go:1044\"},\n{\"id\":\"R13-Cache13ResultsMigration\",\"status\":\"not-fixed\",\"evidence\":\"layout_migration.go:279\"},\n{\"id\":\"R13-Cache13ResultsView\",\"status\":\"not-fixed\",\"evidence\":\"delivery_surface.go:189\"},\n{\"id\":\"R14-Cache14Glob\",\"status\":\"not-fixed\",\"evidence\":\"layout_migration.go:1044\"},\n{\"id\":\"R14-Cache14Migration\",\"status\":\"not-fixed\",\"evidence\":\"layout_migration.go:279\"},\n{\"id\":\"R14-Cache14View\",\"status\":\"not-fixed\",\"evidence\":\"delivery_surface.go:189\"},\n{\"id\":\"R15-Lock15\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:933\"},\n{\"id\":\"R15-Glob15\",\"status\":\"not-fixed\",\"evidence\":\"layout_migration.go:1044\"},\n{\"id\":\"R15-Migration15\",\"status\":\"not-fixed\",\"evidence\":\"layout_migration.go:279\"},\n{\"id\":\"R15-View15\",\"status\":\"not-fixed\",\"evidence\":\"delivery_surface.go:189\"},\n{\"id\":\"R16-Lock16\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:933\"},\n{\"id\":\"R16-Glob16\",\"status\":\"not-fixed\",\"evidence\":\"layout_migration.go:1044\"},\n{\"id\":\"R16-Migration16\",\"status\":\"not-fixed\",\"evidence\":\"layout_migration.go:279\"},\n{\"id\":\"R16-View16\",\"status\":\"not-fixed\",\"evidence\":\"delivery_surface.go:189\"},\n{\"id\":\"R16-Recreate16\",\"status\":\"not-fixed\",\"evidence\":\"layout_migration.go:785\"},\n{\"id\":\"R17-Lock17\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:933\"},\n{\"id\":\"R17-Glob17\",\"status\":\"not-fixed\",\"evidence\":\"layout_migration.go:1044\"},\n{\"id\":\"R17-Migration17\",\"status\":\"not-fixed\",\"evidence\":\"layout_migration.go:279\"},\n{\"id\":\"R17-View17\",\"status\":\"not-fixed\",\"evidence\":\"delivery_surface.go:189\"},\n{\"id\":\"R17-Recreate17\",\"status\":\"not-fixed\",\"evidence\":\"layout_migration.go:785\"},\n{\"id\":\"R17-Trace17\",\"status\":\"not-fixed\",\"evidence\":\"instance_layout_test.go:28\"},\n{\"id\":\"R17-Timeout17\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:413\"},\n{\"id\":\"R18-Lock18\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:933\"},\n{\"id\":\"R18-Glob18\",\"status\":\"not-fixed\",\"evidence\":\"layout_migration.go:1044\"},\n{\"id\":\"R18-Migration18\",\"status\":\"not-fixed\",\"evidence\":\"layout_migration.go:279\"},\n{\"id\":\"R18-View18\",\"status\":\"not-fixed\",\"evidence\":\"delivery_surface.go:189\"},\n{\"id\":\"R18-Recreate18\",\"status\":\"not-fixed\",\"evidence\":\"layout_migration.go:785\"},\n{\"id\":\"R18-Trace18\",\"status\":\"not-fixed\",\"evidence\":\"instance_layout_test.go:28\"},\n{\"id\":\"R18-Timeout18\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:413\"},\n{\"id\":\"R19-Lock19\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:933\"},\n{\"id\":\"R19-Glob19\",\"status\":\"not-fixed\",\"evidence\":\"layout_migration.go:1044\"},\n{\"id\":\"R19-Migration19\",\"status\":\"not-fixed\",\"evidence\":\"layout_migration.go:279\"},\n{\"id\":\"R19-View19\",\"status\":\"not-fixed\",\"evidence\":\"delivery_surface.go:189\"},\n{\"id\":\"R19-Recreate19\",\"status\":\"not-fixed\",\"evidence\":\"layout_migration.go:785\"},\n{\"id\":\"R19-Trace19\",\"status\":\"not-fixed\",\"evidence\":\"instance_layout_test.go:28\"},\n{\"id\":\"R19-Timeout19\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:413\"},\n{\"id\":\"R20-Lock20\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:933\"},\n{\"id\":\"R20-Glob20\",\"status\":\"not-fixed\",\"evidence\":\"layout_migration.go:1044\"},\n{\"id\":\"R20-Migration20\",\"status\":\"not-fixed\",\"evidence\":\"layout_migration.go:279\"},\n{\"id\":\"R20-View20\",\"status\":\"not-fixed\",\"evidence\":\"delivery_surface.go:189\"},\n{\"id\":\"R20-Recreate20\",\"status\":\"not-fixed\",\"evidence\":\"layout_migration.go:785\"},\n{\"id\":\"R20-Trace20\",\"status\":\"not-fixed\",\"evidence\":\"instance_layout_test.go:28\"},\n{\"id\":\"R20-Timeout20\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:413\"},\n{\"id\":\"R20-Diagnostic20\",\"status\":\"not-fixed\",\"evidence\":\"closeout_verdict_cache.go:430\"},\n{\"id\":\"R21-Lock21\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:933\"},\n{\"id\":\"R21-Glob21\",\"status\":\"not-fixed\",\"evidence\":\"layout_migration.go:1044\"},\n{\"id\":\"R21-Migration21\",\"status\":\"not-fixed\",\"evidence\":\"layout_migration.go:279\"},\n{\"id\":\"R21-View21\",\"status\":\"not-fixed\",\"evidence\":\"delivery_surface.go:189\"},\n{\"id\":\"R21-Recreate21\",\"status\":\"not-fixed\",\"evidence\":\"layout_migration.go:785\"},\n{\"id\":\"R21-Trace21\",\"status\":\"not-fixed\",\"evidence\":\"instance_layout_test.go:28\"},\n{\"id\":\"R21-Timeout21\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:413\"},\n{\"id\":\"R21-Diagnostic21\",\"status\":\"not-fixed\",\"evidence\":\"closeout_verdict_cache.go:430\"},\n{\"id\":\"R22-Lock22\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:933\"},\n{\"id\":\"R22-Glob22\",\"status\":\"not-fixed\",\"evidence\":\"layout_migration.go:1044\"},\n{\"id\":\"R22-Migration22\",\"status\":\"not-fixed\",\"evidence\":\"layout_migration.go:279\"},\n{\"id\":\"R22-View22\",\"status\":\"not-fixed\",\"evidence\":\"delivery_surface.go:189\"},\n{\"id\":\"R22-Recreate22\",\"status\":\"not-fixed\",\"evidence\":\"layout_migration.go:785\"},\n{\"id\":\"R22-Trace22\",\"status\":\"not-fixed\",\"evidence\":\"instance_layout_test.go:28\"},\n{\"id\":\"R22-Timeout22\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:413\"},\n{\"id\":\"R22-Diagnostic22\",\"status\":\"not-fixed\",\"evidence\":\"closeout_verdict_cache.go:430\"},\n{\"id\":\"R23-Lock23\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:933\"},\n{\"id\":\"R23-Glob23\",\"status\":\"not-fixed\",\"evidence\":\"layout_migration.go:1044\"},\n{\"id\":\"R23-Migration23\",\"status\":\"not-fixed\",\"evidence\":\"layout_migration.go:279\"},\n{\"id\":\"R23-View23\",\"status\":\"not-fixed\",\"evidence\":\"delivery_surface.go:189\"},\n{\"id\":\"R23-Recreate23\",\"status\":\"not-fixed\",\"evidence\":\"layout_migration.go:785\"},\n{\"id\":\"R23-Trace23\",\"status\":\"not-fixed\",\"evidence\":\"instance_layout_test.go:28\"},\n{\"id\":\"R23-Timeout23\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:413\"},\n{\"id\":\"R23-Diagnostic23\",\"status\":\"not-fixed\",\"evidence\":\"closeout_verdict_cache.go:430\"},\n{\"id\":\"R24-Lock24\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:933\"},\n{\"id\":\"R24-Glob24\",\"status\":\"not-fixed\",\"evidence\":\"layout_migration.go:1044\"},\n{\"id\":\"R24-Migration24\",\"status\":\"not-fixed\",\"evidence\":\"layout_migration.go:279\"},\n{\"id\":\"R24-View24\",\"status\":\"not-fixed\",\"evidence\":\"delivery_surface.go:189\"},\n{\"id\":\"R24-Recreate24\",\"status\":\"not-fixed\",\"evidence\":\"layout_migration.go:785\"},\n{\"id\":\"R24-Trace24\",\"status\":\"not-fixed\",\"evidence\":\"instance_layout_test.go:28\"},\n{\"id\":\"R24-Timeout24\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:413\"},\n{\"id\":\"R24-Diagnostic24\",\"status\":\"not-fixed\",\"evidence\":\"closeout_verdict_cache.go:430\"}],\"findings\":[{\"id\":\"C251\",\"severity\":\"medium\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/pose/relocation_journal.go\",\"line\":933,\"summary\":\"An alias to a nested project hides the physical parent .git from the lexical walk. Failed Git discovery permits a local writer alongside a common lock holder, risking lost updates.\",\"action\":\"Check physical ancestors before fallback and test an external alias. Small and in scope.\",\"owner\":\"pose-mcp\",\"review_by\":\"2027-01-14\"},\n{\"id\":\"C252\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/pose/layout_migration.go\",\"line\":1044,\"summary\":\"The glob preflight rejects .pose/bi[n]/ before the cache exemption at 1078 even when only bin moves, demanding a needless ignore edit.\",\"action\":\"Exclude cache-only moves from glob checks and test mixed moves. Small and in scope.\",\"owner\":\"pose-mcp\",\"review_by\":\"2027-01-14\"},\n{\"id\":\"C253\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/pose/layout_migration.go\",\"line\":279,\"summary\":\"disputes J6: update_layout_test.go:31,83-89 proves readiness publication. Inventory skips tracked root reports that delivery_surface.go:189 then rejects.\",\"action\":\"Refuse incompatible root reports in preview with relocation guidance. Small and in scope. Moving arbitrary files is broader.\",\"owner\":\"pose-mcp\",\"review_by\":\"2027-01-14\"},\n{\"id\":\"C254\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/pose/delivery_surface.go\",\"line\":189,\"summary\":\"disputes J7: instance_layout.go:32,281 admits layout 2 today. A delivery child linked into governance passes the lexical prefix and cache exclusion, placing proof outside delivery.\",\"action\":\"Resolve results through Files and enforce delivery containment. In scope but needs a shared resolver.\",\"owner\":\"pose-mcp\",\"review_by\":\"2027-01-14\"},\n{\"id\":\"C255\",\"severity\":\"medium\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/pose/layout_migration.go\",\"line\":785,\"summary\":\"Deletion after initialization at 781 lets MkdirAll recreate cache without its wildcard. Rename at 788 then exposes bin to Git before checkpointing.\",\"action\":\"Keep the initialized cache handle through the move and retry if detached. In scope and larger than a local edit.\",\"owner\":\"pose-mcp\",\"review_by\":\"2027-01-14\"},\n{\"id\":\"C256\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/pose/instance_layout_test.go\",\"line\":28,\"summary\":\"The R4 path table omits results and line 286 checks only cache rejection. A wrong non-cache mapping passes both traced tests.\",\"action\":\"Assert results maps to delivery/results and load a valid report. Small and in scope.\",\"owner\":\"pose-mcp\",\"review_by\":\"2027-01-14\"},\n{\"id\":\"C257\",\"severity\":\"medium\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/pose/relocation_journal.go\",\"line\":413,\"summary\":\"Git discovery uses a background context and can stall indefinitely before the lock wait at 360 starts.\",\"action\":\"Bound discovery with RawHistoryGitContext and return a timeout error. Small and in scope.\",\"owner\":\"pose-mcp\",\"review_by\":\"2027-01-14\"},\n{\"id\":\"C258\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/closeout_verdict_cache.go\",\"line\":430,\"summary\":\"The verdict writer masks index failure and unsafe paths with the same unusable-directory message, hiding the repair category.\",\"action\":\"Return distinct sanitized failure categories in timings. Small and in scope.\",\"owner\":\"pose-mcp\",\"review_by\":\"2027-01-14\"}],\"criteria\":[{\"id\":\"assumption-integrity\",\"disposition\":\"passed\",\"evidence\":\"structure:design-ccca1437c593809b\",\"rationale\":\"Verified layout admission and readiness publication separately. The fresh journey compares outputs. Warm reuse remains unproved there and is tracked in J4.\"},\n{\"id\":\"backend-concurrency\",\"disposition\":\"finding\",\"evidence\":\"C251\"},\n{\"id\":\"backend-contracts\",\"disposition\":\"finding\",\"evidence\":\"C253\"},\n{\"id\":\"backend-input-errors\",\"disposition\":\"finding\",\"evidence\":\"C257\"},\n{\"id\":\"backend-integration-impact\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/extension-target-integration\",\"rationale\":\"Wizard:28, extension.go:220, validate_carry.go:132,771 and index_generation.go:959-961 use the same layout map.\"},\n{\"id\":\"backend-observability\",\"disposition\":\"finding\",\"evidence\":\"C258\"},\n{\"id\":\"compatibility\",\"disposition\":\"finding\",\"evidence\":\"C253\"},\n{\"id\":\"correctness\",\"disposition\":\"finding\",\"evidence\":\"C255\"},\n{\"id\":\"design-causality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-ccca1437c593809b\",\"rationale\":\"D1 puts the wildcard beside disposable files. D2 and the layout ADR separate editable governance, published index generations and delivery evidence so regeneration preserves inputs.\"},\n{\"id\":\"documentation\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/help-lists-every-command-integration\",\"rationale\":\"Checked validate and extension help against the layout map. D1 requires no scaffold edit to the project ignore file.\"},\n{\"id\":\"operability\",\"disposition\":\"finding\",\"evidence\":\"C252\"},\n{\"id\":\"requirements\",\"disposition\":\"finding\",\"evidence\":\"C256\"},\n{\"id\":\"scope\",\"disposition\":\"passed\",\"evidence\":\"structure:design-ccca1437c593809b\",\"rationale\":\"The 18 claimed paths cover cache ownership, consumers, migration and tests. Moving locks prevents cache deletion from removing coordination.\"},\n{\"id\":\"security\",\"disposition\":\"finding\",\"evidence\":\"C254\"},\n{\"id\":\"solution-proportionality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-ccca1437c593809b\",\"rationale\":\"A local wildcard plus the existing resolver avoids editing every project. A wildcard alone cannot detect tracked files. Revisit if cache content becomes authoritative.\"}],\"tools\":[{\"id\":\"artifact-check\",\"disposition\":\"passed\",\"evidence\":\"command:pose artifact-check --spec pose-instance-cache-family --strict\",\"rationale\":\"Checked attribution.\"},\n{\"id\":\"assess-design\",\"disposition\":\"passed\",\"evidence\":\"structure:design-ccca1437c593809b\",\"rationale\":\"Examined structure.\"},\n{\"id\":\"assess-discover\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess discover --no-persist --component pose-mcp\",\"rationale\":\"Checked component.\"},\n{\"id\":\"assess-integrate\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/delivery-integration\",\"rationale\":\"Three HTTP routes lacked observed consumers outside this change.\"},\n{\"id\":\"assess-tech-debt\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess tech-debt --no-persist\",\"rationale\":\"Exited zero with one uncovered marker and two unrelated unreadable specs. Scan incomplete.\"},\n{\"id\":\"closeout-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires completed review.\"},\n{\"id\":\"review-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires recorded review.\"},\n{\"id\":\"suggest-review\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path pose-mcp\",\"rationale\":\"Checked rules.\"},\n{\"id\":\"surface-check\",\"disposition\":\"passed\",\"evidence\":\"reachability:pose-mcp/go/delivery-reachability\",\"rationale\":\"Checked capability.\"},\n{\"id\":\"validate\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\",\"rationale\":\"Sealed build.\"},\n{\"id\":\"validate\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test\",\"rationale\":\"Sealed module tests.\"}],\"sweep\":\"Reviewed all 18 subject files at ced052434 against R1–R4 and D1–D2, including CLI consumers, path inventory, Git probes, writer locks, migration ordering, evidence paths, help and tests. Compared batch drift and rechecked prior scenarios.\"}\n```",
+  "policy_digest": "sha256:8dae37834ffa7e6eba4351a247785d44e43aad1b53c9ada1f9f0ba3c8d53f373",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:6fb06576f0c7eebd843342b4a5f9c5dcd0d1c332db36743d6a8c82ad742c4170",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 25,
+  "brief_round": {
+    "number": 25,
+    "prior_run_id": "rrn-deb9192f5baf513c",
+    "prior_bundle_id": "rvb-16316a2b56c1d3c5",
+    "prior_head": "ced0524344810f67728c3ae6d4a50f4e6f8e8113",
+    "prior_draft_digest": "sha256:265fb8835cab66e4a92e4003583f6b012c191593645046adedc85560f32d23d9",
+    "broken": "the draft of round 2 (rrn-4c8e596c62109e59) cannot be read: it carries no pose-draft block",
+    "open": [
+      {
+        "id": "R13-Cache13LockSplit",
+        "round": 13,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 397,
+        "summary": "Any failed Git common-directory probe selects .pose/.locks. In a Git project, a process whose Git lookup fails can enter the writer section while a process with working Git holds the common-directory lock. The journal's process-local mutex cannot coordinate these writers, so their journal conflict scans and publications can overlap.",
+        "carried": "partial",
+        "source": "rrn-3555ba16ab0ad8ed",
+        "origin": "Cache13LockSplit"
+      },
+      {
+        "id": "R13-Cache13IgnoreGlob",
+        "round": 13,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/layout_migration.go",
+        "line": 1011,
+        "summary": "The glob preflight runs before cache destinations are exempted. A rule such as .pose/bi[n]/ matching only the bin-to-cache move still requires a project ignore edit even though the cache publishes its own wildcard.",
+        "carried": "not-fixed",
+        "source": "rrn-3555ba16ab0ad8ed",
+        "origin": "Cache13IgnoreGlob"
+      },
+      {
+        "id": "R13-Cache13ResultsMigration",
+        "round": 13,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/layout_migration.go",
+        "line": 265,
+        "summary": "disputes J6: the gate keeps ordinary builds from publishing layout 2, but the readiness build applies and publishes it, as exercised by TestUpdateMigratesTheInstanceLayoutWhenThePlanIsUnambiguous. The plan inventories only .pose and can therefore publish the new layout without moving a valid layout-1 repository-root results report that the next policy load rejects.",
+        "carried": "not-fixed",
+        "source": "rrn-3555ba16ab0ad8ed",
+        "origin": "Cache13ResultsMigration"
+      },
+      {
+        "id": "R13-Cache13ResultsView",
+        "round": 13,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_surface.go",
+        "line": 189,
+        "summary": "disputes J7: the publication gate does not gate policy reads. The standard layout admission accepts a declared layout 2 and LoadDeliveryPolicy already takes this branch. The family test checks the lexical prefix, allowing a path under delivery whose resolved target is outside that family and outside cache.",
+        "carried": "not-fixed",
+        "source": "rrn-3555ba16ab0ad8ed",
+        "origin": "Cache13ResultsView"
+      },
+      {
+        "id": "R14-Cache14Glob",
+        "round": 14,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/layout_migration.go",
+        "line": 1044,
+        "summary": "The glob check rejects .pose/bi[n]/ for a bin-to-cache move before the cache exemption, requiring an unnecessary project ignore edit.",
+        "carried": "not-fixed",
+        "source": "rrn-a331087bbe593d96",
+        "origin": "Cache14Glob"
+      },
+      {
+        "id": "R14-Cache14Migration",
+        "round": 14,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/layout_migration.go",
+        "line": 283,
+        "summary": "disputes J6: The readiness build publishes layout 2 (update_layout_test.go:31,83-88). Inventory starts inside .pose, so a tracked root report can stay behind and fail the next policy load at delivery_surface.go:189.",
+        "carried": "not-fixed",
+        "source": "rrn-a331087bbe593d96",
+        "origin": "Cache14Migration"
+      },
+      {
+        "id": "R14-Cache14View",
+        "round": 14,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_surface.go",
+        "line": 189,
+        "summary": "disputes J7: Declared layout 2 is admitted today (instance_layout.go:31-32,281). A delivery subdirectory linked to governance passes the lexical prefix and the native cache check, leaving canonical results outside delivery.",
+        "carried": "not-fixed",
+        "source": "rrn-a331087bbe593d96",
+        "origin": "Cache14View"
+      },
+      {
+        "id": "R15-Lock15",
+        "round": 15,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 933,
+        "summary": "A link outside the repository to a nested project hides the physical parent .git from the lexical walk. If Git fails, one writer takes .pose/.locks while a healthy writer takes the common lock. Concurrent settings or journal writes can lose updates.",
+        "carried": "not-fixed",
+        "source": "rrn-36c222fff176f7e4",
+        "origin": "Lock15"
+      },
+      {
+        "id": "R15-Glob15",
+        "round": 15,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/layout_migration.go",
+        "line": 1044,
+        "summary": "The glob preflight rejects .pose/bi[n]/ even when only bin moves into self-ignored cache, forcing a project ignore edit.",
+        "carried": "not-fixed",
+        "source": "rrn-36c222fff176f7e4",
+        "origin": "Glob15"
+      },
+      {
+        "id": "R15-Migration15",
+        "round": 15,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/layout_migration.go",
+        "line": 283,
+        "summary": "disputes J6: The readiness build publishes layout 2 in update_layout_test.go:83-89. Inventory omits a tracked root report and the next policy load rejects its path.",
+        "carried": "not-fixed",
+        "source": "rrn-36c222fff176f7e4",
+        "origin": "Migration15"
+      },
+      {
+        "id": "R15-View15",
+        "round": 15,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_surface.go",
+        "line": 189,
+        "summary": "disputes J7: Declared layout 2 is already readable. A delivery subdirectory linked to governance passes the prefix and cache tests because project confinement allows internal links.",
+        "carried": "not-fixed",
+        "source": "rrn-36c222fff176f7e4",
+        "origin": "View15"
+      },
+      {
+        "id": "R16-Lock16",
+        "round": 16,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 933,
+        "summary": "A symlink to a nested project can hide the physical ancestor .git from the lexical walk. A failed Git probe then selects .pose/.locks while another writer uses the common lock, allowing lost updates.",
+        "carried": "not-fixed",
+        "source": "rrn-e29ddd5c2e35f41b",
+        "origin": "Lock16"
+      },
+      {
+        "id": "R16-Glob16",
+        "round": 16,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/layout_migration.go",
+        "line": 1044,
+        "summary": "The glob preflight rejects .pose/bi[n]/ before exempting the bin move to self-ignored cache, requiring an unnecessary project ignore edit.",
+        "carried": "not-fixed",
+        "source": "rrn-e29ddd5c2e35f41b",
+        "origin": "Glob16"
+      },
+      {
+        "id": "R16-Migration16",
+        "round": 16,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/layout_migration.go",
+        "line": 279,
+        "summary": "disputes J6: update_layout_test.go:31,83-89 demonstrates readiness publication. Inventory starts inside .pose, leaving a tracked root results file behind that delivery_surface.go:189 then rejects.",
+        "carried": "not-fixed",
+        "source": "rrn-e29ddd5c2e35f41b",
+        "origin": "Migration16"
+      },
+      {
+        "id": "R16-View16",
+        "round": 16,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_surface.go",
+        "line": 189,
+        "summary": "disputes J7: instance_layout.go:32,281 admits declared layout 2 today. A delivery subdirectory linked to governance passes the lexical prefix and native cache exclusion, so results can land outside delivery.",
+        "carried": "not-fixed",
+        "source": "rrn-e29ddd5c2e35f41b",
+        "origin": "View16"
+      },
+      {
+        "id": "R16-Recreate16",
+        "round": 16,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/layout_migration.go",
+        "line": 785,
+        "summary": "Deleting cache after EnsureInstanceCache returns but before MkdirAll recreates the directory without its ignore rule. Rename can then publish bin files visible to Git. This occurs before the move, outside J5.",
+        "carried": "not-fixed",
+        "source": "rrn-e29ddd5c2e35f41b",
+        "origin": "Recreate16"
+      },
+      {
+        "id": "R17-Lock17",
+        "round": 17,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 933,
+        "summary": "A project alias outside the worktree hides its physical parent .git. Failed Git discovery then permits a local lock alongside a healthy writer using the common lock, risking lost updates.",
+        "carried": "not-fixed",
+        "source": "rrn-43271f628691d252",
+        "origin": "Lock17"
+      },
+      {
+        "id": "R17-Glob17",
+        "round": 17,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/layout_migration.go",
+        "line": 1044,
+        "summary": "The pattern .pose/bi[n]/ blocks preview before the cache exemption even when only bin moves, needlessly requiring a project ignore edit.",
+        "carried": "not-fixed",
+        "source": "rrn-43271f628691d252",
+        "origin": "Glob17"
+      },
+      {
+        "id": "R17-Migration17",
+        "round": 17,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/layout_migration.go",
+        "line": 279,
+        "summary": "disputes J6: The readiness build publishes layout 2 in update_layout_test.go:31,83-89. Inventory misses a tracked root report, so the next policy read rejects it at delivery_surface.go:189.",
+        "carried": "not-fixed",
+        "source": "rrn-43271f628691d252",
+        "origin": "Migration17"
+      },
+      {
+        "id": "R17-View17",
+        "round": 17,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_surface.go",
+        "line": 189,
+        "summary": "disputes J7: instance_layout.go:32,281 admits declared layout 2 today. A delivery subdirectory linked into governance passes project confinement and the lexical prefix, placing proof outside delivery.",
+        "carried": "not-fixed",
+        "source": "rrn-43271f628691d252",
+        "origin": "View17"
+      },
+      {
+        "id": "R17-Recreate17",
+        "round": 17,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/layout_migration.go",
+        "line": 785,
+        "summary": "Deleting cache between initialization and MkdirAll recreates it without the wildcard. Rename then exposes bin to Git before checkpointing.",
+        "carried": "not-fixed",
+        "source": "rrn-43271f628691d252",
+        "origin": "Recreate17"
+      },
+      {
+        "id": "R17-Trace17",
+        "round": 17,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/instance_layout_test.go",
+        "line": 28,
+        "summary": "Neither R4 trace test proves the positive mapping. The path table omits results and line 286 only rejects cache. Mapping results elsewhere could still satisfy both tests.",
+        "carried": "not-fixed",
+        "source": "rrn-43271f628691d252",
+        "origin": "Trace17"
+      },
+      {
+        "id": "R17-Timeout17",
+        "round": 17,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 413,
+        "summary": "The common-directory probe uses RawHistoryGit with a background context. A stalled Git process prevents reaching the 30-second lock wait or fallback diagnosis.",
+        "carried": "not-fixed",
+        "source": "rrn-43271f628691d252",
+        "origin": "Timeout17"
+      },
+      {
+        "id": "R18-Lock18",
+        "round": 18,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 933,
+        "summary": "Failed Git discovery through a symlink to a nested project misses the physical ancestor repository. A local lock then permits concurrent writes alongside the common lock.",
+        "carried": "not-fixed",
+        "source": "rrn-3de90b45596fef35",
+        "origin": "Lock18"
+      },
+      {
+        "id": "R18-Glob18",
+        "round": 18,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/layout_migration.go",
+        "line": 1044,
+        "summary": "The .pose/bi[n]/ glob stops preview before the cache exemption even when only bin moves. This needlessly requires editing the project ignore file.",
+        "carried": "not-fixed",
+        "source": "rrn-3de90b45596fef35",
+        "origin": "Glob18"
+      },
+      {
+        "id": "R18-Migration18",
+        "round": 18,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/layout_migration.go",
+        "line": 279,
+        "summary": "disputes J6: The readiness build publishes layout 2 in update_layout_test.go:83-89. Inventory omits tracked root results and the next policy load rejects their path.",
+        "carried": "not-fixed",
+        "source": "rrn-3de90b45596fef35",
+        "origin": "Migration18"
+      },
+      {
+        "id": "R18-View18",
+        "round": 18,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_surface.go",
+        "line": 189,
+        "summary": "disputes J7: instance_layout.go:32,281 admits declared layout 2 today. A delivery subdirectory linked to governance passes the prefix and cache checks and puts proof outside delivery.",
+        "carried": "not-fixed",
+        "source": "rrn-3de90b45596fef35",
+        "origin": "View18"
+      },
+      {
+        "id": "R18-Recreate18",
+        "round": 18,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/layout_migration.go",
+        "line": 785,
+        "summary": "Deletion after cache initialization lets MkdirAll recreate an unignored cache and rename expose bin to Git before checkpointing.",
+        "carried": "not-fixed",
+        "source": "rrn-3de90b45596fef35",
+        "origin": "Recreate18"
+      },
+      {
+        "id": "R18-Trace18",
+        "round": 18,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/instance_layout_test.go",
+        "line": 28,
+        "summary": "Both R4 trace tests can pass with results mapped to the wrong non-cache family. The table omits results and line 286 tests only rejection.",
+        "carried": "not-fixed",
+        "source": "rrn-3de90b45596fef35",
+        "origin": "Trace18"
+      },
+      {
+        "id": "R18-Timeout18",
+        "round": 18,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 413,
+        "summary": "The Git common-directory probe runs without a deadline. A stalled process can indefinitely delay lock acquisition before the contention timeout applies.",
+        "carried": "not-fixed",
+        "source": "rrn-3de90b45596fef35",
+        "origin": "Timeout18"
+      },
+      {
+        "id": "R19-Lock19",
+        "round": 19,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 933,
+        "summary": "A symlink to a nested project hides the physical parent .git. Failed Git discovery permits a local writer alongside the common lock holder, risking lost updates.",
+        "carried": "not-fixed",
+        "source": "rrn-a6de246aeb58ba53",
+        "origin": "Lock19"
+      },
+      {
+        "id": "R19-Glob19",
+        "round": 19,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/layout_migration.go",
+        "line": 1044,
+        "summary": "The .pose/bi[n]/ pattern blocks preview before the cache exemption even when only bin moves, requiring a needless project ignore edit.",
+        "carried": "not-fixed",
+        "source": "rrn-a6de246aeb58ba53",
+        "origin": "Glob19"
+      },
+      {
+        "id": "R19-Migration19",
+        "round": 19,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/layout_migration.go",
+        "line": 279,
+        "summary": "disputes J6: update_layout_test.go:31,83-89 proves readiness publication. Inventory skips tracked root reports that delivery_surface.go:189 then rejects.",
+        "carried": "not-fixed",
+        "source": "rrn-a6de246aeb58ba53",
+        "origin": "Migration19"
+      },
+      {
+        "id": "R19-View19",
+        "round": 19,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_surface.go",
+        "line": 189,
+        "summary": "disputes J7: instance_layout.go:32,281 admits layout 2 today. A delivery subdirectory linked to governance passes the lexical test and native cache exclusion, placing proof outside delivery.",
+        "carried": "not-fixed",
+        "source": "rrn-a6de246aeb58ba53",
+        "origin": "View19"
+      },
+      {
+        "id": "R19-Recreate19",
+        "round": 19,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/layout_migration.go",
+        "line": 785,
+        "summary": "Deletion after initialization lets MkdirAll recreate cache without its ignore rule. Rename exposes bin to Git before checkpointing.",
+        "carried": "not-fixed",
+        "source": "rrn-a6de246aeb58ba53",
+        "origin": "Recreate19"
+      },
+      {
+        "id": "R19-Trace19",
+        "round": 19,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/instance_layout_test.go",
+        "line": 28,
+        "summary": "The R4 table omits results and line 286 only tests cache rejection. A wrong non-cache mapping passes both tests.",
+        "carried": "not-fixed",
+        "source": "rrn-a6de246aeb58ba53",
+        "origin": "Trace19"
+      },
+      {
+        "id": "R19-Timeout19",
+        "round": 19,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 413,
+        "summary": "RawHistoryGit runs with a background context. Stalled Git can block indefinitely before the lock wait begins.",
+        "carried": "not-fixed",
+        "source": "rrn-a6de246aeb58ba53",
+        "origin": "Timeout19"
+      },
+      {
+        "id": "R20-Lock20",
+        "round": 20,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 933,
+        "summary": "A project symlink can hide the physical parent repository. Failed Git discovery then takes a local lock alongside the common lock, allowing lost updates.",
+        "carried": "not-fixed",
+        "source": "rrn-d41b204ee9ff2441",
+        "origin": "Lock20"
+      },
+      {
+        "id": "R20-Glob20",
+        "round": 20,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/layout_migration.go",
+        "line": 1044,
+        "summary": "The glob preflight rejects .pose/bi[n]/ before the cache exemption at 1078, demanding a needless ignore edit.",
+        "carried": "not-fixed",
+        "source": "rrn-d41b204ee9ff2441",
+        "origin": "Glob20"
+      },
+      {
+        "id": "R20-Migration20",
+        "round": 20,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/layout_migration.go",
+        "line": 279,
+        "summary": "disputes J6: update_layout_test.go:83-89 demonstrates readiness publication. Inventory skips tracked root reports whose paths delivery_surface.go:189 then rejects.",
+        "carried": "not-fixed",
+        "source": "rrn-d41b204ee9ff2441",
+        "origin": "Migration20"
+      },
+      {
+        "id": "R20-View20",
+        "round": 20,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_surface.go",
+        "line": 189,
+        "summary": "disputes J7: instance_layout.go:32,281 admits declared layout 2. A delivery subdirectory linked into governance passes the lexical family check and native cache exclusion.",
+        "carried": "not-fixed",
+        "source": "rrn-d41b204ee9ff2441",
+        "origin": "View20"
+      },
+      {
+        "id": "R20-Recreate20",
+        "round": 20,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/layout_migration.go",
+        "line": 785,
+        "summary": "Deletion after initialization at 781 lets MkdirAll recreate cache without its ignore rule. Rename can expose bin to Git before checkpointing.",
+        "carried": "not-fixed",
+        "source": "rrn-d41b204ee9ff2441",
+        "origin": "Recreate20"
+      },
+      {
+        "id": "R20-Trace20",
+        "round": 20,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/instance_layout_test.go",
+        "line": 28,
+        "summary": "The R4 table omits results and line 286 only rejects cache. Both tests allow an incorrect non-cache mapping.",
+        "carried": "not-fixed",
+        "source": "rrn-d41b204ee9ff2441",
+        "origin": "Trace20"
+      },
+      {
+        "id": "R20-Timeout20",
+        "round": 20,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 413,
+        "summary": "RawHistoryGit uses a background context. A stalled common-directory probe can block indefinitely before the lock wait starts.",
+        "carried": "not-fixed",
+        "source": "rrn-d41b204ee9ff2441",
+        "origin": "Timeout20"
+      },
+      {
+        "id": "R20-Diagnostic20",
+        "round": 20,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 430,
+        "summary": "The verdict writer collapses index errors and unsafe directory failures into one unusable-directory message. Even check timings lose the repair category.",
+        "carried": "not-fixed",
+        "source": "rrn-d41b204ee9ff2441",
+        "origin": "Diagnostic20"
+      },
+      {
+        "id": "R21-Lock21",
+        "round": 21,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 933,
+        "summary": "When Git fails through an alias to a nested project, the lexical ancestor walk misses the physical repository. A local writer can overlap a common-lock writer and lose updates.",
+        "carried": "not-fixed",
+        "source": "rrn-3972c98667f13fb7",
+        "origin": "Lock21"
+      },
+      {
+        "id": "R21-Glob21",
+        "round": 21,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/layout_migration.go",
+        "line": 1044,
+        "summary": "A .pose/bi[n]/ rule stops preview before the cache exemption at 1078, demanding an unnecessary project ignore edit.",
+        "carried": "not-fixed",
+        "source": "rrn-3972c98667f13fb7",
+        "origin": "Glob21"
+      },
+      {
+        "id": "R21-Migration21",
+        "round": 21,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/layout_migration.go",
+        "line": 279,
+        "summary": "disputes J6: update_layout_test.go:31,83-89 proves readiness publication. Inventory starts inside .pose and misses tracked root reports rejected after publication at delivery_surface.go:189.",
+        "carried": "not-fixed",
+        "source": "rrn-3972c98667f13fb7",
+        "origin": "Migration21"
+      },
+      {
+        "id": "R21-View21",
+        "round": 21,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_surface.go",
+        "line": 189,
+        "summary": "disputes J7: instance_layout.go:32,281 admits declared layout 2 today. A delivery subdirectory linked to governance passes the lexical prefix and native cache check, placing evidence outside delivery.",
+        "carried": "not-fixed",
+        "source": "rrn-3972c98667f13fb7",
+        "origin": "View21"
+      },
+      {
+        "id": "R21-Recreate21",
+        "round": 21,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/layout_migration.go",
+        "line": 785,
+        "summary": "Deletion after initialization at 781 lets MkdirAll recreate cache without its wildcard. Rename at 788 exposes bin to Git before checkpointing.",
+        "carried": "not-fixed",
+        "source": "rrn-3972c98667f13fb7",
+        "origin": "Recreate21"
+      },
+      {
+        "id": "R21-Trace21",
+        "round": 21,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/instance_layout_test.go",
+        "line": 28,
+        "summary": "The R4 table omits results and line 286 checks only cache rejection. Both traced tests allow a wrong non-cache mapping.",
+        "carried": "not-fixed",
+        "source": "rrn-3972c98667f13fb7",
+        "origin": "Trace21"
+      },
+      {
+        "id": "R21-Timeout21",
+        "round": 21,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 413,
+        "summary": "RawHistoryGit runs under a background context. Stalled Git can hold up writers indefinitely before the lock timeout starts.",
+        "carried": "not-fixed",
+        "source": "rrn-3972c98667f13fb7",
+        "origin": "Timeout21"
+      },
+      {
+        "id": "R21-Diagnostic21",
+        "round": 21,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 430,
+        "summary": "The verdict writer collapses index failures and unsafe cache paths into one unusable-directory message, hiding the repair category.",
+        "carried": "not-fixed",
+        "source": "rrn-3972c98667f13fb7",
+        "origin": "Diagnostic21"
+      },
+      {
+        "id": "R22-Lock22",
+        "round": 22,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 933,
+        "summary": "A project alias outside the worktree hides its physical ancestor .git. Failed discovery allows a local lock alongside a healthy common lock, risking lost writes.",
+        "carried": "not-fixed",
+        "source": "rrn-9904f14d8e465c1c",
+        "origin": "Lock22"
+      },
+      {
+        "id": "R22-Timeout22",
+        "round": 22,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 413,
+        "summary": "RawHistoryGit uses a background context. Stalled discovery can prevent the 30 second lock wait from starting.",
+        "carried": "not-fixed",
+        "source": "rrn-9904f14d8e465c1c",
+        "origin": "Timeout22"
+      },
+      {
+        "id": "R22-Recreate22",
+        "round": 22,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/layout_migration.go",
+        "line": 785,
+        "summary": "Deletion after initialization at 781 lets MkdirAll recreate cache without its wildcard. Rename at 788 then exposes bin to Git before checkpointing.",
+        "carried": "not-fixed",
+        "source": "rrn-9904f14d8e465c1c",
+        "origin": "Recreate22"
+      },
+      {
+        "id": "R22-Glob22",
+        "round": 22,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/layout_migration.go",
+        "line": 1044,
+        "summary": "A .pose/bi[n]/ pattern blocks preview before the exemption at 1078 even when only bin moves into cache, demanding a needless project ignore edit.",
+        "carried": "not-fixed",
+        "source": "rrn-9904f14d8e465c1c",
+        "origin": "Glob22"
+      },
+      {
+        "id": "R22-Migration22",
+        "round": 22,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/layout_migration.go",
+        "line": 279,
+        "summary": "disputes J6: update_layout_test.go:31,83-89 proves readiness publication. Inventory omits tracked root reports whose paths delivery_surface.go:189 then rejects.",
+        "carried": "not-fixed",
+        "source": "rrn-9904f14d8e465c1c",
+        "origin": "Migration22"
+      },
+      {
+        "id": "R22-View22",
+        "round": 22,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_surface.go",
+        "line": 189,
+        "summary": "disputes J7: instance_layout.go:32,281 admits declared layout 2 today. A delivery subdirectory linked to governance passes the lexical prefix and native cache exclusion, placing results outside delivery.",
+        "carried": "not-fixed",
+        "source": "rrn-9904f14d8e465c1c",
+        "origin": "View22"
+      },
+      {
+        "id": "R22-Trace22",
+        "round": 22,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/instance_layout_test.go",
+        "line": 28,
+        "summary": "The R4 table omits results and line 286 checks only cache rejection. A wrong non-cache family passes both traced tests.",
+        "carried": "not-fixed",
+        "source": "rrn-9904f14d8e465c1c",
+        "origin": "Trace22"
+      },
+      {
+        "id": "R22-Diagnostic22",
+        "round": 22,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 430,
+        "summary": "The verdict writer hides index failures and unsafe paths behind the same unusable directory message, losing the repair category.",
+        "carried": "not-fixed",
+        "source": "rrn-9904f14d8e465c1c",
+        "origin": "Diagnostic22"
+      },
+      {
+        "id": "R23-Lock23",
+        "round": 23,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 933,
+        "summary": "An external symlink to a nested project hides the physical parent repository from the lexical walk. Failed Git discovery then allows a local writer alongside the common lock holder, risking lost writes.",
+        "carried": "not-fixed",
+        "source": "rrn-d20b9c392eb2ae17",
+        "origin": "Lock23"
+      },
+      {
+        "id": "R23-Glob23",
+        "round": 23,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/layout_migration.go",
+        "line": 1044,
+        "summary": "A .pose/bi[n]/ glob stops preview before the exemption at 1078 even if only bin moves to cache. This demands a needless project ignore edit.",
+        "carried": "not-fixed",
+        "source": "rrn-d20b9c392eb2ae17",
+        "origin": "Glob23"
+      },
+      {
+        "id": "R23-Migration23",
+        "round": 23,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/layout_migration.go",
+        "line": 279,
+        "summary": "disputes J6: update_layout_test.go:31,83-89 proves readiness publication. Inventory misses tracked root reports that delivery_surface.go:189 rejects after publication.",
+        "carried": "not-fixed",
+        "source": "rrn-d20b9c392eb2ae17",
+        "origin": "Migration23"
+      },
+      {
+        "id": "R23-View23",
+        "round": 23,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_surface.go",
+        "line": 189,
+        "summary": "disputes J7: instance_layout.go:32,281 admits declared layout 2 today. A delivery subdirectory linked into governance passes the lexical prefix and native cache exclusion, placing results outside delivery.",
+        "carried": "not-fixed",
+        "source": "rrn-d20b9c392eb2ae17",
+        "origin": "View23"
+      },
+      {
+        "id": "R23-Recreate23",
+        "round": 23,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/layout_migration.go",
+        "line": 785,
+        "summary": "Deletion after initialization at 781 lets MkdirAll recreate cache without its wildcard. Rename at 788 exposes bin to Git before the checkpoint.",
+        "carried": "not-fixed",
+        "source": "rrn-d20b9c392eb2ae17",
+        "origin": "Recreate23"
+      },
+      {
+        "id": "R23-Trace23",
+        "round": 23,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/instance_layout_test.go",
+        "line": 28,
+        "summary": "The R4 table omits results and line 286 only checks cache rejection. A wrong non-cache family passes both traced tests.",
+        "carried": "not-fixed",
+        "source": "rrn-d20b9c392eb2ae17",
+        "origin": "Trace23"
+      },
+      {
+        "id": "R23-Timeout23",
+        "round": 23,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 413,
+        "summary": "RawHistoryGit uses a background context. Stalled discovery can indefinitely delay the lock wait and its diagnostic.",
+        "carried": "not-fixed",
+        "source": "rrn-d20b9c392eb2ae17",
+        "origin": "Timeout23"
+      },
+      {
+        "id": "R23-Diagnostic23",
+        "round": 23,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 430,
+        "summary": "The verdict writer reports the same unusable directory for index errors and unsafe cache paths, hiding the repair category.",
+        "carried": "not-fixed",
+        "source": "rrn-d20b9c392eb2ae17",
+        "origin": "Diagnostic23"
+      },
+      {
+        "id": "R24-Lock24",
+        "round": 24,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 933,
+        "summary": "Failed Git discovery walks lexical ancestors only. An external alias to a nested project can select .pose/.locks while a healthy writer holds the common lock, risking lost updates.",
+        "source": "rrn-deb9192f5baf513c",
+        "origin": "Lock24"
+      },
+      {
+        "id": "R24-Glob24",
+        "round": 24,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/layout_migration.go",
+        "line": 1044,
+        "summary": "A .pose/bi[n]/ rule blocks preview before the cache exception at 1078, requiring an unnecessary project ignore edit.",
+        "source": "rrn-deb9192f5baf513c",
+        "origin": "Glob24"
+      },
+      {
+        "id": "R24-Migration24",
+        "round": 24,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/layout_migration.go",
+        "line": 279,
+        "summary": "disputes J6: update_layout_test.go:31,83-89 publishes layout 2 in the readiness build. Inventory skips tracked root reports that delivery_surface.go:189 then rejects.",
+        "source": "rrn-deb9192f5baf513c",
+        "origin": "Migration24"
+      },
+      {
+        "id": "R24-View24",
+        "round": 24,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_surface.go",
+        "line": 189,
+        "summary": "disputes J7: instance_layout.go:32,271 admits layout 2 today. A delivery child linked into governance passes the lexical family check and cache exclusion, allowing proof outside delivery.",
+        "source": "rrn-deb9192f5baf513c",
+        "origin": "View24"
+      },
+      {
+        "id": "R24-Recreate24",
+        "round": 24,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/layout_migration.go",
+        "line": 785,
+        "summary": "Deletion after initialization at 781 lets MkdirAll recreate cache without its wildcard. Rename at 788 then exposes bin to Git before checkpointing.",
+        "source": "rrn-deb9192f5baf513c",
+        "origin": "Recreate24"
+      },
+      {
+        "id": "R24-Trace24",
+        "round": 24,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/instance_layout_test.go",
+        "line": 28,
+        "summary": "The R4 table omits results and line 286 only checks cache rejection. Both tests allow an incorrect non-cache mapping.",
+        "source": "rrn-deb9192f5baf513c",
+        "origin": "Trace24"
+      },
+      {
+        "id": "R24-Timeout24",
+        "round": 24,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 413,
+        "summary": "Git discovery uses a background context and can stall indefinitely before the lock timeout starts.",
+        "source": "rrn-deb9192f5baf513c",
+        "origin": "Timeout24"
+      },
+      {
+        "id": "R24-Diagnostic24",
+        "round": 24,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/closeout_verdict_cache.go",
+        "line": 430,
+        "summary": "The verdict writer masks index failure and unsafe paths with the same unusable-directory message, hiding the repair category.",
+        "source": "rrn-deb9192f5baf513c",
+        "origin": "Diagnostic24"
+      }
+    ]
+  },
+  "thread": {
+    "round": 25,
+    "mode": "new",
+    "from": "rrn-deb9192f5baf513c",
+    "reason": "review group review-20261214-797d98ea9fd34a56: a member run on its own opens its own session"
+  },
+  "group": "review-20261214-797d98ea9fd34a56"
+}
