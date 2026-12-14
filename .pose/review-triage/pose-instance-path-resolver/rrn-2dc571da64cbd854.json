@@ -60,7 +60,10 @@
     {
       "id": "Probe22",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/operation_files.go:173 — Layout 2 check --json-out .pose/reports/x creates and probes the legacy parent at output.go:164-171, missing a directory at knowledge/reports/x until publication."
+      "text": "pose-mcp/internal/pose/operation_files.go:173 — Layout 2 check --json-out .pose/reports/x creates and probes the legacy parent at output.go:164-171, missing a directory at knowledge/reports/x until publication.",
+      "disposition": "wait",
+      "reason": "waits because the legacy parent probe is a harmless mkdir on layout 2, removed at publication",
+      "decided_at": "2026-12-14T09:43:31Z"
     },
     {
       "id": "Hint22",
