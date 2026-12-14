@@ -20,7 +20,10 @@
     {
       "id": "Fit143",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch.go:3771 — A 200-member star split to singletons tries 1,328,247 multi-member cuts that strand leaves. Repeated scans take quartic time."
+      "text": "pose-mcp/internal/cli/review_batch.go:3771 — A 200-member star split to singletons tries 1,328,247 multi-member cuts that strand leaves. Repeated scans take quartic time.",
+      "disposition": "wait",
+      "reason": "waits because the cut search cost matters only for stars far beyond the six-member cap",
+      "decided_at": "2026-12-14T14:21:52Z"
     },
     {
       "id": "Fit144",
