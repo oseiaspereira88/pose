@@ -57,6 +57,7 @@ Reclassificar automaticamente um achado repetido na conclusão.
 - created: pose-mcp/internal/pose/judged_follow_ups_round28_test.go
 - created: pose-mcp/internal/pose/judged_follow_ups_round30_test.go
 - created: pose-mcp/internal/pose/judged_follow_ups_round31_test.go
+- created: pose-mcp/internal/pose/judged_follow_ups_round39_test.go
 
 ### Delivery targets
 - capability:review-brief-judged-follow-ups module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/review_brief.go
@@ -103,6 +104,7 @@ O plano e o bundle selam os follow-ups abertos que dizem por que esperam (`Parse
 - 2026-12-13: Batch round 36 follow-ups Signal14 and Names14 (fixed on merit): judgedIDPattern is one capital, lower-case letters, digits and an optional capitalized suffix, optionally qualified by a spec (cache#J2): waits for SIGUSR1. no longer defers, while waits with N12Dependency or cache#J2 does.
 - 2026-12-14: Batch round 37 brief Case15 and Cause15: a clause defers when the narrow identifier closes it, or when any identifier (mixed case and acronyms such as BusyDiagnostic5 and BP209) is followed by a reason word, which may be followed by whitespace, a comma, semicolon or colon, or the end; a signal ending the sentence (SIGUSR1.) still does not defer.
 - 2026-12-14: Batch round 38 brief Signal16 (regression of a275325b4): a name of two or more capitals followed by digits, such as BP209 or SIGUSR1, is ambiguous between an item and a signal, so it defers only with because, since, porque or pois; single-letter and mixed-case identifiers keep every reason word, until, as and até included. Tested beside BP209; mutant killed.
+- 2026-12-14: Round 39 Joint17: a dependency list mixing identifier shapes, such as N1 and BP209, defers with a causal word in either order; a capital name in it still never defers with a word of time or manner.
 
 ### Follow-ups
 - [open] Classify in the conclusion a finding whose summary repeats a judged follow-up without `disputes <id>:` (spec pose-review-brief-lists-judged-follow-ups, non-goal): waits because the brief rule is the first step and round 22 is briefed with /18; measure how often round 23 re-raises before adding engine-side matching (owner:@pose-maintainers crit:low review:2027-01-31)

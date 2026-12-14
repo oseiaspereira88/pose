@@ -1,0 +1,29 @@
+package pose
+
+import "testing"
+
+// Batch round 39, brief Joint17: a dependency on several follow-ups of
+// different identifier shapes defers with a causal word, in either order;
+// a capital name in the list still needs that word.
+func TestAMixedDependencyListDefersInEitherOrder(t *testing.T) {
+	body := "## 7. Final Report\n\n### Follow-ups\n" +
+		"- [open] Add metrics, waits with N1 and BP209 because both need the new schema.\n" +
+		"- [open] Add metrics, waits with BP209 and N1 because both need the new schema.\n" +
+		"- [open] Add metrics, waits with BusyDiagnostic5, BP209 and N1 since all need it.\n" +
+		"- [open] Verify the worker connects, waits for N1 and SIGUSR1 until shutdown.\n" +
+		"- [open] Verify the worker connects, waits for SIGUSR1 and N1 as its stop.\n"
+	got := ParseJudgedFollowUps(body)
+	want := []string{
+		"Add metrics, waits with N1 and BP209 because both need the new schema.",
+		"Add metrics, waits with BP209 and N1 because both need the new schema.",
+		"Add metrics, waits with BusyDiagnostic5, BP209 and N1 since all need it.",
+	}
+	if len(got) != len(want) {
+		t.Fatalf("Joint17: read %+v", got)
+	}
+	for i := range want {
+		if got[i].Text != want[i] {
+			t.Fatalf("Joint17: follow-up %d is %q, want %q", i, got[i].Text, want[i])
+		}
+	}
+}

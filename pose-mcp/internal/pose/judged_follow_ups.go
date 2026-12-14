@@ -302,8 +302,10 @@ func judgedCommaDeferral(before, marker, after string) bool {
 // A name of two or more capitals, such as BP209 or SIGUSR1, is ambiguous between an
 // item and a signal or constant: it defers only with a causal word, never
 // with a word of time or manner such as until or as (batch round 38, brief
-// Signal16).
-var judgedDependencyRE = regexp.MustCompile(`^\s+(?:` + judgedIDList(judgedIDPattern) + `(?:[.;!?,]|\s*$)|` + judgedIDList(`(?:`+judgedIDPattern+`|`+judgedMixedIDPattern+`)`) + `\s+(?:because|since|until|as|porque|pois|até)(?:[\s,;:]|$)|` + judgedIDList(judgedCapsIDPattern) + `\s+(?:because|since|porque|pois)(?:[\s,;:]|$))`)
+// Signal16). A list that holds one keeps that rule, whatever its other
+// members: "waits with N1 and BP209 because" defers in either order (batch
+// round 39, brief Joint17).
+var judgedDependencyRE = regexp.MustCompile(`^\s+(?:` + judgedIDList(judgedIDPattern) + `(?:[.;!?,]|\s*$)|` + judgedIDList(`(?:`+judgedIDPattern+`|`+judgedMixedIDPattern+`)`) + `\s+(?:because|since|until|as|porque|pois|até)(?:[\s,;:]|$)|` + judgedIDList(`(?:`+judgedIDPattern+`|`+judgedMixedIDPattern+`|`+judgedCapsIDPattern+`)`) + `\s+(?:because|since|porque|pois)(?:[\s,;:]|$))`)
 
 // judgedIDList is one identifier of pattern, or several joined by a comma,
 // "and" or "e".
