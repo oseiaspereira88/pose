@@ -52,7 +52,10 @@
     {
       "id": "Timeout21",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/relocation_journal.go:413 — RawHistoryGit runs under a background context. Stalled Git can hold up writers indefinitely before the lock timeout starts."
+      "text": "pose-mcp/internal/pose/relocation_journal.go:413 — RawHistoryGit runs under a background context. Stalled Git can hold up writers indefinitely before the lock timeout starts.",
+      "disposition": "wait",
+      "reason": "waits because a bounded probe context needs the Git timeout plumbing the relocation journal shares with the resolver spec",
+      "decided_at": "2026-12-14T01:38:17Z"
     },
     {
       "id": "Diagnostic21",
