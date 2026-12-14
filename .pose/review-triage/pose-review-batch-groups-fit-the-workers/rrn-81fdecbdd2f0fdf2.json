@@ -12,7 +12,10 @@
     {
       "id": "Fit152",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch.go:997 — JSON emits restored original_edges for each part. A 200-member clique split into singletons emits 3980000 pairs."
+      "text": "pose-mcp/internal/cli/review_batch.go:997 — JSON emits restored original_edges for each part. A 200-member clique split into singletons emits 3980000 pairs.",
+      "disposition": "wait",
+      "reason": "waits because restored edges per part grow only for cliques far beyond the six-member cap the grouping enforces",
+      "decided_at": "2026-12-14T17:26:02Z"
     },
     {
       "id": "Fit153",
