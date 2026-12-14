@@ -60,7 +60,10 @@
     {
       "id": "Cost19",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/delivery_integrity.go:511 — Equivalent entries repeat pairwise comparisons and hashes. Cycles and growing paths still walk to journal size at 729."
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:511 — Equivalent entries repeat pairwise comparisons and hashes. Cycles and growing paths still walk to journal size at 729.",
+      "disposition": "wait",
+      "reason": "waits because memoizing equivalent entries and bounding walks belongs to the chain search rewrite, as Cost18",
+      "decided_at": "2026-12-14T04:25:51Z"
     },
     {
       "id": "Git19",
