@@ -76,7 +76,10 @@
     {
       "id": "N14",
       "severity": "medium",
-      "text": ".pose/specs/2026-12-12-pose-reclaims-its-own-leftovers.md:111 — Both strict checks reject the removal of review_reap_round37_linux_test.go. Created and deleted within the range, it has no net diff."
+      "text": ".pose/specs/2026-12-12-pose-reclaims-its-own-leftovers.md:111 — Both strict checks reject the removal of review_reap_round37_linux_test.go. Created and deleted within the range, it has no net diff.",
+      "disposition": "fix",
+      "reason": "fixed now: the removed declaration of a test created and deleted within the range is dropped; artifact-check --strict and lint-spec pass, commit 9914c60ab",
+      "decided_at": "2026-12-14T14:12:20Z"
     }
   ],
   "run": "rrn-15ae55273a9ea39f",
