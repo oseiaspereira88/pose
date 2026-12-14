@@ -60,7 +60,10 @@
     {
       "id": "K18",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/housekeeping.go:430 — Dry-run cleanup and doctor can write a stall claim for a silent dead marker through delegation_active.go:235, despite being inventory operations."
+      "text": "pose-mcp/internal/pose/housekeeping.go:430 — Dry-run cleanup and doctor can write a stall claim for a silent dead marker through delegation_active.go:235, despite being inventory operations.",
+      "disposition": "wait",
+      "reason": "waits because separating inventory from stall claims needs the delegation activity read-only mode",
+      "decided_at": "2026-12-14T01:46:36Z"
     }
   ],
   "run": "rrn-605884c1e4bcd42f",
