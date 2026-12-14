@@ -28,7 +28,10 @@
     {
       "id": "Crash20",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/spec_format.go:316 — Interruption before 323 leaves a converted item a retry skips. Release also moves before recording at release_lifecycle.go:366-393."
+      "text": "pose-mcp/internal/cli/spec_format.go:316 — Interruption before 323 leaves a converted item a retry skips. Release also moves before recording at release_lifecycle.go:366-393.",
+      "disposition": "wait",
+      "reason": "waits because recording a conversion before it is visible needs the spec-format journal step the relocation redesign adds for format and release, as Crash19",
+      "decided_at": "2026-12-14T06:55:05Z"
     },
     {
       "id": "Open20",
