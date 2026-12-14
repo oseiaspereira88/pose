@@ -1,8 +1,8 @@
 ---
 slug: pose-instance-path-resolver
-status: in-progress
+status: done
 created_at: 2026-12-02
-completed_at:
+completed_at: 2026-12-14
 supersedes:
 depends_on: pose-instance-layout-decision, pose-instance-relocation-journal
 remediates:
