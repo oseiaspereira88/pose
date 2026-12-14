@@ -52,7 +52,10 @@
     {
       "id": "Cost22",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/delivery_integrity.go:518 — Equivalent entries repeat comparisons and hashes. Cycles walk to graph size at 736."
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:518 — Equivalent entries repeat comparisons and hashes. Cycles walk to graph size at 736.",
+      "disposition": "wait",
+      "reason": "Cost22: repeated comparisons and hashes are performance only, bounded by journal size",
+      "decided_at": "2026-12-14T19:16:04Z"
     },
     {
       "id": "Git22",
