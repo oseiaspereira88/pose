@@ -20,7 +20,10 @@
     {
       "id": "Read19",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch_triage.go:265 — Recovery drops read and decode failures here and at 275. Carry at review_batch.go:1815,1844,1869 also treats corruption as absence."
+      "text": "pose-mcp/internal/cli/review_batch_triage.go:265 — Recovery drops read and decode failures here and at 275. Carry at review_batch.go:1815,1844,1869 also treats corruption as absence.",
+      "disposition": "wait",
+      "reason": "waits because telling corruption from absence in triage recovery needs the batch record read error type",
+      "decided_at": "2026-12-14T04:25:54Z"
     },
     {
       "id": "Legacy19",
