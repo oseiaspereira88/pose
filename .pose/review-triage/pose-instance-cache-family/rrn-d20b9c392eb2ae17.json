@@ -36,7 +36,10 @@
     {
       "id": "Recreate23",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/layout_migration.go:785 — Deletion after initialization at 781 lets MkdirAll recreate cache without its wildcard. Rename at 788 exposes bin to Git before the checkpoint."
+      "text": "pose-mcp/internal/pose/layout_migration.go:785 — Deletion after initialization at 781 lets MkdirAll recreate cache without its wildcard. Rename at 788 exposes bin to Git before the checkpoint.",
+      "disposition": "wait",
+      "reason": "waits because this spec is approved with its change set intact, and the window between deletion and checkpoint in a migration is narrow and the next check reports the missing wildcard",
+      "decided_at": "2026-12-14T09:43:30Z"
     },
     {
       "id": "Trace23",
