@@ -92,7 +92,10 @@
     {
       "id": "Mode17",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/settings.go:731 — A chmod during staging leaves the digest unchanged. A rename can restore broader permissions."
+      "text": "pose-mcp/internal/pose/settings.go:731 — A chmod during staging leaves the digest unchanged. A rename can restore broader permissions.",
+      "disposition": "wait",
+      "reason": "waits because binding permissions in the digest changes the digest format, part of the settings staging rework",
+      "decided_at": "2026-12-14T01:38:18Z"
     },
     {
       "id": "Fixture17",
