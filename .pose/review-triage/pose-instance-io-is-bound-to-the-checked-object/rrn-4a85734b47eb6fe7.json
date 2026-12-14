@@ -20,7 +20,10 @@
     {
       "id": "Fallback17",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/instance_io.go:83 — Darwin and procfs-less Linux can wait on a FIFO or retry a link before comparison (Go root_unix.go:67-69)."
+      "text": "pose-mcp/internal/pose/instance_io.go:83 — Darwin and procfs-less Linux can wait on a FIFO or retry a link before comparison (Go root_unix.go:67-69).",
+      "disposition": "wait",
+      "reason": "waits because the Root.OpenFile retries on Darwin and procfs-less Linux are Go runtime behavior this spec documents as a platform limit",
+      "decided_at": "2026-12-14T01:38:18Z"
     },
     {
       "id": "Notice17",
