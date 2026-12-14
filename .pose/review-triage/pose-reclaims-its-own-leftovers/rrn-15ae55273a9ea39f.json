@@ -12,7 +12,10 @@
     {
       "id": "N6",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/housekeeping.go:604 — Inventory calls ListDelegationActive, which writes stall claims at delegation_active.go:288 even in a foreign owner project."
+      "text": "pose-mcp/internal/pose/housekeeping.go:604 — Inventory calls ListDelegationActive, which writes stall claims at delegation_active.go:288 even in a foreign owner project.",
+      "disposition": "wait",
+      "reason": "waits because the stall claim written while reading another project is a side effect of its reader; a read-only reader is a change of its own",
+      "decided_at": "2026-12-14T14:12:20Z"
     },
     {
       "id": "N7",
