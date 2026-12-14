@@ -20,7 +20,10 @@
     {
       "id": "Pin18",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/delivery_integrity.go:458 — HEAD can change after sizing at 454 and before stopping blob lookup at 613. Diff cleanliness also substitutes for reading committed records."
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:458 — HEAD can change after sizing at 454 and before stopping blob lookup at 613. Diff cleanliness also substitutes for reading committed records.",
+      "disposition": "wait",
+      "reason": "waits because pinning one revision across reads needs the delivery integrity rework that reads through one tree",
+      "decided_at": "2026-12-14T01:46:34Z"
     },
     {
       "id": "Disk18",
