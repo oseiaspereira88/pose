@@ -12,7 +12,10 @@
     {
       "id": "Format15",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/review_batch.go:159 — Changing adapter policy before recovery reverses eligibility for a turnless refusal. A plain final can buy retries and a structured result can lose them."
+      "text": "pose-mcp/internal/cli/review_batch.go:159 — Changing adapter policy before recovery reverses eligibility for a turnless refusal. A plain final can buy retries and a structured result can lose them.",
+      "disposition": "wait",
+      "reason": "waits because pinning eligibility to the policy recorded at dispatch needs the run record to carry the adapter format",
+      "decided_at": "2026-12-14T04:34:42Z"
     },
     {
       "id": "Runs15",
