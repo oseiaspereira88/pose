@@ -12,7 +12,10 @@
     {
       "id": "Pin21",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/delivery_integrity.go:465 — Sizing and reading HEAD separately can mix revisions and exceed the bound. Clean diff substitutes for committed bytes."
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:465 — Sizing and reading HEAD separately can mix revisions and exceed the bound. Clean diff substitutes for committed bytes.",
+      "disposition": "wait",
+      "reason": "waits because sizing and reading HEAD once needs the bounded blob reader of the stage-2 read restructuring",
+      "decided_at": "2026-12-14T17:25:59Z"
     },
     {
       "id": "Disk21",
