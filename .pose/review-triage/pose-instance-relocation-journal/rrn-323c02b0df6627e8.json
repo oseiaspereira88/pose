@@ -12,7 +12,10 @@
     {
       "id": "Pin23",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/delivery_integrity.go:465 — HEAD can change between size, read and stop. Line 439 trusts clean names as bytes."
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:465 — HEAD can change between size, read and stop. Line 439 trusts clean names as bytes.",
+      "disposition": "wait",
+      "reason": "Pin23: as Pin22 in round 43, HEAD pinning across sizing and reading needs a commit-pinned read path in the journal",
+      "decided_at": "2026-12-14T21:16:57Z"
     },
     {
       "id": "Disk23",
