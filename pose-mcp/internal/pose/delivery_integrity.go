@@ -580,14 +580,11 @@ func nextInheritedStop(entries []RelocationEntry, e RelocationEntry, path string
 // holds, or "" when HEAD holds it: a regular blob with the move's digest for
 // a file move, a tree for a directory move.
 func committedDestinationProblem(root string, e RelocationEntry) string {
-	listed, err := RawHistoryGit(root, "ls-tree", "-z", "--full-name", "HEAD", "--", e.To).Output()
+	fields, found, err := committedEntry(root, e.To)
 	if err != nil {
 		return "its destination cannot be read in HEAD"
 	}
-	record := strings.TrimSuffix(string(listed), "\x00")
-	meta, _, found := strings.Cut(record, "\t")
-	fields := strings.Fields(meta)
-	if !found || strings.Contains(record, "\x00") || len(fields) != 3 {
+	if !found {
 		return "its destination is not committed in HEAD"
 	}
 	if e.Kind == "directory" {
@@ -614,17 +611,29 @@ func committedDestinationProblem(root string, e RelocationEntry) string {
 	return ""
 }
 
+// committedEntry is HEAD's entry at path: its mode, type and object. The
+// path is a literal pathspec, and the entry listed must be named path
+// itself: ":README.md" is never README.md (batch round 44, relocation
+// Literal23).
+func committedEntry(root, path string) ([]string, bool, error) {
+	listed, err := RawHistoryGit(root, "--literal-pathspecs", "ls-tree", "-z", "--full-name", "HEAD", "--", path).Output()
+	if err != nil {
+		return nil, false, err
+	}
+	record := strings.TrimSuffix(string(listed), "\x00")
+	meta, name, found := strings.Cut(record, "\t")
+	fields := strings.Fields(meta)
+	if !found || strings.Contains(record, "\x00") || len(fields) != 3 || name != path {
+		return nil, false, nil
+	}
+	return fields, true, nil
+}
+
 // committedBlobDigest is the digest of path as HEAD holds it, when it is a
 // regular blob within the content bound.
 func committedBlobDigest(root, path string) (string, bool) {
-	listed, err := RawHistoryGit(root, "ls-tree", "-z", "--full-name", "HEAD", "--", path).Output()
-	if err != nil {
-		return "", false
-	}
-	record := strings.TrimSuffix(string(listed), "\x00")
-	meta, _, found := strings.Cut(record, "\t")
-	fields := strings.Fields(meta)
-	if !found || strings.Contains(record, "\x00") || len(fields) != 3 || fields[1] != "blob" || (fields[0] != "100644" && fields[0] != "100755") {
+	fields, found, err := committedEntry(root, path)
+	if err != nil || !found || fields[1] != "blob" || (fields[0] != "100644" && fields[0] != "100755") {
 		return "", false
 	}
 	size, err := RawHistoryGit(root, "cat-file", "-s", fields[2]).Output()

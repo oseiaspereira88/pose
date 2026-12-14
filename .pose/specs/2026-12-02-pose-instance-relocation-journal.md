@@ -94,6 +94,8 @@ O que não está nos requisitos abaixo.
 - created: pose-mcp/internal/pose/publish_held_dir_round37_unix_test.go
 - created: pose-mcp/internal/pose/removal_witness_round40_test.go
 - created: pose-mcp/internal/pose/publish_held_dir_round42_test.go
+- created: pose-mcp/internal/pose/publish_held_dir_round44_test.go
+- created: pose-mcp/internal/pose/delivery_integrity_round44_test.go
 
 ### Delivery targets
 - capability:instance-relocation-journal module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/relocation_journal.go
@@ -176,6 +178,7 @@ As mutações de N1, N2, N3, N4 e N8 reprovam.
 - 2026-12-14: Round 40 seal: the removal witness of archive_move_linux.go was refused because the merge of review batch 20261214T050727-2b610968, a branch cut before the deletion, differs from that branch; a later commit now touches a removed path only when it differs from a parent that already holds the deletion.
 - 2026-12-14 — batch round 42, relocation Swap21: publishOnceInHeldDir returns what its rename put at the name, and the publication counts it as its own, so a staging file replaced between its last check and the rename is put back over by the prior result when the retry fails, never mistaken for another writer's. Test publish_held_dir_round42_test.go.
 - 2026-12-14: round 43: Ownership22 fixed; what the rename put at the name is ours only when it is the staged file, an unproven one is never retried over nor undone and the prior result stays aside
+- 2026-12-14: round 44: Swap23, Retry23, Undo23 and Literal23 fixed; staging in a private directory, no retry over another writer, rollback by claim and link, literal pathspecs in HEAD lookups
 
 ## 7. Final Report
 

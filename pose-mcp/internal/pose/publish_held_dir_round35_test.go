@@ -26,7 +26,7 @@ func TestAReplacedStagingFileIsNotPublished(t *testing.T) {
 		entries, _ := os.ReadDir(tmp)
 		for _, e := range entries {
 			if strings.HasPrefix(e.Name(), ".results.json.") {
-				swapped = filepath.Join(tmp, e.Name())
+				swapped = filepath.Join(tmp, e.Name(), e.Name())
 				other := filepath.Join(tmp, "forged")
 				os.WriteFile(other, []byte("forged\n"), 0o644)
 				os.Rename(other, swapped)
@@ -68,7 +68,7 @@ func TestAnEditedStagingFileIsPublishedAgain(t *testing.T) {
 		entries, _ := os.ReadDir(tmp)
 		for _, e := range entries {
 			if strings.HasPrefix(e.Name(), ".results.json.") {
-				path := filepath.Join(tmp, e.Name())
+				path := filepath.Join(tmp, e.Name(), e.Name())
 				info, _ := os.Stat(path)
 				os.Chmod(path, 0o644)
 				f, _ := os.OpenFile(path, os.O_WRONLY, 0)
@@ -109,7 +109,7 @@ func TestAPublicationEditedEveryTimeKeepsThePriorResult(t *testing.T) {
 		entries, _ := os.ReadDir(tmp)
 		for _, e := range entries {
 			if strings.HasPrefix(e.Name(), ".results.json.") {
-				path := filepath.Join(tmp, e.Name())
+				path := filepath.Join(tmp, e.Name(), e.Name())
 				if raw, _ := os.ReadFile(path); string(raw) == "old\n" {
 					continue // the prior result kept aside
 				}
@@ -155,7 +155,7 @@ func TestAFailedPublicationLeavesAReplacedStagingName(t *testing.T) {
 		entries, _ := os.ReadDir(tmp)
 		for _, e := range entries {
 			if strings.HasPrefix(e.Name(), ".results.json.") {
-				replaced = filepath.Join(tmp, e.Name())
+				replaced = filepath.Join(tmp, e.Name(), e.Name())
 				// Created before the staging file goes, so it is another
 				// inode.
 				other := filepath.Join(tmp, "theirs")
@@ -182,7 +182,7 @@ func round38Edit(tmp string) {
 		if !strings.HasPrefix(e.Name(), ".results.json.") {
 			continue
 		}
-		path := filepath.Join(tmp, e.Name())
+		path := filepath.Join(tmp, e.Name(), e.Name())
 		if raw, _ := os.ReadFile(path); string(raw) == "old\n" {
 			continue
 		}

@@ -108,6 +108,9 @@ func publishInHeldDir(dir *os.Root, target string, data []byte, perm fs.FileMode
 			break
 		}
 		ours = append(ours, staged)
+		if beforeHeldDirVerify != nil {
+			beforeHeldDirVerify(dir, base)
+		}
 		if publishedIs(dir, base, staged, data) {
 			if backup != "" && asideIsPrior() {
 				dir.Remove(backup)
@@ -115,6 +118,20 @@ func publishInHeldDir(dir *os.Root, target string, data []byte, perm fs.FileMode
 			return syncHeldDir(dir, target)
 		}
 		err = errors.New("pose: what was published at " + target + " is not what was written")
+		// Another attempt goes over the name only while it still holds
+		// this call's own file: a writer's result put there meanwhile is
+		// never published over (batch round 44, relocation Retry23).
+		if !ownsName() {
+			break
+		}
+	}
+	isOurs := func(info fs.FileInfo) bool {
+		for _, o := range ours {
+			if os.SameFile(info, o) {
+				return true
+			}
+		}
+		return false
 	}
 	switch {
 	case backup != "" && !asideIsPrior():
@@ -125,24 +142,81 @@ func publishInHeldDir(dir *os.Root, target string, data []byte, perm fs.FileMode
 			dir.Remove(backup)
 			return err
 		}
-		if !ownsName() {
+		claim, why := takeBackHeldDirName(dir, base, isOurs)
+		if claim == "" {
 			// Another writer's result is at the name, or one this call
 			// cannot prove its own: it is not overwritten with the older
 			// one, and the older one is kept aside, not removed (batch
 			// round 43, relocation Ownership22).
-			return fmt.Errorf("%w; another result is at the name now and is left as it is; the result there before is kept at %s", err, backup)
+			return fmt.Errorf("%w; %s; the result there before is kept at %s", err, why, backup)
 		}
-		if rerr := dir.Rename(backup, base); rerr != nil {
-			return fmt.Errorf("%w; the result there before could not be put back from %s: %v", err, backup, rerr)
+		defer removeHeldDirClaim(dir, claim, isOurs)
+		// The prior result is linked back, never renamed over the name: a
+		// writer's result put there after the claim stays (batch round 44,
+		// relocation Undo23).
+		if lerr := dir.Link(backup, base); lerr != nil {
+			return fmt.Errorf("%w; the result there before could not be put back from %s: %v", err, backup, lerr)
+		}
+		if asideIsPrior() {
+			dir.Remove(backup)
 		}
 		return fmt.Errorf("%w; the result there before was put back", err)
-	case ownsName():
+	default:
 		// Nothing was there before: a published object that is not what
-		// was written is removed, when it is still one this call put
-		// there.
-		dir.Remove(base)
+		// was written is taken from the name first and removed only when
+		// it is one this call put there.
+		if claim, _ := takeBackHeldDirName(dir, base, isOurs); claim != "" {
+			removeHeldDirClaim(dir, claim, isOurs)
+		}
 	}
 	return err
+}
+
+// beforeHeldDirVerify runs, in tests, between a publication's rename and
+// its check; afterHeldDirClaim once an undo took the name back.
+var beforeHeldDirVerify, afterHeldDirClaim func(dir *os.Root, base string)
+
+// takeBackHeldDirName renames what is at base in dir to a fresh private
+// claim and returns the claim when it is one of this call's own objects.
+// What is not is put back by a link, which replaces nothing, and the
+// reason says where it is (batch round 44, relocation Undo23).
+func takeBackHeldDirName(dir *os.Root, base string, ours func(fs.FileInfo) bool) (string, string) {
+	claim, err := freshHeldDirName(base)
+	if err != nil {
+		return "", "the name could not be taken back (" + err.Error() + ")"
+	}
+	if err := dir.Rename(base, claim); err != nil {
+		return "", "nothing this call put there is at the name"
+	}
+	if afterHeldDirClaim != nil {
+		afterHeldDirClaim(dir, base)
+	}
+	if now, err := dir.Lstat(claim); err == nil && ours(now) {
+		return claim, ""
+	}
+	if err := dir.Link(claim, base); err != nil {
+		return "", "another result was at the name and is left at " + claim + ", as the name was taken again meanwhile"
+	}
+	dir.Remove(claim)
+	return "", "another result is at the name now and is left as it is"
+}
+
+// removeHeldDirClaim removes claim, while it is still one of this call's
+// own objects.
+func removeHeldDirClaim(dir *os.Root, claim string, ours func(fs.FileInfo) bool) {
+	if now, err := dir.Lstat(claim); err == nil && ours(now) {
+		dir.Remove(claim)
+	}
+}
+
+// freshHeldDirName is a private name beside base, in the form an
+// interrupted write is told by (batch round 35, relocation Temp17).
+func freshHeldDirName(base string) (string, error) {
+	var nonce [8]byte
+	if _, err := rand.Read(nonce[:]); err != nil {
+		return "", err
+	}
+	return "." + base + "." + strconv.FormatUint(binary.BigEndian.Uint64(nonce[:]), 10) + ".tmp", nil
 }
 
 // heldDirLinkAside is linkAsideInHeldDir; a test makes it fail.
@@ -208,27 +282,57 @@ var afterHeldDirRename func(dir *os.Root, base string)
 // Ownership22).
 func publishOnceInHeldDir(dir *os.Root, target string, data []byte, perm fs.FileMode) (fs.FileInfo, error) {
 	base := filepath.Base(target)
-	var staged *os.File
-	var name string
+	// The staging file is made in a private directory of its own, created
+	// for this write with no access for others, and both are named as an
+	// interrupted write is told (batch round 35, relocation Temp17): its
+	// name is no longer one any process beside it can swap by reaching the
+	// target's directory (batch round 44, relocation Swap23).
+	var stage string
 	for range 16 {
-		var nonce [8]byte
-		if _, err := rand.Read(nonce[:]); err != nil {
+		name, err := freshHeldDirName(base)
+		if err != nil {
 			return nil, err
 		}
-		// A decimal suffix: the index tells an interrupted write by its
-		// digits (batch round 35, relocation Temp17).
-		name = "." + base + "." + strconv.FormatUint(binary.BigEndian.Uint64(nonce[:]), 10) + ".tmp"
-		f, err := dir.OpenFile(name, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+		err = dir.Mkdir(name, 0o700)
 		if err == nil {
-			staged = f
+			stage = name
 			break
 		}
 		if !errors.Is(err, fs.ErrExist) {
 			return nil, err
 		}
 	}
-	if staged == nil {
+	if stage == "" {
 		return nil, errors.New("pose: no staging name was free beside " + target)
+	}
+	stageInfo, err := dir.Lstat(stage)
+	if err != nil {
+		return nil, err
+	}
+	sub, err := dir.OpenRoot(stage)
+	if err != nil {
+		return nil, err
+	}
+	defer sub.Close()
+	stageHeld := func() bool {
+		now, err := dir.Lstat(stage)
+		opened, oerr := sub.Stat(".")
+		return err == nil && oerr == nil && now.IsDir() && os.SameFile(now, stageInfo) && os.SameFile(opened, stageInfo)
+	}
+	// The private directory goes once empty, while it is still the one
+	// made.
+	defer func() {
+		if stageHeld() {
+			dir.Remove(stage)
+		}
+	}()
+	if !stageHeld() {
+		return nil, errors.New("pose: the staging directory of " + target + " changed before it was used; nothing was published")
+	}
+	name := stage + "/" + stage
+	staged, err := sub.OpenFile(stage, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
+		return nil, err
 	}
 	// Only the staging file this write created is removed on failure: a
 	// replacement put at its name is not this write's (batch round 37,
@@ -237,12 +341,12 @@ func publishOnceInHeldDir(dir *os.Root, target string, data []byte, perm fs.File
 	published := false
 	defer func() {
 		if !published {
-			if now, err := dir.Lstat(name); err == nil && created != nil && os.SameFile(now, created) {
-				dir.Remove(name)
+			if now, err := sub.Lstat(stage); err == nil && created != nil && os.SameFile(now, created) {
+				sub.Remove(stage)
 			}
 		}
 	}()
-	_, err := staged.Write(data)
+	_, err = staged.Write(data)
 	if err == nil {
 		err = staged.Chmod(perm)
 	}
@@ -271,7 +375,7 @@ func publishOnceInHeldDir(dir *os.Root, target string, data []byte, perm fs.File
 	// after the close, by another file or a link, is not this write's and
 	// is never renamed over the target, nor removed (batch round 35,
 	// relocation Stage17; as instance_io.go does).
-	if now, err := dir.Lstat(name); err != nil || !os.SameFile(synced, now) || now.Size() != synced.Size() || !now.ModTime().Equal(synced.ModTime()) {
+	if now, err := sub.Lstat(stage); err != nil || !stageHeld() || !os.SameFile(synced, now) || now.Size() != synced.Size() || !now.ModTime().Equal(synced.ModTime()) {
 		published = true
 		return nil, errors.New("pose: the staging file of " + target + " changed before it was published; nothing was published")
 	}
