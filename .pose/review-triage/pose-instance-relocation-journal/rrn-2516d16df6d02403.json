@@ -44,7 +44,10 @@
     {
       "id": "List21",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/relocation_journal.go:683 — Path listing after handle verification can miss conflicts in the held directory receiving the link."
+      "text": "pose-mcp/internal/pose/relocation_journal.go:683 — Path listing after handle verification can miss conflicts in the held directory receiving the link.",
+      "disposition": "wait",
+      "reason": "waits because listing conflicts through the held directory needs descriptor-relative listing, part of the journal redesign",
+      "decided_at": "2026-12-14T17:26:00Z"
     },
     {
       "id": "Cost21",
