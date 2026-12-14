@@ -128,3 +128,25 @@ func TestJointAndAteDependenciesDefer(t *testing.T) {
 		}
 	}
 }
+
+// Batch round 36, brief Signal14 and Names14: a signal ending the sentence
+// is no dependency, while a suffixed or qualified identifier is one.
+func TestSignalsAndQualifiedIDsAreJudged(t *testing.T) {
+	body := "## 7. Final Report\n\n### Follow-ups\n" +
+		"- [open] Verify the worker connects, waits for SIGUSR1.\n" +
+		"- [open] Add metrics, waits with N12Dependency because both block delivery.\n" +
+		"- [open] Add metrics, waits with cache#J2 because both block delivery.\n"
+	got := ParseJudgedFollowUps(body)
+	want := []string{
+		"Add metrics, waits with N12Dependency because both block delivery.",
+		"Add metrics, waits with cache#J2 because both block delivery.",
+	}
+	if len(got) != len(want) {
+		t.Fatalf("Signal14/Names14: read %+v", got)
+	}
+	for i := range want {
+		if got[i].Text != want[i] {
+			t.Fatalf("Signal14/Names14: follow-up %d is %q, want %q", i, got[i].Text, want[i])
+		}
+	}
+}

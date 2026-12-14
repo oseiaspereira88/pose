@@ -100,6 +100,7 @@ O plano e o bundle selam os follow-ups abertos que dizem por que esperam (`Parse
 - 2026-12-13: Batch round 34: N12Dependency (after a comma, waits with or for a follow-up named by its identifier defers the item again, in both languages; the worker's series still does not).
 - 2026-12-13: Batch round 35 Signal13: after a comma, a wait with or for an identifier defers the item only when the identifier ends the clause or a reason follows it (because, since, until, as, porque, pois, até); 'waits for SIGUSR1 and exits' stays one verb of the worker's series.
 - 2026-12-13: Batch round 36 brief Ate14 and Joint14: judgedDependencyRE accepts several identifiers joined by a comma, and or e before the terminator, and a reason word ends at whitespace or the end instead of an ASCII word boundary that never follows até; Signal13 (SIGUSR1 and exits) still does not defer.
+- 2026-12-13: Batch round 36 follow-ups Signal14 and Names14 (fixed on merit): judgedIDPattern is one capital, lower-case letters, digits and an optional capitalized suffix, optionally qualified by a spec (cache#J2): waits for SIGUSR1. no longer defers, while waits with N12Dependency or cache#J2 does.
 
 ### Follow-ups
 - [open] Classify in the conclusion a finding whose summary repeats a judged follow-up without `disputes <id>:` (spec pose-review-brief-lists-judged-follow-ups, non-goal): waits because the brief rule is the first step and round 22 is briefed with /18; measure how often round 23 re-raises before adding engine-side matching (owner:@pose-maintainers crit:low review:2027-01-31)
