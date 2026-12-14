@@ -92,7 +92,10 @@
     {
       "id": "Q14",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/cleanup.go:345 — If repair updates gitdir then exits unsuccessfully, cleanup deletes the original mapping despite the uncertain move."
+      "text": "pose-mcp/internal/cli/cleanup.go:345 — If repair updates gitdir then exits unsuccessfully, cleanup deletes the original mapping despite the uncertain move.",
+      "disposition": "wait",
+      "reason": "Q14: repair exiting nonzero after updating gitdir is a Git contract edge; the record path stays recoverable",
+      "decided_at": "2026-12-14T19:16:06Z"
     },
     {
       "id": "Q15",
