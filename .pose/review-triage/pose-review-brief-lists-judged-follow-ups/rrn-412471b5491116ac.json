@@ -1,0 +1,48 @@
+{
+  "batch": "20261214T194924-7d104e45",
+  "follow_ups": [
+    {
+      "id": "Series22",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:417 — Verify the worker connects, waits because the queue is empty and exits. Plain and exits escapes the veto and triggers suppression.",
+      "disposition": "wait",
+      "reason": "Series22: as Series21 in round 43, verb series ending in exits read as deferral is a parser heuristic edge, low frequency",
+      "decided_at": "2026-12-14T21:43:18Z"
+    },
+    {
+      "id": "Timers22",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:404 — Verify the worker connects, waits for Timer1 and Timer2 because the device requires both events. Both timers qualify as items.",
+      "disposition": "wait",
+      "reason": "Timers22: as Timers21 in round 43, Timer1 and Timer2 read as items is ambiguous by design without a causal word",
+      "decided_at": "2026-12-14T21:43:18Z"
+    },
+    {
+      "id": "List22",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:295 — Add metrics, waits because the follow-up requires schema, API, and UI changes. The noun list vetoes the reason.",
+      "disposition": "wait",
+      "reason": "List22: as List21 in round 43, noun list vetoing the cause needs coordination detection redesign",
+      "decided_at": "2026-12-14T21:43:18Z"
+    },
+    {
+      "id": "Cost22",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:292 — Repeated x, waits because y, then without periods scans every remaining suffix before rejection, taking quadratic time.",
+      "disposition": "wait",
+      "reason": "Cost22: as Cost21 in round 43, quadratic suffix scan needs a single-pass clause index",
+      "decided_at": "2026-12-14T21:43:18Z"
+    },
+    {
+      "id": "Empty22",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_brief.go:671 — The empty message excludes short reasons missed by the parser, including List22.",
+      "disposition": "wait",
+      "reason": "Empty22: as Empty21 in round 43, empty message wording follows the parser fix for List21",
+      "decided_at": "2026-12-14T21:43:18Z"
+    }
+  ],
+  "run": "rrn-412471b5491116ac",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-brief-lists-judged-follow-ups"
+}

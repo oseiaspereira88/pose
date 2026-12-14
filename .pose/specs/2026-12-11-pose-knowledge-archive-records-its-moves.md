@@ -1,8 +1,8 @@
 ---
 slug: pose-knowledge-archive-records-its-moves
-status: in-progress        # draft | in-progress | done | superseded | abandoned; blocked = operational wait, not terminal
+status: done
 created_at: 2026-12-11
-completed_at:        # stamped on the transition to status: done
+completed_at: 2026-12-14
 supersedes:          # slug of the superseded spec (when applicable)
 depends_on:          # prerequisites, inline list: other-spec, milestone:<roadmap>/<id>, roadmap:<slug>
 remediates:          # optional explicit links: spec:slug@defect-fix, finding:rva-<16hex>/F1@revert (never inferred from depends_on)

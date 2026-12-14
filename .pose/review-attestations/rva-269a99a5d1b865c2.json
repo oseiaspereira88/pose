@@ -1,0 +1,287 @@
+{
+  "run": {
+    "run_id": "rrn-6fa14bc95cf8befb",
+    "proof_id": "rrp-ec5304610403c5dad1ce72122455b00622bfbbfb97d7226cd98537d5b8fb5c61",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-269a99a5d1b865c2",
+  "bundle_id": "rvb-e7b5c533c3b4097f",
+  "bundle_digest": "sha256:e7b5c533c3b4097fe1ac2da5858da09ab6858ff41ea5c0b9eccecd4d77f4a73f",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-6d09be39e5eb1c8c",
+      "rationale": "Checked rotation and rollback against the Unix fixture. Cross-builds establish compilation only. Parent trust and expiry stability remain risks."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Fresh14"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Slug14"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Reason14"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "The two commands reuse existing journal records and preserve flags and age thresholds. R2 adds KEPT."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Fresh14"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-6d09be39e5eb1c8c",
+      "rationale": "R1 needs digest-bound historical resolution. A guard protects the move until publication or recovery. R2 requires explicit retention.",
+      "mappings": [
+        {
+          "delta": "SD-d4c03d67",
+          "basis": "R2",
+          "disposition": "mapped",
+          "rationale": "The rule documents exceptions to age-based purge for historical evidence."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Reason14"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Location14"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Trace14"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-6d09be39e5eb1c8c",
+      "rationale": "R1-R3 cover both commands and citations. The removal exception is tied to the superseded platform file at spec lines 114-117."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Parent14"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-6d09be39e5eb1c8c",
+      "rationale": "A path-only rollback fails on directory rotation. Pinned identity reuses the journal without a new format. Reconsider if atomic move and publication become available."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-knowledge-archive-records-its-moves --strict",
+      "rationale": "33 commits in cs-9e0218cf896e."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-6d09be39e5eb1c8c",
+      "rationale": "Governance change mapped to R2."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Confirmed Go component."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Three HTTP consumer gaps outside scope."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Incomplete for two older specs. No new production markers."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected backend-go."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability",
+      "rationale": "244 results and zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed matrix result."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Sealed matrix result."
+    }
+  ],
+  "evidence_refs": [
+    "Fresh14",
+    "Location14",
+    "Parent14",
+    "Reason14",
+    "Slug14",
+    "Trace14",
+    "delegated-run:rrn-6fa14bc95cf8befb",
+    "integration:pose-mcp/go/delivery-integration",
+    "structure:design-6d09be39e5eb1c8c"
+  ],
+  "findings": [
+    {
+      "id": "Retry14",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/archive_move_fd.go:68",
+      "action": "Small, in scope. Return cleanup errors and the guard path.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Guard unlink errors here, at 109 and maintenance.go:1095 are dropped. A refused move can leave retries blocked as an unfinished move.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Fresh14",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/maintenance.go:766",
+      "action": "In scope, moderate. Recheck expiry on the claimed object and report that date.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Expiry checked before lock acquisition at 850 can be renewed before the move. The renewed note moves with stale output.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Parent14",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/knowledge_usage.go:111",
+      "action": "In scope, moderate. Open each ancestor without following links and add a corpus case.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "A linked knowledge parent lets external archive files satisfy citations.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Slug14",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/knowledge_usage.go:128",
+      "action": "Small, in scope. Validate governed fields and test slug-only input.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "A slug alone passes without the fields required at maintenance.go:1800.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Cost14",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/maintenance.go:1588",
+      "action": "In scope, moderate. Reuse a lock-consistent journal snapshot and retain on read errors.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Each candidate reads and marshals all entries. Cold resolution rereads at relocation_journal.go:1034.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Trace14",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/knowledge_archive_journal_test.go:17",
+      "action": "Small, in scope. Test both applied journeys.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "The trace lacks report archive through purge and applied corrupt-journal retention. knowledge_purge_round32_test.go:32 only previews corruption.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Reason14",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/maintenance.go:1615",
+      "action": "Small, in scope. Distinguish named destinations in KEPT and both scaffold languages.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Direct membership at 1601 reports resolution even on digest mismatch. Governance line 44 omits this protection.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Location14",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/maintenance.go:920",
+      "action": "Small, in scope. Report the recovery basename in the moved directory when its path changed and assert the message.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "After rotation the kept name is in the original directory but the error points into the replacement archive. See knowledge_archive_round43_unix_test.go:34-59.",
+      "review_by": "2027-01-14"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:e7b5c533c3b4097fe1ac2da5858da09ab6858ff41ea5c0b9eccecd4d77f4a73f",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-6fa14bc95cf8befb",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-14T20:43:57Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-e7b5c533c3b4097f",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "3kkKJyBwHNq4ztjzy49lzTUuxknSL8iMCvevgSYuqoxM1+BJgQorR5yXdGjk3y2w2mjXHqlkEjWM1vCQ+g5WDw=="
+  },
+  "attested_at": "2026-12-14T20:43:57Z",
+  "path": ".pose/review-attestations/rva-269a99a5d1b865c2.json"
+}

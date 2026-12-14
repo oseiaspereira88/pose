@@ -1,0 +1,176 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-0a300a258e",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-settings-reference-page",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:bcd833230257aacad2b581b7014f2dd1eff03c4f430fd05aef32d329d95daf3c",
+    "wire_bytes": 38994,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:6a810be9805f31b32c9fcd6bad9220546fd3d23c55fccdf7b9994389aeea1052",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.3-astra"
+    },
+    "config_digest": "sha256:8923a1a8ba64cb93b85aaa581ba7d0dd8d94af724deda0b6b1b00667b51228ba",
+    "command_template_digest": "sha256:22b702a726909ca70b6124496ae2255773f3db3008e51c35f0687131367af8d7",
+    "argv_digest": "sha256:b48d2e839b5085b7a877671fc27cfbc61712ef9b0f37a850bf7a89375456e5a9",
+    "executable_digest": "sha256:f9b71b1aa583ce0044f5b064997068db96696706e1922eff0dd071e25d9e6004",
+    "template_version": "review-brief/23",
+    "wire_digest": "sha256:bcd833230257aacad2b581b7014f2dd1eff03c4f430fd05aef32d329d95daf3c",
+    "notes_digest": "sha256:606d77ccb3f480657d377634009401a62f4270b64eba746da4d2814d2c0d9654",
+    "raw_transcript_digest": "sha256:673cc11ef4cfb1d93a15cfbbc230f004bb15fe00963422530d76ad54863695c9",
+    "raw_output_digest": "sha256:2ac1e4003357af8b60f93e28fd18efb885d16d630f27e445b61108dde797d831",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:ab6410f0c8989ea8fdb3727201a8f260361bd0e3da0c8e89c5f121ee8e7f2db5",
+  "tree_digest": "sha256:e3908db2a27e4f0c554226a695d122b3640bb60ae9d37614707b9c81b2cf0ab8",
+  "brief_notes": "Convergence rule (from the project's review policy, not from the implementer):\n- This is a confirmation round (round 16; the policy confirms from round 10 on), and this rule replaces the ordinary one: state what became of each blocker of the previous round, and dispose as `blocker` only a high finding or a regression of the latest fixes, of any severity but low (say which change introduced it). Every other finding, and one raised and deferred before, is a `follow-up` with `action`, `owner` and `review_by`.\n- For each `follow-up`, say in its `action` the change you suggest and whether it is small and within this scope: the lead judges every follow-up on its merit and fixes now the ones worth it, whatever their severity.\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-0a300a258e45c7875b953e21321040faecf31b8365f5efe9a07e799dfc80dc4b",
+  "reason": "batch review 20261214T194924-7d104e45",
+  "schema_version": 1,
+  "run_id": "rrn-98def68c498c666a",
+  "scope": "spec:pose-settings-reference-page",
+  "bundle_id": "rvb-822dfc561b8737b7",
+  "bundle_digest": "sha256:822dfc561b8737b7086f80e2eeb9c3dee32b143810a071274d45a226e2612df3",
+  "sealed_commit": "d84624a3b8b2f2b88bf8e32023d069ca4f437e01",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "d84624a3b8b2f2b88bf8e32023d069ca4f437e01",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:3fa9fd4b75de5a8201c4dad0d4ac0acd74bc513f9927e81a4c2b2d74dcf37ea7",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.3-astra",
+  "started_at": "2026-12-14T20:28:09.024517551Z",
+  "ended_at": "2026-12-14T20:34:19.357264359Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:4402063303d5088ab51dda3ac142978a3d56304e8e7371c9fbbde56370f35f12",
+  "transcript_path": ".pose/review-runs/rrn-98def68c498c666a.transcript",
+  "output": "decision: approved\n\nR15-LegacyOwner15 is fixed. The only finding is a medium follow-up at docs-site/docs/settings.md:116. With unreadable retention, cleanup can still remove a resumable runtime after 72 hours if its owner is gone. This predates the latest identity clarification. R1 needs that qualification. R2–R4 passed.\n\nI applied the review workflow and Go, security, documentation and delivery-evidence rules to the mixed change. The sealed bundle was rvb-822dfc561b8737b7, plan fe8f26cf67947be694c3f1a95c80e6fa30262fa1a2b0a4e82edb5d16f7c5c207. I used sealed validation and checked CLI output directly. The site has no matrix check. The repository-wide debt scan was incomplete, and the integration gaps concerned unrelated HTTP routes.\n\n```pose-draft\n{\"schema\":\"pose.review.draft/v1\",\"decision\":\"approved\",\"prior_findings\":[{\"id\":\"R15-LegacyOwner15\",\"status\":\"fixed\",\"evidence\":\"docs-site/docs/settings.md:114 covers missing directory identity with or without a lock, matching housekeeping.go:492,502-504,735 and housekeeping_round39_unix_test.go:100-108.\"}],\"findings\":[{\"id\":\"RetentionFallback16\",\"severity\":\"medium\",\"disposition\":\"follow-up\",\"file\":\"docs-site/docs/settings.md\",\"line\":116,\"summary\":\"An unreadable retention suppresses only retention-based entries. A resumable runtime with a dead owner still becomes collectible after the fallback 72 hours. housekeeping.go:331-339,415-418,549-552 leaves its basis as owner, so cleanup.go:113-117 and doctor.go:1674-1682 still allow it. The promise of no age-based collection omits this risk.\",\"action\":\"Small and in scope. Qualify settings.go:257 for ownerless entries, state the 72-hour resumable fallback, regenerate the page and add a regression assertion.\",\"owner\":\"pose-mcp maintainers\",\"review_by\":\"2026-12-21\"}],\"sweep\":\"Reviewed all 14 definitions, validators and readers, D3 and D4, generation, drift and pointer tests, claims, navigation, CLI and both manual and scaffold locales. Checked the legacy-owner fix against both lock paths.\",\"criteria\":[{\"id\":\"assumption-integrity\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test\",\"rationale\":\"Matched 14 CLI definitions to the page. Drift tests verify rendering only. Reader inspection exposed the fallback risk below. Deployment remains unverified.\"},\n{\"id\":\"backend-concurrency\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test\",\"rationale\":\"Checked held and replaced locks and same-process release at housekeeping.go:675-710.\"},\n{\"id\":\"backend-contracts\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/machine-channel-integration\",\"rationale\":\"Page fields are excluded from JSON. D3 and D4 authorize cleanup changes.\"},\n{\"id\":\"backend-input-errors\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test\",\"rationale\":\"Owner reads are bounded and distinguish absent from malformed. Hours clamp before conversion.\"},\n{\"id\":\"backend-integration-impact\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/distributed-instructions-parity-integration\",\"rationale\":\"Matched CLI, navigation and scaffold pointers.\"},\n{\"id\":\"backend-observability\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test\",\"rationale\":\"Effective retention is reported and invalid owners get a manual recovery reason.\"},\n{\"id\":\"compatibility\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test-cli-0\",\"rationale\":\"Checked list text and JSON, unchanged MCP surface and the D3 and D4 exceptions.\"},\n{\"id\":\"correctness\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test\",\"rationale\":\"Reviewed drift, overflow and malformed-owner regression tests.\"},\n{\"id\":\"cross-component-integration\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/help-lists-every-command-integration\",\"rationale\":\"Ran settings --help and compared settings list --json with every section.\"},\n{\"id\":\"design-causality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-425024e580392eee\",\"rationale\":\"D1 keeps prose beside definitions and compares renderer output byte for byte. D2 lets installed users reach the reference without a local site.\"},\n{\"id\":\"documentation\",\"disposition\":\"finding\",\"evidence\":\"RetentionFallback16\"},\n{\"id\":\"operability\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test-cli-0\",\"rationale\":\"Checked preview, apply, unset and regeneration instructions. The retention caveat is tracked under documentation.\"},\n{\"id\":\"requirements\",\"disposition\":\"finding\",\"evidence\":\"RetentionFallback16\"},\n{\"id\":\"scope\",\"disposition\":\"passed\",\"evidence\":\"structure:design-425024e580392eee\",\"rationale\":\"Mapped R1–R4 to registry, renderer, tests and pointers. D3 and D4 cover both runtime changes.\"},\n{\"id\":\"security\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test\",\"rationale\":\"Checked regular-file bounds, directory identity, lock handling and credential examples. No new authority is granted.\"},\n{\"id\":\"solution-proportionality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-425024e580392eee\",\"rationale\":\"A static page lacks drift protection. A pure renderer and thin writer suffice without a runtime command. Multiple output formats could justify a broader design.\"}],\"tools\":[{\"id\":\"artifact-check\",\"disposition\":\"passed\",\"evidence\":\"command:pose artifact-check --spec pose-settings-reference-page --strict\",\"rationale\":\"23 claims and observations.\"},\n{\"id\":\"assess-integrate\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/capability-catalog-integration\",\"rationale\":\"Three unrelated HTTP gaps.\"},\n{\"id\":\"surface-check\",\"disposition\":\"passed\",\"evidence\":\"reachability:pose-mcp/go/spec-surface-reachability\",\"rationale\":\"One target, zero findings.\"},\n{\"id\":\"assess-design\",\"disposition\":\"passed\",\"evidence\":\"structure:design-425024e580392eee\",\"rationale\":\"Checked structural scope.\"},\n{\"id\":\"assess-discover\",\"component\":\"docs-site\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess discover --no-persist --component docs-site\",\"rationale\":\"Inspected site.\"},\n{\"id\":\"assess-discover\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess discover --no-persist --component pose-mcp\",\"rationale\":\"Inspected engine.\"},\n{\"id\":\"assess-tech-debt\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess tech-debt --no-persist\",\"rationale\":\"Exited zero. Two unreadable sources limited the scan. Checked changed code separately.\"},\n{\"id\":\"suggest-review\",\"component\":\"docs-site\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path docs-site\",\"rationale\":\"Selected site rules.\"},\n{\"id\":\"suggest-review\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path pose-mcp\",\"rationale\":\"Selected Go rules.\"},\n{\"id\":\"closeout-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires the recorded review.\"},\n{\"id\":\"review-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires the recorded review.\"},\n{\"id\":\"validate\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\",\"rationale\":\"Sealed build passed.\"},\n{\"id\":\"validate\",\"component\":\"docs-site\",\"disposition\":\"not-used\",\"rationale\":\"The matrix has no docs-site producer.\"},\n{\"id\":\"validate\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\",\"rationale\":\"Sealed build passed.\"}]}\n```",
+  "policy_digest": "sha256:8dae37834ffa7e6eba4351a247785d44e43aad1b53c9ada1f9f0ba3c8d53f373",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:9b92721039d670a8161259a4d2b1aa77134e3c5bd7811c4ac7e255c147bc1e0a",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 16,
+  "brief_round": {
+    "number": 16,
+    "prior_run_id": "rrn-e1869a50f80e0033",
+    "prior_bundle_id": "rvb-6467a1351e43f1ee",
+    "prior_head": "c776306e7f34df6de4ecac8df62ced4b16a17540",
+    "prior_draft_digest": "sha256:ef061b86998c6e9e3d73d639d405c402777fb276188a4ce5cda72a823f3c6462",
+    "open": [
+      {
+        "id": "R15-LegacyOwner15",
+        "round": 15,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "docs-site/docs/settings.md",
+        "line": 114,
+        "summary": "The Linux lockless guidance promises collection once the named process is gone. Older owner records without directory identity are kept even with a dead PID. housekeeping.go:735-738 checks ownerBindsDir before liveness, and housekeeping_round39_unix_test.go:100-108 covers missing identity. The same check applies with a free lock at line 492.",
+        "source": "rrn-e1869a50f80e0033",
+        "origin": "LegacyOwner15"
+      }
+    ]
+  },
+  "thread": {
+    "round": 16,
+    "mode": "new",
+    "from": "rrn-729cdd44955fbb21",
+    "reason": "review group review-20261214-0f9af006ac3e9a6e: routing.rounds is cold-session"
+  },
+  "group": "review-20261214-0f9af006ac3e9a6e"
+}

@@ -1,0 +1,112 @@
+{
+  "batch": "20261214T194924-7d104e45",
+  "follow_ups": [
+    {
+      "id": "Chain23",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:506 — src/x to docs/x, docs to arch, arch/x to final fails with arch/other retained because 569 skips exact hops.",
+      "disposition": "wait",
+      "reason": "Chain23: as Chain22 in round 43, mixed file-then-directory hop chains are rare; needs a general hop resolver",
+      "decided_at": "2026-12-14T21:16:57Z"
+    },
+    {
+      "id": "Pin23",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:465 — HEAD can change between size, read and stop. Line 439 trusts clean names as bytes.",
+      "disposition": "wait",
+      "reason": "Pin23: as Pin22 in round 43, HEAD pinning across sizing and reading needs a commit-pinned read path in the journal",
+      "decided_at": "2026-12-14T21:16:57Z"
+    },
+    {
+      "id": "Disk23",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:754 — Directory-only moves accept a deleted child still in index and HEAD.",
+      "disposition": "wait",
+      "reason": "Disk23: as Disk22 in round 43, locally deleted indexed child in a directory-only move needs a worktree-vs-index policy",
+      "decided_at": "2026-12-14T21:16:57Z"
+    },
+    {
+      "id": "Crash23",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/spec_format.go:316 — Interruption before 323 leaves an unrecorded move skipped at 218. Release has the same gap at release_lifecycle.go:366-393.",
+      "disposition": "wait",
+      "reason": "Crash23: as Crash22 in round 43, interruption before conversion recording needs an intent record in release lifecycle",
+      "decided_at": "2026-12-14T21:16:57Z"
+    },
+    {
+      "id": "Open23",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:904 — A FIFO journal root blocks native Open before enumeration.",
+      "disposition": "wait",
+      "reason": "Open23: as Open22 in round 43, FIFO journal root needs a no-block open in the native layer; independent hardening",
+      "decided_at": "2026-12-14T21:16:57Z"
+    },
+    {
+      "id": "List23",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:683 — A swapped path hides conflicts from the listing while 740 links into the held directory.",
+      "disposition": "wait",
+      "reason": "List23: as List22 in round 43, directory swap hiding conflicts needs pinned listing; same-uid adversary only",
+      "decided_at": "2026-12-14T21:16:57Z"
+    },
+    {
+      "id": "Cost23",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:518 — Equivalent records cause quadratic comparisons and repeated hashes. Cycles run to graph size at 736.",
+      "disposition": "wait",
+      "reason": "Cost23: as Cost22 in round 43, repeated comparisons and hashes are performance only, bounded by journal size",
+      "decided_at": "2026-12-14T21:16:57Z"
+    },
+    {
+      "id": "Git23",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:419 — Recursive tree and diff buffer nested names beyond the listing cap.",
+      "disposition": "wait",
+      "reason": "Git23: as Git22 in round 43, buffered recursive tree output is memory only and bounded by repository size",
+      "decided_at": "2026-12-14T21:16:58Z"
+    },
+    {
+      "id": "Reservation23",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/spec_format.go:509 — A file replacing the reservation before Lstat becomes the witness and is deleted at 518.",
+      "disposition": "wait",
+      "reason": "Reservation23: as Reservation22 in round 43, substituted reservation witness needs an fd-held witness; same-uid race only",
+      "decided_at": "2026-12-14T21:16:58Z"
+    },
+    {
+      "id": "Link23",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:740 — Replacing tmp after close publishes another object. The witness only guards undo.",
+      "disposition": "wait",
+      "reason": "Link23: as Link22 in round 43, replacement after close linked under the journal name needs fd-linked publication",
+      "decided_at": "2026-12-14T21:16:58Z"
+    },
+    {
+      "id": "Root23",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/open_dir_nofollow_unix.go:16 — Reopening project.Name() per parent follows a substituted project link outside the root.",
+      "disposition": "wait",
+      "reason": "Root23: as Root22 in round 43, reopening the root per parent needs a held project root across the walk",
+      "decided_at": "2026-12-14T21:16:58Z"
+    },
+    {
+      "id": "Pair23",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/spec_format.go:355 — Amendment failure leaves spec.md converted alone and retry skips the folder.",
+      "disposition": "wait",
+      "reason": "Pair23: as Pair22 in round 43, spec and amendment pair rollback needs a two-entry transaction in the journal",
+      "decided_at": "2026-12-14T21:16:58Z"
+    },
+    {
+      "id": "Digest23",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/spec_format.go:323 — Format and release_lifecycle.go:393 hash by destination name. A save can change the recorded bytes and rollback can move the replacement.",
+      "disposition": "wait",
+      "reason": "Digest23: as Digest22 in round 43, hashing by name after the move needs digest-before-move in spec format and release",
+      "decided_at": "2026-12-14T21:16:58Z"
+    }
+  ],
+  "run": "rrn-323c02b0df6627e8",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-relocation-journal"
+}

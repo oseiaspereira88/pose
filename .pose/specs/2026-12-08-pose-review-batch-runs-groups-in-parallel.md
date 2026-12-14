@@ -1,8 +1,8 @@
 ---
 slug: pose-review-batch-runs-groups-in-parallel
-status: in-progress
+status: done
 created_at: 2026-12-08
-completed_at:
+completed_at: 2026-12-14
 supersedes:
 depends_on: pose-review-batch-runs-and-closes
 remediates:

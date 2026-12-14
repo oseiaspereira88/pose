@@ -1,0 +1,64 @@
+{
+  "batch": "20261214T194924-7d104e45",
+  "follow_ups": [
+    {
+      "id": "N191",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch_parallel.go:744 — Forced stop ignores the kill result at 736 and waits indefinitely for ended. A failed signal or inherited pipe can strand the watcher and batch lock.",
+      "disposition": "wait",
+      "reason": "N191: the spec is approved; this medium point is fixed after its close under another spec, so the approval is not reviewed again",
+      "decided_at": "2026-12-14T21:27:29Z"
+    },
+    {
+      "id": "N192",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch_parallel.go:213 — After admission save failure the drain only receives results. A TERM-resistant child abandoned at 733 can block cancellation indefinitely.",
+      "disposition": "wait",
+      "reason": "N192: the spec is approved; this medium point is fixed after its close under another spec, so the approval is not reviewed again",
+      "decided_at": "2026-12-14T21:27:30Z"
+    },
+    {
+      "id": "N193",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_shim_linux.go:62 — Subreaper setup failure exits without cleanup proof. A published hold blocks retry even though no adapter started.",
+      "disposition": "wait",
+      "reason": "N193: the spec is approved; this medium point is fixed after its close under another spec, so the approval is not reviewed again",
+      "decided_at": "2026-12-14T21:27:30Z"
+    },
+    {
+      "id": "N194",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch_parallel.go:327 — The signal path claims a clean stop before checking unresolved at 333. Missing proof at 907 or a live shim at 925 need not populate unheld.",
+      "disposition": "wait",
+      "reason": "N194: the spec is approved; this medium point is fixed after its close under another spec, so the approval is not reviewed again",
+      "decided_at": "2026-12-14T21:27:30Z"
+    },
+    {
+      "id": "N195",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/close_commit.go:129 — A JSON candidate accepted by size at 90 can shrink to malformed content before the second stat. Neither pass decodes it before review_batch.go:657 stages the path.",
+      "disposition": "wait",
+      "reason": "N195: the spec is approved; this medium point is fixed after its close under another spec, so the approval is not reviewed again",
+      "decided_at": "2026-12-14T21:27:30Z"
+    },
+    {
+      "id": "N196",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_parallel_test.go:35 — The status probe matches any running key and a name already present in groups. Another active group can satisfy the check.",
+      "disposition": "wait",
+      "reason": "N196: the spec is approved; this low point is fixed after its close under another spec, so the approval is not reviewed again",
+      "decided_at": "2026-12-14T21:27:30Z"
+    },
+    {
+      "id": "N197",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_parallel_round34_test.go:57 — The simulated shim inherits both capture pipes. Cmd.Wait at review_batch_parallel.go:463 can consume the entire 600 ms delay before awaitLeftProcesses runs, so the timing assertion misses loss of the live-shim wait.",
+      "disposition": "wait",
+      "reason": "N197: the spec is approved; this low point is fixed after its close under another spec, so the approval is not reviewed again",
+      "decided_at": "2026-12-14T21:27:30Z"
+    }
+  ],
+  "run": "rrn-1ac810e7d5a87ad5",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-runs-groups-in-parallel"
+}

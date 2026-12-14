@@ -1,0 +1,302 @@
+{
+  "run": {
+    "run_id": "rrn-1ac810e7d5a87ad5",
+    "proof_id": "rrp-4596db7aea1e115a6cd3d6fc36f5e7a959617de0d8c9824b0b4591c4fcd3705a",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-ee8b203a2980d08c",
+  "bundle_id": "rvb-f39657e04ad4bfa7",
+  "bundle_digest": "sha256:f39657e04ad4bfa79165769a3ad10f1ea0c2e407220f94dabe034796a2c94484",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-fcbd5bcd30eee841",
+      "rationale": "D3 depends on Linux process identity and cleanup proof. proc_batch_other.go explicitly lacks that guarantee. Cross-builds establish compilation only. Stop failures remain risks."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N191"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-profile-parity-integration",
+      "rationale": "Optional parallel and running fields preserve batch v1. The flag is run-only."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N192"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-adapter-containment-integration",
+      "rationale": "Checked child registration and shim admission at review_dispatch.go:1564."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N194"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/machine-channel-integration",
+      "rationale": "Checked settings.go:225, batch v1 and CLI parsing. Serial default and old records remain usable. No MCP signature changed."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N193"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Checked CLI settings, delegate arguments and matching distributed manuals."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-fcbd5bcd30eee841",
+      "rationale": "D1 isolates working-directory changes in child processes. One coordinator owns settlement. D2 caps admission and D3 guards recovery with recorded process identities."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "POSE.md:934, Portuguese line 930, both scaffold copies and cli.md:53 agree on defaults, override and ordering. J1–J4 remain runtime exceptions."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N194"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N196",
+      "rationale": "R1 and R2 have ceiling and overlap tests. R3 has ordered settlement and deferred close coverage with N197 limiting the lifetime test. R4 and R5 retain J1–J4 and the R5 probe is weak."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-fcbd5bcd30eee841",
+      "rationale": "Checked R1–R5 against the scheduler, records and status. Member execution stays sequential. The groups value belongs to the separate parallelism-follows-its-groups spec."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N195"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-fcbd5bcd30eee841",
+      "rationale": "A goroutine pool alone shares process-wide directory changes. Existing delegate processes plus one writer avoid parallel commits and quota prediction. Reconsider if dispatch becomes directory-independent and provides joined cancellation."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-batch-runs-groups-in-parallel --strict",
+      "rationale": "Checked cs-98480cc4333e."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability",
+      "rationale": "Checked declared capability."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Checked component boundaries."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-fcbd5bcd30eee841",
+      "rationale": "Compared structure with D1–D3."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Checked debt markers."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Checked module inventory."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Checked rule selection."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked module inventory."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Checked rule selection."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Sealed CLI tests."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "No matrix check declared for docs-site."
+    }
+  ],
+  "evidence_refs": [
+    "N191",
+    "N192",
+    "N193",
+    "N194",
+    "N195",
+    "N196",
+    "delegated-run:rrn-1ac810e7d5a87ad5",
+    "integration:pose-mcp/go/cli-profile-parity-integration",
+    "integration:pose-mcp/go/delegated-adapter-containment-integration",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/machine-channel-integration",
+    "structure:design-fcbd5bcd30eee841"
+  ],
+  "findings": [
+    {
+      "id": "N191",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel.go:744",
+      "action": "Bound the wait, retain the hold and report an unconfirmed stop. In scope, needs lifecycle tests.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Forced stop ignores the kill result at 736 and waits indefinitely for ended. A failed signal or inherited pipe can strand the watcher and batch lock.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "N192",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel.go:213",
+      "action": "Reuse the abandonment-aware wait and preserve the save error. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "After admission save failure the drain only receives results. A TERM-resistant child abandoned at 733 can block cancellation indefinitely.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "N193",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_shim_linux.go:62",
+      "action": "Confirm an empty subtree on pre-launch failures and test recovery. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Subreaper setup failure exits without cleanup proof. A published hold blocks retry even though no adapter started.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "N194",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel.go:327",
+      "action": "Report uncertainty for pending or unverified cleanup before returning cleanly. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The signal path claims a clean stop before checking unresolved at 333. Missing proof at 907 or a live shim at 925 need not populate unheld.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "N195",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/close_commit.go:129",
+      "action": "Validate the selected version even after shrinkage and test replacement between passes. In scope, requires coordinating validation and staging.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "A JSON candidate accepted by size at 90 can shrink to malformed content before the second stat. Neither pass decodes it before review_batch.go:657 stages the path.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "N196",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel_test.go:35",
+      "action": "Decode Running and check membership. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The status probe matches any running key and a name already present in groups. Another active group can satisfy the check.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "N197",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel_round34_test.go:57",
+      "action": "Redirect both shim streams and assert the slot stays occupied until explicit release. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The simulated shim inherits both capture pipes. Cmd.Wait at review_batch_parallel.go:463 can consume the entire 600 ms delay before awaitLeftProcesses runs, so the timing assertion misses loss of the live-shim wait.",
+      "review_by": "2027-01-14"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:f39657e04ad4bfa79165769a3ad10f1ea0c2e407220f94dabe034796a2c94484",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-1ac810e7d5a87ad5",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-14T20:51:00Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-f39657e04ad4bfa7",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "BFra3WHcXtcqeFgfjSCDV0lFfcK446Z5TgR71Wr4roSbl9I7mrn1jfAzlOK+Vsthj9FiuHk9gEBXK+HQPNKZAg=="
+  },
+  "attested_at": "2026-12-14T20:51:00Z",
+  "path": ".pose/review-attestations/rva-ee8b203a2980d08c.json"
+}

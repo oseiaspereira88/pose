@@ -1,0 +1,364 @@
+{
+  "run": {
+    "run_id": "rrn-323c02b0df6627e8",
+    "proof_id": "rrp-b608d731b2e00489c90811f8d4f5580f156f67c9cdd9dfbb8d39d644227163b7",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-27e1eabf80612f71",
+  "bundle_id": "rvb-3550af85447ec285",
+  "bundle_digest": "sha256:3550af85447ec285ba06ec5d20c79a72dedc03b16636459f9fcd8e7ae541cc00",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Pin23"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Retry23"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Legacy names and schema 1 remain readable at relocation_journal.go:142-151,962."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Open23"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Chain23"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration",
+      "rationale": "review_dispatch.go:2697 bounds the cause and publish_held_dir.go:133 names the backup."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/release-review-archive-integration",
+      "rationale": "Checked legacy records and release ledger precedence at review_bundle.go:1224. Existing readers retain the archive witness."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Swap23"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-4a347a9d3691ff3f",
+      "rationale": "D1 and D2 preserve sealed paths with separate move files and digest checks. D5 centralizes conflict checks at relocation_journal.go:683."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Checked the spec trace and scaffold. No new command or template is needed for automatic recording."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Pair23"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Crash23"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-4a347a9d3691ff3f",
+      "rationale": "R1-R4 cover writers, consumers, conflicts and index input at index_generation.go:955. Validation protects the relocated output."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Literal23"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-4a347a9d3691ff3f",
+      "rationale": "A path map alone loses digest and branch conflict checks. Per-move records suffice without a database unless scale requires indexed lookup."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-instance-relocation-journal --strict",
+      "rationale": "Checked attribution."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-4a347a9d3691ff3f",
+      "rationale": "Checked design."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked component."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Three HTTP consumer gaps outside this change."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited zero. Two unrelated specs unreadable, one uncovered marker."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Checked capability."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed module tests."
+    }
+  ],
+  "evidence_refs": [
+    "Chain23",
+    "Crash23",
+    "Literal23",
+    "Open23",
+    "Pair23",
+    "Pin23",
+    "Retry23",
+    "Swap23",
+    "delegated-run:rrn-323c02b0df6627e8",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/release-review-archive-integration",
+    "integration:pose-mcp/go/typed-diagnostics-integration",
+    "structure:design-4a347a9d3691ff3f"
+  ],
+  "findings": [
+    {
+      "id": "Swap23",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/publish_held_dir.go:281",
+      "action": "b6bf37752 leaves a staging substitution at the canonical evidence path on error. The changed round42 test line 54 expects swapped bytes. Protect the rename source.",
+      "disposition": "open"
+    },
+    {
+      "id": "Retry23",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/publish_held_dir.go:111",
+      "action": "A writer replacing base after line 288 but before publishedIs makes verification fail. Line 106 retries over that writer. Stop on lost ownership and serialize replacement.",
+      "disposition": "open"
+    },
+    {
+      "id": "Undo23",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/publish_held_dir.go:135",
+      "action": "A replacement after ownsName at 128 or 139 is overwritten at 135 or deleted at 143. Avoid destructive rollback by pathname without exclusive ownership.",
+      "disposition": "open"
+    },
+    {
+      "id": "Literal23",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/delivery_integrity.go:620",
+      "action": "git ls-tree HEAD -- ':README.md' returns README.md. A staged literal :README.md with matching bytes passes both 583 and 620 without that path committed. Use literal pathspecs and check the returned name.",
+      "disposition": "open"
+    },
+    {
+      "id": "Chain23",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/delivery_integrity.go:506",
+      "action": "Share the mixed walk. Moderate, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "src/x to docs/x, docs to arch, arch/x to final fails with arch/other retained because 569 skips exact hops.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Pin23",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/delivery_integrity.go:465",
+      "action": "Pin one tree and read bounded blobs. Moderate, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "HEAD can change between size, read and stop. Line 439 trusts clean names as bytes.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Disk23",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/delivery_integrity.go:754",
+      "action": "Check live regular files. Small, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Directory-only moves accept a deleted child still in index and HEAD.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Crash23",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/spec_format.go:316",
+      "action": "Recover pending moves. Large, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Interruption before 323 leaves an unrecorded move skipped at 218. Release has the same gap at release_lifecycle.go:366-393.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Open23",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal.go:904",
+      "action": "Require a directory on open. Small, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "A FIFO journal root blocks native Open before enumeration.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "List23",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal.go:683",
+      "action": "Read via the handle. Moderate, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "A swapped path hides conflicts from the listing while 740 links into the held directory.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Cost23",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/delivery_integrity.go:518",
+      "action": "Group, cache and cap hops. Moderate, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Equivalent records cause quadratic comparisons and repeated hashes. Cycles run to graph size at 736.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Git23",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/delivery_integrity.go:419",
+      "action": "Stream bounded direct entries. Moderate, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Recursive tree and diff buffer nested names beyond the listing cap.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Reservation23",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/spec_format.go:509",
+      "action": "Reject non-directory witnesses. Small, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "A file replacing the reservation before Lstat becomes the witness and is deleted at 518.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Link23",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal.go:740",
+      "action": "Protect staging through link. Moderate, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Replacing tmp after close publishes another object. The witness only guards undo.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Root23",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/open_dir_nofollow_unix.go:16",
+      "action": "Anchor both opens to one handle. Moderate, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Reopening project.Name() per parent follows a substituted project link outside the root.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Pair23",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/spec_format.go:355",
+      "action": "Undo both moves and records together. Moderate, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Amendment failure leaves spec.md converted alone and retry skips the folder.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Digest23",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/spec_format.go:323",
+      "action": "Bind digest and undo to the moved file. Moderate, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Format and release_lifecycle.go:393 hash by destination name. A save can change the recorded bytes and rollback can move the replacement.",
+      "review_by": "2027-01-15"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:3550af85447ec285ba06ec5d20c79a72dedc03b16636459f9fcd8e7ae541cc00",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-323c02b0df6627e8",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-14T20:42:40Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-3550af85447ec285",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "Mb9Rnq1P0pHlDGbIA5J3i3+6VoUNUGJzA9g6rxBIr/Tx9lapT+rF3ZPpsvLOxskmvZ7kFmYdPFhX6W3Kj0peDg=="
+  },
+  "attested_at": "2026-12-14T20:42:40Z",
+  "path": ".pose/review-attestations/rva-27e1eabf80612f71.json"
+}

@@ -1,0 +1,285 @@
+{
+  "run": {
+    "run_id": "rrn-558840c35210fc97",
+    "proof_id": "rrp-3a9e2bd06da0952a1cde063fddbcfcb5b6365d44259497b0db76b1f239020206",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-2b84d032e1e1e481",
+  "bundle_id": "rvb-1fcb4303fdc19a34",
+  "bundle_digest": "sha256:1fcb4303fdc19a341a58974886e66fdc636f7fcde0123560d00844baa71e4cb2",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-b990bd7eb17f6f47",
+      "rationale": "Spec line 99 supports member count as a duration proxy. Speedup is unmeasured and depends on spare workers. Damaged metadata and concurrent edits remain risks."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Fit175"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Optional edges and family fields preserve old reads."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Fit171"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Traced proposal edges through sealed filtering and batch storage."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Fit172"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Checked v1 JSON additions, legacy inline originals and the six-member default. No MCP method changed."
+    },
+    {
+      "id": "correctness",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Checked connected cuts, midpoint fallback, fresh rejoins and ledger guards against the CLI test suite."
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Checked the group command entrypoint and prepare consumer with strict surface verification."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-b990bd7eb17f6f47",
+      "rationale": "D1 targets the longest serial queue. D2 avoids needless splits. D3 preserves links and D4 adapts fresh groups to run overrides."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Fit174"
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-1",
+      "rationale": "Checked invalid cap and proposal diagnostics, unreadable ledger refusal and per-part status reasons."
+    },
+    {
+      "id": "requirements",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "R1 TestTheGroupSizeFollowsTheSetting and R2/R3 TestGroupsAreSplitToFitTheWorkers plus status rendering at review_batch.go:1073."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-b990bd7eb17f6f47",
+      "rationale": "Compared R1-R3 and D4 with attributed files. Correlation scoring and serial member dispatch remain unchanged."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-subject-head-integration",
+      "rationale": "Checked sealed member filtering, bounded generated names and ledger checks. Grouping grants no approval authority."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "Fit173"
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-batch-groups-fit-the-workers --strict",
+      "rationale": "Attribution"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Boundary scan"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability",
+      "rationale": "Capability entrypoint"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-b990bd7eb17f6f47",
+      "rationale": "Design review"
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Docs inventory"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Go inventory"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Partial scan. Two unrelated August specs unreadable."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Docs rules"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Go rules"
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "No matrix check for docs-site."
+    }
+  ],
+  "evidence_refs": [
+    "Fit171",
+    "Fit172",
+    "Fit173",
+    "Fit174",
+    "Fit175",
+    "delegated-run:rrn-558840c35210fc97",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/delivery-integration",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/review-subject-head-integration",
+    "structure:design-b990bd7eb17f6f47",
+    "unit:pose-mcp/go/test-cli-0",
+    "unit:pose-mcp/go/test-cli-1",
+    "unit:pose-mcp/go/test-pose-0"
+  ],
+  "findings": [
+    {
+      "id": "Fit171",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:3885",
+      "action": "Small in scope. Require exact membership equality before rejoining.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "A damaged original [a] passes for parts [a] and [b]. Rejoining at 3909 drops b.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Fit172",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:997",
+      "action": "Small in scope. Report the compact family representation with a JSON compatibility test.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "JSON repeats original_edges per part. A 200-member clique split into singletons emits 3980000 pairs.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Fit173",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:3771",
+      "action": "Larger in scope. Benchmark stars and short-circuit to a leaf cut.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Star cuts above size one strand leaves. Repeating the search to singletons takes quartic work.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Fit174",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/cli.md:657",
+      "action": "Small in scope. Document D4 and sync both scaffold copies.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The reference and both manuals omit run refitting. With --parallel 1 four fresh parts may rejoin while started parts retain identity.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Fit175",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:2801",
+      "action": "Small in scope. Derive both ceilings from one settings snapshot.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Three done groups and one fresh quartet yield four workers if groups changes to 1 after 2797 before both rereads. Either stable setting yields one.",
+      "review_by": "2027-01-14"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:1fcb4303fdc19a341a58974886e66fdc636f7fcde0123560d00844baa71e4cb2",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-558840c35210fc97",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-14T20:46:18Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-1fcb4303fdc19a34",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "39BnTQquD04CO4TW6Xu4xkPurxziIhjQGzWm5HB5TU9Sc5NOpaJjSdVjYMo0wM4UGP7//OFUHkjn3ZMpSsNhAw=="
+  },
+  "attested_at": "2026-12-14T20:46:18Z",
+  "path": ".pose/review-attestations/rva-2b84d032e1e1e481.json"
+}

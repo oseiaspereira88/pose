@@ -1,0 +1,128 @@
+{
+  "batch": "20261214T194924-7d104e45",
+  "follow_ups": [
+    {
+      "id": "V5",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/cleanup.go:731 — Interruption between repair and unlink leaves held/.git present and invisible to prunable discovery.",
+      "disposition": "wait",
+      "reason": "V5: as Q3 in round 43, interruption between repair and unlink needs an intent-ordered recovery; next cleanup reports it",
+      "decided_at": "2026-12-14T21:27:27Z"
+    },
+    {
+      "id": "V6",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:972 — Admin and Git lookup errors look like absence.",
+      "disposition": "wait",
+      "reason": "V6: as Q4 in round 43, Git discovery errors read as absence in review batch listing; diagnostics only",
+      "decided_at": "2026-12-14T21:27:28Z"
+    },
+    {
+      "id": "V7",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/housekeeping.go:605 — Inventory can write stall claims in the owner project via delegation_active.go:288.",
+      "disposition": "wait",
+      "reason": "V7: as Q5 in round 43, inventory writing stall claims in another project needs project scoping of delegation probes",
+      "decided_at": "2026-12-14T21:27:28Z"
+    },
+    {
+      "id": "V8",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/cleanup.go:743 — Git discovery and linear admin scans per entry make inventory quadratic.",
+      "disposition": "wait",
+      "reason": "V8: as Q6 in round 43, quadratic listing is performance only at current registration counts",
+      "decided_at": "2026-12-14T21:27:28Z"
+    },
+    {
+      "id": "V9",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/housekeeping_test.go:157 — R5 uses a nonfamily directory with a held lock, bypassing PID proof.",
+      "disposition": "wait",
+      "reason": "V9: as Q7 in round 43, R5 fixture on a nonfamily path is test-only; tighten with the next housekeeping test change",
+      "decided_at": "2026-12-14T21:27:28Z"
+    },
+    {
+      "id": "V10",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/housekeeping.go:804 — Ignored walk and stat errors can leave doctor reporting OK with incomplete totals.",
+      "disposition": "wait",
+      "reason": "V10: as Q8 in round 43, ignored walk errors undercount bytes in doctor; reporting only",
+      "decided_at": "2026-12-14T21:27:28Z"
+    },
+    {
+      "id": "V11",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/housekeeping.go:550 — A one-hour collector expires a two-hour resumable runtime despite its owner's 72-hour policy.",
+      "disposition": "wait",
+      "reason": "V11: as Q9 in round 43, one-hour collector versus two-hour resumable runtime needs the retention model reconciled",
+      "decided_at": "2026-12-14T21:27:28Z"
+    },
+    {
+      "id": "V12",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/housekeeping.go:1250 — Failed deletion skips unreserve while review_batch.go:1035 drops the intent.",
+      "disposition": "wait",
+      "reason": "V12: as Q10 in round 43, reservation leak on deletion failure needs intent ownership moved into housekeeping",
+      "decided_at": "2026-12-14T21:27:28Z"
+    },
+    {
+      "id": "V13",
+      "severity": "medium",
+      "text": "pose-mcp/internal/testgit/coverage_test.go:393 — The R6 guard accepts stop := os.Exit then stop(m.Run()) before unreachable cleanup.",
+      "disposition": "wait",
+      "reason": "V13: as Q11 in round 43, R6 guard accepting os.Exit aliasing is a lint gap in the coverage test",
+      "decided_at": "2026-12-14T21:27:28Z"
+    },
+    {
+      "id": "V14",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:1266 — Unreadable intents silently prevent recovery.",
+      "disposition": "wait",
+      "reason": "V14: as Q12 in round 43, unreadable intents reserving entries needs an intent expiry policy",
+      "decided_at": "2026-12-14T21:27:28Z"
+    },
+    {
+      "id": "V15",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/cleanup.go:202 — Raw multiline Git diagnostics reach JSON and text without bounds or redaction.",
+      "disposition": "wait",
+      "reason": "V15: as Q13 in round 43, unbounded raw Git diagnostics need the shared output bound and redaction helper",
+      "decided_at": "2026-12-14T21:27:28Z"
+    },
+    {
+      "id": "V16",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/cleanup.go:356 — Repair can change gitdir then fail, losing the original mapping.",
+      "disposition": "wait",
+      "reason": "V16: as Q14 in round 43, repair exiting nonzero after updating gitdir is a Git contract edge; the record path stays recoverable",
+      "decided_at": "2026-12-14T21:27:29Z"
+    },
+    {
+      "id": "V17",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/cleanup.go:383 — Repair of a different checkout at original can succeed and discard the old mapping.",
+      "disposition": "wait",
+      "reason": "V17: as Q15 in round 43, a different checkout restored at original needs admin identity matching in give-back",
+      "decided_at": "2026-12-14T21:27:29Z"
+    },
+    {
+      "id": "V18",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/cleanup.go:115 — Unreadable retention defaults to 72h. A 73h resumable runtime has owner basis and escapes this filter and doctor.go:1678 despite settings.md:116.",
+      "disposition": "wait",
+      "reason": "V18: as Q16 in round 43, unreadable retention falling back to 72h needs the retention reader unified with doctor",
+      "decided_at": "2026-12-14T21:27:29Z"
+    },
+    {
+      "id": "V19",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/doctor.go:1683 — Doctor counts pending asides without reservation files that cleanup.go:125 keeps.",
+      "disposition": "wait",
+      "reason": "V19: as V19 in round 43, doctor counting asides without reservation files is a diagnostic count gap only",
+      "decided_at": "2026-12-14T21:27:29Z"
+    }
+  ],
+  "run": "rrn-729cdd44955fbb21",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-reclaims-its-own-leftovers"
+}
