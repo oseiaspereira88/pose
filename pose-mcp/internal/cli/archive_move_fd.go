@@ -140,7 +140,9 @@ func moveArchive(project *os.Root, from, to string) (archiveMove, error) {
 			return err
 		}
 		if err := isMoved(toFd, c); err != nil {
-			_ = renameatNoReplace(toFd, c, toFd, path.Base(to))
+			if back := renameatNoReplace(toFd, c, toFd, path.Base(to)); back != nil {
+				return fmt.Errorf("%v; what replaced it could not be put back and is left at %s (%v)", err, path.Join(path.Dir(to), c), back)
+			}
 			return err
 		}
 		if err := renameatNoReplace(toFd, c, fromFd, path.Base(from)); err != nil {
@@ -159,7 +161,15 @@ func moveArchive(project *os.Root, from, to string) (archiveMove, error) {
 				// knowledge Recovery9).
 				err = fmt.Errorf("%s is taken (%v), and so is the recovery name %s (%v)", from, err, path.Join(path.Dir(from), r), rerr)
 			}
-			_ = renameatNoReplace(toFd, c, toFd, path.Base(to))
+			// A destination refilled meanwhile leaves the original under
+			// its private claim, which is said (batch round 40, knowledge
+			// Recovery10).
+			if beforeArchiveRestore != nil {
+				beforeArchiveRestore()
+			}
+			if back := renameatNoReplace(toFd, c, toFd, path.Base(to)); back != nil {
+				return fmt.Errorf("%v; the original could not be put back at %s either and is left at %s (%v)", err, to, path.Join(path.Dir(to), c), back)
+			}
 			return err
 		}
 		landed = from

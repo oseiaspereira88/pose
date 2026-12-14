@@ -729,7 +729,18 @@ func knowledgeHousekeepingAt(root string, args []string, stdout, stderr io.Write
 			continue
 		}
 		path := filepath.Join(dir, e.Name())
-		fm, err := readFlatFrontmatter(path)
+		// Only a regular file, read bounded through a handle that never
+		// waits on a FIFO: a stray object in the folder stalls neither the
+		// archive nor the purge (batch round 40, knowledge Read10).
+		info, err := os.Lstat(path)
+		if err != nil || !info.Mode().IsRegular() {
+			continue
+		}
+		raw, err := posemodel.ReadRegularFileBounded(path, info, knowledgeNoteMaxBytes)
+		if err != nil {
+			continue
+		}
+		fm, err := parseFlatFrontmatter(raw)
 		if err != nil {
 			continue
 		}
@@ -781,6 +792,9 @@ func knowledgeHousekeepingAt(root string, args []string, stdout, stderr io.Write
 	return 0
 }
 
+// knowledgeNoteMaxBytes bounds a knowledge note the housekeeping reads.
+const knowledgeNoteMaxBytes = 1 << 20
+
 // archiveRecorded moves an expired artifact into its archive and records
 // the move in the relocation journal, so sealed evidence that cites the old
 // path still resolves it; a move that cannot be recorded is undone (spec
@@ -790,8 +804,10 @@ func knowledgeHousekeepingAt(root string, args []string, stdout, stderr io.Write
 // so a purge never sees a moved file before its entry exists (batch round
 // 31, Race); both renames are confined to the project root, so a linked
 // archive directory cannot take them outside it (Escape); and neither
-// replaces a file already at its target: the move is a link that fails on
-// an occupied name, then the removal of the source (Overwrite).
+// replaces a file already at its target: the move is one exclusive rename
+// that fails on an occupied name, never a link then a removal, which a
+// save of the source in between would lose (Overwrite; batch round 33,
+// N1503; batch round 40, knowledge Comment10).
 func archiveRecorded(root, from, to, operation string) error {
 	recordable, err := posemodel.RelocationRecordable(root)
 	if err != nil {
@@ -862,7 +878,7 @@ func archiveRecorded(root, from, to, operation string) error {
 	// round 40, knowledge Long10).
 	keepUnjournaled := func() string {
 		if move.held == nil || move.held() != nil {
-			return "; it may lie at " + relTo + " with no journal entry: move it out of the archive before any purge"
+			return "; if it still lies at " + relTo + ", it has no journal entry: move it out of the archive before any purge"
 		}
 		kept := pathpkg.Join(pathpkg.Dir(relTo), archiveKeptName(pathpkg.Base(relTo)))
 		if err := renameNoReplace(project, relTo, kept); err != nil {
@@ -1057,7 +1073,9 @@ func portableArchiveMove(project *os.Root, from, to string) (archiveMove, error)
 			return err
 		}
 		if now, err := regularIdentity(project, c); err != nil || !os.SameFile(now, source) {
-			_ = renameNoReplace(project, c, to)
+			if back := renameNoReplace(project, c, to); back != nil {
+				return fmt.Errorf("%s no longer holds the archived file: another writer replaced it, and what replaced it could not be put back and is left at %s (%v)", to, c, back)
+			}
 			return fmt.Errorf("%s no longer holds the archived file: another writer replaced it", to)
 		}
 		if err := renameNoReplace(project, c, from); err != nil {
@@ -1074,7 +1092,12 @@ func portableArchiveMove(project *os.Root, from, to string) (archiveMove, error)
 				// knowledge Recovery9).
 				err = fmt.Errorf("%s is taken (%v), and so is the recovery name %s (%v)", from, err, r, rerr)
 			}
-			_ = renameNoReplace(project, c, to)
+			if beforeArchiveRestore != nil {
+				beforeArchiveRestore()
+			}
+			if back := renameNoReplace(project, c, to); back != nil {
+				return fmt.Errorf("%v; the original could not be put back at %s either and is left at %s (%v)", err, to, c, back)
+			}
 			return err
 		}
 		landed = from
@@ -1367,6 +1390,10 @@ func purgeLabelIf(root, path string, apply bool, err *error, judged os.FileInfo,
 	defer project.Close()
 	return purgeClaimed(project, rel, err, judged, eligible)
 }
+
+// beforeArchiveRestore is a test seam run before an undo that could not
+// move the original out puts it back at the archive's name.
+var beforeArchiveRestore func()
 
 // beforePurgeLock is a test seam run once a purge candidate was judged and
 // before the archive lock is taken.

@@ -3,7 +3,11 @@
 package cli
 
 import (
+	"bytes"
+	"time"
+
 	"errors"
+	"golang.org/x/sys/unix"
 	"os"
 	"path/filepath"
 	"strings"
@@ -184,6 +188,68 @@ func TestALongNamedOriginalIsNeverLeftToAPurge(t *testing.T) {
 		}
 		if blocked && !strings.Contains(err.Error(), "which no purge takes") {
 			t.Fatalf("Long10: the kept original was not said: %v", err)
+		}
+	}
+}
+
+// Batch round 40, knowledge Recovery10: an undo that can neither move the
+// original out nor put it back at a refilled archive name says where the
+// original is left.
+func TestAnUndoNamesWhereTheOriginalIsLeft(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root writes a read-only directory")
+	}
+	for name, move := range archiveMoves {
+		t.Run(name, func(t *testing.T) {
+			root, note := archiveFixture(t)
+			project, err := os.OpenRoot(root)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer project.Close()
+			relFrom, _ := projectRel(root, note)
+			relTo := ".pose/knowledge/archive/" + filepath.Base(note)
+			m, err := move(project, relFrom, relTo)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer m.release()
+			os.WriteFile(note, []byte("saved again\n"), 0o644)
+			dir := filepath.Dir(note)
+			os.Chmod(dir, 0o500)
+			defer os.Chmod(dir, 0o755)
+			to := filepath.Join(root, filepath.FromSlash(relTo))
+			beforeArchiveRestore = func() { os.WriteFile(to, []byte("refilled\n"), 0o644) }
+			defer func() { beforeArchiveRestore = nil }()
+			err = m.undo()
+			os.Chmod(dir, 0o755)
+			if err == nil || !strings.Contains(err.Error(), "is left at ") || !strings.Contains(err.Error(), ".pose-archiving-") {
+				t.Fatalf("Recovery10: where the original is left was not said: %v", err)
+			}
+		})
+	}
+}
+
+// Batch round 40, knowledge Read10: a FIFO named like a note stalls neither
+// the archive nor the purge.
+func TestAFIFONoteStallsNoHousekeeping(t *testing.T) {
+	root, _ := archiveFixture(t)
+	for _, dir := range []string{filepath.Join(root, ".pose", "knowledge"), filepath.Join(root, ".pose", "knowledge", "archive")} {
+		if err := unix.Mkfifo(filepath.Join(dir, "2020-01-01-fifo.md"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, mode := range []string{"archive-expired", "purge-archived"} {
+		done := make(chan struct{})
+		go func() {
+			var out, errOut bytes.Buffer
+			knowledgeHousekeepingAt(root, []string{mode, "--dry-run"}, &out, &errOut, time.Date(2026, 12, 14, 0, 0, 0, 0, time.UTC))
+			close(done)
+		}()
+		select {
+		case <-done:
+		case <-time.After(5 * time.Second):
+			t.Fatalf("Read10: %s stalled on a FIFO", mode)
 		}
 	}
 }
