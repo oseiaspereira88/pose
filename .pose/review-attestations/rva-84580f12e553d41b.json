@@ -1,0 +1,313 @@
+{
+  "run": {
+    "run_id": "rrn-8a7de41679668ed0",
+    "proof_id": "rrp-cc95fafe06207daf48c25986135dd1d9bfd804cb361ccb55fc2e41d21372b814",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-84580f12e553d41b",
+  "bundle_id": "rvb-9be408687433c407",
+  "bundle_digest": "sha256:9be408687433c407230166f1883b9d4d2320c6bc343e3c84d4b1660c8e97ff64",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-8e1e70bf17c67bad",
+      "rationale": "D4 records the stale input measurement. D6 defines invocation consent. Descriptor stability and merge defaults remain unproven and tracked below."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Snapshot13"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "Trailer13"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Abort13"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Merge13"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Last13"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "Trailer13"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Deletion13"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-8e1e70bf17c67bad",
+      "rationale": "D1–D5 move repeated steps into CLI orchestration, isolate publication and group validated decisions per scope. D4 explains per-close indexing."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/help-lists-every-command-integration",
+      "rationale": "Compared CLI reference lines 54 and 164–166 with help and both scaffold manuals. The invocation forms match."
+    },
+    {
+      "id": "milestone-exit-gate-pose-operating-knowledge-scripts-become-verbs",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Publish, commit and triage --from have engine entry points and repository fixtures without session scripts."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Last13"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Inventory13"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-8e1e70bf17c67bad",
+      "rationale": "R1–R8 cover all four command families and batch dependencies. No remote CI orchestration added."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Trailer13"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-8e1e70bf17c67bad",
+      "rationale": "Thin CLI wrappers suffice for sequencing. A simple loop would reread the batch and allow partial validation. A separate coordinator would need a cross-process scheduling requirement."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-operator-scripts-become-verbs --strict"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/index-generation-integrity-integration"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-8e1e70bf17c67bad"
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exit 0. One uncovered item and two unread historical specs limit coverage."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "No matrix check declared for docs-site."
+    }
+  ],
+  "evidence_refs": [
+    "Abort13",
+    "Deletion13",
+    "Inventory13",
+    "Last13",
+    "Merge13",
+    "Snapshot13",
+    "Trailer13",
+    "delegated-run:rrn-8a7de41679668ed0",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/help-lists-every-command-integration",
+    "structure:design-8e1e70bf17c67bad",
+    "unit:pose-mcp/go/test-cli-0"
+  ],
+  "findings": [
+    {
+      "id": "Inventory13",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/publish.go:344",
+      "action": "Propagate prior errors and require verified generation output. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R1. Losing the first descriptor lets generated files supply their own hashes at 380. Prior read failures also look like an empty inventory.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Merge13",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/fixes.go:407",
+      "action": "Override squash and verify ancestry and cleanliness. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R6/R8. Lane mergeOptions=--squash leaves main staged and HEAD behind on success here and at 196. Publication pins the old tip.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Claim13",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/commit.go:532",
+      "action": "Skip claims for paths unchanged from HEAD. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "D2. An unchanged tracked file gets a modified claim even when only the spec changes.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Last13",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/publish.go:319",
+      "action": "Keep the sanitized tail for Git failures. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R1. Prefix truncation at 565 loses a final Git rejection after 5 KiB of progress before tail selection.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Snapshot13",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/index_generation.go:1229",
+      "action": "Hash the bytes returned by readIndexDescriptor. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R1. Replacement after 1214 pairs the second descriptor digest with the first file list, admitting an unverified descriptor.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Trailer13",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/commit.go:484",
+      "action": "Check the entire contiguous block and reject unexpected attribution. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R2/R7. A hook can drop extra trailers or add closed attribution even on a plain lane commit without failing verification.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Deletion13",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/publish.go:371",
+      "action": "Distinguish missing expected aliases from retired files. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R1. A tracked alias deleted after generation drops out at index_generation.go:1248. Prior membership permits deletion despite the new descriptor listing it.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Abort13",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/fixes.go:408",
+      "action": "Reject existing MERGE_HEAD before either merge. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R6/R8. A pending merge with a tree identical to HEAD passes status. A second merge fails and aborts the existing merge here and at 197.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Dirty13",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/fixes.go:445",
+      "action": "Request --untracked-files=normal on the lane and publishing checkout. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R8. status.showUntrackedFiles=no hides an unrelated untracked file, allowing fast-forward at 450 before publishTarget rejects the dirty checkout at publish.go:146.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:9be408687433c407230166f1883b9d4d2320c6bc343e3c84d4b1660c8e97ff64",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-8a7de41679668ed0",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-14T11:14:44Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-9be408687433c407",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "8PRdBN7/UrXv3I01+9daGiNWIh5TZ6gSLP5dNGEmeeIq/eeUvfTObTBHKiUOwwZZEG+VskS4go0LWEC6U8NQBg=="
+  },
+  "attested_at": "2026-12-14T11:14:44Z",
+  "path": ".pose/review-attestations/rva-84580f12e553d41b.json"
+}
