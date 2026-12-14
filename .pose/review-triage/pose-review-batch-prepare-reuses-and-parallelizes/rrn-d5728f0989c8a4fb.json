@@ -36,7 +36,10 @@
     {
       "id": "N806",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/review_batch.go:4003 — Direct seals drop the 16 MiB capture bound and retain all warnings and blockers across jobs until return at line 4035."
+      "text": "pose-mcp/internal/cli/review_batch.go:4003 — Direct seals drop the 16 MiB capture bound and retain all warnings and blockers across jobs until return at line 4035.",
+      "disposition": "wait",
+      "reason": "waits because bounding direct seal captures needs the seal job output contract rework",
+      "decided_at": "2026-12-14T01:46:38Z"
     }
   ],
   "run": "rrn-d5728f0989c8a4fb",
