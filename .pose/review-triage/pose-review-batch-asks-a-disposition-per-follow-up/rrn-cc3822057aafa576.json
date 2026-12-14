@@ -1,0 +1,36 @@
+{
+  "batch": "20261214T022633-41a8c387",
+  "follow_ups": [
+    {
+      "id": "Retry19",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch.go:2152 — disputes J2: A single writer can commit a fix at review_batch_triage.go:470 and stop before save at 482. After dependencies clear, run can close on the cached waits despite a clean branch.",
+      "disposition": "wait",
+      "reason": "waits because saving the decision with its commit atomically needs the triage write ordering the dispute of J2 is about; reproduction first",
+      "decided_at": "2026-12-14T04:25:53Z"
+    },
+    {
+      "id": "List19",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:1431 — R4. When an approval waits on a changes-requested dependency at 2934, retry advice hides the correction list at 1448 even after every decision."
+    },
+    {
+      "id": "Read19",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_triage.go:265 — Recovery drops read and decode failures here and at 275. Carry at review_batch.go:1815,1844,1869 also treats corruption as absence."
+    },
+    {
+      "id": "Legacy19",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_finish_round22_test.go:43 — The legacy fixture tests finish and abandon only. The status and run hold remain untested."
+    },
+    {
+      "id": "Wait19",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_triage.go:126 — The classification alone 'non-blocking' passes despite review.md:28. No triage case in testdata/adversarial exercises this shortcut."
+    }
+  ],
+  "run": "rrn-cc3822057aafa576",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-asks-a-disposition-per-follow-up"
+}
