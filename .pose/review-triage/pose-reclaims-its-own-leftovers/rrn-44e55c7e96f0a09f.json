@@ -1,0 +1,80 @@
+{
+  "batch": "20261214T101421-e5e5f868",
+  "follow_ups": [
+    {
+      "id": "N4",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/cleanup.go:255 — The runtime parent file is closed at 285 and can be renamed away. A restored clean checkout can still be removed by Git.",
+      "disposition": "fix",
+      "reason": "fixed now: no parent is held any more; the registration is moved by git worktree repair to a private path and removed there, so Git never removes a restored checkout, commit 42a031bcb",
+      "decided_at": "2026-12-14T11:53:30Z"
+    },
+    {
+      "id": "N5",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:972 — Git discovery and permission failures look like absent registrations.",
+      "disposition": "wait",
+      "reason": "waits because a Git discovery failure reported as no registration only skips a prune; nothing is deleted",
+      "decided_at": "2026-12-14T11:53:30Z"
+    },
+    {
+      "id": "N6",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/housekeeping.go:604 — Doctor and dry runs can publish stall claims via delegation_active.go:288 in the owner project.",
+      "disposition": "wait",
+      "reason": "waits because the stall claim written while reading another project is a side effect of its reader; a read-only reader is a change of its own",
+      "decided_at": "2026-12-14T11:53:31Z"
+    },
+    {
+      "id": "N7",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/cleanup.go:316 — Listing and applying repeat Git discovery and a linear admin scan per stale registration, quadratic in the inventory.",
+      "disposition": "wait",
+      "reason": "waits because repeating discovery per registration is a cost bounded by the few stale registrations",
+      "decided_at": "2026-12-14T11:53:31Z"
+    },
+    {
+      "id": "N8",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/housekeeping_test.go:157 — The traced R5 fixture uses a nonfamily directory and a held lock so PID checks can be skipped.",
+      "disposition": "wait",
+      "reason": "waits because it asks only for a family directory in a traced test",
+      "decided_at": "2026-12-14T11:53:31Z"
+    },
+    {
+      "id": "N9",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/housekeeping.go:803 — treeBytes ignores walk and stat failures. Doctor can report OK on incomplete totals.",
+      "disposition": "wait",
+      "reason": "waits because the unreadable subtree size is a doctor estimate; nothing is collected on it",
+      "decided_at": "2026-12-14T11:53:31Z"
+    },
+    {
+      "id": "N10",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/housekeeping.go:549 — Resumable retention uses the collector's hours passed at 415. In shared TMPDIR a project with a shorter retention can remove another project's still-resumable runtime.",
+      "disposition": "wait",
+      "reason": "waits because judging a resumable runtime by its own project's retention needs that project's settings read by the collector of another, a design change of its own",
+      "decided_at": "2026-12-14T11:53:31Z"
+    },
+    {
+      "id": "N11",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/housekeeping.go:896 — A failed removal after verification drops the intent at review_batch.go:1035 but leaves its reservation file. A stale reservation is ignored and never reclaimed.",
+      "disposition": "wait",
+      "reason": "waits because a deletion failing after verification is rare and leaves only a reservation file; keeping the intent for a retry goes with the recovery protocol",
+      "decided_at": "2026-12-14T11:53:31Z"
+    },
+    {
+      "id": "N12",
+      "severity": "medium",
+      "text": "pose-mcp/internal/testgit/coverage_test.go:393 — The guard accepts stop := os.Exit followed by stop(m.Run()) and unreachable cleanup. It recognizes package selectors but misses function values.",
+      "disposition": "wait",
+      "reason": "waits because extending the guard to function values is a test-infrastructure change; the tests it guards are reviewed",
+      "decided_at": "2026-12-14T11:53:31Z"
+    }
+  ],
+  "run": "rrn-44e55c7e96f0a09f",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-reclaims-its-own-leftovers"
+}

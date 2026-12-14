@@ -1,0 +1,32 @@
+{
+  "batch": "20261214T101421-e5e5f868",
+  "follow_ups": [
+    {
+      "id": "Reason14",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_bundle.go:3787 — An untrailed edit invalidates the run during selection at review_closeout.go:2550-2566. Verify then reports a missing approval.",
+      "disposition": "wait",
+      "reason": "waits because an untrailed edit invalidating a run is the conservative outcome; reporting it as such is a message change",
+      "decided_at": "2026-12-14T11:53:31Z"
+    },
+    {
+      "id": "Identity14",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_run_provenance.go:1131 — The retry guard lacks a test distinguishing an unchanged seal with declared identity from a different seal in lineage.",
+      "disposition": "wait",
+      "reason": "waits because it asks only for a discriminating test",
+      "decided_at": "2026-12-14T11:53:31Z"
+    },
+    {
+      "id": "Inputs14",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_bundle.go:5376 — No carry fixture isolates the consumed-input check from ordinary dispatch.",
+      "disposition": "wait",
+      "reason": "waits because it asks only for a test of the consumed-input loop",
+      "decided_at": "2026-12-14T11:53:31Z"
+    }
+  ],
+  "run": "rrn-a36e72e33e5522d4",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-approval-carries-over-other-scopes-changes"
+}
