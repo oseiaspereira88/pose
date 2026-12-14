@@ -12,7 +12,10 @@
     {
       "id": "Cost9",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/maintenance.go:1212 — Every candidate reads and marshals the journal. Cold missing sources reload it at relocation_journal.go:1034."
+      "text": "pose-mcp/internal/cli/maintenance.go:1212 — Every candidate reads and marshals the journal. Cold missing sources reload it at relocation_journal.go:1034.",
+      "disposition": "wait",
+      "reason": "waits because reading the journal per candidate is bounded by the knowledge size and correct",
+      "decided_at": "2026-12-14T09:43:32Z"
     },
     {
       "id": "Trace9",
