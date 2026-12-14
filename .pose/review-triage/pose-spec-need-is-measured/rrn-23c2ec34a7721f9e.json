@@ -20,7 +20,10 @@
     {
       "id": "Cost9",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/spec_need.go:710 — Each non-derived trailer repeats parent verification, recursive specs listing and blob reads. This checkout has 7038 trailer lines since v7.4.1 before exemptions."
+      "text": "pose-mcp/internal/pose/spec_need.go:710 — Each non-derived trailer repeats parent verification, recursive specs listing and blob reads. This checkout has 7038 trailer lines since v7.4.1 before exemptions.",
+      "disposition": "wait",
+      "reason": "waits because repeated parent verification per trailer is a cost; memoizing waits for a measured need",
+      "decided_at": "2026-12-14T01:46:40Z"
     },
     {
       "id": "Flow9",
