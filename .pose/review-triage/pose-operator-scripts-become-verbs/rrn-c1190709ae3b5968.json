@@ -68,7 +68,10 @@
     {
       "id": "Handoff14",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/fixes.go:471 — R8. A clean checkout switch after 460 lets publish.go:214 adopt and push a different branch and tip. The batch lock excludes only batch commands."
+      "text": "pose-mcp/internal/cli/fixes.go:471 — R8. A clean checkout switch after 460 lets publish.go:214 adopt and push a different branch and tip. The batch lock excludes only batch commands.",
+      "disposition": "wait",
+      "reason": "waits because a branch switched by hand between the fix and the publication is an operator action outside the batch lock; binding the published tip to the lane goes with the lane commit review",
+      "decided_at": "2026-12-14T14:00:47Z"
     },
     {
       "id": "Status14",
