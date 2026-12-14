@@ -665,6 +665,17 @@ func (r *batchChildRegistry) stopAll() {
 			// and its end verified; a survivor stays recorded, so the next
 			// run does not settle over it (batch round 28,
 			// Round3Ownership).
+			// A child whose wait may reap it at any moment has no stable
+			// pid to scan: a reused one would hand over another tree. It
+			// is killed through its handle only, its descendants are not
+			// signalled, and its record stays for the next run to check
+			// (batch round 38, runs Tree13).
+			if r.handleOnly[cmd] {
+				_ = cmd.Process.Kill()
+				r.reap.Unlock()
+				r.leaveRunning(cmd.Process.Pid)
+				continue
+			}
 			descendants, complete := processDescendantsScan(cmd.Process.Pid)
 			// A scan that could not read every process may have missed a
 			// descendant: the child is not killed, since once it died
@@ -692,11 +703,7 @@ func (r *batchChildRegistry) stopAll() {
 				r.leaveRunning(cmd.Process.Pid)
 				continue
 			}
-			if r.handleOnly[cmd] {
-				_ = cmd.Process.Kill()
-			} else {
-				_ = killProcessGroup(cmd)
-			}
+			_ = killProcessGroup(cmd)
 			// Only a process still the life the scan read, with its parent
 			// link, is signalled, and its group only when every member of
 			// it is owned (batch round 30, Kill5; batch round 32, N3).
@@ -774,15 +781,22 @@ func (r *batchChildRegistry) recordSurvivors(handles []processHandle) bool {
 	}
 }
 
-// keepsOwnRecord reports whether h already has a readable record of its own
-// life, which a survivor's record must not replace.
+// keepsOwnRecord reports whether h's pid already has a record, or one that
+// cannot be told absent: a survivor's record never replaces an existing or
+// uncertain hold with a weaker one (batch round 38, runs Hold13).
 func keepsOwnRecord(dir string, h processHandle) bool {
-	raw, err := os.ReadFile(filepath.Join(dir, strconv.Itoa(h.pid)+".json"))
-	if err != nil {
-		return false
+	_, err := os.Lstat(filepath.Join(dir, strconv.Itoa(h.pid)+".json"))
+	return !errors.Is(err, fs.ErrNotExist)
+}
+
+// needsShimProof reports whether rec's end needs its shim's confirmation:
+// a shim's, or a legacy dispatch record from a Linux engine, which always
+// ran one.
+func (rec batchChildRecord) needsShimProof() bool {
+	if rec.Shim != nil {
+		return *rec.Shim
 	}
-	var rec batchChildRecord
-	return json.Unmarshal(raw, &rec) == nil && rec.PID == h.pid && (h.start == "" || rec.Start == h.start)
+	return rec.Parent != 0 && runtime.GOOS == "linux"
 }
 
 // batchChildRecord is one child process a batch run started, by its pid and
@@ -801,7 +815,11 @@ type batchChildRecord struct {
 	// the shim's confirmation that its run's processes ended; a direct
 	// adapter, as on Darwin, never writes one (batch round 37, runs
 	// Darwin12).
-	Shim bool `json:"shim,omitempty"`
+	//
+	// A dispatch record with no shim field was written by an engine from
+	// before it, on Linux always under a shim: it keeps needing the
+	// confirmation (batch round 38, runs Legacy13).
+	Shim *bool `json:"shim,omitempty"`
 }
 
 // awaitLeftProcesses waits, after the dispatch pid ended, for the review
@@ -854,7 +872,7 @@ func (r *batchChildRegistry) awaitLeftProcesses(pid int) error {
 			// may have left the adapter's session running (batch round
 			// 35, runs Proof10).
 			cleaned := filepath.Join(dir, posemodel.BatchShimCleanedName(rec.PID))
-			if rec.Shim && !posemodel.BatchShimCleanedFor(dir, rec.PID, rec.Start) {
+			if rec.needsShimProof() && !posemodel.BatchShimCleanedFor(dir, rec.PID, rec.Start) {
 				unresolved = append(unresolved, "review process "+strconv.Itoa(rec.PID)+" ended without confirming its run's processes ended")
 				continue
 			}
@@ -934,12 +952,34 @@ func liveBatchChildren(root string) ([]int, error) {
 	if err != nil {
 		return nil, err
 	}
+	// A dispatch that ended may have published its review process's hold
+	// after the listing: once a pass removed an ended dispatch's record,
+	// the directory is listed again, until a pass removes none (batch
+	// round 38, runs Snapshot13).
+	for {
+		live, removedDispatch, err := liveBatchChildrenOnce(dir)
+		if err != nil || !removedDispatch || len(live) > 0 {
+			return live, err
+		}
+	}
+}
+
+// afterBatchChildrenListing runs, in tests, after a listing of the records.
+var afterBatchChildrenListing func()
+
+// liveBatchChildrenOnce is one listing of dir's records: the live
+// children, and whether the record of an ended dispatch was removed.
+func liveBatchChildrenOnce(dir string) ([]int, bool, error) {
+	removedDispatch := false
 	entries, err := os.ReadDir(dir)
+	if afterBatchChildrenListing != nil {
+		afterBatchChildrenListing()
+	}
 	if errors.Is(err, os.ErrNotExist) {
-		return nil, nil
+		return nil, false, nil
 	}
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	live := []int{}
 	for _, e := range entries {
@@ -954,13 +994,13 @@ func liveBatchChildren(root string) ([]int, error) {
 			continue
 		}
 		if err != nil {
-			return nil, err
+			return nil, false, err
 		}
 		// A record that cannot be read is no proof its child ended: the
 		// run refuses until it is looked at (batch round 30, Registry5).
 		var rec batchChildRecord
 		if json.Unmarshal(raw, &rec) != nil || rec.PID <= 0 || e.Name() != strconv.Itoa(rec.PID)+".json" {
-			return nil, fmt.Errorf("the child record %s cannot be read; check that process and remove the record", path)
+			return nil, false, fmt.Errorf("the child record %s cannot be read; check that process and remove the record", path)
 		}
 		if processAlive(rec.PID, rec.Start) {
 			live = append(live, rec.PID)
@@ -982,17 +1022,20 @@ func liveBatchChildren(root string) ([]int, error) {
 		// A review process a dispatch recorded ended without confirming
 		// its run's processes ended: what it left is unknown, and the run
 		// refuses until it is looked at (batch round 35, runs Proof10).
-		if rec.Parent != 0 && rec.Shim {
+		if rec.needsShimProof() {
 			cleaned := filepath.Join(dir, posemodel.BatchShimCleanedName(rec.PID))
 			if !posemodel.BatchShimCleanedFor(dir, rec.PID, rec.Start) {
-				return nil, fmt.Errorf("review process %d ended without confirming that the processes of its run ended; check for a reviewer left running, then remove %s", rec.PID, path)
+				return nil, false, fmt.Errorf("review process %d ended without confirming that the processes of its run ended; check for a reviewer left running, then remove %s", rec.PID, path)
 			}
 			_ = os.Remove(cleaned)
+		}
+		if rec.Parent == 0 {
+			removedDispatch = true
 		}
 		_ = os.Remove(path)
 	}
 	sort.Ints(live)
-	return live, nil
+	return live, removedDispatch, nil
 }
 
 // closedTimeChannel is ready at once: after the grace, the remaining

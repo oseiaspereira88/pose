@@ -44,7 +44,7 @@ func holdBatchReviewProcess(cmd *exec.Cmd, shim bool) (func(), error) {
 		PID    int    `json:"pid"`
 		Start  string `json:"start,omitempty"`
 		Parent int    `json:"parent,omitempty"`
-		Shim   bool   `json:"shim,omitempty"`
+		Shim   bool   `json:"shim"`
 	}{pid, batchProcessStart(pid), os.Getpid(), shim})
 	if err != nil {
 		return func() {}, err

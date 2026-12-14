@@ -27,7 +27,7 @@ func TestALeftShimIsReleasedOnlyWithItsCleanupConfirmed(t *testing.T) {
 	dead := gone.Process.Pid
 	const parent = 424242
 	write := func(dir string) string {
-		raw, _ := json.Marshal(batchChildRecord{PID: dead, Start: "1", Parent: parent, Shim: true})
+		raw, _ := json.Marshal(batchChildRecord{PID: dead, Start: "1", Parent: parent, Shim: boolRef(true)})
 		path := filepath.Join(dir, strconv.Itoa(dead)+".json")
 		os.WriteFile(path, raw, 0o644)
 		return path
@@ -105,7 +105,7 @@ func TestASurvivorKeepsItsOwnRecord(t *testing.T) {
 	}
 	defer func() { cmd.Process.Kill(); cmd.Wait() }()
 	h := processHandle{pid: cmd.Process.Pid, start: processStartTime(cmd.Process.Pid)}
-	if err := writeBatchChildRecordValue(dir, batchChildRecord{PID: h.pid, Start: h.start, Parent: 7, Shim: true}); err != nil {
+	if err := writeBatchChildRecordValue(dir, batchChildRecord{PID: h.pid, Start: h.start, Parent: 7, Shim: boolRef(true)}); err != nil {
 		t.Fatal(err)
 	}
 	r := &batchChildRegistry{dir: dir}
@@ -114,7 +114,9 @@ func TestASurvivorKeepsItsOwnRecord(t *testing.T) {
 	}
 	raw, _ := os.ReadFile(filepath.Join(dir, strconv.Itoa(h.pid)+".json"))
 	var rec batchChildRecord
-	if json.Unmarshal(raw, &rec) != nil || !rec.Shim || rec.Parent != 7 {
+	if json.Unmarshal(raw, &rec) != nil || rec.Shim == nil || !*rec.Shim || rec.Parent != 7 {
 		t.Fatalf("Proof12: the survivor's own record was replaced: %s", raw)
 	}
 }
+
+func boolRef(b bool) *bool { return &b }
