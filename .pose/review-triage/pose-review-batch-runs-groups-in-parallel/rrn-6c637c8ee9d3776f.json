@@ -1,0 +1,32 @@
+{
+  "batch": "20261214T022633-41a8c387",
+  "follow_ups": [
+    {
+      "id": "Wait12",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch_parallel.go:681 — The forced stop ignores kill errors at :673 and waits unconditionally for ended. A failed signal or a descendant retaining the output pipe can strand cancellation and the batch lock.",
+      "disposition": "wait",
+      "reason": "waits because a bounded wait after a failed kill needs the stop deadline the registry does not carry yet",
+      "decided_at": "2026-12-14T04:34:42Z"
+    },
+    {
+      "id": "Drain12",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch_parallel.go:210 — An admission save failure drains only results. A TERM-resistant child abandoned after a failed hold never sends, so the coordinator misses cancellation.",
+      "disposition": "wait",
+      "reason": "waits because draining an abandoned child on an admission failure needs the coordinator cancellation channel rework",
+      "decided_at": "2026-12-14T04:34:42Z"
+    },
+    {
+      "id": "Identity12",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_batch_hold.go:110 — Both start lookups can return empty on procfs errors. The comparison accepts cleaned start= with no identity, so an old empty marker can confirm a reused PID.",
+      "disposition": "fix",
+      "reason": "fixed now: a confirmation with no start identity confirms nothing, commit f1ac664cc",
+      "decided_at": "2026-12-14T04:34:42Z"
+    }
+  ],
+  "run": "rrn-6c637c8ee9d3776f",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-runs-groups-in-parallel"
+}

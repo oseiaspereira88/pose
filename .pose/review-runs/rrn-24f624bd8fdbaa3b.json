@@ -1,0 +1,279 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-928e569d93",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-settings-reference-page",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:69ea7ba1982de25df1b5ca6076462d606a324461d5ed4e7eb132c035eca007bc",
+    "wire_bytes": 41176,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:9d8f84594ed8903f8779e9f613bc84ed8883fe8cbc12d9a16d7a14f8b2e2a902",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.3-astra"
+    },
+    "config_digest": "sha256:8923a1a8ba64cb93b85aaa581ba7d0dd8d94af724deda0b6b1b00667b51228ba",
+    "command_template_digest": "sha256:22b702a726909ca70b6124496ae2255773f3db3008e51c35f0687131367af8d7",
+    "argv_digest": "sha256:bb5d3cfbaad04e91b1ad4dce9af3f29e4c622b0369886d29f0e3429f31467bb1",
+    "executable_digest": "sha256:f9b71b1aa583ce0044f5b064997068db96696706e1922eff0dd071e25d9e6004",
+    "template_version": "review-brief/23",
+    "wire_digest": "sha256:69ea7ba1982de25df1b5ca6076462d606a324461d5ed4e7eb132c035eca007bc",
+    "notes_digest": "sha256:d485089afedb927ea3c11d0bec1b38bb851c85a74bbd13aaae3a7c80df70b74a",
+    "raw_transcript_digest": "sha256:b9fdb74d3338915da1fcdc219493d812217ff2675a0840de36093febeed81bd1",
+    "raw_output_digest": "sha256:4c1e3baaa6a0afe83dd721dcd5270e97c021c1837e5adb113bd8d86bae0d69af",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:aa2379eb2f6e905b6a459065804611e4871810003be2386277f4103753b7513d",
+  "tree_digest": "sha256:9de95ed427c952e4e1e3781a6069eb8debbe603ed7f76becdd979b311f66a548",
+  "brief_notes": "Convergence rule (from the project's review policy, not from the implementer):\n- A finding is disposed `blocker` only when it is high, or medium and breaks a stated requirement (cite its R-id) or a public contract (name it), with the concrete scenario that breaks it; every other finding, low ones always, is a `follow-up` with `action`, `owner` and `review_by`.\n- From round 10 on, a review only confirms (this is round 9).\n- For each `follow-up`, say in its `action` the change you suggest and whether it is small and within this scope: the lead judges every follow-up on its merit and fixes now the ones worth it, whatever their severity.\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-928e569d934716248ccc1f97bebd9f926886d432dcd626e4b27de6b5ff0116e1",
+  "reason": "batch review 20261214T022633-41a8c387",
+  "schema_version": 1,
+  "run_id": "rrn-24f624bd8fdbaa3b",
+  "scope": "spec:pose-settings-reference-page",
+  "bundle_id": "rvb-585d268e3109262d",
+  "bundle_digest": "sha256:585d268e3109262d46f843b41c9842b13a942665fde73565d0d999228a6d1daf",
+  "sealed_commit": "62dbebc3a22d4c1ad9b999b259b8ad2795a9f89f",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "62dbebc3a22d4c1ad9b999b259b8ad2795a9f89f",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:68f65f661e86837bc42fdd011eec629cfa86a4111a6b94488a4d48d98281b7c7",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.3-astra",
+  "started_at": "2026-12-14T03:10:34.782077974Z",
+  "ended_at": "2026-12-14T03:16:16.354944531Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:2067fffba5a9d4db55138d90caaef94d1a29e86c8e4b14f250a334d151b58af5",
+  "transcript_path": ".pose/review-runs/rrn-24f624bd8fdbaa3b.transcript",
+  "output": "decision: approved\n\nThe prior blocker is resolved by D4. Six low-severity documentation follow-ups remain. R2–R4 pass. R1 has edge-case inaccuracies detailed below.\n\nI applied the review workflow and Go, security, documentation and delivery evidence rules to sealed bundle rvb-585d268e3109262d, plan 5a5bee40e9e96b5d1e04ccf055f7a9dac0d363a59d17f9dc9d96e51f66c554ac. The batch preview matched the sealed patch and tree. The read-only sandbox blocked Go build scratch space, so I used sealed test results and directly checked CLI output and source. No repository changes or attestation.\n\n```pose-draft\n{\"schema\":\"pose.review.draft/v1\",\"decision\":\"approved\",\"prior_findings\":[{\"id\":\"R4-N43\",\"status\":\"fixed\",\"evidence\":\"settings.md:112 distinguishes stored hours from the housekeeping.go:295-297 clamp.\"},\n{\"id\":\"R5-N52\",\"status\":\"not-fixed\",\"evidence\":\"settings.md:29,155 still names check. cli/check.go:1774-1780 prints counts and due status.\"},\n{\"id\":\"R5-N53\",\"status\":\"fixed\",\"evidence\":\"settings.md:112 now qualifies get, consistent with settings.go:621.\"},\n{\"id\":\"R6-N63\",\"status\":\"not-fixed\",\"evidence\":\"settings.md:195 still omits the stronger level selected in cli/delegate_handoff.go:450-453.\"},\n{\"id\":\"R8-N81\",\"status\":\"fixed\",\"evidence\":\"Spec lines 33,37,84 authorize D4. settings.md:114 and housekeeping.go:571-575 agree on keeping invalid owners.\"},\n{\"id\":\"R8-N82\",\"status\":\"fixed\",\"evidence\":\"settings.md:112 distinguishes get from cleanup at 2562048 hours.\"},\n{\"id\":\"R8-N83\",\"status\":\"not-fixed\",\"evidence\":\"cli/settings_cmd.go:221-238 prints proposals. cli/check.go:1774-1780 does not, contrary to settings.md:155.\"},\n{\"id\":\"R8-N84\",\"status\":\"not-fixed\",\"evidence\":\"settings.md:195 still generalizes the set guard at cli/settings_cmd.go:100-109 to routing.\"},\n{\"id\":\"R8-N85\",\"status\":\"partial\",\"evidence\":\"settings.md:25,100 now agree for other processes, but housekeeping.go:565-570 exempts the current process.\"},\n{\"id\":\"R8-N86\",\"status\":\"not-fixed\",\"evidence\":\"settings.md:144 omits the problem and exit 1 at cli/review_groups.go:82-96.\"}],\"sweep\":\"Reviewed all 14 attributed commits, all 14 keys and defaults, validators and consumers, D3/D4 cleanup branches, generation, drift tests, navigation, help, both manuals, scaffold copies, claims and start record.\",\"findings\":[{\"id\":\"N91\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"docs-site/docs/settings.md\",\"line\":155,\"summary\":\"Lines 29 and 155 promise group proposals in pose check. With deferred accumulation, cli/check.go:1774-1780 only prints counts, ceiling and due status.\",\"action\":\"Point to pose settings for proposals in both registry texts. Small, in scope. Regenerate the page.\",\"owner\":\"pose-mcp maintainers\",\"review_by\":\"2027-01-15\"},\n{\"id\":\"N92\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"docs-site/docs/settings.md\",\"line\":195,\"summary\":\"Lines 32 and 195 imply unconditional refusal. After a floor increase from session to model, cli/delegate_handoff.go:450-453 starts at model despite the stored session default.\",\"action\":\"Limit refusal to settings set and explain routing after floor changes. Small, in scope. Regenerate the page.\",\"owner\":\"pose-mcp maintainers\",\"review_by\":\"2027-01-15\"},\n{\"id\":\"N93\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"docs-site/docs/settings.md\",\"line\":100,\"summary\":\"Lines 25, 100 and 114 require process death even for released scratch owned by the collector itself. housekeeping.go:565-570 and housekeeping_round34_test.go:103-123 show it can collect immediately.\",\"action\":\"Qualify the same-process exception and distinguish unknown liveness for other owners. Small, in scope. Regenerate the page.\",\"owner\":\"pose-mcp maintainers\",\"review_by\":\"2027-01-15\"},\n{\"id\":\"N94\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"docs-site/docs/settings.md\",\"line\":144,\"summary\":\"A zero cap yields six but pose review groups also reports a problem and exits 1 (cli/review_groups.go:82-96). The fallback alone hides this automation failure.\",\"action\":\"Document the nonzero exit and usable proposal. Small, in scope. Regenerate the page.\",\"owner\":\"pose-mcp maintainers\",\"review_by\":\"2027-01-15\"},\n{\"id\":\"N95\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"docs-site/docs/settings.md\",\"line\":114,\"summary\":\"The age-only rule at lines 100 and 114 misses lockless review runtimes. Even past retention an active registration or unreadable project inventory overrides collection (housekeeping.go:341-348,438-457).\",\"action\":\"Explain the active-run check for legacy review directories. Small, in scope. Regenerate the page.\",\"owner\":\"pose-mcp maintainers\",\"review_by\":\"2027-01-15\"},\n{\"id\":\"N96\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"docs-site/docs/settings.md\",\"line\":224,\"summary\":\"The section omits --max precedence and fallback reporting. With a limit of 1, parallel-plan --max 3 uses 3 (cli/specs_parallel.go:49-74).\",\"action\":\"Small, in scope. Document --max and the MaxSource diagnostic, then regenerate.\",\"owner\":\"pose-mcp maintainers\",\"review_by\":\"2027-01-15\"}],\"criteria\":[{\"id\":\"assumption-integrity\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test\",\"rationale\":\"Compared all 14 CLI defaults and keys with the page. Sealed tests cover generation. Live site rendering remains unverified. Risks are listed below.\"},\n{\"id\":\"backend-concurrency\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test\",\"rationale\":\"Housekeeping keeps held locks and invalid owners. Generation uses a local builder.\"},\n{\"id\":\"backend-contracts\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/configuration-review-integration\",\"rationale\":\"Reference and PageSummaryEN are excluded from JSON. D3 and D4 authorize cleanup changes.\"},\n{\"id\":\"backend-input-errors\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test\",\"rationale\":\"Owner reads are bounded at 64 KiB and durations capped before multiplication.\"},\n{\"id\":\"backend-integration-impact\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/distributed-instructions-parity-integration\",\"rationale\":\"CLI, manual and scaffold pointers agree.\"},\n{\"id\":\"backend-observability\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test\",\"rationale\":\"housekeeping.go:575 gives a reason and safe manual recovery.\"},\n{\"id\":\"compatibility\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/configuration-review-integration\",\"rationale\":\"Checked list descriptions and wire fields. No CLI or MCP schema changed. Cleanup exceptions are documented.\"},\n{\"id\":\"correctness\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test\",\"rationale\":\"Drift, missing references, huge retention and invalid owner tests cover the changed paths.\"},\n{\"id\":\"cross-component-integration\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/public-claims-release-line-integration\",\"rationale\":\"Checked claims, navigation, CLI link and both scaffold manuals.\"},\n{\"id\":\"design-causality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-f000abb8b1d944aa\",\"rationale\":\"D1 ties rendering and drift checks to the registry. D2 keeps links usable outside the source tree. D3 prevents duration overflow and D4 separates absent from invalid evidence.\"},\n{\"id\":\"documentation\",\"disposition\":\"finding\",\"evidence\":\"N91\"},\n{\"id\":\"operability\",\"disposition\":\"finding\",\"evidence\":\"N94\"},\n{\"id\":\"requirements\",\"disposition\":\"finding\",\"evidence\":\"N93\"},\n{\"id\":\"scope\",\"disposition\":\"passed\",\"evidence\":\"structure:design-f000abb8b1d944aa\",\"rationale\":\"R1-R4 cover reference, generation, drift and pointers. The two behavioral edits match D3 and D4.\"},\n{\"id\":\"security\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test\",\"rationale\":\"Static registry data supplies the page. No credentials are read. Invalid owner evidence preserves the directory.\"},\n{\"id\":\"solution-proportionality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-f000abb8b1d944aa\",\"rationale\":\"A hand-written page would duplicate defaults and miss R3. A renderer and thin writer suffice while the registry owns all keys. Dynamic extensions would require revisiting coverage.\"}],\"tools\":[{\"id\":\"artifact-check\",\"disposition\":\"passed\",\"evidence\":\"command:pose artifact-check --spec pose-settings-reference-page --strict\",\"rationale\":\"22 claims matched 22 observed. Repository orphan warnings remain.\"},\n{\"id\":\"assess-integrate\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/distributed-instructions-parity-integration\",\"rationale\":\"Three unobserved HTTP consumers outside this change.\"},\n{\"id\":\"surface-check\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/public-claims-release-line-integration\",\"rationale\":\"One target, zero findings.\"},\n{\"id\":\"assess-design\",\"disposition\":\"passed\",\"evidence\":\"structure:design-f000abb8b1d944aa\",\"rationale\":\"Observed registry and generator design.\"},\n{\"id\":\"assess-discover\",\"component\":\"docs-site\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess discover --no-persist --component docs-site\",\"rationale\":\"One docs component.\"},\n{\"id\":\"assess-discover\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess discover --no-persist --component pose-mcp\",\"rationale\":\"One Go component.\"},\n{\"id\":\"assess-tech-debt\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess tech-debt --no-persist\",\"rationale\":\"Exited zero. Two invalid specs limited coverage. No new markers in attributed Go diffs.\"},\n{\"id\":\"suggest-review\",\"component\":\"docs-site\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path docs-site\",\"rationale\":\"Selected security and documentation rules.\"},\n{\"id\":\"suggest-review\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path pose-mcp\",\"rationale\":\"Selected Go, security and documentation rules.\"},\n{\"id\":\"review-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires completed review.\"},\n{\"id\":\"closeout-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires completed review.\"},\n{\"id\":\"validate\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test\",\"rationale\":\"Sealed Go suite passed.\"},\n{\"id\":\"validate\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test\",\"rationale\":\"Sealed Go suite passed.\"},\n{\"id\":\"validate\",\"component\":\"docs-site\",\"disposition\":\"not-used\",\"rationale\":\"No matrix check declared.\"}]}\n```",
+  "policy_digest": "sha256:8dae37834ffa7e6eba4351a247785d44e43aad1b53c9ada1f9f0ba3c8d53f373",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:ed20160fbfb02e0072cde08390452cdf8af36d272e6e70cf4a0914f5db35471e",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 9,
+  "brief_round": {
+    "number": 9,
+    "prior_run_id": "rrn-a7859fe9ff4b3e46",
+    "prior_bundle_id": "rvb-22b48c9e408fe310",
+    "prior_head": "4d8601f8b649daa924345f2a6b4ec202e42ea272",
+    "prior_draft_digest": "sha256:3adfd3859166c52e404f463c305fb1c7bc07f83e3dc59ce78a8898f39497c76f",
+    "open": [
+      {
+        "id": "R4-N43",
+        "round": 4,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "docs-site/docs/settings.md",
+        "line": 112,
+        "summary": "Only the deletion comparison clamps hours. For 2562048, settings get and cleanup.retention_hours still report 2562048 (housekeeping.go:141-164,239-242 and cleanup.go:140 at 5425a454).",
+        "carried": "partial",
+        "source": "rrn-34f6d980ba30f317",
+        "origin": "N43"
+      },
+      {
+        "id": "R5-N52",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "docs-site/docs/settings.md",
+        "line": 29,
+        "summary": "Lines 29 and 155 imply pose check shows proposed groups. Even with deferred accumulation, check.go:1774–1780 prints only count, ceiling and due status. settings_cmd.go:221–231 prints the proposal.",
+        "carried": "not-fixed",
+        "source": "rrn-a9e8ae846269a6e7",
+        "origin": "N52"
+      },
+      {
+        "id": "R5-N53",
+        "round": 5,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "docs-site/docs/settings.md",
+        "line": 112,
+        "summary": "For 2562048 hours, housekeeping.go:158–161 clamps cleanup reports and decisions, while settings.go:621 and settings_cmd.go:58–66 still return 2562048 from settings get. The page leaves the two readings indistinguishable.",
+        "carried": "not-fixed",
+        "source": "rrn-a9e8ae846269a6e7",
+        "origin": "N53"
+      },
+      {
+        "id": "R6-N63",
+        "round": 6,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "docs-site/docs/settings.md",
+        "line": 195,
+        "summary": "Refusal below the floor applies to settings set (settings_cmd.go:100-109). If the floor rises from session to model after configuration, routing starts at model without refusing (delegate_handoff.go:445-453).",
+        "carried": "not-fixed",
+        "source": "rrn-09c71474f2b92523",
+        "origin": "N63"
+      },
+      {
+        "id": "R8-N81",
+        "round": 8,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/housekeeping.go",
+        "line": 429,
+        "summary": "At 4d8601f8 the new ownerInvalid branch changes the pose cleanup --apply and auto_cleanup=retention contract outside the spec's sole exception D3 (spec lines 33,83). With a free lock, malformed owner and 100 quiet hours, 72-hour retention previously collected the directory and now keeps it indefinitely. The execution log records the change but does not amend scope. Authorize this policy explicitly or separate it and align R1 with the authorized behavior.",
+        "source": "rrn-a7859fe9ff4b3e46",
+        "origin": "N81"
+      },
+      {
+        "id": "R8-N82",
+        "round": 8,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "docs-site/docs/settings.md",
+        "line": 112,
+        "summary": "At 2562048 hours settings get returns 2562048 while cleanup reports and uses 2562047.",
+        "source": "rrn-a7859fe9ff4b3e46",
+        "origin": "N82"
+      },
+      {
+        "id": "R8-N83",
+        "round": 8,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "docs-site/docs/settings.md",
+        "line": 29,
+        "summary": "Lines 29 and 155 send readers to pose check for proposals it never displays.",
+        "source": "rrn-a7859fe9ff4b3e46",
+        "origin": "N83"
+      },
+      {
+        "id": "R8-N84",
+        "round": 8,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "docs-site/docs/settings.md",
+        "line": 195,
+        "summary": "A stored session default survives a later model floor. Routing starts at model despite the blanket refusal claim.",
+        "source": "rrn-a7859fe9ff4b3e46",
+        "origin": "N84"
+      },
+      {
+        "id": "R8-N85",
+        "round": 8,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "docs-site/docs/settings.md",
+        "line": 25,
+        "summary": "The proven summary requires a gone owner, contradicting line 100. Releasing the lock with a published owner suffices even while its process lives (housekeeping_round34_test.go:103-120).",
+        "source": "rrn-a7859fe9ff4b3e46",
+        "origin": "N85"
+      },
+      {
+        "id": "R8-N86",
+        "round": 8,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "docs-site/docs/settings.md",
+        "line": 144,
+        "summary": "An invalid group cap such as zero uses six but pose review groups also emits a problem and exits 1 (cli/review_groups.go:82-96). The fallback description omits this failure despite line 17.",
+        "source": "rrn-a7859fe9ff4b3e46",
+        "origin": "N86"
+      }
+    ]
+  },
+  "thread": {
+    "round": 9,
+    "mode": "new",
+    "from": "rrn-b77283ce2c1ded4a",
+    "reason": "review group review-20261214-f2f7fa9efa7f4b29: routing.rounds is cold-session"
+  },
+  "group": "review-20261214-f2f7fa9efa7f4b29"
+}

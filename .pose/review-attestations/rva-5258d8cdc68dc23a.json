@@ -1,0 +1,270 @@
+{
+  "run": {
+    "run_id": "rrn-1a3f490394433ab7",
+    "proof_id": "rrp-d33fefa7a4ed29f0aa260cb6fa380bc5cb5ec5ece2387fa1933c98d6f85ab1f3",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-5258d8cdc68dc23a",
+  "bundle_id": "rvb-903b49d3c4aa2744",
+  "bundle_digest": "sha256:903b49d3c4aa27448b1d34cc6265f5be948984ce9dcd64a434d0b0801f1f0b63",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-5c3e970ba8f8d83d",
+      "rationale": "Checked Git preflight and exclusive rename dependencies. Windows and Darwin builds do not prove native execution. No limits assumed."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Open7"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "Length7"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Rollback7"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Rollback7"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Recovery7"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "Length7"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Rollback7"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-5c3e970ba8f8d83d",
+      "rationale": "R1 preserves sealed paths via the existing journal. R2 prevents purge from breaking them and R3 recognizes moved slugs.",
+      "mappings": [
+        {
+          "delta": "SD-d4c03d67",
+          "basis": "R2",
+          "disposition": "mapped",
+          "rationale": "The retention rule documents KEPT for journal destinations and unreadable journals."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Compared English and Portuguese retention rules with both scaffold copies and purgeLabel. All describe KEPT."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Recovery7"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Rollback7"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-5c3e970ba8f8d83d",
+      "rationale": "Compared attributed changes with R1-R3. Retention intervals remain unchanged and no MCP surface was added."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Parent7"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-5c3e970ba8f8d83d",
+      "rationale": "A bare rename and append cannot handle replacement or rollback. Shared journal and exclusive claims suffice without a second store. Revisit if crash atomicity becomes required."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-knowledge-archive-records-its-moves --strict",
+      "rationale": "Verified 17 commits."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-5c3e970ba8f8d83d",
+      "rationale": "Checked structural delta."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked component."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Checked boundaries."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Command succeeded. Two unrelated invalid specs limited coverage."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "Checked capability."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed result passed."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Sealed result passed."
+    }
+  ],
+  "evidence_refs": [
+    "Length7",
+    "Open7",
+    "Parent7",
+    "Recovery7",
+    "Rollback7",
+    "delegated-run:rrn-1a3f490394433ab7",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "structure:design-5c3e970ba8f8d83d"
+  ],
+  "findings": [
+    {
+      "id": "Rollback7",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/maintenance.go:908",
+      "action": "R1. A stale 2020-01-01-[audit].md passes publication but digestConfined rejects brackets at delivery_integrity.go:246. Retraction returns without undo, leaving the only copy unjournaled and purgeable. Preflight resolver syntax and undo failed verification when the object is still held.",
+      "disposition": "open"
+    },
+    {
+      "id": "Length7",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/maintenance.go:1009",
+      "action": "R1. The temporary name adds 33 bytes. A valid 223-byte dated report fits both directories but the 256-byte claim fails on NAME_MAX 255. Use a fixed-length random basename.",
+      "disposition": "open"
+    },
+    {
+      "id": "Parent7",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/knowledge_usage.go:111",
+      "action": "Open the archive through confined directory handles and test a linked parent. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "A linked knowledge parent supplies external archive slugs to knowledge-check. The archive and leaf checks miss that ancestor.",
+      "review_by": "2027-01-13"
+    },
+    {
+      "id": "Cost7",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/maintenance.go:1177",
+      "action": "Resolve from one snapshot under a shared purge lock with fail-closed retention. In scope, requires broader locking work.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Each purge candidate reads and marshals all entries. Cold resolution rereads the journal per absent source at relocation_journal.go:1034.",
+      "review_by": "2027-01-13"
+    },
+    {
+      "id": "Trace7",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/knowledge_archive_journal_test.go:17",
+      "action": "Add apply fixtures for all three cases. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The trace omits reports and failed publication rollback. The corrupt journal case at knowledge_purge_round32_test.go:32 only previews.",
+      "review_by": "2027-01-13"
+    },
+    {
+      "id": "Recovery7",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/archive_move_linux.go:138",
+      "action": "Report both failures and the surviving claim path in both implementations. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "When a new source blocks undo and a new destination blocks putting the claim back, the second error is discarded. The original remains under a random name absent from the diagnostic. The portable path does the same at maintenance.go:970.",
+      "review_by": "2027-01-13"
+    },
+    {
+      "id": "Open7",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/maintenance.go:1022",
+      "action": "Use nonblocking no-follow opens on Unix and verify the opened identity. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "On Darwin a FIFO substituted after Lstat can block the portable read-only open indefinitely under the archive lock. The digest open at 1037 also precedes its type check.",
+      "review_by": "2027-01-13"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:903b49d3c4aa27448b1d34cc6265f5be948984ce9dcd64a434d0b0801f1f0b63",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-1a3f490394433ab7",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-14T03:22:02Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-903b49d3c4aa2744",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "PPHOvWSJSNcgRUrEKQUpyvnU94WiOm+b4aYfhFEZK/ElramZQqMMrktSaHfCAtKURdGEcZQPeprrDaeB1GvgBA=="
+  },
+  "attested_at": "2026-12-14T03:22:02Z",
+  "path": ".pose/review-attestations/rva-5258d8cdc68dc23a.json"
+}

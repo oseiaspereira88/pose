@@ -1,0 +1,250 @@
+{
+  "run": {
+    "run_id": "rrn-1cb0e4dee9175bd6",
+    "proof_id": "rrp-2320657ea7518545cb67f741c5fcb9e2602e55a46c8281f74eb9aa926360ad4b",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-cb6032668fea6c2d",
+  "bundle_id": "rvb-48f4a84381672930",
+  "bundle_digest": "sha256:48f4a8438167293028317d73b32ca71b48e3921a22038c41694ca8efee9cc0a1",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "D1-D4 require complete Git history and known specs. Lines 5265-5304 enforce these. J1-J3 remain unresolved and no limits are accepted."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-1",
+      "rationale": "History and pin contexts are cancelled on return. No new workers. J3 remains outside this reassessment."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Verification uses existing state and warning fields at review_bundle.go:3798-3811."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-2",
+      "rationale": "Missing history, unknown trailers and failed reads refuse carry at review_bundle.go:5271-5358."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Inputs11"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Reason11"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-bundle-convergence",
+      "rationale": "Compared verification output and payload definitions. Existing CLI, MCP and stored schemas remain readable."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Link11"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-a0daa269816c0c11",
+      "rationale": "D1 isolates attributed blobs from unrelated tree changes. D2 checks later commits for unindexed work. D3 preserves exact seals. D4 requires live authority checks."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "English and Portuguese carry clauses match their scaffold copies and explain R1, R2 and D3."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Reason11"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Link11"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Inspected the attributed commits and CLI fixture against R1 and R2. Carry applies to in-progress specs and leaves completed retention separate."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Inputs11"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-a0daa269816c0c11",
+      "rationale": "Attribution alone misses unindexed touches. The history walk is justified. A shared live verifier would reduce divergence. Reconsider the walk if the index proves every intervening touch."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-approval-carries-over-other-scopes-changes --strict",
+      "rationale": "Matched cs-3bdf03bb588f."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability",
+      "rationale": "244 results and zero findings."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-a0daa269816c0c11",
+      "rationale": "Verified design input digest."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Confirmed Go component."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration",
+      "rationale": "70 contracts inspected. Three unrelated HTTP consumer gaps."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Two markers. Scan incomplete for two unrelated specs."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected backend Go."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review and attestation."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review and attestation."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed passing module result under rule n."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed passing module result under rule n."
+    }
+  ],
+  "evidence_refs": [
+    "Inputs11",
+    "Link11",
+    "Reason11",
+    "delegated-run:rrn-1cb0e4dee9175bd6",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/review-bundle-convergence",
+    "structure:design-a0daa269816c0c11",
+    "unit:pose-mcp/go/test-cli-0",
+    "unit:pose-mcp/go/test-pose-0",
+    "unit:pose-mcp/go/test-pose-1",
+    "unit:pose-mcp/go/test-pose-2"
+  ],
+  "findings": [
+    {
+      "id": "Link11",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:3087",
+      "action": "After alpha replaces a regular beta file with a committed in-project symlink to an ignored file, preparation hashes the local target (review_bundle.go:1240,1278). Carry checks only the link text. The target can change without any commit and inherit approval. Reject links as dispatchInputPath does or authenticate the resolved bytes and history.",
+      "disposition": "open"
+    },
+    {
+      "id": "Inputs11",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:2539",
+      "action": "The retry verifies consumed inputs at the old commit but checks only subject entries live. With eligible drift, replacing a consumed rule outside the subject with an in-project symlink to identical bytes preserves review_bundle.go:1851,5134 yet fails ordinary verification at review_dispatch.go:2036,2172. Reapply the live regular-file check for consumed inputs.",
+      "disposition": "open"
+    },
+    {
+      "id": "Reason11",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_bundle.go:3787",
+      "action": "Small and in scope. Propagate a bounded refusal through candidate selection.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "An invalidated approving run disappears at review_closeout.go:2550-2566. An untrailed edit then produces a misleading missing-approval warning.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Identity11",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_run_provenance.go:1131",
+      "action": "Small and in scope. Test unchanged declared identity with an independent live failure and assert retry is refused.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The identity-aware retry guard lacks a discriminating run test. review_run_governs_round31_test.go:8 exercises a different seal in lineage.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Parent11",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:3060",
+      "action": "Small and in scope. Accept a proven missing ancestor for a missing tree entry while rejecting links and access errors.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "When alpha deletes the last file in a directory with a valid later-removal witness, linkAbove treats the missing parent as unsafe before the absence check. A fresh checkout loses carry while one retaining the empty directory can pass.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:48f4a8438167293028317d73b32ca71b48e3921a22038c41694ca8efee9cc0a1",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-1cb0e4dee9175bd6",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-14T03:38:27Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-48f4a84381672930",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "4WFuTvKzmhmJbqjfZy0gB1tpGO/CZGj9Ig1Bhr7YVgtErewlw/ZaYUaFNNMRHjOCawEib5ifBsklLkkZjrc1Dg=="
+  },
+  "attested_at": "2026-12-14T03:38:27Z",
+  "path": ".pose/review-attestations/rva-cb6032668fea6c2d.json"
+}

@@ -1,0 +1,48 @@
+{
+  "batch": "20261214T022633-41a8c387",
+  "follow_ups": [
+    {
+      "id": "Fit101",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:3885 — Fresh parts [a] and [b] with a damaged original [a] pass the scope check. Line 3909 then drops b from dispatch.",
+      "disposition": "wait",
+      "reason": "waits because checking every fresh part against its original needs the scope check rework of group refitting",
+      "decided_at": "2026-12-14T04:34:41Z"
+    },
+    {
+      "id": "Fit102",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:997 — JSON reports repeat the original graph per part. A 200-member clique split 200 ways emits 3,980,000 edge pairs.",
+      "disposition": "wait",
+      "reason": "waits because emitting the graph once per batch changes the JSON report shape, a contract change for the next schema version",
+      "decided_at": "2026-12-14T04:34:41Z"
+    },
+    {
+      "id": "Fit103",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:3771 — A 200-member star split to singletons tries 1,328,247 multi-member cuts that strand leaves. Repeated connectivity scans make this quartic.",
+      "disposition": "wait",
+      "reason": "waits because pruning cuts that strand leaves needs the splitter search rewrite, as Split20",
+      "decided_at": "2026-12-14T04:34:41Z"
+    },
+    {
+      "id": "Fit104",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:657 — The CLI reference and both manuals omit run-time refitting. With --parallel 1 four fresh parts can rejoin while started groups retain their identity.",
+      "disposition": "wait",
+      "reason": "waits because documenting run-time refitting goes with the CLI reference refresh of the batch commands",
+      "decided_at": "2026-12-14T04:34:41Z"
+    },
+    {
+      "id": "Fit105",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:2801 — Three done groups and one fresh quartet give four workers at 2797 if groups changes to 1 before both rereads. Neither stable setting would split the quartet.",
+      "disposition": "wait",
+      "reason": "waits because reading the group setting once per pass needs the pass configuration snapshot of the runner",
+      "decided_at": "2026-12-14T04:34:41Z"
+    }
+  ],
+  "run": "rrn-a7352770989806d9",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-groups-fit-the-workers"
+}

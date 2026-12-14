@@ -1,0 +1,56 @@
+{
+  "batch": "20261214T022633-41a8c387",
+  "follow_ups": [
+    {
+      "id": "N903",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/validate.go:2512 — Each candidate buffers its entire ancestry and constructs another graph. One distant base can exhaust memory.",
+      "disposition": "wait",
+      "reason": "waits because bounding ancestry per candidate needs the streamed ancestry walk of the carry search",
+      "decided_at": "2026-12-14T04:34:41Z"
+    },
+    {
+      "id": "N904",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch.go:4262 — Seal diagnostics bypass the 16 MiB limit at line 484 and accumulate across all jobs at 4287.",
+      "disposition": "wait",
+      "reason": "waits because bounding seal diagnostics needs the shared diagnostic budget the prepare jobs do not have yet",
+      "decided_at": "2026-12-14T04:34:41Z"
+    },
+    {
+      "id": "N905",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validate_carry_cache_round30_unix_test.go:60 — The seed and wrong-head fixture at line 45 fail schema checks before testing path and identity protections.",
+      "disposition": "wait",
+      "reason": "waits because rebuilding the seed fixture to pass schema checks first is test work grouped with the carry cache fixture refactor",
+      "decided_at": "2026-12-14T04:34:41Z"
+    },
+    {
+      "id": "N906",
+      "severity": "low",
+      "text": ".pose/specs/2026-12-11-pose-review-batch-prepare-reuses-and-parallelizes.md:25 — The previous batchStep called Main in process at 15f9bc35f^ review_batch.go:280. Process savings and incremental memoization gains are unproven.",
+      "disposition": "wait",
+      "reason": "waits because measuring process savings needs the prepare benchmark this spec lists as a later proof",
+      "decided_at": "2026-12-14T04:34:42Z"
+    },
+    {
+      "id": "N907",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validate.go:2333 — Lock and publication failures silently resemble ordinary cache misses.",
+      "disposition": "wait",
+      "reason": "waits because reporting lock and publication failures needs the carry cache result type that tells them from misses",
+      "decided_at": "2026-12-14T04:34:42Z"
+    },
+    {
+      "id": "N908",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/validate_carry_round36_test.go:76 — Windows Go reports 0666 or 0444 for regular files (os/types_windows.go:179-181). The Unix permission assertion fails on Windows regardless of ACLs. Cross-compilation does not execute it.",
+      "disposition": "fix",
+      "reason": "fixed now: the mode assertion is skipped on Windows, where access is by ACL, commit 03a6cc890",
+      "decided_at": "2026-12-14T04:34:42Z"
+    }
+  ],
+  "run": "rrn-3198715a0f7ace82",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-prepare-reuses-and-parallelizes"
+}

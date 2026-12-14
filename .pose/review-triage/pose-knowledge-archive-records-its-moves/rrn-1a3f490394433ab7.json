@@ -1,0 +1,48 @@
+{
+  "batch": "20261214T022633-41a8c387",
+  "follow_ups": [
+    {
+      "id": "Parent7",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/knowledge_usage.go:111 — A linked knowledge parent supplies external archive slugs to knowledge-check. The archive and leaf checks miss that ancestor.",
+      "disposition": "wait",
+      "reason": "waits because checking every linked ancestor of the knowledge tree needs the confined walker the archive shares with the relocation redesign",
+      "decided_at": "2026-12-14T04:25:51Z"
+    },
+    {
+      "id": "Cost7",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/maintenance.go:1177 — Each purge candidate reads and marshals all entries. Cold resolution rereads the journal per absent source at relocation_journal.go:1034.",
+      "disposition": "wait",
+      "reason": "waits because indexing the journal once per purge needs the journal reader cache planned with Cost19",
+      "decided_at": "2026-12-14T04:25:51Z"
+    },
+    {
+      "id": "Trace7",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/knowledge_archive_journal_test.go:17 — The trace omits reports and failed publication rollback. The corrupt journal case at knowledge_purge_round32_test.go:32 only previews.",
+      "disposition": "wait",
+      "reason": "waits because extending the trace to reports and failed publication rollback is test work grouped with the archive journal test refactor",
+      "decided_at": "2026-12-14T04:25:52Z"
+    },
+    {
+      "id": "Recovery7",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/archive_move_linux.go:138 — When a new source blocks undo and a new destination blocks putting the claim back, the second error is discarded. The original remains under a random name absent from the diagnostic. The portable path does the same at maintenance.go:970.",
+      "disposition": "wait",
+      "reason": "waits because reporting both failures and the claim name needs the archive recovery report the knowledge spec defines with Rollback7 follow-ups",
+      "decided_at": "2026-12-14T04:25:52Z"
+    },
+    {
+      "id": "Open7",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/maintenance.go:1022 — On Darwin a FIFO substituted after Lstat can block the portable read-only open indefinitely under the archive lock. The digest open at 1037 also precedes its type check.",
+      "disposition": "wait",
+      "reason": "waits because a non-blocking portable open on Darwin needs the openRegularNoBlock port for the archive path, with the digest open reordered in the same change",
+      "decided_at": "2026-12-14T04:25:52Z"
+    }
+  ],
+  "run": "rrn-1a3f490394433ab7",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-knowledge-archive-records-its-moves"
+}

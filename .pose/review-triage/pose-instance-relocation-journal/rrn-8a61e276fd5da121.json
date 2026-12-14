@@ -1,0 +1,112 @@
+{
+  "batch": "20261214T022633-41a8c387",
+  "follow_ups": [
+    {
+      "id": "Clean19",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/publish_held_dir.go:125 — A PublishFault replacement followed by an error deletes the replacement.",
+      "disposition": "fix",
+      "reason": "fixed now: a failed publication removes only the staging file it created, commit 5a0d9f23f",
+      "decided_at": "2026-12-14T04:25:50Z"
+    },
+    {
+      "id": "Chain19",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:499 — For src/x to docs/x, docs to arch, arch/x to final with arch/other retained, the precheck rejects missing arch/x before following its exact move.",
+      "disposition": "wait",
+      "reason": "waits because following an exact last move past a retained sibling needs the chain search rewrite the journal spec defers, as Chain18",
+      "decided_at": "2026-12-14T04:25:50Z"
+    },
+    {
+      "id": "Pin19",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:458 — HEAD can change between sizing and reading records or before destination lookup at 613. Diff cleanliness at 432 also substitutes for committed bytes.",
+      "disposition": "wait",
+      "reason": "waits because pinning one revision across reads needs the delivery integrity rework that reads through one tree, as Pin18",
+      "decided_at": "2026-12-14T04:25:50Z"
+    },
+    {
+      "id": "Disk19",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:747 — Directory-only moves skip disk verification. An unstaged child deletion passes via the index and HEAD.",
+      "disposition": "wait",
+      "reason": "waits because directory-only moves need child tracking the delivery graph does not model yet, as Disk18",
+      "decided_at": "2026-12-14T04:25:50Z"
+    },
+    {
+      "id": "Crash19",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/spec_format.go:316 — Interruption before recording at 323 leaves a converted spec retry can skip. Release has the same gap at release_lifecycle.go:366–393.",
+      "disposition": "wait",
+      "reason": "waits because recording a conversion before it is visible needs the spec-format journal step the relocation redesign adds for both format and release",
+      "decided_at": "2026-12-14T04:25:51Z"
+    },
+    {
+      "id": "Open19",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:904 — A FIFO journal root passes confinement and blocks native Open before enumeration.",
+      "disposition": "wait",
+      "reason": "waits because opening the journal root without blocking needs the confined directory opener the relocation redesign shares with instance io",
+      "decided_at": "2026-12-14T04:25:51Z"
+    },
+    {
+      "id": "List19",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:683 — A directory swap after 680 hides conflicts from the pathname listing while 740 publishes through the original handle.",
+      "disposition": "wait",
+      "reason": "waits because listing through the held directory handle needs the relocation journal redesign, as List18",
+      "decided_at": "2026-12-14T04:25:51Z"
+    },
+    {
+      "id": "Cost19",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:511 — Equivalent entries repeat pairwise comparisons and hashes. Cycles and growing paths still walk to journal size at 729.",
+      "disposition": "wait",
+      "reason": "waits because memoizing equivalent entries and bounding walks belongs to the chain search rewrite, as Cost18",
+      "decided_at": "2026-12-14T04:25:51Z"
+    },
+    {
+      "id": "Git19",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:412 — Recursive ls-tree and diff buffer nested names outside the journal listing cap.",
+      "disposition": "wait",
+      "reason": "waits because bounding ls-tree and diff output needs the streamed Git reader the delivery integrity rework introduces",
+      "decided_at": "2026-12-14T04:25:51Z"
+    },
+    {
+      "id": "Reservation19",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/spec_format.go:511 — Failed directory fallback deletes a file substituted for its reservation.",
+      "disposition": "fix",
+      "reason": "fixed now: a failed directory move removes only its own reservation, commit ae64a3d3d",
+      "decided_at": "2026-12-14T04:25:51Z"
+    },
+    {
+      "id": "Link19",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:740 — Replacing tmp after Close publishes another object. The witness protects undo only.",
+      "disposition": "wait",
+      "reason": "waits because binding the published object after close needs the held-directory publication used by Stage19, which the journal writer adopts in the redesign",
+      "decided_at": "2026-12-14T04:25:51Z"
+    },
+    {
+      "id": "Root19",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/open_dir_nofollow_unix.go:16 — Unix moves reopen project.Name() separately for each parent. Replacing the root path with a link between opens can redirect the destination outside the held project.",
+      "disposition": "wait",
+      "reason": "waits because opening every parent from one held project handle needs the handle-confined move the Windows path already uses, ported to Unix in the redesign",
+      "decided_at": "2026-12-14T04:25:51Z"
+    },
+    {
+      "id": "Docs19",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/spec_format.go:471 — The comment promises refusal without exclusive rename, but directories use a reservation at 501.",
+      "disposition": "fix",
+      "reason": "fixed now: the comment says a directory falls back to a reserved destination, commit ae64a3d3d",
+      "decided_at": "2026-12-14T04:25:51Z"
+    }
+  ],
+  "run": "rrn-8a61e276fd5da121",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-relocation-journal"
+}

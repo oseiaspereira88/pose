@@ -1,0 +1,48 @@
+{
+  "batch": "20261214T022633-41a8c387",
+  "follow_ups": [
+    {
+      "id": "Inventory10",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/publish.go:344 — R1. With no prior generation, losing the first descriptor before inventory still lets generated names supply their own expected digest at 380. The earlier inventory also discards read errors at index_generation.go:1201.",
+      "disposition": "wait",
+      "reason": "waits because a first-generation descriptor needs the index generation format change this spec defers",
+      "decided_at": "2026-12-14T04:25:52Z"
+    },
+    {
+      "id": "Message10",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/publish.go:435 — R1/D3. A commit-msg hook can successfully remove the index attribution despite verbatim cleanup. Lines 442-481 verify parent, tree and paths only and allow an untrailed commit to reach check and push.",
+      "disposition": "fix",
+      "reason": "fixed now: publish refuses an index commit that lost its attribution, commit 8cb5f299c",
+      "decided_at": "2026-12-14T04:25:52Z"
+    },
+    {
+      "id": "Merge10",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/fixes.go:407 — R6/R8. With branch.pose-fixes/demo.mergeOptions=--squash the merge exits zero with upstream staged and HEAD still behind. Start at 196 reports success and publish pins the old lane tip.",
+      "disposition": "wait",
+      "reason": "waits because refusing merge options that squash needs the fixes-lane configuration check of the operator lane rework",
+      "decided_at": "2026-12-14T04:25:52Z"
+    },
+    {
+      "id": "Claim10",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/commit.go:529 — D2. An unchanged tracked file absent from Artifacts gets a modified claim. A disposable fixture returned success with only the spec changed, creating a claim with no corresponding source delta.",
+      "disposition": "wait",
+      "reason": "waits because limiting claims to changed artifacts needs the claim derivation from the commit diff the operator spec plans",
+      "decided_at": "2026-12-14T04:25:52Z"
+    },
+    {
+      "id": "Last10",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/publish.go:319 — Git failures are prefix-truncated before publishFailureText selects the tail. A 5 KiB hook progress line followed by a short rejection loses the reason, unlike the fixed build path.",
+      "disposition": "wait",
+      "reason": "waits because keeping the tail of Git failures needs the diagnostic bound moved after selection in the shared git runner of the operator rework",
+      "decided_at": "2026-12-14T04:25:52Z"
+    }
+  ],
+  "run": "rrn-a4438a658c3e20ff",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-operator-scripts-become-verbs"
+}

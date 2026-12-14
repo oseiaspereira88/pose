@@ -1,0 +1,280 @@
+{
+  "run": {
+    "run_id": "rrn-6c637c8ee9d3776f",
+    "proof_id": "rrp-b99fde2f05aa46b5bed39da9fec5805e6b5d2e1ed5157351bec52d53b76eac13",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-ec8fee2051a9f0a5",
+  "bundle_id": "rvb-563c607fd51f2a14",
+  "bundle_digest": "sha256:563c607fd51f2a147f52754660dbdae12f6039d58ebb62f67097dffd514af858",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Darwin12"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Signal12"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "Darwin12"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Drain12"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Darwin12"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Wait12"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "Darwin12"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Proof12"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "finding",
+      "evidence": "Darwin12"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-bdfd961b79df52f2",
+      "rationale": "D1 permits independent dispatch in one clone. D2 bounds quota exposure. One coordinator serializes record writes and closes at review_batch.go:2489-2520. D3 addresses dispatcher loss through registration before admission."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "structure:design-bdfd961b79df52f2",
+      "rationale": "Compared POSE.md:934, Portuguese :930, scaffold copies and cli.md:53. They agree on the default, ceiling, dispatch order and status fields."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Start12"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Darwin12"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-bdfd961b79df52f2",
+      "rationale": "R1-R5 cover settings, scheduling, settlement and status. D3 covers process ownership. No new member scheduler or automatic quota selection."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Signal12"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-bdfd961b79df52f2",
+      "rationale": "A worker pool alone cannot track surviving adapters across parent death. D3 warrants durable holds. A platform supervisor guaranteeing subtree exit would remove that need. No external queue or service is introduced."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-batch-runs-groups-in-parallel --strict",
+      "rationale": "Checked attribution."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-bdfd961b79df52f2",
+      "rationale": "Checked structure against D1-D3."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Checked component boundaries."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked component boundaries."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-adapter-containment-integration",
+      "rationale": "Checked contracts."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited zero with one uncovered item and two unreadable unrelated specs."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Selected review rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected review rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability",
+      "rationale": "Checked delivery reachability."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "No matrix producer for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed module build."
+    }
+  ],
+  "evidence_refs": [
+    "Darwin12",
+    "Drain12",
+    "Proof12",
+    "Signal12",
+    "Start12",
+    "Wait12",
+    "delegated-run:rrn-6c637c8ee9d3776f",
+    "structure:design-bdfd961b79df52f2"
+  ],
+  "findings": [
+    {
+      "id": "Darwin12",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/review_batch_hold.go:60",
+      "action": "Regression in 34213f31c. On Darwin :481 of review_batch_parallel.go exports the registry and review_dispatch.go:1541 registers the direct adapter. Only Linux uses the shim (:1417). No marker can arrive, so even success leaves an unresolved hold at review_batch_parallel.go:808 and blocks settlement and retry. Require shim proof only for shim-backed runs and test a real Darwin dispatch.",
+      "disposition": "open"
+    },
+    {
+      "id": "Signal12",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel.go:429",
+      "action": "Regression in 34213f31c. With failed Waitid or on other Unix, Wait can reap before done removes the command. While Wait drains pipes or done waits for mu, stopAll:599,673 can signal a reused numeric process group. Use a lifetime-safe fallback and test cancellation after reap.",
+      "disposition": "open"
+    },
+    {
+      "id": "Proof12",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel.go:735",
+      "action": "A shim still alive two seconds after forced stop gets its parented record overwritten by a PID/start-only record (:865). After it dies, recovery at :936 skips cleanup proof. A descendant spawned after the scan can survive unseen. Preserve shim metadata and test delayed death without confirmation.",
+      "disposition": "open"
+    },
+    {
+      "id": "Wait12",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel.go:681",
+      "action": "Bound the join and report the retained hold. Small and in scope, test a failed kill.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The forced stop ignores kill errors at :673 and waits unconditionally for ended. A failed signal or a descendant retaining the output pipe can strand cancellation and the batch lock.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Drain12",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel.go:210",
+      "action": "Share the abandonment-aware receive path and test combined failures. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "An admission save failure drains only results. A TERM-resistant child abandoned after a failed hold never sends, so the coordinator misses cancellation.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Identity12",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_batch_hold.go:110",
+      "action": "Reject missing Linux starts and use one verified registration identity. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Both start lookups can return empty on procfs errors. The comparison accepts cleaned start= with no identity, so an old empty marker can confirm a reused PID.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Start12",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_shim_linux.go:84",
+      "action": "Regression in 34213f31c. If adapter Start fails after admission, for example because a script interpreter is absent, the shim exits 127 without a marker. The new release check leaves a permanent hold despite no adapter starting, masking the launch failure and blocking retry. Confirm the empty subtree on this path and test retry.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:563c607fd51f2a147f52754660dbdae12f6039d58ebb62f67097dffd514af858",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-6c637c8ee9d3776f",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-14T03:27:23Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-563c607fd51f2a14",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "A9DYC5FakuFgFxT5LSwUBkHebt6Xg9M5ts7KsdSIjdz+tKD3hhZL9ALY1gc7yStJ1HDhSYcbhsvHuq2CqBY5Dg=="
+  },
+  "attested_at": "2026-12-14T03:27:23Z",
+  "path": ".pose/review-attestations/rva-ec8fee2051a9f0a5.json"
+}

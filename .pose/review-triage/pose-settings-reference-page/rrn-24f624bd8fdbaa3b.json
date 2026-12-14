@@ -1,0 +1,56 @@
+{
+  "batch": "20261214T022633-41a8c387",
+  "follow_ups": [
+    {
+      "id": "N91",
+      "severity": "low",
+      "text": "docs-site/docs/settings.md:155 — Lines 29 and 155 promise group proposals in pose check. With deferred accumulation, cli/check.go:1774-1780 only prints counts, ceiling and due status.",
+      "disposition": "wait",
+      "reason": "waits because the settings reference is regenerated with the deferred accumulation output once check prints group proposals",
+      "decided_at": "2026-12-14T04:43:25Z"
+    },
+    {
+      "id": "N92",
+      "severity": "low",
+      "text": "docs-site/docs/settings.md:195 — Lines 32 and 195 imply unconditional refusal. After a floor increase from session to model, cli/delegate_handoff.go:450-453 starts at model despite the stored session default.",
+      "disposition": "wait",
+      "reason": "waits because describing the floor increase start needs the handoff default resolution documented with its change",
+      "decided_at": "2026-12-14T04:43:25Z"
+    },
+    {
+      "id": "N93",
+      "severity": "low",
+      "text": "docs-site/docs/settings.md:100 — Lines 25, 100 and 114 require process death even for released scratch owned by the collector itself. housekeeping.go:565-570 and housekeeping_round34_test.go:103-123 show it can collect immediately.",
+      "disposition": "wait",
+      "reason": "waits because the retention wording for released scratch is regenerated with the settings reference refresh after K20",
+      "decided_at": "2026-12-14T04:43:25Z"
+    },
+    {
+      "id": "N94",
+      "severity": "low",
+      "text": "docs-site/docs/settings.md:144 — A zero cap yields six but pose review groups also reports a problem and exits 1 (cli/review_groups.go:82-96). The fallback alone hides this automation failure.",
+      "disposition": "wait",
+      "reason": "waits because describing the zero cap problem exit needs the groups command contract note in the settings reference refresh",
+      "decided_at": "2026-12-14T04:43:25Z"
+    },
+    {
+      "id": "N95",
+      "severity": "low",
+      "text": "docs-site/docs/settings.md:114 — The age-only rule at lines 100 and 114 misses lockless review runtimes. Even past retention an active registration or unreadable project inventory overrides collection (housekeeping.go:341-348,438-457).",
+      "disposition": "wait",
+      "reason": "waits because the age-only rule wording now also needs the S2 ownerless keep; regenerated with the settings reference refresh",
+      "decided_at": "2026-12-14T04:43:26Z"
+    },
+    {
+      "id": "N96",
+      "severity": "low",
+      "text": "docs-site/docs/settings.md:224 — The section omits --max precedence and fallback reporting. With a limit of 1, parallel-plan --max 3 uses 3 (cli/specs_parallel.go:49-74).",
+      "disposition": "wait",
+      "reason": "waits because the --max precedence note goes with the settings reference refresh",
+      "decided_at": "2026-12-14T04:43:26Z"
+    }
+  ],
+  "run": "rrn-24f624bd8fdbaa3b",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-settings-reference-page"
+}
