@@ -36,7 +36,10 @@
     {
       "id": "C255",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/layout_migration.go:785 — Deletion after initialization at 781 lets MkdirAll recreate cache without its wildcard. Rename at 788 then exposes bin to Git before checkpointing."
+      "text": "pose-mcp/internal/pose/layout_migration.go:785 — Deletion after initialization at 781 lets MkdirAll recreate cache without its wildcard. Rename at 788 then exposes bin to Git before checkpointing.",
+      "disposition": "wait",
+      "reason": "C255: migration crash window between delete and rename needs a checkpoint redesign, not a local fix",
+      "decided_at": "2026-12-14T19:16:02Z"
     },
     {
       "id": "C256",
