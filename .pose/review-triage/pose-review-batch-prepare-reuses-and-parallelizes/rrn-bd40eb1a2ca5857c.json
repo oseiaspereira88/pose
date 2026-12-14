@@ -36,7 +36,10 @@
     {
       "id": "N1005",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/validate.go:2333 — Lock and publication failures silently resemble empty caches. Line 2357 also ignores failure to persist publication order."
+      "text": "pose-mcp/internal/cli/validate.go:2333 — Lock and publication failures silently resemble empty caches. Line 2357 also ignores failure to persist publication order.",
+      "disposition": "wait",
+      "reason": "waits because surfacing lock and publication failures of the carry cache needs the cache diagnostics planned with memory stage 2",
+      "decided_at": "2026-12-14T06:55:11Z"
     }
   ],
   "run": "rrn-bd40eb1a2ca5857c",
