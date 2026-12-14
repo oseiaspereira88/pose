@@ -12,7 +12,10 @@
     {
       "id": "Timers20",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/judged_follow_ups.go:343 — Timer1 and Timer2 both match item IDs in waits for Timer1 and Timer2 because the device requires both events."
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:343 — Timer1 and Timer2 both match item IDs in waits for Timer1 and Timer2 because the device requires both events.",
+      "disposition": "wait",
+      "reason": "waits because Timer1 has the shape of an identifier; telling an event from an item needs the parser Series20 waits for",
+      "decided_at": "2026-12-14T17:26:03Z"
     },
     {
       "id": "List20",
