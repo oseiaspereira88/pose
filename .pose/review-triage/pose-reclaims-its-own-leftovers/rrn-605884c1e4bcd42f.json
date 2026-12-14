@@ -44,7 +44,10 @@
     {
       "id": "K16",
       "severity": "low",
-      "text": "pose-mcp/internal/testgit/testgit_test.go:133 — Windows ignores the fixture's TMPDIR override. The same applies at delegate_task_claim_round33_test.go:21 and delegate_task_retry_round34_test.go:23."
+      "text": "pose-mcp/internal/testgit/testgit_test.go:133 — Windows ignores the fixture's TMPDIR override. The same applies at delegate_task_claim_round33_test.go:21 and delegate_task_retry_round34_test.go:23.",
+      "disposition": "wait",
+      "reason": "waits because Windows TMPDIR fixtures need the Windows test environment this engine does not run in CI yet",
+      "decided_at": "2026-12-14T01:46:36Z"
     },
     {
       "id": "K17",
