@@ -1,0 +1,400 @@
+{
+  "run": {
+    "run_id": "rrn-605884c1e4bcd42f",
+    "proof_id": "rrp-b3ab0fa1fc5799ce423bea4a90ca785aaf1bcc675bfe9682f1d76062c108e8ab",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-3ce0d0d3272bf1b8",
+  "bundle_id": "rvb-36c4123421c13f00",
+  "bundle_digest": "sha256:36c4123421c13f008b63a04f8ea8081f597c046f88f26b1f949dfba1ed2d3967",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "K2"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "K3"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "K5"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "K6"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "K4"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "K4"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "K1"
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "K17"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "K13"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "K7"
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "K6"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/help-lists-every-command-integration",
+      "rationale": "Cleanup and settings are additive. Existing CLI and MCP signatures remain available."
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "The new event is registered at activity.go:45 and activity_delivery.go:74. The three unobserved HTTP consumers are unrelated."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-b363f6cce4889bcf",
+      "rationale": "The ADR selects batch boundaries because explicit cleanup leaves interrupted runs accumulating. Owner locks distinguish live work and retention covers older scratch.",
+      "mappings": [
+        {
+          "delta": "SD-fcbee4b4",
+          "basis": "R3",
+          "disposition": "mapped",
+          "rationale": "The ADR authorizes automatic removal at finish and qualifying prepare with proven as default."
+        }
+      ]
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-b363f6cce4889bcf",
+      "rationale": "The changes cover R1-R6, producer locks, batch recovery, diagnostics and test isolation. Go caches and manual clones remain outside the intended families."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-b363f6cce4889bcf",
+      "rationale": "Explicit cleanup alone misses R3. A shared scanner and batch hooks avoid a daemon or scans on every command. Revisit if other workflows dominate accumulation."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-reclaims-its-own-leftovers --strict",
+      "rationale": "Ran against the sealed checkout."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-b363f6cce4889bcf",
+      "rationale": "Ran against the sealed checkout."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Ran against the sealed checkout."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Ran against the sealed checkout."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Ran against the sealed checkout."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited zero with one uncovered item and two unrelated unreadable specs. Coverage is incomplete."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the completed review and recorded attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the completed review and recorded attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Ran against the sealed checkout."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Ran against the sealed checkout."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability",
+      "rationale": "Ran against the sealed checkout."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed Go suite per rule (n)."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "The matrix declares no producer for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed Go suite per rule (n)."
+    }
+  ],
+  "evidence_refs": [
+    "K1",
+    "K13",
+    "K17",
+    "K2",
+    "K3",
+    "K4",
+    "K5",
+    "K6",
+    "K7",
+    "delegated-run:rrn-605884c1e4bcd42f",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/help-lists-every-command-integration",
+    "structure:design-b363f6cce4889bcf"
+  ],
+  "findings": [
+    {
+      "id": "K1",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:1190",
+      "action": "R5. If the disk fills, the unconfirmed-termination marker write can fail silently. Unlock then makes the valid owner collectible at housekeeping.go:485 while descendants may still run. Persist uncertainty before launch and clear it only on confirmed exit.",
+      "disposition": "open"
+    },
+    {
+      "id": "K2",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/housekeeping.go:430",
+      "action": "R1/R5. The TMPDIR scan covers every project but reads only local markers and ignores errors and lost markers. A lockless legacy review active in project A with an old dead owner is deleted by proven cleanup in B. Require reliable marker clearance before accepting legacy proof.",
+      "disposition": "open"
+    },
+    {
+      "id": "K3",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/cleanup.go:197",
+      "action": "R1/R2. A clean checkout returning after Lstat at 214 is deleted by ordinary Git remove. Batch recovery has the same gap at review_batch.go:976. Exclude recreation through removal or retain uncertain registrations.",
+      "disposition": "open"
+    },
+    {
+      "id": "K4",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1094",
+      "action": "R3. After deletion and an append failure, a resume can recreate the same runtime before reconciliation. Presence discards the old intent and loses its event. Track the removed directory identity and completion.",
+      "disposition": "open"
+    },
+    {
+      "id": "K5",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1069",
+      "action": "R3. A crash after append before intent unlink replays the removal. activity.go:116 includes current HEAD in the event ID, so replay after a commit creates a distinct event. Deduplicate by stable removal ID across heads.",
+      "disposition": "open"
+    },
+    {
+      "id": "K6",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1089",
+      "action": "R3. The intent directory follows symlinked parents. Reconciliation reads arbitrary-sized JSON and deletes matching files through that path at 1095 or 1101. Unverified fields can enter the activity stream. Bind writes, bounded reads and deletion to a private directory and validate the record.",
+      "disposition": "open"
+    },
+    {
+      "id": "K7",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/testgit/coverage_test.go:174",
+      "action": "R6. Any Isolate selector in TestMain counts, even after m.Run or without calling cleanup. A child can create runtimes in the inherited temp directory and pass. Require the actual isolation lifecycle and exercise a leaking child.",
+      "disposition": "open"
+    },
+    {
+      "id": "K8",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_adapter_containment.go:647",
+      "action": "R5. Windows releases the lock before gitlink and Go cleanup. A collector can move the runtime and fail the identity check at 663. Coordinate teardown with collectors until detachment.",
+      "disposition": "open"
+    },
+    {
+      "id": "K9",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/delegation_task.go:690",
+      "action": "R5. The task path always releases and removes its runtime even when killProcessGroup fails at 769-785 and descendants may still use it. Retain uncertain task runtimes under the same protection as reviews.",
+      "disposition": "open"
+    },
+    {
+      "id": "K10",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/cleanup.go:272",
+      "action": "R1. A finished batch record survives reuse of its sibling path by an unrelated branch. The check compares branch only to the record naming convention and never to Git's actual registration. If the new checkout disappears, cleanup forgets it. Match the registered branch and batch identity.",
+      "disposition": "open"
+    },
+    {
+      "id": "K11",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/cleanup.go:235",
+      "action": "Small in scope. Bound regular-file reads and report malformed metadata.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "An unbounded gitdir read can hang on a FIFO or exhaust memory.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "K12",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/cleanup.go:223",
+      "action": "Within scope, moderate. Index registrations once and recheck the selected entry before removal.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Each candidate reopens Git and rescans all admin directories, repeated on apply. Large stale inventories incur quadratic reads.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "K13",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:970",
+      "action": "Small in scope. Distinguish verified absence from lookup failure.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Admin lookup errors including permissions and Git failures are treated as no registration.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "K14",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/doctor.go:1669",
+      "action": "Small in scope. Report incomplete inventory and scan errors.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "An unreadable temp root hides the check and partial scans can return OK.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "K15",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/housekeeping_test.go:154",
+      "action": "Small in scope. Use a valid lockless live owner and assert the liveness reason.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The live-owner test uses a nonfamily directory and test run operation. The held lock alone passes it.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "K16",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/testgit/testgit_test.go:133",
+      "action": "Small in scope. Set TMP, TEMP and TMPDIR in all three fixtures.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Windows ignores the fixture's TMPDIR override. The same applies at delegate_task_claim_round33_test.go:21 and delegate_task_retry_round34_test.go:23.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "K17",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/settings.md:116",
+      "action": "Small in scope. Correct settings.go:249 and regenerate the reference, then align doctor eligibility.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The reference says unreadable retention uses the default and doctor agrees with cleanup. cleanup.go:112 keeps age candidates while doctor.go:1666 uses 72 hours.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "K18",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/housekeeping.go:430",
+      "action": "Small in scope. Use a read-only marker query.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Dry-run cleanup and doctor can write a stall claim for a silent dead marker through delegation_active.go:235, despite being inventory operations.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "K19",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/housekeeping.go:452",
+      "action": "R5 confinement. The adapter uses the runtime as TMPDIR. A symlink left at the termination marker makes os.WriteFile truncate a target outside the runtime on termination failure. Use exclusive, root-bound publication.",
+      "disposition": "open"
+    },
+    {
+      "id": "K20",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/housekeeping.go:485",
+      "action": "R5. If the adapter replaces the runtime lock file, the producer still holds the old inode. A free replacement with a valid owner bypasses even a live PID and active marker at 341. Bind the lock to the published incarnation and retain conflicting evidence.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:36c4123421c13f008b63a04f8ea8081f597c046f88f26b1f949dfba1ed2d3967",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-605884c1e4bcd42f",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-14T00:14:58Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-36c4123421c13f00",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "hknhBVq4q6X2algE1R1wOeWUleXFcww2YAmwXgQfr2LAsElMTOLFM6WjV2MWstEnnWQ8znh98y5zArfkdllJBg=="
+  },
+  "attested_at": "2026-12-14T00:14:58Z",
+  "path": ".pose/review-attestations/rva-3ce0d0d3272bf1b8.json"
+}
