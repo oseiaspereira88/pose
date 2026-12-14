@@ -1008,7 +1008,7 @@ func collectBatchLeftovers(root, batch string, stderr io.Writer) *posemodel.Auto
 		// Each removal carries its own identity: the same resumed name
 		// removed again at an unchanged HEAD is a second record, not a
 		// repeat of the first (batch round 32, N12).
-		intent := removalIntent{Removal: removalID(), Family: e.Family, Entry: filepath.Base(e.Path), Path: e.Path, Bytes: e.Bytes, Batch: batch}
+		intent := removalIntent{Removal: removalID(), Family: e.Family, Entry: filepath.Base(e.Path), Path: e.Path, Bytes: e.Bytes, Batch: batch, Identity: e.Identity()}
 		if err := writeRemovalIntent(root, intent); err != nil {
 			return nil, fmt.Errorf("its removal cannot be recorded first: %w", err)
 		}
@@ -1040,6 +1040,10 @@ type removalIntent struct {
 	Bytes     int64  `json:"bytes"`
 	Batch     string `json:"batch,omitempty"`
 	Completed bool   `json:"completed,omitempty"`
+	// Identity is the removed directory's device and inode: a directory
+	// at the name that is not it was created after the removal, which did
+	// happen (batch round 37, reclaims S5).
+	Identity string `json:"identity,omitempty"`
 }
 
 // removalIntentMaxBytes bounds an intent record when read.
@@ -1053,7 +1057,9 @@ var reviewBatchIDPattern = regexp.MustCompile(`^[0-9]{8}T[0-9]{6}-[0-9a-f]{8}$`)
 // valid says whether the intent is one this engine writes: a fresh removal
 // ID, an engine leftover's name of its family, and a path of that name.
 func (i removalIntent) valid() bool {
-	return removalIDPattern.MatchString(i.Removal) && i.Entry != "" && posemodel.LeftoverFamilyOf(i.Entry) == i.Family &&
+	// The family must be one the engine names: an unknown entry's empty
+	// family would equal an omitted one (batch round 37, reclaims S7).
+	return removalIDPattern.MatchString(i.Removal) && i.Entry != "" && i.Family != "" && posemodel.LeftoverFamilyOf(i.Entry) == i.Family &&
 		filepath.IsAbs(i.Path) && filepath.Base(i.Path) == i.Entry && i.Bytes >= 0 && (i.Batch == "" || reviewBatchIDPattern.MatchString(i.Batch))
 }
 
@@ -1195,12 +1201,22 @@ func reconcileRemovalIntents(store posemodel.Store, stderr io.Writer) {
 			continue
 		}
 		if !intent.Completed {
-			if _, err := os.Lstat(intent.Path); err == nil {
-				_ = dir.Remove(e.Name())
-				continue
+			if info, err := os.Lstat(intent.Path); err == nil {
+				if intent.Identity == "" || posemodel.FileIdentity(info) == intent.Identity {
+					_ = dir.Remove(e.Name())
+					continue
+				}
+				// Another directory at the name: the one removed is gone,
+				// and its removal is recorded.
 			} else if !errors.Is(err, os.ErrNotExist) {
 				continue
 			}
+		}
+		// A collection stopped between its move aside and the deletion is
+		// finished here, and recorded once under this intent (batch round
+		// 37, reclaims S6).
+		if _, err := posemodel.FinishInterruptedCollection(intent.Path, intent.Identity); err != nil {
+			continue
 		}
 		journaled, ok := removalJournaled(store.Root, intent.Removal)
 		if !ok {

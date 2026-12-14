@@ -708,6 +708,52 @@ func treeBytes(dir string) int64 {
 // again that it is still a directory of the engine's form in the scanned
 // directory, created by this user. Directories a run left without write
 // permission are made writable inside the entry only; links are not followed.
+// Identity is the device and inode of the directory the scan judged, or
+// "" where the platform gives none.
+func (l Leftover) Identity() string {
+	if l.scanned == nil {
+		return ""
+	}
+	return fileIdentity(l.scanned)
+}
+
+// FileIdentity is the device and inode of info, or "".
+func FileIdentity(info fs.FileInfo) string { return fileIdentity(info) }
+
+// FinishInterruptedCollection removes the aside a collection of path moved
+// the directory of identity to and was stopped before deleting: the
+// removal is then complete, and recorded once under its own intent, never
+// again as the aside's (batch round 37, reclaims S6). It reports whether
+// such an aside was there.
+func FinishInterruptedCollection(path, identity string) (bool, error) {
+	if identity == "" {
+		return false, nil
+	}
+	scanDir := filepath.Dir(path)
+	unlock, err := holdCollectorLock(scanDir)
+	if err != nil {
+		return false, err
+	}
+	defer unlock()
+	entries, err := os.ReadDir(scanDir)
+	if err != nil {
+		return false, err
+	}
+	prefix := leftoverRunName(filepath.Base(path)) + ".pose-collecting-"
+	for _, e := range entries {
+		if !strings.HasPrefix(e.Name(), prefix) {
+			continue
+		}
+		aside := filepath.Join(scanDir, e.Name())
+		info, err := os.Lstat(aside)
+		if err != nil || !info.IsDir() || fileIdentity(info) != identity {
+			continue
+		}
+		return true, os.RemoveAll(aside)
+	}
+	return false, nil
+}
+
 func RemoveLeftover(scanDir string, entry Leftover) error {
 	if entry.Decision != LeftoverCollect {
 		return fmt.Errorf("%s is kept: %s", entry.Path, entry.Reason)

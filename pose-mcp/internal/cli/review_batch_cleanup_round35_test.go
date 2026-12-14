@@ -110,3 +110,62 @@ func TestAForeignIntentIsIgnored(t *testing.T) {
 		}
 	}
 }
+
+// Batch round 37, reclaims S7: an intent for a name of no engine family,
+// with the family omitted, is not one this engine writes.
+func TestAnIntentWithNoFamilyIsInvalid(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "notes")
+	if (removalIntent{Removal: "abcdef0123456789", Entry: "notes", Path: path, Completed: true}).valid() {
+		t.Fatal("S7: an intent with no family for an unknown name was valid")
+	}
+}
+
+// Batch round 37, reclaims S5 and S6: an unfinished intent whose directory
+// was removed and its name recreated is journaled; one stopped with its
+// directory moved aside is finished and journaled once.
+func TestAnInterruptedRemovalIsJournaledOnce(t *testing.T) {
+	root := batchInstance(t, "")
+	tmp := t.TempDir()
+	isolateTempDir(t, tmp)
+	identityOf := func(path string) string {
+		info, err := os.Lstat(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return posemodel.FileIdentity(info)
+	}
+	recreated := filepath.Join(tmp, "pose-index-818181")
+	os.Mkdir(recreated, 0o700)
+	removed := identityOf(recreated)
+	os.Rename(recreated, filepath.Join(t.TempDir(), "removed"))
+	os.Mkdir(recreated, 0o700)
+	if err := writeRemovalIntent(root, removalIntent{Removal: "aaaa000011112222", Family: "index-scratch", Entry: filepath.Base(recreated), Path: recreated, Identity: removed}); err != nil {
+		t.Fatal(err)
+	}
+	moved := filepath.Join(tmp, "pose-index-828282")
+	os.Mkdir(moved, 0o700)
+	asideIdentity := identityOf(moved)
+	aside := moved + ".pose-collecting-0123456789ab"
+	os.Rename(moved, aside)
+	if err := writeRemovalIntent(root, removalIntent{Removal: "bbbb000011112222", Family: "index-scratch", Entry: filepath.Base(moved), Path: moved, Identity: asideIdentity}); err != nil {
+		t.Fatal(err)
+	}
+	collectBatchLeftovers(root, "", os.Stderr)
+	collectBatchLeftovers(root, "", os.Stderr)
+	if _, err := os.Lstat(aside); !os.IsNotExist(err) {
+		t.Fatalf("S6: the interrupted collection's aside was left: %v", err)
+	}
+	events, _ := posemodel.ReadActivity(root, posemodel.ActivityFilter{})
+	byRemoval := map[string]int{}
+	for _, e := range events {
+		if e.Kind == posemodel.ActivityLeftoverCollected {
+			byRemoval[e.Payload["removal"]]++
+		}
+	}
+	if byRemoval["aaaa000011112222"] != 1 {
+		t.Fatalf("S5: a removal whose name was recreated was not journaled once: %v", byRemoval)
+	}
+	if byRemoval["bbbb000011112222"] != 1 || len(byRemoval) != 2 {
+		t.Fatalf("S6: an interrupted collection was not journaled once: %v", byRemoval)
+	}
+}
