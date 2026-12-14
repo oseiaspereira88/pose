@@ -36,7 +36,10 @@
     {
       "id": "Open21",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/relocation_journal.go:904 — A FIFO journal root blocks Open before enumeration."
+      "text": "pose-mcp/internal/pose/relocation_journal.go:904 — A FIFO journal root blocks Open before enumeration.",
+      "disposition": "wait",
+      "reason": "waits because a FIFO at the journal root needs a hostile writer inside .pose; the nonblocking open goes with the instance-io platform work",
+      "decided_at": "2026-12-14T17:26:00Z"
     },
     {
       "id": "List21",
