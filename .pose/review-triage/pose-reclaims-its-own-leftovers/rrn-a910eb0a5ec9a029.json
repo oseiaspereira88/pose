@@ -92,7 +92,10 @@
     {
       "id": "L15",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/cleanup.go:201 — Raw Git output is joined into JSON and text errors without the redaction or length limit used by review_batch.go:979. A multiline diagnostic can inject output lines."
+      "text": "pose-mcp/internal/cli/cleanup.go:201 — Raw Git output is joined into JSON and text errors without the redaction or length limit used by review_batch.go:979. A multiline diagnostic can inject output lines.",
+      "disposition": "wait",
+      "reason": "waits because bounding and redacting Git output in cleanup errors goes with one shared diagnostic helper for every Git call of the cleanup",
+      "decided_at": "2026-12-14T17:26:02Z"
     }
   ],
   "run": "rrn-a910eb0a5ec9a029",
