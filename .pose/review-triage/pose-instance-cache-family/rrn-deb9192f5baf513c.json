@@ -52,7 +52,10 @@
     {
       "id": "Timeout24",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/relocation_journal.go:413 — Git discovery uses a background context and can stall indefinitely before the lock timeout starts."
+      "text": "pose-mcp/internal/pose/relocation_journal.go:413 — Git discovery uses a background context and can stall indefinitely before the lock timeout starts.",
+      "disposition": "wait",
+      "reason": "waits because Git discovery stalling before the lock timeout needs a context threaded through the journal API, a change of its own",
+      "decided_at": "2026-12-14T15:20:12Z"
     },
     {
       "id": "Diagnostic24",
