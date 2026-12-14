@@ -1,0 +1,21 @@
+{
+  "batch": "20261213T231001-44b1722a",
+  "follow_ups": [
+    {
+      "id": "Pipe9",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_triage.go:548 — An idle FIFO stalls --from before the bounded read.",
+      "disposition": "fix",
+      "reason": "fixed now: --from opens only a regular file without blocking, commit 1295546a5",
+      "decided_at": "2026-12-14T01:46:35Z"
+    },
+    {
+      "id": "Last9",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/publish.go:184 — A 5 KiB progress line followed by a short fatal line fits twelve lines but the prefix cut at 513 loses the error."
+    }
+  ],
+  "run": "rrn-48d70afa7c11c034",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-operator-scripts-become-verbs"
+}
