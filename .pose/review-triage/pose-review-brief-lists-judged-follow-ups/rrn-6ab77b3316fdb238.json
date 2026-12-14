@@ -28,7 +28,10 @@
     {
       "id": "Prefix18",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/judged_follow_ups.go:310 — Verify the worker connects, waits for N1, SIGUSR1 until shutdown. The first alternative treats the comma as terminal and bypasses the capital-name time restriction."
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:310 — Verify the worker connects, waits for N1, SIGUSR1 until shutdown. The first alternative treats the comma as terminal and bypasses the capital-name time restriction.",
+      "disposition": "fix",
+      "reason": "fixed now: a comma closes an identifier only before lower case or the end, commit ce732dc7e",
+      "decided_at": "2026-12-14T11:53:33Z"
     },
     {
       "id": "Cost18",
