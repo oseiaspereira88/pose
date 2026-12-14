@@ -12,7 +12,10 @@
     {
       "id": "Timeout22",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/relocation_journal.go:413 — RawHistoryGit uses a background context. Stalled discovery can prevent the 30 second lock wait from starting."
+      "text": "pose-mcp/internal/pose/relocation_journal.go:413 — RawHistoryGit uses a background context. Stalled discovery can prevent the 30 second lock wait from starting.",
+      "disposition": "wait",
+      "reason": "waits because a bounded discovery context needs the Git timeout plumbing shared with the resolver spec, as Timeout21",
+      "decided_at": "2026-12-14T04:25:48Z"
     },
     {
       "id": "Recreate22",
