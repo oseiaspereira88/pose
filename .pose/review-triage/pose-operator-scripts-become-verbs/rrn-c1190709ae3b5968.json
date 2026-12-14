@@ -44,7 +44,10 @@
     {
       "id": "Trailer14",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/commit.go:484 — R2/R7. A hook can drop extra trailers or add closed attribution even to a plain lane commit without failing verification."
+      "text": "pose-mcp/internal/cli/commit.go:484 — R2/R7. A hook can drop extra trailers or add closed attribution even to a plain lane commit without failing verification.",
+      "disposition": "wait",
+      "reason": "waits because a hook rewriting trailers is a local tamper the closeout trailer check still catches; exact trailer comparison goes with the lane commit review",
+      "decided_at": "2026-12-14T14:00:47Z"
     },
     {
       "id": "Claim14",
