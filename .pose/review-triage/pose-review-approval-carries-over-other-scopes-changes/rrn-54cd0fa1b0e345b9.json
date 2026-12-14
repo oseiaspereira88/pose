@@ -1,0 +1,31 @@
+{
+  "batch": "20261214T123611-cb11a086",
+  "follow_ups": [
+    {
+      "id": "Reason15",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_bundle.go:3833 — An untrailed edit invalidates the approving run. review_closeout.go:2550-2566 drops it, so verify reports no earlier approval.",
+      "disposition": "wait",
+      "reason": "waits because an untrailed edit invalidating a run is the conservative outcome; reporting it as such is a message change",
+      "decided_at": "2026-12-14T14:12:20Z"
+    },
+    {
+      "id": "Identity15",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_run_provenance.go:1131 — The lineage test uses another seal and misses the retry guard for the same seal with declared implementation identity."
+    },
+    {
+      "id": "Inputs15",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_bundle.go:5422 — No carry test isolates the consumed-input check from dispatch."
+    },
+    {
+      "id": "State15",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_approval_carry_test.go:32 — The R1 fixture checks approval and a substring but would pass if the state stopped being ready-to-close."
+    }
+  ],
+  "run": "rrn-54cd0fa1b0e345b9",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-approval-carries-over-other-scopes-changes"
+}
