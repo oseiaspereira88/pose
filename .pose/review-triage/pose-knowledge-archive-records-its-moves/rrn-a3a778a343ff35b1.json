@@ -12,7 +12,10 @@
     {
       "id": "Cost6",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/maintenance.go:1021 — Each candidate reparses and serializes the journal. Cold resolution rereads it per missing source at relocation_journal.go:1034."
+      "text": "pose-mcp/internal/cli/maintenance.go:1021 — Each candidate reparses and serializes the journal. Cold resolution rereads it per missing source at relocation_journal.go:1034.",
+      "disposition": "wait",
+      "reason": "waits because reparsing the journal per candidate is a cost; one parse per archive pass waits for a measured need",
+      "decided_at": "2026-12-14T01:46:35Z"
     },
     {
       "id": "Trace6",
