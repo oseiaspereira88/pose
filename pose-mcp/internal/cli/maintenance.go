@@ -1005,10 +1005,14 @@ func portableArchiveMove(project *os.Root, from, to string) (archiveMove, error)
 			// under a recovery name (batch round 39, knowledge Save9).
 			if _, lerr := project.Lstat(from); lerr == nil {
 				r := pathpkg.Join(pathpkg.Dir(from), archiveRecoveryName(pathpkg.Base(from)))
-				if rerr := renameNoReplace(project, c, r); rerr == nil {
+				rerr := renameNoReplace(project, c, r)
+				if rerr == nil {
 					landed = r
 					return nil
 				}
+				// Both names said, not only the first (batch round 39,
+				// knowledge Recovery9).
+				err = fmt.Errorf("%s is taken (%v), and so is the recovery name %s (%v)", from, err, r, rerr)
 			}
 			_ = renameNoReplace(project, c, to)
 			return err
@@ -1087,7 +1091,10 @@ func regularIdentity(project *os.Root, name string) (os.FileInfo, error) {
 	if !info.Mode().IsRegular() {
 		return nil, fmt.Errorf("%s is not a regular file", name)
 	}
-	f, err := project.OpenFile(name, os.O_RDONLY, 0)
+	// Opened without blocking: a FIFO put at the name after the check
+	// never stalls the archive's lock holder, and is refused by its type
+	// (batch round 39, knowledge Open9).
+	f, err := project.OpenFile(name, os.O_RDONLY|manifestOpenFlags, 0)
 	if err != nil {
 		return nil, err
 	}
@@ -1096,13 +1103,16 @@ func regularIdentity(project *os.Root, name string) (os.FileInfo, error) {
 	if err != nil {
 		return nil, err
 	}
+	if !opened.Mode().IsRegular() {
+		return nil, fmt.Errorf("%s is not a regular file", name)
+	}
 	return opened, nil
 }
 
 // digestIdentity hashes name through a handle checked to be want, and
 // returns the handle's identity once hashed.
 func digestIdentity(project *os.Root, name string, want os.FileInfo) (string, os.FileInfo, error) {
-	f, err := project.OpenFile(name, os.O_RDONLY, 0)
+	f, err := project.OpenFile(name, os.O_RDONLY|manifestOpenFlags, 0)
 	if err != nil {
 		return "", nil, err
 	}

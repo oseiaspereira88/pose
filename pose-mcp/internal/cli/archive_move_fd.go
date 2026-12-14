@@ -150,10 +150,14 @@ func moveArchive(project *os.Root, from, to string) (archiveMove, error) {
 			var occupied unix.Stat_t
 			if unix.Fstatat(fromFd, path.Base(from), &occupied, unix.AT_SYMLINK_NOFOLLOW) == nil {
 				r := archiveRecoveryName(path.Base(from))
-				if rerr := renameatNoReplace(toFd, c, fromFd, r); rerr == nil {
+				rerr := renameatNoReplace(toFd, c, fromFd, r)
+				if rerr == nil {
 					landed = path.Join(path.Dir(from), r)
 					return nil
 				}
+				// Both names said, not only the first (batch round 39,
+				// knowledge Recovery9).
+				err = fmt.Errorf("%s is taken (%v), and so is the recovery name %s (%v)", from, err, path.Join(path.Dir(from), r), rerr)
 			}
 			_ = renameatNoReplace(toFd, c, toFd, path.Base(to))
 			return err
