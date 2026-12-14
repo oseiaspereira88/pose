@@ -1,0 +1,46 @@
+{
+  "batch": "20261214T160039-26c2cfe6",
+  "follow_ups": [
+    {
+      "id": "N171",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch_parallel.go:741 — Forced stop ignores the signal error at 733 and waits indefinitely for ended. A failed kill or inherited output pipe can strand the watcher and lock.",
+      "disposition": "wait",
+      "reason": "waits because bounding the wait after a failed kill needs the stop protocol to bound its joins, as N163 decided",
+      "decided_at": "2026-12-14T17:26:02Z"
+    },
+    {
+      "id": "N172",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch_parallel.go:210 — After admission save failure the drain waits only for results. A TERM-resistant child abandoned at 730 can block cancellation indefinitely."
+    },
+    {
+      "id": "N173",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_shim_linux.go:62 — Subreaper setup failure exits before cleanup proof. A published hold blocks retry although no adapter started."
+    },
+    {
+      "id": "N174",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch_parallel.go:324 — The signal branch claims a clean stop before checking unresolved. A live shim at 922, missing proof at 904 or survivors at 742 need not populate unheld."
+    },
+    {
+      "id": "N175",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/close_commit.go:131 — Oversized JSON validation reopens the path after Lstat. A FIFO swapped in before os.Open stalls settlement under the batch lock. Smaller records have the same gap at 93."
+    },
+    {
+      "id": "N176",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:1447 — Gate pipe ends remain open until garbage collection on environment or draft setup failure at 1456 or 1498, before admission closes them."
+    },
+    {
+      "id": "N177",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_parallel.go:252 — After abandonment returns at 288, a sibling that finishes later blocks forever sending to results without a receiver."
+    }
+  ],
+  "run": "rrn-c550fc799d7b38c0",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-runs-groups-in-parallel"
+}
