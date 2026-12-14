@@ -1,0 +1,41 @@
+{
+  "batch": "20261214T175105-2a376e74",
+  "follow_ups": [
+    {
+      "id": "Series21",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:384 — Verify the worker connects, waits because the queue is empty and exits. Plain and exits passes as a deferral.",
+      "disposition": "wait",
+      "reason": "Series21: verb series ending in exits read as deferral is a parser heuristic edge, low frequency",
+      "decided_at": "2026-12-14T19:16:08Z"
+    },
+    {
+      "id": "Timers21",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:371 — Timer1 and Timer2 qualify as dependencies in waits for Timer1 and Timer2 because the device requires both events."
+    },
+    {
+      "id": "List21",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:291 — Add metrics, waits because the follow-up requires schema, API, and UI changes. The noun list vetoes the cause."
+    },
+    {
+      "id": "Cost21",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:288 — Repeating x, waits because y, then without periods scans each remaining suffix before rejection, taking quadratic time."
+    },
+    {
+      "id": "Wrap21",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:109 — Each continuation copies the growing bullet before bounding it, causing quadratic copying."
+    },
+    {
+      "id": "Empty21",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_brief.go:671 — The empty message excludes short explicit reasons omitted by the parser, including List21."
+    }
+  ],
+  "run": "rrn-fc1c5fd1772e4435",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-brief-lists-judged-follow-ups"
+}
