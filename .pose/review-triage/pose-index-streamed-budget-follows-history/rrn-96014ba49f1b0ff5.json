@@ -28,7 +28,10 @@
     {
       "id": "Drift20",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/artifact_integrity.go:2646 — Overlapping index and check reset and drain each other's warnings at index.go:63 and check.go:309."
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:2646 — Overlapping index and check reset and drain each other's warnings at index.go:63 and check.go:309.",
+      "disposition": "wait",
+      "reason": "waits because per-operation warnings need the drift collector moved into the operation context, as Drift19",
+      "decided_at": "2026-12-14T01:30:03Z"
     },
     {
       "id": "Cause20",
