@@ -1663,14 +1663,31 @@ const (
 // doctorLeftovers counts what pose cleanup would collect under TMPDIR and warns
 // past the thresholds.
 func doctorLeftovers(root string, locale cliLocale) (level, message, hint string) {
-	retention, _ := posemodel.HousekeepingRetentionHours(root)
+	retention, rerr := posemodel.HousekeepingRetentionHours(root)
 	scan, err := posemodel.ScanLeftoversFor(root, "", retention, time.Now())
 	if err != nil {
-		return "", "", ""
+		// A scan that fails is said, not hidden (batch round 38, reclaims
+		// W10).
+		return "warn", fmt.Sprintf(cliText(locale, "the engine leftovers under %s cannot be scanned: %v", "as sobras do motor em %s não podem ser examinadas: %v"), scan.Dir, err),
+			cliText(locale, "pose cleanup reports what it can read", "pose cleanup informa o que consegue ler")
+	}
+	if rerr != nil {
+		// As pose cleanup, an unreadable retention collects nothing by age
+		// (batch round 38, reclaims W13).
+		for i := range scan.Entries {
+			if e := &scan.Entries[i]; e.Decision == posemodel.LeftoverCollect && e.Basis == posemodel.LeftoverBasisRetention {
+				e.Decision = posemodel.LeftoverKeep
+			}
+		}
 	}
 	count, bytes := scan.Collectable()
 	// Past the thresholds, as the CLI reference says: at exactly them it is
-	// still fine (batch round 31, Threshold).
+	// still fine (batch round 31, Threshold). Entries the scan could not
+	// judge keep the check from reading as clean (batch round 38, W10).
+	if len(scan.Problems) > 0 && count <= doctorLeftoverWarnCount && bytes <= doctorLeftoverWarnBytes {
+		return "warn", fmt.Sprintf(cliText(locale, "engine leftovers under %s: %d collectable (%s), and %d entries could not be judged", "sobras do motor em %s: %d recolhíveis (%s), e %d entradas não puderam ser julgadas"), scan.Dir, count, humanBytes(bytes), len(scan.Problems)),
+			cliText(locale, "pose cleanup lists them", "pose cleanup as lista")
+	}
 	if count <= doctorLeftoverWarnCount && bytes <= doctorLeftoverWarnBytes {
 		return "ok", fmt.Sprintf(cliText(locale, "engine leftovers under %s: %d collectable (%s)", "sobras do motor em %s: %d recolhíveis (%s)"), scan.Dir, count, humanBytes(bytes)), ""
 	}

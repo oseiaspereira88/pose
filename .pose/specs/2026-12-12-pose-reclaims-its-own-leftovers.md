@@ -119,6 +119,7 @@ R6 sozinho resolve a maior parte do acúmulo desta máquina e não muda nenhum c
 - created: pose-mcp/internal/pose/process_start_darwin.go
 - created: pose-mcp/internal/pose/process_start_windows.go
 - created: pose-mcp/internal/pose/start_lock_round38_platform_test.go
+- created: pose-mcp/internal/cli/followups_round38_test.go
 
 ### Delivery targets
 - capability:engine-reclaims-its-own-leftovers module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
@@ -199,6 +200,7 @@ Cada requisito tem um teste que reprova antes da mudança: uma entrada viva, ret
 - 2026-12-14: Batch round 38 reclaims W2: the reservation is built beside the name, with its .git file and read-only, and moved to the name only while it is free, so nothing can be written into it for the forced removal to delete. Git cannot delete the read-only reservation but retires the registration; the registration gone is the outcome, and the reservation is then removed by its own identity. Tested with a write attempted after the reservation; two mutants killed. On Windows a read-only mode does not stop new entries in a directory (cross-vetted only).
 - 2026-12-14: Batch round 38 reclaims W9: on macOS and Windows the owner a run publishes records its process start (kern.proc.pid start time; process creation time), and a runtime whose lock is free is collected when that pid is not running, has exited, or now runs a process started at another time, on the same host. A start lock is still judged only on Linux; other platforms keep the earlier behavior. Platform test added for darwin and windows; cross-vetted only, not run here.
 - 2026-12-14: Batch round 38 reclaims W20: the cleanup reference says a runtime whose review was interrupted and can still be resumed is kept for the retention after its process ends.
+- 2026-12-14: Batch round 38 reclaims follow-ups fixed on merit. W10: a failed scan warns, and entries it could not judge keep the check from reading as clean. W13/SR107: with the retention unreadable, doctor counts nothing by age, as pose cleanup. W16: a failed unconfirmed mark closes the runtime root and removes the runtime. W17: every page of the intents directory is read. W12: the retry fixture restores TMP and TEMP with TMPDIR. W15/SR103/SR105: the settings and cleanup references say what keeps a review runtime (its project's active runs, a resumable run, an unconfirmed end, no owner naming its project), that a collector's own released scratch needs no owner proof, and the macOS/Windows owner proof. Fit116: the accumulation comment names the configured cap. W13, W17 tested with mutants killed; W10's problems branch and W16 have no dedicated test.
 
 ### Follow-ups
 - [open] Round 33 N9: a package calling delegation through Go without a literal Git command bypasses the coverage test, waits because it is a heuristic over the tests' own sources, and a producer fixture to exercise it is test-of-tests work with little to protect beyond the isolation the suites already have (owner:@pose-maintainers crit:medium review:2027-01-31)

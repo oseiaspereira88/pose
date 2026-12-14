@@ -455,9 +455,11 @@ directory of a delegated review or task whose process was killed, and the
 scratch directories of `pose index`, `pose publish` and the extension
 catalog. Each of them records its owning process in `.pose-owner.json` and
 holds a lock while it runs, so it is collected once that process is gone
-and kept while it runs; a directory without an owner (one an earlier engine
-created) is collected after `housekeeping.unowned_retention_hours` (72 by
-default) without a change. A runtime whose run could not confirm that its
+and kept while it runs; a scratch directory without an owner (one an
+earlier engine created) is collected after
+`housekeeping.unowned_retention_hours` (72 by default) without a change,
+while a review runtime without an owner naming its project is kept until it
+is removed by hand. A runtime whose run could not confirm that its
 processes ended is kept until it is removed by hand, and one whose review
 was interrupted and can still be resumed is kept for the retention after
 its process ends. Only directories of the engine's own names,

@@ -1194,6 +1194,10 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	// killed, leaves it, and a full disk at the end cannot lose it (batch
 	// round 36, reclaims K1 and K19).
 	if err := markRunUnconfirmed(runtimeRoot); err != nil {
+		// Nothing launched yet: the runtime goes with its handle (batch
+		// round 38, reclaims W16).
+		runtimeRoot.Close()
+		_ = os.RemoveAll(tmp)
 		return finish(ReviewRunFailed, "runtime not marked before the launch: "+err.Error())
 	}
 	clearUnconfirmed = func() { _ = clearRunUnconfirmed(runtimeRoot) }

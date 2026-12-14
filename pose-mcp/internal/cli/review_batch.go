@@ -1206,18 +1206,21 @@ func removalIntentNames(dir *os.Root) []string {
 	if err != nil {
 		return nil
 	}
-	entries, err := f.ReadDir(1024)
-	f.Close()
-	if err != nil && !errors.Is(err, io.EOF) {
-		return nil
-	}
+	defer f.Close()
+	// Every page is read: a page of records that are not intents never
+	// hides the ones after it (batch round 38, reclaims W17).
 	names := []string{}
-	for _, e := range entries {
-		if e.Type().IsRegular() && strings.HasSuffix(e.Name(), ".json") && !strings.HasPrefix(e.Name(), ".") {
-			names = append(names, e.Name())
+	for {
+		entries, err := f.ReadDir(1024)
+		for _, e := range entries {
+			if e.Type().IsRegular() && strings.HasSuffix(e.Name(), ".json") && !strings.HasPrefix(e.Name(), ".") {
+				names = append(names, e.Name())
+			}
+		}
+		if err != nil {
+			return names
 		}
 	}
-	return names
 }
 
 // pendingRemovalAsides are the asides that root's unsettled intents name.

@@ -29,7 +29,12 @@ func TestAResumeThatNeverLaunchedCanBeRetried(t *testing.T) {
 	if code, out, errOut := runPoseSplit(t, root, "delegate", "resume", runs[0].RunID, "--prompt", prompt); code == 0 {
 		t.Fatalf("fixture: the continuation started without a temporary directory: %s %s", out, errOut)
 	}
-	t.Setenv("TMPDIR", t.TempDir())
+	// TMP and TEMP are restored with it, as Windows reads them (batch
+	// round 38, reclaims W12).
+	restored := t.TempDir()
+	for _, name := range []string{"TMPDIR", "TMP", "TEMP"} {
+		t.Setenv(name, restored)
+	}
 	_, out, errOut := runPoseSplit(t, root, "delegate", "resume", runs[0].RunID, "--prompt", prompt)
 	if strings.Contains(out+errOut, "is active") {
 		t.Fatalf("C20: the retry found the attempt still marked active: %s %s", out, errOut)
