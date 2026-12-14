@@ -1,0 +1,1962 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-06190868bf",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-instance-relocation-journal",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:24ecd1bbbaba2bf65d1f20507165ae2048fca2809a01b8b5f2c68c01c3e54b84",
+    "wire_bytes": 90319,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:62659fe6a659e48bd85db8402a1717a2fbe0dc99b7f706fb4886dca36499d1bc",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.3-astra"
+    },
+    "config_digest": "sha256:8923a1a8ba64cb93b85aaa581ba7d0dd8d94af724deda0b6b1b00667b51228ba",
+    "command_template_digest": "sha256:22b702a726909ca70b6124496ae2255773f3db3008e51c35f0687131367af8d7",
+    "argv_digest": "sha256:ea20dfdc8656e1ac273eb522ea0e6cf0f24f586d4fed5a8e46e38542b1a92600",
+    "executable_digest": "sha256:f9b71b1aa583ce0044f5b064997068db96696706e1922eff0dd071e25d9e6004",
+    "template_version": "review-brief/23",
+    "wire_digest": "sha256:24ecd1bbbaba2bf65d1f20507165ae2048fca2809a01b8b5f2c68c01c3e54b84",
+    "notes_digest": "sha256:bc64d33de73dcc69846a474efbf955e8577a50a47aa8f47887d66bf2e8ab9178",
+    "raw_transcript_digest": "sha256:acd10407b5a2d3c67345842a9cbe3840c5a7a99447a9525ef0c1e94f40ee363b",
+    "raw_output_digest": "sha256:f711e04df75cd36d08bb3443523a57e89277565035d41bddfa530340cfd6589c",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:87a896588905269e6fb864f396897272b4e7e08ed61a420a3111acdce65d7905",
+  "tree_digest": "sha256:5ec7009d762ce4c12fa5cac8123363d859bd782561d4abb2682842ddaf9bc01a",
+  "brief_notes": "Convergence rule (from the project's review policy, not from the implementer):\n- This is a confirmation round (round 18; the policy confirms from round 10 on), and this rule replaces the ordinary one: state what became of each blocker of the previous round, and dispose as `blocker` only a high finding or a regression of the latest fixes, of any severity but low (say which change introduced it). Every other finding, and one raised and deferred before, is a `follow-up` with `action`, `owner` and `review_by`.\n- For each `follow-up`, say in its `action` the change you suggest and whether it is small and within this scope: the lead judges every follow-up on its merit and fixes now the ones worth it, whatever their severity.\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-06190868bf3ae370fff7a624933ec30434fae91b1580f82f1ffbee9b50669afa",
+  "reason": "batch review 20261213T231001-44b1722a",
+  "schema_version": 1,
+  "run_id": "rrn-49d66fae356ea0ef",
+  "scope": "spec:pose-instance-relocation-journal",
+  "bundle_id": "rvb-2ba3eb474b9db3a9",
+  "bundle_digest": "sha256:2ba3eb474b9db3a9f1c03be7820dbab385ac683fac59b8b15b0e23e742395ee6",
+  "sealed_commit": "556389eb0dd956e4c0d68fe7c50e758da9cab0a2",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "95d9796c88e6617e459d45b4132344bc09990e5f",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "ed7d838b22303761655aea4b3fb7180d3e34afab",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "96b7aff49583e78c72bca77f539882a0f5b3313c",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    },
+    {
+      "commit": "5a2aed2d71e2d05a5b2e5556cf6390da5c63fb3b",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-groups-share-a-session"
+    },
+    {
+      "commit": "e8deb0f5e3a550683ce0acc9a5d3d90c5c22f8f6",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-reviewer-independence-levels"
+    },
+    {
+      "commit": "2872ee9f32006605ddc2f57fb3b4bf59bf7354b0",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-instance-cache-family"
+    },
+    {
+      "commit": "526de5eeb9154a5c7e013355c8957cb6a5047dcc",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-instance-path-resolver"
+    },
+    {
+      "commit": "e54bd3a46ef1dd8b38202807d71126b023f2b2c8",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-instance-relocation-journal"
+    },
+    {
+      "commit": "11915d0d7df80dc6d1a19df4124d22b4fb1e2478",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-check-workers-fit-memory"
+    },
+    {
+      "commit": "e783af9976b2b3c80a5668c47d063a2f36af9503",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-instance-io-is-bound-to-the-checked-object"
+    },
+    {
+      "commit": "6a3dcd58a90c2e3cd033f887cb59dafbcddfe5c9",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-inventory-reads-share-one-allowance"
+    },
+    {
+      "commit": "ebaebf3049e0de5b589206f9ce8fcce863989a8f",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-knowledge-archive-records-its-moves"
+    },
+    {
+      "commit": "c76c39ea92e4ce8e2af6719bee2f3abe78af6e91",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-batch-groups-fit-the-workers"
+    },
+    {
+      "commit": "eb196cc1e98668c1111166578f1fa6679a4c01a3",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-batch-parallelism-follows-its-groups"
+    },
+    {
+      "commit": "fe18498d0c24027376b043965d15bf62374b0209",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-batch-runs-groups-in-parallel"
+    },
+    {
+      "commit": "bbc716875f5faefc3cb9e651743f58f72ca1fa65",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-operator-scripts-become-verbs"
+    },
+    {
+      "commit": "7b0c6e923987b8b10d76b48f589151850082dc0d",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-reclaims-its-own-leftovers"
+    },
+    {
+      "commit": "1a3a2678185f10e865562e31a41193d35b022e32",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-settings-reference-page"
+    },
+    {
+      "commit": "249168c18e9e938a063d7e3138ef5d6e7f0d1153",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-batch-prepare-reuses-and-parallelizes"
+    },
+    {
+      "commit": "f12d7e60c861805077e63b55f66813c146309e3c",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-batch-retries-an-unengaged-run"
+    },
+    {
+      "commit": "fe3b78571254c6d093b26f7eb47d268820e20162",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-resumes-an-unengaged-session"
+    },
+    {
+      "commit": "43e1fd948327f6fac916266df9e68e3af5e2ccc0",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-brief-lists-judged-follow-ups"
+    },
+    {
+      "commit": "f03b12faca400c07379d75e3085c8f9d53ff92e4",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-approval-carries-over-other-scopes-changes"
+    },
+    {
+      "commit": "a7392c3b12e8d133233c1670d3dd0cd544b11881",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-batch-asks-a-disposition-per-follow-up"
+    },
+    {
+      "commit": "6cb35455a86ce220a9df78a9b388e408b671d5ef",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-convergence-rule-in-the-flow"
+    },
+    {
+      "commit": "23fc705a1298733cd77696782cff470e9b21eaec",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-index-streamed-budget-follows-history"
+    },
+    {
+      "commit": "a90936683cba8fcdb5bb4259a4b83fe2f985ee5d",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-spec-need-is-measured"
+    },
+    {
+      "commit": "a9b71e905030cd818e3255467cd8458fe9e29de2",
+      "specs": [
+        "pose-knowledge-archive-records-its-moves"
+      ],
+      "subject": "refactor(pose): drop ReadRegularFilePrefix, which nothing calls"
+    },
+    {
+      "commit": "5d4c41e6b93a7ae2d9f7c937aad618d6f1406134",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-check-workers-fit-memory follow-up N1"
+    },
+    {
+      "commit": "14ded8b65c35749be9bb37990a187caac81a04c9",
+      "specs": [
+        "pose-check-workers-fit-memory"
+      ],
+      "subject": "chore(pose): close pose-check-workers-fit-memory"
+    },
+    {
+      "commit": "e90238242ef65755816828fad7d9cc4e3b6c8b65",
+      "specs": [
+        "pose-check-workers-fit-memory"
+      ],
+      "subject": "chore(pose): index after closing spec:pose-check-workers-fit-memory"
+    },
+    {
+      "commit": "14b2603fc1b36ef65d88008a6305fa8aa7e0d4a5",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-index-streamed-budget-follows-history follow-up Size19"
+    },
+    {
+      "commit": "e8addfc7ffb09537486c85dca7cdace9076d76d3",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-index-streamed-budget-follows-history follow-up Split19"
+    },
+    {
+      "commit": "b8ca9eb4d032de45372b0c226d6d58edb4ce212f",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-index-streamed-budget-follows-history follow-up Budget19"
+    },
+    {
+      "commit": "3ea7fbef8e21d63338e5687bbb76e46189d1c50e",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-index-streamed-budget-follows-history follow-up Memory19"
+    },
+    {
+      "commit": "04e59c151dde73e75a1f59ddabbae6c196716c16",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-index-streamed-budget-follows-history follow-up Drift19"
+    },
+    {
+      "commit": "92c2d55c1ca0a5280bdf6de063049621bce262bd",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-index-streamed-budget-follows-history follow-up Cause19"
+    },
+    {
+      "commit": "81aef642bbcc6ad675838a2784b4660b9e33e46d",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-index-streamed-budget-follows-history follow-up Legacy19"
+    },
+    {
+      "commit": "69aff2bd437c91a914d894e4885ca1c40905a878",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-index-streamed-budget-follows-history follow-up Inputs19"
+    },
+    {
+      "commit": "a38806612e66f67a3c32174ba675a4b2225ec8f3",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-cache-family follow-up Lock20"
+    },
+    {
+      "commit": "ceefe560b9693c221c117e7406767d824565257c",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-cache-family follow-up Glob20"
+    },
+    {
+      "commit": "4ea9897e1a5fa1f5611b5b262571d4677417653b",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-cache-family follow-up Migration20"
+    },
+    {
+      "commit": "67745a7667047afb01775208419854ccc1ff1337",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-cache-family follow-up View20"
+    },
+    {
+      "commit": "1baea9cfdde45aa99eaa43b9088f983e3582db07",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-cache-family follow-up Recreate20"
+    },
+    {
+      "commit": "2f44c36afa7e88fcaa0f00241885df103794cd95",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-cache-family follow-up Trace20"
+    },
+    {
+      "commit": "1bd5041bb86ca7dcaa18a02e0ad6015110d6e13a",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-cache-family follow-up Timeout20"
+    },
+    {
+      "commit": "5c8aca7284a479636f07b948735711b1d0935dcc",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-cache-family follow-up Diagnostic20"
+    },
+    {
+      "commit": "aaafe64884f8cda616092d4c61cc3ac2f20b1ca3",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-io-is-bound-to-the-checked-object follow-up Stage16"
+    },
+    {
+      "commit": "e0866bf89186f2a347309daa342cd2ac35dbfc0d",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-io-is-bound-to-the-checked-object follow-up Read16"
+    },
+    {
+      "commit": "1a0af35639e7563819284017cdd748f97c8e55cb",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-io-is-bound-to-the-checked-object follow-up Fallback16"
+    },
+    {
+      "commit": "65f2c750e721c62872c07292b14297ea00696a17",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-io-is-bound-to-the-checked-object follow-up Notice16"
+    },
+    {
+      "commit": "c35a38e9a05029c9e1e47c55f26d0a2b0af23600",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-io-is-bound-to-the-checked-object follow-up Link16"
+    },
+    {
+      "commit": "475e452a343a423c54988f93054b82e67ce7d04d",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-io-is-bound-to-the-checked-object follow-up Lock16"
+    },
+    {
+      "commit": "4bd103143a1b2fc8feca418413400e2e701d5a37",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-io-is-bound-to-the-checked-object follow-up Tests16"
+    },
+    {
+      "commit": "0b0075f8c0f2b6f7dd90e1e38f3840fba23149d1",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-io-is-bound-to-the-checked-object follow-up Sync16"
+    },
+    {
+      "commit": "630b9f9b4874372e24b4fc8a6f33ab81610ba115",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-io-is-bound-to-the-checked-object follow-up Path16"
+    },
+    {
+      "commit": "05a3bd7f16832e91297f577d378957780941367a",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-io-is-bound-to-the-checked-object follow-up Ignore16"
+    },
+    {
+      "commit": "701c69abb5525ed0fa151586b5f8987f53caaf34",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-io-is-bound-to-the-checked-object follow-up Parity16"
+    },
+    {
+      "commit": "ae182b372befd9f92cd94de10d7ea61401c9952f",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-io-is-bound-to-the-checked-object follow-up Mode16"
+    },
+    {
+      "commit": "c23994fffa570753df5444b36ddbdd116b90eba6",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-path-resolver follow-up Select18"
+    },
+    {
+      "commit": "360af7aa7263af655ff7340c58b2903777349d41",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-path-resolver follow-up Redirect18"
+    },
+    {
+      "commit": "80228fc9edc95a123425fdcea4932423765f0c4c",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-path-resolver follow-up Text18"
+    },
+    {
+      "commit": "f056b4c936099ce614dcc42699890709e76f4180",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-path-resolver follow-up Profile18"
+    },
+    {
+      "commit": "703d1a491d0ae1be5fdce8c5e9ceca5e4bdafd58",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-path-resolver follow-up Link18"
+    },
+    {
+      "commit": "f54f2480bf931ebdf9d0981b912ef6ab9ef97d38",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-path-resolver follow-up Dot18"
+    },
+    {
+      "commit": "4af1477f383c6bc0a0a748b0b0bb18e371da4de1",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-path-resolver follow-up Install18"
+    },
+    {
+      "commit": "5cad513831efbaaf85abe9b3c1f5a67153cdf06b",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-path-resolver follow-up Probe18"
+    },
+    {
+      "commit": "a86d8f7388279ffa44c232b52622f9e1d9ed7413",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-path-resolver follow-up Hint18"
+    },
+    {
+      "commit": "bcee08d87767e583d127572ab1179ace685ea425",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-relocation-journal follow-up Chain17"
+    },
+    {
+      "commit": "0c2cb9b743e5ace50befaf644ecc4d1bfc2cb58a",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-relocation-journal follow-up Pin17"
+    },
+    {
+      "commit": "ac2971d26cb206b7c6cf918648b2f1835059225e",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-relocation-journal follow-up Disk17"
+    },
+    {
+      "commit": "bd1c18f4077d8cf2831c358359294a28b71f2dd6",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-relocation-journal follow-up Crash17"
+    },
+    {
+      "commit": "956cd24188f05ffa54d3b551cb580d75345f245a",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-relocation-journal follow-up Open17"
+    },
+    {
+      "commit": "5a26aab8fd114fb7be1c6af481559179425557b1",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-relocation-journal follow-up List17"
+    },
+    {
+      "commit": "af43c5ae83c00c11bf9c49e051102171164ec22d",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-relocation-journal follow-up Cost17"
+    },
+    {
+      "commit": "6bc783eb2c24080226a6175252359663241de3ec",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-relocation-journal follow-up Git17"
+    },
+    {
+      "commit": "026e1d615f5856009934b46c5373c531f64653de",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-relocation-journal follow-up Reservation17"
+    },
+    {
+      "commit": "5403183a8ac332aae2c9751a117df3f7348f9820",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-relocation-journal follow-up Temp17"
+    },
+    {
+      "commit": "07c79abe5cdca9f0ff1689a5b8b0b43c0593e5df",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-relocation-journal follow-up Link17"
+    },
+    {
+      "commit": "b2d4cc9b1a77a9f37a0a0fdf8a216bf3dadfb772",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-relocation-journal follow-up Docs17"
+    },
+    {
+      "commit": "04da5cd5507a9c95323386366327dbd50ddcd26f",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-inventory-reads-share-one-allowance follow-up N1601"
+    },
+    {
+      "commit": "5b14357820ec1d1adde9dc4c2dbae7dec1c94025",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-inventory-reads-share-one-allowance follow-up N1602"
+    },
+    {
+      "commit": "7011f4f9f0d7e3a4a85400673a5433bd71720645",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-inventory-reads-share-one-allowance follow-up N1603"
+    },
+    {
+      "commit": "f61036659159f01e944b7b26379338c074a4ed82",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-inventory-reads-share-one-allowance follow-up N1604"
+    },
+    {
+      "commit": "0ce24bd2c625fc4b2c505b953666fe006d803015",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-inventory-reads-share-one-allowance follow-up N1605"
+    },
+    {
+      "commit": "344db8254141d181f7f0ed9a11e4397f3c8335f6",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-inventory-reads-share-one-allowance follow-up N1606"
+    },
+    {
+      "commit": "791e0a16dc08a5e21c5bf0c427926adfd7720ba6",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-inventory-reads-share-one-allowance follow-up N1607"
+    },
+    {
+      "commit": "8369a2b8e96954d9ebcbb1c5bea9ea8f7444a245",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-inventory-reads-share-one-allowance follow-up N1608"
+    },
+    {
+      "commit": "248aab3b02ef8cac0be460be3677724097b6fbfa",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-inventory-reads-share-one-allowance follow-up N1609"
+    },
+    {
+      "commit": "f3da76c482f928aa10a641b6b3baba97cf1d811e",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-inventory-reads-share-one-allowance follow-up N1610"
+    },
+    {
+      "commit": "acb5d9530bd2669c1904028eb846cdf7a55a38b5",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-inventory-reads-share-one-allowance follow-up N1611"
+    },
+    {
+      "commit": "05d64dcbe122f6a7e17dad138e91110b9ff2847f",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-inventory-reads-share-one-allowance follow-up N1612"
+    },
+    {
+      "commit": "e137cb916787652b705e9dc19d43626ee6a137b2",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-inventory-reads-share-one-allowance follow-up N1613"
+    },
+    {
+      "commit": "dab711ec8e4ed217128b3eae8276d5b29c6658b4",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-inventory-reads-share-one-allowance follow-up N1614"
+    },
+    {
+      "commit": "000e63a5f19e5e2165e355ce8b0b3844321d3984",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-inventory-reads-share-one-allowance follow-up N1615"
+    },
+    {
+      "commit": "7a10cb0c01b4367d4b8a5bd7367a75331ec04ff3",
+      "specs": [
+        "pose-inventory-reads-share-one-allowance"
+      ],
+      "subject": "chore(pose): close pose-inventory-reads-share-one-allowance"
+    },
+    {
+      "commit": "90859e4d52bc942b3ba8478acbf4862a0330cffb",
+      "specs": [
+        "pose-inventory-reads-share-one-allowance"
+      ],
+      "subject": "chore(pose): index after closing spec:pose-inventory-reads-share-one-allowance"
+    },
+    {
+      "commit": "d919ba6522270d0f385b09f6ac9278c0044df4f7",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-knowledge-archive-records-its-moves follow-up Parent5"
+    },
+    {
+      "commit": "6635d6c45475ea651de5ee5dcd54e0dbf93c935b",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-knowledge-archive-records-its-moves follow-up Cost5"
+    },
+    {
+      "commit": "0ac05838dec29f35652a55875acd63f6abfd2cb4",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-knowledge-archive-records-its-moves follow-up Trace5"
+    },
+    {
+      "commit": "7c2614b45498a8b7ac0ad3230dbc8e30e87b704c",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-knowledge-archive-records-its-moves follow-up Prefix5"
+    },
+    {
+      "commit": "dbc6656fd60f8c154bfee0b929219079145b6d4e",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-operator-scripts-become-verbs follow-up Pipe8"
+    },
+    {
+      "commit": "6330dc62fcee28a072c2a3577c84cfd72c28bdda",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-operator-scripts-become-verbs follow-up Last8"
+    },
+    {
+      "commit": "7399d9be8ac19509a758ee38d9408eb69eed4472",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-reclaims-its-own-leftovers follow-up J10"
+    },
+    {
+      "commit": "a65f73ef88bc8d1c34c9e30556aa42e70a57e405",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-reclaims-its-own-leftovers follow-up J11"
+    },
+    {
+      "commit": "870b8fd27f33dd3f24db30753469d41226d1c2b1",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-reclaims-its-own-leftovers follow-up J12"
+    },
+    {
+      "commit": "b4df656c61c2cf08235b28ed19cca12773a09d91",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-reclaims-its-own-leftovers follow-up J13"
+    },
+    {
+      "commit": "47024d53fbf15cd1d6782742f02c39d63cefce66",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-reclaims-its-own-leftovers follow-up J14"
+    },
+    {
+      "commit": "339866408a2d7d8dfae25085ca590f7b0a0d545e",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-reclaims-its-own-leftovers follow-up J15"
+    },
+    {
+      "commit": "dacc5d93a7d391ac09ba18fce0bdbb2d9f14195d",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-reclaims-its-own-leftovers follow-up J18"
+    },
+    {
+      "commit": "2d2f47209affbb5648e190ee136dfa71af35fa4d",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-approval-carries-over-other-scopes-changes follow-up Reason9"
+    },
+    {
+      "commit": "09d403f4a3e15852c2f419ccc5b8cb27160b1862",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-batch-asks-a-disposition-per-follow-up follow-up Retry17"
+    },
+    {
+      "commit": "9f82bdcb36fad35b7a2abf7d4e134d0b1d0930eb",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-batch-asks-a-disposition-per-follow-up follow-up List17"
+    },
+    {
+      "commit": "1115c5baa7a6462867a0f80129bd66bb5c259e10",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-batch-asks-a-disposition-per-follow-up follow-up Read17"
+    },
+    {
+      "commit": "75535e48a86a5de9de6d5d5aca663fe44850d13c",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-batch-asks-a-disposition-per-follow-up follow-up Legacy17"
+    },
+    {
+      "commit": "263ed6c218567c9a31a9882f9a1afa0e319ede55",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-batch-asks-a-disposition-per-follow-up follow-up Wait17"
+    },
+    {
+      "commit": "cc73ecf3a37aef7f3bf8a2264fe50e775ee53ba3",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-batch-asks-a-disposition-per-follow-up follow-up Json17"
+    },
+    {
+      "commit": "4827055bf4c297cb7510bc4139b832aee708dc26",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-batch-groups-fit-the-workers follow-up Fit81"
+    },
+    {
+      "commit": "8d281b42acc4eacd3aa736e19c0a13ebe0f668e8",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-batch-groups-fit-the-workers follow-up Fit82"
+    },
+    {
+      "commit": "75a96ac8b5ae9610876d7fac1092370a2b91e2b2",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-batch-groups-fit-the-workers follow-up Fit83"
+    },
+    {
+      "commit": "50b7463103fe4d5028a56a9ab11ad230380884aa",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-batch-groups-fit-the-workers follow-up Fit84"
+    },
+    {
+      "commit": "a2d3aa09de9e034851a210bfdb7262f7f7696bcd",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-batch-prepare-reuses-and-parallelizes follow-up N702"
+    },
+    {
+      "commit": "4c97839fff0be4b30b4d1e531f6ea709e44d8cff",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-batch-prepare-reuses-and-parallelizes follow-up N703"
+    },
+    {
+      "commit": "6a5cef820742d21b022763fc5d66c971a31dea79",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-batch-prepare-reuses-and-parallelizes follow-up N704"
+    },
+    {
+      "commit": "4bcc5ddd80d1260cafab264f6ef73087b70bfede",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-batch-prepare-reuses-and-parallelizes follow-up N705"
+    },
+    {
+      "commit": "e895aa00a4f00edec08d74999b799e22bba9c1ca",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-batch-prepare-reuses-and-parallelizes follow-up N707"
+    },
+    {
+      "commit": "c07521ad84b08590d9633685eedfbf366333e0b4",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-batch-retries-an-unengaged-run follow-up Bound13"
+    },
+    {
+      "commit": "f39f7fe7e517f5942e1d5d47edc890e0fdc7c757",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-brief-lists-judged-follow-ups follow-up Names13"
+    },
+    {
+      "commit": "28331676cdda249a242d0d039426e59070988f77",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-brief-lists-judged-follow-ups follow-up Series13"
+    },
+    {
+      "commit": "ed796e8b7083ff55dcef55ed2dff7b9649043418",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-brief-lists-judged-follow-ups follow-up List13"
+    },
+    {
+      "commit": "44d5399bf7f60074bf70d0b34440a946fc80d8f5",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-brief-lists-judged-follow-ups follow-up Space13"
+    },
+    {
+      "commit": "ca8046867e72220635e1bc91ade5328bd09b9d3a",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-brief-lists-judged-follow-ups follow-up Cost13"
+    },
+    {
+      "commit": "3058e6d037afcff5209fe0a17415f12a618b71f3",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-brief-lists-judged-follow-ups follow-up Wrap13"
+    },
+    {
+      "commit": "ca77aea81bf8c010cb5d469c4993dc19b58ea957",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-groups-share-a-session follow-up Answer52"
+    },
+    {
+      "commit": "8ecfe9c550e4d6f4b22a57a342f18c793ed892a7",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-groups-share-a-session follow-up Slot52"
+    },
+    {
+      "commit": "b466c50bb688a27e6218b516b1928271d4d7add5",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-groups-share-a-session follow-up Typed52"
+    },
+    {
+      "commit": "00eb17ddb3bf2ff316715f505ff6f8109342a139",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-groups-share-a-session follow-up Json52"
+    },
+    {
+      "commit": "bb71d3dad2267e1e8b62d10a0c5ae0415bed8417",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-groups-share-a-session follow-up Wait52"
+    },
+    {
+      "commit": "eaf09f846c3340781783b64b773d9399e67f25a6",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-groups-share-a-session follow-up Release52"
+    },
+    {
+      "commit": "29a164d7f40640c0ad89226349fa1a0bdb193bc7",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-groups-share-a-session follow-up Replay52"
+    },
+    {
+      "commit": "e1c56642ee0443669740f62f80d723b3132c8f13",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-groups-share-a-session follow-up Cost52"
+    },
+    {
+      "commit": "6c057c338e4225a5dfb62dfd0f82a25c8e628d49",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-groups-share-a-session follow-up Scope52"
+    },
+    {
+      "commit": "2db3d8affd241c94aad14779083c4fcd3d8f7c40",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-groups-share-a-session follow-up Ledger52"
+    },
+    {
+      "commit": "9e63d5f2f4025b4791a450e3b9712d3ff7b81cb7",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-groups-share-a-session follow-up Root52"
+    },
+    {
+      "commit": "549beec7e4b5ba518e30016c7bce71275cd13fac",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-groups-share-a-session follow-up Launch52"
+    },
+    {
+      "commit": "006dbf5783b26c7e32e9848949e47330c75ddd42",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-groups-share-a-session follow-up Reader52"
+    },
+    {
+      "commit": "e61a8a579fb36b7e7f0cdf706b72201ab06543d6",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-groups-share-a-session follow-up Window52"
+    },
+    {
+      "commit": "0dd7e7c06fe90bfe70864af384bc952ff49cb620",
+      "specs": [
+        "pose-review-groups-share-a-session"
+      ],
+      "subject": "chore(pose): close pose-review-groups-share-a-session"
+    },
+    {
+      "commit": "89f2604d5a62670e2586816d975e1cc966541ef0",
+      "specs": [
+        "pose-review-groups-share-a-session"
+      ],
+      "subject": "chore(pose): index after closing spec:pose-review-groups-share-a-session"
+    },
+    {
+      "commit": "144466488eaffc5e536b5023695cb68caa10616d",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-resumes-an-unengaged-session follow-up N121"
+    },
+    {
+      "commit": "24ae76ce94c1421260f8c8a824584d889e03047e",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-resumes-an-unengaged-session follow-up N122"
+    },
+    {
+      "commit": "484707813f1e966590f796c8fca6355635753fbf",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-resumes-an-unengaged-session follow-up N123"
+    },
+    {
+      "commit": "5babd728a1966663b7249a48bda8aea7a9b021a9",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-reviewer-independence-levels follow-up N1201"
+    },
+    {
+      "commit": "7c6bb4d1ce5e0effb6ccd0be866c744efa2720ab",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-reviewer-independence-levels follow-up N1202"
+    },
+    {
+      "commit": "5e4ffcf0466d110090a41c866edfa4dd90976985",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-reviewer-independence-levels follow-up N1203"
+    },
+    {
+      "commit": "5bed282509f8ecd01641e39f2e1991ac6c550cc2",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-reviewer-independence-levels follow-up N1204"
+    },
+    {
+      "commit": "993f2765ec02ae94286195412561ed7702951dce",
+      "specs": [
+        "pose-reviewer-independence-levels"
+      ],
+      "subject": "chore(pose): close pose-reviewer-independence-levels"
+    },
+    {
+      "commit": "4ba6160c5d0567d296b59deb5962c864fecd18f7",
+      "specs": [
+        "pose-reviewer-independence-levels"
+      ],
+      "subject": "chore(pose): index after closing spec:pose-reviewer-independence-levels"
+    },
+    {
+      "commit": "fbe5987fa36d57fe8b8058fa1a4b7bae3b373a3f",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-spec-need-is-measured follow-up Probe8"
+    },
+    {
+      "commit": "ca23265b10d2f9fe76c67aad7ce20b83db5d68cf",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-spec-need-is-measured follow-up Log8"
+    },
+    {
+      "commit": "cf571a945cb208c18d206654fb4289eeca0dc016",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-spec-need-is-measured follow-up Flow8"
+    },
+    {
+      "commit": "e22af5b6a770c8b42e7e41dca63e363b65751d59",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-spec-need-is-measured follow-up Manual8"
+    },
+    {
+      "commit": "4c01301ebfce5be7ae0c5bd9f0c6b67d2e77f5a9",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): bring in review batch 20261213T185840-ae1e1799"
+    },
+    {
+      "commit": "c506d8e2b69ae56b34b89e27a3eba967da5f4e21",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate the indexes of review batch 20261213T185840-ae1e1799"
+    },
+    {
+      "commit": "b5eb294e571d6c9605a4dd7a554fac7687decacb",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "test(cli): the slot fixture's shim confirms its cleanup"
+    },
+    {
+      "commit": "19489cb8cc49e478e165f3d01be33f30f2bb14e6",
+      "specs": [
+        "pose-review-batch-runs-groups-in-parallel"
+      ],
+      "subject": "chore(pose): index pose-review-batch-runs-groups-in-parallel"
+    },
+    {
+      "commit": "63c7773e0da422ab20cbda65eba1ed727b655c55",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "a9ba4ac8672442b0347c28d5a770469371e80b47",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "556389eb0dd956e4c0d68fe7c50e758da9cab0a2",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:f75effc58984a745e9d7cd5885630a4769c2bd52c09438f0cfdd7be63eb960ed",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.3-astra",
+  "started_at": "2026-12-13T23:53:22.373782756Z",
+  "ended_at": "2026-12-13T23:59:40.375047646Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:cad145e7e50b8fbb1de19d85b959603c5ce3348511b7f9915588755662c45d54",
+  "transcript_path": ".pose/review-runs/rrn-49d66fae356ea0ef.transcript",
+  "output": "decision: changes-requested\n\nTwo blockers remain.\n\n- **High — `publish_held_dir.go:117`**. Validation evidence can still be replaced between the staging identity check and rename.\n- **Medium — `rename_noreplace_windows.go:17`**. The latest confinement fix disables ordinary Windows spec migrations, contradicting the existing CLI contract and tests.\n\nStrict artifact and surface checks passed. All 53 prior findings are accounted for below. The read-only sandbox prevented local Go test execution, so I used the sealed validation evidence. POSE accepted the draft check. The checkout is clean, and no attestation was recorded.\n\n```pose-draft\n{\n  \"schema\": \"pose.review.draft/v1\",\n  \"decision\": \"changes-requested\",\n  \"prior_findings\": [\n    {\"id\":\"R10-GraphJournalAuthority\",\"status\":\"partial\",\"evidence\":\"delivery_integrity.go:432,754 checks names and blobs across floating HEADs.\"},\n    {\"id\":\"R11-J11RecordAuthority\",\"status\":\"partial\",\"evidence\":\"delivery_integrity.go:432,754 checks names and blobs across floating HEADs.\"},\n    {\"id\":\"R12-J12Authority\",\"status\":\"partial\",\"evidence\":\"delivery_integrity.go:432,754 checks names and blobs across floating HEADs.\"},\n    {\"id\":\"R13-J13Snapshot\",\"status\":\"partial\",\"evidence\":\"delivery_integrity.go:432,754 checks names and blobs across floating HEADs.\"},\n    {\"id\":\"R14-N1401\",\"status\":\"partial\",\"evidence\":\"delivery_integrity.go:432,754 checks names and blobs across floating HEADs.\"},\n    {\"id\":\"R15-N1501\",\"status\":\"partial\",\"evidence\":\"delivery_integrity.go:432,754 checks names and blobs across floating HEADs.\"},\n    {\"id\":\"R10-GraphRepeatedScan\",\"status\":\"partial\",\"evidence\":\"delivery_integrity.go:792 shares maps, 511,711 repeat scans.\"},\n    {\"id\":\"R11-J11GraphCost\",\"status\":\"partial\",\"evidence\":\"delivery_integrity.go:792 shares maps, 511,711 repeat scans.\"},\n    {\"id\":\"R12-J12Cost\",\"status\":\"partial\",\"evidence\":\"delivery_integrity.go:792 shares maps, 511,711 repeat scans.\"},\n    {\"id\":\"R13-J13Cost\",\"status\":\"partial\",\"evidence\":\"delivery_integrity.go:792 shares maps, 511,711 repeat scans.\"},\n    {\"id\":\"R14-N1408\",\"status\":\"partial\",\"evidence\":\"delivery_integrity.go:792 shares maps, 511,711 repeat scans.\"},\n    {\"id\":\"R15-N1509\",\"status\":\"partial\",\"evidence\":\"delivery_integrity.go:792 shares maps, 511,711 repeat scans.\"},\n    {\"id\":\"R16-N168\",\"status\":\"partial\",\"evidence\":\"delivery_integrity.go:792 shares maps, 511,711 repeat scans.\"},\n    {\"id\":\"R17-Cost17\",\"status\":\"partial\",\"evidence\":\"delivery_integrity.go:792 shares maps, 511,711 repeat scans.\"},\n    {\"id\":\"R10-SpecFormatInterruptedMove\",\"status\":\"not-fixed\",\"evidence\":\"spec_format.go:316-323 and release_lifecycle.go:366-393 move first.\"},\n    {\"id\":\"R11-J11FormatRecovery\",\"status\":\"not-fixed\",\"evidence\":\"spec_format.go:316-323 and release_lifecycle.go:366-393 move first.\"},\n    {\"id\":\"R12-J12Recovery\",\"status\":\"not-fixed\",\"evidence\":\"spec_format.go:316-323 and release_lifecycle.go:366-393 move first.\"},\n    {\"id\":\"R13-J13Recovery\",\"status\":\"not-fixed\",\"evidence\":\"spec_format.go:316-323 and release_lifecycle.go:366-393 move first.\"},\n    {\"id\":\"R14-N1406\",\"status\":\"not-fixed\",\"evidence\":\"spec_format.go:316-323 and release_lifecycle.go:366-393 move first.\"},\n    {\"id\":\"R15-N1506\",\"status\":\"not-fixed\",\"evidence\":\"spec_format.go:316-323 and release_lifecycle.go:366-393 move first.\"},\n    {\"id\":\"R16-N165\",\"status\":\"not-fixed\",\"evidence\":\"spec_format.go:316-323 and release_lifecycle.go:366-393 move first.\"},\n    {\"id\":\"R17-Crash17\",\"status\":\"not-fixed\",\"evidence\":\"spec_format.go:316-323 and release_lifecycle.go:366-393 move first.\"},\n    {\"id\":\"R13-J13Directory\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:904 calls blocking operation_files.go:104.\"},\n    {\"id\":\"R14-N1407\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:904 calls blocking operation_files.go:104.\"},\n    {\"id\":\"R15-N1507\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:904 calls blocking operation_files.go:104.\"},\n    {\"id\":\"R16-N166\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:904 calls blocking operation_files.go:104.\"},\n    {\"id\":\"R17-Open17\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:904 calls blocking operation_files.go:104.\"},\n    {\"id\":\"R13-J13Publication\",\"status\":\"fixed\",\"evidence\":\"relocation_journal.go:671,740 uses held root, 849-860 isolates and checks undo.\"},\n    {\"id\":\"R13-J13GitBounds\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:412,416 buffers recursive output.\"},\n    {\"id\":\"R14-N1409\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:412,416 buffers recursive output.\"},\n    {\"id\":\"R15-N1510\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:412,416 buffers recursive output.\"},\n    {\"id\":\"R16-N169\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:412,416 buffers recursive output.\"},\n    {\"id\":\"R17-Git17\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:412,416 buffers recursive output.\"},\n    {\"id\":\"R14-N1410\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:683 lists by pathname after 680.\"},\n    {\"id\":\"R15-N1508\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:683 lists by pathname after 680.\"},\n    {\"id\":\"R16-N167\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:683 lists by pathname after 680.\"},\n    {\"id\":\"R17-List17\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:683 lists by pathname after 680.\"},\n    {\"id\":\"R15-N1505\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:454,458 resolves HEAD twice.\"},\n    {\"id\":\"R16-N164\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:454,458 resolves HEAD twice.\"},\n    {\"id\":\"R17-Pin17\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:454,458 resolves HEAD twice.\"},\n    {\"id\":\"R16-N162\",\"status\":\"fixed\",\"evidence\":\"rename_noreplace_darwin.go:20 uses parent descriptors. rename_noreplace_windows.go:17 refuses all moves.\"},\n    {\"id\":\"R17-Win17\",\"status\":\"fixed\",\"evidence\":\"rename_noreplace_darwin.go:20 uses parent descriptors. rename_noreplace_windows.go:17 refuses all moves.\"},\n    {\"id\":\"R16-N163\",\"status\":\"fixed\",\"evidence\":\"delivery_integrity.go:493 checks live target first. relocation_chain_round33_test.go:40 covers reuse.\"},\n    {\"id\":\"R16-N1610\",\"status\":\"not-fixed\",\"evidence\":\"spec_format.go:511 removes by name.\"},\n    {\"id\":\"R17-Reservation17\",\"status\":\"not-fixed\",\"evidence\":\"spec_format.go:511 removes by name.\"},\n    {\"id\":\"R17-Sync17\",\"status\":\"fixed\",\"evidence\":\"publish_held_dir.go:129 skips directory sync on Windows.\"},\n    {\"id\":\"R17-Stage17\",\"status\":\"partial\",\"evidence\":\"publish_held_dir.go:113 detects PublishFault swaps, 117 still consumes a mutable name.\"},\n    {\"id\":\"R17-Space17\",\"status\":\"fixed\",\"evidence\":\"delivery_integrity.go:493-504 walks lazily with hop and byte caps.\"},\n    {\"id\":\"R17-Chain17\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:499,562 follows only directories in precheck.\"},\n    {\"id\":\"R17-Disk17\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:747 skips disk verification without carried digest.\"},\n    {\"id\":\"R17-Temp17\",\"status\":\"fixed\",\"evidence\":\"relocation_journal.go:716 and publish_held_dir.go:65 use decimal suffixes per writer_publication.go:312.\"},\n    {\"id\":\"R17-Link17\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:740 links by name after close at 734.\"},\n    {\"id\":\"R17-Docs17\",\"status\":\"fixed\",\"evidence\":\"spec_format.go:469-472 now describes exclusive moves.\"}\n  ],\n  \"sweep\":\"Reviewed R1–R4 and D1–D5 across migration, spec formatting, release and rollback, platform renames, journal locking, publication, undo, bounds, bundle, transcript and results readers, artifact and surface graphs, index inputs and regression tests. Compared round 17 with bed7d7da7 and the sealed head. Local go test could not create its work directory in the read-only sandbox. Used sealed validation. Windows evidence covers compilation only.\",\n  \"findings\":[\n    {\n      \"id\":\"Win18\",\n      \"severity\":\"medium\",\n      \"disposition\":\"blocker\",\n      \"file\":\"pose-mcp/internal/cli/rename_noreplace_windows.go\",\n      \"line\":17,\n      \"summary\":\"Regression in bed7d7da7. Every Windows migration now fails even with ordinary parents. spec_format_test.go:22 requires success and status at spec_format.go:462 still recommends it. Manual moves omit the journal. Restore confined moves or explicitly migrate the contract, guidance and native tests.\"\n    },\n    {\n      \"id\":\"Stage18\",\n      \"severity\":\"high\",\n      \"disposition\":\"blocker\",\n      \"file\":\"pose-mcp/internal/pose/publish_held_dir.go\",\n      \"line\":117,\n      \"summary\":\"The check at 113 and rename use separate lookups. A swap between them publishes another object over validation evidence. In-place edits before Stat at 96 also pass. Bind publication to the written object in protected staging.\"\n    },\n    {\n      \"id\":\"Clean18\",\n      \"severity\":\"medium\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/pose/publish_held_dir.go\",\n      \"line\":81,\n      \"summary\":\"If PublishFault replaces the name and returns an error at 105, deferred cleanup deletes the replacement before checking ownership.\",\n      \"action\":\"Small, in scope. Guard failure cleanup with staging identity and test error returns.\",\n      \"owner\":\"pose-mcp maintainers\",\n      \"review_by\":\"2027-01-15\"\n    },\n    {\n      \"id\":\"Chain18\",\n      \"severity\":\"medium\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/pose/delivery_integrity.go\",\n      \"line\":499,\n      \"summary\":\"src/x to docs/x, docs to arch, arch/x to final with arch/other retained fails because the precheck ignores the last exact move.\",\n      \"action\":\"In scope, moderate. Share exact and nearest-parent traversal.\",\n      \"owner\":\"pose-mcp maintainers\",\n      \"review_by\":\"2027-01-15\"\n    },\n    {\n      \"id\":\"Pin18\",\n      \"severity\":\"medium\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/pose/delivery_integrity.go\",\n      \"line\":458,\n      \"summary\":\"HEAD can change after sizing at 454 and before stopping blob lookup at 613. Diff cleanliness also substitutes for reading committed records.\",\n      \"action\":\"In scope, moderate. Pin one tree and stream bounded blobs by ID.\",\n      \"owner\":\"pose-mcp maintainers\",\n      \"review_by\":\"2027-01-15\"\n    },\n    {\n      \"id\":\"Disk18\",\n      \"severity\":\"medium\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/pose/delivery_integrity.go\",\n      \"line\":747,\n      \"summary\":\"A directory-only chain with an unstaged child deletion passes on index and commit alone.\",\n      \"action\":\"Small, in scope. Require a regular live child at the stop.\",\n      \"owner\":\"pose-mcp maintainers\",\n      \"review_by\":\"2027-01-15\"\n    },\n    {\n      \"id\":\"Crash18\",\n      \"severity\":\"medium\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/cli/spec_format.go\",\n      \"line\":316,\n      \"summary\":\"Interruption before 323 leaves a converted item retry can skip. release_lifecycle.go:366-393 also moves before recording.\",\n      \"action\":\"In scope, substantial. Persist move intent and reconcile on retry.\",\n      \"owner\":\"pose-mcp maintainers\",\n      \"review_by\":\"2027-01-15\"\n    },\n    {\n      \"id\":\"Open18\",\n      \"severity\":\"medium\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/pose/relocation_journal.go\",\n      \"line\":904,\n      \"summary\":\"A FIFO journal root blocks native Open before listing limits or diagnostics.\",\n      \"action\":\"Small, in scope. Open directory-only and test FIFO refusal.\",\n      \"owner\":\"pose-mcp maintainers\",\n      \"review_by\":\"2027-01-15\"\n    },\n    {\n      \"id\":\"List18\",\n      \"severity\":\"medium\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/pose/relocation_journal.go\",\n      \"line\":683,\n      \"summary\":\"A directory swap after 680 hides conflicts while 740 links into the original journal.\",\n      \"action\":\"In scope, moderate. List and read through the held root.\",\n      \"owner\":\"pose-mcp maintainers\",\n      \"review_by\":\"2027-01-15\"\n    },\n    {\n      \"id\":\"Cost18\",\n      \"severity\":\"low\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/pose/delivery_integrity.go\",\n      \"line\":511,\n      \"summary\":\"Equivalent moves repeat pairwise checks and hashes. The graph walk at 729 still scales with journal size for cycles and growing paths.\",\n      \"action\":\"In scope, moderate. Group moves, cache digests and cap traversal.\",\n      \"owner\":\"pose-mcp maintainers\",\n      \"review_by\":\"2027-01-15\"\n    },\n    {\n      \"id\":\"Git18\",\n      \"severity\":\"low\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/pose/delivery_integrity.go\",\n      \"line\":412,\n      \"summary\":\"Recursive ls-tree and diff buffer nested names before direct-entry filtering.\",\n      \"action\":\"In scope, moderate. Stream bounded direct tree listings.\",\n      \"owner\":\"pose-mcp maintainers\",\n      \"review_by\":\"2027-01-15\"\n    },\n    {\n      \"id\":\"Reservation18\",\n      \"severity\":\"medium\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/cli/spec_format.go\",\n      \"line\":511,\n      \"summary\":\"Failed directory rename removes a file substituted for the reservation.\",\n      \"action\":\"Small, in scope. Refuse unsafe fallback or preserve replacements.\",\n      \"owner\":\"pose-mcp maintainers\",\n      \"review_by\":\"2027-01-15\"\n    },\n    {\n      \"id\":\"Link18\",\n      \"severity\":\"medium\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/pose/relocation_journal.go\",\n      \"line\":740,\n      \"summary\":\"Replacing tmp after Close links the replacement under the journal name. The witness only protects undo.\",\n      \"action\":\"In scope, moderate. Link from protected staging and verify identity.\",\n      \"owner\":\"pose-mcp maintainers\",\n      \"review_by\":\"2027-01-15\"\n    }\n  ],\n  \"criteria\":[\n    {\"id\":\"assumption-integrity\",\"disposition\":\"finding\",\"evidence\":\"Pin18\",\"rationale\":\"The graph assumes stable HEAD across Git calls. No accepted limit covers that assumption.\"},\n    {\"id\":\"backend-concurrency\",\"disposition\":\"finding\",\"evidence\":\"Stage18\"},\n    {\"id\":\"backend-contracts\",\"disposition\":\"finding\",\"evidence\":\"Win18\"},\n    {\"id\":\"backend-input-errors\",\"disposition\":\"finding\",\"evidence\":\"Open18\"},\n    {\"id\":\"backend-integration-impact\",\"disposition\":\"finding\",\"evidence\":\"Chain18\"},\n    {\"id\":\"backend-observability\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/typed-diagnostics-integration\",\"rationale\":\"review_dispatch.go:2667 bounds transcript errors and delivery_integrity.go:944 reports journal repair.\"},\n    {\"id\":\"compatibility\",\"disposition\":\"finding\",\"evidence\":\"Win18\"},\n    {\"id\":\"correctness\",\"disposition\":\"finding\",\"evidence\":\"Stage18\"},\n    {\"id\":\"design-causality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-c5d43c5d1a4a4784\",\"rationale\":\"D1 and D5 isolate branch writes by digest and detect source conflicts. D2 preserves sealed paths by following missing files and checking carried content at relocation_journal.go:1154.\"},\n    {\"id\":\"documentation\",\"disposition\":\"finding\",\"evidence\":\"Win18\"},\n    {\"id\":\"operability\",\"disposition\":\"finding\",\"evidence\":\"Win18\"},\n    {\"id\":\"requirements\",\"disposition\":\"finding\",\"evidence\":\"Crash18\",\"rationale\":\"R1 has an interruption gap. R2 has Chain18 and R3 has List18. R4 includes the journal at index_generation.go:954.\"},\n    {\"id\":\"scope\",\"disposition\":\"passed\",\"evidence\":\"structure:design-c5d43c5d1a4a4784\",\"rationale\":\"The attributed files implement the shared writer, readers, index and their safety tests within the declared artifact list.\"},\n    {\"id\":\"security\",\"disposition\":\"finding\",\"evidence\":\"Stage18\"},\n    {\"id\":\"solution-proportionality\",\"disposition\":\"finding\",\"evidence\":\"Chain18\",\"rationale\":\"A shared walk with separate stop checks suffices. The duplicate precheck diverges without a distinct hop policy to justify it.\"}\n  ],\n  \"tools\":[\n    {\"id\":\"artifact-check\",\"disposition\":\"passed\",\"evidence\":\"command:pose artifact-check --spec pose-instance-relocation-journal --strict\",\"rationale\":\"Checked against the sealed scope.\"},\n    {\"id\":\"assess-design\",\"disposition\":\"passed\",\"evidence\":\"structure:design-c5d43c5d1a4a4784\",\"rationale\":\"Checked against the sealed scope.\"},\n    {\"id\":\"assess-discover\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess discover --no-persist --component pose-mcp\",\"rationale\":\"Checked against the sealed scope.\"},\n    {\"id\":\"assess-integrate\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/delivery-integration\",\"rationale\":\"Three unrelated HTTP gaps.\"},\n    {\"id\":\"assess-tech-debt\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess tech-debt --no-persist\",\"rationale\":\"Exit 0, incomplete scan due to two unrelated invalid specs. One uncovered marker.\"},\n    {\"id\":\"closeout-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires completed review and attestation.\"},\n    {\"id\":\"review-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires completed review and attestation.\"},\n    {\"id\":\"suggest-review\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path pose-mcp\",\"rationale\":\"Checked against the sealed scope.\"},\n    {\"id\":\"surface-check\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/spec-surface-integration\",\"rationale\":\"Checked against the sealed scope.\"},\n    {\"id\":\"validate\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\",\"rationale\":\"Checked against the sealed scope.\"},\n    {\"id\":\"validate\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\",\"rationale\":\"Checked against the sealed scope.\"}\n  ]\n}\n```",
+  "policy_digest": "sha256:8dae37834ffa7e6eba4351a247785d44e43aad1b53c9ada1f9f0ba3c8d53f373",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:6826ea31566bb42b47e1ce54b104e18eec8ce14fc92e0401cafaeb24670dc16f",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 18,
+  "brief_round": {
+    "number": 18,
+    "prior_run_id": "rrn-e384f95a2cfb6a6b",
+    "prior_bundle_id": "rvb-a2cfbec824b2e6a4",
+    "prior_head": "1a47f922db2e6c0818127c2ba74fbdf6e7f61a19",
+    "prior_draft_digest": "sha256:7961c01e4ead7eb2d619fa1cb5bc77f30cbddbd462e488522c4b777a0e4316e0",
+    "broken": "the draft of round 3 (rrn-3bff11240645218a) cannot be read: it carries no pose-draft block",
+    "open": [
+      {
+        "id": "R10-GraphJournalAuthority",
+        "round": 10,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 366,
+        "summary": "Regression introduced by eacb3e5d0. The graph loads every well-formed journal file from the worktree and checks Git tracking only for the destination. An untracked entry can now satisfy strict artifact existence. Bind the journal record and its destination to the same authoritative snapshot.",
+        "carried": "partial",
+        "source": "rrn-8ae84631c5601f09",
+        "origin": "GraphJournalAuthority"
+      },
+      {
+        "id": "R10-GraphRepeatedScan",
+        "round": 10,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 377,
+        "summary": "Each missing claim rebuilds maps for the entire journal, and cycles repeat until the entry-count limit. Delivery checks can do work proportional to missing claims times journal size.",
+        "carried": "partial",
+        "source": "rrn-8ae84631c5601f09",
+        "origin": "GraphRepeatedScan"
+      },
+      {
+        "id": "R10-SpecFormatInterruptedMove",
+        "round": 10,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/spec_format.go",
+        "line": 300,
+        "summary": "The rename is visible before recording begins. If the process is interrupted in that gap, the next format run can see the new format and skip the item, leaving historical references with no journal entry. The error rollback covers returned errors only.",
+        "carried": "not-fixed",
+        "source": "rrn-8ae84631c5601f09",
+        "origin": "SpecFormatInterruptedMove"
+      },
+      {
+        "id": "R11-J11RecordAuthority",
+        "round": 11,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 396,
+        "summary": "e97471a95 treats git ls-files as committed evidence. A staged-only record can satisfy a missing claim against an existing tracked target. Basename matching also admits an untracked root record if a nested namesake is indexed. Verify exact paths and bytes in the selected snapshot.",
+        "carried": "partial",
+        "source": "rrn-71706bff0f5dc2df",
+        "origin": "J11RecordAuthority"
+      },
+      {
+        "id": "R11-J11GraphCost",
+        "round": 11,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 416,
+        "summary": "A destination group of n equivalent branch records incurs n² comparisons and n hashes of one file. Cycles also run to the journal size and each inherited hop scans every directory.",
+        "carried": "not-fixed",
+        "source": "rrn-71706bff0f5dc2df",
+        "origin": "J11GraphCost"
+      },
+      {
+        "id": "R11-J11FormatRecovery",
+        "round": 11,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/spec_format.go",
+        "line": 300,
+        "summary": "Interruption after rename and before publication leaves a converted spec without a move record. The next format run can skip it.",
+        "carried": "not-fixed",
+        "source": "rrn-71706bff0f5dc2df",
+        "origin": "J11FormatRecovery"
+      },
+      {
+        "id": "R12-J12Authority",
+        "round": 12,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 396,
+        "summary": "e97471a95 matches index basenames to worktree records. A staged record or indexed nested namesake can authorize a move absent from the selected commit. Read exact journal paths and target bytes from that commit.",
+        "carried": "partial",
+        "source": "rrn-7ac6d925649a44f3",
+        "origin": "J12Authority"
+      },
+      {
+        "id": "R12-J12Recovery",
+        "round": 12,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/spec_format.go",
+        "line": 300,
+        "summary": "An interruption before line 307 leaves a converted item unrecorded and the next run skips it.",
+        "carried": "not-fixed",
+        "source": "rrn-7ac6d925649a44f3",
+        "origin": "J12Recovery"
+      },
+      {
+        "id": "R12-J12Cost",
+        "round": 12,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 416,
+        "summary": "Equivalent records repeat comparisons and file hashes. Cycles repeat to the journal size and inherited hops scan all directories.",
+        "carried": "not-fixed",
+        "source": "rrn-7ac6d925649a44f3",
+        "origin": "J12Cost"
+      },
+      {
+        "id": "R13-J13Snapshot",
+        "round": 13,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 447,
+        "summary": "Only journal names are checked against HEAD. The destination digest comes from the worktree and tracking from git ls-files (artifact_integrity.go:1038). A committed move with absent target passes after staging matching bytes. Even an unstaged deletion leaves the index name and ErrNotExist is allowed at 451.",
+        "carried": "partial",
+        "source": "rrn-37808cb2d60eebeb",
+        "origin": "J13Snapshot"
+      },
+      {
+        "id": "R13-J13Recovery",
+        "round": 13,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/spec_format.go",
+        "line": 327,
+        "summary": "Interruption after rename and before journal publication leaves a converted spec that a retry can skip.",
+        "carried": "not-fixed",
+        "source": "rrn-37808cb2d60eebeb",
+        "origin": "J13Recovery"
+      },
+      {
+        "id": "R13-J13Cost",
+        "round": 13,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 441,
+        "summary": "Equivalent records still incur quadratic comparisons and repeated hashes. Cycles run to the index size and inherited hops scan every directory.",
+        "carried": "not-fixed",
+        "source": "rrn-37808cb2d60eebeb",
+        "origin": "J13Cost"
+      },
+      {
+        "id": "R13-J13Directory",
+        "round": 13,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 733,
+        "summary": "A FIFO at the journal directory path passes the existence and confinement checks at 700-706. NativeFiles.Open uses blocking os.Open (operation_files.go:104), so the listing can hang before the entry bounds apply.",
+        "carried": "not-fixed",
+        "source": "rrn-37808cb2d60eebeb",
+        "origin": "J13Directory"
+      },
+      {
+        "id": "R13-J13Publication",
+        "round": 13,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 608,
+        "summary": "Confinement is checked before locking. Swapping the journal directory for a symlink afterwards redirects pathname-based creation and linking. Undo at 689 can remove a replacement by name.",
+        "carried": "partial",
+        "source": "rrn-37808cb2d60eebeb",
+        "origin": "J13Publication"
+      },
+      {
+        "id": "R13-J13GitBounds",
+        "round": 13,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 413,
+        "summary": "3fd551d0e collects recursive ls-tree and diff output in memory without a byte limit. Nested tracked files under one ignored directory evade the top-level journal count.",
+        "carried": "not-fixed",
+        "source": "rrn-37808cb2d60eebeb",
+        "origin": "J13GitBounds"
+      },
+      {
+        "id": "R14-N1401",
+        "round": 14,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 592,
+        "summary": "A committed A→B with B absent from HEAD passes after staging matching B. Tracking uses ls-files (artifact_integrity.go:1047) and verification reads the worktree (523). Directory-only chains skip verification entirely. Require the final regular blob and journal in one pinned commit.",
+        "carried": "partial",
+        "source": "rrn-aa0c20fda9024637",
+        "origin": "N1401"
+      },
+      {
+        "id": "R14-N1406",
+        "round": 14,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/spec_format.go",
+        "line": 316,
+        "summary": "Interruption before line 323 leaves a converted spec without a record that a retry may skip.",
+        "carried": "not-fixed",
+        "source": "rrn-aa0c20fda9024637",
+        "origin": "N1406"
+      },
+      {
+        "id": "R14-N1407",
+        "round": 14,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 782,
+        "summary": "A FIFO at the journal directory passes confinement and blocks os.Open at operation_files.go:104.",
+        "carried": "not-fixed",
+        "source": "rrn-aa0c20fda9024637",
+        "origin": "N1407"
+      },
+      {
+        "id": "R14-N1408",
+        "round": 14,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 464,
+        "summary": "Equivalent records cause quadratic comparisons and repeated hashes. Cycles and ancestor scans compound the cost at 556 and 574.",
+        "carried": "not-fixed",
+        "source": "rrn-aa0c20fda9024637",
+        "origin": "N1408"
+      },
+      {
+        "id": "R14-N1409",
+        "round": 14,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 411,
+        "summary": "Recursive ls-tree and diff buffer unlimited nested names outside the listing cap.",
+        "carried": "not-fixed",
+        "source": "rrn-aa0c20fda9024637",
+        "origin": "N1409"
+      },
+      {
+        "id": "R14-N1410",
+        "round": 14,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 598,
+        "summary": "After checking the directory handle, publication lists by pathname. Swapping in an empty directory during listing hides a conflicting move in the held directory that receives the link at 645.",
+        "carried": "not-fixed",
+        "source": "rrn-aa0c20fda9024637",
+        "origin": "N1410"
+      },
+      {
+        "id": "R15-N1501",
+        "round": 15,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 649,
+        "summary": "A committed directory move old to new with only new/other committed accepts staged new/x for old/x. Line 526 checks the tree and 655 skips verification without a carried digest. A staged intermediate B in A to B to C also escapes line 481. Verify the actual stopping file in the pinned commit.",
+        "carried": "partial",
+        "source": "rrn-854122090125fbb1",
+        "origin": "N1501"
+      },
+      {
+        "id": "R15-N1505",
+        "round": 15,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 458,
+        "summary": "Recovery sizes HEAD:path then buffers a fresh HEAD:path. A checkout between calls invalidates the allocation bound and can mix record and destination revisions at 516.",
+        "carried": "not-fixed",
+        "source": "rrn-854122090125fbb1",
+        "origin": "N1505"
+      },
+      {
+        "id": "R15-N1506",
+        "round": 15,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/spec_format.go",
+        "line": 316,
+        "summary": "Interruption before 323 leaves a converted item without its record. Retry may skip it at 218. Release also moves all fragments at release_lifecycle.go:366 before recording at 393.",
+        "carried": "not-fixed",
+        "source": "rrn-854122090125fbb1",
+        "origin": "N1506"
+      },
+      {
+        "id": "R15-N1507",
+        "round": 15,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 811,
+        "summary": "A FIFO at the journal root blocks native Open before enumeration or diagnostics.",
+        "carried": "not-fixed",
+        "source": "rrn-854122090125fbb1",
+        "origin": "N1507"
+      },
+      {
+        "id": "R15-N1508",
+        "round": 15,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 609,
+        "summary": "A directory swap after SameFile lets publication inspect an empty replacement and link into a held journal containing a conflicting source.",
+        "carried": "not-fixed",
+        "source": "rrn-854122090125fbb1",
+        "origin": "N1508"
+      },
+      {
+        "id": "R15-N1509",
+        "round": 15,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 489,
+        "summary": "Equivalent moves trigger pairwise comparisons and repeated Git reads and hashes. Cycles and inherited hops repeat scans at 619 and 637.",
+        "carried": "not-fixed",
+        "source": "rrn-854122090125fbb1",
+        "origin": "N1509"
+      },
+      {
+        "id": "R15-N1510",
+        "round": 15,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 412,
+        "summary": "Recursive ls-tree and diff buffer all nested names before the direct-entry filter.",
+        "carried": "not-fixed",
+        "source": "rrn-854122090125fbb1",
+        "origin": "N1510"
+      },
+      {
+        "id": "R16-N162",
+        "round": 16,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/rename_noreplace_other.go",
+        "line": 13,
+        "summary": "73492f28c uses project.Name paths on Darwin and Windows. A linked target folder can move spec.md outside the root before journal validation, permanently when HEAD is absent. Use confined parent handles or refuse.",
+        "carried": "partial",
+        "source": "rrn-e5aed9566d945979",
+        "origin": "N162"
+      },
+      {
+        "id": "R16-N163",
+        "round": 16,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 488,
+        "summary": "Regression introduced by fe59181eb. Move docs to arch, recreate docs and move src/a to docs/a. The precheck demands arch/a even when docs/a is committed and matches. Use the first live stop, exact hops and nearest ancestor consistently.",
+        "carried": "partial",
+        "source": "rrn-e5aed9566d945979",
+        "origin": "N163"
+      },
+      {
+        "id": "R16-N164",
+        "round": 16,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 458,
+        "summary": "HEAD can change between size and blob reads or between journal and stopping file at 582, defeating bounds and mixing snapshots.",
+        "carried": "not-fixed",
+        "source": "rrn-e5aed9566d945979",
+        "origin": "N164"
+      },
+      {
+        "id": "R16-N165",
+        "round": 16,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/spec_format.go",
+        "line": 316,
+        "summary": "Interruption before 323 leaves a move that retry skips at 218. Release also moves before recording at release_lifecycle.go:366-393.",
+        "carried": "not-fixed",
+        "source": "rrn-e5aed9566d945979",
+        "origin": "N165"
+      },
+      {
+        "id": "R16-N166",
+        "round": 16,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 862,
+        "summary": "A FIFO at the journal root blocks Open before enumeration.",
+        "carried": "not-fixed",
+        "source": "rrn-e5aed9566d945979",
+        "origin": "N166"
+      },
+      {
+        "id": "R16-N167",
+        "round": 16,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 660,
+        "summary": "Swapping directories after SameFile hides conflicts from the listing while 715 links into the original.",
+        "carried": "not-fixed",
+        "source": "rrn-e5aed9566d945979",
+        "origin": "N167"
+      },
+      {
+        "id": "R16-N168",
+        "round": 16,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 494,
+        "summary": "Equivalent entries repeat pairwise comparisons and hashes. Cycles and ancestor scans scale with journal size.",
+        "carried": "not-fixed",
+        "source": "rrn-e5aed9566d945979",
+        "origin": "N168"
+      },
+      {
+        "id": "R16-N169",
+        "round": 16,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 412,
+        "summary": "Recursive ls-tree and diff buffer nested names before filtering.",
+        "carried": "not-fixed",
+        "source": "rrn-e5aed9566d945979",
+        "origin": "N169"
+      },
+      {
+        "id": "R16-N1610",
+        "round": 16,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/spec_format.go",
+        "line": 512,
+        "summary": "On directory fallback a regular file replacing the mkdir reservation makes Rename fail and Remove deletes the replacement.",
+        "carried": "not-fixed",
+        "source": "rrn-e5aed9566d945979",
+        "origin": "N1610"
+      },
+      {
+        "id": "R17-Win17",
+        "round": 17,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/rename_noreplace_windows.go",
+        "line": 19,
+        "summary": "spec_format.go:290 passes filepath.Rel backslash paths. path.Dir returns dot, skipping both parent checks before MoveFileEx at 28. A linked folder can redirect the move. Post-check and rollback by name cannot ensure confinement. Use bound parents or refuse.",
+        "source": "rrn-e384f95a2cfb6a6b",
+        "origin": "Win17"
+      },
+      {
+        "id": "R17-Sync17",
+        "round": 17,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/publish_held_dir.go",
+        "line": 112,
+        "summary": "Regression in 1a47f922d. After replacing results, Sync on a read-only Windows directory invokes FlushFileBuffers and can report failure on every publication. Reuse syncRootDir (instance_io.go:278), which skips Windows.",
+        "source": "rrn-e384f95a2cfb6a6b",
+        "origin": "Sync17"
+      },
+      {
+        "id": "R17-Stage17",
+        "round": 17,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/publish_held_dir.go",
+        "line": 101,
+        "summary": "After Close a concurrent replacement of the temporary name is renamed over validation evidence, even a link. Reuse the staged identity checks of instance_io.go:218 and test replacement at PublishFault.",
+        "source": "rrn-e384f95a2cfb6a6b",
+        "origin": "Stage17"
+      },
+      {
+        "id": "R17-Space17",
+        "round": 17,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 551,
+        "summary": "Regression in 1a47f922d. Even for a live stop at 493, 494 eagerly retains every inherited path. A directory a to a/sub repeatedly expands a/file, retaining quadratic bytes up to 100000 hops. Walk lazily with the resolver hop and byte bounds.",
+        "source": "rrn-e384f95a2cfb6a6b",
+        "origin": "Space17"
+      },
+      {
+        "id": "R17-Chain17",
+        "round": 17,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 540,
+        "summary": "Move src/x to docs/x, docs to arch, then arch/x to final, leaving arch/other. The precheck stops at absent arch/x and blocks src/x despite the committed exact hop to final.",
+        "source": "rrn-e384f95a2cfb6a6b",
+        "origin": "Chain17"
+      },
+      {
+        "id": "R17-Pin17",
+        "round": 17,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 458,
+        "summary": "HEAD can change between size and blob reads or before 597, mixing revisions and invalidating the size bound. Lines 412-434 infer record bytes from diff cleanliness.",
+        "source": "rrn-e384f95a2cfb6a6b",
+        "origin": "Pin17"
+      },
+      {
+        "id": "R17-Disk17",
+        "round": 17,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 731,
+        "summary": "For directory-only moves carried is empty. An unstaged deletion of a committed child leaves it tracked and the graph accepts a missing file.",
+        "source": "rrn-e384f95a2cfb6a6b",
+        "origin": "Disk17"
+      },
+      {
+        "id": "R17-Crash17",
+        "round": 17,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/spec_format.go",
+        "line": 316,
+        "summary": "Interruption before 323 or between release_lifecycle.go:366 and 393 leaves moves unrecorded. Retry can skip converted items.",
+        "source": "rrn-e384f95a2cfb6a6b",
+        "origin": "Crash17"
+      },
+      {
+        "id": "R17-Open17",
+        "round": 17,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 885,
+        "summary": "A FIFO at the journal root blocks native Open before listing limits or diagnostics.",
+        "source": "rrn-e384f95a2cfb6a6b",
+        "origin": "Open17"
+      },
+      {
+        "id": "R17-List17",
+        "round": 17,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 683,
+        "summary": "A directory swap after SameFile hides conflicts from the pathname listing while 738 links in the original directory.",
+        "source": "rrn-e384f95a2cfb6a6b",
+        "origin": "List17"
+      },
+      {
+        "id": "R17-Cost17",
+        "round": 17,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 506,
+        "summary": "Equivalent moves repeat comparisons and hashes. Ancestor searches and cycles rescan the journal.",
+        "source": "rrn-e384f95a2cfb6a6b",
+        "origin": "Cost17"
+      },
+      {
+        "id": "R17-Git17",
+        "round": 17,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 412,
+        "summary": "Recursive ls-tree and diff buffer nested names before the direct-entry filter.",
+        "source": "rrn-e384f95a2cfb6a6b",
+        "origin": "Git17"
+      },
+      {
+        "id": "R17-Reservation17",
+        "round": 17,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/spec_format.go",
+        "line": 512,
+        "summary": "If a file replaces the reserved directory and Rename fails, Remove deletes the replacement.",
+        "source": "rrn-e384f95a2cfb6a6b",
+        "origin": "Reservation17"
+      },
+      {
+        "id": "R17-Temp17",
+        "round": 17,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 714,
+        "summary": "Hex staging suffixes here and in publish_held_dir.go:61 can contain letters. IsPublisherStaging accepts only digits, so index_generation.go:1133 counts interrupted journal writes.",
+        "source": "rrn-e384f95a2cfb6a6b",
+        "origin": "Temp17"
+      },
+      {
+        "id": "R17-Link17",
+        "round": 17,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 738,
+        "summary": "The witness at 727 is used for undo only. Replacing tmp after Close publishes a different object under the entry name.",
+        "source": "rrn-e384f95a2cfb6a6b",
+        "origin": "Link17"
+      },
+      {
+        "id": "R17-Docs17",
+        "round": 17,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/spec_format.go",
+        "line": 470,
+        "summary": "The helper comment describes linking and unlinking regular files. Lines 484-500 require an exclusive move and refuse that fallback.",
+        "source": "rrn-e384f95a2cfb6a6b",
+        "origin": "Docs17"
+      }
+    ]
+  },
+  "thread": {
+    "round": 18,
+    "mode": "new",
+    "from": "rrn-dea143586f75ba7d",
+    "reason": "review group review-20261213-797d98ea9fd34a56: routing.rounds is cold-session"
+  },
+  "group": "review-20261213-797d98ea9fd34a56"
+}

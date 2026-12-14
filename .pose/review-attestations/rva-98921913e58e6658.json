@@ -1,0 +1,281 @@
+{
+  "run": {
+    "run_id": "rrn-a3a778a343ff35b1",
+    "proof_id": "rrp-1880f0f3db576fe80b648a980992acb246ea07b9324dcaf0b1878a94d76bec90",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-98921913e58e6658",
+  "bundle_id": "rvb-962f7cb0d9b4367f",
+  "bundle_digest": "sha256:962f7cb0d9b4367f7b70bf7716fa985710809dc481259e4dbf0c24895b447a25",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Directory6"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Undo6"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "Windows6"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Parent6"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Portable6"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Retract6"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "Windows6"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Directory6"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-ae51051875f6ad97",
+      "rationale": "Archiving removes the path sealed evidence cites. Journal publication restores lookup and purge retention preserves its bytes.",
+      "mappings": [
+        {
+          "delta": "SD-d4c03d67",
+          "basis": "R2",
+          "disposition": "mapped",
+          "rationale": "The retention rule must explain KEPT for journal destinations and unreadable journals."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Both locales match their scaffold copies and describe KEPT and unreadable journals at line 44."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Windows6"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Portable6"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-ae51051875f6ad97",
+      "rationale": "The two housekeeping commands, citation reader and journal helper serve R1–R3. Expiration thresholds are unchanged."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Parent6"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-ae51051875f6ad97",
+      "rationale": "A bare rename plus journal append leaves a purge window. Sharing the existing journal and locking archive and purge is justified while writers overlap. A single transactional store would remove that need."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-knowledge-archive-records-its-moves --strict",
+      "rationale": "Read-only scope check."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-ae51051875f6ad97",
+      "rationale": "Read-only scope check."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Read-only scope check."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Three unobserved HTTP consumers outside this change."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Command succeeded with incomplete coverage of two unrelated specs and one uncovered marker."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Read-only scope check."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability",
+      "rationale": "Read-only scope check."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed batch result."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Sealed batch result."
+    }
+  ],
+  "evidence_refs": [
+    "Directory6",
+    "Parent6",
+    "Portable6",
+    "Retract6",
+    "Undo6",
+    "Windows6",
+    "delegated-run:rrn-a3a778a343ff35b1",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "structure:design-ae51051875f6ad97"
+  ],
+  "findings": [
+    {
+      "id": "Portable6",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/maintenance.go:902",
+      "action": "R1. Darwin returns neither digest nor identity check. A regular replacement after rename is hashed at relocation_journal.go:806 or restored on publication failure. Bind both operations to the source object.",
+      "disposition": "open"
+    },
+    {
+      "id": "Directory6",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/archive_move_linux.go:119",
+      "action": "R1. Rename archive aside and recreate it after the move. The pinned directory still passes isMoved while the published path is empty. In-place writes after hashing also pass. ARCHIVED succeeds despite resolution failure at relocation_journal.go:1147–1155. Verify the published path, identity and digest.",
+      "disposition": "open"
+    },
+    {
+      "id": "Undo6",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/archive_move_linux.go:105",
+      "action": "R1. A replacement between isMoved at 102 and Renameat2 is moved back as the source and reported undone. Claim the leaf privately and verify identity before restoring.",
+      "disposition": "open"
+    },
+    {
+      "id": "Source6",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/archive_move_linux.go:86",
+      "action": "R1. A save replacing the source after line 72 moves the new file. Line 107 rejects its identity and undo rejects it again at 102, leaving the save archived without a journal entry. Claim and verify the source before publishing it.",
+      "disposition": "open"
+    },
+    {
+      "id": "Windows6",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/archive_move_other.go:18",
+      "action": "R1. On Windows even a valid committed note or report fails apply. maintenance.go:928 reaches rename_noreplace_windows.go:16 which always refuses and recommends an unjournaled manual move. Provide a confined supported move or explicitly migrate the contract and tests.",
+      "disposition": "open"
+    },
+    {
+      "id": "Parent6",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/knowledge_usage.go:111",
+      "action": "Small, in scope. Open archive through confined parents and test a linked knowledge directory.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "A linked knowledge parent lets external archive files satisfy governed citations despite leaf checks.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Cost6",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/maintenance.go:1021",
+      "action": "In scope, larger change. Resolve one snapshot per locked purge and keep files on read failure.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Each candidate reparses and serializes the journal. Cold resolution rereads it per missing source at relocation_journal.go:1034.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Trace6",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/knowledge_archive_journal_test.go:17",
+      "action": "Small, in scope. Test report apply, publication conflict rollback and corrupt journal apply.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "No report journey or failed publication rollback. The corrupt journal test only previews.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Retract6",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/maintenance.go:883",
+      "action": "Small, in scope. Distinguish reused entries in the failure message.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "An equivalent existing entry yields nil retract at relocation_journal.go:698. A subsequent replacement still reports that the entry was retracted.",
+      "review_by": "2027-01-15"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:962f7cb0d9b4367f7b70bf7716fa985710809dc481259e4dbf0c24895b447a25",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-a3a778a343ff35b1",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-14T00:07:32Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-962f7cb0d9b4367f",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "88BJEPpcWxcZu4jhI8kxmjmIiWS0EnDzmTeCm+58Fs4oTzoELBG30+QxZOBQFqmXP380TBD7liRkkoHX5IL0DQ=="
+  },
+  "attested_at": "2026-12-14T00:07:32Z",
+  "path": ".pose/review-attestations/rva-98921913e58e6658.json"
+}

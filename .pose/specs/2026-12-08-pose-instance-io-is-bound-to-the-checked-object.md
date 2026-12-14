@@ -1,8 +1,8 @@
 ---
 slug: pose-instance-io-is-bound-to-the-checked-object
-status: in-progress
+status: done
 created_at: 2026-12-08
-completed_at:
+completed_at: 2026-12-14
 supersedes:
 depends_on:
 remediates:

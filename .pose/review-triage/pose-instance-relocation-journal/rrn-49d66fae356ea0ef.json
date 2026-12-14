@@ -1,0 +1,96 @@
+{
+  "batch": "20261213T231001-44b1722a",
+  "follow_ups": [
+    {
+      "id": "Clean18",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/publish_held_dir.go:81 — If PublishFault replaces the name and returns an error at 105, deferred cleanup deletes the replacement before checking ownership.",
+      "disposition": "wait",
+      "reason": "waits because ownership-checked cleanup after a failed publish fault needs the staging identity rework of the instance-io redesign",
+      "decided_at": "2026-12-14T01:46:34Z"
+    },
+    {
+      "id": "Chain18",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:499 — src/x to docs/x, docs to arch, arch/x to final with arch/other retained fails because the precheck ignores the last exact move.",
+      "disposition": "wait",
+      "reason": "waits because following an exact last move past a retained sibling needs the chain search rewrite the journal spec defers",
+      "decided_at": "2026-12-14T01:46:34Z"
+    },
+    {
+      "id": "Pin18",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:458 — HEAD can change after sizing at 454 and before stopping blob lookup at 613. Diff cleanliness also substitutes for reading committed records.",
+      "disposition": "wait",
+      "reason": "waits because pinning one revision across reads needs the delivery integrity rework that reads through one tree",
+      "decided_at": "2026-12-14T01:46:34Z"
+    },
+    {
+      "id": "Disk18",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:747 — A directory-only chain with an unstaged child deletion passes on index and commit alone.",
+      "disposition": "wait",
+      "reason": "waits because directory-only moves need child tracking the delivery graph does not model yet",
+      "decided_at": "2026-12-14T01:46:34Z"
+    },
+    {
+      "id": "Crash18",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/spec_format.go:316 — Interruption before 323 leaves a converted item retry can skip. release_lifecycle.go:366-393 also moves before recording.",
+      "disposition": "wait",
+      "reason": "waits because recording moves before conversion needs the release lifecycle journal ordering change",
+      "decided_at": "2026-12-14T01:46:34Z"
+    },
+    {
+      "id": "Open18",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:904 — A FIFO journal root blocks native Open before listing limits or diagnostics.",
+      "disposition": "wait",
+      "reason": "waits because a nonblocking journal open belongs to the relocation journal redesign",
+      "decided_at": "2026-12-14T01:46:34Z"
+    },
+    {
+      "id": "List18",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:683 — A directory swap after 680 hides conflicts while 740 links into the original journal.",
+      "disposition": "wait",
+      "reason": "waits because listing through the held directory needs the relocation journal redesign, as List17",
+      "decided_at": "2026-12-14T01:46:34Z"
+    },
+    {
+      "id": "Cost18",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:511 — Equivalent moves repeat pairwise checks and hashes. The graph walk at 729 still scales with journal size for cycles and growing paths.",
+      "disposition": "wait",
+      "reason": "waits because repeated comparisons are a cost, not a fault; memoizing waits for a measured need",
+      "decided_at": "2026-12-14T01:46:34Z"
+    },
+    {
+      "id": "Git18",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:412 — Recursive ls-tree and diff buffer nested names before direct-entry filtering.",
+      "disposition": "wait",
+      "reason": "waits because streaming ls-tree and diff output is a cost; filtering before buffering waits for a measured need",
+      "decided_at": "2026-12-14T01:46:34Z"
+    },
+    {
+      "id": "Reservation18",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/spec_format.go:511 — Failed directory rename removes a file substituted for the reservation.",
+      "disposition": "wait",
+      "reason": "waits because ownership-checked reservation removal needs the staging identity rework of the relocation journal redesign",
+      "decided_at": "2026-12-14T01:46:34Z"
+    },
+    {
+      "id": "Link18",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:740 — Replacing tmp after Close links the replacement under the journal name. The witness only protects undo.",
+      "disposition": "wait",
+      "reason": "waits because binding the journal link to the closed staging file needs the relocation journal redesign",
+      "decided_at": "2026-12-14T01:46:34Z"
+    }
+  ],
+  "run": "rrn-49d66fae356ea0ef",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-relocation-journal"
+}

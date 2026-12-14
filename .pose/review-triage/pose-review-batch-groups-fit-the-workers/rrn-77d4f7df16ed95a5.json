@@ -1,0 +1,48 @@
+{
+  "batch": "20261213T231001-44b1722a",
+  "follow_ups": [
+    {
+      "id": "Fit91",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:3885 — A damaged local family with fresh parts [a] and [b] and original [a] passes the scope lookup. Rejoining at 3909 silently removes b from dispatch.",
+      "disposition": "wait",
+      "reason": "waits because a damaged local family is a corrupt record case; rejoining checks belong to the batch record reader rework",
+      "decided_at": "2026-12-14T01:46:37Z"
+    },
+    {
+      "id": "Fit92",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:997 — JSON reports repeat original_edges per part. A 200-member clique split into singletons emits 3,980,000 pairs despite compact storage.",
+      "disposition": "wait",
+      "reason": "waits because compact original_edges in JSON changes the batch JSON contract, revised with the next schema version",
+      "decided_at": "2026-12-14T01:46:37Z"
+    },
+    {
+      "id": "Fit93",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:3771 — On a star, candidates of size two through half strand leaves. Splitting 200 members to singletons tries 1,328,247 such candidates and takes quartic work.",
+      "disposition": "wait",
+      "reason": "waits because the star split cost only appears at 200 members, beyond the group cap; a cheaper search waits for a measured need",
+      "decided_at": "2026-12-14T01:46:37Z"
+    },
+    {
+      "id": "Fit94",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:657 — The reference and both distributed manuals describe prepare alone. Run with --parallel 1 can reunite four fresh parts while started groups retain their identities.",
+      "disposition": "wait",
+      "reason": "waits because the run-time regrouping description belongs to the manual revision with the parallel run docs",
+      "decided_at": "2026-12-14T01:46:37Z"
+    },
+    {
+      "id": "Fit95",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:2801 — With three done groups and one fresh quartet, line 2797 reads groups as four. If the setting changes to 1 before 2801, both later reads return one. The comparison fails and run splits four ways. Either stable setting gives one worker.",
+      "disposition": "wait",
+      "reason": "waits because reading the parallelism once per run needs the run setting snapshot, part of the run loop refactor",
+      "decided_at": "2026-12-14T01:46:37Z"
+    }
+  ],
+  "run": "rrn-77d4f7df16ed95a5",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-groups-fit-the-workers"
+}

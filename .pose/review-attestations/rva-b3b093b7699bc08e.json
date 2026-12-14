@@ -1,0 +1,229 @@
+{
+  "run": {
+    "run_id": "rrn-86fe780e31c335c3",
+    "proof_id": "rrp-035a370da7108269e28c27f31cd5913a15b589c35a31a68e1929e3c466e25058",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-b3b093b7699bc08e",
+  "bundle_id": "rvb-071b2e8179544914",
+  "bundle_digest": "sha256:071b2e817954491405e90182cdbab2eef07accff0092ec5ae7bc904d20172714",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration",
+      "rationale": "History captures have deferred cancellation at review_bundle.go:5275. J3 remains separately tracked."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration",
+      "rationale": "Existing CLI and proof consumers use the same verification flow."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-bundle-convergence",
+      "rationale": "The carry branch uses existing warning, approval and lifecycle fields at review_bundle.go:3798-3812. No schema migration."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-f2e0e6c48e20da63",
+      "rationale": "D1 separates attributed blobs from shared tree changes. D2 walks subsequent touches to detect commits absent from the index. D3 preserves exact matches."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Compared the carry paragraphs at POSE.md:393,1123 and their Portuguese equivalents with both shipped copies. They agree on eligible drift and proof reuse."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-f2e0e6c48e20da63",
+      "rationale": "The in-progress spec check at review_bundle.go:5260 confines R1 to the intended lifecycle. Completed retention stays separate."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-f2e0e6c48e20da63",
+      "rationale": "Attribution alone misses unindexed edits under R2. The extra history walk is justified until the index proves all subsequent touches. No new record format or service."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-approval-carries-over-other-scopes-changes --strict"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-f2e0e6c48e20da63"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Three HTTP consumer gaps outside this change."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited zero with two unrelated unreadable specs. Scan incomplete."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test"
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    }
+  ],
+  "evidence_refs": [
+    "N1",
+    "N2",
+    "N3",
+    "delegated-run:rrn-86fe780e31c335c3",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/delegated-run-provenance-integration",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/governance-read-view-integration",
+    "integration:pose-mcp/go/review-bundle-convergence",
+    "structure:design-f2e0e6c48e20da63"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:2898",
+      "action": "With eligible shared-file drift, a pinned child with text eol=lf can have one line changed to CRLF. Git cleans it back to LF, status stays clean and modes and flags match. The ordinary check at git_snapshot_integrity.go:459 rejects mixed bytes, but the retry at review_run_provenance.go:870 accepts them. Compare materialized bytes recursively against pins.",
+      "disposition": "open"
+    },
+    {
+      "id": "N2",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:3053",
+      "action": "After alpha deletes a beta file, recreate it locally under an ignore rule. Status omits it, review_bundle.go:1240 reads its local content, and empty ls-tree output skips comparison in both carry checks. Uncommitted bytes can inherit approval. Require proven absence for a missing HEAD entry and test ignored recreation.",
+      "disposition": "open"
+    },
+    {
+      "id": "N3",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_bundle.go:3787",
+      "action": "Preserve a bounded reason for the rejected candidate. Local and in scope, with a run-backed regression test.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "A rejected run proof loses the refusal cause at review_closeout.go:2550-2566. Verify reports no earlier approval even when an untrailed edit invalidated a recorded one.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "N4",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_run_provenance.go:1131",
+      "action": "Add a small in-scope test with a declared implementation, unchanged content and failed live verification that must not retry.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The identity-aware retry guard has no discriminating run test, as the spec records at line 118.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:071b2e817954491405e90182cdbab2eef07accff0092ec5ae7bc904d20172714",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-86fe780e31c335c3",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-14T00:22:36Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-071b2e8179544914",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "9dRanxKKG7GInVRvmClJvPDQWsswhYs2jhRXK5zW4qJ4lHEUkazK6FPZUWGFidE1cfO3u/HC0tqjzkqP7fdYDg=="
+  },
+  "attested_at": "2026-12-14T00:22:36Z",
+  "path": ".pose/review-attestations/rva-b3b093b7699bc08e.json"
+}

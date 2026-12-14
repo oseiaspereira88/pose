@@ -1,0 +1,269 @@
+{
+  "run": {
+    "run_id": "rrn-d5728f0989c8a4fb",
+    "proof_id": "rrp-dbd3bff287b9b9769c1951f596d21c6d9b4e23d50108986f7e519dded28e17ff",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-2d7e7f443c9ba950",
+  "bundle_id": "rvb-fc210f8895dcc5cd",
+  "bundle_digest": "sha256:fc210f8895dcc5cd1bbf6759278e9df377dbfb18f6a46153074c11cefb8f862a",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N804"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+      "rationale": "validate.go:2316-2320 locks publication through pruning. Cancellation clears cleanliness and excludes the run at 1772. Seals run serially."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "The canonical JSON writer and guarded store remain in use."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N807"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/validate-concurrent-steps-integration",
+      "rationale": "review_batch_test.go:279-294 inspects committed carried checks. The batch passes the configured path to validate."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N805"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Compared the prepare arguments, canonical schema and seal store entry point. D3 discloses the usage change and preserves the activity event."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N801"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-3a4bc0becbdfa202",
+      "rationale": "D1 shares results across worktrees. R2 removes a redundant index pass. D2 preserves the single-writer guard. The incremental speedup remains unproven."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N804"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N805"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N801",
+      "rationale": "R1 fails retention and size handling. R2 and R3 hold at ab6d334d review_batch.go:1387-1396 and 4001-4035."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-3a4bc0becbdfa202",
+      "rationale": "The cache, lock wrapper, carry checks, indexing and sequential seals implement R1-R3 without introducing parallel seals or a new public command."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N808",
+      "rationale": "Guarded publication and regular-file checks protect paths but do not sanitize cached output."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "N803",
+      "rationale": "A shared traversal avoids repeated graphs. Even a single deep candidate can invalidate the assumption of small history ranges. Direct sequential seals avoid worker machinery but need bounded output per N806."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-batch-prepare-reuses-and-parallelizes --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-3a4bc0becbdfa202"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Three unrelated HTTP routes have no observed consumers."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Command succeeded with incomplete coverage of two unrelated specs. Scope diff added no debt markers."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the completed review and recorded attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the completed review and recorded attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0"
+    }
+  ],
+  "evidence_refs": [
+    "N801",
+    "N803",
+    "N804",
+    "N805",
+    "N807",
+    "N808",
+    "delegated-run:rrn-d5728f0989c8a4fb",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/validate-concurrent-steps-integration",
+    "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+    "structure:design-3a4bc0becbdfa202"
+  ],
+  "findings": [
+    {
+      "id": "N801",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:2375",
+      "action": "R1 requires the last eight publications. Extend TestThePruneKeepsTheNewestEightOnTiedTimes with a tenth tied write. Run 8 started earlier but published ninth. It loses its protection and is evicted instead of run 1. GeneratedAt records start time to the second at line 1327. Persist publication order under the lock and test consecutive prunes.",
+      "disposition": "open"
+    },
+    {
+      "id": "N802",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/validate_carry_cache_round30_unix_test.go:60",
+      "action": "Small in scope. Use complete records and assert successful control publication.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The invalid seed and wrong-head record at line 45 fail whole-run checks independently of the path and head protections.",
+      "review_by": "2027-01-13"
+    },
+    {
+      "id": "N803",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:2452",
+      "action": "Larger in-scope optimization. Share a bounded traversal across candidates and test deep histories.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "One distant candidate buffers its entire ancestry and duplicates it in a graph before validation. Eight files do not bound history size.",
+      "review_by": "2027-01-13"
+    },
+    {
+      "id": "N804",
+      "severity": "low",
+      "evidence": "file:.pose/specs/2026-12-11-pose-review-batch-prepare-reuses-and-parallelizes.md:25",
+      "action": "Small in scope. Correct the baseline and measure direct calls against the old loop.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The process-per-seal baseline conflicts with Main at review_batch.go:280 before 15f9bc35f. Incremental memoization savings remain unverified.",
+      "review_by": "2027-01-13"
+    },
+    {
+      "id": "N805",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:2316",
+      "action": "Small in scope. Emit a bounded warning identifying the failed operation.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Lock and publication errors return silently, so repeated failures look like cache misses.",
+      "review_by": "2027-01-13"
+    },
+    {
+      "id": "N806",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:4003",
+      "action": "Small in scope. Keep structured fatal status and bounded diagnostics per job.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Direct seals drop the 16 MiB capture bound and retain all warnings and blockers across jobs until return at line 4035.",
+      "review_by": "2027-01-13"
+    },
+    {
+      "id": "N807",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:2322",
+      "action": "R1 can publish a whole run it can never seed. 16384 successful checks with 4096 bytes of plain output each fill 64 MiB before JSON overhead (validate.go:101,139 and validate_results.go:222). Line 2389 rejects that nearest run even though it occupies a retention slot. Align producer and reader limits with a bounded reusable representation and test the boundary.",
+      "disposition": "open"
+    },
+    {
+      "id": "N808",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/validate.go:1773",
+      "action": "A plain clean validate now persists successful checks' output without a JSON export request. Checks inherit the environment at line 130 but only configured values are redacted at 139. An inherited sensitive value printed by a passing check enters a 0644 cache file at 2322 and can be committed by the next batch through validate_carry.go:56-61. Omit output from cached checks and test with a synthetic marker.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:fc210f8895dcc5cd1bbf6759278e9df377dbfb18f6a46153074c11cefb8f862a",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-d5728f0989c8a4fb",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-14T00:20:23Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-fc210f8895dcc5cd",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "NnC2b7YnEqqxoUMXyW56vClto4IfFO3G/lNbfFU+5PprmUoXp76MJCjCQUzmQVBkEqqItJyTRsOxZdHPD69bDw=="
+  },
+  "attested_at": "2026-12-14T00:20:23Z",
+  "path": ".pose/review-attestations/rva-2d7e7f443c9ba950.json"
+}

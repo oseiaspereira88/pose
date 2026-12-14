@@ -1,0 +1,266 @@
+{
+  "run": {
+    "run_id": "rrn-509b5fa59c8ac970",
+    "proof_id": "rrp-043bebd4275d2dbfcfb93d97120a40bd6c6e0c35ef7b249d3958ccc22975b303",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-9c4c9227e7859187",
+  "bundle_id": "rvb-1e01e69ff61ebf5a",
+  "bundle_digest": "sha256:1e01e69ff61ebf5a87e38a66202b433e4a8af8e69b0a2d055c380e267dc30283",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-9db90cf725dca2aa",
+      "rationale": "D2 bounds cost per retry. Its 4% estimate assumes independent refusals, which the observed rate does not establish. The cap works without that assumption."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Serial settlement follows worker completion. The pass count advances only on recorded returns."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "Policy14"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Mixed14"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "File14"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration",
+      "rationale": "Run IDs and retry counts accompany reasons. Incomplete captures use an error marker."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration",
+      "rationale": "Inspected CLI options, batch JSON and event encoding. No required field, MCP signature or flag changed."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "File14"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "finding",
+      "evidence": "Mixed14"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-9db90cf725dca2aa",
+      "rationale": "D1 measures tool activity without matching refusal prose. D2 bounds dispatches in the existing group loop. The defects concern evidence classification."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Cost14"
+    },
+    {
+      "id": "operability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "Checked saved run IDs, failure reasons and reset guidance. Operators can distinguish waiting, pending nudge and exhausted retries."
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "File14"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-9db90cf725dca2aa",
+      "rationale": "Reviewed retry accounting, recovery, normalization and CLI reference against R1 and R2. Routing stays outside this change."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-output-redaction-diagnostics-integration",
+      "rationale": "Checked digest-bound event reads and field redaction. Retry eligibility does not issue an approval or expand reviewer authority."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-9db90cf725dca2aa",
+      "rationale": "A counter and another group pass reuse settlement and recovery. An inline command retry would bypass these. A separate scheduler would only be justified by a new routing or backoff requirement."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-batch-retries-an-unengaged-run --strict",
+      "rationale": "Strict attribution succeeded."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-continuity-integration",
+      "rationale": "70 contracts checked. The scan reported three gaps. Retry behavior was assessed separately."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration",
+      "rationale": "One target and zero findings."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-9db90cf725dca2aa",
+      "rationale": "Checked D1 and D2 against the subject."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Checked documentation inventory."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked Go inventory."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited zero. Two unrelated specs unreadable. Direct diff scan found no new markers."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Selected documentation and security rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected Go, documentation and security rules."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build passed."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "No check declared for this module."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed Go suite passed."
+    }
+  ],
+  "evidence_refs": [
+    "Cost14",
+    "File14",
+    "Mixed14",
+    "Policy14",
+    "delegated-run:rrn-509b5fa59c8ac970",
+    "integration:pose-mcp/go/delegated-output-redaction-diagnostics-integration",
+    "integration:pose-mcp/go/delegated-run-continuity-integration",
+    "integration:pose-mcp/go/delegation-surface-integration",
+    "integration:pose-mcp/go/typed-diagnostics-integration",
+    "structure:design-9db90cf725dca2aa"
+  ],
+  "findings": [
+    {
+      "id": "File14",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/delegation_events.go:213",
+      "action": "R1 regression introduced by 54aa5eb6e. Give a non-resumable Claude adapter a successful result event with an empty string and a refusal in its output file. review_dispatch.go:3568 selects the file. The result emits no event at 517 and its trimmed text is empty, so 742 marks the stream incomplete and review_batch.go:174 denies both retries. dc041f6e5 recognized the result. Preserve a decoded string result independently of its text, as for empty Codex messages.",
+      "disposition": "open"
+    },
+    {
+      "id": "Mixed14",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/delegation_events.go:213",
+      "action": "Small and in scope. Reject known foreign or unhandled tool records anywhere in the stream and test both consumers with a valid turn.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R2 still fails when turn.started precedes the Claude tool_use fixture in Codex mode or system init precedes the nested Claude tool_use fragment in Claude mode. Each turn satisfies the stream check. Neither call reaches normalization, so a file refusal can trigger a nudge at review_run_continuity.go:997 or retries at review_batch.go:2651.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Cost14",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/cli.md:53",
+      "action": "Small and in scope. Qualify the ceiling and list the excluded launches.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Six covers fresh dispatches and nudges only. Usage resumes and rejected group continuations can add launches (review_batch.go:2539-2552 and delegate.go:690-702).",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Policy14",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:158",
+      "action": "Small and in scope. Use the recorded format and test recovery across both policy changes.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Recovery classifies a turnless recording by current adapter policy. Change an adapter from plain to structured before settling its saved refusal and a plain final now qualifies for retries. Reversing the change suppresses a structured result-only retry. review_dispatch.go:897 already records the actual format in run.Events.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:1e01e69ff61ebf5a87e38a66202b433e4a8af8e69b0a2d055c380e267dc30283",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-509b5fa59c8ac970",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-14T00:17:12Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-1e01e69ff61ebf5a",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "XgQUhzp0dLUc80aS3pjnAI6iO4Q93DEiEsk2ywroZvAgEdWg81QpN/k6mhpR6xVaX2YslrxX4Vn2ZwxrQCDRAQ=="
+  },
+  "attested_at": "2026-12-14T00:17:12Z",
+  "path": ".pose/review-attestations/rva-9c4c9227e7859187.json"
+}

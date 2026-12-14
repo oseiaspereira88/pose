@@ -1,8 +1,8 @@
 ---
 slug: pose-index-streamed-budget-follows-history
-status: in-progress
+status: done
 created_at: 2026-12-03
-completed_at:
+completed_at: 2026-12-14
 supersedes:
 depends_on:
 remediates:

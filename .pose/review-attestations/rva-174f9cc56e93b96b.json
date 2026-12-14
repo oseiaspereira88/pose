@@ -1,0 +1,276 @@
+{
+  "run": {
+    "run_id": "rrn-48d70afa7c11c034",
+    "proof_id": "rrp-9e7328c64681c204a4c216ea124d1b53ca1084038eb6329d44e944ef71a72c68",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-174f9cc56e93b96b",
+  "bundle_id": "rvb-a78e59f468b52b02",
+  "bundle_digest": "sha256:a78e59f468b52b02c3415fe07dfcd67c8bdd7ee9838acb0d2e1e24aa4920c461",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Digest9"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Index9"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "Wait9"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Pipe9"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Wait9"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Tail9"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/help-lists-every-command-integration",
+      "rationale": "Help and dispatch add verbs and preserve positional triage and MCP."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Index9"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "finding",
+      "evidence": "Wait9"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-d500f30dede97fa1",
+      "rationale": "D1–D3 move gate order and claims into CLI commands. D4 measured stale inputs, supporting per-close reindexing. D5–D6 isolate edits and pin pushes."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Wait9",
+      "rationale": "docs-site/docs/cli.md:54 promises waiting for all open dependencies."
+    },
+    {
+      "id": "milestone-exit-gate-pose-operating-knowledge-scripts-become-verbs",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "CLI dispatch and publish, commit and file triage fixtures show all three operations exist without session scripts."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Last9"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Wait9"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-d500f30dede97fa1",
+      "rationale": "Artifact claims cover R1–R8 and their helpers. No remote CI or batch orchestrator added."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Tail9"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-d500f30dede97fa1",
+      "rationale": "A command chain cannot isolate a pinned checkout or preflight all rows. Reusing gates avoids a second policy engine. Reconsider if Git ceases to own publication."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-operator-scripts-become-verbs --strict"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-d500f30dede97fa1"
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exit 0. Two unrelated specs unreadable, coverage incomplete."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "No matrix producer for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    }
+  ],
+  "evidence_refs": [
+    "Digest9",
+    "Index9",
+    "Last9",
+    "Pipe9",
+    "Tail9",
+    "Wait9",
+    "delegated-run:rrn-48d70afa7c11c034",
+    "integration:pose-mcp/go/help-lists-every-command-integration",
+    "structure:design-d500f30dede97fa1",
+    "unit:pose-mcp/go/test-cli-0"
+  ],
+  "findings": [
+    {
+      "id": "Tail9",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/publish.go:69",
+      "action": "A failed step whose 64 KiB tail starts just after a URL scheme prints userinfo. Line 505 needs the discarded scheme. Drop the cut token as validate_results.go:166 does and test publishRunner.",
+      "disposition": "open"
+    },
+    {
+      "id": "Index9",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/publish.go:341",
+      "action": "R1. Recreate a removed generation file before add at 366 and its replacement enters the spec commit. Only writes enter want at 369. Verify deletions are absent from the staged tree.",
+      "disposition": "open"
+    },
+    {
+      "id": "Digest9",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/publish.go:348",
+      "action": "R1. Losing the descriptor before inventory turns a generated-looking edit into its own expected digest at 350. index_generation.go:1203 conflates read failure and absence. Require verified output before committing.",
+      "disposition": "open"
+    },
+    {
+      "id": "Wait9",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:3799",
+      "action": "R4. An open local milestone or roadmap goes through GetSpec and its error is skipped. This runs close at 2828 and blocks finish at 3190. Use readiness.go:173-196 aggregate resolution.",
+      "disposition": "open"
+    },
+    {
+      "id": "Trailer9",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/commit.go:449",
+      "action": "R2/R7. With commit.cleanup=strip and core.commentChar=P, Git drops POSE-Spec from -F input and the command reports success. publish.go:393 also inherits cleanup. Set --cleanup=verbatim and verify the trailer.",
+      "disposition": "open"
+    },
+    {
+      "id": "Pipe9",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_triage.go:548",
+      "action": "Small in scope. Reject nonregular files before opening and test a FIFO.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "An idle FIFO stalls --from before the bounded read.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Last9",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/publish.go:184",
+      "action": "Small in scope. Keep the sanitized suffix and test long lines.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "A 5 KiB progress line followed by a short fatal line fits twelve lines but the prefix cut at 513 loses the error.",
+      "review_by": "2027-01-15"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:a78e59f468b52b02c3415fe07dfcd67c8bdd7ee9838acb0d2e1e24aa4920c461",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-48d70afa7c11c034",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-14T00:13:52Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-a78e59f468b52b02",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "Vmw0M2rA6gfVgTBD/x2Id3tW8t2pb17EmbJc9E48uxDto58blGbneHCU84lRd7Z6K2d0unIsYdlUQJn3JY3YDQ=="
+  },
+  "attested_at": "2026-12-14T00:13:52Z",
+  "path": ".pose/review-attestations/rva-174f9cc56e93b96b.json"
+}

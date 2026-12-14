@@ -1,0 +1,32 @@
+{
+  "batch": "20261213T231001-44b1722a",
+  "follow_ups": [
+    {
+      "id": "Mixed14",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delegation_events.go:213 — R2 still fails when turn.started precedes the Claude tool_use fixture in Codex mode or system init precedes the nested Claude tool_use fragment in Claude mode. Each turn satisfies the stream check. Neither call reaches normalization, so a file refusal can trigger a nudge at review_run_continuity.go:997 or retries at review_batch.go:2651.",
+      "disposition": "wait",
+      "reason": "waits because per-format tool evidence across mixed streams needs the delegation event decoder rework this spec defers",
+      "decided_at": "2026-12-14T01:46:38Z"
+    },
+    {
+      "id": "Cost14",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:53 — Six covers fresh dispatches and nudges only. Usage resumes and rejected group continuations can add launches (review_batch.go:2539-2552 and delegate.go:690-702).",
+      "disposition": "wait",
+      "reason": "waits because the launch count description is revised with the retry docs once the decoder rework settles the cases",
+      "decided_at": "2026-12-14T01:46:38Z"
+    },
+    {
+      "id": "Policy14",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch.go:158 — Recovery classifies a turnless recording by current adapter policy. Change an adapter from plain to structured before settling its saved refusal and a plain final now qualifies for retries. Reversing the change suppresses a structured result-only retry. review_dispatch.go:897 already records the actual format in run.Events.",
+      "disposition": "wait",
+      "reason": "waits because classifying a recording by its own recorded adapter policy needs the policy snapshot in the run record",
+      "decided_at": "2026-12-14T01:46:38Z"
+    }
+  ],
+  "run": "rrn-509b5fa59c8ac970",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-retries-an-unengaged-run"
+}

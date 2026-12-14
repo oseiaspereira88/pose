@@ -1,0 +1,56 @@
+{
+  "batch": "20261213T231001-44b1722a",
+  "follow_ups": [
+    {
+      "id": "Retry18",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch.go:2046 — disputes J2: A single writer can commit a fix at review_batch_triage.go:469 and stop before 481 updates a dependency-held approval's cached waits. Once the dependency clears, run settles the stale waits and closes over the fix. A clean branch does not detect this.",
+      "disposition": "wait",
+      "reason": "waits because the disputed J2 interruption between the fix commit and the cached waits needs its own reproduction first",
+      "decided_at": "2026-12-14T01:46:36Z"
+    },
+    {
+      "id": "List18",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:1325 — R4. With all decisions made, an approval waiting on a changes-requested dependency returns run advice before fixList at 1342. Close waits at 2828 for the hidden corrections.",
+      "disposition": "wait",
+      "reason": "waits because ordering fixList before run advice for a dependency-held approval is revised with the next action table",
+      "decided_at": "2026-12-14T01:46:36Z"
+    },
+    {
+      "id": "Read18",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_triage.go:264 — Recovery ignores read and decode errors here and at 274. Carry does likewise at review_batch.go:1708,1738,1763. Corruption looks like missing decisions.",
+      "disposition": "wait",
+      "reason": "waits because surfacing corrupt triage records needs the triage reader to return decode errors, part of the batch record reader rework",
+      "decided_at": "2026-12-14T01:46:36Z"
+    },
+    {
+      "id": "Legacy18",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_finish_round22_test.go:43 — The legacy fixture exercises finish and abandon only. It leaves status and run guidance untested.",
+      "disposition": "wait",
+      "reason": "waits because status and run guidance for legacy records belong to the batch test consolidation",
+      "decided_at": "2026-12-14T01:46:36Z"
+    },
+    {
+      "id": "Wait18",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_triage.go:125 — A classification alone such as 'non-blocking' passes despite the workflow promise. No triage case in testdata/adversarial covers this.",
+      "disposition": "wait",
+      "reason": "waits because rejecting a bare classification as a wait reason needs the reason vocabulary the workflow revision defines",
+      "decided_at": "2026-12-14T01:46:36Z"
+    },
+    {
+      "id": "Json18",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_triage.go:599 — With wait --json --reason the missing value still produces text usage only. Omitting the flag returns JSON.",
+      "disposition": "fix",
+      "reason": "fixed now: a usage refusal under --json writes the JSON error document, commit 8d0a09ce7",
+      "decided_at": "2026-12-14T01:46:37Z"
+    }
+  ],
+  "run": "rrn-1fef247851382858",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-asks-a-disposition-per-follow-up"
+}

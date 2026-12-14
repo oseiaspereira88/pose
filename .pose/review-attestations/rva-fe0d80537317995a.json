@@ -1,0 +1,285 @@
+{
+  "run": {
+    "run_id": "rrn-a7859fe9ff4b3e46",
+    "proof_id": "rrp-bbde8e8cdbaa5cf734460dfe934b2386ed21f7f88fdb5764a921b43eb30037b5",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-fe0d80537317995a",
+  "bundle_id": "rvb-22b48c9e408fe310",
+  "bundle_digest": "sha256:22b48c9e408fe3102e30a776fc6b0860e9dcd4d44afd8aaf528ef94379c412b0",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-c0dc3cfe978358be",
+      "rationale": "Verified the sorted registry and static links. Live site publication remains unverified. No accepted limits were declared."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "The renderer uses a local builder. The owner classification adds no asynchronous work or lock ownership."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N81"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Owner reads are bounded to 64 KiB and invalid metadata produces an explicit keep reason."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "The generator imports the registry directly and the pointer test checks both distributed manuals."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "The keep reason explains manual removal after checking use and omits owner contents."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N81"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N85"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Checked help_catalog.go:659-660, cli.md:70, mkdocs.yml:59 and both scaffold links."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-c0dc3cfe978358be",
+      "rationale": "D1 ties each key to its reference and tests rendered bytes for drift. D2 supplies installed users an absolute link. D3 bounds duration conversion."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N82"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N83"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N85",
+      "rationale": "R1 has conflicting cleanup guidance. R2-R4 are covered by TestTheSettingsPageFollowsTheRegistry and TestTheSettingsPointersReachThePage."
+    },
+    {
+      "id": "scope",
+      "disposition": "finding",
+      "evidence": "N81"
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "The generator uses registry constants and owner reads are bounded. Invalid owners retain data without logging it."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "N81",
+      "rationale": "D1 avoids a second catalog. Documenting the existing age rule suffices unless a separately authorized safety policy changes it."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-settings-reference-page --strict",
+      "rationale": "Checked attribution."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Checked contracts."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability",
+      "rationale": "Checked delivery."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-c0dc3cfe978358be",
+      "rationale": "Checked structure."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Checked docs component."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked Go component."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited zero with one uncovered item and two unrelated invalid specs. No added TODO, FIXME or panic in scope."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Selected docs rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected Go rules."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build passed."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "No matrix producer for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build passed."
+    }
+  ],
+  "evidence_refs": [
+    "N81",
+    "N82",
+    "N83",
+    "N85",
+    "delegated-run:rrn-a7859fe9ff4b3e46",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "structure:design-c0dc3cfe978358be",
+    "unit:pose-mcp/go/test-pose-0"
+  ],
+  "findings": [
+    {
+      "id": "N81",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/housekeeping.go:429",
+      "action": "At 4d8601f8 the new ownerInvalid branch changes the pose cleanup --apply and auto_cleanup=retention contract outside the spec's sole exception D3 (spec lines 33,83). With a free lock, malformed owner and 100 quiet hours, 72-hour retention previously collected the directory and now keeps it indefinitely. The execution log records the change but does not amend scope. Authorize this policy explicitly or separate it and align R1 with the authorized behavior.",
+      "disposition": "open"
+    },
+    {
+      "id": "N82",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/settings.md:112",
+      "action": "Distinguish stored and effective hours. Small, in scope. Regenerate the page.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "At 2562048 hours settings get returns 2562048 while cleanup reports and uses 2562047.",
+      "review_by": "2026-12-20"
+    },
+    {
+      "id": "N83",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/settings.md:29",
+      "action": "Point to pose settings for accumulation and pose review groups for auto. Small, in scope. Regenerate the page.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Lines 29 and 155 send readers to pose check for proposals it never displays.",
+      "review_by": "2026-12-20"
+    },
+    {
+      "id": "N84",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/settings.md:195",
+      "action": "Qualify refusal as a settings set check and explain routing. Small, in scope. Regenerate the page.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "A stored session default survives a later model floor. Routing starts at model despite the blanket refusal claim.",
+      "review_by": "2026-12-20"
+    },
+    {
+      "id": "N85",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/settings.md:25",
+      "action": "Use PageSummaryEN to describe ended runs while preserving list output. Small, in scope. Regenerate the page.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The proven summary requires a gone owner, contradicting line 100. Releasing the lock with a published owner suffices even while its process lives (housekeeping_round34_test.go:103-120).",
+      "review_by": "2026-12-20"
+    },
+    {
+      "id": "N86",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/settings.md:144",
+      "action": "Document the nonzero exit alongside the fallback. Small, in scope. Regenerate the page.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "An invalid group cap such as zero uses six but pose review groups also emits a problem and exits 1 (cli/review_groups.go:82-96). The fallback description omits this failure despite line 17.",
+      "review_by": "2026-12-20"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:22b48c9e408fe3102e30a776fc6b0860e9dcd4d44afd8aaf528ef94379c412b0",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-a7859fe9ff4b3e46",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-14T00:16:05Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-22b48c9e408fe310",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "mqZGzN0M5myez0+xnyQXVDPYccgmX33rIpLFmjPHKNQTivLHV+151Gblc9pb1+kPDHZqLSvacXE8luGjvb00CA=="
+  },
+  "attested_at": "2026-12-14T00:16:05Z",
+  "path": ".pose/review-attestations/rva-fe0d80537317995a.json"
+}

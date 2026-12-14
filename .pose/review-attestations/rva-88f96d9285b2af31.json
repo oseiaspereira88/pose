@@ -1,0 +1,308 @@
+{
+  "run": {
+    "run_id": "rrn-1fef247851382858",
+    "proof_id": "rrp-c411971f2fe26b4b1133d36496fd5240fe7b695bd6d695ec21a953fd6c6d13cf",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-88f96d9285b2af31",
+  "bundle_id": "rvb-878aa174209696b1",
+  "bundle_digest": "sha256:878aa174209696b150add3657306045c778cfc3bb7ce83b07a93766ddae186d9",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Retry18"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Retry18"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "Json18"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Json18"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-subject-capabilities-integration",
+      "rationale": "review_subject_classes.go:65 excludes triage evidence and instance_layout.go:75 maps it."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Read18"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Optional triage fields preserve v1 decoding and conclusion format. Legacy members are held under J1. No MCP schema changed."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Retry18"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "All four source and scaffold pairs matched with cmp."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-64172472e9e33692",
+      "rationale": "D1 and D2 separate approval from the implementer's decision. A run record preserves approval without editing the spec, and settleApproval routes fixes to review.",
+      "mappings": [
+        {
+          "delta": "SD-4ff1fafa",
+          "basis": "R6",
+          "disposition": "mapped",
+          "rationale": "Workflow requires per-finding triage."
+        },
+        {
+          "delta": "SD-c1955519",
+          "basis": "R6",
+          "disposition": "mapped",
+          "rationale": "Delegate skill teaches fix and wait transitions."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Wait18"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "List18"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "List18"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-64172472e9e33692",
+      "rationale": "R1-R6 cover batch guidance, recording, settlement, finish and bilingual instructions. No change to approval policy."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Checked branch and ancestry guards, bounded record reads, rooted rename and escaped reasons. J3/J5 assume engine-owned parents. J6 remains a cached inventory check."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-64172472e9e33692",
+      "rationale": "A batch-only flag loses decisions after finish. Per-run records support carry without another service or conclusion schema. Multiple writers would require stronger coordination."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-batch-asks-a-disposition-per-follow-up --strict",
+      "rationale": "Verified attribution."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Three unrelated HTTP consumer gaps."
+    },
+    {
+      "id": "skills-check",
+      "disposition": "passed",
+      "evidence": "command:pose skills-check --strict",
+      "rationale": "Checked skills."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability",
+      "rationale": "Checked capability reachability."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-64172472e9e33692",
+      "rationale": "Checked structural deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Inspected docs component."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Selected documentation rules."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Inspected Go component."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected backend rules."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Two unrelated specs unreadable. Direct scoped diff found no new Go debt markers."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the completed review."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the completed review."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed validation."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed validation."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "Matrix declares no docs-site check."
+    }
+  ],
+  "evidence_refs": [
+    "Json18",
+    "List18",
+    "Read18",
+    "Retry18",
+    "Wait18",
+    "delegated-run:rrn-1fef247851382858",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/review-subject-capabilities-integration",
+    "structure:design-64172472e9e33692",
+    "unit:pose-mcp/go/test-cli-0"
+  ],
+  "findings": [
+    {
+      "id": "Retry18",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:2046",
+      "action": "Reproduce the stop and reconcile HEAD before settlement, status and finish. In scope, multi-path change.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "disputes J2: A single writer can commit a fix at review_batch_triage.go:469 and stop before 481 updates a dependency-held approval's cached waits. Once the dependency clears, run settles the stale waits and closes over the fix. A clean branch does not detect this.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "List18",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1325",
+      "action": "Small in scope. Include the correction list and wait guidance alongside the retry.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "R4. With all decisions made, an approval waiting on a changes-requested dependency returns run advice before fixList at 1342. Close waits at 2828 for the hidden corrections.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Read18",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_triage.go:264",
+      "action": "In scope across readers. Distinguish absence from failure and report the scope and record.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Recovery ignores read and decode errors here and at 274. Carry does likewise at review_batch.go:1708,1738,1763. Corruption looks like missing decisions.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Legacy18",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_finish_round22_test.go:43",
+      "action": "Small in scope. Assert the legacy hold through both commands.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The legacy fixture exercises finish and abandon only. It leaves status and run guidance untested.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Wait18",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_triage.go:125",
+      "action": "Small in scope. Cover this spelling and a concrete cause in the gate and adversarial corpus.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "A classification alone such as 'non-blocking' passes despite the workflow promise. No triage case in testdata/adversarial covers this.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Json18",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_triage.go:599",
+      "action": "Small in scope. Route the missing value through the JSON refusal and test both option orders.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "With wait --json --reason the missing value still produces text usage only. Omitting the flag returns JSON.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:878aa174209696b150add3657306045c778cfc3bb7ce83b07a93766ddae186d9",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-1fef247851382858",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-14T00:23:42Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-878aa174209696b1",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "cT2Cs7bWVoIxU8ravdarvV8q4vAFcvh9e5iQgR0PeJGmbQ6RA3y9Z3vQyADxKR6REU9Q+exINs04dGNi1PnkDA=="
+  },
+  "attested_at": "2026-12-14T00:23:42Z",
+  "path": ".pose/review-attestations/rva-88f96d9285b2af31.json"
+}
