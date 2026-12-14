@@ -60,7 +60,10 @@
     {
       "id": "Last14",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/publish.go:319 — R1. Prefix truncation at 565 drops the final Git rejection after 5 KiB of progress before tail selection."
+      "text": "pose-mcp/internal/cli/publish.go:319 — R1. Prefix truncation at 565 drops the final Git rejection after 5 KiB of progress before tail selection.",
+      "disposition": "wait",
+      "reason": "waits because the sanitized tail is a message detail; the push result is still reported",
+      "decided_at": "2026-12-14T14:00:47Z"
     },
     {
       "id": "Handoff14",
