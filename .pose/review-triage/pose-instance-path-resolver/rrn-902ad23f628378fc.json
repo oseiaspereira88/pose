@@ -52,7 +52,10 @@
     {
       "id": "F236",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/install.go:185 — Layout 99 published while waiting after line 102 escapes admission. Forget clears the pin and the identity check at 257 permits writes with valid schema and ID."
+      "text": "pose-mcp/internal/cli/install.go:185 — Layout 99 published while waiting after line 102 escapes admission. Forget clears the pin and the identity check at 257 permits writes with valid schema and ID.",
+      "disposition": "wait",
+      "reason": "waits because a concurrent installer publishing layout 99 mid-install is a race that needs install locking, a change of its own",
+      "decided_at": "2026-12-14T11:53:28Z"
     },
     {
       "id": "F237",
