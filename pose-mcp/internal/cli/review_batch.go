@@ -1276,7 +1276,13 @@ func reconcileRemovalIntents(store posemodel.Store, mode string, stderr io.Write
 			// round 39, reclaims Z4).
 			destroy := mode == posemodel.AutoCleanupRetention || (mode == posemodel.AutoCleanupProven && intent.Basis == posemodel.LeftoverBasisOwner)
 			outcome, err := posemodel.SettleInterruptedCollection(trusted, intent.Path, intent.Aside, intent.AsideIdentity, intent.Verified, destroy)
-			if err != nil || outcome == posemodel.SettleKept {
+			if err != nil {
+				// Said, not dropped: the entry stays reserved until its
+				// removal settles (batch round 39, reclaims Z17).
+				warnActivity(stderr, fmt.Errorf("the interrupted removal of %s is not settled: %w", intent.Path, err))
+				continue
+			}
+			if outcome == posemodel.SettleKept {
 				continue
 			}
 			if outcome == posemodel.SettlePutBack {

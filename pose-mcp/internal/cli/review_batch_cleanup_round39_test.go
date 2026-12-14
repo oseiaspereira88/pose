@@ -4,6 +4,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
@@ -93,4 +94,19 @@ func readRemovalIntentFile(t *testing.T, root, id string) (removalIntent, bool) 
 	}
 	defer dir.Close()
 	return readRemovalIntent(dir, id+".json")
+}
+
+// Batch round 39, reclaims Z17: a recovery that cannot settle says why.
+func TestAnUnsettledRecoverySaysWhy(t *testing.T) {
+	root := batchInstance(t, "")
+	tmp := t.TempDir()
+	isolateTempDir(t, tmp)
+	_, aside := round38Intent(t, root, tmp, "aaaa000011112222", "pose-index-1010", true, true)
+	os.Rename(aside, aside+"-moved")
+	os.Mkdir(aside, 0o700)
+	var stderr strings.Builder
+	collectBatchLeftovers(root, "", &stderr)
+	if !strings.Contains(stderr.String(), "is not settled") {
+		t.Fatalf("Z17: an unsettled recovery said nothing: %q", stderr.String())
+	}
 }

@@ -35,13 +35,23 @@ func TestARuntimeOwnerIsJudgedOutsideLinux(t *testing.T) {
 	if err := gone.Start(); err != nil {
 		t.Fatal(err)
 	}
+	// The child is killed and waited for on every path out (batch round
+	// 39, reclaims Z16).
+	reaped := false
+	reap := func() {
+		if !reaped {
+			reaped = true
+			gone.Process.Kill()
+			gone.Wait()
+		}
+	}
+	defer reap()
 	ended := StartLockOwner{PID: gone.Process.Pid, Host: host}
 	identifyStartLockProcess(&ended)
 	if ended.ProcessStart == "" {
 		t.Fatal("fixture: the child's start was not read")
 	}
-	gone.Process.Kill()
-	gone.Wait()
+	reap()
 	if liveness, _ := probeRuntimeOwner(ended); liveness != LockOwnerDead {
 		t.Fatalf("W9: an exited owner was %s", liveness)
 	}
