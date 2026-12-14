@@ -1,0 +1,41 @@
+{
+  "batch": "20261214T123611-cb11a086",
+  "follow_ups": [
+    {
+      "id": "Fresh11",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/maintenance.go:761 — A save that renews expiry while archive waits for the lock is moved and recorded with the stale expiry printed at 763. The move first identifies the source after waiting at 869.",
+      "disposition": "wait",
+      "reason": "waits because an expiry renewed while the archive waits for the lock moves a note whose renewed expiry is kept in its content; rereading expiry under the lock goes with the archive selection protocol",
+      "decided_at": "2026-12-14T14:00:46Z"
+    },
+    {
+      "id": "Parent11",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/knowledge_usage.go:111 — A symlink at knowledge supplies external regular files to the archived citation scan."
+    },
+    {
+      "id": "Slug11",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/knowledge_usage.go:128 — A file with only delimited slug frontmatter satisfies a governed citation despite missing the fields at maintenance.go:1674."
+    },
+    {
+      "id": "Cost11",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/maintenance.go:1468 — Each candidate rereads and marshals the journal. Cold resolution also rereads it per missing source at relocation_journal.go:1034."
+    },
+    {
+      "id": "Trace11",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/knowledge_archive_journal_test.go:17 — The trace lacks a report archive and purge journey and applied retention with an unreadable journal."
+    },
+    {
+      "id": "Reason11",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/maintenance.go:1495 — Direct destinations are marked at 1481 even on digest mismatch. KEPT asserts resolution and knowledge-governance.md:44 omits membership."
+    }
+  ],
+  "run": "rrn-e28edbf4beeaba92",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-knowledge-archive-records-its-moves"
+}
