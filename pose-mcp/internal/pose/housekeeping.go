@@ -1143,6 +1143,9 @@ func holdCollectorLock(dir string) (func(), error) {
 }
 
 // renameIfAbsent renames from to to after checking to is absent.
+// RenameNoReplace renames from to to only when to is absent.
+func RenameNoReplace(from, to string) error { return renameNoReplacePath(from, to) }
+
 func renameIfAbsent(from, to string) error {
 	if _, err := os.Lstat(to); err == nil {
 		return fmt.Errorf("%s exists", to)

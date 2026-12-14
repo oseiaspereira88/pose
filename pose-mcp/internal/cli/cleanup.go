@@ -234,6 +234,10 @@ var pruneWorktreeRegistration = func(root, worktree string) ([]byte, error) {
 // check and the reservation of its name.
 var beforeRegistrationReserve func()
 
+// afterRegistrationReserve runs, in tests, once the reservation holds the
+// name and before Git removes the registration.
+var afterRegistrationReserve func()
+
 // removeGoneRegistration removes the registration of worktree, gone, with
 // its name reserved for the whole removal, so a checkout that comes back
 // there is never deleted by Git. An engine runtime's parent is held by a
@@ -256,22 +260,51 @@ func removeGoneRegistration(root, worktree string) ([]byte, error) {
 	if beforeRegistrationReserve != nil {
 		beforeRegistrationReserve()
 	}
-	if err := os.Mkdir(worktree, 0o700); err != nil {
+	// The reservation is made whole beside the name, its .git file in it
+	// and itself read-only, and only then put at the name, which it takes
+	// only while free: nothing can be written into it for the forced
+	// removal to delete (batch round 38, reclaims W2).
+	stage, err := os.MkdirTemp(filepath.Dir(worktree), ".pose-reserving-")
+	if err != nil {
+		return nil, fmt.Errorf("%s cannot be held while its registration is removed: %v; the registration is kept", worktree, err)
+	}
+	staged := true
+	defer func() {
+		if staged {
+			_ = os.Chmod(stage, 0o700)
+			_ = os.RemoveAll(stage)
+		}
+	}()
+	if err := os.WriteFile(filepath.Join(stage, ".git"), []byte("gitdir: "+dir+"\n"), 0o600); err != nil {
+		return nil, fmt.Errorf("%s could not be held while its registration is removed: %v; the registration is kept", worktree, err)
+	}
+	if err := os.Chmod(stage, 0o500); err != nil {
+		return nil, fmt.Errorf("%s could not be held while its registration is removed: %v; the registration is kept", worktree, err)
+	}
+	if err := posemodel.RenameNoReplace(stage, worktree); err != nil {
 		return nil, fmt.Errorf("%s is there again, or cannot be held while its registration is removed: %v; the registration is kept", worktree, err)
 	}
+	staged = false
 	held, serr := os.Lstat(worktree)
 	defer func() {
 		if now, err := os.Lstat(worktree); err == nil && serr == nil && os.SameFile(held, now) {
+			_ = os.Chmod(worktree, 0o700)
 			_ = os.Remove(filepath.Join(worktree, ".git"))
 			_ = os.Remove(worktree)
 		}
 	}()
-	if err := os.WriteFile(filepath.Join(worktree, ".git"), []byte("gitdir: "+dir+"\n"), 0o600); err != nil {
-		return nil, fmt.Errorf("%s could not be held while its registration is removed: %v; the registration is kept", worktree, err)
+	if afterRegistrationReserve != nil {
+		afterRegistrationReserve()
 	}
-	// Forced only over the reservation: it holds nothing but its .git
-	// file, and Git refuses a registration that is locked.
-	return posemodel.RawHistoryGit(root, "worktree", "remove", "--force", "--", worktree).CombinedOutput()
+	// Forced only over the reservation, which holds nothing but its .git
+	// file; Git refuses a registration that is locked. Git cannot delete
+	// the read-only reservation and says so, but retires the registration
+	// all the same: the registration gone is the outcome.
+	out, err := posemodel.RawHistoryGit(root, "worktree", "remove", "--force", "--", worktree).CombinedOutput()
+	if _, aerr := os.Lstat(dir); err != nil && errors.Is(aerr, fs.ErrNotExist) {
+		return out, nil
+	}
+	return out, err
 }
 
 // holdGoneParent takes the name of worktree's runtime directory with a file
