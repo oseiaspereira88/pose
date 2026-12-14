@@ -5471,7 +5471,7 @@ func reviewedCheckoutOfRun(run ReviewRun, bundle ReviewBundle) string {
 // carry.
 func approvalAnchorHoldsReviewedContent(git func(...string) ([]byte, error), approved ReviewBundle, head string) bool {
 	entry := func(rel string) (mode, object string, ok bool) {
-		out, err := git("ls-tree", "-z", "--full-tree", head, "--", rel)
+		out, err := git("--literal-pathspecs", "ls-tree", "-z", "--full-tree", head, "--", rel)
 		if err != nil {
 			return "", "", false
 		}
@@ -5524,7 +5524,7 @@ func (s Store) approvalAnchorPrecedesRecord(git func(...string) ([]byte, error),
 	if err != nil || strings.HasPrefix(rel, "..") {
 		return false
 	}
-	out, err := git("log", "--full-history", "--diff-filter=A", "--format=%H", "HEAD", "--", filepath.ToSlash(rel))
+	out, err := git("--literal-pathspecs", "log", "--full-history", "--diff-filter=A", "--format=%H", "HEAD", "--", filepath.ToSlash(rel))
 	if err != nil {
 		return false
 	}

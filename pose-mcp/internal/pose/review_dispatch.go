@@ -2068,7 +2068,7 @@ func verifyBundleAtCommitIn(files Files, root string, bundle ReviewBundle, commi
 		return CaptureGovernanceRawHistoryGitContextIn(files, ctx, root, "review-inputs-at-commit", limit, args...)
 	}
 	treeEntry := func(path string) (string, string, error) {
-		out, err := capture(1<<20, "ls-tree", "-z", "--full-tree", commit, "--", path)
+		out, err := capture(1<<20, "--literal-pathspecs", "ls-tree", "-z", "--full-tree", commit, "--", path)
 		if err != nil {
 			return "", "", &GitSnapshotError{"tree entry " + path + " at " + commit, err}
 		}
@@ -2872,7 +2872,7 @@ func liveCheckoutDiffersFromHead(files Files, root, head string, entries []Revie
 			continue
 		}
 		rel := reviewBundleEntryPath(entry)
-		out, err := capture("ls-tree", "-z", head, "--", rel)
+		out, err := capture("--literal-pathspecs", "ls-tree", "-z", head, "--", rel)
 		if err != nil {
 			return rel + " (its record in HEAD could not be read: " + err.Error() + ")"
 		}
@@ -3099,7 +3099,9 @@ func materializationDiffers(root, commit string, entries []ReviewBundleSubjectEn
 			// Deleting it from the checkout proves nothing of the commit:
 			// the commit compared must not record it either (batch round
 			// 39, approval Gone13).
-			out, err := capture("ls-tree", "-z", commit, "--", gone)
+			// Every path is literal: a name such as :old.go is that file,
+			// never pathspec magic (batch round 40, approval Literal14).
+			out, err := capture("--literal-pathspecs", "ls-tree", "-z", commit, "--", gone)
 			if err != nil {
 				return gone + " (the bundle sealed it as removed, and its record in the commit could not be read: " + err.Error() + ")"
 			}
@@ -3114,7 +3116,7 @@ func materializationDiffers(root, commit string, entries []ReviewBundleSubjectEn
 			continue
 		}
 		rel := reviewBundleEntryPath(entry)
-		out, err := capture("ls-tree", "-z", commit, "--", rel)
+		out, err := capture("--literal-pathspecs", "ls-tree", "-z", commit, "--", rel)
 		if err != nil {
 			return rel + " (its record in the sealed commit could not be read: " + err.Error() + ")"
 		}
