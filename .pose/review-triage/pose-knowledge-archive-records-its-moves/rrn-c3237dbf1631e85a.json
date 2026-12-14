@@ -1,0 +1,41 @@
+{
+  "batch": "20261214T160039-26c2cfe6",
+  "follow_ups": [
+    {
+      "id": "Fresh12",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/maintenance.go:766 — Renewing expiry while waiting at 850 archives the renewed note and prints the old date.",
+      "disposition": "wait",
+      "reason": "waits because rereading the expiry under the lock goes with the archive selection protocol, as the round before decided for Fresh11",
+      "decided_at": "2026-12-14T17:26:00Z"
+    },
+    {
+      "id": "Parent12",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/knowledge_usage.go:111 — A linked knowledge parent supplies external archive slugs."
+    },
+    {
+      "id": "Slug12",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/knowledge_usage.go:128 — Delimited slug alone passes the citation gate without the fields at maintenance.go:1731."
+    },
+    {
+      "id": "Cost12",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/maintenance.go:1519 — Every candidate reads and marshals the journal. Cold missing sources reread it at relocation_journal.go:1034."
+    },
+    {
+      "id": "Trace12",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/knowledge_archive_journal_test.go:17 — The trace lacks report archive and purge and applied corrupt-journal retention."
+    },
+    {
+      "id": "Reason12",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/maintenance.go:1546 — Direct membership at 1532 reports resolution even on digest mismatch. Governance line 44 omits this case."
+    }
+  ],
+  "run": "rrn-c3237dbf1631e85a",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-knowledge-archive-records-its-moves"
+}
