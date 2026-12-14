@@ -28,7 +28,10 @@
     {
       "id": "N805",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/validate.go:2316 — Lock and publication errors return silently, so repeated failures look like cache misses."
+      "text": "pose-mcp/internal/cli/validate.go:2316 — Lock and publication errors return silently, so repeated failures look like cache misses.",
+      "disposition": "wait",
+      "reason": "waits because reporting cache keep failures needs the warning channel of validate, revised with its output contract",
+      "decided_at": "2026-12-14T01:46:37Z"
     },
     {
       "id": "N806",
