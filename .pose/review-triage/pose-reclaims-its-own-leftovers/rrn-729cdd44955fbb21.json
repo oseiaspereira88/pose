@@ -36,7 +36,10 @@
     {
       "id": "V9",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/housekeeping_test.go:157 — R5 uses a nonfamily directory with a held lock, bypassing PID proof."
+      "text": "pose-mcp/internal/pose/housekeeping_test.go:157 — R5 uses a nonfamily directory with a held lock, bypassing PID proof.",
+      "disposition": "wait",
+      "reason": "V9: as Q7 in round 43, R5 fixture on a nonfamily path is test-only; tighten with the next housekeeping test change",
+      "decided_at": "2026-12-14T21:27:28Z"
     },
     {
       "id": "V10",
