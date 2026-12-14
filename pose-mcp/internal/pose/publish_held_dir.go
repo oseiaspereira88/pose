@@ -102,8 +102,14 @@ func publishInHeldDir(dir *os.Root, target string, data []byte, perm fs.FileMode
 		return false
 	}
 	for attempt := 0; attempt < 3; attempt++ {
-		var staged fs.FileInfo
-		staged, err = publishOnceInHeldDir(dir, target, data, perm)
+		var staged, landed fs.FileInfo
+		staged, landed, err = publishOnceInHeldDir(dir, target, data, perm)
+		// What this call's rename put at the name is its own to undo, even
+		// a replacement of its staging file (batch round 42, relocation
+		// Swap21).
+		if landed != nil {
+			ours = append(ours, landed)
+		}
 		if err != nil {
 			break
 		}
@@ -188,16 +194,20 @@ func publishedIs(dir *os.Root, name string, staged fs.FileInfo, data []byte) boo
 	return err == nil && bytes.Equal(got, data)
 }
 
+// beforeHeldDirRename runs, in tests, between the staging file's last check
+// and its rename.
+var beforeHeldDirRename func(dir *os.Root, staging string)
+
 // publishOnceInHeldDir stages data and renames it into place, and returns
-// the staged file's identity.
-func publishOnceInHeldDir(dir *os.Root, target string, data []byte, perm fs.FileMode) (fs.FileInfo, error) {
+// the staged file's identity and what the rename put at the name.
+func publishOnceInHeldDir(dir *os.Root, target string, data []byte, perm fs.FileMode) (fs.FileInfo, fs.FileInfo, error) {
 	base := filepath.Base(target)
 	var staged *os.File
 	var name string
 	for range 16 {
 		var nonce [8]byte
 		if _, err := rand.Read(nonce[:]); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		// A decimal suffix: the index tells an interrupted write by its
 		// digits (batch round 35, relocation Temp17).
@@ -208,11 +218,11 @@ func publishOnceInHeldDir(dir *os.Root, target string, data []byte, perm fs.File
 			break
 		}
 		if !errors.Is(err, fs.ErrExist) {
-			return nil, err
+			return nil, nil, err
 		}
 	}
 	if staged == nil {
-		return nil, errors.New("pose: no staging name was free beside " + target)
+		return nil, nil, errors.New("pose: no staging name was free beside " + target)
 	}
 	// Only the staging file this write created is removed on failure: a
 	// replacement put at its name is not this write's (batch round 37,
@@ -244,11 +254,11 @@ func publishOnceInHeldDir(dir *os.Root, target string, data []byte, perm fs.File
 		err = cerr
 	}
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if PublishFault != nil {
 		if err := PublishFault(target); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 	}
 	// The staging name must still name the bytes synced: one replaced
@@ -257,13 +267,20 @@ func publishOnceInHeldDir(dir *os.Root, target string, data []byte, perm fs.File
 	// relocation Stage17; as instance_io.go does).
 	if now, err := dir.Lstat(name); err != nil || !os.SameFile(synced, now) || now.Size() != synced.Size() || !now.ModTime().Equal(synced.ModTime()) {
 		published = true
-		return nil, errors.New("pose: the staging file of " + target + " changed before it was published; nothing was published")
+		return nil, nil, errors.New("pose: the staging file of " + target + " changed before it was published; nothing was published")
+	}
+	if beforeHeldDirRename != nil {
+		beforeHeldDirRename(dir, name)
 	}
 	if err := dir.Rename(name, base); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	published = true
-	return synced, nil
+	landed, err := dir.Lstat(base)
+	if err != nil {
+		landed = nil
+	}
+	return synced, landed, nil
 }
 
 // syncHeldDir makes a publication in dir durable.
