@@ -1,0 +1,281 @@
+{
+  "run": {
+    "run_id": "rrn-c3237dbf1631e85a",
+    "proof_id": "rrp-904abe5d53fc28410b9b1502c43cf84da6dbefb90d28e7d4eaa053301a74f44d",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-d10709f1a347f483",
+  "bundle_id": "rvb-2f9767cd3b18c64e",
+  "bundle_digest": "sha256:2f9767cd3b18c64e448ff8ae14d263f817f7c66f7b2d9e19c635b91a072daa11",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Guard12"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Guard12"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Both commands retain their arguments and use existing relocation records."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Retry12"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "The trace calls the historical resolver and citation consumer after archive."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Reason12"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Reviewed both dispatchers and journal encoding. KEPT is additive and no MCP schema changes."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Guard12"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-c30a30abebe2a87a",
+      "rationale": "R1 reuses the digest journal to preserve historical paths. R2 prevents deleting cited bytes.",
+      "mappings": [
+        {
+          "delta": "SD-d4c03d67",
+          "basis": "R2",
+          "disposition": "mapped",
+          "rationale": "The rule documents KEPT and unreadable journal retention."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Reason12"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Retry12"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Guard12"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-c30a30abebe2a87a",
+      "rationale": "R1-R3 cover both housekeeping flows and citations. The removal witness covers the retired Linux helper per the execution log."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Parent12"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-c30a30abebe2a87a",
+      "rationale": "Rename alone loses historical lookup. Reusing the journal plus a temporary guard covers interrupted publication without another index. Atomic joint publication would remove the need for guards."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-knowledge-archive-records-its-moves --strict",
+      "rationale": "Checked attribution"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability",
+      "rationale": "Checked reachability"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-c30a30abebe2a87a",
+      "rationale": "Checked governance delta"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked module"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Checked consumers"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Completed with two unrelated unreadable specs. No new markers in reviewed code."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected rules"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build"
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Sealed CLI tests"
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review"
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review"
+    }
+  ],
+  "evidence_refs": [
+    "Guard12",
+    "Parent12",
+    "Reason12",
+    "Retry12",
+    "delegated-run:rrn-c3237dbf1631e85a",
+    "integration:pose-mcp/go/delivery-integration",
+    "structure:design-c30a30abebe2a87a",
+    "unit:pose-mcp/go/test-cli-0"
+  ],
+  "findings": [
+    {
+      "id": "Guard12",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/maintenance.go:875",
+      "action": "bbf23c159 writes the guard before archive_move_fd.go:48 opens the destination. Rotate reports/archive between those steps and interrupt after the rename. The stale report is in the new directory, the guard in the old one. A later purge deletes the only copy. Create and remove the guard through the same pinned directory used for the move.",
+      "disposition": "open"
+    },
+    {
+      "id": "Retry12",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/maintenance.go:1436",
+      "action": "Regression in the latest fix bbf23c159. bbf23c159 leaves the exclusive guard on write, sync or close failure before any move. After freeing disk space every retry fails at 877 claiming an earlier move. Clean up the owned guard on failure and report cleanup errors.",
+      "disposition": "open"
+    },
+    {
+      "id": "Fresh12",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/maintenance.go:766",
+      "action": "Small in scope. Recheck the claimed note before moving.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Renewing expiry while waiting at 850 archives the renewed note and prints the old date.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Parent12",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/knowledge_usage.go:111",
+      "action": "Small in scope. Open every ancestor without following links and test this in the adversarial corpus.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "A linked knowledge parent supplies external archive slugs.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Slug12",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/knowledge_usage.go:128",
+      "action": "Small in scope. Validate archived metadata and test a slug-only file.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Delimited slug alone passes the citation gate without the fields at maintenance.go:1731.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Cost12",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/maintenance.go:1519",
+      "action": "Larger in scope. Resolve one snapshot per protected purge with invalidation.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Every candidate reads and marshals the journal. Cold missing sources reread it at relocation_journal.go:1034.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Trace12",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/knowledge_archive_journal_test.go:17",
+      "action": "Small in scope. Add both CLI journeys.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The trace lacks report archive and purge and applied corrupt-journal retention.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Reason12",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/maintenance.go:1546",
+      "action": "Small in scope. Distinguish membership in output and both rule locales.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Direct membership at 1532 reports resolution even on digest mismatch. Governance line 44 omits this case.",
+      "review_by": "2027-01-14"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:2f9767cd3b18c64e448ff8ae14d263f817f7c66f7b2d9e19c635b91a072daa11",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-c3237dbf1631e85a",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-14T16:55:24Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-2f9767cd3b18c64e",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "bXfXnZO1s3SECoJ3sm2sUOLV1vSwsMrmb26FVnQz8UB11Z15UniBHb4brRbmsXxIW8DYRHwwsSiAX9xiprPuAw=="
+  },
+  "attested_at": "2026-12-14T16:55:24Z",
+  "path": ".pose/review-attestations/rva-d10709f1a347f483.json"
+}
