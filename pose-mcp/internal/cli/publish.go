@@ -523,8 +523,10 @@ func publishSteps(root, slug, remote string, r publishReporter) int {
 		return fail("push", 1, "HEAD moved from "+want[:12]+" to "+head[:12]+" while the publication ran; nothing was pushed")
 	}
 	// Only the planned branch is sent: push.followTags would also send
-	// reachable annotated tags the plan never named (batch round 30, N24).
-	if code, out := git("push", "-q", "--no-follow-tags", remote, head+":refs/heads/"+branch); code != 0 {
+	// reachable annotated tags the plan never named (batch round 30, N24),
+	// and push.recurseSubmodules could push other repositories, or with
+	// only, none of the planned branch (batch round 39, operator Push12).
+	if code, out := git("push", "-q", "--no-follow-tags", "--recurse-submodules=no", remote, head+":refs/heads/"+branch); code != 0 {
 		return fail("push", code, out)
 	}
 	ok("push")
