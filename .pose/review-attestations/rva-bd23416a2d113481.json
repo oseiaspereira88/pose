@@ -1,0 +1,277 @@
+{
+  "run": {
+    "run_id": "rrn-739dd24f5027967b",
+    "proof_id": "rrp-480de859ddbf8ebc68bb9f0af91cb854469c8821011dd254ff1d94f246ab4eba",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-bd23416a2d113481",
+  "bundle_id": "rvb-5c14521c7b4e78cc",
+  "bundle_digest": "sha256:5c14521c7b4e78ccb7ce0d675d6548a4b832aa1e4efa11a1041b4a879f3f2be4",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Qualified19"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Local state and read-only regexes introduce no workers or cancellation obligations."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+      "rationale": "Optional plan fields and unchanged /1 through /18 digests."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Cost19"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-bundle-convergence",
+      "rationale": "Plan, seal and render carry J1 and J2 in this bundle."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "judged_follow_ups.go:383 wraps read failures with scope."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+      "rationale": "Checked omitted empty fields, version gates and historical digests. No CLI or MCP migration needed."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Comma19"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-bb44d797e9b8c92e",
+      "rationale": "D1 follows accepted limits. Sealing reasons exposes earlier decisions at review time and preserves disputes without a draft field."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Empty19"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Empty19"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Qualified19"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "R1-R3 cover extraction and brief guidance. J1 matching and J2 triage ingestion remain outside this change."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+      "rationale": "Canonical local specs supply quoted single-line data. No new path, execution or attestation authority."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "Qualified19"
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-brief-lists-judged-follow-ups --strict",
+      "rationale": "Checked scope."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/spec-surface-reachability",
+      "rationale": "Checked scope."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-bb44d797e9b8c92e",
+      "rationale": "Checked scope."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked scope."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-bundle-convergence",
+      "rationale": "Checked scope."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited zero. Incomplete outside scope."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Checked scope."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Sealed module result."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Sealed module result."
+    }
+  ],
+  "evidence_refs": [
+    "Comma19",
+    "Cost19",
+    "Empty19",
+    "Qualified19",
+    "delegated-run:rrn-739dd24f5027967b",
+    "integration:pose-mcp/go/review-brief-conclusion-rules-integration",
+    "integration:pose-mcp/go/review-brief-templates-are-immutable-integration",
+    "integration:pose-mcp/go/review-bundle-convergence",
+    "structure:design-bb44d797e9b8c92e",
+    "unit:pose-mcp/go/test-pose-0"
+  ],
+  "findings": [
+    {
+      "id": "Qualified19",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/judged_follow_ups.go:284",
+      "action": "R1 regression in 9b89853ef. Add metrics, waits for cache#BP209 because that follow-up supplies the schema. The new with-only gate drops even a qualified dependency accepted by e793a546e. Preserve explicit item references beside the event tests.",
+      "disposition": "open"
+    },
+    {
+      "id": "Comma19",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/judged_follow_ups.go:314",
+      "action": "R1 regression in ce732dc7e. Add metrics, waits with N1, API migration tracked in N1. The lowercase comma check rejects this dependency accepted by 9b89853ef. Distinguish another event ID from uppercase explanatory prose.",
+      "disposition": "open"
+    },
+    {
+      "id": "Series19",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/judged_follow_ups.go:350",
+      "action": "Require item context for ambiguous series. In scope, larger parser change.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Verify the worker connects, waits because the queue is empty and exits. The worker action still triggers suppression at review_brief.go:681.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Timers19",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/judged_follow_ups.go:314",
+      "action": "Test paired timers and require item context. In scope, larger parser change.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Verify the worker connects, waits for Timer1 and Timer2 because the device requires both events. Both names match the narrow ID pattern and suppress a valid report.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "List19",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/judged_follow_ups.go:291",
+      "action": "Small in scope change to preserve explicit follow-up subjects.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Add metrics, waits because the follow-up requires schema, API, and UI changes. The noun list vetoes the stated reason.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Cost19",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/judged_follow_ups.go:288",
+      "action": "Small in scope change to cache sentence boundaries.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Repeating x, waits because y, then without periods scans every remaining suffix before rejection, taking quadratic time.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Wrap19",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/judged_follow_ups.go:109",
+      "action": "Small in scope change to join once per bullet.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "Every continuation copies the growing bullet before bounding it, causing quadratic copying.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "id": "Empty19",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_brief.go:671",
+      "action": "Small in scope change to state only that none are listed in the next template.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The empty message excludes parser omissions such as List19 despite a short explicit reason.",
+      "review_by": "2027-01-31"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:5c14521c7b4e78ccb7ce0d675d6548a4b832aa1e4efa11a1041b4a879f3f2be4",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-739dd24f5027967b",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-14T13:40:15Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-5c14521c7b4e78cc",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "UYnf1CQYhn7BBVuF9geFd51ij6oGmTMzUMvhlsb/Rz5l3lrGGIQTG0UXRuT+Sj3EYVyFZkHGFq+P3SGAbQfLCw=="
+  },
+  "attested_at": "2026-12-14T13:40:15Z",
+  "path": ".pose/review-attestations/rva-bd23416a2d113481.json"
+}

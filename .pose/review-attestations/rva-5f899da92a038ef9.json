@@ -1,0 +1,264 @@
+{
+  "run": {
+    "run_id": "rrn-65cd5f3cf4c714c8",
+    "proof_id": "rrp-c554d2364a7e8f5161b7fa19b7ca2341755a03a865deb3159ce9c10c90b72717",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-5f899da92a038ef9",
+  "bundle_id": "rvb-d45510d1568fa904",
+  "bundle_digest": "sha256:d45510d1568fa904cef4e70fa02b8fa431a7f845bb614406f39abaa9f60e81c7",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-6eeb3d6f6d2da660",
+      "rationale": "Verified 14 sorted keys and matching anchors. No docs-site build is sealed, so live rendering remains unverified. Three wording risks are tracked."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-cleanup-removes-go-build-leftovers-integration",
+      "rationale": "housekeeping.go:675-716 keeps held locks and invalid owners. Rendering uses a local builder."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/machine-channel-integration",
+      "rationale": "Page fields are excluded from JSON. D3 and D4 authorize cleanup changes."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-1",
+      "rationale": "Huge retention test covers the clamp. test-pose-1 covers malformed owners."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Checked both manuals against scaffold links and the site path."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-cleanup-removes-go-build-leftovers-integration",
+      "rationale": "housekeeping.go:709 explains retention refusal without dumping owner data."
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/machine-channel-integration",
+      "rationale": "All English list descriptions match 0ce3a91d2. No new flags, MCP schema or settings file changes."
+    },
+    {
+      "id": "correctness",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Checked renderer equality test, duration clamp and invalid-owner handling."
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/help-lists-every-command-integration",
+      "rationale": "settings_reference_pointers_test.go:11-34 checks help, CLI, site navigation and scaffold."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-6eeb3d6f6d2da660",
+      "rationale": "D1 binds metadata and rendering to the registry to catch drift. D2 gives installed users a reachable path outside the checkout."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Ref131"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Ref133"
+    },
+    {
+      "id": "requirements",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "R1 covers 14 keys. R2 and R3 share the renderer and byte comparison. R4 has pointer tests."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-6eeb3d6f6d2da660",
+      "rationale": "Checked attributed edits against R1-R4 and authorized safety changes D3 and D4."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-cleanup-removes-go-build-leftovers-integration",
+      "rationale": "Bounded owner reads and conservative invalid-owner handling at housekeeping.go:477-494,706-709 preserve uncertain directories."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-6eeb3d6f6d2da660",
+      "rationale": "A manual table would miss R3 drift detection. One renderer and thin writer suffice until additional formats require shared structured output."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-settings-reference-page --strict",
+      "rationale": "Checked attribution."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-6eeb3d6f6d2da660",
+      "rationale": "Checked design scope."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Checked component coverage."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked component coverage."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Three unrelated HTTP gaps. Scaffold parity covered."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Two unrelated specs unreadable. Direct diff scan found no added markers."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Selected applicable rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected applicable rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "Checked capability target."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "No docs-site check in the matrix."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-2",
+      "rationale": "Sealed CLI tests."
+    }
+  ],
+  "evidence_refs": [
+    "Ref131",
+    "Ref133",
+    "delegated-run:rrn-65cd5f3cf4c714c8",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/help-lists-every-command-integration",
+    "integration:pose-mcp/go/machine-channel-integration",
+    "integration:pose-mcp/go/review-cleanup-removes-go-build-leftovers-integration",
+    "structure:design-6eeb3d6f6d2da660",
+    "unit:pose-mcp/go/test-pose-0",
+    "unit:pose-mcp/go/test-pose-1"
+  ],
+  "findings": [
+    {
+      "id": "Ref131",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/settings.md:155",
+      "action": "Point to pose settings for guidance and review groups for auto grouping. Small in-scope registry edit and regeneration.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Lines 29 and 155 still direct readers to pose check for proposals. check.go:1774-1780 reports count, ceiling and due status only.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Ref132",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/settings.md:32",
+      "action": "Use PageSummaryEN to restrict refusal to settings set. Small in-scope registry edit and regeneration.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The summary still implies blanket refusal. After a floor increase, delegate_handoff.go:451-453 raises the stored preference as line 195 explains.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Ref133",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/settings.md:114",
+      "action": "List Linux among platforms that check free-lock owners. Small in-scope registry edit and regeneration.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The free-lock paragraph says platforms other than macOS and Windows retain directories indefinitely. Linux also collects a proven dead owner per start_lock_linux.go:39-56,107 and housekeeping.go:685-705.",
+      "review_by": "2027-01-14"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:d45510d1568fa904cef4e70fa02b8fa431a7f845bb614406f39abaa9f60e81c7",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-65cd5f3cf4c714c8",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-14T13:38:01Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-d45510d1568fa904",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "x4Ds1lIAUkIDJ4rTOrxhas+YbTODR11HfkH3HOM+bs1plt57Zkw1H94Ot0eslrt+XzGXjQpcta52dZLLPf1gAQ=="
+  },
+  "attested_at": "2026-12-14T13:38:01Z",
+  "path": ".pose/review-attestations/rva-5f899da92a038ef9.json"
+}

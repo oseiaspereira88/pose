@@ -1,8 +1,8 @@
 ---
 slug: pose-operator-scripts-become-verbs
-status: in-progress
+status: done
 created_at: 2026-12-11
-completed_at:
+completed_at: 2026-12-14
 supersedes:
 depends_on: pose-engine-diagnoses-operating-pitfalls
 remediates:

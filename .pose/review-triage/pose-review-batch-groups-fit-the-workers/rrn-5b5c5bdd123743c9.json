@@ -1,0 +1,48 @@
+{
+  "batch": "20261214T123611-cb11a086",
+  "follow_ups": [
+    {
+      "id": "Fit141",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:3885 — A damaged original [a] passes for fresh parts [a] and [b]. Rejoining at 3909 drops b from dispatch.",
+      "disposition": "wait",
+      "reason": "waits because a damaged original part beside fresh parts needs the group repair model; it is rare and visible at prepare",
+      "decided_at": "2026-12-14T14:21:52Z"
+    },
+    {
+      "id": "Fit142",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:997 — JSON reports expand original_edges on every part. A 200-member clique split 200 ways emits 3,980,000 pairs.",
+      "disposition": "wait",
+      "reason": "waits because the JSON size grows only for pathological cliques far beyond the six-member cap",
+      "decided_at": "2026-12-14T14:21:52Z"
+    },
+    {
+      "id": "Fit143",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:3771 — A 200-member star split to singletons tries 1,328,247 multi-member cuts that strand leaves. Repeated scans take quartic time.",
+      "disposition": "wait",
+      "reason": "waits because the cut search cost matters only for stars far beyond the six-member cap",
+      "decided_at": "2026-12-14T14:21:52Z"
+    },
+    {
+      "id": "Fit144",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:657 — The reference and both manuals omit run-time refitting. With --parallel 1 four fresh parts can rejoin while started parts keep their identity.",
+      "disposition": "wait",
+      "reason": "waits because the run-time regrouping wording goes with Fit141 and Fit145 in one docs revision",
+      "decided_at": "2026-12-14T14:21:53Z"
+    },
+    {
+      "id": "Fit145",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:2801 — With three done groups and one fresh quartet, switching groups to 1 after 2797 makes both rereads return one. Four workers survive where either stable setting yields one.",
+      "disposition": "wait",
+      "reason": "waits because a setting changed mid-run is resolved at the next run; stable settings give one worker",
+      "decided_at": "2026-12-14T14:21:53Z"
+    }
+  ],
+  "run": "rrn-5b5c5bdd123743c9",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-groups-fit-the-workers"
+}

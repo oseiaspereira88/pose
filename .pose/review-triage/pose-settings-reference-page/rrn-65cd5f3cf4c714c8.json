@@ -1,0 +1,32 @@
+{
+  "batch": "20261214T123611-cb11a086",
+  "follow_ups": [
+    {
+      "id": "Ref131",
+      "severity": "low",
+      "text": "docs-site/docs/settings.md:155 — Lines 29 and 155 still direct readers to pose check for proposals. check.go:1774-1780 reports count, ceiling and due status only.",
+      "disposition": "fix",
+      "reason": "fixed now: the grouping texts no longer send readers to pose check, which warns only with count, ceiling and due status, commit 7e667087a",
+      "decided_at": "2026-12-14T14:21:54Z"
+    },
+    {
+      "id": "Ref132",
+      "severity": "low",
+      "text": "docs-site/docs/settings.md:32 — The summary still implies blanket refusal. After a floor increase, delegate_handoff.go:451-453 raises the stored preference as line 195 explains.",
+      "disposition": "fix",
+      "reason": "fixed now: the page summary says a stored value below a later floor stays and routing starts at the floor, commit 7e667087a",
+      "decided_at": "2026-12-14T14:21:54Z"
+    },
+    {
+      "id": "Ref133",
+      "severity": "low",
+      "text": "docs-site/docs/settings.md:114 — The free-lock paragraph says platforms other than macOS and Windows retain directories indefinitely. Linux also collects a proven dead owner per start_lock_linux.go:39-56,107 and housekeeping.go:685-705.",
+      "disposition": "fix",
+      "reason": "fixed now: the reference says Linux also judges a free lock owner, by start, boot and PID namespace, commit 7e667087a",
+      "decided_at": "2026-12-14T14:21:54Z"
+    }
+  ],
+  "run": "rrn-65cd5f3cf4c714c8",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-settings-reference-page"
+}

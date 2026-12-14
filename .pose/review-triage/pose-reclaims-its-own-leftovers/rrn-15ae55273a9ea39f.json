@@ -1,0 +1,88 @@
+{
+  "batch": "20261214T123611-cb11a086",
+  "follow_ups": [
+    {
+      "id": "N5",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:972 — A failed Git or admin lookup looks like an absent registration.",
+      "disposition": "wait",
+      "reason": "waits because a Git discovery failure reported as no registration only skips a prune; nothing is deleted",
+      "decided_at": "2026-12-14T14:12:19Z"
+    },
+    {
+      "id": "N6",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/housekeeping.go:604 — Inventory calls ListDelegationActive, which writes stall claims at delegation_active.go:288 even in a foreign owner project.",
+      "disposition": "wait",
+      "reason": "waits because the stall claim written while reading another project is a side effect of its reader; a read-only reader is a change of its own",
+      "decided_at": "2026-12-14T14:12:20Z"
+    },
+    {
+      "id": "N7",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/cleanup.go:326 — Each stale registration reruns Git and scans all admin entries during listing and apply, causing quadratic reads.",
+      "disposition": "wait",
+      "reason": "waits because repeating discovery per registration is a cost bounded by the few stale registrations",
+      "decided_at": "2026-12-14T14:12:20Z"
+    },
+    {
+      "id": "N8",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/housekeeping_test.go:157 — The R5 trace uses an unrelated directory and held lock, bypassing PID checks.",
+      "disposition": "wait",
+      "reason": "waits because it asks only for a family directory in a traced test",
+      "decided_at": "2026-12-14T14:12:20Z"
+    },
+    {
+      "id": "N9",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/housekeeping.go:803 — Ignored walk and stat failures produce incomplete byte totals and allow doctor to report OK.",
+      "disposition": "wait",
+      "reason": "waits because the unreadable subtree size is a doctor estimate; nothing is collected on it",
+      "decided_at": "2026-12-14T14:12:20Z"
+    },
+    {
+      "id": "N10",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/housekeeping.go:549 — The collector can expire another project’s resumable runtime after one hour despite its owner’s 72-hour policy because line 415 supplies collector hours.",
+      "disposition": "wait",
+      "reason": "waits because judging a resumable runtime by its own project retention needs that project settings read by the collector of another, a design change of its own",
+      "decided_at": "2026-12-14T14:12:20Z"
+    },
+    {
+      "id": "N11",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/housekeeping.go:1195 — A verified removal failure skips unreserve while review_batch.go:1035 drops the intent. The reservation file leaks.",
+      "disposition": "wait",
+      "reason": "waits because a deletion failing after verification is rare and leaves only a reservation file; keeping the intent for a retry goes with the recovery protocol",
+      "decided_at": "2026-12-14T14:12:20Z"
+    },
+    {
+      "id": "N12",
+      "severity": "medium",
+      "text": "pose-mcp/internal/testgit/coverage_test.go:393 — The guard accepts stop := os.Exit followed by stop(m.Run()) and unreachable cleanup.",
+      "disposition": "wait",
+      "reason": "waits because extending the guard to function values is a test-infrastructure change; the tests it guards are reviewed",
+      "decided_at": "2026-12-14T14:12:20Z"
+    },
+    {
+      "id": "N13",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:1266 — Unreadable recovery records are silently skipped, potentially reserving entries indefinitely.",
+      "disposition": "wait",
+      "reason": "waits because an unreadable recovery record keeps its entry reserved, the conservative outcome; reporting it goes with N11 in the recovery protocol",
+      "decided_at": "2026-12-14T14:12:20Z"
+    },
+    {
+      "id": "N14",
+      "severity": "medium",
+      "text": ".pose/specs/2026-12-12-pose-reclaims-its-own-leftovers.md:111 — Both strict checks reject the removal of review_reap_round37_linux_test.go. Created and deleted within the range, it has no net diff.",
+      "disposition": "fix",
+      "reason": "fixed now: the removed declaration of a test created and deleted within the range is dropped; artifact-check --strict and lint-spec pass, commit 9914c60ab",
+      "decided_at": "2026-12-14T14:12:20Z"
+    }
+  ],
+  "run": "rrn-15ae55273a9ea39f",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-reclaims-its-own-leftovers"
+}

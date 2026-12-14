@@ -1,0 +1,72 @@
+{
+  "batch": "20261214T123611-cb11a086",
+  "follow_ups": [
+    {
+      "id": "Lock24",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:933 — Failed Git discovery walks lexical ancestors only. An external alias to a nested project can select .pose/.locks while a healthy writer holds the common lock, risking lost updates.",
+      "disposition": "wait",
+      "reason": "waits because a failed Git discovery for an external alias to a nested project needs the alias model of the lock path, a change of its own; a healthy repository discovers the common lock",
+      "decided_at": "2026-12-14T15:20:11Z"
+    },
+    {
+      "id": "Glob24",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/layout_migration.go:1044 — A .pose/bi[n]/ rule blocks preview before the cache exception at 1078, requiring an unnecessary project ignore edit.",
+      "disposition": "wait",
+      "reason": "waits because an ignore rule written with a bracket class is unusual, and the preview refuses rather than misplaces; the extra ignore edit is the cost",
+      "decided_at": "2026-12-14T15:20:11Z"
+    },
+    {
+      "id": "Migration24",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/layout_migration.go:279 — disputes J6: update_layout_test.go:31,83-89 publishes layout 2 in the readiness build. Inventory skips tracked root reports that delivery_surface.go:189 then rejects.",
+      "disposition": "wait",
+      "reason": "waits because tracked root reports during the readiness build are a migration edge the delivery check refuses visibly; inventorying them goes with the next migration revision",
+      "decided_at": "2026-12-14T15:20:11Z"
+    },
+    {
+      "id": "View24",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delivery_surface.go:189 — disputes J7: instance_layout.go:32,271 admits layout 2 today. A delivery child linked into governance passes the lexical family check and cache exclusion, allowing proof outside delivery.",
+      "disposition": "wait",
+      "reason": "waits because a delivery child linked into governance needs the delivery view to resolve links, beyond the cache family this spec covers",
+      "decided_at": "2026-12-14T15:20:12Z"
+    },
+    {
+      "id": "Recreate24",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/layout_migration.go:785 — Deletion after initialization at 781 lets MkdirAll recreate cache without its wildcard. Rename at 788 then exposes bin to Git before checkpointing.",
+      "disposition": "wait",
+      "reason": "waits because a cache deleted between initialization and rename during migration is a concurrent manual action; recreating the wildcard goes with the migration checkpoint protocol",
+      "decided_at": "2026-12-14T15:20:12Z"
+    },
+    {
+      "id": "Trace24",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/instance_layout_test.go:28 — The R4 table omits results and line 286 only checks cache rejection. Both tests allow an incorrect non-cache mapping.",
+      "disposition": "wait",
+      "reason": "waits because it asks only for stronger table assertions in tests",
+      "decided_at": "2026-12-14T15:20:12Z"
+    },
+    {
+      "id": "Timeout24",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:413 — Git discovery uses a background context and can stall indefinitely before the lock timeout starts.",
+      "disposition": "wait",
+      "reason": "waits because Git discovery stalling before the lock timeout needs a context threaded through the journal API, a change of its own",
+      "decided_at": "2026-12-14T15:20:12Z"
+    },
+    {
+      "id": "Diagnostic24",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/closeout_verdict_cache.go:430 — The verdict writer masks index failure and unsafe paths with the same unusable-directory message, hiding the repair category.",
+      "disposition": "wait",
+      "reason": "waits because separating the repair categories of the verdict writer is a message change",
+      "decided_at": "2026-12-14T15:20:12Z"
+    }
+  ],
+  "run": "rrn-deb9192f5baf513c",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-cache-family"
+}

@@ -1,0 +1,280 @@
+{
+  "run": {
+    "run_id": "rrn-deb9192f5baf513c",
+    "proof_id": "rrp-d400b0863229aa07f87fcecaa76fa6a17f6e0e3496d34bdf2855fbae388e957b",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-e082038f972dfaef",
+  "bundle_id": "rvb-16316a2b56c1d3c5",
+  "bundle_digest": "sha256:16316a2b56c1d3c566ff2707319bba7f47a8cadcc3ff154261921a3005dbb5ec",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "View24"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Lock24"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "Migration24"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Timeout24"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Migration24"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Diagnostic24"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "Migration24"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Recreate24"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-ccca1437c593809b",
+      "rationale": "D1 locates the wildcard with the disposable data. D2 routes editable inputs through the layout map so rebuilding the published index preserves configuration."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/help-lists-every-command-integration",
+      "rationale": "Checked validate help in both languages and extension list against the resolver and scaffold. They describe the layout-specific inputs correctly."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Glob24"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Trace24"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-ccca1437c593809b",
+      "rationale": "The 18 artifacts cover the declared cache, consumers, migration, locks and tests without enabling the layout switch."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "View24"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-ccca1437c593809b",
+      "rationale": "A root ignore edit would miss existing installs and violate R1. One local rule and the existing resolver suffice while cache remains disposable. Authoritative data would require separate storage."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-instance-cache-family --strict",
+      "rationale": "Strict check resolved 19 commits."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-ccca1437c593809b",
+      "rationale": "Observed the sealed design digest."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Confirmed pose-mcp."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Three HTTP observations outside scope."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Scan incomplete on two unrelated specs."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected backend-go."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability",
+      "rationale": "244 results, zero findings."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build passed."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build passed."
+    }
+  ],
+  "evidence_refs": [
+    "Diagnostic24",
+    "Glob24",
+    "Lock24",
+    "Migration24",
+    "Recreate24",
+    "Timeout24",
+    "Trace24",
+    "View24",
+    "delegated-run:rrn-deb9192f5baf513c",
+    "integration:pose-mcp/go/help-lists-every-command-integration",
+    "structure:design-ccca1437c593809b"
+  ],
+  "findings": [
+    {
+      "id": "Lock24",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal.go:933",
+      "action": "Check physical ancestors before fallback and test a nested alias. Small, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Failed Git discovery walks lexical ancestors only. An external alias to a nested project can select .pose/.locks while a healthy writer holds the common lock, risking lost updates.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Glob24",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:1044",
+      "action": "Exclude cache-only moves from glob checks. Small, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "A .pose/bi[n]/ rule blocks preview before the cache exception at 1078, requiring an unnecessary project ignore edit.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Migration24",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:279",
+      "action": "Refuse unsupported report paths in preview with remediation. Small, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "disputes J6: update_layout_test.go:31,83-89 publishes layout 2 in the readiness build. Inventory skips tracked root reports that delivery_surface.go:189 then rejects.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "View24",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/delivery_surface.go:189",
+      "action": "Resolve both checks in the operation Files view. Shared helper, larger in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "disputes J7: instance_layout.go:32,271 admits layout 2 today. A delivery child linked into governance passes the lexical family check and cache exclusion, allowing proof outside delivery.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Recreate24",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/layout_migration.go:785",
+      "action": "Bind the move to the initialized cache directory and retry on replacement. Larger, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Deletion after initialization at 781 lets MkdirAll recreate cache without its wildcard. Rename at 788 then exposes bin to Git before checkpointing.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Trace24",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/instance_layout_test.go:28",
+      "action": "Assert results/x maps to .pose/delivery/results/x. Small, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "The R4 table omits results and line 286 only checks cache rejection. Both tests allow an incorrect non-cache mapping.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Timeout24",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal.go:413",
+      "action": "Bound discovery with RawHistoryGitContext and diagnose timeout. Small, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Git discovery uses a background context and can stall indefinitely before the lock timeout starts.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Diagnostic24",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/closeout_verdict_cache.go:430",
+      "action": "Return bounded reason codes for cache refusal. Small, in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "The verdict writer masks index failure and unsafe paths with the same unusable-directory message, hiding the repair category.",
+      "review_by": "2027-01-14"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:16316a2b56c1d3c566ff2707319bba7f47a8cadcc3ff154261921a3005dbb5ec",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-deb9192f5baf513c",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-14T15:14:09Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-16316a2b56c1d3c5",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "FsEcF59u2BkuGfsdtOXPNI8V5FfZt/O65mHnwsP3lKxT02Vd7TsqodEklHbISViKxKRDzijJq5UeHBfewDlYBQ=="
+  },
+  "attested_at": "2026-12-14T15:14:09Z",
+  "path": ".pose/review-attestations/rva-e082038f972dfaef.json"
+}

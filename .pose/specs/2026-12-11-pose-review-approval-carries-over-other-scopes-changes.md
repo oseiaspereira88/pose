@@ -1,8 +1,8 @@
 ---
 slug: pose-review-approval-carries-over-other-scopes-changes
-status: in-progress
+status: done
 created_at: 2026-12-11
-completed_at:
+completed_at: 2026-12-14
 supersedes:
 depends_on: pose-review-batch-prepares-in-a-worktree
 remediates:
