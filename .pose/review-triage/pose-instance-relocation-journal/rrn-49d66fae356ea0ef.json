@@ -12,7 +12,10 @@
     {
       "id": "Chain18",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/delivery_integrity.go:499 — src/x to docs/x, docs to arch, arch/x to final with arch/other retained fails because the precheck ignores the last exact move."
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:499 — src/x to docs/x, docs to arch, arch/x to final with arch/other retained fails because the precheck ignores the last exact move.",
+      "disposition": "wait",
+      "reason": "waits because following an exact last move past a retained sibling needs the chain search rewrite the journal spec defers",
+      "decided_at": "2026-12-14T01:46:34Z"
     },
     {
       "id": "Pin18",
