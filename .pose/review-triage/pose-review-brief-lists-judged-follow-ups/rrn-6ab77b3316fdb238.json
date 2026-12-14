@@ -20,7 +20,10 @@
     {
       "id": "Signal18",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/judged_follow_ups.go:310 — Verify the worker connects, waits for SIGUSR1 because the protocol requires a signal. The cause describes worker behavior but triggers suppression."
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:310 — Verify the worker connects, waits for SIGUSR1 because the protocol requires a signal. The cause describes worker behavior but triggers suppression.",
+      "disposition": "fix",
+      "reason": "fixed now: a name of capitals defers only after waits with (9b89853ef), tested in commit ce732dc7e",
+      "decided_at": "2026-12-14T11:53:33Z"
     },
     {
       "id": "Prefix18",
