@@ -1,0 +1,56 @@
+{
+  "batch": "20261214T160039-26c2cfe6",
+  "follow_ups": [
+    {
+      "id": "Series20",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:356 — Verify the worker connects, waits because the queue is empty and exits. Plain and exits still produces a judged item.",
+      "disposition": "wait",
+      "reason": "waits because \"waits because X and exits\" and a noun list are one syntax read two ways; separating them needs a parser",
+      "decided_at": "2026-12-14T17:26:03Z"
+    },
+    {
+      "id": "Timers20",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:343 — Timer1 and Timer2 both match item IDs in waits for Timer1 and Timer2 because the device requires both events.",
+      "disposition": "wait",
+      "reason": "waits because Timer1 has the shape of an identifier; telling an event from an item needs the parser Series20 waits for",
+      "decided_at": "2026-12-14T17:26:03Z"
+    },
+    {
+      "id": "List20",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:291 — Add metrics, waits because the follow-up requires schema, API, and UI changes. The noun list vetoes the cause.",
+      "disposition": "wait",
+      "reason": "waits because it is the counter-case of Series20, kept as it reads until the parser separates them",
+      "decided_at": "2026-12-14T17:26:03Z"
+    },
+    {
+      "id": "Cost20",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:288 — Repeating x, waits because y, then without periods searches every remaining suffix before rejection, taking quadratic time.",
+      "disposition": "wait",
+      "reason": "waits because the suffix scan is bounded by the length of one follow-up line",
+      "decided_at": "2026-12-14T17:26:03Z"
+    },
+    {
+      "id": "Wrap20",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:109 — Joining each continuation copies the accumulated bullet before bounding it, taking quadratic copying.",
+      "disposition": "wait",
+      "reason": "waits because the copying is bounded by the length of one follow-up bullet",
+      "decided_at": "2026-12-14T17:26:03Z"
+    },
+    {
+      "id": "Empty20",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_brief.go:671 — The empty message attributes all omissions to absent or oversized reasons even when List20 alone causes it.",
+      "disposition": "wait",
+      "reason": "waits because the empty-list note is versioned with the brief template; rewording it needs a new template version",
+      "decided_at": "2026-12-14T17:26:03Z"
+    }
+  ],
+  "run": "rrn-45e78f30436b1e92",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-brief-lists-judged-follow-ups"
+}

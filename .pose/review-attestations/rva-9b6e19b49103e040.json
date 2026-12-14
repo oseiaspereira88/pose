@@ -1,0 +1,301 @@
+{
+  "run": {
+    "run_id": "rrn-c550fc799d7b38c0",
+    "proof_id": "rrp-8edaedbf1f0cf08d6c156a305a340d1645565f050222d16e5fa8b69c044eb529",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-9b6e19b49103e040",
+  "bundle_id": "rvb-4f898d73a4f3fb6a",
+  "bundle_digest": "sha256:4f898d73a4f3fb6a96dce77facdd71513d803abb63dae01cec67da9eaa1b2e6c",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-dfb859316eed9ed1",
+      "rationale": "D3 limits process inspection to Linux. Registry tests cover recovery, while the real fixture checks only beta. I do not infer multi-group success from it."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N171"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-profile-parity-integration",
+      "rationale": "Additive status fields and optional flag preserve serial defaults."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N172"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-adapter-containment-integration",
+      "rationale": "Traced registration before gate release in both dispatch paths."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N174"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/machine-channel-integration",
+      "rationale": "Checked CLI parsing, optional JSON fields and legacy shim reads. Existing callers retain the serial default and MCP signatures."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N173"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Checked CLI, settings, adapter and scaffold boundaries."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-dfb859316eed9ed1",
+      "rationale": "D1 and the batch ADR motivate parallel dispatch. One coordinator settles after writers exit, D2 caps quota exposure and D3 gates recovery."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "Compared the English and Portuguese manuals, scaffold and CLI table with the normal serial and parallel paths. They agree on the ceiling, order and status."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N174"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N172",
+      "rationale": "review_batch_parallel_test.go:85-188 covers R1-R5 on normal paths. N172 affects R3 recovery after a failed save."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-dfb859316eed9ed1",
+      "rationale": "R1-R5 cover settings, dispatch, settlement, quota and status. D3 covers the registry. No automatic quota selection or parallel members."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N175"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-dfb859316eed9ed1",
+      "rationale": "A semaphore alone cannot preserve ownership across parent death. D3 justifies durable holds while dispatchers share a worktree. Revisit if an external supervisor guarantees cleanup."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-batch-runs-groups-in-parallel --strict",
+      "rationale": "Checked attribution."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability",
+      "rationale": "Checked delivery path."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-adapter-containment-integration",
+      "rationale": "Checked contracts."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-dfb859316eed9ed1",
+      "rationale": "Checked structure."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Checked docs scope."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked Go scope."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Checked debt markers."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Selected docs rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected Go rules."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "No matrix producer for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Sealed CLI tests."
+    }
+  ],
+  "evidence_refs": [
+    "N171",
+    "N172",
+    "N173",
+    "N174",
+    "N175",
+    "delegated-run:rrn-c550fc799d7b38c0",
+    "integration:pose-mcp/go/cli-profile-parity-integration",
+    "integration:pose-mcp/go/delegated-adapter-containment-integration",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/machine-channel-integration",
+    "structure:design-dfb859316eed9ed1"
+  ],
+  "findings": [
+    {
+      "id": "N171",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel.go:741",
+      "action": "Bound Wait and pipe cleanup, retain the hold and test failed signals. In scope, larger change.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Forced stop ignores the signal error at 733 and waits indefinitely for ended. A failed kill or inherited output pipe can strand the watcher and lock.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "N172",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel.go:210",
+      "action": "Select abandonment in the error drain and preserve the save error. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "After admission save failure the drain waits only for results. A TERM-resistant child abandoned at 730 can block cancellation indefinitely.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "N173",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_shim_linux.go:62",
+      "action": "Confirm the empty subtree on prelaunch failure and test retry. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Subreaper setup failure exits before cleanup proof. A published hold blocks retry although no adapter started.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "N174",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel.go:324",
+      "action": "Join the watcher before deciding, propagate survivor and unresolved states and test the diagnostic. In scope, moderate change.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The signal branch claims a clean stop before checking unresolved. A live shim at 922, missing proof at 904 or survivors at 742 need not populate unheld.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "N175",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/close_commit.go:131",
+      "action": "Use a nonblocking no-follow open with identity and size checks for both reads. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Oversized JSON validation reopens the path after Lstat. A FIFO swapped in before os.Open stalls settlement under the batch lock. Smaller records have the same gap at 93.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "N176",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:1447",
+      "action": "Arrange deterministic pipe cleanup immediately after allocation. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "Gate pipe ends remain open until garbage collection on environment or draft setup failure at 1456 or 1498, before admission closes them.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "N177",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch_parallel.go:252",
+      "action": "Allow worker sends to exit when ended closes. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "After abandonment returns at 288, a sibling that finishes later blocks forever sending to results without a receiver.",
+      "review_by": "2027-01-14"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:4f898d73a4f3fb6a96dce77facdd71513d803abb63dae01cec67da9eaa1b2e6c",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-c550fc799d7b38c0",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-14T17:01:13Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-4f898d73a4f3fb6a",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "n2ucswIrpisSXved24MVPyF1cks03sNMX9QcmMH2bzho+OyELpgorndKxxoX7q1uncekaNx8yug8SRZbGQIBDw=="
+  },
+  "attested_at": "2026-12-14T17:01:13Z",
+  "path": ".pose/review-attestations/rva-9b6e19b49103e040.json"
+}

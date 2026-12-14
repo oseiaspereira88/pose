@@ -1,0 +1,96 @@
+{
+  "batch": "20261214T160039-26c2cfe6",
+  "follow_ups": [
+    {
+      "id": "Chain21",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:506 — Directory preflight misses the exact arch/x to final hop after src/x to docs/x and docs to arch with arch/other retained.",
+      "disposition": "wait",
+      "reason": "waits because a directory hop chained over a retained sibling is a preflight gap of long relocation chains, which the journal redesign covers",
+      "decided_at": "2026-12-14T17:25:59Z"
+    },
+    {
+      "id": "Pin21",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:465 — Sizing and reading HEAD separately can mix revisions and exceed the bound. Clean diff substitutes for committed bytes.",
+      "disposition": "wait",
+      "reason": "waits because sizing and reading HEAD once needs the bounded blob reader of the stage-2 read restructuring",
+      "decided_at": "2026-12-14T17:25:59Z"
+    },
+    {
+      "id": "Disk21",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:754 — Directory-only moves accept a locally deleted child still indexed and committed.",
+      "disposition": "wait",
+      "reason": "waits because a child deleted on disk but still indexed is caught by the delivery check after the move; the preflight catching it goes with Chain21",
+      "decided_at": "2026-12-14T17:25:59Z"
+    },
+    {
+      "id": "Crash21",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/spec_format.go:316 — Interruption before 323 leaves a move retry skips. release_lifecycle.go:366-393 has the same gap.",
+      "disposition": "wait",
+      "reason": "waits because an interruption between the move and its record needs a journal per conversion in spec format and release, as decided before",
+      "decided_at": "2026-12-14T17:26:00Z"
+    },
+    {
+      "id": "Open21",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:904 — A FIFO journal root blocks Open before enumeration.",
+      "disposition": "wait",
+      "reason": "waits because a FIFO at the journal root needs a hostile writer inside .pose; the nonblocking open goes with the instance-io platform work",
+      "decided_at": "2026-12-14T17:26:00Z"
+    },
+    {
+      "id": "List21",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:683 — Path listing after handle verification can miss conflicts in the held directory receiving the link.",
+      "disposition": "wait",
+      "reason": "waits because listing conflicts through the held directory needs descriptor-relative listing, part of the journal redesign",
+      "decided_at": "2026-12-14T17:26:00Z"
+    },
+    {
+      "id": "Cost21",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:518 — Equivalent entries repeat pair comparisons and hashes. Cycles walk to graph size at 736.",
+      "disposition": "wait",
+      "reason": "waits because the repeated pair comparisons cost time only on long chains no project has; memoizing waits for a measurement",
+      "decided_at": "2026-12-14T17:26:00Z"
+    },
+    {
+      "id": "Git21",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:419 — Recursive tree and diff output buffers nested paths before filtering.",
+      "disposition": "wait",
+      "reason": "waits because nested paths buffered before filtering are a memory cost bounded by the tree; a per-level ls-tree goes with stage 2",
+      "decided_at": "2026-12-14T17:26:00Z"
+    },
+    {
+      "id": "Reservation21",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/spec_format.go:509 — A file substituted before Lstat becomes the reservation witness and is deleted at 518.",
+      "disposition": "wait",
+      "reason": "waits because binding the reservation witness to the directory identity needs the spec format move rework already planned",
+      "decided_at": "2026-12-14T17:26:00Z"
+    },
+    {
+      "id": "Link21",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:740 — Link uses the temporary name after close. A replacement is published despite the earlier witness.",
+      "disposition": "wait",
+      "reason": "waits because linking the witnessed object by descriptor needs the descriptor-relative publication of the journal redesign",
+      "decided_at": "2026-12-14T17:26:00Z"
+    },
+    {
+      "id": "Root21",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/open_dir_nofollow_unix.go:16 — Reopening project.Name() for each parent can follow a substituted root link outside the project.",
+      "disposition": "wait",
+      "reason": "waits because a project root replaced by a link while a move runs needs a hostile local writer; holding the root descriptor across parents goes with the instance-io platform work",
+      "decided_at": "2026-12-14T17:26:00Z"
+    }
+  ],
+  "run": "rrn-2516d16df6d02403",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-relocation-journal"
+}

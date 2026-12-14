@@ -1,0 +1,16 @@
+{
+  "batch": "20261214T160039-26c2cfe6",
+  "follow_ups": [
+    {
+      "id": "Retention141",
+      "severity": "low",
+      "text": "docs-site/docs/settings.md:114 — The retention entry says only ownerless directories age out. A dead owner's resumable review runtime is kept until retention expires, then becomes collectible. Line 100 mentions this exception. See housekeeping.go:414-418,548-562 and housekeeping_round38_test.go:72-93.",
+      "disposition": "fix",
+      "reason": "fixed now: the retention entry says a resumable review runtime whose owner is gone is kept while the retention runs, then becomes collectible, commit c776306e7",
+      "decided_at": "2026-12-14T17:26:04Z"
+    }
+  ],
+  "run": "rrn-cef7adb3e02636df",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-settings-reference-page"
+}

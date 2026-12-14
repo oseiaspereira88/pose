@@ -1,0 +1,88 @@
+{
+  "batch": "20261214T160039-26c2cfe6",
+  "follow_ups": [
+    {
+      "id": "Q250",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/agent_project_context.go:64 — From layout 1, context --project-id B without a task reads revision and policy digests at 125-126 for registered layout 99 B without admission.",
+      "disposition": "wait",
+      "reason": "waits because admission across projects for a task-less context read of a layout 99 project is a design change of its own, as in the round before",
+      "decided_at": "2026-12-14T17:25:58Z"
+    },
+    {
+      "id": "Q251",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/artifact_ref.go:257 — Failed redirects retain only state and lose the target upgrade instruction in JSON.",
+      "disposition": "wait",
+      "reason": "waits because a redirect failure that drops the upgrade instruction from JSON is a reporting gap; the redirect is still refused",
+      "decided_at": "2026-12-14T17:25:58Z"
+    },
+    {
+      "id": "Q252",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/project_context.go:179 — Text hides the layout remedy set at artifact_ref.go:180. Routing at line 64 also returns only state.",
+      "disposition": "wait",
+      "reason": "waits because the remedy in text output goes in the same reporting change as Q251",
+      "decided_at": "2026-12-14T17:25:59Z"
+    },
+    {
+      "id": "Q253",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/check.go:181 — With both parents present on layout 2, profile .pose/knowledge/reports/x and JSON .pose/reports/x compare distinct. Mapped publication at operation_files.go:173 replaces the finished profile.",
+      "disposition": "wait",
+      "reason": "waits because aliasing outputs between a profile and JSON on layout 2 needs one output model across commands, not a check per flag",
+      "decided_at": "2026-12-14T17:25:59Z"
+    },
+    {
+      "id": "Q254",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/operation_files.go:183 — With only project/specs under .pose on layout 2, preview maps .pose/specs/link at 540 but native Symlink uses the missing raw parent.",
+      "disposition": "wait",
+      "reason": "waits because a link previewed through a mapped parent but created through the raw one writes nothing outside the instance; aligning them goes with the operation files rework",
+      "decided_at": "2026-12-14T17:25:59Z"
+    },
+    {
+      "id": "Q255",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/instance_layout.go:570 — Native layout 2 reads leave .pose/./specs/x unmapped while ResolveInstanceRef at 530 selects project/specs/x.",
+      "disposition": "wait",
+      "reason": "waits because .pose/./specs is a dotted spelling no command produces; reads normalize it with the read path revision",
+      "decided_at": "2026-12-14T17:25:59Z"
+    },
+    {
+      "id": "Q256",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/install.go:185 — Layout 99 published after line 102 before locking escapes admission. Forget clears the pin and the ID check at 257 accepts valid schema and ID before writes.",
+      "disposition": "wait",
+      "reason": "waits because locking the install against a concurrent layout 99 publication needs install locking, a change of its own",
+      "decided_at": "2026-12-14T17:25:59Z"
+    },
+    {
+      "id": "Q257",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/output.go:164 — Layout 2 check probes .pose/reports/x and creates its old parent, missing a directory at knowledge/reports/x until publication.",
+      "disposition": "wait",
+      "reason": "waits because the old parent created by the layout 2 probe is empty and the publication creates the new one; dropping the probe goes with the output paths revision",
+      "decided_at": "2026-12-14T17:25:59Z"
+    },
+    {
+      "id": "Q258",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/skills_check.go:123 — On layout 1 a missing .pose/project/specs/x.md with .pose/specs/x.md present gains a hint changing output and usage ID at 261-266 versus c7aca36f:116.",
+      "disposition": "wait",
+      "reason": "waits because the hint on layout 1 changes the wording and usage identifier only; the check verdict is the same",
+      "decided_at": "2026-12-14T17:25:59Z"
+    },
+    {
+      "id": "Q259",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/historycheck.go:93 — After successful rev-parse, status failure without stdout now fails layout 1 with status-unreadable where c7aca36f:87 counted clean.",
+      "disposition": "wait",
+      "reason": "waits because a status that fails after rev-parse is reported as unreadable on purpose; counting it clean would hide a failure",
+      "decided_at": "2026-12-14T17:25:59Z"
+    }
+  ],
+  "run": "rrn-9a90d12d90b40a28",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-path-resolver"
+}
