@@ -12,7 +12,10 @@
     {
       "id": "N904",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/review_batch.go:4262 — Seal diagnostics bypass the 16 MiB limit at line 484 and accumulate across all jobs at 4287."
+      "text": "pose-mcp/internal/cli/review_batch.go:4262 — Seal diagnostics bypass the 16 MiB limit at line 484 and accumulate across all jobs at 4287.",
+      "disposition": "wait",
+      "reason": "waits because bounding seal diagnostics needs the shared diagnostic budget the prepare jobs do not have yet",
+      "decided_at": "2026-12-14T04:34:41Z"
     },
     {
       "id": "N905",
