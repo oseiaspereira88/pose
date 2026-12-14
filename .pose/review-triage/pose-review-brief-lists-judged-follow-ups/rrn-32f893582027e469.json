@@ -36,7 +36,10 @@
     {
       "id": "Wrap16",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/judged_follow_ups.go:109 — Each continuation copies the growing pending bullet before bounding it, causing quadratic copying."
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:109 — Each continuation copies the growing pending bullet before bounding it, causing quadratic copying.",
+      "disposition": "wait",
+      "reason": "waits because bounding the pending bullet before copying is a performance change of the parser rework",
+      "decided_at": "2026-12-14T07:13:14Z"
     }
   ],
   "run": "rrn-32f893582027e469",
