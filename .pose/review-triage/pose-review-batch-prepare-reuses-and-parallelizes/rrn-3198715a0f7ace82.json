@@ -44,7 +44,10 @@
     {
       "id": "N908",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/validate_carry_round36_test.go:76 — Windows Go reports 0666 or 0444 for regular files (os/types_windows.go:179-181). The Unix permission assertion fails on Windows regardless of ACLs. Cross-compilation does not execute it."
+      "text": "pose-mcp/internal/cli/validate_carry_round36_test.go:76 — Windows Go reports 0666 or 0444 for regular files (os/types_windows.go:179-181). The Unix permission assertion fails on Windows regardless of ACLs. Cross-compilation does not execute it.",
+      "disposition": "fix",
+      "reason": "fixed now: the mode assertion is skipped on Windows, where access is by ACL, commit 03a6cc890",
+      "decided_at": "2026-12-14T04:34:42Z"
     }
   ],
   "run": "rrn-3198715a0f7ace82",
