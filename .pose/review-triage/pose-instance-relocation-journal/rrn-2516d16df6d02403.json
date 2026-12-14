@@ -60,7 +60,10 @@
     {
       "id": "Git21",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/delivery_integrity.go:419 — Recursive tree and diff output buffers nested paths before filtering."
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:419 — Recursive tree and diff output buffers nested paths before filtering.",
+      "disposition": "wait",
+      "reason": "waits because nested paths buffered before filtering are a memory cost bounded by the tree; a per-level ls-tree goes with stage 2",
+      "decided_at": "2026-12-14T17:26:00Z"
     },
     {
       "id": "Reservation21",
