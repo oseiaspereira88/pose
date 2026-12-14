@@ -881,6 +881,12 @@ func archiveRecorded(root, from, to, operation string) error {
 					return fmt.Errorf("%s: %v; its journal entry could not be retracted: %v", from, err, rerr)
 				}
 			}
+			// An equivalent entry already there gives no retraction: it
+			// stays, and the message says so (batch round 36, knowledge
+			// Retract6).
+			if retract == nil {
+				return fmt.Errorf("%s: %v; an equivalent journal entry was already there and stays, and the replacement is left in place", from, err)
+			}
 			return fmt.Errorf("%s: %v; its journal entry was retracted and the replacement left in place", from, err)
 		}
 	}
@@ -893,10 +899,11 @@ func archiveRecorded(root, from, to, operation string) error {
 		if why == nil {
 			why = fmt.Errorf("its journal resolves it to %s", resolved)
 		}
-		if retract != nil {
-			if rerr := retract(); rerr != nil {
-				return fmt.Errorf("%s: %v; its journal entry could not be retracted: %v", from, why, rerr)
-			}
+		if retract == nil {
+			return fmt.Errorf("%s: %v; an equivalent journal entry was already there and stays", from, why)
+		}
+		if rerr := retract(); rerr != nil {
+			return fmt.Errorf("%s: %v; its journal entry could not be retracted: %v", from, why, rerr)
 		}
 		return fmt.Errorf("%s: %v; its journal entry was retracted", from, why)
 	}

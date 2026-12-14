@@ -93,5 +93,6 @@ Um repositório de fixture arquiva uma nota vencida, resolve o caminho antigo pe
 - 2026-12-13: Batch round 35 Identity5: on Linux the source is opened without following a link and held through the move; the journal records the digest read through that descriptor (new posemodel RecordRelocationOfDigest), the entry is retracted when the destination no longer holds the moved object after publication, and the undo moves back only that object, leaving a replacement in place and failing.
 - 2026-12-13: Batch round 35 follow-up Prefix5.
 - 2026-12-13: Batch round 36 knowledge: Source6 claims the source under a private name and checks it is the opened object, putting a save back; Undo6 claims the destination before moving back; Portable6 does both through os.Root handles, hashes through a handle checked to be the moved object and offers stillMoved; Directory6 retracts an entry that no longer resolves to the destination; Windows6 is covered by the handle-confined Windows move (Win18). The portable path is exercised on Linux only.
+- 2026-12-13: Batch round 36 follow-up Retract6 (fixed on merit): where the journal already held an equivalent entry the record returns no retraction; the refusal now says that entry stays rather than claiming it was retracted. Message-only change; no dedicated test.
 
 ### Follow-ups
