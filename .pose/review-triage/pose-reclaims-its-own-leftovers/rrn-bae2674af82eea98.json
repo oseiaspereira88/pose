@@ -20,7 +20,10 @@
     {
       "id": "Z13",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/cleanup.go:510 — Every stale registration repeats Git discovery and a linear admin scan, again on apply."
+      "text": "pose-mcp/internal/cli/cleanup.go:510 — Every stale registration repeats Git discovery and a linear admin scan, again on apply.",
+      "disposition": "wait",
+      "reason": "waits because repeating discovery per registration is a cost bounded by the few stale registrations",
+      "decided_at": "2026-12-14T09:43:34Z"
     },
     {
       "id": "Z14",
