@@ -28,7 +28,10 @@
     {
       "id": "N157",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch_parallel.go:356 — The unconfirmed stop errors at 288 and 322 wrap a claim that all children stopped, even when a child remains alive."
+      "text": "pose-mcp/internal/cli/review_batch_parallel.go:356 — The unconfirmed stop errors at 288 and 322 wrap a claim that all children stopped, even when a child remains alive.",
+      "disposition": "fix",
+      "reason": "fixed now: the bare signal error claims nothing about the children; only a confirmed stop says they stopped, commit f6a2802bb",
+      "decided_at": "2026-12-14T11:53:32Z"
     },
     {
       "id": "N159",
