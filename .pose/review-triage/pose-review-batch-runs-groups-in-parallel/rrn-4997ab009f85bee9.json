@@ -1,0 +1,36 @@
+{
+  "batch": "20261214T101421-e5e5f868",
+  "follow_ups": [
+    {
+      "id": "N154",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch_parallel.go:717 — Forced stop discards the kill error at 709 and waits indefinitely for ended. A failed kill or inherited pipe strands the watcher and batch lock.",
+      "disposition": "wait",
+      "reason": "waits because an unbounded wait after a failed kill needs the stop protocol to bound joins, a change of its own",
+      "decided_at": "2026-12-14T11:53:32Z"
+    },
+    {
+      "id": "N155",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch_parallel.go:210 — Admission save failure drains only results. An abandoned TERM-resistant child can leave cancellation blocked forever."
+    },
+    {
+      "id": "N156",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_shim_linux.go:62 — Subreaper setup failure exits before confirming an empty subtree. A published shim hold blocks retry."
+    },
+    {
+      "id": "N157",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch_parallel.go:356 — The unconfirmed stop errors at 288 and 322 wrap a claim that all children stopped, even when a child remains alive."
+    },
+    {
+      "id": "N159",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch_parallel.go:1051 — Recovery deletes cleanup proof before removing its hold. Interruption or unlink failure at 1056 leaves a confirmed shim permanently unconfirmed on retry. Slot cleanup at 882 also ignores removal failure."
+    }
+  ],
+  "run": "rrn-4997ab009f85bee9",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-runs-groups-in-parallel"
+}
