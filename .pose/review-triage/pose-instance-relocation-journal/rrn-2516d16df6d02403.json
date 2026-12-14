@@ -20,7 +20,10 @@
     {
       "id": "Disk21",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/delivery_integrity.go:754 — Directory-only moves accept a locally deleted child still indexed and committed."
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:754 — Directory-only moves accept a locally deleted child still indexed and committed.",
+      "disposition": "wait",
+      "reason": "waits because a child deleted on disk but still indexed is caught by the delivery check after the move; the preflight catching it goes with Chain21",
+      "decided_at": "2026-12-14T17:25:59Z"
     },
     {
       "id": "Crash21",
