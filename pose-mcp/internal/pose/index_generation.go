@@ -1198,10 +1198,25 @@ func PublishedIndexInventory(root string) map[string]bool {
 // index binds its staged blobs to these digests (batch round 35, operator
 // Blob8).
 func PublishedIndexDigests(root string) map[string]string {
+	out, _ := PublishedIndexDigestsVerified(root)
+	if out == nil {
+		out = map[string]string{}
+	}
+	return out
+}
+
+// PublishedIndexDigestsVerified is PublishedIndexDigests that tells a
+// descriptor it could not read from one it read; none published is
+// ErrNoIndexGeneration: a commit of the index requires the generation it
+// verifies (batch round 36, operator Digest9).
+func PublishedIndexDigestsVerified(root string) (map[string]string, error) {
 	out := map[string]string{}
 	desc, _, exists, err := readIndexDescriptor(NativeFiles(), root)
-	if err != nil || !exists {
-		return out
+	if err != nil {
+		return nil, fmt.Errorf("the index generation's descriptor cannot be read: %w", err)
+	}
+	if !exists {
+		return nil, ErrNoIndexGeneration
 	}
 	rel := func(abs string) string {
 		r, err := filepath.Rel(root, abs)
@@ -1234,8 +1249,11 @@ func PublishedIndexDigests(root string) map[string]string {
 			out[rel(alias)] = digest
 		}
 	}
-	return out
+	return out, nil
 }
+
+// ErrNoIndexGeneration is an index with no generation published.
+var ErrNoIndexGeneration = errors.New("no index generation is published")
 
 func IndexGeneratedPath(root, path string) bool {
 	for _, name := range append(append([]string{}, IndexGenerationFiles...), indexDescriptorName) {

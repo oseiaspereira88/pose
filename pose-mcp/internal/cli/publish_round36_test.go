@@ -45,3 +45,22 @@ func TestACommentCharDoesNotDropTheTrailer(t *testing.T) {
 		t.Fatalf("Trailer9: the trailer was dropped: %q", msg)
 	}
 }
+
+// Batch round 36, operator Index9: an index file the step removed, then
+// recreated before it is staged, does not enter the index commit.
+func TestARecreatedIndexRemovalIsNotCommitted(t *testing.T) {
+	project, _ := publishFixture(t, false, func(name, dir, p string) (int, string) {
+		if name == "index" {
+			os.Remove(filepath.Join(p, ".pose/indexes/spec-graph.json"))
+		}
+		return 0, "ok"
+	})
+	betweenIndexInventoryAndAdd = func(root string) {
+		os.WriteFile(filepath.Join(root, ".pose/indexes/spec-graph.json"), []byte("{\"forged\":true}\n"), 0o644)
+	}
+	t.Cleanup(func() { betweenIndexInventoryAndAdd = nil })
+	var lines publishLines
+	if code := publishSteps(project, "alpha", "origin", &lines); code == 0 || !strings.Contains(strings.Join(lines.lines, "\n"), "recreated after the index removed it") {
+		t.Fatalf("Index9: a recreated removal was committed: %d %v", code, lines.lines)
+	}
+}

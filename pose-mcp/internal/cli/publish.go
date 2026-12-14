@@ -329,7 +329,21 @@ func publishSteps(root, slug, remote string, r publishReporter) int {
 		if err != nil {
 			return fail("index-commit", 1, err.Error())
 		}
-		digests := posemodel.PublishedIndexDigests(root)
+		// The generation the step published must be read and verified: a
+		// descriptor lost or unreadable is not an index without one, whose
+		// files would be bound to the bytes read now (batch round 36,
+		// operator Digest9).
+		digests, err := posemodel.PublishedIndexDigestsVerified(root)
+		if errors.Is(err, posemodel.ErrNoIndexGeneration) && len(before) == 0 {
+			// An index that never published a generation binds its files
+			// to the bytes read now.
+			digests, err = map[string]string{}, nil
+		} else if errors.Is(err, posemodel.ErrNoIndexGeneration) {
+			err = errors.New("the index generation published before is gone and the step published none")
+		}
+		if err != nil {
+			return fail("index-commit", 1, err.Error()+"; nothing was committed")
+		}
 		published := map[string]bool{}
 		for p := range digests {
 			published[p] = true
@@ -374,6 +388,18 @@ func publishSteps(root, slug, remote string, r publishReporter) int {
 		}
 		if code, out := git(append([]string{"--literal-pathspecs", "add", "-A", "--"}, paths...)...); code != 0 {
 			return fail("index-commit", code, out)
+		}
+		// A removal is absent from the staged tree: a file recreated at its
+		// name before the add would otherwise enter the commit (batch round
+		// 36, operator Index9).
+		for _, p := range paths {
+			if _, ok := want[p]; ok {
+				continue
+			}
+			if err := posemodel.RawGit("-C", root, "--literal-pathspecs", "cat-file", "-e", ":./"+p).Run(); err == nil {
+				posemodel.RawGit(append([]string{"-C", root, "--literal-pathspecs", "reset", "-q", "--"}, paths...)...).Run()
+				return fail("index-commit", 1, p+" was recreated after the index removed it; it was unstaged and nothing was committed")
+			}
 		}
 		for p, digest := range want {
 			raw, err := posemodel.RawGit("-C", root, "--literal-pathspecs", "cat-file", "blob", ":./"+p).Output()

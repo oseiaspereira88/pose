@@ -95,6 +95,7 @@ Verbos finos sobre os comandos existentes. O R3 lê o registro do lote uma vez e
 - created: pose-mcp/internal/cli/fixes_round35_test.go
 - created: pose-mcp/internal/cli/publish_round35_test.go
 - created: pose-mcp/internal/cli/publish_round36_test.go
+- created: pose-mcp/internal/pose/index_digests_round36_test.go
 
 ### Delivery targets
 - capability:review-batch-triage-file module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/review_closeout.go
@@ -171,6 +172,7 @@ Os verbos `pose publish`, `pose commit` e `pose fixes start|commit|publish`, a t
 - 2026-12-13: Batch round 35 follow-up Last8: the last twelve lines are chosen before the diagnostic's size cut, so a long validation log keeps its final error.
 - 2026-12-13: Batch round 36 operator Tail9: when publishTail drops earlier output, the first token of what is kept may be a URL cut after its scheme, which the redaction would miss; it is dropped, as tailBuffer does. Round-28 F11 fixture now separates its last token.
 - 2026-12-13: Batch round 36 operator Trailer9: pose commit, the publish index commit, the close commit and the batch bring-in commit pass --cleanup=verbatim, so commit.cleanup=strip with core.commentChar=P cannot drop POSE-Spec; pose commit also reads the message back and fails if a POSE-Spec line is missing (defence in depth: its mutant survives because verbatim already keeps the line).
+- 2026-12-13: Batch round 36 operator Digest9: PublishedIndexDigestsVerified tells an unreadable descriptor from none (ErrNoIndexGeneration); publish refuses the index commit on a read failure, or when a generation published before is gone, and binds files to the bytes read now only where no generation was ever published. Index9: each removal is checked absent from the index after the add; a file recreated at its name is unstaged and nothing is committed. The publish path of Digest9 has no end-to-end test (the helper is tested).
 
 ### Follow-ups
 - [open] Round 33 N1: spec writes, staging, fetches and triage writes precede an announced plan, waits because announcing paths, lanes and decisions first is a change to every verb's output contract (text and JSON), better done as one pass over the verbs than piecemeal in a review round (owner:@pose-maintainers crit:medium review:2027-01-31)
