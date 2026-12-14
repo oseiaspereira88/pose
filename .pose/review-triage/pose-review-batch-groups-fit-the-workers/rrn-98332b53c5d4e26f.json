@@ -20,7 +20,10 @@
     {
       "id": "Fit113",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/review_batch.go:3771 — Splitting a 200-member star into singletons tries 1,328,247 cuts that strand leaves. Repeated scans take quartic time."
+      "text": "pose-mcp/internal/cli/review_batch.go:3771 — Splitting a 200-member star into singletons tries 1,328,247 cuts that strand leaves. Repeated scans take quartic time.",
+      "disposition": "wait",
+      "reason": "waits because pruning star splits is a performance change for Phase B; group sizes stay small in practice",
+      "decided_at": "2026-12-14T06:55:09Z"
     },
     {
       "id": "Fit114",
