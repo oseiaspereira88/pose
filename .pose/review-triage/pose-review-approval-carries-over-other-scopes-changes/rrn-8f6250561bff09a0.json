@@ -1,0 +1,31 @@
+{
+  "batch": "20261214T050727-2b610968",
+  "follow_ups": [
+    {
+      "id": "Reason12",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_bundle.go:3787 — An invalidated approving run disappears at review_closeout.go:2550-2566. An untrailed edit then looks like a missing approval.",
+      "disposition": "wait",
+      "reason": "waits because naming an invalidated approving run in the carry reason needs the closeout reason model of the approval spec follow-up",
+      "decided_at": "2026-12-14T06:55:08Z"
+    },
+    {
+      "id": "Identity12",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_run_provenance.go:1131 — The sealed identity retry guard still lacks a discriminating test. The lineage test uses a different seal."
+    },
+    {
+      "id": "Parent12",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/review_dispatch.go:3060 — A witnessed removal of the last file in a directory fails carry on a fresh checkout because linkAbove treats a missing ancestor as unsafe before absence is checked."
+    },
+    {
+      "id": "Inputs12",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_bundle.go:5376 — The new consumed-input loop has no carry-level regression test. Dispatch tests alone stay green if the retry drops this check."
+    }
+  ],
+  "run": "rrn-8f6250561bff09a0",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-approval-carries-over-other-scopes-changes"
+}
