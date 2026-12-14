@@ -162,19 +162,10 @@ func gitUseOf(file *ast.File) (starts, isolates bool) {
 		if !ok || fn.Recv != nil || fn.Name.Name != "TestMain" || fn.Body == nil {
 			continue
 		}
-		ast.Inspect(fn.Body, func(n ast.Node) bool {
-			call, ok := n.(*ast.CallExpr)
-			if !ok {
-				return true
-			}
-			switch f := call.Fun.(type) {
-			case *ast.Ident:
-				isolates = isolates || f.Name == "Isolate"
-			case *ast.SelectorExpr:
-				isolates = isolates || f.Sel.Name == "Isolate"
-			}
-			return true
-		})
+		// The isolation's lifecycle, not a mention of Isolate: its cleanup
+		// is assigned from the call before m.Run, and called after it
+		// (batch round 36, reclaims K7).
+		isolates = isolates || isolationLifecycle(fn)
 		// This package tests Isolate itself, so its TestMain drops the
 		// repository variables directly, without the global configuration
 		// Isolate would also set.
@@ -199,7 +190,11 @@ func TestTheStartupGuardReadsSyntax(t *testing.T) {
 	}{
 		{"package p\nimport \"os/exec\"\nvar _ = exec.CommandContext(context.Background(), \"git\", \"status\")\n", true, false},
 		{"package p\n// exec.Command(\"git\")\nvar s = `exec.Command(\"git\"`\nfunc TestMain(m *testing.M) { /* Isolate() */ _ = \"Isolate()\" }\n", false, false},
-		{"package p\nfunc TestMain(m *testing.M) { testgit.Isolate(); os.Exit(m.Run()) }\n", false, true},
+		// Batch round 36, reclaims K7: a call whose cleanup never runs, or
+		// one after the tests ran, is no isolation.
+		{"package p\nfunc TestMain(m *testing.M) { testgit.Isolate(); os.Exit(m.Run()) }\n", false, false},
+		{"package p\nfunc TestMain(m *testing.M) { code := m.Run(); c, _ := testgit.Isolate(); c(); os.Exit(code) }\n", false, false},
+		{"package p\nfunc TestMain(m *testing.M) { c, _ := testgit.Isolate(); code := m.Run(); c(); os.Exit(code) }\n", false, true},
 		{"package p\nfunc helper() { testgit.Isolate() }\n", false, false},
 	}
 	for i, c := range cases {
@@ -211,4 +206,63 @@ func TestTheStartupGuardReadsSyntax(t *testing.T) {
 			t.Fatalf("N5-StartupGuard case %d: starts %v isolates %v", i, s, iso)
 		}
 	}
+}
+
+// isolationLifecycle reports whether TestMain fn, in its own statements,
+// assigns a cleanup from a call to Isolate, then runs the tests, then calls
+// that cleanup.
+func isolationLifecycle(fn *ast.FuncDecl) bool {
+	runner := ""
+	if params := fn.Type.Params.List; len(params) == 1 && len(params[0].Names) == 1 {
+		runner = params[0].Names[0].Name
+	}
+	cleanup, ran := "", false
+	isIsolate := func(e ast.Expr) bool {
+		call, ok := e.(*ast.CallExpr)
+		if !ok {
+			return false
+		}
+		switch f := call.Fun.(type) {
+		case *ast.Ident:
+			return f.Name == "Isolate"
+		case *ast.SelectorExpr:
+			return f.Sel.Name == "Isolate"
+		}
+		return false
+	}
+	runs := func(n ast.Node) bool {
+		found := false
+		ast.Inspect(n, func(n ast.Node) bool {
+			if call, ok := n.(*ast.CallExpr); ok {
+				if sel, ok := call.Fun.(*ast.SelectorExpr); ok && sel.Sel.Name == "Run" {
+					if id, ok := sel.X.(*ast.Ident); ok && id.Name == runner {
+						found = true
+					}
+				}
+			}
+			return !found
+		})
+		return found
+	}
+	for _, stmt := range fn.Body.List {
+		switch {
+		case cleanup == "":
+			if as, ok := stmt.(*ast.AssignStmt); ok && len(as.Rhs) == 1 && isIsolate(as.Rhs[0]) && len(as.Lhs) > 0 {
+				if id, ok := as.Lhs[0].(*ast.Ident); ok && id.Name != "_" {
+					cleanup = id.Name
+				}
+			}
+		case !ran:
+			ran = runs(stmt)
+		default:
+			if es, ok := stmt.(*ast.ExprStmt); ok {
+				if call, ok := es.X.(*ast.CallExpr); ok && len(call.Args) == 0 {
+					if id, ok := call.Fun.(*ast.Ident); ok && id.Name == cleanup {
+						return true
+					}
+				}
+			}
+		}
+	}
+	return false
 }
