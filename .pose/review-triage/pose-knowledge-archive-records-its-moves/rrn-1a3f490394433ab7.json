@@ -12,7 +12,10 @@
     {
       "id": "Cost7",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/maintenance.go:1177 — Each purge candidate reads and marshals all entries. Cold resolution rereads the journal per absent source at relocation_journal.go:1034."
+      "text": "pose-mcp/internal/cli/maintenance.go:1177 — Each purge candidate reads and marshals all entries. Cold resolution rereads the journal per absent source at relocation_journal.go:1034.",
+      "disposition": "wait",
+      "reason": "waits because indexing the journal once per purge needs the journal reader cache planned with Cost19",
+      "decided_at": "2026-12-14T04:25:51Z"
     },
     {
       "id": "Trace7",
