@@ -44,7 +44,10 @@
     {
       "id": "Dot19",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/instance_layout.go:561 — R1. Native reads leave .pose/./specs/x unmapped on layout 2 while ResolveInstanceRef:521 selects project/specs/x."
+      "text": "pose-mcp/internal/pose/instance_layout.go:561 — R1. Native reads leave .pose/./specs/x unmapped on layout 2 while ResolveInstanceRef:521 selects project/specs/x.",
+      "disposition": "wait",
+      "reason": "waits for the instance-path resolver redesign still under review, which normalizes dot segments",
+      "decided_at": "2026-12-14T01:46:33Z"
     },
     {
       "id": "Install19",
