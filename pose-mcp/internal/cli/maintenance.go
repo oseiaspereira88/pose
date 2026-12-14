@@ -845,14 +845,26 @@ func archiveRecorded(root, from, to, operation string) error {
 	if move.release != nil {
 		defer move.release()
 	}
+	// Where an undo put the original back, said whenever an undo is: a
+	// save made in its place sends it beside, under a recovery name (batch
+	// round 40, knowledge Where10).
+	undoneWhere := func() string {
+		if move.landed != nil && move.landed() != "" && move.landed() != relFrom {
+			return " to " + move.landed() + ", beside the file saved in its place"
+		}
+		return ""
+	}
 	undone := func(err error) error {
 		if back := move.undo(); back != nil {
 			return fmt.Errorf("%s: %v; the move could not be undone: %v", from, err, back)
 		}
-		return fmt.Errorf("%s: %v; the move was undone", from, err)
+		return fmt.Errorf("%s: %v; the move was undone%s", from, err, undoneWhere())
 	}
 	if err != nil {
 		return undone(err)
+	}
+	if afterArchiveMove != nil {
+		afterArchiveMove()
 	}
 	// The journal names the paths: they still reach the moved file through
 	// no link, or the move is undone.
@@ -888,10 +900,7 @@ func archiveRecorded(root, from, to, operation string) error {
 		if back := move.undo(); back != nil {
 			return fmt.Errorf("%s: %v; the move could not be undone (%v), so its journal entry stays", from, why, back)
 		}
-		where := ""
-		if move.landed != nil && move.landed() != relFrom {
-			where = " to " + move.landed() + ", beside the file saved in its place"
-		}
+		where := undoneWhere()
 		if rerr := retract(); rerr != nil {
 			return fmt.Errorf("%s: %v; the move was undone%s, and its journal entry could not be retracted: %v", from, why, where, rerr)
 		}
@@ -960,6 +969,10 @@ func archiveRecorded(root, from, to, operation string) error {
 	}
 	return nil
 }
+
+// afterArchiveMove is a test seam run once the file moved and before its
+// entry is published.
+var afterArchiveMove func()
 
 // beforeArchiveResolve is a test seam run once the destination was checked
 // and before the published entry is resolved.

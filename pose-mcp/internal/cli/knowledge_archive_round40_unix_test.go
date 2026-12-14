@@ -109,3 +109,22 @@ func TestOnlyAnotherObjectIsAReplacement(t *testing.T) {
 		})
 	}
 }
+
+// Batch round 40, knowledge Where10: an undo before publication says where
+// the original went when a save took its name.
+func TestAnUndoBeforePublicationSaysWhereTheOriginalWent(t *testing.T) {
+	root, note := archiveFixture(t)
+	to := filepath.Join(filepath.Dir(note), "archive", filepath.Base(note))
+	journal := posemodel.InstancePath(root, "relocations")
+	afterArchiveMove = func() {
+		os.WriteFile(note, []byte("saved again\n"), 0o644)
+		os.RemoveAll(journal)
+		os.MkdirAll(filepath.Dir(journal), 0o755)
+		os.WriteFile(journal, []byte("not a journal\n"), 0o644)
+	}
+	defer func() { afterArchiveMove = nil }()
+	err := archiveRecorded(root, note, to, "knowledge-archive")
+	if err == nil || !strings.Contains(err.Error(), "the move was undone to ") || !strings.Contains(err.Error(), ".recovered-") {
+		t.Fatalf("Where10: the undo did not say where the original went: %v", err)
+	}
+}
