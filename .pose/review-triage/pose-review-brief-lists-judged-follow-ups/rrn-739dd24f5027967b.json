@@ -1,0 +1,41 @@
+{
+  "batch": "20261214T123611-cb11a086",
+  "follow_ups": [
+    {
+      "id": "Series19",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:350 — Verify the worker connects, waits because the queue is empty and exits. The worker action still triggers suppression at review_brief.go:681.",
+      "disposition": "wait",
+      "reason": "waits because \"waits because X and exits\" and a noun list are the same syntax read two ways; no rule separates them without a parser",
+      "decided_at": "2026-12-14T14:21:53Z"
+    },
+    {
+      "id": "Timers19",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:314 — Verify the worker connects, waits for Timer1 and Timer2 because the device requires both events. Both names match the narrow ID pattern and suppress a valid report."
+    },
+    {
+      "id": "List19",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:291 — Add metrics, waits because the follow-up requires schema, API, and UI changes. The noun list vetoes the stated reason."
+    },
+    {
+      "id": "Cost19",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:288 — Repeating x, waits because y, then without periods scans every remaining suffix before rejection, taking quadratic time."
+    },
+    {
+      "id": "Wrap19",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:109 — Every continuation copies the growing bullet before bounding it, causing quadratic copying."
+    },
+    {
+      "id": "Empty19",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_brief.go:671 — The empty message excludes parser omissions such as List19 despite a short explicit reason."
+    }
+  ],
+  "run": "rrn-739dd24f5027967b",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-brief-lists-judged-follow-ups"
+}
