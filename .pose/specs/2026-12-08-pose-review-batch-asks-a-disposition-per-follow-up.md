@@ -1,8 +1,8 @@
 ---
 slug: pose-review-batch-asks-a-disposition-per-follow-up
-status: in-progress
+status: done
 created_at: 2026-12-08
-completed_at:
+completed_at: 2026-12-14
 supersedes:
 depends_on: pose-review-batch-runs-and-closes
 remediates: spec:pose-follow-ups-judged-on-merit@defect-fix
