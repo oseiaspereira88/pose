@@ -1,0 +1,41 @@
+{
+  "batch": "20261214T050727-2b610968",
+  "follow_ups": [
+    {
+      "id": "Fit111",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:3885 — With damaged family metadata, parts [a] and [b] can rejoin as [a]. The scope lookup accepts the incomplete list and line 3909 drops b.",
+      "disposition": "wait",
+      "reason": "waits because family metadata damage is detected by the hold record checks; a strict member list belongs to the groups-fit hardening",
+      "decided_at": "2026-12-14T06:55:09Z"
+    },
+    {
+      "id": "Fit112",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:997 — JSON emits the restored graph on every part. A 200-member clique split into singletons repeats 19,900 edges 200 times."
+    },
+    {
+      "id": "Fit113",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:3771 — Splitting a 200-member star into singletons tries 1,328,247 cuts that strand leaves. Repeated scans take quartic time."
+    },
+    {
+      "id": "Fit114",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:657 — The reference and both manuals omit run-time refitting. With --parallel 1 four fresh parts can rejoin, while started parts retain their identities."
+    },
+    {
+      "id": "Fit115",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:2801 — With three done groups and one fresh quartet, switching groups to 1 after line 2797 makes both rereads return one. The run retains four workers where either stable setting yields one."
+    },
+    {
+      "id": "Fit116",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/settings.go:846 — The accumulation field comment still promises at most six members. The call at line 943 accepts larger configured groups."
+    }
+  ],
+  "run": "rrn-98332b53c5d4e26f",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-batch-groups-fit-the-workers"
+}
