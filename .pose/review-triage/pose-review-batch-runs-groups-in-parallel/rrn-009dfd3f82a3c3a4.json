@@ -12,7 +12,10 @@
     {
       "id": "N164",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/review_batch_parallel.go:210 — After an admission save error the drain waits only for results. A TERM-resistant child abandoned at 730 can block cancellation forever."
+      "text": "pose-mcp/internal/cli/review_batch_parallel.go:210 — After an admission save error the drain waits only for results. A TERM-resistant child abandoned at 730 can block cancellation forever.",
+      "disposition": "wait",
+      "reason": "waits because the drain after a failed admission save goes with N163 in the stop protocol",
+      "decided_at": "2026-12-14T14:21:53Z"
     },
     {
       "id": "N165",
