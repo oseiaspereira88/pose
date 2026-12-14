@@ -159,7 +159,11 @@ func TestMixedCaseIDsAndPunctuatedReasonsDefer(t *testing.T) {
 		"- [open] Add metrics, waits with BusyDiagnostic5 because both require the schema.\n" +
 		"- [open] Add metrics, waits with BP209 because both require the schema.\n" +
 		"- [open] Add metrics, waits with N1 because, like N1, it requires the new schema.\n" +
-		"- [open] Verify the worker connects, waits for SIGUSR1.\n"
+		"- [open] Verify the worker connects, waits for SIGUSR1.\n" +
+		// Batch round 38, brief Signal16: a capital name with a word of
+		// time is worker behavior, not a deferral.
+		"- [open] Verify the worker connects, waits for SIGUSR1 until shutdown.\n" +
+		"- [open] Verify the worker connects, waits for SIGTERM as its stop.\n"
 	got := ParseJudgedFollowUps(body)
 	want := []string{
 		"Add metrics, waits with BusyDiagnostic5 because both require the schema.",
