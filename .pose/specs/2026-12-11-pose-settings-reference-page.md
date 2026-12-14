@@ -66,6 +66,7 @@ Campo `Reference` em `SettingDefinition`, preenchido para as chaves atuais. Gera
 - modified: pose-mcp/internal/pose/housekeeping_test.go
 - modified: pose-mcp/internal/pose/housekeeping_round34_test.go
 - created: pose-mcp/internal/pose/review_groups_round35_test.go
+- created: pose-mcp/internal/cli/settings_round40_test.go
 
 ### Delivery targets
 - capability:settings-reference module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/settings_cmd.go
@@ -116,3 +117,4 @@ A página `docs-site/docs/settings.md`, gerada do registro, com uma seção por 
 - 2026-12-13: Batch round 36 follow-ups N85 and N82 (fixed on merit), and alignment with reclaims K20: auto_cleanup and unowned_retention_hours now say a free runtime lock with its owner published proves the run ended once the owner's process is no longer running, while a free lock whose owner still runs keeps the directory (the summary already required a gone owner); the retention ceiling says pose settings get shows the value as stored. Page regenerated; the reference test checks both sentences.
 - 2026-12-13: gofmt of the N82 sentence in settings.go; no text change.
 - 2026-12-14: Round 39 Doc113 and Doc118 (follow-ups fixed now): the summary and both references say a directory released by the collecting process itself is collected once that process released its hold; the auto cleanup reference says how an interrupted collection is finished and counted; the advice to choose retention names the scratch of an earlier engine, its ownerless review runtimes being kept until removed by hand.
+- 2026-12-14: Round 40 N120: the Doc113 fix had changed the one-line description pose settings list shows, against the constraint; it is restored, and the same-process exception lives in the page summary only. Tested in text and JSON.
