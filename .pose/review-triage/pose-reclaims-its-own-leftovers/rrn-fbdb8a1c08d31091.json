@@ -68,7 +68,10 @@
     {
       "id": "Q11",
       "severity": "medium",
-      "text": "pose-mcp/internal/testgit/coverage_test.go:393 — The R6 guard accepts stop := os.Exit then stop(m.Run()) and unreachable cleanup."
+      "text": "pose-mcp/internal/testgit/coverage_test.go:393 — The R6 guard accepts stop := os.Exit then stop(m.Run()) and unreachable cleanup.",
+      "disposition": "wait",
+      "reason": "Q11: R6 guard accepting os.Exit aliasing is a lint gap in the coverage test",
+      "decided_at": "2026-12-14T19:16:06Z"
     },
     {
       "id": "Q12",
