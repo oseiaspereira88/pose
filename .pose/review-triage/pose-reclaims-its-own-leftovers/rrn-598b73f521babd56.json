@@ -76,7 +76,10 @@
     {
       "id": "W19",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/cleanup.go:309 — Each stale registration repeats Git discovery and scans admin entries, with two further checks on apply. Inventory is quadratic."
+      "text": "pose-mcp/internal/cli/cleanup.go:309 — Each stale registration repeats Git discovery and scans admin entries, with two further checks on apply. Inventory is quadratic.",
+      "disposition": "wait",
+      "reason": "waits because a single registration inventory per cleanup is a performance change for Phase B",
+      "decided_at": "2026-12-14T06:55:08Z"
     },
     {
       "id": "W21",
