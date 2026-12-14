@@ -110,6 +110,7 @@ O plano e o bundle selam os follow-ups abertos que dizem por que esperam (`Parse
 - 2026-12-14: Round 40 Prefix18 (follow-up fixed now): waits for N1, SIGUSR1 until shutdown no longer reads N1 as closing the clause, so the name of capitals keeps its own rule; Signal18 is answered by the Events18 change (9b89853ef), and both are tested.
 - 2026-12-14: Round 41 Qualified19 and Comma19: a spec-qualified name of capitals (cache#BP209) is an item in every dependency branch; after an identifier's comma, any word of letters only is prose and closes the identifier, so only an identifier with digits keeps its own rule.
 - 2026-12-14 — batch round 42, brief Signal20 and Version20: after an identifier's comma a word of capitals is prose only when a word in lower case, not of time or manner, follows it; a word in lower case with digits, such as v2, is prose. Test TestACapitalSignalOrVersionAfterTheCommaKeepsItsReading.
+- 2026-12-14: round 43: Event21 and Prose21 fixed; names after the comma defer only before a prose word that is not of time or manner
 
 ### Follow-ups
 - [open] Classify in the conclusion a finding whose summary repeats a judged follow-up without `disputes <id>:` (spec pose-review-brief-lists-judged-follow-ups, non-goal): waits because the brief rule is the first step and round 22 is briefed with /18; measure how often round 23 re-raises before adding engine-side matching (owner:@pose-maintainers crit:low review:2027-01-31)
