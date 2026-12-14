@@ -12,7 +12,10 @@
     {
       "id": "Budget20",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/artifact_integrity.go:657 — After a 129 MiB individual failure the skipped 40 MiB sibling stays charged, exceeding 32 MiB of sequential slack. Only cut reads refund at governance_read_view_stream.go:164."
+      "text": "pose-mcp/internal/cli/artifact_integrity.go:657 — After a 129 MiB individual failure the skipped 40 MiB sibling stays charged, exceeding 32 MiB of sequential slack. Only cut reads refund at governance_read_view_stream.go:164.",
+      "disposition": "wait",
+      "reason": "waits because refunding a failed sibling needs per-commit debits in the prefetch ledger, as Budget19",
+      "decided_at": "2026-12-14T01:30:02Z"
     },
     {
       "id": "Memory20",
