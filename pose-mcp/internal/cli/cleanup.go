@@ -231,19 +231,58 @@ var pruneWorktreeRegistration = func(root, worktree string) ([]byte, error) {
 }
 
 // beforeRegistrationRetire runs, in tests, between a registration's check
-// and its retirement.
-var beforeRegistrationRetire func()
+// and its retirement; afterRegistrationAside once it is moved aside, before
+// Git removes it.
+var beforeRegistrationRetire, afterRegistrationAside func()
+
+// registrationAsidePrefix names the private directory, in the temporary
+// directory, a gone registration is moved to for its removal; the file
+// registrationOriginalFile in it keeps the path it was registered at, so
+// an interrupted or refused removal is taken up again, or put back, by the
+// next cleanup (batch round 41, reclaims N4).
+const (
+	registrationAsidePrefix  = "pose-registration-"
+	registrationOriginalFile = "original"
+)
+
+// registrationAsideOriginal is the path a registration moved aside to
+// worktree was registered at, when worktree is such an aside.
+func registrationAsideOriginal(worktree string) (string, bool) {
+	private := filepath.Dir(worktree)
+	if filepath.Base(worktree) != "worktree" || !strings.HasPrefix(filepath.Base(private), registrationAsidePrefix) || !sameDirectory(filepath.Dir(private), os.TempDir()) {
+		return "", false
+	}
+	raw, err := readGitdirFile(filepath.Join(private, registrationOriginalFile))
+	if err != nil {
+		return "", false
+	}
+	original := strings.TrimSpace(string(raw))
+	if original == "" || !filepath.IsAbs(original) {
+		return "", false
+	}
+	return original, true
+}
 
 // removeGoneRegistration removes the registration of worktree, gone, with
 // Git only: the spec forbids deleting Git's metadata by hand (batch round
 // 40, reclaims N1). Git is first told, through git worktree repair, that
 // the worktree lives at a path of this process's own private directory,
-// where nothing else can create anything; that path is emptied, and git
-// worktree remove, finding no checkout there, forgets only the metadata.
-// The worktree's own path is never touched: a checkout that comes back
-// there keeps every file, and is said (batch round 36, reclaims K3; batch
-// round 37, reclaims S4). A locked registration is refused by Git.
+// where nothing else can create anything; the path it came from is kept in
+// that directory (batch round 41, reclaims N4). That path is emptied, and
+// git worktree remove, finding no checkout there, forgets only the
+// metadata. The worktree's own path is never touched: a checkout that
+// comes back there before Git removes the registration gets it back,
+// with its HEAD and index (batch round 41, reclaims N1), and one that
+// comes back later keeps every file, and is said (batch round 36, reclaims
+// K3; batch round 37, reclaims S4). A locked registration is refused by
+// Git.
 func removeGoneRegistration(root, worktree string) ([]byte, error) {
+	if original, ok := registrationAsideOriginal(worktree); ok {
+		if _, err := registrationPrunable(root, worktree); err != nil {
+			return nil, err
+		}
+		return finishRegistrationAside(root, original, worktree)
+	}
 	admin, err := registrationPrunable(root, worktree)
 	if err != nil {
 		return nil, err
@@ -255,19 +294,22 @@ func removeGoneRegistration(root, worktree string) ([]byte, error) {
 			return nil, fmt.Errorf("%s is there again, or cannot be checked; the registration of %s is kept", parent, worktree)
 		}
 	}
-	private, err := os.MkdirTemp("", "pose-registration-")
+	private, err := os.MkdirTemp("", registrationAsidePrefix)
 	if err != nil {
 		return nil, fmt.Errorf("the registration of %s cannot be moved aside: %v; it is kept", worktree, err)
 	}
-	defer os.Remove(private)
 	held := filepath.Join(private, "worktree")
 	link := filepath.Join(held, ".git")
-	if err := os.Mkdir(held, 0o700); err != nil {
+	if err := writeSynced(filepath.Join(private, registrationOriginalFile), []byte(worktree+"\n")); err != nil {
+		dropRegistrationAside(private)
 		return nil, fmt.Errorf("the registration of %s cannot be moved aside: %v; it is kept", worktree, err)
 	}
-	defer os.Remove(held)
+	if err := os.Mkdir(held, 0o700); err != nil {
+		dropRegistrationAside(private)
+		return nil, fmt.Errorf("the registration of %s cannot be moved aside: %v; it is kept", worktree, err)
+	}
 	if err := os.WriteFile(link, []byte("gitdir: "+filepath.ToSlash(admin)+"\n"), 0o600); err != nil {
-		os.Remove(link)
+		dropRegistrationAside(private)
 		return nil, fmt.Errorf("the registration of %s cannot be moved aside: %v; it is kept", worktree, err)
 	}
 	if beforeRegistrationRetire != nil {
@@ -276,23 +318,74 @@ func removeGoneRegistration(root, worktree string) ([]byte, error) {
 	out, err := posemodel.RawHistoryGit(root, "worktree", "repair", "--", held).CombinedOutput()
 	os.Remove(link)
 	if err != nil {
+		dropRegistrationAside(private)
 		return out, fmt.Errorf("Git could not move the registration of %s aside: %v; it is kept", worktree, err)
 	}
 	if moved, err := worktreeAdminDir(root, held); err != nil || moved != admin {
+		dropRegistrationAside(private)
 		return out, fmt.Errorf("Git did not move the registration of %s aside; it is kept", worktree)
 	}
-	if err := os.Remove(held); err != nil {
-		return out, fmt.Errorf("the registration of %s was moved aside to %s, which cannot be emptied: %v", worktree, held, err)
+	more, err := finishRegistrationAside(root, worktree, held)
+	return append(out, more...), err
+}
+
+// finishRegistrationAside removes the registration moved aside to held from
+// original, or gives it back when a checkout is at original again.
+func finishRegistrationAside(root, original, held string) ([]byte, error) {
+	private := filepath.Dir(held)
+	if _, err := os.Lstat(original); !errors.Is(err, fs.ErrNotExist) {
+		out, rerr := posemodel.RawHistoryGit(root, "worktree", "repair", "--", original).CombinedOutput()
+		if rerr != nil {
+			return out, fmt.Errorf("%s is there again, or cannot be checked, while its registration is moved aside to %s, and Git could not give it back (%v); run git worktree repair %s", original, held, rerr, original)
+		}
+		dropRegistrationAside(private)
+		return out, fmt.Errorf("%s is there again; its registration is given back and kept", original)
 	}
-	removed, err := posemodel.RawHistoryGit(root, "worktree", "remove", "--", held).CombinedOutput()
-	out = append(out, removed...)
+	if err := os.Remove(filepath.Join(held, ".git")); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return nil, fmt.Errorf("the registration of %s, moved aside to %s, cannot be emptied (%v); the next pose cleanup takes it up again", original, held, err)
+	}
+	if err := os.Remove(held); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return nil, fmt.Errorf("the registration of %s, moved aside to %s, cannot be emptied (%v); the next pose cleanup takes it up again", original, held, err)
+	}
+	if afterRegistrationAside != nil {
+		afterRegistrationAside()
+	}
+	out, err := posemodel.RawHistoryGit(root, "worktree", "remove", "--", held).CombinedOutput()
 	if err != nil {
-		return out, err
+		return out, fmt.Errorf("%v; the registration of %s stays moved aside to %s, and the next pose cleanup takes it up again, or gives it back if %s returns", err, original, held, original)
 	}
-	if _, err := os.Lstat(worktree); !errors.Is(err, fs.ErrNotExist) {
-		return out, fmt.Errorf("%s came back while its registration was removed; every file of it stays, and it is no longer registered", worktree)
+	dropRegistrationAside(private)
+	if _, err := os.Lstat(original); !errors.Is(err, fs.ErrNotExist) {
+		return out, fmt.Errorf("%s came back while its registration was removed; every file of it stays, and it is no longer registered", original)
 	}
 	return out, nil
+}
+
+// dropRegistrationAside removes this process's private directory of a
+// registration, entry by entry and never recursively.
+func dropRegistrationAside(private string) {
+	held := filepath.Join(private, "worktree")
+	_ = os.Remove(filepath.Join(held, ".git"))
+	_ = os.Remove(held)
+	_ = os.Remove(filepath.Join(private, registrationOriginalFile))
+	_ = os.Remove(private)
+}
+
+// writeSynced writes a new file durably.
+func writeSynced(path string, raw []byte) error {
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
+		return err
+	}
+	_, werr := f.Write(raw)
+	serr := f.Sync()
+	if cerr := f.Close(); werr == nil && serr == nil {
+		return cerr
+	}
+	if werr != nil {
+		return werr
+	}
+	return serr
 }
 
 // registrationPrunable is the one check the listing and the prune share
@@ -378,6 +471,11 @@ func poseRegistration(root, worktree string) (string, bool) {
 // an unrelated checkout that reused the path (batch round 36, reclaims
 // K10).
 func poseRegistrationOn(root, worktree, branch string) (string, bool) {
+	// A registration this engine moved aside for its removal is taken up
+	// again (batch round 41, reclaims N4).
+	if original, ok := registrationAsideOriginal(worktree); ok {
+		return "a registration of " + original + " the engine moved aside to remove", true
+	}
 	if m := poseBatchWorktreeName.FindStringSubmatch(filepath.Base(worktree)); m != nil {
 		main, err := publishingCheckout(root)
 		if err != nil || filepath.Base(worktree) != "."+filepath.Base(main)+".pose-batch-"+m[1] || !sameDirectory(filepath.Dir(worktree), filepath.Dir(main)) {
