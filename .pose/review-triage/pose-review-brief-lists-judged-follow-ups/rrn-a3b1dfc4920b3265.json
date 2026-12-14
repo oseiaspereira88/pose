@@ -20,7 +20,10 @@
     {
       "id": "Signal14",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/judged_follow_ups.go:297 — Verify the worker connects, waits for SIGUSR1. The final period still qualifies the signal as a dependency without any deferral."
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:297 — Verify the worker connects, waits for SIGUSR1. The final period still qualifies the signal as a dependency without any deferral.",
+      "disposition": "fix",
+      "reason": "fixed now: an all-capital name such as SIGUSR1 is no follow-up identifier, commit 0ca24d466",
+      "decided_at": "2026-12-14T01:46:38Z"
     },
     {
       "id": "List14",
