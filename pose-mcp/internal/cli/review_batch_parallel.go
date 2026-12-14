@@ -147,7 +147,10 @@ func dispatchGroupsInParallel(root, wt string, b *reviewBatch, jobs []batchGroup
 		}
 	}()
 	signalled := func() bool { return ctx.Err() != nil }
-	results := make(chan batchDispatchResult)
+	// Buffered for every group: a dispatch that ends after the pass stopped
+	// waiting never blocks on a send no one receives (batch round 42, runs
+	// N177).
+	results := make(chan batchDispatchResult, len(jobs))
 	next, running, limitReached := 0, 0, false
 	var saveErr error
 	// absorb records a dispatch's end; a usage limit it reached keeps every

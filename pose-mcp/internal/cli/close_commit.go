@@ -90,7 +90,10 @@ func isReviewRecordFileWithin(root, path string, limit int64) bool {
 		return limit < 64<<20 && info.Size() <= 64<<20
 	}
 	reviewRecordDecoded(path)
-	raw, err := os.ReadFile(full)
+	// Read as the object judged, opened without blocking: a FIFO swapped in
+	// after the Lstat never stalls settlement under the batch lock (batch
+	// round 42, runs N175).
+	raw, err := posemodel.ReadRegularFileBounded(full, info, limit)
 	if err != nil {
 		return false
 	}
@@ -128,11 +131,14 @@ func oversizedReviewRecordValid(root, path string, limit int64) bool {
 	if info.Size() > 64<<20 {
 		return false
 	}
-	f, err := os.Open(full)
+	f, err := openRegularNoBlock(full)
 	if err != nil {
 		return false
 	}
 	defer f.Close()
+	if opened, err := f.Stat(); err != nil || !os.SameFile(opened, info) {
+		return false
+	}
 	dec := json.NewDecoder(io.LimitReader(f, 64<<20))
 	var doc map[string]json.RawMessage
 	if dec.Decode(&doc) != nil || len(doc) == 0 {
