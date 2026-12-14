@@ -36,7 +36,10 @@
     {
       "id": "Open8",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/maintenance.go:1041 — On Darwin a FIFO substituted after Lstat can hang the lock holder. The digest open at 1056 also blocks before validation."
+      "text": "pose-mcp/internal/cli/maintenance.go:1041 — On Darwin a FIFO substituted after Lstat can hang the lock holder. The digest open at 1056 also blocks before validation.",
+      "disposition": "wait",
+      "reason": "waits because a non-blocking open on Darwin needs the shared confined opener of the relocation redesign; Linux already opens without blocking",
+      "decided_at": "2026-12-14T06:55:06Z"
     },
     {
       "id": "Reason8",
