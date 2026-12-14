@@ -6,7 +6,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
