@@ -44,7 +44,10 @@
     {
       "id": "N10",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/housekeeping.go:549 — The collector can expire another project’s resumable runtime after one hour despite its owner’s 72-hour policy because line 415 supplies collector hours."
+      "text": "pose-mcp/internal/pose/housekeeping.go:549 — The collector can expire another project’s resumable runtime after one hour despite its owner’s 72-hour policy because line 415 supplies collector hours.",
+      "disposition": "wait",
+      "reason": "waits because judging a resumable runtime by its own project retention needs that project settings read by the collector of another, a design change of its own",
+      "decided_at": "2026-12-14T14:12:20Z"
     },
     {
       "id": "N11",
