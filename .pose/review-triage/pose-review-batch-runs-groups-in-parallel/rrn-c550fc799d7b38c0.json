@@ -36,7 +36,10 @@
     {
       "id": "N175",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/close_commit.go:131 — Oversized JSON validation reopens the path after Lstat. A FIFO swapped in before os.Open stalls settlement under the batch lock. Smaller records have the same gap at 93."
+      "text": "pose-mcp/internal/cli/close_commit.go:131 — Oversized JSON validation reopens the path after Lstat. A FIFO swapped in before os.Open stalls settlement under the batch lock. Smaller records have the same gap at 93.",
+      "disposition": "fix",
+      "reason": "fixed now: a record is read as the object judged at Lstat, opened without blocking, so a FIFO swapped in never stalls settlement, commit 1adb4f3cd",
+      "decided_at": "2026-12-14T17:26:03Z"
     },
     {
       "id": "N176",
