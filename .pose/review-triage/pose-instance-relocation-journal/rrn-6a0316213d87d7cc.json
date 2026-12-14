@@ -12,7 +12,10 @@
     {
       "id": "Pin20",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/delivery_integrity.go:465 — HEAD can change after sizing at 461 or before checking the stop at 620. Diff cleanliness also substitutes for committed record bytes."
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:465 — HEAD can change after sizing at 461 or before checking the stop at 620. Diff cleanliness also substitutes for committed record bytes.",
+      "disposition": "wait",
+      "reason": "waits because pinning one revision across reads needs the delivery integrity rework that reads through one tree, as Pin19",
+      "decided_at": "2026-12-14T06:55:05Z"
     },
     {
       "id": "Disk20",
