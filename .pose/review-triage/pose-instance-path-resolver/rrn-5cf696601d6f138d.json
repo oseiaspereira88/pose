@@ -60,7 +60,10 @@
     {
       "id": "V247",
       "severity": "low",
-      "text": "pose-mcp/internal/cli/output.go:164 — Layout 2 check probes .pose/reports/x and creates its old parent, overlooking a directory at knowledge/reports/x until publication."
+      "text": "pose-mcp/internal/cli/output.go:164 — Layout 2 check probes .pose/reports/x and creates its old parent, overlooking a directory at knowledge/reports/x until publication.",
+      "disposition": "wait",
+      "reason": "waits because the legacy parent probe is a harmless mkdir on layout 2, removed at publication",
+      "decided_at": "2026-12-14T15:20:13Z"
     },
     {
       "id": "V248",
