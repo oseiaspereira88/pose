@@ -69,6 +69,7 @@ Mudar os prazos de vencimento ou de expurgo.
 - created: pose-mcp/internal/cli/knowledge_archive_round39_test.go
 - created: pose-mcp/internal/cli/knowledge_archive_round39_unix_test.go
 - created: pose-mcp/internal/cli/knowledge_archive_round39_fifo_unix_test.go
+- created: pose-mcp/internal/cli/knowledge_archive_round40_unix_test.go
 
 ### Delivery targets
 - capability:knowledge-archive-records-its-moves module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
@@ -110,5 +111,6 @@ Um repositório de fixture arquiva uma nota vencida, resolve o caminho antigo pe
 - 2026-12-14: Round 39 Save9 and Windows9: on a failed check the original is moved back before its journal entry is retracted, and the entry stays when it cannot be; an undo over a recreated source puts the original beside it under a recovery name, out of the archive; on Windows both parents are held open without sharing deletion through the move and its undo (cross-compiled only).
 - 2026-12-14: Round 39 Open9 and Recovery9 (follow-ups fixed now): the portable move's identity and digest reads open without blocking and refuse a non-regular object, so a FIFO at the name never stalls the lock holder; an undo that finds both the source and the recovery name taken says both.
 - 2026-12-14: Round 40 Scope10: the Round 39 exception of the action-mismatch gate admitted any attributed deletion; it now needs that deletion to have proven superseding another spec's declared change to the path, the case of archive_move_linux.go over pose-instance-relocation-journal, so a transient file with no claim in between still needs an observed action.
+- 2026-12-14: Round 40 Access10: a destination that could not be inspected after publication (a parent without search permission) read as replaced, so the entry was retracted without undo and a purge could delete the note's only copy; only another object proven at the name is a replacement now, and any other inspection failure keeps the entry, at the check after publication and at the entry's resolution.
 
 ### Follow-ups

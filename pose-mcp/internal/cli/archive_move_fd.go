@@ -87,7 +87,7 @@ func moveArchive(project *os.Root, from, to string) (archiveMove, error) {
 			return err
 		}
 		if now.Dev != st.Dev || now.Ino != st.Ino {
-			return fmt.Errorf("%s no longer holds the archived file: another writer replaced it", name)
+			return fmt.Errorf("%s no longer holds the archived file: another writer replaced it: %w", name, errArchiveReplaced)
 		}
 		return nil
 	}

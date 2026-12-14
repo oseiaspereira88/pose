@@ -908,8 +908,17 @@ func archiveRecorded(root, from, to, operation string) error {
 			// The same object only touched since it was hashed is the
 			// note's only copy: it is moved back (batch round 38,
 			// knowledge InPlace8).
-			if move.held != nil && move.held() == nil {
-				return undoThenRetract(err)
+			if move.held != nil {
+				switch held := move.held(); {
+				case held == nil:
+					return undoThenRetract(err)
+				case !errors.Is(held, errArchiveReplaced):
+					// What cannot be inspected keeps its protection
+					// (batch round 40, knowledge Access10).
+					return fmt.Errorf("%s: %v; %v, so its journal entry stays", from, err, held)
+				}
+			} else if !errors.Is(err, errArchiveReplaced) {
+				return fmt.Errorf("%s: %v; its journal entry stays", from, err)
 			}
 			if rerr := retract(); rerr != nil {
 				return fmt.Errorf("%s: %v; its journal entry could not be retracted: %v", from, err, rerr)
@@ -921,6 +930,9 @@ func archiveRecorded(root, from, to, operation string) error {
 	// file was moved: a destination directory renamed aside and recreated
 	// leaves the pinned one passing while the path holds nothing (batch
 	// round 36, knowledge Directory6).
+	if beforeArchiveResolve != nil {
+		beforeArchiveResolve()
+	}
 	if resolved, err := store.ResolveRelocatedPath(relFrom); err != nil || resolved != relTo {
 		why := err
 		if why == nil {
@@ -932,8 +944,14 @@ func archiveRecorded(root, from, to, operation string) error {
 		// The moved file is moved back while it is still the object
 		// moved, so its only copy is not left to a purge (batch round 37,
 		// knowledge Rollback7).
-		if move.held == nil || move.held() == nil {
+		if move.held == nil {
 			return undoThenRetract(why)
+		}
+		switch held := move.held(); {
+		case held == nil:
+			return undoThenRetract(why)
+		case !errors.Is(held, errArchiveReplaced):
+			return fmt.Errorf("%s: %v; %v, so its journal entry stays", from, why, held)
 		}
 		if rerr := retract(); rerr != nil {
 			return fmt.Errorf("%s: %v; its journal entry could not be retracted: %v", from, why, rerr)
@@ -942,6 +960,10 @@ func archiveRecorded(root, from, to, operation string) error {
 	}
 	return nil
 }
+
+// beforeArchiveResolve is a test seam run once the destination was checked
+// and before the published entry is resolved.
+var beforeArchiveResolve func()
 
 // betweenArchiveRecordAndCheck is a test seam run after the move is
 // journaled and before the destination is checked again.
@@ -1028,23 +1050,40 @@ func portableArchiveMove(project *os.Root, from, to string) (archiveMove, error)
 		return archiveMove{undo: undo, release: func() {}}, err
 	}
 	stillMoved := func() error {
+		if err := heldIn(project, to, source); err != nil {
+			return err
+		}
 		now, err := regularIdentity(project, to)
-		if err != nil || !os.SameFile(now, source) {
-			return fmt.Errorf("%s no longer holds the archived file: another writer replaced it", to)
+		if err != nil {
+			return err
 		}
 		if now.Size() != hashed.Size() || !now.ModTime().Equal(hashed.ModTime()) {
 			return fmt.Errorf("%s was written to after it was archived", to)
 		}
 		return nil
 	}
-	held := func() error {
-		now, err := regularIdentity(project, to)
-		if err != nil || !os.SameFile(now, source) {
-			return fmt.Errorf("%s no longer holds the archived file: another writer replaced it", to)
-		}
-		return nil
-	}
+	held := func() error { return heldIn(project, to, source) }
 	return archiveMove{undo: undo, release: func() {}, digest: digest, stillMoved: stillMoved, held: held, landed: func() string { return landed }}, nil
+}
+
+// errArchiveReplaced marks a destination proven to hold another object
+// than the one archived. Any other failure to inspect it proves nothing:
+// the moved file may still be there, the note's only copy, so its journal
+// entry stays (batch round 40, knowledge Access10).
+var errArchiveReplaced = errors.New("the archived file was replaced")
+
+// heldIn says whether to, in project, still is source: nil when it is, an
+// error wrapping errArchiveReplaced when another object is proven there,
+// and any other error when it cannot be inspected.
+func heldIn(project *os.Root, to string, source os.FileInfo) error {
+	now, err := regularIdentity(project, to)
+	if err != nil {
+		return fmt.Errorf("%s cannot be inspected: %v", to, err)
+	}
+	if !os.SameFile(now, source) {
+		return fmt.Errorf("%s no longer holds the archived file: another writer replaced it: %w", to, errArchiveReplaced)
+	}
+	return nil
 }
 
 // archiveRecoveryName is the name beside its source an undone archive
