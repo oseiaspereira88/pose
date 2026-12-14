@@ -12,7 +12,10 @@
     {
       "id": "K12",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/cleanup.go:223 — Each candidate reopens Git and rescans all admin directories, repeated on apply. Large stale inventories incur quadratic reads."
+      "text": "pose-mcp/internal/cli/cleanup.go:223 — Each candidate reopens Git and rescans all admin directories, repeated on apply. Large stale inventories incur quadratic reads.",
+      "disposition": "wait",
+      "reason": "waits because one admin scan per cleanup is a cost on large stale inventories; caching it waits for a measured need",
+      "decided_at": "2026-12-14T01:46:35Z"
     },
     {
       "id": "K13",
