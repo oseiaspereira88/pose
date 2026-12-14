@@ -1,0 +1,238 @@
+{
+  "run": {
+    "run_id": "rrn-a36e72e33e5522d4",
+    "proof_id": "rrp-2b2f46e48772e9c99aa93f1c890b5f5f37c5a8bb3738eb7764f6dfdbeb45b873",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-0e11be67d7443842",
+  "bundle_id": "rvb-cc45209026dc1344",
+  "bundle_digest": "sha256:cc45209026dc1344dcdd93f9d0cb7da96e665547d589789bedbf248f8e5b8df9",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Literal14",
+      "rationale": "Git does not interpret every path literally. J1-J3 remain separately judged."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/governance-read-view-integration",
+      "rationale": "Scoped capture timeouts are cancelled on return. J3 remains deferred."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Literal14"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegated-run-provenance-integration"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Reason14"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/mcp-review-attest-integration",
+      "rationale": "The new verification branch reuses the existing state, warnings and proof format."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Literal14"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-650bd4dab89956e4",
+      "rationale": "D1 excludes unrelated patch drift. D2 checks history for unindexed edits. D3 preserves exact seals and D4 requires authority and materialization."
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/distributed-instructions-parity-integration",
+      "rationale": "POSE.md:1123 and the Portuguese and scaffold copies describe the proof exception consistently."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Reason14"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Literal14"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-650bd4dab89956e4",
+      "rationale": "The attributed changes implement in-progress spec verification, proof reuse and supporting tests and manuals."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Literal14"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-650bd4dab89956e4",
+      "rationale": "Blob equality alone misses unindexed commits. The bounded walk reuses existing proof checks without new records. Revisit if attribution binds every later touch."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-review-approval-carries-over-other-scopes-changes --strict",
+      "rationale": "Checked claims against the attributed range."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "Checked capability reachability."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected module rules."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-650bd4dab89956e4",
+      "rationale": "Checked structural scope."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked component coverage."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Three unobserved HTTP consumers outside the change."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Incomplete scan of two unrelated specs. One uncovered marker. No new markers in scope."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review and attestation."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review and attestation."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed passing component build under rule (n)."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed passing component build under rule (n)."
+    }
+  ],
+  "evidence_refs": [
+    "Literal14",
+    "Reason14",
+    "delegated-run:rrn-a36e72e33e5522d4",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/delegated-run-provenance-integration",
+    "integration:pose-mcp/go/distributed-instructions-parity-integration",
+    "integration:pose-mcp/go/governance-read-view-integration",
+    "integration:pose-mcp/go/mcp-review-attest-integration",
+    "structure:design-650bd4dab89956e4"
+  ],
+  "findings": [
+    {
+      "id": "Literal14",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/review_dispatch.go:3102",
+      "action": "The removed-side lookup interprets Git pathspec magic. On Unix beta renames :old.go to new.go and edits shared.go. Alpha restores :old.go and changes shared.go. With old.go absent, deleting :old.go locally lets carry pass because ls-tree checks old.go. Preparation checks new.go only (review_bundle.go:845-884). Use --literal-pathspecs throughout the tree checks and test both checkout states.",
+      "disposition": "open"
+    },
+    {
+      "id": "Reason14",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_bundle.go:3787",
+      "action": "Preserve a bounded rejected-run reason through selection. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "An untrailed edit invalidates the run during selection at review_closeout.go:2550-2566. Verify then reports a missing approval.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Identity14",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_run_provenance.go:1131",
+      "action": "Test an unchanged declared implementation and a failed live check through runApprovalCarries. In scope, requires a run fixture.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The retry guard lacks a test distinguishing an unchanged seal with declared identity from a different seal in lineage.",
+      "review_by": "2027-01-14"
+    },
+    {
+      "id": "Inputs14",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/review_bundle.go:5376",
+      "action": "Replace a consumed rule with an identical symlink after eligible drift and assert refusal through carry. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "No carry fixture isolates the consumed-input check from ordinary dispatch.",
+      "review_by": "2027-01-14"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:cc45209026dc1344dcdd93f9d0cb7da96e665547d589789bedbf248f8e5b8df9",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-a36e72e33e5522d4",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-14T11:07:53Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-cc45209026dc1344",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "JsdjoNX01/dqOPEtV5ubSrNJwpvx9Y9A8BqQkSyCJAnUWMZChwF/BOOrHI7nTHKOYM04012SypS/0g4Ng0DGAQ=="
+  },
+  "attested_at": "2026-12-14T11:07:53Z",
+  "path": ".pose/review-attestations/rva-0e11be67d7443842.json"
+}
