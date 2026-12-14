@@ -2,9 +2,9 @@ package cli
 
 import (
 	"os"
-	"strings"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
