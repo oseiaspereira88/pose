@@ -36,7 +36,10 @@
     {
       "id": "Crash18",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/spec_format.go:316 — Interruption before 323 leaves a converted item retry can skip. release_lifecycle.go:366-393 also moves before recording."
+      "text": "pose-mcp/internal/cli/spec_format.go:316 — Interruption before 323 leaves a converted item retry can skip. release_lifecycle.go:366-393 also moves before recording.",
+      "disposition": "wait",
+      "reason": "waits because recording moves before conversion needs the release lifecycle journal ordering change",
+      "decided_at": "2026-12-14T01:46:34Z"
     },
     {
       "id": "Open18",
