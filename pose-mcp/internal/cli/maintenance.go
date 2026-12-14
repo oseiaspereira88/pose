@@ -758,7 +758,19 @@ func knowledgeHousekeepingAt(root string, args []string, stdout, stderr io.Write
 			// An archived file the relocation journal resolves a recorded
 			// path to is kept: purging it would leave sealed evidence citing
 			// bytes that no longer exist.
-			label, note := purgeLabel(root, path, apply, &err)
+			// Judged by this object and its expiry: the removal claims
+			// it under the lock and asks both again (batch round 40,
+			// knowledge Expiry10).
+			judged, _ := os.Lstat(path)
+			eligible := func(content []byte) bool {
+				fm, perr := parseFlatFrontmatter(content)
+				if perr != nil {
+					return false
+				}
+				expires, perr := time.Parse("2006-01-02", fm["expires_at"])
+				return perr == nil && expires.Before(now) && !expires.AddDate(0, 0, 180).After(now)
+			}
+			label, note := purgeLabelIf(root, path, apply, &err, judged, eligible)
 			fmt.Fprintf(stdout, "%s|%s|%s%s\n", label, path, fm["expires_at"], note)
 		}
 		if err != nil {
@@ -1240,6 +1252,15 @@ func lockKnowledgeArchive(root string) (func(), error) {
 // a journal that cannot be read are said as such, never as PURGED or as a
 // resolution the journal confirmed (batch round 32, N5).
 func purgeLabel(root, path string, apply bool, err *error) (label, note string) {
+	return purgeLabelIf(root, path, apply, err, nil, nil)
+}
+
+// purgeLabelIf is purgeLabel for the object judged, when given: under the
+// lock the file is first claimed under a private name, then checked to be
+// that object, unchanged, and, with eligible, still eligible by its own
+// bytes; otherwise it goes back, and is kept (batch round 40, knowledge
+// Expiry10).
+func purgeLabelIf(root, path string, apply bool, err *error, judged os.FileInfo, eligible func([]byte) bool) (label, note string) {
 	if linked := linkedArchiveParent(root, path); linked != "" {
 		return "KEPT", "|its directory " + linked + " is a link or cannot be read, so the journal cannot be checked against the path removed"
 	}
@@ -1248,6 +1269,9 @@ func purgeLabel(root, path string, apply bool, err *error) (label, note string) 
 			return "KEPT", "|" + why
 		}
 		return "DRY-RUN PURGE", ""
+	}
+	if beforePurgeLock != nil {
+		beforePurgeLock()
 	}
 	release, lerr := lockKnowledgeArchive(root)
 	if lerr != nil {
@@ -1276,9 +1300,69 @@ func purgeLabel(root, path string, apply bool, err *error) (label, note string) 
 		return "KEPT", "|its directory cannot be opened without following a link"
 	}
 	defer dir.Close()
-	if rmErr := dir.Remove(pathpkg.Base(rel)); rmErr != nil {
+	if judged == nil {
+		if rmErr := dir.Remove(pathpkg.Base(rel)); rmErr != nil {
+			*err = rmErr
+			return "FAILED", "|the removal failed"
+		}
+		return "PURGED", ""
+	}
+	// The claim moves inside the project root, whose parents the one-step
+	// rename opens without following a link.
+	project, perr := os.OpenRoot(root)
+	if perr != nil {
+		*err = perr
+		return "KEPT", "|the project cannot be opened"
+	}
+	defer project.Close()
+	return purgeClaimed(project, rel, err, judged, eligible)
+}
+
+// beforePurgeLock is a test seam run once a purge candidate was judged and
+// before the archive lock is taken.
+var beforePurgeLock func()
+
+// purgeClaimed removes name from dir only as the object judged: it is
+// claimed under a private name, which no save writes, and checked there.
+func purgeClaimed(dir *os.Root, name string, err *error, judged os.FileInfo, eligible func([]byte) bool) (label, note string) {
+	claim := pathpkg.Join(pathpkg.Dir(name), archiveClaimName(pathpkg.Base(name)))
+	if cerr := renameNoReplace(dir, name, claim); cerr != nil {
+		*err = cerr
+		return "KEPT", "|it could not be claimed for its removal"
+	}
+	keep := func(why string) (string, string) {
+		if perr := renameNoReplace(dir, claim, name); perr != nil {
+			r := pathpkg.Join(pathpkg.Dir(name), archiveRecoveryName(pathpkg.Base(name)))
+			if rerr := renameNoReplace(dir, claim, r); rerr != nil {
+				*err = rerr
+				return "KEPT", "|" + why + "; it could not be put back and is left at " + claim
+			}
+			return "KEPT", "|" + why + "; its name was taken meanwhile, so it was put beside it at " + r
+		}
+		return "KEPT", "|" + why
+	}
+	now, lerr := dir.Lstat(claim)
+	if lerr != nil || !now.Mode().IsRegular() || !os.SameFile(now, judged) || now.Size() != judged.Size() || !now.ModTime().Equal(judged.ModTime()) {
+		return keep("it changed since it was judged")
+	}
+	if eligible != nil {
+		f, oerr := dir.Open(claim)
+		if oerr != nil {
+			return keep("it cannot be read again")
+		}
+		content, rerr := io.ReadAll(io.LimitReader(f, 1<<20))
+		f.Close()
+		if rerr != nil || !eligible(content) {
+			return keep("it is no longer eligible")
+		}
+	}
+	if rmErr := dir.Remove(claim); rmErr != nil {
 		*err = rmErr
-		return "FAILED", "|the removal failed"
+		label, note := keep("the removal failed")
+		if label == "KEPT" {
+			return "FAILED", note
+		}
+		return label, note
 	}
 	return "PURGED", ""
 }
@@ -1436,7 +1520,8 @@ func cmdReportsHousekeeping(root string, args []string, stdout, stderr io.Writer
 				fmt.Fprintf(stdout, "DRY-RUN ARCHIVE|%s|%s|%s\n", path, target, e.Name()[:10])
 			}
 		} else {
-			label, note := purgeLabel(root, path, apply, &err)
+			judged, _ := os.Lstat(path)
+			label, note := purgeLabelIf(root, path, apply, &err, judged, nil)
 			fmt.Fprintf(stdout, "%s|%s|%s%s\n", label, path, e.Name()[:10], note)
 		}
 		if err != nil {

@@ -70,6 +70,7 @@ Mudar os prazos de vencimento ou de expurgo.
 - created: pose-mcp/internal/cli/knowledge_archive_round39_unix_test.go
 - created: pose-mcp/internal/cli/knowledge_archive_round39_fifo_unix_test.go
 - created: pose-mcp/internal/cli/knowledge_archive_round40_unix_test.go
+- created: pose-mcp/internal/cli/knowledge_purge_round40_test.go
 
 ### Delivery targets
 - capability:knowledge-archive-records-its-moves module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
@@ -113,5 +114,6 @@ Um repositório de fixture arquiva uma nota vencida, resolve o caminho antigo pe
 - 2026-12-14: Round 40 Scope10: the Round 39 exception of the action-mismatch gate admitted any attributed deletion; it now needs that deletion to have proven superseding another spec's declared change to the path, the case of archive_move_linux.go over pose-instance-relocation-journal, so a transient file with no claim in between still needs an observed action.
 - 2026-12-14: Round 40 Access10: a destination that could not be inspected after publication (a parent without search permission) read as replaced, so the entry was retracted without undo and a purge could delete the note's only copy; only another object proven at the name is a replacement now, and any other inspection failure keeps the entry, at the check after publication and at the entry's resolution.
 - 2026-12-14: Round 40 Where10: an undo before publication, after a save took the source's name, sent the original beside it under a recovery name but said only that the move was undone; both undos now share the diagnostic that names where it went.
+- 2026-12-14: Round 40 Expiry10: the purge judged a file's expiry before waiting for the archive lock and then deleted by name; under the lock it now claims the file under a private name, checks it is the object judged, unchanged, and, for knowledge, still eligible by its own frontmatter, and otherwise puts it back and keeps it.
 
 ### Follow-ups
