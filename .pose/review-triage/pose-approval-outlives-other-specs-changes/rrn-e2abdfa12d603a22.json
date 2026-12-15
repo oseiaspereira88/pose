@@ -1,0 +1,40 @@
+{
+  "batch": "20261215T121210-32878ed9",
+  "follow_ups": [
+    {
+      "id": "Facts5",
+      "severity": "low",
+      "text": ".pose/adr/2026-12-14-an-approval-is-carried-over-the-changes-of-other-specs.md:53 — The ADR says a shared structural change cannot reopen review. A change to Kinds or Material still defeats R1 equality.",
+      "disposition": "wait",
+      "reason": "Facts5: approved spec: waits for its close and is fixed after it under another spec's trailer",
+      "decided_at": "2026-12-15T14:28:43Z"
+    },
+    {
+      "id": "Alias5",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/check.go:1148 — With dep and spec:dep the same done slug appears twice in the warning or produces two terminal errors.",
+      "disposition": "wait",
+      "reason": "Alias5: approved spec: waits for its close and is fixed after it under another spec's trailer",
+      "decided_at": "2026-12-15T14:28:43Z"
+    },
+    {
+      "id": "Context5",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/closeout_plan.go:200 — With an open dependency and an unrelated dirty source file the blocked context drops the status computed at lines 191–194. The clean close records it correctly.",
+      "disposition": "wait",
+      "reason": "Context5: approved spec: waits for its close and is fixed after it under another spec's trailer",
+      "decided_at": "2026-12-15T14:28:43Z"
+    },
+    {
+      "id": "Closed5",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:979 — An approval obtained outside a batch and closed during prepare is stored as closed with Approved false (1765, 1936, 3241). On a branch before that approval, a later seal has no explanation even though the finished batch closed the scope.",
+      "disposition": "wait",
+      "reason": "Closed5: approved spec: waits for its close and is fixed after it under another spec's trailer",
+      "decided_at": "2026-12-15T14:28:43Z"
+    }
+  ],
+  "run": "rrn-e2abdfa12d603a22",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-approval-outlives-other-specs-changes"
+}
