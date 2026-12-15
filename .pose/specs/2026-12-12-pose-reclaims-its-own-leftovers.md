@@ -1,8 +1,8 @@
 ---
 slug: pose-reclaims-its-own-leftovers
-status: in-progress
+status: done
 created_at: 2026-12-12
-completed_at:
+completed_at: 2026-12-15
 supersedes:
 depends_on:
 remediates:
