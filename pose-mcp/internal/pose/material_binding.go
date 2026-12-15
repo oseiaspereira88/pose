@@ -60,6 +60,11 @@ func MayHoldAdministrativeRecord(root, p string) bool {
 
 // mayHoldAdministrativeV1 is MayHoldAdministrativeRecord for a layout-1 path.
 func mayHoldAdministrativeV1(instance, p string) bool {
+	// A material index is read by the checks themselves, and its committed
+	// content is what they ran on (batch round 54, cost N1).
+	if materialIndexes[p] {
+		return false
+	}
 	if isAdministrativePathIn(1, p) || p == "." || p == instance || strings.HasPrefix(p, instance+"/review-") {
 		return true
 	}

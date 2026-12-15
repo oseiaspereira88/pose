@@ -27,6 +27,9 @@ func TestADependencyMayHoldAnAdministrativeRecord(t *testing.T) {
 		".pose/governance/policy":               false,
 		".pose/knowledge/state/s.json":          true,
 		".pose/project/specs":                   false,
+		// The material matrix (batch round 54, cost N1).
+		".pose/indexes/validation-matrix.json":    false,
+		".pose/governance/validation-matrix.json": false,
 	} {
 		if got := MayHoldAdministrativeRecord(root, p); got != want {
 			t.Errorf("MayHoldAdministrativeRecord(%q) = %v, want %v", p, got, want)

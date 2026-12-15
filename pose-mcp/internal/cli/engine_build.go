@@ -38,7 +38,13 @@ func buildEngineAt(root, scratch string) (string, int, string) {
 	} else if err != nil {
 		return "", -1, "the engine source cannot be inspected: " + err.Error()
 	}
-	bin := filepath.Join(scratch, engineBinaryName(runtime.GOOS))
+	// Absolute, so the build that runs in the module and the step that runs
+	// in the repository name one file when TMPDIR is relative (batch round
+	// 54, cost N8).
+	bin, err := filepath.Abs(filepath.Join(scratch, engineBinaryName(runtime.GOOS)))
+	if err != nil {
+		return "", -1, "the engine's scratch cannot be named: " + err.Error()
+	}
 	if code, out := publishRunner(module, nil, "go", engineBuildArgs(bin)...); code != 0 {
 		return "", code, out
 	}

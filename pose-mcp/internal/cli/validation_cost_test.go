@@ -80,3 +80,26 @@ func TestTheEngineIsBuiltToANameWindowsCanStart(t *testing.T) {
 		t.Fatal("N1: the build does not write the engine's name")
 	}
 }
+
+// TestTheBatchEngineIsNamedAbsolutelyUnderARelativeTMPDIR covers batch round
+// 54, cost N8: the engine is built to, and run from, one absolute path when
+// TMPDIR is relative.
+func TestTheBatchEngineIsNamedAbsolutelyUnderARelativeTMPDIR(t *testing.T) {
+	saved := publishRunner
+	t.Cleanup(func() { publishRunner = saved })
+	built := ""
+	publishRunner = func(dir string, env []string, name string, args ...string) (int, string) {
+		if name == "go" && len(args) > 4 {
+			built = args[4]
+		}
+		return 0, "ok"
+	}
+	wt := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(wt, "pose-mcp", "cmd", "pose"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	bin, code, out := buildEngineAt(wt, "rel-scratch")
+	if code != 0 || !filepath.IsAbs(bin) || built != bin {
+		t.Fatalf("N8: built %q, returned %q (%d %s)", built, bin, code, out)
+	}
+}

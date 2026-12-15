@@ -1451,3 +1451,20 @@ func TestCarryRunsReadersOfAnAdministrativeDirectoryAndTheirDependents(t *testin
 		t.Fatalf("N1/N2: a reader of .pose/indexes or its dependent inherited; ran %v, selected %v", f.ran(), run.Carry.Selected)
 	}
 }
+
+// TestCarryLetsAReaderOfTheMatrixInherit covers batch round 54, cost N1: the
+// validation matrix is material, not a derived record, so a critical module
+// that declares it and has no change keeps its carried result.
+func TestCarryLetsAReaderOfTheMatrixInherit(t *testing.T) {
+	f := newCarryFixture(t, `{"modules":{"a":{"criticality":"high"},"b":{"criticality":"critical","dependsOn":[".pose/indexes/validation-matrix.json"]}}}`)
+	base := f.baseline()
+	f.write("a/changed.go", "package a\n")
+	f.commit("change a")
+	code, out, run := f.validate("--carry")
+	if code != 0 {
+		t.Fatalf("exit=%d %s", code, out)
+	}
+	if b := checkOf(run, "b"); b.CarriedFrom != base {
+		t.Fatalf("N1: the matrix reader b = %+v, want carried from %s; ran %v", b, base, f.ran())
+	}
+}
