@@ -1,0 +1,72 @@
+{
+  "batch": "20261215T194255-adfb71da",
+  "follow_ups": [
+    {
+      "id": "N2",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch.go:486 — Parent-only SIGTERM can leave validation running after scratch ownership ends. publish.go:25 starts an independent command.",
+      "disposition": "wait",
+      "reason": "N2: a prepare killed by a signal leaves its validation to finish or be reclaimed by the batch's cleanup; propagating cancellation to the engine child is its own change",
+      "decided_at": "2026-12-15T19:59:45Z"
+    },
+    {
+      "id": "N3",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validate_carry.go:94 — Unstamped development builds without a readable image are reported as modified from a nonexistent revision.",
+      "disposition": "wait",
+      "reason": "N3: the wording for an unreadable unstamped build is a message refinement; the carry is still refused",
+      "decided_at": "2026-12-15T19:59:45Z"
+    },
+    {
+      "id": "N4",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:469 — Scratch or lock failure prevents in-process validation even without engine source.",
+      "disposition": "wait",
+      "reason": "N4: a scratch lock failure is rare; falling back to in-process validation then is a refinement",
+      "decided_at": "2026-12-15T19:59:45Z"
+    },
+    {
+      "id": "N5",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:52 — Lines 52 and 165 omit case sensitivity and the unreadable-image fallback that forces unstamped development builds to run in full.",
+      "disposition": "wait",
+      "reason": "N5: the remaining carry prerequisites (case sensitivity, unreadable image) are documented at the spec's close",
+      "decided_at": "2026-12-15T19:59:45Z"
+    },
+    {
+      "id": "N6",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validate_carry_test.go:1364 — The carry assertions here and at 1467 require comparable builds and case-sensitive storage. The counter at line 43 breaks on spaces.",
+      "disposition": "wait",
+      "reason": "N6: case-insensitive volumes refuse the carry by design; the R6 tests run on case-sensitive volumes, and quoting the fixture's counter path is a test refinement",
+      "decided_at": "2026-12-15T19:59:45Z"
+    },
+    {
+      "id": "N7",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validation_cost_test.go:21 — Both this and publish_test.go:150 stub execution, leaving actual reuse across an index-only commit untested.",
+      "disposition": "wait",
+      "reason": "N7: an end-to-end launch test of the built engine costs a full build per run; the publish and prepare paths are exercised for real on every round",
+      "decided_at": "2026-12-15T19:59:45Z"
+    },
+    {
+      "id": "N8",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/publish.go:280 — Publish still uses a relative output under relative TMPDIR. The build in pose-mcp and the command in the checkout resolve it differently.",
+      "disposition": "fix",
+      "reason": "N8: fixed: publish builds to engineBinaryPath, absolute under a relative TMPDIR",
+      "decided_at": "2026-12-15T19:59:45Z"
+    },
+    {
+      "id": "N9",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validate_engine_identity_test.go:61 — Linux without readable /proc/self/exe correctly falls back under R1 but this assertion always requires a digest.",
+      "disposition": "fix",
+      "reason": "N9: fixed: the identity test requires a digest only where /proc/self/exe can be read",
+      "decided_at": "2026-12-15T19:59:45Z"
+    }
+  ],
+  "run": "rrn-d3b014cfaa105f49",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-validation-and-review-cost-less"
+}
