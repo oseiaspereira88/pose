@@ -1,0 +1,112 @@
+{
+  "batch": "20261215T015618-953a718e",
+  "follow_ups": [
+    {
+      "id": "Chain24",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:506 — src/x to docs/x, docs to arch, then arch/x to final fails with arch/other retained because 569 skips exact hops.",
+      "disposition": "wait",
+      "reason": "Chain24: as Chain23 in round 44, mixed file-then-directory hop chains are rare; needs a general hop resolver",
+      "decided_at": "2026-12-15T02:51:42Z"
+    },
+    {
+      "id": "Pin24",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:465 — HEAD can change between sizing and reading or before 619. Clean names at 439 stand in for committed bytes.",
+      "disposition": "wait",
+      "reason": "Pin24: as Pin23 in round 44, HEAD moving between sizing and reading is a same-user process per ADR local-disk-operations-trust-the-same-user; a commit-pinned read path is its own change",
+      "decided_at": "2026-12-15T02:51:42Z"
+    },
+    {
+      "id": "Disk24",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:763 — A directory-only move accepts a locally deleted child still indexed and committed.",
+      "disposition": "wait",
+      "reason": "Disk24: as Disk23 in round 44, a locally deleted indexed child in a directory-only move needs a worktree-vs-index policy",
+      "decided_at": "2026-12-15T02:51:42Z"
+    },
+    {
+      "id": "Crash24",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/spec_format.go:316 — Interruption before 323 leaves a conversion skipped at 218. Release also moves before recording at release_lifecycle.go:366-393.",
+      "disposition": "wait",
+      "reason": "Crash24: as Crash23 in round 44, interruption before conversion recording needs an intent record in the release lifecycle",
+      "decided_at": "2026-12-15T02:51:42Z"
+    },
+    {
+      "id": "Open24",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:904 — A FIFO journal root blocks native Open before listing limits.",
+      "disposition": "wait",
+      "reason": "Open24: as Open23 in round 44, a FIFO journal root needs a no-block open in the native layer; independent hardening",
+      "decided_at": "2026-12-15T02:51:42Z"
+    },
+    {
+      "id": "List24",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:683 — Replacing the directory after 680 hides conflicts while 740 links into the original journal.",
+      "disposition": "wait",
+      "reason": "List24: a directory replaced during listing is a same-user race, out of scope per ADR local-disk-operations-trust-the-same-user (L1)",
+      "decided_at": "2026-12-15T02:51:42Z"
+    },
+    {
+      "id": "Cost24",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:518 — Equivalent moves repeat pairwise comparisons and hashes. Cycles run to graph size at 745.",
+      "disposition": "wait",
+      "reason": "Cost24: as Cost23 in round 44, repeated comparisons and hashes are performance only, bounded by journal size",
+      "decided_at": "2026-12-15T02:51:43Z"
+    },
+    {
+      "id": "Git24",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:419 — Recursive tree and diff buffer nested names outside the journal cap.",
+      "disposition": "wait",
+      "reason": "Git24: as Git23 in round 44, buffered recursive tree output is memory only and bounded by repository size",
+      "decided_at": "2026-12-15T02:51:43Z"
+    },
+    {
+      "id": "Reservation24",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/spec_format.go:509 — A file substituted before Lstat becomes the reservation witness and is removed at 518.",
+      "disposition": "wait",
+      "reason": "Reservation24: a file substituted before Lstat is a same-user race, out of scope per ADR local-disk-operations-trust-the-same-user",
+      "decided_at": "2026-12-15T02:51:43Z"
+    },
+    {
+      "id": "Link24",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:740 — Replacing tmp after close publishes a different object despite the undo witness.",
+      "disposition": "wait",
+      "reason": "Link24: tmp replaced after close is a same-user race inside the engine's private name, out of scope per ADR local-disk-operations-trust-the-same-user",
+      "decided_at": "2026-12-15T02:51:43Z"
+    },
+    {
+      "id": "Root24",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/open_dir_nofollow_unix.go:16 — Opening project.Name() per parent follows a substituted root link outside the project.",
+      "disposition": "wait",
+      "reason": "Root24: a project root link substituted while parents are opened needs a same-user process, out of scope per ADR local-disk-operations-trust-the-same-user",
+      "decided_at": "2026-12-15T02:51:43Z"
+    },
+    {
+      "id": "Pair24",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/spec_format.go:355 — Amendment failure leaves spec.md converted alone and retry skips the folder.",
+      "disposition": "wait",
+      "reason": "Pair24: an amendment failure leaving spec.md converted alone needs a paired-conversion intent; tracked with Crash24 in the release lifecycle",
+      "decided_at": "2026-12-15T02:51:43Z"
+    },
+    {
+      "id": "Digest24",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/spec_format.go:323 — Format and release_lifecycle.go:393 hash by destination name. A save can change the recorded bytes or be moved back on rollback.",
+      "disposition": "wait",
+      "reason": "Digest24: hashing by destination name lets only a concurrent save change the bytes, a same-user process per the ADR; a content-pinned hash is its own change",
+      "decided_at": "2026-12-15T02:51:43Z"
+    }
+  ],
+  "run": "rrn-b99f9c9c13eb227d",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-relocation-journal"
+}

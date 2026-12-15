@@ -1,0 +1,428 @@
+{
+  "run": {
+    "run_id": "rrn-79417c93a474f0fd",
+    "proof_id": "rrp-5cce5039e0ac2ae530dc3e525c769fe7bcc102f8326caa37b99ee53c2e67545d",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-270c8c6313f497f4",
+  "bundle_id": "rvb-bee314d181d12be7",
+  "bundle_digest": "sha256:bee314d181d12be7f26098d22ed6edc5138b433d51e966e62e850663a02b130d",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "A1",
+      "rationale": "Parent stability is unproved. The test at cleanup_round44_test.go:128 verifies a warning only. No limit accepts index loss."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "A2"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/help-lists-every-command-integration",
+      "rationale": "The cleanup flags, optional batch result and activity kind are additive."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "A15"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "A17"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "A6"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/machine-channel-integration",
+      "rationale": "Checked CLI dispatch, optional cleanup JSON and activity delivery. Existing consumers need no migration and MCP is unchanged."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "A1"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/test-git-isolation-integration",
+      "rationale": "TestMain isolation connects testgit to the runtime producers. Activity delivery admits the new journal kind at activity_delivery.go:74."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-6ae89f478730ad9c",
+      "rationale": "Ownership and locks distinguish live work from abandoned scratch. Batch boundaries address repeated accumulation without scanning every command.",
+      "mappings": [
+        {
+          "delta": "SD-fcbee4b4",
+          "basis": "R3",
+          "disposition": "mapped",
+          "rationale": "The ADR selects proven cleanup at batch completion and prepare with retention and off overrides."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "A18"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "A14"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "A13",
+      "rationale": "R1 and R2 fail A1 and A11, R3 has A12, R4 has A10 and A19, R5 has A9 and R6 has A13."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-6ae89f478730ad9c",
+      "rationale": "Producer ownership, cleanup, doctor, batch journal and suite isolation follow R1–R6. No Go cache pruning or runtime relocation."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "A3"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "finding",
+      "evidence": "A1",
+      "rationale": "Keep uncertain registrations and list them for recovery. Repair and fencing add failure states without excluding restoration. Reconsider automated retirement with atomic Git support or exclusive ownership."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-reclaims-its-own-leftovers --strict",
+      "rationale": "Check attribution"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delegation-surface-integration",
+      "rationale": "Check integration"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability",
+      "rationale": "Check delivery reachability"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-6ae89f478730ad9c",
+      "rationale": "Inspect ADR"
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Inspect docs"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Inspect Go"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited 0. Two older specs unreadable and one uncovered marker. No added debt marker found in scope."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Select docs rules"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Select Go rules"
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build and test results."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "No matrix producer for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build and test results."
+    }
+  ],
+  "evidence_refs": [
+    "A1",
+    "A13",
+    "A14",
+    "A15",
+    "A17",
+    "A18",
+    "A2",
+    "A3",
+    "A6",
+    "delegated-run:rrn-79417c93a474f0fd",
+    "integration:pose-mcp/go/help-lists-every-command-integration",
+    "integration:pose-mcp/go/machine-channel-integration",
+    "integration:pose-mcp/go/test-git-isolation-integration",
+    "structure:design-6ae89f478730ad9c"
+  ],
+  "findings": [
+    {
+      "id": "A1",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/cleanup.go:436",
+      "action": "R1. Rename the fenced parent and restore the staged runtime at beforeRegistrationRemove. Git deletes its HEAD and index before 441 warns. Keep uncertain registrations and test staged content.",
+      "disposition": "open"
+    },
+    {
+      "id": "A2",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/cleanup.go:561",
+      "action": "1073b6edc treats a live fence as stale. A concurrent cleanup sees the missing held path and unlinks the first collector’s fence, permitting restoration during Git removal. Serialize recovery and retirement.",
+      "disposition": "open"
+    },
+    {
+      "id": "A3",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/cleanup.go:619",
+      "action": "Replace private with a real directory containing an unrelated original file after repair. Line 605 pins the replacement and 619 deletes its file without checking identity or contents. Retain the creation handle.",
+      "disposition": "open"
+    },
+    {
+      "id": "A4",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/cli/cleanup.go:550",
+      "action": "1073b6edc clears fences by absolute path before parent validation. A symlink parent to a moved fenced directory causes unlink outside the runtime at 561. Verify and pin the parent for recovery too.",
+      "disposition": "open"
+    },
+    {
+      "id": "A5",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/cleanup.go:883",
+      "action": "Discover recorded moves independently of prunable. In scope, substantial.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "A stop after repair with held/.git present leaves no prunable entry. Line 719 rejects existing directories.",
+      "review_by": "2026-12-29"
+    },
+    {
+      "id": "A6",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1008",
+      "action": "Small, in scope. Return lookup failures separately.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Git and admin lookup errors look like absence.",
+      "review_by": "2026-12-29"
+    },
+    {
+      "id": "A7",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/housekeeping.go:605",
+      "action": "Small, in scope. Use a read-only marker listing.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Inventory can publish stall claims in a foreign project via delegation_active.go:288.",
+      "review_by": "2026-12-29"
+    },
+    {
+      "id": "A8",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/cleanup.go:895",
+      "action": "Index registrations once and recheck before mutation. In scope, moderate.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Each candidate repeats Git discovery and a linear admin scan at 728–744, making inventory quadratic.",
+      "review_by": "2026-12-29"
+    },
+    {
+      "id": "A9",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/housekeeping_test.go:157",
+      "action": "Small, in scope. Trace TestAFreeLockWithALiveOwnerIsKept.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "The R5 trace holds a lock on a nonfamily path and can bypass PID proof.",
+      "review_by": "2026-12-29"
+    },
+    {
+      "id": "A10",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/housekeeping.go:804",
+      "action": "Small, in scope. Report incomplete scans.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Ignored walk and stat errors let doctor report OK on incomplete totals.",
+      "review_by": "2026-12-29"
+    },
+    {
+      "id": "A11",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/housekeeping.go:550",
+      "action": "Use the owning project’s deadline. In scope, moderate.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "A one-hour collector expires a two-hour resumable runtime despite its owner’s 72-hour retention.",
+      "review_by": "2026-12-29"
+    },
+    {
+      "id": "A12",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/housekeeping.go:1250",
+      "action": "Small, in scope. Retain verified intents until settled.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Deletion failure skips unreserve while review_batch.go:1072 drops the intent.",
+      "review_by": "2026-12-29"
+    },
+    {
+      "id": "A13",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/testgit/coverage_test.go:384",
+      "action": "Small, in scope. Reject aliased exits and add a fixture.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "The R6 guard accepts stop := os.Exit then stop(m.Run()) before unreachable cleanup.",
+      "review_by": "2026-12-29"
+    },
+    {
+      "id": "A14",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1303",
+      "action": "Small, in scope. Warn on failed intent reads.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Unreadable recovery intents are silently skipped.",
+      "review_by": "2026-12-29"
+    },
+    {
+      "id": "A15",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/cleanup.go:202",
+      "action": "Small, in scope. Bound and redact Git diagnostics.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Unbounded raw Git output reaches text and JSON and can inject lines.",
+      "review_by": "2026-12-29"
+    },
+    {
+      "id": "A16",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/cleanup.go:369",
+      "action": "Small, in scope. Verify the mapping before dropping it.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Repair may update gitdir then fail, losing the recovery record.",
+      "review_by": "2026-12-29"
+    },
+    {
+      "id": "A17",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/cleanup.go:398",
+      "action": "Small, in scope. Require the original admin identity.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Repair of a different checkout can succeed and discard the original mapping.",
+      "review_by": "2026-12-29"
+    },
+    {
+      "id": "A18",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/cleanup.go:115",
+      "action": "Small, in scope. Disable deadline expiry on read failure in cleanup and doctor.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Unreadable retention still expires 73-hour resumable entries with owner basis at housekeeping.go:550, contrary to settings.md:116.",
+      "review_by": "2026-12-29"
+    },
+    {
+      "id": "A19",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/doctor.go:1683",
+      "action": "Small, in scope. Share the pending intent filter.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Doctor counts pending asides without reservations that cleanup.go:126 keeps.",
+      "review_by": "2026-12-29"
+    },
+    {
+      "id": "A20",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/cleanup.go:528",
+      "action": "Publish complete fences atomically and reconcile orphan records. In scope, moderate.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "A stop before 533 leaves an empty fence that 553 rejects. A stop after 436 before 442 leaves no registration to trigger recovery.",
+      "review_by": "2026-12-29"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:bee314d181d12be7f26098d22ed6edc5138b433d51e966e62e850663a02b130d",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-79417c93a474f0fd",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-15T02:23:49Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-bee314d181d12be7",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "RhNbgpAZ+Yw9R+d4kBs/kX4Ijdef0oJpq/IgQpaLfm79h/xMrvMCbAHxr2ChJ33o85alj8FoTogsAudoeTPrAg=="
+  },
+  "attested_at": "2026-12-15T02:23:49Z",
+  "path": ".pose/review-attestations/rva-270c8c6313f497f4.json"
+}

@@ -1,0 +1,136 @@
+{
+  "batch": "20261215T015618-953a718e",
+  "follow_ups": [
+    {
+      "id": "A5",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/cleanup.go:883 — A stop after repair with held/.git present leaves no prunable entry. Line 719 rejects existing directories.",
+      "disposition": "wait",
+      "reason": "A5: a stop after repair with held/.git present needs the inventory to admit a pointer-only aside; follows A20 in one recovery change",
+      "decided_at": "2026-12-15T02:51:43Z"
+    },
+    {
+      "id": "A6",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:1008 — Git and admin lookup errors look like absence.",
+      "disposition": "wait",
+      "reason": "A6: Git and admin lookup errors read as absence keep the registration, failing safe; reporting them is a doctor diagnostics change",
+      "decided_at": "2026-12-15T02:51:43Z"
+    },
+    {
+      "id": "A7",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/housekeeping.go:605 — Inventory can publish stall claims in a foreign project via delegation_active.go:288.",
+      "disposition": "wait",
+      "reason": "A7: stall claims in a foreign project need the inventory bound to its own instance; its own change in delegation_active",
+      "decided_at": "2026-12-15T02:51:43Z"
+    },
+    {
+      "id": "A8",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/cleanup.go:895 — Each candidate repeats Git discovery and a linear admin scan at 728–744, making inventory quadratic.",
+      "disposition": "wait",
+      "reason": "A8: quadratic inventory is performance only, bounded by the registrations count; an admin map built once is its own change",
+      "decided_at": "2026-12-15T02:51:43Z"
+    },
+    {
+      "id": "A9",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/housekeeping_test.go:157 — The R5 trace holds a lock on a nonfamily path and can bypass PID proof.",
+      "disposition": "wait",
+      "reason": "A9: the R5 trace test fixture on a nonfamily path is a test-strength item; tightened with the next housekeeping test change",
+      "decided_at": "2026-12-15T02:51:43Z"
+    },
+    {
+      "id": "A10",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/housekeeping.go:804 — Ignored walk and stat errors let doctor report OK on incomplete totals.",
+      "disposition": "wait",
+      "reason": "A10: ignored walk errors make doctor's totals a lower bound; marking them incomplete is a doctor output change",
+      "decided_at": "2026-12-15T02:51:44Z"
+    },
+    {
+      "id": "A11",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/housekeeping.go:550 — A one-hour collector expires a two-hour resumable runtime despite its owner’s 72-hour retention.",
+      "disposition": "wait",
+      "reason": "A11: a one-hour collector against a 72-hour retention needs the retention read per owner; a housekeeping policy change",
+      "decided_at": "2026-12-15T02:51:44Z"
+    },
+    {
+      "id": "A12",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/housekeeping.go:1250 — Deletion failure skips unreserve while review_batch.go:1072 drops the intent.",
+      "disposition": "wait",
+      "reason": "A12: a deletion failure skipping unreserve leaves a reservation the next cleanup retries; its recovery path change",
+      "decided_at": "2026-12-15T02:51:44Z"
+    },
+    {
+      "id": "A13",
+      "severity": "medium",
+      "text": "pose-mcp/internal/testgit/coverage_test.go:384 — The R6 guard accepts stop := os.Exit then stop(m.Run()) before unreachable cleanup.",
+      "disposition": "wait",
+      "reason": "A13: the R6 guard missing stop := os.Exit aliasing is a static-check gap; an AST data-flow check is its own change",
+      "decided_at": "2026-12-15T02:51:44Z"
+    },
+    {
+      "id": "A14",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:1303 — Unreadable recovery intents are silently skipped.",
+      "disposition": "wait",
+      "reason": "A14: unreadable recovery intents skipped fail toward keeping; surfacing them goes with A6 in doctor diagnostics",
+      "decided_at": "2026-12-15T02:51:44Z"
+    },
+    {
+      "id": "A15",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/cleanup.go:202 — Unbounded raw Git output reaches text and JSON and can inject lines.",
+      "disposition": "wait",
+      "reason": "A15: raw Git output in cleanup text and JSON needs a bounded, escaped field; an output contract change of pose cleanup",
+      "decided_at": "2026-12-15T02:51:44Z"
+    },
+    {
+      "id": "A16",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/cleanup.go:369 — Repair may update gitdir then fail, losing the recovery record.",
+      "disposition": "wait",
+      "reason": "A16: repair updating gitdir then failing needs the record kept until the move is confirmed; part of the A5/A20 recovery change",
+      "decided_at": "2026-12-15T02:51:44Z"
+    },
+    {
+      "id": "A17",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/cleanup.go:398 — Repair of a different checkout can succeed and discard the original mapping.",
+      "disposition": "wait",
+      "reason": "A17: repair succeeding on a different checkout needs a pre-repair identity check; part of the A5/A20 recovery change",
+      "decided_at": "2026-12-15T02:51:44Z"
+    },
+    {
+      "id": "A18",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/cleanup.go:115 — Unreadable retention still expires 73-hour resumable entries with owner basis at housekeeping.go:550, contrary to settings.md:116.",
+      "disposition": "wait",
+      "reason": "A18: unreadable retention expiring resumable entries goes with A11's retention-per-owner change",
+      "decided_at": "2026-12-15T02:51:44Z"
+    },
+    {
+      "id": "A19",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/doctor.go:1683 — Doctor counts pending asides without reservations that cleanup.go:126 keeps.",
+      "disposition": "wait",
+      "reason": "A19: doctor counting asides cleanup keeps is a count mismatch only; aligned with A10's doctor output change",
+      "decided_at": "2026-12-15T02:51:44Z"
+    },
+    {
+      "id": "A20",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/cleanup.go:528 — A stop before 533 leaves an empty fence that 553 rejects. A stop after 436 before 442 leaves no registration to trigger recovery.",
+      "disposition": "wait",
+      "reason": "A20: stops between fence creation and its text, and between repair and record, need one recovery intent; its own change with A5",
+      "decided_at": "2026-12-15T02:51:44Z"
+    }
+  ],
+  "run": "rrn-79417c93a474f0fd",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-reclaims-its-own-leftovers"
+}
