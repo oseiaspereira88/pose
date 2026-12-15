@@ -2,6 +2,7 @@ package pose
 
 import (
 	"context"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -121,5 +122,60 @@ func TestAContinuedRoundKeepsThePredecessorsRuntime(t *testing.T) {
 	}
 	if got := resumableRunOf(runs, filepath.Base(own)); got != "" {
 		t.Fatalf("Z3: the runtime its own attempt would name was taken for its: %q", got)
+	}
+}
+
+// TestAResumableRuntimeKeepsItsOwnersRetention covers batch round 46,
+// reclaims F9 and F16: a runtime 100 hours old whose run can be resumed is
+// kept when its own project keeps runs 200 hours, though the collector's
+// retention is 72; when its project's retention cannot be read it is kept;
+// and an unbounded retention, the collector's own unreadable one, collects
+// nothing by age.
+func TestAResumableRuntimeKeepsItsOwnersRetention(t *testing.T) {
+	s := Store{Root: t.TempDir()}
+	a, err := s.reserveDelegatedReviewAttempt(attemptLedgerPlan(), time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	attempt := a.AttemptID
+	run, err := s.recordReviewRun(ReviewRun{SchemaVersion: 1, AttemptID: attempt, Reason: a.Reason, Scope: "spec:alpha", BundleID: "rvb-ledger", BundleDigest: "sha256:bundle", Adapter: "fake", Vendor: "synthetic", Model: "test", StartedAt: "2026-12-14T00:00:00Z", EndedAt: "2026-12-14T00:00:01Z", Status: ReviewRunInterrupted, Interruption: &ReviewInterruption{Cause: ReviewInterruptionNoFinal, Resumable: true}, SessionDigest: "sha256:session", TreeDigest: "sha256:tree", PartialDigest: digestBytes(nil)}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.finishDelegatedReviewAttempt(a, run); err != nil {
+		t.Fatal(err)
+	}
+	tmp := t.TempDir()
+	dir := round38DeadRuntime(t, tmp, attempt, s.Root, time.Hour)
+	then := time.Now().Add(-100 * time.Hour)
+	for _, p := range []string{filepath.Join(dir, "output.txt"), filepath.Join(dir, runtimeOwnerFile), filepath.Join(dir, runtimeLockFile), dir} {
+		os.Chtimes(p, then, then)
+	}
+	policy := filepath.Join(s.Root, ".pose", "policy", SettingsPolicyFile)
+	if err := os.MkdirAll(filepath.Dir(policy), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	judge := func(retention int) (string, string) {
+		t.Helper()
+		scan, err := ScanLeftoversFor(s.Root, tmp, retention, time.Now())
+		if err != nil || len(scan.Entries) != 1 {
+			t.Fatalf("scan: %+v %v", scan.Entries, err)
+		}
+		return scan.Entries[0].Decision, scan.Entries[0].Reason
+	}
+	os.WriteFile(policy, []byte(`{"schema_version":1,"values":{"`+SettingHousekeepingUnownedRetentionHours+`":200}}`), 0o644)
+	if got, why := judge(72); got != LeftoverKeep || !strings.Contains(why, "can be resumed") {
+		t.Fatalf("F9: the owner's 200h retention did not keep its resumable runtime: %s %q", got, why)
+	}
+	os.WriteFile(policy, []byte(`{"schema_version":1,"values":{"`+SettingHousekeepingUnownedRetentionHours+`":"soon"}}`), 0o644)
+	if got, why := judge(72); got != LeftoverKeep || !strings.Contains(why, "retention of its project cannot be read") {
+		t.Fatalf("F9: an owner with an unreadable retention lost its runtime: %s %q", got, why)
+	}
+	os.WriteFile(policy, []byte(`{"schema_version":1,"values":{"`+SettingHousekeepingUnownedRetentionHours+`":1}}`), 0o644)
+	if got, _ := judge(72); got != LeftoverCollect {
+		t.Fatalf("fixture: past both retentions the runtime was %s", got)
+	}
+	if got, _ := judge(math.MaxInt); got != LeftoverKeep {
+		t.Fatalf("F16: an unbounded retention collected a resumable runtime by age: %s", got)
 	}
 }

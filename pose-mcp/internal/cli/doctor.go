@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -1664,6 +1665,11 @@ const (
 // past the thresholds.
 func doctorLeftovers(root string, locale cliLocale) (level, message, hint string) {
 	retention, rerr := posemodel.HousekeepingRetentionHours(root)
+	if rerr != nil {
+		// No age counts, the expiry of a resumable runtime included (batch
+		// round 46, reclaims F16).
+		retention = math.MaxInt
+	}
 	scan, err := posemodel.ScanLeftoversFor(root, "", retention, time.Now())
 	if err != nil {
 		// A scan that fails is said, not hidden (batch round 38, reclaims

@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -102,6 +103,8 @@ func cmdCleanup(args []string, stdout, stderr io.Writer) int {
 	switch {
 	case retentionUnknown != "":
 		report.Note = fmt.Sprintf("%s; nothing is collected by age, only what an ended run proves", retentionUnknown)
+		// As the note says: no age collects (batch round 46, reclaims F16).
+		retention = math.MaxInt
 	case rootErr != nil:
 		report.Note = fmt.Sprintf("outside a repository the retention is the default %dh and no worktree registration is checked", retention)
 	}

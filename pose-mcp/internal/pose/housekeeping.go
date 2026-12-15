@@ -547,11 +547,23 @@ func legacyRuntimeInUse(root, path string, active map[string]bool) string {
 // resumable and not yet continued, or cannot be read, and the retention has
 // not passed since the runtime last changed. It is "" when it can go.
 func resumableRuntimeKept(path string, changed time.Time, retentionHours int, now time.Time) string {
+	owner, state := readRuntimeOwner(path)
+	known := state == ownerValid && owner.Worktree != ""
+	// The retention is the longer of the collector's and the owning
+	// project's own: a project that keeps its interrupted runs 72 hours
+	// keeps them that long whoever collects (batch round 46, reclaims F9).
+	// An owner whose retention cannot be read keeps its runtime.
+	if known {
+		ownHours, err := HousekeepingRetentionHours(owner.Worktree)
+		if err != nil {
+			return "the retention of its project cannot be read (" + err.Error() + "), so it is kept"
+		}
+		retentionHours = max(retentionHours, ownHours)
+	}
 	if age := now.Sub(changed); age >= time.Duration(min(retentionHours, maxRetentionHours))*time.Hour {
 		return ""
 	}
-	owner, state := readRuntimeOwner(path)
-	if state != ownerValid || owner.Worktree == "" {
+	if !known {
 		return "its project cannot be established, so whether its run can be resumed cannot be checked; it is kept for the retention"
 	}
 	runs, lost, err := (Store{Root: owner.Worktree}).ReadReviewRuns("")

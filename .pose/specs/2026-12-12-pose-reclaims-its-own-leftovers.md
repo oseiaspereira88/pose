@@ -241,6 +241,7 @@ Cada requisito tem um teste que reprova antes da mudança: uma entrada viva, ret
 - 2026-12-14: rodada 45, A2/A3/A4.
 - 2026-12-15: ADR de modelo de ameaça decidida pelo mantenedor; A1 em Accepted limits L1.
 - 2026-12-15: rodada 46 F1 (L1 selada no formato 'Aceito porque') e F2 (LockFileEx no Windows; o teste A2 deixa de pular o Windows); compilação de teste windows ok, execução no Windows não observada
+- 2026-12-15: rodada 46 F9 (vale a maior retenção entre coletor e projeto dono; dono ilegível mantém) e F16 (cleanup e doctor sem idade quando a retenção não se lê); mutantes f9a/f9b mortos; f16d (fiação do doctor) sobreviveu: coberto só pelo teste de pacote da retenção ilimitada
 
 ### Follow-ups
 - [open] Round 33 N9: a package calling delegation through Go without a literal Git command bypasses the coverage test, waits because it is a heuristic over the tests' own sources, and a producer fixture to exercise it is test-of-tests work with little to protect beyond the isolation the suites already have (owner:@pose-maintainers crit:medium review:2027-01-31)
