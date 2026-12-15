@@ -1,0 +1,263 @@
+{
+  "run": {
+    "run_id": "rrn-2f1df4a2926d743e",
+    "proof_id": "rrp-4ba778843a1d4e0a0833983b2a548bd217b6c817db5313fbc2202f3010572377",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-9c86af4484a7de1b",
+  "bundle_id": "rvb-1db26beeeac4fd4e",
+  "bundle_digest": "sha256:1db26beeeac4fd4ea1a86b8a1ec221885c34b72b2623389fcd15387b4a15be6e",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/validate-concurrent-steps-integration",
+      "rationale": "sync.Once serializes hashing. Scratch release precedes removal and the serial lock test restores the timeout."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "The engine_version string and CLI argument shapes remain compatible."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Reviewed CLI flags, MCP results and stored identity. Older unequal identities trigger fresh validation without a schema change."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-458bc32bce651fe5",
+      "rationale": "R2 removes path and revision variation. R3 builds at the batch head and R1 hashes the running Linux image. R5 shortens only the test wait. Design assessment observed 11 entries and no structural deltas."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N4"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-458bc32bce651fe5",
+      "rationale": "The eleven entries implement R1–R3 and R5. No catalogue optimization, matrix change or new parallelism entered the patch."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+      "rationale": "Reviewed executable replacement, scratch ownership and process arguments. Linux hashes the running image, other platforms decline path hashing, and the new subprocess uses separate arguments and bounded output."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-458bc32bce651fe5",
+      "rationale": "Sharing build arguments and caching one digest avoids a new cache or schema. Flags alone cannot bind the running code. If builds vary with identical inputs, recheck reproducibility before expanding reuse."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-validation-and-review-cost-less --strict",
+      "rationale": "Completed read-only assessment."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-458bc32bce651fe5",
+      "rationale": "Completed read-only assessment."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Completed read-only assessment."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Completed read-only assessment."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/validation-check-materiality-integration",
+      "rationale": "70 contracts evaluated. Three HTTP consumer gaps lie outside the diff."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "One uncovered panic outside scope. Two unrelated specs could not be parsed."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the completed review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Completed read-only assessment."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Completed read-only assessment."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "Completed read-only assessment."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed matrix result."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "The matrix declares no docs-site check."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Sealed matrix result."
+    }
+  ],
+  "evidence_refs": [
+    "N1",
+    "N2",
+    "N3",
+    "N4",
+    "delegated-run:rrn-2f1df4a2926d743e",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/validate-concurrent-steps-integration",
+    "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+    "structure:design-458bc32bce651fe5"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/validate_carry.go:320",
+      "action": "R3 fails on macOS and Windows. engineExecutable always declines there. Both builds omit VCS data (engine_build.go:15) and retain -dev, so line 381 makes even identical builds incomparable. Prepare reruns all checks after an index-only change. Provide stable running-image identity on supported platforms and test actual publish-to-prepare reuse.",
+      "disposition": "open"
+    },
+    {
+      "id": "N2",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/validate_carry.go:94",
+      "action": "Small and in scope. Distinguish missing identity from a dirty revision and test both messages.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "An unstamped development build with no readable image is described as modified from a recorded revision even when none exists.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N3",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:469",
+      "action": "Small and in scope. Probe source before scratch allocation and test the absent-source branch with unusable TMPDIR.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "A repository without engine source now fails before in-process validation if temporary storage or the scratch lock is unavailable.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N4",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/cli.md:52",
+      "action": "Small and in scope. Document version plus digest and the fallback conditions for a full run.",
+      "disposition": "accepted-risk",
+      "owner": "docs-site maintainers",
+      "rationale": "Lines 52 and 165 promise reuse and executable hashing without explaining the unreadable-image fallback or the unstamped development refusal.",
+      "review_by": "2027-01-15"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:1db26beeeac4fd4ea1a86b8a1ec221885c34b72b2623389fcd15387b4a15be6e",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-2f1df4a2926d743e",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-15T07:31:29Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-1db26beeeac4fd4e",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "GpQ9tOXcGFYk9vG5T8pfYwdVdc5pjMW5tU/Owp84wLxXvHAy/SlogAM8VRmlCBoIgqayMAtIVrguSHzOEMbgDA=="
+  },
+  "attested_at": "2026-12-15T07:31:29Z",
+  "path": ".pose/review-attestations/rva-9c86af4484a7de1b.json"
+}
