@@ -1,0 +1,112 @@
+{
+  "batch": "20261215T052002-3af00f16",
+  "follow_ups": [
+    {
+      "id": "Chain25",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:506 — With src/x moved to docs/x, docs to arch and arch/x to final, retaining arch/other, line 569 ignores the final exact hop and rejects src/x.",
+      "disposition": "wait",
+      "reason": "Chain25: mixed file-then-directory hop chains with a retained sibling are rare; a general hop resolver is its own change, and the record is refused, not misapplied",
+      "decided_at": "2026-12-15T06:12:03Z"
+    },
+    {
+      "id": "Pin25",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:465 — HEAD can change between sizing and buffering a record and before checking its destination at 619. Line 439 substitutes diff cleanliness for committed bytes.",
+      "disposition": "wait",
+      "reason": "Pin25: HEAD moving between sizing and reading is a same-user process per ADR local-disk-operations-trust-the-same-user; a commit-pinned read path is its own change",
+      "decided_at": "2026-12-15T06:12:03Z"
+    },
+    {
+      "id": "Disk25",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:763 — Directory-only moves skip disk verification. A locally deleted child passes on index and commit alone.",
+      "disposition": "wait",
+      "reason": "Disk25: a child deleted locally under a directory-only move is the operator's own edit; disk verification of directory moves waits for the commit-pinned read path (Pin25)",
+      "decided_at": "2026-12-15T06:12:03Z"
+    },
+    {
+      "id": "Crash25",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/spec_format.go:316 — Interruption before 323 leaves an unrecorded conversion skipped at 218. release_lifecycle.go:366-393 moves all fragments before recording.",
+      "disposition": "wait",
+      "reason": "Crash25: the conversion interrupted before its record is retried as unrecorded work; recording before moving fragments in release_lifecycle is its own change across both writers",
+      "decided_at": "2026-12-15T06:12:03Z"
+    },
+    {
+      "id": "Open25",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:909 — A FIFO journal root passes confinement and blocks native Open before enumeration or error reporting.",
+      "disposition": "wait",
+      "reason": "Open25: a FIFO placed as the journal root is a same-user act per ADR local-disk-operations-trust-the-same-user; it blocks, it does not corrupt",
+      "decided_at": "2026-12-15T06:12:03Z"
+    },
+    {
+      "id": "List25",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:688 — A swap after 685 hides conflicts from the pathname listing while 745 links into the original directory.",
+      "disposition": "wait",
+      "reason": "List25: a swap of the listed directory is a same-user race per ADR local-disk-operations-trust-the-same-user; conflicts hidden by it are found by the next resolution",
+      "decided_at": "2026-12-15T06:12:03Z"
+    },
+    {
+      "id": "Cost25",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:518 — Equivalent moves repeat pairwise checks and hashes. Cycles walk to graph size at 745.",
+      "disposition": "wait",
+      "reason": "Cost25: equivalent moves and long cycles are rare in real journals; cost bounds wait for a measured case",
+      "decided_at": "2026-12-15T06:12:03Z"
+    },
+    {
+      "id": "Git25",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:419 — Recursive tree and diff output buffers nested names outside the journal cap.",
+      "disposition": "wait",
+      "reason": "Git25: nested tree and diff output is bounded by the governed capture's own byte cap; a per-journal cap is a refinement",
+      "decided_at": "2026-12-15T06:12:03Z"
+    },
+    {
+      "id": "Reservation25",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/spec_format.go:509 — A file substituted before Lstat becomes the reservation witness and is deleted at 518.",
+      "disposition": "wait",
+      "reason": "Reservation25: a file substituted before Lstat is a same-user race per ADR local-disk-operations-trust-the-same-user",
+      "decided_at": "2026-12-15T06:12:03Z"
+    },
+    {
+      "id": "Link25",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:745 — Replacing tmp after close publishes a different object. The witness only guards undo.",
+      "disposition": "wait",
+      "reason": "Link25: replacing tmp after close is a same-user race per ADR local-disk-operations-trust-the-same-user; recorded under Accepted limits L1",
+      "decided_at": "2026-12-15T06:12:03Z"
+    },
+    {
+      "id": "Root25",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/open_dir_nofollow_unix.go:16 — Reopening project.Name() for each parent follows a substituted project link outside the held root.",
+      "disposition": "wait",
+      "reason": "Root25: a project link substituted by the same user is trusted per ADR local-disk-operations-trust-the-same-user; reopening under the held root is a refinement",
+      "decided_at": "2026-12-15T06:12:03Z"
+    },
+    {
+      "id": "Pair25",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/spec_format.go:355 — Amendment failure leaves spec.md converted alone and retry skips the folder.",
+      "disposition": "wait",
+      "reason": "Pair25: an amendment failure leaves a state the next run reports; making the pair atomic is its own change",
+      "decided_at": "2026-12-15T06:12:03Z"
+    },
+    {
+      "id": "Digest25",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/spec_format.go:323 — Format and release_lifecycle.go:393 hash by destination name. A concurrent save can change recorded bytes or be moved back on rollback.",
+      "disposition": "wait",
+      "reason": "Digest25: a concurrent save by the same user during a relocation is trusted per ADR local-disk-operations-trust-the-same-user; hashing by handle is a refinement",
+      "decided_at": "2026-12-15T06:12:03Z"
+    }
+  ],
+  "run": "rrn-c7fe8fdefb76eca4",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-relocation-journal"
+}
