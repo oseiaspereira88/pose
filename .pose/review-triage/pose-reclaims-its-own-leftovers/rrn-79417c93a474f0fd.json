@@ -52,7 +52,10 @@
     {
       "id": "A11",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/housekeeping.go:550 — A one-hour collector expires a two-hour resumable runtime despite its owner’s 72-hour retention."
+      "text": "pose-mcp/internal/pose/housekeeping.go:550 — A one-hour collector expires a two-hour resumable runtime despite its owner’s 72-hour retention.",
+      "disposition": "wait",
+      "reason": "A11: a one-hour collector against a 72-hour retention needs the retention read per owner; a housekeeping policy change",
+      "decided_at": "2026-12-15T02:51:44Z"
     },
     {
       "id": "A12",
