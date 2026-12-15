@@ -27,6 +27,13 @@ func engineBuildArgs(bin string) []string {
 	return []string{"build", "-trimpath", "-buildvcs=false", "-o", bin, "./cmd/pose"}
 }
 
+// engineBinaryPath names the engine built into scratch absolutely, so the
+// build that runs in the module and the steps that run in the repository
+// name one file when TMPDIR is relative (batch rounds 54 and 55, cost N8).
+func engineBinaryPath(scratch string) (string, error) {
+	return filepath.Abs(filepath.Join(scratch, engineBinaryName(runtime.GOOS)))
+}
+
 // buildEngineAt builds the engine of the repository at root into scratch,
 // when root holds its source, and returns the binary. A root without the
 // engine's source returns "" and no failure; a source that cannot be
@@ -38,10 +45,7 @@ func buildEngineAt(root, scratch string) (string, int, string) {
 	} else if err != nil {
 		return "", -1, "the engine source cannot be inspected: " + err.Error()
 	}
-	// Absolute, so the build that runs in the module and the step that runs
-	// in the repository name one file when TMPDIR is relative (batch round
-	// 54, cost N8).
-	bin, err := filepath.Abs(filepath.Join(scratch, engineBinaryName(runtime.GOOS)))
+	bin, err := engineBinaryPath(scratch)
 	if err != nil {
 		return "", -1, "the engine's scratch cannot be named: " + err.Error()
 	}

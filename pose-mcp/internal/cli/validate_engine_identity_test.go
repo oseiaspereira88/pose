@@ -56,7 +56,9 @@ func TestTheEngineIdentityIsTheExecutablesDigest(t *testing.T) {
 	if got := digestExecutable(func() (string, error) { return filepath.Join(dir, "missing"), nil }); got != "" {
 		t.Fatalf("R1: an unreadable executable has a digest: %q", got)
 	}
-	if runtime.GOOS == "linux" {
+	// Linux names the running image at /proc/self/exe; where that cannot be
+	// read, R1 falls back to the version alone (batch round 55, N9).
+	if _, err := os.Stat("/proc/self/exe"); runtime.GOOS == "linux" && err == nil {
 		identity, ok := engineIdentity()
 		if !ok || !strings.HasPrefix(identity, version.Version+"+sha256:") {
 			t.Fatalf("R1: the running engine's identity is %q (%v)", identity, ok)

@@ -93,7 +93,7 @@ Cada requisito tem um teste que falha sem a mudança e um mutante morto. Os temp
 - R3 [satisfied] test:TestAPrepareValidatesWithTheEngineOfTheBatchHead
 - R4 [withdrawn: measured at 4%; the whole-catalogue read belongs to spec pose-spec-catalogue-indexed-by-identity R1 and R2]
 - R5 [satisfied] test:TestTheNonGitInstallLockFollowsThePhysicalDirectory
-- R6 [satisfied] test:TestCarryLetsAnUnchangedCriticalModuleInherit test:TestCarryNeverInheritsForAModuleReadingAnAdministrativeRecord test:TestCarryRunsReadersOfAnAdministrativeDirectoryAndTheirDependents test:TestADependencyMayHoldAnAdministrativeRecord test:TestCarryLetsAReaderOfTheMatrixInherit
+- R6 [satisfied] test:TestCarryLetsAnUnchangedCriticalModuleInherit test:TestCarryNeverInheritsForAModuleReadingAnAdministrativeRecord test:TestCarryRunsReadersOfAnAdministrativeDirectoryAndTheirDependents test:TestADependencyMayHoldAnAdministrativeRecord test:TestCarryLetsAReaderOfTheMatrixInherit test:TestOnlyTheActiveMatrixIsExempt
 
 ## 7. Final Report
 
@@ -116,6 +116,7 @@ Cada requisito tem um teste que falha sem a mudança e um mutante morto. Os temp
 - 2026-12-15: rodada 52 N1 (dependência em diretório que contém ou envolve registro administrativo) e N2 (dependentes semeados antes da propagação transitiva); N9 (monorepo-recipes); mutantes m0, m1, m3, m4 e a troca de ordem mortos
 - 2026-12-15: rodada 53 N1: MayHoldAdministrativeRecord lê o caminho do layout 2 pelo layout 1 e conta diretórios do layout 2 que envolvem registros e famílias review-*; mutantes k1, k2, k4 mortos, k3 equivalente
 - 2026-12-15: rodada 54 N1 (a matriz material não força rerun; teste de herança com mesmo head) e N8 (binário do lote em caminho absoluto sob TMPDIR relativo); mutantes j1, j2 mortos
+- 2026-12-15: rodada 55 N1 (exceção só para a matriz no lugar do layout ativo; mutantes e1, e2 mortos), N8 (publish usa engineBinaryPath absoluto) e N9 (teste de identidade aceita /proc/self/exe ilegível)
 
 ### Follow-ups
 - [open] `pose commit` and `pose fixes commit` refuse a path that was deleted (git add fails on the missing pathspec), so a removal must be committed by hand with the trailer; seen 2026-12-15 removing held_image_*.go. Waits because the commit verb's path handling is its own change: a deleted tracked path should be staged with `git rm --cached` or `git add -A -- path`.

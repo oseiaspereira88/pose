@@ -46,6 +46,15 @@ func IsAdministrativePath(p string) bool {
 // and 53, cost N1).
 func MayHoldAdministrativeRecord(root, p string) bool {
 	p = path.Clean(filepath.ToSlash(p))
+	// A material index, where this instance's layout keeps it, is read by
+	// the checks themselves, and its committed content is what they ran on;
+	// the same name elsewhere is no exception (batch rounds 54 and 55, cost
+	// N1).
+	for v1 := range materialIndexes {
+		if p == InstanceRel(root, v1) {
+			return false
+		}
+	}
 	instance := path.Dir(strings.TrimSuffix(administrativeDirs[0], "/"))
 	if IsAdministrativePathAt(root, p) || mayHoldAdministrativeV1(instance, LayoutV1Path(p)) {
 		return true
@@ -60,11 +69,6 @@ func MayHoldAdministrativeRecord(root, p string) bool {
 
 // mayHoldAdministrativeV1 is MayHoldAdministrativeRecord for a layout-1 path.
 func mayHoldAdministrativeV1(instance, p string) bool {
-	// A material index is read by the checks themselves, and its committed
-	// content is what they ran on (batch round 54, cost N1).
-	if materialIndexes[p] {
-		return false
-	}
 	if isAdministrativePathIn(1, p) || p == "." || p == instance || strings.HasPrefix(p, instance+"/review-") {
 		return true
 	}

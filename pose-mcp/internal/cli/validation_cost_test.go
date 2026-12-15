@@ -103,3 +103,12 @@ func TestTheBatchEngineIsNamedAbsolutelyUnderARelativeTMPDIR(t *testing.T) {
 		t.Fatalf("N8: built %q, returned %q (%d %s)", built, bin, code, out)
 	}
 }
+
+// TestPublishNamesItsEngineAbsolutely covers batch round 55, cost N8: the
+// path publish builds to is absolute under a relative scratch.
+func TestPublishNamesItsEngineAbsolutely(t *testing.T) {
+	bin, err := engineBinaryPath("rel-scratch")
+	if err != nil || !filepath.IsAbs(bin) {
+		t.Fatalf("N8: %q %v", bin, err)
+	}
+}
