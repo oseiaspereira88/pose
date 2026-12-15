@@ -52,7 +52,10 @@
     {
       "id": "Cost24",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/delivery_integrity.go:518 — Equivalent moves repeat pairwise comparisons and hashes. Cycles run to graph size at 745."
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:518 — Equivalent moves repeat pairwise comparisons and hashes. Cycles run to graph size at 745.",
+      "disposition": "wait",
+      "reason": "Cost24: as Cost23 in round 44, repeated comparisons and hashes are performance only, bounded by journal size",
+      "decided_at": "2026-12-15T02:51:43Z"
     },
     {
       "id": "Git24",
