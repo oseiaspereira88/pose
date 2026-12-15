@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -10,10 +11,13 @@ import (
 	"io/fs"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
+	"syscall"
+	"time"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
@@ -21,7 +25,21 @@ import (
 // publishRunner runs one step's program in dir and returns its exit code and
 // combined output; tests replace it.
 var publishRunner = func(dir string, env []string, name string, args ...string) (int, string) {
-	cmd := exec.Command(name, args...)
+	// An interrupt or a termination sent to this process alone reaches the
+	// step too, so a child validation never outlives the scratch its parent
+	// removes; the child gets SIGTERM to run its own cancellation, and is
+	// killed only if it does not end (spec
+	// pose-operator-flow-gaps-of-2026-12-15 R3).
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	cmd := exec.CommandContext(ctx, name, args...)
+	cmd.Cancel = func() error {
+		if err := cmd.Process.Signal(syscall.SIGTERM); err != nil {
+			return cmd.Process.Kill()
+		}
+		return nil
+	}
+	cmd.WaitDelay = publishStepGrace
 	cmd.Dir = dir
 	cmd.Env = append(os.Environ(), env...)
 	// Only a bounded tail of the output is kept, so a step that prints a
@@ -37,6 +55,10 @@ var publishRunner = func(dir string, env []string, name string, args ...string) 
 	}
 	return -1, out.String() + err.Error()
 }
+
+// publishStepGrace is how long a step may take to end after it is told to,
+// before it is killed.
+var publishStepGrace = 30 * time.Second
 
 // publishTailBytes bounds the output a step keeps.
 const publishTailBytes = 64 << 10
