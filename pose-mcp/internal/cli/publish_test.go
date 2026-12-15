@@ -1,11 +1,14 @@
 package cli
 
 import (
+	"bytes"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
 
 type publishLines struct{ lines []string }
@@ -158,5 +161,52 @@ func TestPublishBuildsTheEngineReproducibly(t *testing.T) {
 	got := strings.Join(build, " ")
 	if !strings.HasPrefix(got, "build -trimpath -buildvcs=false -o ") || !strings.HasSuffix(got, " ./cmd/pose") {
 		t.Fatalf("R2: publish built the engine with %q", got)
+	}
+}
+
+// TestPublishCommitsTheIndexUnderPOSEIndex covers spec
+// pose-index-commits-carry-pose-index R1: with no --spec, a publish whose
+// index changed commits it under POSE-Index, the generation the step
+// published, and no spec, and pushes it.
+func TestPublishCommitsTheIndexUnderPOSEIndex(t *testing.T) {
+	root, git := suggestChangesRepo(t)
+	withCommitIdentity(t, root)
+	// The real index takes the transfer lock, which a project ignores.
+	os.WriteFile(filepath.Join(root, ".gitignore"), []byte(".pose/transfers/.authority-transfer.lock\n"), 0o644)
+	git("add", ".gitignore")
+	git("commit", "-qm", "ignore the transfer lock", "-m", "POSE-Spec: alpha")
+	remote := filepath.Join(t.TempDir(), "remote.git")
+	if out, err := exec.Command("git", "init", "-q", "--bare", remote).CombinedOutput(); err != nil {
+		t.Fatal(err, string(out))
+	}
+	git("remote", "add", "origin", remote)
+	saved := publishRunner
+	t.Cleanup(func() { publishRunner = saved })
+	publishRunner = func(dir string, env []string, name string, args ...string) (int, string) {
+		if name == "git" {
+			return saved(dir, env, name, args...)
+		}
+		if args[0] == "index" {
+			var out bytes.Buffer
+			return cmdIndex(root, nil, &out, &out), out.String()
+		}
+		return 0, "ok"
+	}
+	var lines publishLines
+	if code := publishSteps(root, "", "origin", &lines); code != 0 {
+		t.Fatalf("R1: publish: %v", lines.lines)
+	}
+	body, _ := exec.Command("git", "-C", root, "log", "-1", "--format=%B").Output()
+	generations, specToo := posemodel.IndexCommitTrailers(string(body))
+	if len(generations) != 1 || specToo {
+		t.Fatalf("R1: the index commit is not a POSE-Index commit: %q", body)
+	}
+	if want, _ := posemodel.CurrentIndexGenerationID(root); generations[0] != want {
+		t.Fatalf("R1: the trailer names %s, the descriptor %s", generations[0], want)
+	}
+	head, _ := exec.Command("git", "-C", root, "rev-parse", "HEAD").Output()
+	pushed, _ := exec.Command("git", "-C", remote, "rev-parse", "main").Output()
+	if string(head) != string(pushed) {
+		t.Fatalf("R1: the index commit was not pushed")
 	}
 }

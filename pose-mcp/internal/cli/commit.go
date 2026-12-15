@@ -504,7 +504,7 @@ func commitCarriesTrailers(root, commit, body string) error {
 	}
 	for _, line := range strings.Split(body, "\n") {
 		line = strings.TrimRight(line, "\r")
-		if strings.HasPrefix(line, "POSE-Spec:") && !have[line] {
+		if (strings.HasPrefix(line, "POSE-Spec:") || strings.HasPrefix(line, posemodel.IndexTrailerKey+":")) && !have[line] {
 			return fmt.Errorf("commit %s lost its trailer %q", commit, line)
 		}
 	}

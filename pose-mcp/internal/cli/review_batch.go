@@ -3409,7 +3409,7 @@ func reindexAfterClose(wt, slug string) string {
 	if now := posemodel.PublishedIndexGeneration(wt); now != generation {
 		return "closed; the regenerated index was not committed: another index publication (" + now + ") replaced " + generation + " before the commit; run `pose index` in " + wt + " and commit"
 	}
-	commit, err := commitPaths(wt, changed, "chore(pose): index after closing spec:"+slug, slug)
+	commit, err := commitIndexPaths(wt, changed, "chore(pose): index after closing spec:"+slug)
 	if err != nil {
 		return "closed; the regenerated index was not committed: " + err.Error()
 	}
@@ -3719,7 +3719,7 @@ func regenerateBatchIndex(root string, b *reviewBatch) error {
 		return fmt.Errorf("the batch was merged, and the index left changes it does not generate (%s); commit or discard them, then finish again", strings.Join(stray, ", "))
 	}
 	if len(paths) > 0 {
-		if _, err := commitPaths(root, paths, "chore(pose): regenerate the indexes of review batch "+b.ID, b.Trailer); err != nil {
+		if _, err := commitIndexPaths(root, paths, "chore(pose): regenerate the indexes of review batch "+b.ID); err != nil {
 			return err
 		}
 	}

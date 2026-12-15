@@ -586,6 +586,8 @@ type TrailerAuditCommit struct {
 	Subject string   `json:"subject"`
 	Spec    string   `json:"spec,omitempty"`
 	Paths   []string `json:"paths,omitempty"`
+	// Reason says why an index commit is not admissible.
+	Reason string `json:"reason,omitempty"`
 }
 
 // SpecTrailerAudit reads the commits since the last release tag (spec
@@ -595,9 +597,31 @@ type TrailerAuditCommit struct {
 // outputs only (the index a closeout regenerates after closing). base is the
 // tag; with no tag the audit reads nothing.
 func (s Store) SpecTrailerAudit() (untrailed, closed []TrailerAuditCommit, base string, err error) {
+	audit, err := s.TrailerAudit()
+	return audit.Untrailed, audit.Closed, audit.Base, err
+}
+
+// TrailerAuditResult is what the trailer audit finds since the last release
+// tag: commits with no trailer that touch a contract surface, commits that
+// attach a closed spec, and index commits that are not admissible (ADR
+// 2026-12-15-an-index-commit-carries-pose-index-not-a-spec).
+type TrailerAuditResult struct {
+	Untrailed, Closed, IndexInadmissible []TrailerAuditCommit
+	Base                                 string
+}
+
+// TrailerAudit is SpecTrailerAudit with the audit of POSE-Index commits: one
+// that is admissible is no change of any spec and is never untrailed; one
+// that is not is reported with its Reason.
+func (s Store) TrailerAudit() (TrailerAuditResult, error) {
+	untrailed, closed, index, base, err := s.trailerAudit()
+	return TrailerAuditResult{Untrailed: untrailed, Closed: closed, IndexInadmissible: index, Base: base}, err
+}
+
+func (s Store) trailerAudit() (untrailed, closed, index []TrailerAuditCommit, base string, err error) {
 	globs, err := s.ContractSurfaceGlobs()
 	if err != nil {
-		return nil, nil, "", err
+		return nil, nil, nil, "", err
 	}
 	git := func(args ...string) ([]byte, error) {
 		return RawHistoryGit(s.Root, append([]string{"-c", "core.quotePath=false"}, args...)...).Output()
@@ -610,7 +634,7 @@ func (s Store) SpecTrailerAudit() (untrailed, closed []TrailerAuditCommit, base 
 	// commits after it stay audited (batch round 30, M4).
 	listed, lerr := git("tag", "--list", "v[0-9]*", "--merged", "HEAD")
 	if lerr != nil {
-		return nil, nil, "", fmt.Errorf("pose: the release tags cannot be read: %w", gitStderr(lerr))
+		return nil, nil, nil, "", fmt.Errorf("pose: the release tags cannot be read: %w", gitStderr(lerr))
 	}
 	describe := []string{"describe", "--tags", "--abbrev=0", "--match", "v[0-9]*", "--exclude", "*-*"}
 	releases := 0
@@ -622,11 +646,11 @@ func (s Store) SpecTrailerAudit() (untrailed, closed []TrailerAuditCommit, base 
 		}
 	}
 	if releases == 0 {
-		return nil, nil, "", nil
+		return nil, nil, nil, "", nil
 	}
 	tag, terr := git(append(describe, "HEAD")...)
 	if terr != nil {
-		return nil, nil, "", fmt.Errorf("pose: the last release tag cannot be resolved: %w", gitStderr(terr))
+		return nil, nil, nil, "", fmt.Errorf("pose: the last release tag cannot be resolved: %w", gitStderr(terr))
 	}
 	base = strings.TrimSpace(string(tag))
 	// Paths are NUL records, kept byte for byte; a merge is read against its
@@ -634,11 +658,12 @@ func (s Store) SpecTrailerAudit() (untrailed, closed []TrailerAuditCommit, base 
 	// audit-path-quoting, merge-commits-omitted, rename-source-omitted).
 	out, err := git("log", "-z", "--no-renames", "--diff-merges=first-parent", "--format=%x1e%H%x1f%cI%x1f%s%x1f%B%x1f", "--name-only", base+"..HEAD", "--")
 	if err != nil {
-		return nil, nil, base, fmt.Errorf("pose: commits since %s: %w", base, gitStderr(err))
+		return nil, nil, nil, base, fmt.Errorf("pose: commits since %s: %w", base, gitStderr(err))
 	}
 	type commit struct {
 		TrailerAuditCommit
 		specs []string
+		body  string
 	}
 	var commits []commit
 	for _, rec := range strings.Split(string(out), "\x1e") {
@@ -646,7 +671,7 @@ func (s Store) SpecTrailerAudit() (untrailed, closed []TrailerAuditCommit, base 
 		if len(parts) < 5 {
 			continue
 		}
-		c := commit{TrailerAuditCommit: TrailerAuditCommit{Commit: parts[0], Date: parts[1], Subject: parts[2]}}
+		c := commit{TrailerAuditCommit: TrailerAuditCommit{Commit: parts[0], Date: parts[1], Subject: parts[2]}, body: parts[3]}
 		for _, line := range strings.Split(parts[3], "\n") {
 			if slug, ok := strings.CutPrefix(strings.TrimSpace(line), "POSE-Spec:"); ok && strings.TrimSpace(slug) != "" {
 				c.specs = append(c.specs, strings.TrimSpace(slug))
@@ -675,6 +700,21 @@ func (s Store) SpecTrailerAudit() (untrailed, closed []TrailerAuditCommit, base 
 		}
 	}
 	for _, c := range commits {
+		// An index commit is judged by its own admission and is no change
+		// of any spec (ADR 2026-12-15-an-index-commit-carries-pose-index-
+		// not-a-spec).
+		if generations, _ := IndexCommitTrailers(c.body); len(generations) > 0 {
+			commit := c.Commit
+			why := IndexCommitInadmissible(s.Root, c.Paths, c.body, func(p string) ([]byte, error) {
+				return git("show", commit+":"+p)
+			})
+			if why != "" {
+				found := c.TrailerAuditCommit
+				found.Reason = why
+				index = append(index, found)
+			}
+			continue
+		}
 		if len(c.specs) == 0 {
 			var touched []string
 			for _, p := range c.Paths {
@@ -709,7 +749,7 @@ func (s Store) SpecTrailerAudit() (untrailed, closed []TrailerAuditCommit, base 
 			// closed-status-from-checkout).
 			done, derr := s.specDoneAtParent(git, c.Commit, slug, specPath[slug])
 			if derr != nil {
-				return nil, nil, base, derr
+				return nil, nil, nil, base, derr
 			}
 			if !done {
 				continue
@@ -719,7 +759,7 @@ func (s Store) SpecTrailerAudit() (untrailed, closed []TrailerAuditCommit, base 
 			closed = append(closed, found)
 		}
 	}
-	return untrailed, closed, base, nil
+	return untrailed, closed, index, base, nil
 }
 
 // releaseTagName reports a release tag: v, then digits and dots, with no

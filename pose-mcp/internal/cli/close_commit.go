@@ -295,6 +295,30 @@ func closeGitOutput(cmd *exec.Cmd) (string, error) {
 // commitPaths commits exactly paths, whatever else the index holds, under
 // one POSE-Spec trailer.
 func commitPaths(root string, paths []string, subject, slug string) (string, error) {
+	return commitPathsWithTrailer(root, paths, subject, "POSE-Spec: "+slug)
+}
+
+// commitIndexPaths commits the regenerated index set under POSE-Index, the
+// generation its descriptor publishes, and under no spec (ADR
+// 2026-12-15-an-index-commit-carries-pose-index-not-a-spec): every path must
+// be a file of the index set.
+func commitIndexPaths(root string, paths []string, subject string) (string, error) {
+	if len(paths) == 0 {
+		return "", nil
+	}
+	for _, p := range paths {
+		if !posemodel.IsIndexCommitPath(root, p) {
+			return "", fmt.Errorf("%s is not a file of the index set, so it cannot go in an index commit", p)
+		}
+	}
+	generation, err := posemodel.CurrentIndexGenerationID(root)
+	if err != nil {
+		return "", err
+	}
+	return commitPathsWithTrailer(root, paths, subject, posemodel.IndexTrailerKey+": "+generation)
+}
+
+func commitPathsWithTrailer(root string, paths []string, subject, trailer string) (string, error) {
 	if len(paths) == 0 {
 		return "", nil
 	}
@@ -359,7 +383,7 @@ func commitPaths(root string, paths []string, subject, slug string) (string, err
 		cleanup := unstage()
 		return "", fmt.Errorf("git add: %v: %s%s", err, out, cleanup)
 	}
-	commit := append([]string{"commit", "-q", "--cleanup=verbatim", "-m", subject, "-m", "POSE-Spec: " + slug, "--"}, paths...)
+	commit := append([]string{"commit", "-q", "--cleanup=verbatim", "-m", subject, "-m", trailer, "--"}, paths...)
 	if out, err := closeGitOutput(git(commit...)); err != nil {
 		cleanup := unstage()
 		return "", fmt.Errorf("git commit: %v: %s%s", err, out, cleanup)

@@ -749,7 +749,7 @@ var commandHelpCatalog = map[string]CommandHelp{
 		DescriptionPtBR: "start abre (ou retoma) um worktree no branch pose-fixes/<faixa>, ao lado do checkout de publicação, e o atualiza com o main do remoto. commit é o pose commit dentro da faixa: os caminhos podem ser relativos ao diretório atual ou ao repositório, e uma spec fechada recebe o commit sem trailer, claim nem log dela. publish mescla o main do remoto na faixa, avança o checkout de publicação até ela quando nenhum lote está preparando ou rodando ali, e roda o pose publish nesse checkout; com um lote rodando, para sem tocar no checkout.",
 		Flags: []FlagHelp{
 			{"--name <lane>", "The lane's name (default fixes)", "O nome da faixa (padrão fixes)"},
-			{"--spec <slug>", "commit: the spec the fix belongs to; publish: the spec whose trailer the index commit carries", "commit: a spec da correção; publish: a spec cujo trailer o commit do índice leva"},
+			{"--spec <slug>", "commit: the spec the fix belongs to; publish: the spec whose lint runs", "commit: a spec da correção; publish: a spec cujo lint roda"},
 			{"--remote <name>", "The remote (default origin)", "O remoto (padrão origin)"},
 		},
 		Examples: []string{
@@ -763,10 +763,10 @@ var commandHelpCatalog = map[string]CommandHelp{
 		SummaryEN:       "Validate, index, check and push, stopping at the first failing step",
 		SummaryPtBR:     "Valida, indexa, verifica e envia, parando no primeiro passo que falha",
 		Usage:           "pose publish [--spec <slug>] [--remote <name>] [--dry-run]",
-		DescriptionEN:   "Runs, in order: the build (in a repository that holds the engine source, the binary is built from it and runs every later step), pose validate --strict, pose lint-spec of the spec, pose index and the commit of the changed index under the spec's trailer, pose check --strict, and the push of the current branch to the remote (origin by default). It stops at the first step that fails, names it and prints its last lines; nothing after it runs. An index that changed with no --spec stops the publication, so its commit carries a trailer.",
-		DescriptionPtBR: "Roda, em ordem: o build (num repositório que contém o código do motor, o binário é construído dele e roda todos os passos seguintes), pose validate --strict, pose lint-spec da spec, pose index e o commit do índice alterado sob o trailer da spec, pose check --strict e o push do branch atual para o remoto (origin por padrão). Para no primeiro passo que falha, diz qual e mostra as últimas linhas; nada depois dele roda. Um índice alterado sem --spec para a publicação, para que o commit dele leve trailer.",
+		DescriptionEN:   "Runs, in order: the build (in a repository that holds the engine source, the binary is built from it and runs every later step), pose validate --strict, pose lint-spec of the spec, pose index and the commit of the changed index under POSE-Index, the generation it publishes, and under no spec, pose check --strict, and the push of the current branch to the remote (origin by default). It stops at the first step that fails, names it and prints its last lines; nothing after it runs. An index that publishes no generation is committed under the --spec trailer instead, and stops the publication without --spec.",
+		DescriptionPtBR: "Roda, em ordem: o build (num repositório que contém o código do motor, o binário é construído dele e roda todos os passos seguintes), pose validate --strict, pose lint-spec da spec, pose index e o commit do índice alterado sob POSE-Index, a geração que ele publica, e sob nenhuma spec, pose check --strict e o push do branch atual para o remoto (origin por padrão). Para no primeiro passo que falha, diz qual e mostra as últimas linhas; nada depois dele roda. Um índice que não publica geração é comitado sob o trailer de --spec, e sem --spec para a publicação.",
 		Flags: []FlagHelp{
-			{"--spec <slug>", "The spec whose lint runs and whose trailer the index commit carries", "A spec cujo lint roda e cujo trailer o commit do índice leva"},
+			{"--spec <slug>", "The spec whose lint runs", "A spec cujo lint roda"},
 			{"--remote <name>", "The remote to push to (default origin)", "O remoto para o push (padrão origin)"},
 		},
 		Examples: []string{

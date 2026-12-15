@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
 
 // conflictingBatch prepares a batch and commits a different version of path
@@ -48,10 +50,17 @@ func TestAFinishRegeneratesConflictingIndexes(t *testing.T) {
 	if strings.Contains(string(raw), `"side"`) {
 		t.Fatalf("the conflicted index was taken from a side, not regenerated: %s", raw)
 	}
-	for _, line := range batchLog(t, root, 2) {
-		if !strings.HasSuffix(line, "|batchspec") {
-			t.Fatalf("a finish commit lacks the batch trailer: %v", batchLog(t, root, 2))
-		}
+	// The merge carries the batch trailer; the regenerated index carries
+	// POSE-Index and no spec, so it is no change of the batch's spec (ADR
+	// 2026-12-15-an-index-commit-carries-pose-index-not-a-spec).
+	log := batchLog(t, root, 2)
+	if !strings.HasSuffix(log[1], "|batchspec") || !strings.HasSuffix(log[0], "|") {
+		t.Fatalf("the finish commits' trailers: %v", log)
+	}
+	body, _ := exec.Command("git", "-C", root, "log", "-1", "--format=%B").Output()
+	generations, specToo := posemodel.IndexCommitTrailers(string(body))
+	if len(generations) != 1 || specToo || !strings.HasPrefix(generations[0], "gen-") {
+		t.Fatalf("the regenerated index is not a POSE-Index commit: %q", body)
 	}
 }
 

@@ -32,3 +32,13 @@ func TestAnUnobservableIndexStopsTheCommitUntouched(t *testing.T) {
 		t.Fatal("Close9StagedObservation: the index was touched after a failed observation")
 	}
 }
+
+// TestAnIndexCommitTakesOnlyTheIndexSet covers spec
+// pose-index-commits-carry-pose-index R1: the batch and close producers
+// refuse to put anything but the index set in a POSE-Index commit.
+func TestAnIndexCommitTakesOnlyTheIndexSet(t *testing.T) {
+	root := commitFixtureRepo(t)
+	if _, err := commitIndexPaths(root, []string{"a.txt"}, "chore(pose): index"); err == nil || !strings.Contains(err.Error(), "not a file of the index set") {
+		t.Fatalf("R1: a file outside the index set went in an index commit: %v", err)
+	}
+}

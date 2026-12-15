@@ -1256,12 +1256,18 @@ func PublishedIndexDigestsVerified(root string) (map[string]string, error) {
 var ErrNoIndexGeneration = errors.New("no index generation is published")
 
 func IndexGeneratedPath(root, path string) bool {
+	return indexGeneratedPathIn(func(rel string) string { return InstanceRel(root, rel) }, path)
+}
+
+// indexGeneratedPathIn is IndexGeneratedPath with the index directory
+// spelled by at.
+func indexGeneratedPathIn(at func(rel string) string, path string) bool {
 	for _, name := range append(append([]string{}, IndexGenerationFiles...), indexDescriptorName) {
-		if path == InstanceRel(root, "indexes/"+name) {
+		if path == at("indexes/"+name) {
 			return true
 		}
 	}
-	rest, ok := strings.CutPrefix(path, InstanceRel(root, "indexes/"+indexGenerationsDir+"/"))
+	rest, ok := strings.CutPrefix(path, at("indexes/"+indexGenerationsDir+"/"))
 	if !ok {
 		return false
 	}

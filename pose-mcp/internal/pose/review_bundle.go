@@ -1006,7 +1006,7 @@ func rangeUnattributedOwners(files Files, root string, set ChangeSet) ([]string,
 	}
 	var out bytes.Buffer
 	producer := governanceProducerFromFiles(files, "review")
-	raw, err := captureGovernanceGit(files, root, producer, "log", "--no-color", "--format=%x01%H%n%B%x02", ChangeSetRange(set.ResolvedBase, set.ResolvedHead), "--")
+	raw, err := captureGovernanceGit(files, root, producer, "log", "--no-color", "--no-renames", "--format=%x01%H%n%B%x02", "--name-only", ChangeSetRange(set.ResolvedBase, set.ResolvedHead), "--")
 	if err != nil || len(raw) > reviewAttributionMaxBytes {
 		return nil, 0
 	}
@@ -1022,6 +1022,21 @@ func rangeUnattributedOwners(files Files, root string, set ChangeSet) ([]string,
 		sha := strings.TrimSpace(chunk[:newline])
 		if attributed[sha] {
 			continue
+		}
+		// An index commit that touches only the index set is no change of
+		// any spec, and no untrailed one either (ADR
+		// 2026-12-15-an-index-commit-carries-pose-index-not-a-spec); its
+		// generation is checked by pose check.
+		if generations, specToo := IndexCommitTrailers(chunk[newline+1 : end]); len(generations) > 0 && !specToo {
+			indexOnly := true
+			for _, p := range strings.Split(chunk[end+1:], "\n") {
+				if p = strings.TrimSpace(p); p != "" && !IsIndexCommitPath(root, p) {
+					indexOnly = false
+				}
+			}
+			if indexOnly {
+				continue
+			}
 		}
 		owned := false
 		for _, line := range strings.Split(chunk[newline+1:end], "\n") {

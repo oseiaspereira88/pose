@@ -1947,7 +1947,8 @@ func verdictRecordable(began, ended time.Time, closure pose.ReadClosure) bool {
 // trailer of a spec already done in its parent is an error from the rule's
 // adoption on, and the earlier ones are counted in one warning.
 func (checker *nativeChecker) checkSpecTrailers() {
-	untrailed, closed, base, err := pose.Store{Root: checker.root, FS: checker.fsys()}.SpecTrailerAudit()
+	audit, err := pose.Store{Root: checker.root, FS: checker.fsys()}.TrailerAudit()
+	untrailed, closed, base := audit.Untrailed, audit.Closed, audit.Base
 	if err != nil {
 		checker.issue(cliout.StateWarning, checker.message("spec trailers: "+err.Error(), "trailers de spec: "+err.Error()))
 		return
@@ -1963,6 +1964,14 @@ func (checker *nativeChecker) checkSpecTrailers() {
 		checker.issue(cliout.StateWarning, checker.message(
 			"spec trailers: commit "+short(c.Commit)+" ("+escapeFindingText(c.Subject)+") since "+base+" touches a contract surface with no POSE-Spec line: "+escapeFindingText(paths),
 			"trailers de spec: o commit "+short(c.Commit)+" ("+escapeFindingText(c.Subject)+") desde "+base+" toca uma superfície de contrato sem linha POSE-Spec: "+escapeFindingText(paths)))
+	}
+	// An index commit that is not admissible is an error: POSE-Index takes
+	// a commit out of every change set, so it may hold nothing but the index
+	// (ADR 2026-12-15-an-index-commit-carries-pose-index-not-a-spec).
+	for _, c := range audit.IndexInadmissible {
+		checker.issue(cliout.StateError, checker.message(
+			"spec trailers: commit "+short(c.Commit)+" ("+escapeFindingText(c.Subject)+") carries "+pose.IndexTrailerKey+" but is not an index commit: "+escapeFindingText(c.Reason),
+			"trailers de spec: o commit "+short(c.Commit)+" ("+escapeFindingText(c.Subject)+") carrega "+pose.IndexTrailerKey+" mas não é um commit de índice: "+escapeFindingText(c.Reason)))
 	}
 	// Commits are counted once, however many closed trailers one carries
 	// (batch round 29, N14).

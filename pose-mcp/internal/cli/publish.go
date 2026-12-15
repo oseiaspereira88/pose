@@ -188,10 +188,9 @@ func publishPlan(root, slug, remote string, r publishReporter) int {
 func publishPlanText(slug, remote, branch, head string) string {
 	steps := []string{"build", "validate --strict"}
 	if slug != "" {
-		steps = append(steps, "lint-spec "+slug, "index", "index-commit (POSE-Spec: "+slug+")")
-	} else {
-		steps = append(steps, "index", "index-commit (refused if the index changes)")
+		steps = append(steps, "lint-spec "+slug)
 	}
+	steps = append(steps, "index", "index-commit ("+posemodel.IndexTrailerKey+")")
 	steps = append(steps, "check --strict", "push "+head[:min(12, len(head))]+" (and its index commit) to "+remote+" refs/heads/"+branch)
 	return strings.Join(steps, ", ")
 }
@@ -358,9 +357,6 @@ func publishSteps(root, slug, remote string, r publishReporter) int {
 	if code, out := git("status", "--porcelain", "--", indexDir); code != 0 {
 		return fail("index-commit", code, out)
 	} else if strings.TrimSpace(out) != "" {
-		if slug == "" {
-			return fail("index-commit", 1, "the index changed: name the spec it belongs to with --spec, so its commit carries the trailer")
-		}
 		// Only the index the step produced is committed: every changed path
 		// must belong to the published index generation (F16).
 		changed, err := worktreeChanges(root)
@@ -463,7 +459,23 @@ func publishSteps(root, slug, remote string, r publishReporter) int {
 			return fail("index-commit", code, staged)
 		}
 		staged = strings.TrimSpace(staged)
-		if code, out := git(append([]string{"--literal-pathspecs", "commit", "-q", "--cleanup=verbatim", "-m", "chore(pose): index " + slug, "-m", "POSE-Spec: " + slug, "--"}, paths...)...); code != 0 {
+		// The index commit carries POSE-Index, the generation the step
+		// published, and no spec: it is derived data and no change of one
+		// (ADR 2026-12-15-an-index-commit-carries-pose-index-not-a-spec).
+		// An index that never published a generation has no id to name: it
+		// is committed under the spec named with --spec, as before the
+		// generations existed.
+		subject, indexTrailer := "chore(pose): index", ""
+		if generation, gerr := posemodel.CurrentIndexGenerationID(root); gerr == nil {
+			indexTrailer = posemodel.IndexTrailerKey + ": " + generation
+		} else if len(published) == 0 && slug != "" {
+			subject, indexTrailer = "chore(pose): index "+slug, "POSE-Spec: "+slug
+		} else if len(published) == 0 {
+			return fail("index-commit", 1, "the index changed and publishes no generation to name in "+posemodel.IndexTrailerKey+": name the spec it belongs to with --spec, so its commit carries the trailer")
+		} else {
+			return fail("index-commit", 1, gerr.Error()+"; nothing was committed")
+		}
+		if code, out := git(append([]string{"--literal-pathspecs", "commit", "-q", "--cleanup=verbatim", "-m", subject, "-m", indexTrailer, "--"}, paths...)...); code != 0 {
 			return fail("index-commit", code, out)
 		}
 		indexCommitted = true
@@ -481,8 +493,16 @@ func publishSteps(root, slug, remote string, r publishReporter) int {
 		// Its message keeps the attribution: a commit-msg hook that
 		// removed it is caught before check and push (batch round 37,
 		// operator Message10).
-		if err := commitCarriesTrailers(root, pinned, "POSE-Spec: "+slug+"\n"); err != nil {
+		if err := commitCarriesTrailers(root, pinned, indexTrailer+"\n"); err != nil {
 			return fail("index-commit", 1, err.Error()+"; nothing was pushed")
+		}
+		// A hook that added a spec's trailer would make it no index commit.
+		if !strings.HasPrefix(indexTrailer, posemodel.IndexTrailerKey+":") {
+			// The legacy commit under --spec carries the spec by design.
+		} else if msg, err := posemodel.RawGit("-C", root, "show", "-s", "--format=%B", pinned).Output(); err != nil {
+			return fail("index-commit", 1, "the index commit's message cannot be read: "+err.Error()+"; nothing was pushed")
+		} else if _, specToo := posemodel.IndexCommitTrailers(string(msg)); specToo {
+			return fail("index-commit", 1, "a hook added a POSE-Spec line to the index commit, which makes it no index commit; nothing was pushed")
 		}
 		if _, tree := git("rev-parse", "--verify", pinned+"^{tree}"); strings.TrimSpace(tree) != staged {
 			return fail("index-commit", 1, "the index commit does not hold the tree staged for it; nothing was pushed")
