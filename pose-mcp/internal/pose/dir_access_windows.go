@@ -9,11 +9,6 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-// dirWriteMask is the access that lets another account put, replace or
-// remove what a directory holds, or take the directory over.
-const dirWriteMask = windows.ACCESS_MASK(0x2 /* FILE_ADD_FILE */ | 0x40 /* FILE_DELETE_CHILD */ | 0x10000 /* DELETE */ |
-	windows.WRITE_DAC | windows.WRITE_OWNER | windows.GENERIC_WRITE | windows.GENERIC_ALL)
-
 // DirWritableByOthers names an account other than the current user, SYSTEM,
 // the Administrators group and CREATOR OWNER that the directory's DACL lets
 // write in it, or "" for none. On Windows the publication trusts that no
@@ -54,7 +49,7 @@ func DirWritableByOthers(path string) (string, error) {
 		}
 		// Only an allowing entry that applies to the directory itself
 		// grants anything here.
-		if ace.Header.AceType != windows.ACCESS_ALLOWED_ACE_TYPE || ace.Header.AceFlags&windows.INHERIT_ONLY_ACE != 0 || ace.Mask&dirWriteMask == 0 {
+		if !aceGrantsDirWrite(ace.Header.AceType, ace.Header.AceFlags, uint32(ace.Mask)) {
 			continue
 		}
 		sid := (*windows.SID)(unsafe.Pointer(&ace.SidStart))

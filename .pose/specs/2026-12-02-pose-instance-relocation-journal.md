@@ -105,6 +105,8 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/cli/doctor.go
 - created: pose-mcp/internal/cli/doctor_write_access_test.go
 - modified: .pose/adr/2026-12-15-local-disk-operations-trust-the-same-user.md
+- created: pose-mcp/internal/pose/dir_access_ace.go
+- created: pose-mcp/internal/pose/dir_access_ace_test.go
 
 ### Delivery targets
 - capability:instance-relocation-journal module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/relocation_journal.go
@@ -202,6 +204,7 @@ As mutações de N1, N2, N3, N4 e N8 reprovam.
 - 2026-12-15: rodada 47 Win26, decisão do mantenedor 'Limite + aviso': L2 nas Accepted limits, ADR local-disk-operations-trust-the-same-user ganha o ponto 5, pose doctor lê a DACL de .pose/ no Windows e avisa outra conta com escrita; leitura de DACL só compilada e vetada, execução no Windows não observada
 - 2026-12-15: rodada 47 Mode26 (teste aceita o modo do Windows), Cleanup26 (o diretório de outro não é removido; mutante c26 morto) e Docs26 (comentário)
 - 2026-12-15: o publish da rodada 47 falhou em TestPosePathLiteralsOnlyShrink (literal .pose/ no doctor); corrigido
+- 2026-12-15: rodada 48 Mask27: FILE_ADD_SUBDIRECTORY no dirWriteMask; classificador de ACE num arquivo sem tag, testado no Linux; mutante m27 morto
 
 ## 7. Final Report
 
