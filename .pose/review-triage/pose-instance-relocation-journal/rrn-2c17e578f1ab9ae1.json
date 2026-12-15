@@ -1,0 +1,144 @@
+{
+  "batch": "20261215T110001-2686bf05",
+  "follow_ups": [
+    {
+      "id": "Deny27",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/dir_access_windows.go:57 — An explicit deny followed by an allow for the same SID and rights still produces a definite writable warning at doctor.go:284.",
+      "disposition": "wait",
+      "reason": "Deny27: a deny entry before an allow only makes the warning err toward saying more; reading deny order is a refinement of an advisory check",
+      "decided_at": "2026-12-15T11:33:19Z"
+    },
+    {
+      "id": "Comment27",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/publish_held_dir.go:268 — The comment claims Windows owner checking but open_regular_other.go:22 always returns true.",
+      "disposition": "fix",
+      "reason": "Comment27: fixed in 1bfde0207",
+      "decided_at": "2026-12-15T11:33:19Z"
+    },
+    {
+      "id": "Chain27",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:506 — After src/x to docs/x and docs to arch, arch/x to final with arch/other retained fails because 569 ignores exact moves.",
+      "disposition": "wait",
+      "reason": "Chain27: mixed hop chains with a retained sibling are rare; a general hop resolver is its own change, and the record is refused, not misapplied",
+      "decided_at": "2026-12-15T11:33:19Z"
+    },
+    {
+      "id": "Pin27",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:465 — HEAD may change between sizing at 461, buffering and checking the stop. Diff cleanliness at 439 substitutes for committed records.",
+      "disposition": "wait",
+      "reason": "Pin27: HEAD moving between sizing and reading is a same-user process per ADR local-disk-operations-trust-the-same-user; a commit-pinned read path is its own change",
+      "decided_at": "2026-12-15T11:33:19Z"
+    },
+    {
+      "id": "Disk27",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:763 — A directory move carries no file digest so a locally deleted child passes on index and commit alone.",
+      "disposition": "wait",
+      "reason": "Disk27: a child deleted locally under a directory-only move is the operator's own edit; waits for the commit-pinned read path (Pin27)",
+      "decided_at": "2026-12-15T11:33:19Z"
+    },
+    {
+      "id": "Crash27",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/spec_format.go:316 — A crash before 323 leaves a converted spec skipped on retry. Release also moves before recording at release_lifecycle.go:366-393.",
+      "disposition": "wait",
+      "reason": "Crash27: the conversion interrupted before its record is retried as unrecorded work; recording before moving is its own change across both writers",
+      "decided_at": "2026-12-15T11:33:19Z"
+    },
+    {
+      "id": "Open27",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:909 — A FIFO journal root blocks Open before listing bounds.",
+      "disposition": "wait",
+      "reason": "Open27: a FIFO placed as the journal root is a same-user act per ADR local-disk-operations-trust-the-same-user; it blocks, it does not corrupt",
+      "decided_at": "2026-12-15T11:33:19Z"
+    },
+    {
+      "id": "List27",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:688 — A path swap after 685 hides conflicts in the directory receiving the link.",
+      "disposition": "wait",
+      "reason": "List27: a swap of the listed path is a same-user race per ADR local-disk-operations-trust-the-same-user",
+      "decided_at": "2026-12-15T11:33:19Z"
+    },
+    {
+      "id": "Cost27",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:518 — Equivalent records repeat pair comparisons and hashes. Cycles walk to graph size at 745.",
+      "disposition": "wait",
+      "reason": "Cost27: equivalent records and long cycles are rare in real journals; cost bounds wait for a measured case",
+      "decided_at": "2026-12-15T11:33:19Z"
+    },
+    {
+      "id": "Git27",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:419 — Recursive tree and diff output buffers nested names beyond the direct listing bound.",
+      "disposition": "wait",
+      "reason": "Git27: nested Git output is bounded by the governed capture's byte cap; a per-listing cap is a refinement",
+      "decided_at": "2026-12-15T11:33:19Z"
+    },
+    {
+      "id": "Reservation27",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/spec_format.go:509 — A file replacing the reservation before Lstat becomes the witness and is removed at 518.",
+      "disposition": "wait",
+      "reason": "Reservation27: a file substituted before Lstat is a same-user race per ADR local-disk-operations-trust-the-same-user",
+      "decided_at": "2026-12-15T11:33:19Z"
+    },
+    {
+      "id": "Link27",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:745 — Replacing tmp after close publishes a different object. The witness guards undo only.",
+      "disposition": "wait",
+      "reason": "Link27: replacing tmp after close is a same-user race per ADR local-disk-operations-trust-the-same-user; recorded under Accepted limits L1",
+      "decided_at": "2026-12-15T11:33:19Z"
+    },
+    {
+      "id": "Root27",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/open_dir_nofollow_unix.go:16 — Reopening project.Name() per parent can follow a substituted root link outside the project.",
+      "disposition": "wait",
+      "reason": "Root27: a root link replaced by the same user is trusted per ADR local-disk-operations-trust-the-same-user",
+      "decided_at": "2026-12-15T11:33:19Z"
+    },
+    {
+      "id": "Pair27",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/spec_format.go:355 — Amendment failure leaves spec.md converted alone and retry skips it.",
+      "disposition": "wait",
+      "reason": "Pair27: an amendment failure leaves a state the next run reports; making the pair atomic is its own change",
+      "decided_at": "2026-12-15T11:33:19Z"
+    },
+    {
+      "id": "Digest27",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/spec_format.go:323 — Format and release_lifecycle.go:393 hash by destination name so a concurrent save can be recorded or rolled back.",
+      "disposition": "wait",
+      "reason": "Digest27: a concurrent save by the same user during a relocation is trusted per ADR local-disk-operations-trust-the-same-user",
+      "decided_at": "2026-12-15T11:33:19Z"
+    },
+    {
+      "id": "Trust27",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/publish_held_dir.go:418 — (cites limit L1) L1 covers a same-user swap inside private staging. The uncertain publication is reported and left in place.",
+      "disposition": "wait",
+      "reason": "Trust27: recorded under Accepted limits L1 per ADR local-disk-operations-trust-the-same-user, as the reviewer notes",
+      "decided_at": "2026-12-15T11:33:19Z"
+    },
+    {
+      "id": "Win27",
+      "severity": "high",
+      "text": "pose-mcp/internal/pose/publish_held_dir.go:274 — (cites limit L2) L2 accepts other Windows parent writers because staging has no owner or ACL enforcement and rename uses the name.",
+      "disposition": "wait",
+      "reason": "Win27: recorded under Accepted limits L2, ADR point 5 amended by the maintainer's decision (batch round 47), and pose doctor warns",
+      "decided_at": "2026-12-15T11:33:19Z"
+    }
+  ],
+  "run": "rrn-2c17e578f1ab9ae1",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-relocation-journal"
+}
