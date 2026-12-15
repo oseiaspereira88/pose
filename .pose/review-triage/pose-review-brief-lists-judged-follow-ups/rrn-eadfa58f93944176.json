@@ -1,0 +1,48 @@
+{
+  "batch": "20261215T121210-32878ed9",
+  "follow_ups": [
+    {
+      "id": "Series27",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:480 — 'Verify the worker connects, waits because the queue is empty and exits' passes as a deferral.",
+      "disposition": "wait",
+      "reason": "Series27: a deferral misread in a plain series is a parser refinement; the judged list is advisory and the reviewer still reads the brief",
+      "decided_at": "2026-12-15T14:28:43Z"
+    },
+    {
+      "id": "Timers27",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:467 — 'Verify the worker connects, waits for Timer1 and Timer2 because the device requires both events' passes as a dependency.",
+      "disposition": "wait",
+      "reason": "Timers27: item-like device names in a reason are a parser refinement",
+      "decided_at": "2026-12-15T14:28:43Z"
+    },
+    {
+      "id": "List27",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:295 — The explicit cause in 'Add metrics, waits because the follow-up requires schema, API, and UI changes' is discarded.",
+      "disposition": "wait",
+      "reason": "List27: a noun list in a reason vetoing it is a parser refinement",
+      "decided_at": "2026-12-15T14:28:43Z"
+    },
+    {
+      "id": "Cost27",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:292 — Repeating 'x, waits because y, then ' searches every remaining suffix before rejection, taking quadratic time.",
+      "disposition": "wait",
+      "reason": "Cost27: quadratic suffix scans need adversarial briefs; the brief is bounded in size",
+      "decided_at": "2026-12-15T14:28:43Z"
+    },
+    {
+      "id": "Empty27",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_brief.go:671 — The empty message excludes missed short reasons such as List27.",
+      "disposition": "wait",
+      "reason": "Empty27: the empty-list message waits for the parser refinements (Series27, List27)",
+      "decided_at": "2026-12-15T14:28:43Z"
+    }
+  ],
+  "run": "rrn-eadfa58f93944176",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-brief-lists-judged-follow-ups"
+}

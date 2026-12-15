@@ -1,0 +1,379 @@
+{
+  "run": {
+    "run_id": "rrn-2f799920f52205b4",
+    "proof_id": "rrp-db326a813cae8f7dac68cb7f6f49df7ae2b3e6cb30bd3d1bb66444c56bf4bc8b",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-7380c4ecac66c77d",
+  "bundle_id": "rvb-1fb0614ba338b19a",
+  "bundle_digest": "sha256:1fb0614ba338b19afb99c8f0c6331b7eeb649ef67abf0f2261a4d8ca488c9e53",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-5aedd33effa31c78",
+      "rationale": "ADR points 1-5 and publication checks support L1 and L2. Actual Windows permissions remain deployment assumptions."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "Crash28"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Open28"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "Chain28"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Deny28"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Schema 1 and legacy filenames remain readable at relocation_journal.go:151,966. CLI and MCP signatures remain stable."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Disk28"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-5aedd33effa31c78",
+      "rationale": "Digest-named entries let branches merge without rewriting sealed paths. The lock and conflict checks protect one source.",
+      "mappings": [
+        {
+          "delta": "SD-193fbfd1",
+          "basis": "R1",
+          "disposition": "mapped",
+          "rationale": "The ADR defines who may interfere with move publication and the Windows warning required by L2."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "passed",
+      "evidence": "structure:design-5aedd33effa31c78",
+      "rationale": "ADR point 5 and publish_held_dir.go:268 now agree on Windows ownership. No new command or scaffold input."
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Pair28"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Encoding28",
+      "rationale": "R1 has a round-trip gap. R2-R4 have resolution, conflict and index cases in relocation_journal_test.go:27,63,124,156."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-5aedd33effa31c78",
+      "rationale": "Format, archive, migration, verification, index and doctor cover move producers, readers and L2."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Pin28"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-5aedd33effa31c78",
+      "rationale": "A single mutable manifest would conflict across branches. Separate files suffice while enumeration stays bounded. Higher volume would warrant an index."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-instance-relocation-journal --strict",
+      "rationale": "Attribution"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability",
+      "rationale": "Delivery surface"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-5aedd33effa31c78",
+      "rationale": "Structural delta"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Module inventory"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration",
+      "rationale": "Three unrelated HTTP consumer gaps."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Two unrelated specs unreadable. No new markers."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Rule selection"
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed module build and test matrix."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed module build and test matrix."
+    }
+  ],
+  "evidence_refs": [
+    "Chain28",
+    "Crash28",
+    "Deny28",
+    "Disk28",
+    "Encoding28",
+    "Open28",
+    "Pair28",
+    "Pin28",
+    "delegated-run:rrn-2f799920f52205b4",
+    "integration:pose-mcp/go/delivery-integration",
+    "structure:design-5aedd33effa31c78"
+  ],
+  "findings": [
+    {
+      "id": "Deny28",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/dir_access_windows.go:52",
+      "action": "Small, in scope. Describe possible access and test deny then allow.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "An allow after a matching deny produces a definite writable warning at doctor.go:284.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Chain28",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/delivery_integrity.go:506",
+      "action": "In scope, moderate. Share the exact and inherited walker.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "With src/x to docs/x, docs to arch and arch/x to final, keeping arch/other, preflight ignores the exact final hop at 569.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Pin28",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/delivery_integrity.go:465",
+      "action": "In scope, moderate. Pin one tree and read bounded blobs by ID.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Clean names at 439 substitute for committed record bytes. HEAD may change after sizing at 461 or before stop lookup at 619.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Disk28",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/delivery_integrity.go:763",
+      "action": "Small, in scope. Require a live regular child.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "A directory-only move carries no digest. A deleted child still indexed and committed passes without a disk check.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Crash28",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/spec_format.go:316",
+      "action": "In scope, substantial. Persist intent and reconcile on retry.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "A kill before 323 leaves a converted spec skipped at 218. Release also moves before recording at release_lifecycle.go:366-393.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Open28",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal.go:909",
+      "action": "Small, in scope. Open directory-only and test FIFO refusal.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "A FIFO journal root passes confinement and blocks native Open before listing.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "List28",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal.go:688",
+      "action": "In scope, moderate. List and read through the held root.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "A directory swap after 685 hides conflicts from the listing while 745 links in the original.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Cost28",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/delivery_integrity.go:518",
+      "action": "In scope, moderate. Group once, cache hashes and cap hops and bytes.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Equivalent records repeat pair comparisons and hashes. Cycles and expanding paths at 745 walk to graph size.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Git28",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/delivery_integrity.go:419",
+      "action": "In scope, moderate. Stream bounded direct names.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Recursive ls-tree and diff buffer nested names outside the direct listing cap.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Reservation28",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/spec_format.go:509",
+      "action": "Small, in scope. Refuse cleanup without directory identity.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "A file replacing the reservation before Lstat becomes the witness and is removed at 518.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Link28",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal.go:745",
+      "action": "Small, in scope. Verify linked identity and digest.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Replacing tmp after close publishes another object. The witness guards undo only.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Root28",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/open_dir_nofollow_unix.go:16",
+      "action": "In scope, moderate. Walk from one held root descriptor.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Reopening project.Name() per parent can follow a substituted root link outside the project.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Pair28",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/spec_format.go:355",
+      "action": "In scope, moderate. Roll back both moves and records together.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "An amendment conflict leaves spec.md converted alone and retry skips the folder.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Digest28",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/spec_format.go:323",
+      "action": "In scope, moderate. Carry source digest and check identity before undo.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "Format and release_lifecycle.go:393 hash by destination name so a concurrent replacement can be recorded or rolled back.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Encoding28",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/relocation_journal.go:711",
+      "action": "Small, in scope. Reject invalid UTF-8 before moving or publishing and test round trips.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "A non-UTF-8 Unix companion name from spec_format.go:347 is replaced in JSON but hashed as raw bytes at 135. The resulting entry fails the name check at 967 and prevents journal reads.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Trust28",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/publish_held_dir.go:419",
+      "action": "L1 covers a same-user swap inside private staging. Uncertain publication is reported and retained.",
+      "disposition": "within-limit",
+      "rationale": "L1 covers a same-user swap inside private staging. Uncertain publication is reported and retained.",
+      "limit": "L1"
+    },
+    {
+      "id": "Win28",
+      "severity": "high",
+      "evidence": "file:pose-mcp/internal/pose/publish_held_dir.go:276",
+      "action": "L2 accepts Windows parent writers because staging lacks owner and ACL enforcement and rename uses the name.",
+      "disposition": "within-limit",
+      "rationale": "L2 accepts Windows parent writers because staging lacks owner and ACL enforcement and rename uses the name.",
+      "limit": "L2"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:1fb0614ba338b19afb99c8f0c6331b7eeb649ef67abf0f2261a4d8ca488c9e53",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-2f799920f52205b4",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-15T12:33:25Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-1fb0614ba338b19a",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "we8rXFpgq6SJWjZn9Dvmm8IpSyeAy8ZnvIa03gdbG89NiW3YL+Y/1nSZ4YeZ8sSFWTSz7WEHyRL3Xdpt6w2lBg=="
+  },
+  "attested_at": "2026-12-15T12:33:25Z",
+  "path": ".pose/review-attestations/rva-7380c4ecac66c77d.json"
+}

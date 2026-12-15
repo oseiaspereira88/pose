@@ -1,0 +1,64 @@
+{
+  "batch": "20261215T121210-32878ed9",
+  "follow_ups": [
+    {
+      "id": "N2",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch.go:486 — SIGTERM sent only to prepare can leave validation running against a worktree marked for abandonment. publish.go:25 uses plain exec.Command. The cancellation handler in validate.go:1551 now runs only in the child.",
+      "disposition": "wait",
+      "reason": "N2: a prepare killed by a signal leaves its validation to finish or be reclaimed by the batch's cleanup; propagating cancellation to the engine child is its own change",
+      "decided_at": "2026-12-15T14:28:43Z"
+    },
+    {
+      "id": "N3",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validate_carry.go:95 — An unreadable unstamped development engine is described as modified from a recorded revision it lacks.",
+      "disposition": "wait",
+      "reason": "N3: the wording for an unreadable unstamped build is a message refinement; the carry is still refused",
+      "decided_at": "2026-12-15T14:28:43Z"
+    },
+    {
+      "id": "N4",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:469 — With no engine source, temp creation or owner lock failure prevents the in-process fallback.",
+      "disposition": "wait",
+      "reason": "N4: a scratch lock failure is rare; falling back to in-process validation then is a refinement",
+      "decided_at": "2026-12-15T14:28:43Z"
+    },
+    {
+      "id": "N5",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:52 — Lines 52 and 165 promise reuse without the case-sensitive filesystem prerequisite, unreadable-image fallback or unstamped development refusal.",
+      "disposition": "wait",
+      "reason": "N5: the R1/R3 text was rewritten in 02e5195e8 for D1 (Linux only); the remaining prerequisites are documented at the spec's close",
+      "decided_at": "2026-12-15T14:28:43Z"
+    },
+    {
+      "id": "N6",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validate_engine_identity_test.go:87 — The test requires a digest on every non-Linux OS, while held_image_other.go:10 always declines on systems such as FreeBSD.",
+      "disposition": "fix",
+      "reason": "N6: fixed in 02e5195e8 and f38bb0dfc: the held image is removed (D1), and the test requires no digest outside Linux",
+      "decided_at": "2026-12-15T14:28:43Z"
+    },
+    {
+      "id": "N7",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validate_carry_test.go:1364 — The new R6 test expects only a to run even where validate_carry.go:198 refuses carry on case-insensitive volumes. Its fixture also interpolates an unquoted temp path into shell text at line 42, so spaces break the counter.",
+      "disposition": "wait",
+      "reason": "N7: case-insensitive volumes refuse the carry by design; the R6 test's fixture runs on the case-sensitive CI and dev volumes, and quoting its temp path is a test refinement",
+      "decided_at": "2026-12-15T14:28:43Z"
+    },
+    {
+      "id": "N8",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validation_cost_test.go:21 — The prepare and publish tests both stub the runner. Neither starts the produced engine or proves a kept result carries after an index-only commit.",
+      "disposition": "wait",
+      "reason": "N8: an end-to-end launch test of the built engine costs a full build per run; the publish and prepare paths are exercised for real on every round",
+      "decided_at": "2026-12-15T14:28:43Z"
+    }
+  ],
+  "run": "rrn-dc6abadd490fc875",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-validation-and-review-cost-less"
+}
