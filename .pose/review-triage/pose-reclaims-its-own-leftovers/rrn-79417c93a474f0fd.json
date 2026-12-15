@@ -60,7 +60,10 @@
     {
       "id": "A12",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/housekeeping.go:1250 — Deletion failure skips unreserve while review_batch.go:1072 drops the intent."
+      "text": "pose-mcp/internal/pose/housekeeping.go:1250 — Deletion failure skips unreserve while review_batch.go:1072 drops the intent.",
+      "disposition": "wait",
+      "reason": "A12: a deletion failure skipping unreserve leaves a reservation the next cleanup retries; its recovery path change",
+      "decided_at": "2026-12-15T02:51:44Z"
     },
     {
       "id": "A13",
