@@ -11,9 +11,6 @@ import (
 // concurrent recovery that reads it as an interrupted cleanup's never
 // takes it down.
 func TestAFenceHeldByAnotherCleanupIsNotTakenDown(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("an open file is not removed on Windows")
-	}
 	dir := t.TempDir()
 	original := filepath.Join(dir, "runtime", "worktree")
 	held := filepath.Join(dir, "aside", "worktree")

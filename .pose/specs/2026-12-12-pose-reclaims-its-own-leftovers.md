@@ -135,12 +135,13 @@ R6 sozinho resolve a maior parte do acúmulo desta máquina e não muda nenhum c
 - created: pose-mcp/internal/cli/registration_fence_lock_unix.go
 - created: pose-mcp/internal/cli/registration_fence_lock_other.go
 - created: pose-mcp/internal/cli/cleanup_round45_test.go
+- created: pose-mcp/internal/cli/registration_fence_lock_windows.go
 
 ### Delivery targets
 - capability:engine-reclaims-its-own-leftovers module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
 
 ### Accepted limits
-- L1: Um processo do mesmo usuário que renomeia o diretório pai de um runtime e restaura o checkout ali enquanto o `git worktree remove` roda faz o Git apagar o HEAD e o index desse checkout; os arquivos ficam. O motor detecta a troca do pai depois da remoção e avisa o que foi afetado (rodada 44, V1; rodada 45, A1). Aceito pela ADR `2026-12-15-local-disk-operations-trust-the-same-user`: o motor não pode travar um diretório contra o próprio dono, o `git worktree prune` vive com a mesma corrida, e dois cleanups do motor são serializados pelo lock do fence (rodada 45, A2).
+- L1: Um processo do mesmo usuário que renomeia o diretório pai de um runtime e restaura o checkout ali enquanto o `git worktree remove` roda faz o Git apagar o HEAD e o index desse checkout; os arquivos ficam. O motor detecta a troca do pai depois da remoção e avisa o que foi afetado (rodada 44, V1; rodada 45, A1). Aceito porque a ADR `2026-12-15-local-disk-operations-trust-the-same-user` confia no mesmo usuário: o motor não pode travar um diretório contra o próprio dono, o `git worktree prune` vive com a mesma corrida, e dois cleanups do motor são serializados pelo lock do fence (rodada 45, A2).
 
 ## 6. Validation
 
@@ -239,6 +240,7 @@ Cada requisito tem um teste que reprova antes da mudança: uma entrada viva, ret
 - 2026-12-14: o teste N4 passa a usar um worktree de runtime do motor, que um registro posto de lado precisa nomear desde a correção V20 da rodada 44; pacote internal/cli inteiro passou.
 - 2026-12-14: rodada 45, A2/A3/A4.
 - 2026-12-15: ADR de modelo de ameaça decidida pelo mantenedor; A1 em Accepted limits L1.
+- 2026-12-15: rodada 46 F1 (L1 selada no formato 'Aceito porque') e F2 (LockFileEx no Windows; o teste A2 deixa de pular o Windows); compilação de teste windows ok, execução no Windows não observada
 
 ### Follow-ups
 - [open] Round 33 N9: a package calling delegation through Go without a literal Git command bypasses the coverage test, waits because it is a heuristic over the tests' own sources, and a producer fixture to exercise it is test-of-tests work with little to protect beyond the isolation the suites already have (owner:@pose-maintainers crit:medium review:2027-01-31)
