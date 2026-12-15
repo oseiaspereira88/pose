@@ -44,7 +44,10 @@
     {
       "id": "List24",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/relocation_journal.go:683 — Replacing the directory after 680 hides conflicts while 740 links into the original journal."
+      "text": "pose-mcp/internal/pose/relocation_journal.go:683 — Replacing the directory after 680 hides conflicts while 740 links into the original journal.",
+      "disposition": "wait",
+      "reason": "List24: a directory replaced during listing is a same-user race, out of scope per ADR local-disk-operations-trust-the-same-user (L1)",
+      "decided_at": "2026-12-15T02:51:42Z"
     },
     {
       "id": "Cost24",
