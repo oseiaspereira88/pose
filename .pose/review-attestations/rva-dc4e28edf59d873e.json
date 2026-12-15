@@ -1,0 +1,277 @@
+{
+  "run": {
+    "run_id": "rrn-7e476a7624717600",
+    "proof_id": "rrp-e24505ff7f5e28c5361651d77c702a6806289e739a8166431050e12e6098bfed",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-dc4e28edf59d873e",
+  "bundle_id": "rvb-fd20bf4872611a4a",
+  "bundle_digest": "sha256:fd20bf4872611a4afe7006c9a588eb1adfeffae0c6ee89484467a8eca947dd70",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "F2"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/parallel-gate-integration",
+      "rationale": "The history scan uses local state and bounded regular-file reads. Production never assigns the test hook."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "F1"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration",
+      "rationale": "Batch reads are size limited and carry warnings are escaped. Invalid records grant no approval."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "F2"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "F3"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "F1"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "F3"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "finding",
+      "evidence": "F2"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-37ba7a0cc6e0c4ad",
+      "rationale": "R1 removes content drift from equality while R6 verifies the reviewed tree. D1 moves dependency tracking to check to avoid repeated reviews.",
+      "mappings": [
+        {
+          "delta": "SD-1e2e228f",
+          "basis": "R1",
+          "disposition": "mapped",
+          "rationale": "The carry ADR defines which plan digests can vary."
+        },
+        {
+          "delta": "SD-b47ec47c",
+          "basis": "D1",
+          "disposition": "mapped",
+          "rationale": "The close ADR replaces dependency waiting with recording and checks."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "F4"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "F3"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "F2"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-37ba7a0cc6e0c4ad",
+      "rationale": "The three attributed commits cover carry, batch diagnostics, closeout, dependency reporting and their docs and tests. Start policy and sealing remain intact."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-soundness-residuals-integration",
+      "rationale": "Reviewed content, ancestry, known trailers and unchanged governance remain required. Batch history affects diagnostics only."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-37ba7a0cc6e0c4ad",
+      "rationale": "Copying the structure preserves sealed plans. Removing the wait alone would lose visibility. Existing edges suffice if normalized, unless historical completion must be independently proven."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-approval-outlives-other-specs-changes --strict",
+      "rationale": "Strict attribution matched cs-c198cf2aa8f3."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/closeout-plan-integration",
+      "rationale": "Three unrelated HTTP consumer gaps."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability",
+      "rationale": "Checked the declared CLI capability."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-37ba7a0cc6e0c4ad",
+      "rationale": "Inspected both governance additions."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Inspected documentation scope."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Inspected Go scope."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Scan incomplete for two unrelated specs. No added markers in scope."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Path mapped to Python without domain rules. Applied documentation rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected backend rules."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build and test matrix."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "No check declared in the validation matrix."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed Go suite and CLI and pose shards."
+    }
+  ],
+  "evidence_refs": [
+    "F1",
+    "F2",
+    "F3",
+    "F4",
+    "delegated-run:rrn-7e476a7624717600",
+    "integration:pose-mcp/go/parallel-gate-integration",
+    "integration:pose-mcp/go/review-soundness-residuals-integration",
+    "integration:pose-mcp/go/typed-diagnostics-integration",
+    "structure:design-37ba7a0cc6e0c4ad"
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/closeout_plan.go:192",
+      "action": "R3: In proj.local, top depending on xref:proj.local/spec:dep closes without recording dep (in-progress). openSpecDependencies at line 790 drops every qualified ref. Resolve same-project refs before filtering foreign ones.",
+      "disposition": "open"
+    },
+    {
+      "id": "F2",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/check.go:1124",
+      "action": "R4: The xref branch at lines 1065–1073 validates but never adds same-project edges. A done top referencing xref:proj.local/spec:dep gets neither a warning while dep is open nor an error if it is abandoned. Include resolved local edges.",
+      "disposition": "open"
+    },
+    {
+      "id": "F3",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:948",
+      "action": "R2: A first approval triaged to fix retains Approved=true but finishes as changes-requested (review_batch_triage.go:98). After the fix commit, prepare clears the carry reason at line 1814. Recognize the persisted approval flag and test the resealed row.",
+      "disposition": "open"
+    },
+    {
+      "id": "F4",
+      "severity": "medium",
+      "evidence": "file:docs-site/docs/cli.md:53",
+      "action": "R5: Lines 53–54 still tell operators that batch run and triage wait for dependencies. Both now close eligible approvals immediately. Document the closeout record and pose check signal.",
+      "disposition": "open"
+    },
+    {
+      "id": "F5",
+      "severity": "low",
+      "evidence": "file:.pose/adr/2026-12-14-an-approval-is-carried-over-the-changes-of-other-specs.md:53",
+      "action": "Correct the ADR consequence to distinguish digest drift from changed facts. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "@pose-maintainers",
+      "rationale": "The ADR says changed structural facts cannot reopen review. R1 and review_bundle.go:5184 still compare Material and Kinds. Only the two content digests are ignored.",
+      "review_by": "2027-01-15"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:fd20bf4872611a4afe7006c9a588eb1adfeffae0c6ee89484467a8eca947dd70",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-7e476a7624717600",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-15T02:22:33Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-fd20bf4872611a4a",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "2RNUHeQivi66bcLtxWO75/P/Twiku2Q7Uf1k3daCMFhtneQoTy1ioptzSkWJXAxKaEcJ7pdb10C23Kjf3OcXBA=="
+  },
+  "attested_at": "2026-12-15T02:22:33Z",
+  "path": ".pose/review-attestations/rva-dc4e28edf59d873e.json"
+}
