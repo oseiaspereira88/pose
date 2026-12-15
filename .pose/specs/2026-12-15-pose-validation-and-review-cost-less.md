@@ -93,6 +93,7 @@ Cada requisito tem um teste que falha sem a mudança e um mutante morto. Os temp
 - 2026-12-15: R1–R3 e R5 implementados; mutantes r1a, r1b, r2 e r3 mortos (R5 não tem mutante que falhe: o teste só ficaria lento). Medido: o mesmo commit montado com -trimpath -buildvcs=false no clone e no worktree do dev dá o mesmo sha256; o teste do lock caiu de 30 s para 0,31 s. R4 medido e retirado (4%), a cargo de pose-spec-catalogue-indexed-by-identity.
 - 2026-12-15: medido o check (11:54 com 14 workers, 11:14 com 8); follow-up aberto; scripts do operador aposentados em favor de pose fixes/publish/commit/review batch
 - 2026-12-15: rodada 46 F1 (hash via /proc/self/exe; fora do Linux cai na build info) e F2 (sem build info, versão de desenvolvimento não compara); mutantes c46f1/c46f2 mortos
+- 2026-12-15: rodada 46 F5 (teste passa com TMPDIR contendo espaço)
 
 ### Follow-ups
 - [open] `pose check --strict` takes about 11–12 min on pose-dist with 14 workers and with 8 alike (measured 2026-12-15: 11:54 and 11:14), so the worker count is not the cause; inside `pose publish`, which checks in a freshly made isolated checkout, it took about 23 min, probably because that checkout starts without the instance caches. Waits because it needs its own profile of the check and a decision on what an isolated checkout may reuse; it is the check part of the Phase B memory and performance work.

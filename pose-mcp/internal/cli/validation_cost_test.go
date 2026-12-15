@@ -16,8 +16,12 @@ func TestAPrepareValidatesWithTheEngineOfTheBatchHead(t *testing.T) {
 	t.Cleanup(func() { publishRunner = saved })
 	type call struct{ dir, name, args string }
 	var calls []call
+	built := ""
 	publishRunner = func(dir string, env []string, name string, args ...string) (int, string) {
 		calls = append(calls, call{dir, name, strings.Join(args, " ")})
+		if name == "go" && len(args) > 4 {
+			built = args[4]
+		}
 		return 0, "ok"
 	}
 	wt := t.TempDir()
@@ -34,7 +38,9 @@ func TestAPrepareValidatesWithTheEngineOfTheBatchHead(t *testing.T) {
 	if calls[0].name != "go" || calls[0].dir != filepath.Join(wt, "pose-mcp") || !strings.HasPrefix(calls[0].args, "build -trimpath -buildvcs=false -o ") {
 		t.Fatalf("R3: the engine was not built from the batch head as publish builds it: %+v", calls[0])
 	}
-	bin := strings.Fields(calls[0].args)[4]
+	// The binary is read from the arguments as passed, not split again on
+	// spaces, which a TMPDIR may hold (batch round 46, cost F5).
+	bin := built
 	if calls[1].name != bin || calls[1].dir != wt || calls[1].args != "validate --strict --json-out x.json --carry" {
 		t.Fatalf("R3: the validation did not run the batch head's engine: %+v", calls[1])
 	}
