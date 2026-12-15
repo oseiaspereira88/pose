@@ -285,7 +285,7 @@ func judgedCommaDeferral(before, marker, after string) bool {
 	// metrics, waits with N1 because both depend on the schema release"
 	// defers the item (batch round 34, brief N12Dependency). "waits for a
 	// lease" names no follow-up and stays one verb of a series.
-	if !judgedCausalMarkerRE.MatchString(marker) && !judgedDependency(after) && !(judgedWithMarkerRE.MatchString(marker) && judgedCapsDependencyRE.MatchString(after)) {
+	if !judgedCausalMarkerRE.MatchString(marker) && !judgedDependency(after, judgedWithMarkerRE.MatchString(marker)) && !(judgedWithMarkerRE.MatchString(marker) && judgedCapsDependencyRE.MatchString(after)) {
 		return false
 	}
 	clause := after
@@ -332,7 +332,12 @@ var judgedDependencyRE = regexp.MustCompile(`^\s+(?:` + judgedIDList(`(?:`+judge
 // waits for, where "waits with N1, API V2 migration tracked in N1" defers
 // (batch round 42, brief Signal20 and Version20; batch round 43, brief
 // Event21 and Prose21).
-func judgedDependency(after string) bool {
+//
+// A wait with another follow-up is a joint deferral whatever word of time
+// follows the list: "waits with N1, J2 after schema approval" defers, where
+// a worker that waits for N1, SIGUSR1 before shutdown does not (batch round
+// 45, brief Time23).
+func judgedDependency(after string, with bool) bool {
 	if !judgedDependencyRE.MatchString(after) {
 		return false
 	}
@@ -354,7 +359,7 @@ func judgedDependency(after string) bool {
 			return false
 		}
 		if judgedLowerWord(word) {
-			return !named || !judgedTimeOrMannerWords[word]
+			return !named || with || !judgedTimeOrMannerWords[word]
 		}
 		named = true
 		tail := rest[end:]
@@ -366,9 +371,8 @@ func judgedDependency(after string) bool {
 }
 
 // judgedNameWordEnd is where the word that opens s ends: letters and
-// digits, joined by a dot or a hyphen before another letter or digit, so a
-// dotted version such as v2.1 is one word (batch round 44, brief
-// Version22).
+// digits, joined by a dot before another letter or digit, so a dotted
+// version such as v2.1 is one word (batch round 44, brief Version22).
 func judgedNameWordEnd(s string) int {
 	i := 0
 	for i < len(s) {
@@ -377,9 +381,20 @@ func judgedNameWordEnd(s string) int {
 			i += size
 			continue
 		}
-		if (r == '.' || r == '-') && i > 0 && i+size < len(s) {
+		if r == '.' && i > 0 && i+size < len(s) {
 			next, _ := utf8.DecodeRuneInString(s[i+size:])
 			if unicode.IsLetter(next) || unicode.IsNumber(next) {
+				i += size
+				continue
+			}
+		}
+		// A hyphen joins a compound of lower-case words, roll-out, and
+		// never a name to its modifier: SIGUSR1-triggered stops at the
+		// name, as it always did (batch round 45, brief Hyphen23 and
+		// Event23).
+		if r == '-' && i > 0 && i+size < len(s) && judgedLowerWord(strings.ReplaceAll(s[:i], "-", "")) {
+			next, _ := utf8.DecodeRuneInString(s[i+size:])
+			if unicode.IsLower(next) {
 				i += size
 				continue
 			}
@@ -390,12 +405,20 @@ func judgedNameWordEnd(s string) int {
 }
 
 // judgedCompleteListRE is an identifier list that closes the clause.
-var judgedCompleteListRE = regexp.MustCompile(`^\s+` + judgedIDList(`(?:`+judgedIDPattern+`|`+judgedQualifiedCapsIDPattern+`)`) + `(?:[.;!?]|\s*$)`)
+//
+// Its punctuation must end the sentence, a space or the end after it:
+// "waits for N1, V2.1 until shutdown" goes on past V2 (batch round 45,
+// brief Dot23).
+var judgedCompleteListRE = regexp.MustCompile(`^\s+` + judgedIDList(`(?:`+judgedIDPattern+`|`+judgedQualifiedCapsIDPattern+`)`) + `(?:[.;!?](?:\s|$)|\s*$)`)
 
-// judgedLowerWord is a word of lower-case letters only.
+// judgedLowerWord is a word of lower-case letters only, a compound joined
+// by hyphens included (batch round 45, brief Hyphen23).
 func judgedLowerWord(word string) bool {
+	if word == "" || strings.HasPrefix(word, "-") || strings.HasSuffix(word, "-") {
+		return false
+	}
 	for _, r := range word {
-		if !unicode.IsLower(r) {
+		if !unicode.IsLower(r) && r != '-' {
 			return false
 		}
 	}

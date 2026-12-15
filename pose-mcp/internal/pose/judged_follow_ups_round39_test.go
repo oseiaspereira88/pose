@@ -166,3 +166,25 @@ func TestAListATimeWordOrADottedVersionAfterTheCommaKeepsItsReading(t *testing.T
 		}
 	}
 }
+
+// Batch round 45, brief Dot23, Time23, Hyphen23 and Event23: a list closes
+// the clause only at a sentence boundary; a wait with a list keeps its joint
+// deferral after a word of time; a compound of lower-case words is prose;
+// a name joined to its modifier by a hyphen stops the reading.
+func TestABoundaryATimeAfterAJointWaitACompoundAndAModifierKeepTheirReading(t *testing.T) {
+	body := "## 7. Final Report\n\n### Follow-ups\n" +
+		"- [open] Verify the worker connects, waits for N1, V2.1 until shutdown.\n" +
+		"- [open] Add metrics, waits with N1, J2 after schema approval.\n" +
+		"- [open] Add metrics, waits with N1, API roll-out.\n" +
+		"- [open] Verify the worker connects, waits for N1, SIGUSR1-triggered shutdown.\n"
+	got := ParseJudgedFollowUps(body)
+	want := []string{"Add metrics, waits with N1, J2 after schema approval.", "Add metrics, waits with N1, API roll-out."}
+	if len(got) != len(want) {
+		t.Fatalf("Dot23/Time23/Hyphen23/Event23: read %+v", got)
+	}
+	for i := range want {
+		if got[i].Text != want[i] {
+			t.Fatalf("Dot23/Time23/Hyphen23/Event23: follow-up %d is %q, want %q", i, got[i].Text, want[i])
+		}
+	}
+}
