@@ -1,0 +1,48 @@
+{
+  "batch": "20261215T110001-2686bf05",
+  "follow_ups": [
+    {
+      "id": "Series26",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:479 — Verify the worker connects, waits because the queue is empty and exits. Plain and exits escapes the veto and suppresses a valid report.",
+      "disposition": "wait",
+      "reason": "Series26: a deferral misread in a plain series is a parser refinement; the judged list is advisory and the reviewer still reads the brief",
+      "decided_at": "2026-12-15T11:33:19Z"
+    },
+    {
+      "id": "Timers26",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:466 — Timer1 and Timer2 match IDs in waits for Timer1 and Timer2 because the device requires both events.",
+      "disposition": "wait",
+      "reason": "Timers26: item-like device names in a reason are a parser refinement",
+      "decided_at": "2026-12-15T11:33:19Z"
+    },
+    {
+      "id": "List26",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:295 — Add metrics, waits because the follow-up requires schema, API, and UI changes. The noun list vetoes the reason.",
+      "disposition": "wait",
+      "reason": "List26: a noun list in a reason vetoing it is a parser refinement",
+      "decided_at": "2026-12-15T11:33:19Z"
+    },
+    {
+      "id": "Cost26",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:292 — Repeated x, waits because y, then without periods searches every remaining suffix before rejection.",
+      "disposition": "wait",
+      "reason": "Cost26: quadratic suffix scans need adversarial briefs; the brief is bounded in size",
+      "decided_at": "2026-12-15T11:33:19Z"
+    },
+    {
+      "id": "Empty26",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_brief.go:671 — The empty message excludes short reasons missed by the parser, including List26.",
+      "disposition": "wait",
+      "reason": "Empty26: the empty-list message waits for the parser refinements (Series26, List26)",
+      "decided_at": "2026-12-15T11:33:19Z"
+    }
+  ],
+  "run": "rrn-4fd41efea13a65f9",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-brief-lists-judged-follow-ups"
+}

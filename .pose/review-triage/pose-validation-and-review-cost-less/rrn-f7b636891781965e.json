@@ -1,0 +1,56 @@
+{
+  "batch": "20261215T110001-2686bf05",
+  "follow_ups": [
+    {
+      "id": "N3",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validate_engine_identity_test.go:117 — The test renames a file still open without Windows delete sharing. Go syscall_windows.go:395 permits read and write sharing only, so the rename fails.",
+      "disposition": "fix",
+      "reason": "N3: fixed in 02d571e25: the test does not rename an open file on Windows",
+      "decided_at": "2026-12-15T11:33:19Z"
+    },
+    {
+      "id": "N4",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validate_carry.go:94 — An unreadable unstamped development build is described as modified from a recorded revision it lacks.",
+      "disposition": "wait",
+      "reason": "N4: the wording for an unreadable unstamped build is a message refinement; the carry is still refused",
+      "decided_at": "2026-12-15T11:33:19Z"
+    },
+    {
+      "id": "N5",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:469 — Without engine source, temp directory or owner lock failure prevents the in-process fallback at line 484.",
+      "disposition": "wait",
+      "reason": "N5: a scratch lock failure is rare; falling back to in-process validation then is a refinement",
+      "decided_at": "2026-12-15T11:33:19Z"
+    },
+    {
+      "id": "N6",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:52 — Lines 52 and 165 omit the unreadable-image fallback, unstamped development refusal and case-sensitive filesystem prerequisite for carry.",
+      "disposition": "wait",
+      "reason": "N6: the R1/R3 text on the fallbacks is updated at the spec's close with the final behaviour",
+      "decided_at": "2026-12-15T11:33:19Z"
+    },
+    {
+      "id": "N7",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch.go:1804 — A failed build can print a credential-bearing dependency URL or terminal controls on its last line. Raw output reaches JSON and stderr at lines 1428 and 1440 without the scrub used at publish.go:196.",
+      "disposition": "fix",
+      "reason": "N7: fixed in 02d571e25: a failed batch engine build shows its output through the publish scrub",
+      "decided_at": "2026-12-15T11:33:19Z"
+    },
+    {
+      "id": "N8",
+      "severity": "low",
+      "text": "docs-site/docs/monorepo-recipes.md:168 — The summary still calls high criticality an always-validate signal despite the carry exception at line 146.",
+      "disposition": "fix",
+      "reason": "N8: fixed in 02d571e25: the monorepo summary names the --carry exception",
+      "decided_at": "2026-12-15T11:33:19Z"
+    }
+  ],
+  "run": "rrn-f7b636891781965e",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-validation-and-review-cost-less"
+}

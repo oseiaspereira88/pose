@@ -1,0 +1,285 @@
+{
+  "run": {
+    "run_id": "rrn-f7b636891781965e",
+    "proof_id": "rrp-a29eb8c84bbd70d7d948e9464dac5090db94c02c69d51d70d931a09871079707",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-74da56641b529ff3",
+  "bundle_id": "rvb-f7ded08bc17e953f",
+  "bundle_digest": "sha256:f7ded08bc17e953fcd18e8c8f95635155fdd671d15911f08d581d551d75a792c",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N4"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N7"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-2fbab6534c34e540",
+      "rationale": "Shared build flags remove path and revision differences. The batch result carries 244 checks across four index changes. R6 preserves dependency widening and R5 shortens the lock test."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N6"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N5"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-2fbab6534c34e540",
+      "rationale": "The attributed changes cover R1–R3, R5 and R6. R4 was withdrawn. No matrix or suite partition changed."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N7"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-2fbab6534c34e540",
+      "rationale": "One build argument helper and a carry-only policy switch avoid a cache redesign. Version alone cannot distinguish development builds. Revisit the handle approach when it cannot prove image identity."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-validation-and-review-cost-less --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-2fbab6534c34e540"
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/delivery-integration"
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited zero with an incomplete scan of two sources. Checked the scoped changes directly."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review and attestation."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review and attestation."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "Matrix declares no producer."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0"
+    }
+  ],
+  "evidence_refs": [
+    "N1",
+    "N2",
+    "N4",
+    "N5",
+    "N6",
+    "N7",
+    "delegated-run:rrn-f7b636891781965e",
+    "structure:design-2fbab6534c34e540"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/engine_build.go:30",
+      "action": "R3 breaks on Windows. Explicit go build -o writes pose, while os/exec searches pose plus PATHEXT and cannot start it. publish.go:272 uses the same name. Use pose.exe on Windows in both paths and test a real launch.",
+      "disposition": "open"
+    },
+    {
+      "id": "N2",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/validate_carry.go:338",
+      "action": "R1 breaks if a macOS upgrade replaces the executable after exec but before package initialization. A opens B by pathname and can reuse B’s results. Verify the handle against the loaded image or decline comparison when uncertain.",
+      "disposition": "open"
+    },
+    {
+      "id": "N3",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/validate_engine_identity_test.go:117",
+      "action": "Test replacement where supported and assert Windows sharing behavior separately. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-maintainers",
+      "rationale": "The test renames a file still open without Windows delete sharing. Go syscall_windows.go:395 permits read and write sharing only, so the rename fails.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N4",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/validate_carry.go:94",
+      "action": "Distinguish missing identity from dirty revision. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-maintainers",
+      "rationale": "An unreadable unstamped development build is described as modified from a recorded revision it lacks.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N5",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:469",
+      "action": "Check for source before allocating scratch. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-maintainers",
+      "rationale": "Without engine source, temp directory or owner lock failure prevents the in-process fallback at line 484.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N6",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/cli.md:52",
+      "action": "Qualify reuse and describe fallback. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-maintainers",
+      "rationale": "Lines 52 and 165 omit the unreadable-image fallback, unstamped development refusal and case-sensitive filesystem prerequisite for carry.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N7",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1804",
+      "action": "Scrub subprocess diagnostics before extracting lines and test both renderers. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-maintainers",
+      "rationale": "A failed build can print a credential-bearing dependency URL or terminal controls on its last line. Raw output reaches JSON and stderr at lines 1428 and 1440 without the scrub used at publish.go:196.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N8",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/monorepo-recipes.md:168",
+      "action": "Restrict the summary to changed scope without carry. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-maintainers",
+      "rationale": "The summary still calls high criticality an always-validate signal despite the carry exception at line 146.",
+      "review_by": "2027-01-15"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:f7ded08bc17e953fcd18e8c8f95635155fdd671d15911f08d581d551d75a792c",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-f7b636891781965e",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-15T11:25:28Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-f7ded08bc17e953f",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "7HoMLy3eFiq7ZR9tS93qaGT/lqb2ppC7u4RBiD7oAyp2fAAc4eiYxfnPzVLb3UY4W+Qs39G42V+RZgJx1ck3Bw=="
+  },
+  "attested_at": "2026-12-15T11:25:28Z",
+  "path": ".pose/review-attestations/rva-74da56641b529ff3.json"
+}

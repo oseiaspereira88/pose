@@ -1,0 +1,24 @@
+{
+  "batch": "20261215T110001-2686bf05",
+  "follow_ups": [
+    {
+      "id": "Facts4",
+      "severity": "low",
+      "text": ".pose/adr/2026-12-14-an-approval-is-carried-over-the-changes-of-other-specs.md:53 — The ADR promises changed structural facts cannot reopen review. R1 still compares Material and Kinds.",
+      "disposition": "wait",
+      "reason": "Facts4: the ADR wording on structural facts is tightened when the ADR moves from Proposed to Accepted at the spec's close; the plan comparison is the conservative side",
+      "decided_at": "2026-12-15T11:33:19Z"
+    },
+    {
+      "id": "Alias4",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/check.go:1148 — With depends_on: [dep, spec:dep], raw references pass deduplication but both edges resolve to dep. The warning lists the same done spec twice or the terminal error fires twice.",
+      "disposition": "wait",
+      "reason": "Alias4: a spec naming one dependency twice under two spellings gets the same message twice, never a wrong one; deduplicating by resolved slug is a refinement",
+      "decided_at": "2026-12-15T11:33:19Z"
+    }
+  ],
+  "run": "rrn-9e772a57cf5f4c8b",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-approval-outlives-other-specs-changes"
+}
