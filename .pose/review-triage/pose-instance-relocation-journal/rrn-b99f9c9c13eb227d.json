@@ -100,7 +100,10 @@
     {
       "id": "Digest24",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/spec_format.go:323 — Format and release_lifecycle.go:393 hash by destination name. A save can change the recorded bytes or be moved back on rollback."
+      "text": "pose-mcp/internal/cli/spec_format.go:323 — Format and release_lifecycle.go:393 hash by destination name. A save can change the recorded bytes or be moved back on rollback.",
+      "disposition": "wait",
+      "reason": "Digest24: hashing by destination name lets only a concurrent save change the bytes, a same-user process per the ADR; a content-pinned hash is its own change",
+      "decided_at": "2026-12-15T02:51:43Z"
     }
   ],
   "run": "rrn-b99f9c9c13eb227d",
