@@ -211,3 +211,16 @@ func TestAHyphenJoinsDigitsAndCapitalsInLinearTime(t *testing.T) {
 		t.Fatalf("Prefix24: 50000 hyphenated prefixes took %s", elapsed)
 	}
 }
+
+// TestASignalWithoutADigitIsStillASignal covers batch round 47, brief
+// Signal25: SIGTERM-triggered after a wait for N1 names what the worker
+// waits for, as SIGUSR1-triggered does.
+func TestASignalWithoutADigitIsStillASignal(t *testing.T) {
+	body := "## 7. Final Report\n\n### Follow-ups\n" +
+		"- [open] Verify the worker connects, waits for N1, SIGTERM-triggered shutdown.\n" +
+		"- [open] Add metrics, waits with N1, API-first migration tracked in N1.\n"
+	got := ParseJudgedFollowUps(body)
+	if len(got) != 1 || got[0].Text != "Add metrics, waits with N1, API-first migration tracked in N1." {
+		t.Fatalf("Signal25: read %+v", got)
+	}
+}
