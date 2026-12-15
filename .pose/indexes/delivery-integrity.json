@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "input_digest": "sha256:0abcfbcfc71ba6aeb2621cca93b659a3d99032798d4bdc7b4eaf4f13c5552044",
-  "provenance_digest": "sha256:fde3ce39660ec4d4f449a6fed7d4c48d66ca9eae80bb4fa1fb2fd335fa280727",
+  "input_digest": "sha256:bc898e4716b93a1912aa4d97fe8efd87175b72a160a90ed698eeb3e09c50a876",
+  "provenance_digest": "sha256:3756d77b2fa3a311f92bfbc816023f4e36abe6ffc17ef85c7ec858464a03d90d",
   "implied_edges": [
     "changes"
   ],
@@ -123486,14 +123486,6 @@
       }
     },
     {
-      "id": "change-set:cs-5d22b4d83f32",
-      "type": "change-set",
-      "attributes": {
-        "diff_digest": "sha256:80970c844ab2d0d855c4808db78e392658e5a64416628cc64371654fca717313",
-        "selector": "trailers:pose-review-batch-parallelism-follows-its-groups"
-      }
-    },
-    {
       "id": "change-set:cs-5d3487412a66",
       "type": "change-set",
       "attributes": {
@@ -124731,6 +124723,14 @@
       "attributes": {
         "diff_digest": "sha256:d3d958d2c9f5d9a5694c446e6e814a0fc81b519a1fd4a65cc514404b58dc8942",
         "selector": "trailers:pose-validate-carries-unchanged-checks"
+      }
+    },
+    {
+      "id": "change-set:cs-9d97e5bf7db9",
+      "type": "change-set",
+      "attributes": {
+        "diff_digest": "sha256:f7df0c0f3e2577d22c4577957e3762c416c75661fd4e091d14158a33e0f9dc11",
+        "selector": "trailers:pose-review-batch-parallelism-follows-its-groups"
       }
     },
     {
@@ -227124,7 +227124,7 @@
     },
     {
       "from": "spec:pose-review-batch-parallelism-follows-its-groups",
-      "to": "change-set:cs-5d22b4d83f32",
+      "to": "change-set:cs-9d97e5bf7db9",
       "type": "observed-by"
     },
     {
@@ -343277,129 +343277,6 @@
       }
     },
     {
-      "id": "cs-5d22b4d83f32",
-      "spec": "pose-review-batch-parallelism-follows-its-groups",
-      "selector": "trailers:pose-review-batch-parallelism-follows-its-groups",
-      "base": "7125dd99449be18ce7f73deeece4a6febb5b94b9^",
-      "head": "64e55e248a991d2b679593e4fa7a72ba1f4cf965",
-      "resolved_base": "1fb2a774d6b04fa8bc766f6279d9fd2e715f32a5",
-      "resolved_head": "64e55e248a991d2b679593e4fa7a72ba1f4cf965",
-      "commits": [
-        "7125dd99449be18ce7f73deeece4a6febb5b94b9",
-        "ad1f28889963a2c7e773712caa3f980aa0658f2b",
-        "9c2691774c826d5e5d131ffb0fb8b9a87152d690",
-        "adc1229f36ad728efc4244cae231e08804f7d712",
-        "1d3750f2b010f95b1b9184a07d8b644d5aa36ea7",
-        "cab2883a4e5cc2b82d453f908a655efea3cf846a",
-        "8b6adc772086ac4ae1797bb4255f22fe15d18a57",
-        "e4749250e302b002856d4f94e9969144b740cf53",
-        "0fde7cec65ebde4c9c0c1eaf27a9fe2a0e596186",
-        "82f22993889e4bad67d943c2b3a2b3638e76cb33",
-        "0ef3e7a9500f35dcd0ce97fbe156d81e6d27ba48",
-        "64e55e248a991d2b679593e4fa7a72ba1f4cf965"
-      ],
-      "paths": [
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-12-11-pose-review-batch-parallelism-follows-its-groups.md"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/review_batch_parallel_groups_run_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/settings_enum_or_int_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/settings_null_round28_test.go"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/delivery-integrity.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/generation.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/spec-graph.json"
-        },
-        {
-          "action": "modified",
-          "path": "POSE.md"
-        },
-        {
-          "action": "modified",
-          "path": "docs-site/docs/cli.md"
-        },
-        {
-          "action": "modified",
-          "path": "locales/pt-BR/POSE.md"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/review_batch.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/review_batch_parallel.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/review_batch_parallel_test.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/validate_machine_jobs_test.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/parallel_specs.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/settings.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/scaffold/dist/POSE.md"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md"
-        }
-      ],
-      "diff_digest": "sha256:80970c844ab2d0d855c4808db78e392658e5a64416628cc64371654fca717313",
-      "diff_rendering": "show/3",
-      "material_digest": "sha256:51e604d3bd7b38057c86bf75273f96ec2a5de2956eb3895cacac8d1b2b9d859e",
-      "material_inputs": {
-        "names": [
-          ".pose/indexes/delivery-integrity.json",
-          ".pose/indexes/generation.json",
-          ".pose/indexes/spec-graph.json",
-          ".pose/indexes/validation-matrix.json",
-          ".pose/specs/2026-12-11-pose-review-batch-parallelism-follows-its-groups.md",
-          "POSE.md",
-          "docs-site/docs/cli.md",
-          "locales/pt-BR/POSE.md",
-          "pose-mcp/internal/cli/review_batch.go",
-          "pose-mcp/internal/cli/review_batch_parallel.go",
-          "pose-mcp/internal/cli/review_batch_parallel_groups_run_test.go",
-          "pose-mcp/internal/cli/review_batch_parallel_test.go",
-          "pose-mcp/internal/cli/validate_machine_jobs_test.go",
-          "pose-mcp/internal/pose/parallel_specs.go",
-          "pose-mcp/internal/pose/settings.go",
-          "pose-mcp/internal/pose/settings_enum_or_int_test.go",
-          "pose-mcp/internal/pose/settings_null_round28_test.go",
-          "pose-mcp/internal/scaffold/dist/POSE.md",
-          "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md"
-        ]
-      }
-    },
-    {
       "id": "cs-5d3487412a66",
       "spec": "pose-bundle-findings-take-the-contract-the-legacy-path-had",
       "selector": "trailers:pose-bundle-findings-take-the-contract-the-legacy-path-had",
@@ -381057,6 +380934,130 @@
           "pose-mcp/internal/cli/validate_scope.go",
           "pose-mcp/internal/pose/delivery_validation_run.go",
           "pose-mcp/internal/pose/delivery_validation_run_test.go",
+          "pose-mcp/internal/scaffold/dist/POSE.md",
+          "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md"
+        ]
+      }
+    },
+    {
+      "id": "cs-9d97e5bf7db9",
+      "spec": "pose-review-batch-parallelism-follows-its-groups",
+      "selector": "trailers:pose-review-batch-parallelism-follows-its-groups",
+      "base": "7125dd99449be18ce7f73deeece4a6febb5b94b9^",
+      "head": "e5378bcf2fdfc788338a6fa8b77c877810605f71",
+      "resolved_base": "1fb2a774d6b04fa8bc766f6279d9fd2e715f32a5",
+      "resolved_head": "e5378bcf2fdfc788338a6fa8b77c877810605f71",
+      "commits": [
+        "7125dd99449be18ce7f73deeece4a6febb5b94b9",
+        "ad1f28889963a2c7e773712caa3f980aa0658f2b",
+        "9c2691774c826d5e5d131ffb0fb8b9a87152d690",
+        "adc1229f36ad728efc4244cae231e08804f7d712",
+        "1d3750f2b010f95b1b9184a07d8b644d5aa36ea7",
+        "cab2883a4e5cc2b82d453f908a655efea3cf846a",
+        "8b6adc772086ac4ae1797bb4255f22fe15d18a57",
+        "e4749250e302b002856d4f94e9969144b740cf53",
+        "0fde7cec65ebde4c9c0c1eaf27a9fe2a0e596186",
+        "82f22993889e4bad67d943c2b3a2b3638e76cb33",
+        "0ef3e7a9500f35dcd0ce97fbe156d81e6d27ba48",
+        "64e55e248a991d2b679593e4fa7a72ba1f4cf965",
+        "e5378bcf2fdfc788338a6fa8b77c877810605f71"
+      ],
+      "paths": [
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-12-11-pose-review-batch-parallelism-follows-its-groups.md"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/review_batch_parallel_groups_run_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/settings_enum_or_int_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/settings_null_round28_test.go"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/delivery-integrity.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/generation.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/spec-graph.json"
+        },
+        {
+          "action": "modified",
+          "path": "POSE.md"
+        },
+        {
+          "action": "modified",
+          "path": "docs-site/docs/cli.md"
+        },
+        {
+          "action": "modified",
+          "path": "locales/pt-BR/POSE.md"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/review_batch.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/review_batch_parallel.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/review_batch_parallel_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/validate_machine_jobs_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/parallel_specs.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/settings.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/scaffold/dist/POSE.md"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md"
+        }
+      ],
+      "diff_digest": "sha256:f7df0c0f3e2577d22c4577957e3762c416c75661fd4e091d14158a33e0f9dc11",
+      "diff_rendering": "show/3",
+      "material_digest": "sha256:51e604d3bd7b38057c86bf75273f96ec2a5de2956eb3895cacac8d1b2b9d859e",
+      "material_inputs": {
+        "names": [
+          ".pose/indexes/delivery-integrity.json",
+          ".pose/indexes/generation.json",
+          ".pose/indexes/spec-graph.json",
+          ".pose/indexes/validation-matrix.json",
+          ".pose/specs/2026-12-11-pose-review-batch-parallelism-follows-its-groups.md",
+          "POSE.md",
+          "docs-site/docs/cli.md",
+          "locales/pt-BR/POSE.md",
+          "pose-mcp/internal/cli/review_batch.go",
+          "pose-mcp/internal/cli/review_batch_parallel.go",
+          "pose-mcp/internal/cli/review_batch_parallel_groups_run_test.go",
+          "pose-mcp/internal/cli/review_batch_parallel_test.go",
+          "pose-mcp/internal/cli/validate_machine_jobs_test.go",
+          "pose-mcp/internal/pose/parallel_specs.go",
+          "pose-mcp/internal/pose/settings.go",
+          "pose-mcp/internal/pose/settings_enum_or_int_test.go",
+          "pose-mcp/internal/pose/settings_null_round28_test.go",
           "pose-mcp/internal/scaffold/dist/POSE.md",
           "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md"
         ]
