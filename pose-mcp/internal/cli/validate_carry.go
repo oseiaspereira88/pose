@@ -23,7 +23,6 @@ import (
 	"strconv"
 	"strings"
 	"sync"
-	"time"
 	"unicode"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
@@ -312,36 +311,16 @@ func engineIdentity() (string, bool) {
 // engineExecutable names the running image by a handle that stays on it: on
 // Linux, /proc/self/exe opens the file the process was started from even after
 // another file is put at its path (spec pose-validation-and-review-cost-less
-// R1, batch round 46 F1). Elsewhere the image is the file held open since the
-// process started, heldEngineExecutable, and this names nothing. A test names
-// another.
+// R1, batch round 46 F1). Elsewhere no file names the running image beyond
+// doubt, so none is named, and a development build there is not comparable:
+// its validation runs whole (decided by the maintainer, batch round 49, cost
+// N1). A test names another.
 var engineExecutable = func() (string, error) {
 	if runtime.GOOS == "linux" {
 		return "/proc/self/exe", nil
 	}
-	return "", errors.New("the running image is the file held since the start")
+	return "", errors.New("no file names the running image beyond doubt outside Linux")
 }
-
-// heldEngineExecutable is, outside Linux, the executable opened as the
-// process starts, before any later replacement of the file at its path can
-// be read in its place: macOS and Windows have no /proc/self/exe, and a
-// build without VCS data has no other identity, so without it no two builds
-// would compare (batch round 47, cost N1). The window is from the exec to
-// the package's initialization.
-var heldEngineExecutable = func() *os.File {
-	if runtime.GOOS == "linux" {
-		return nil
-	}
-	path, err := os.Executable()
-	if err != nil {
-		return nil
-	}
-	f, err := os.Open(path)
-	if err != nil {
-		return nil
-	}
-	return f
-}()
 
 var (
 	executableDigestOnce  sync.Once
@@ -359,7 +338,7 @@ func executableDigest() (string, bool) {
 func digestExecutable(exe func() (string, error)) string {
 	path, err := exe()
 	if err != nil {
-		return digestHeldExecutable(heldEngineExecutable)
+		return ""
 	}
 	f, err := os.Open(path)
 	if err != nil {
@@ -371,35 +350,6 @@ func digestExecutable(exe func() (string, error)) string {
 		return ""
 	}
 	return hex.EncodeToString(h.Sum(nil))
-}
-
-// digestHeldExecutable is the hex sha256 of the file held, read from its
-// start through the handle, or "" without one.
-func digestHeldExecutable(f *os.File) string {
-	if f == nil {
-		return ""
-	}
-	info, err := f.Stat()
-	if err != nil || heldImageMayNotBeTheRunningOne(info) {
-		return ""
-	}
-	h := sha256.New()
-	if _, err := io.Copy(h, io.NewSectionReader(f, 0, info.Size())); err != nil {
-		return ""
-	}
-	return hex.EncodeToString(h.Sum(nil))
-}
-
-// heldImageMayNotBeTheRunningOne is heldImageChangedSinceStart; a test
-// names another.
-var heldImageMayNotBeTheRunningOne = heldImageChangedSinceStart
-
-// replacedAtOrAfter reports whether a file changed at changed may have come
-// after a process started at start. APFS and NTFS keep sub-microsecond
-// times, so an engine built and run at once, as pose publish does, still
-// changed before it started.
-func replacedAtOrAfter(changed, start time.Time) bool {
-	return !changed.Before(start)
 }
 
 // engineIdentityFrom builds the identity from build information. A build of a

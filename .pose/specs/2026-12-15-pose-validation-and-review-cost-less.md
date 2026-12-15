@@ -40,9 +40,9 @@ Mudar a matriz da validação ou as fatias da suíte. Paralelizar testes dentro 
 
 ## 2. Requirements
 
-- R1: A identidade do motor que valida é a versão mais o sha256 do executável em execução. Dois executáveis com os mesmos bytes têm a mesma identidade, e um executável de código diferente nunca tem. Quando o executável não pode ser lido, vale a identidade anterior (versão mais o commit), e uma versão de desenvolvimento sem commit gravado não é comparável.
+- R1: No Linux, a identidade do motor que valida é a versão mais o sha256 do executável em execução, lido por `/proc/self/exe`. Dois executáveis com os mesmos bytes têm a mesma identidade, e um executável de código diferente nunca tem. Fora do Linux, ou quando o executável não pode ser lido, vale a identidade anterior (versão mais o commit), e uma versão de desenvolvimento sem commit gravado não é comparável: a validação dela roda inteira (D1).
 - R2: Num repositório que contém o motor, o `pose publish` (e o `pose fixes publish`, que roda a mesma sequência) monta o motor com `-trimpath -buildvcs=false`. O mesmo código-fonte dá os mesmos bytes, seja qual for a pasta da montagem.
-- R3: Num repositório que contém o motor, o `pose review batch prepare` valida a cabeça do lote com o motor montado dessa cabeça, da mesma forma que o publish, e não com o binário que o operador rodou. A validação que o publish guardou serve de base ao carry sempre que o código do motor não mudou entre as duas cabeças.
+- R3: Num repositório que contém o motor, o `pose review batch prepare` valida a cabeça do lote com o motor montado dessa cabeça, da mesma forma que o publish, e não com o binário que o operador rodou. No Linux, a validação que o publish guardou serve de base ao carry sempre que o código do motor não mudou entre as duas cabeças; fora dele, a validação roda inteira (D1).
 - R4: (retirado) A leitura do catálogo inteiro por `GetSpec` fica com a spec `pose-spec-catalogue-indexed-by-identity` (R1, R2). Ligar o snapshot por operação que o motor já tem, na preparação e na verificação de bundles, rendeu 4% nos 25 testes mais caros (179 s para 171 s), porque as visões de governança internas descartam o snapshot a cada troca; a mudança foi desfeita.
 - R5: Um teste não espera um prazo de produção para provar uma recusa. Um prazo de lock ou de espera que um teste exerce é encurtado para esse teste.
 - R6: Com `--carry`, um módulo de criticidade alta ou crítica sem mudança desde o resultado herdado herda esse resultado, que rodou as mesmas checagens sobre os mesmos arquivos com o mesmo motor, em vez de rodar de novo; uma mudança nele, ou no que ele depende, ainda o faz rodar, e o `--changed-from` sem carry continua rodando-o sempre. Decidido pelo mantenedor em 2026-12-15.
@@ -79,6 +79,9 @@ R5 começa pelos testes cuja duração vem de esperar um prazo. Hoje só há um 
 ### Delivery targets
 - capability:validation-and-review-cost-less module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/validate_carry.go
 
+## 5. Decisions
+- D1: O carry entre montagens do motor vale só no Linux. Lá o `/proc/self/exe` nomeia a imagem em execução sem dúvida; no macOS e no Windows nenhum arquivo a nomeia sem uma corrida entre o exec e a leitura (rodadas 47 a 49), e a prova completa pediria APIs nativas que não são testadas aqui. Uma versão de desenvolvimento nessas plataformas não é comparável e valida inteira: fica correto e mais lento. Decidido pelo mantenedor em 2026-12-15 (rodada 49, N1).
+
 ## 6. Validation
 
 ### Strategy
@@ -107,6 +110,7 @@ Cada requisito tem um teste que falha sem a mudança e um mutante morto. Os temp
 - 2026-12-15: follow-up aberto: publish com validate falho não nomeia a checagem
 - 2026-12-15: rodada 48 N1 (pose.exe no Windows, em publish e prepare) e N2 (imagem segurada com ctime/criação no início do processo ou depois é recusada; macOS via kern.proc.pid, Windows via GetProcessTimes); mutantes n1w/n2a/n2b mortos; execução fora do Linux não observada
 - 2026-12-15: rodada 48 N7 (saída do build sem credencial nem controle; mutante n7 morto), N3 (o teste não renomeia arquivo aberto no Windows) e N8 (resumo da receita de monorepo)
+- 2026-12-15: rodada 49 N1, decisão do mantenedor 'Só Linux' (D1): removida a imagem aberta no início (held_image_*), R1/R3 dizem que o carry entre montagens é só no Linux
 
 ### Follow-ups
 - [open] A `pose publish` whose validate step fails prints only the counts (243 pass, 1 fail) and removes its isolated checkout, so the failing check and its output are lost; seen 2026-12-15 on round 47, where finding it took a second full validation. Waits because the publish output format is shared with `pose fixes publish` and needs its own change: print each failed check id and the tail of its output before the step error.

@@ -1,16 +1,12 @@
 package cli
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
-	"io"
 	"os"
 	"path/filepath"
 	"runtime"
 	"runtime/debug"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/harne8/pose-mcp/internal/version"
 )
@@ -81,89 +77,13 @@ func TestTheDigestIsOfTheRunningImage(t *testing.T) {
 		if path, err := engineExecutable(); err == nil {
 			t.Fatalf("F1: %s names the running image by its path", path)
 		}
-		if heldEngineExecutable == nil {
-			t.Fatal("N1: no executable was held from the start")
-		}
-		if _, ok := executableDigest(); !ok {
-			t.Fatal("N1: the held executable was not digested")
+		if _, ok := executableDigest(); ok {
+			t.Fatal("N1: a digest was taken outside Linux")
 		}
 		return
 	}
 	path, err := engineExecutable()
 	if err != nil || path != "/proc/self/exe" {
 		t.Fatalf("F1: the running image is named %q (%v)", path, err)
-	}
-}
-
-// TestTheHeldExecutableIsDigestedFromItsHandle covers batch round 47, cost
-// N1: outside Linux the digest is read through the handle opened at the
-// start, so a file put at the path later is not what is hashed, and the
-// same bytes give the same digest.
-func TestTheHeldExecutableIsDigestedFromItsHandle(t *testing.T) {
-	dir := t.TempDir()
-	path := filepath.Join(dir, "pose")
-	if err := os.WriteFile(path, []byte("engine one"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	held, err := os.Open(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer held.Close()
-	orig := heldImageMayNotBeTheRunningOne
-	t.Cleanup(func() { heldImageMayNotBeTheRunningOne = orig })
-	heldImageMayNotBeTheRunningOne = func(os.FileInfo) bool { return false }
-	held.Seek(3, io.SeekStart)
-	want := sha256.Sum256([]byte("engine one"))
-	if got := digestHeldExecutable(held); got != hex.EncodeToString(want[:]) {
-		t.Fatalf("N1: the held file's digest is %q", got)
-	}
-	// Windows refuses to rename a file held open without delete sharing,
-	// which is the guarantee there (batch round 48, cost N3).
-	if runtime.GOOS == "windows" {
-		return
-	}
-	if err := os.Rename(path, path+".old"); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(path, []byte("engine two"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if got := digestHeldExecutable(held); got != hex.EncodeToString(want[:]) {
-		t.Fatalf("N1: a file put at the path later was hashed: %q", got)
-	}
-	if digestHeldExecutable(nil) != "" {
-		t.Fatal("N1: no held file gave a digest")
-	}
-}
-
-// TestAHeldImageChangedAfterTheStartIsNotCompared covers batch round 48,
-// cost N2: a held file that changed at or after the process started may be
-// a replacement, and gives no digest; one older than the start does.
-func TestAHeldImageChangedAfterTheStartIsNotCompared(t *testing.T) {
-	start := time.Date(2026, 12, 15, 10, 0, 0, 500_000_000, time.UTC)
-	if replacedAtOrAfter(start.Add(-2*time.Second), start) {
-		t.Fatal("N2: a file older than the start was taken as a replacement")
-	}
-	if replacedAtOrAfter(start.Add(-time.Millisecond), start) {
-		t.Fatal("N2: an engine built a moment before it started was taken as a replacement")
-	}
-	if !replacedAtOrAfter(start.Add(time.Second), start) || !replacedAtOrAfter(start, start) {
-		t.Fatal("N2: a file changed at or after the start was compared")
-	}
-	path := filepath.Join(t.TempDir(), "pose")
-	if err := os.WriteFile(path, []byte("engine"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	f, err := os.Open(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer f.Close()
-	orig := heldImageMayNotBeTheRunningOne
-	t.Cleanup(func() { heldImageMayNotBeTheRunningOne = orig })
-	heldImageMayNotBeTheRunningOne = func(os.FileInfo) bool { return true }
-	if digestHeldExecutable(f) != "" {
-		t.Fatal("N2: an uncertain held image was digested")
 	}
 }
