@@ -98,6 +98,8 @@ O que não está nos requisitos abaixo.
 - created: pose-mcp/internal/pose/delivery_integrity_round44_test.go
 - created: pose-mcp/internal/pose/rename_held_dir_unix.go
 - created: pose-mcp/internal/pose/rename_held_dir_other.go
+- created: pose-mcp/internal/pose/publish_held_dir_swap_unix_test.go
+- created: pose-mcp/internal/pose/publish_held_dir_swap_other_test.go
 
 ### Delivery targets
 - capability:instance-relocation-journal module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/relocation_journal.go
@@ -189,6 +191,7 @@ As mutações de N1, N2, N3, N4 e N8 reprovam.
 - 2026-12-14: os testes da rodada 35 de publicação passam a mexer só no diretório privado de staging, não na cópia do resultado anterior, cuja ordem de nome os fazia falhar às vezes; pacote internal/pose inteiro passou.
 - 2026-12-14: rodada 45, Swap24/Retry24/Undo24/Prefix24.
 - 2026-12-15: Accepted limits L1 pela ADR local-disk-operations-trust-the-same-user.
+- 2026-12-15: rodada 46 Stage25 (diretório aberto conferido por dono e acesso 0700) e Windows25 (teste Unix separado; fora do Unix, recusa ou erro de incerteza); mutante s25 morto; compilação de teste windows ok, execução no Windows não observada
 
 ## 7. Final Report
 

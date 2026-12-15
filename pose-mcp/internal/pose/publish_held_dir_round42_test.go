@@ -7,48 +7,6 @@ import (
 	"testing"
 )
 
-// Batch round 42, relocation Swap21, as batch round 45, relocation Swap24,
-// settles it: the staging directory replaced by a writer of the parent
-// between its last check and the rename is not the source of the
-// publication. The file this write staged is published from the directory
-// it holds, and the replacement is left untouched.
-func TestAStagingDirectorySwapBeforeTheRenameIsNotPublished(t *testing.T) {
-	tmp := t.TempDir()
-	target := filepath.Join(tmp, "results.json")
-	if err := os.WriteFile(target, []byte("old\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	dir, err := os.OpenRoot(tmp)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer dir.Close()
-	replacement := ""
-	beforeHeldDirRename = func(_ *os.Root, staging string) {
-		path := filepath.Join(tmp, staging)
-		stage := filepath.Dir(path)
-		if err := os.Rename(stage, stage+".held"); err != nil {
-			return
-		}
-		os.Mkdir(stage, 0o700)
-		os.WriteFile(path, []byte("swapped\n"), 0o644)
-		replacement = path
-	}
-	t.Cleanup(func() { beforeHeldDirRename = nil })
-	if err := publishInHeldDir(dir, target, []byte("new\n"), 0o444); err != nil {
-		t.Fatalf("Swap24: the held staging file was not published: %v", err)
-	}
-	if replacement == "" {
-		t.Fatal("fixture: the staging directory was not replaced")
-	}
-	if raw, _ := os.ReadFile(target); string(raw) != "new\n" {
-		t.Fatalf("Swap24: the replacement directory's file was published: %q", raw)
-	}
-	if raw, err := os.ReadFile(replacement); err != nil || string(raw) != "swapped\n" {
-		t.Fatalf("Swap24: the replacement directory was touched: %q %v", raw, err)
-	}
-}
-
 // assertKeptAside checks that target holds want and that the prior result
 // "old\n" is kept at one aside name.
 func assertKeptAside(t *testing.T, tmp, target, want string) {

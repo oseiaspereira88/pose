@@ -260,6 +260,20 @@ func publishedIs(dir *os.Root, name string, staged fs.FileInfo, data []byte) boo
 // and its rename.
 var beforeHeldDirRename func(dir *os.Root, staging string)
 
+// afterHeldDirMkdir is a test hook run after the private staging directory
+// is made and before it is first looked at.
+var afterHeldDirMkdir func(dir *os.Root, stage string)
+
+// heldDirPrivate is a directory owned by this user with no access for
+// others. Windows has no such mode bits, and only the owner is checked
+// there, as FileOwnedByCurrentUser can.
+func heldDirPrivate(info fs.FileInfo) bool {
+	if !info.IsDir() || !FileOwnedByCurrentUser(info) {
+		return false
+	}
+	return runtime.GOOS == "windows" || info.Mode().Perm()&0o077 == 0
+}
+
 // afterHeldDirRename runs, in tests, between the rename and the look at
 // what it put at the name.
 var afterHeldDirRename func(dir *os.Root, base string)
@@ -298,6 +312,9 @@ func publishOnceInHeldDir(dir *os.Root, target string, data []byte, perm fs.File
 	if stage == "" {
 		return nil, errors.New("pose: no staging name was free beside " + target)
 	}
+	if afterHeldDirMkdir != nil {
+		afterHeldDirMkdir(dir, stage)
+	}
 	stageInfo, err := dir.Lstat(stage)
 	if err != nil {
 		return nil, err
@@ -321,6 +338,14 @@ func publishOnceInHeldDir(dir *os.Root, target string, data []byte, perm fs.File
 	}()
 	if !stageHeld() {
 		return nil, errors.New("pose: the staging directory of " + target + " changed before it was used; nothing was published")
+	}
+	// The directory held is the private one this write made: owned by this
+	// user and closed to others. One another writer of the parent put at
+	// the name between the Mkdir and the first look passes every identity
+	// check, so it is told by its owner and access (batch round 46,
+	// relocation Stage25).
+	if opened, err := sub.Stat("."); err != nil || !heldDirPrivate(opened) {
+		return nil, errors.New("pose: the staging directory of " + target + " is not this write's private directory; nothing was published")
 	}
 	name := stage + "/" + stage
 	staged, err := sub.OpenFile(stage, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
