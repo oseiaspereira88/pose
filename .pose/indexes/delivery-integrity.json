@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "input_digest": "sha256:bb9fbabe16c00e4f3f2472d281bf7a91d558b0579ee69ff5e6f0f69d5a8b8bd6",
-  "provenance_digest": "sha256:8acbe62e94d24a058eeab00fc22bccc6f841a8424d4756a5a7ba33874c9827dd",
+  "input_digest": "sha256:f9076be329ea4eb0e9c388ff2dfea6b11017901deee48cd6884eef79abe0ac65",
+  "provenance_digest": "sha256:37d4b88a16260d139b03db7639e17fa729d7fe2abafada8427bfc4a0d75c88bd",
   "implied_edges": [
     "changes"
   ],
@@ -111916,6 +111916,13 @@
       }
     },
     {
+      "id": "artifact:pose-mcp/internal/cli/publish_signal_unix_test.go",
+      "type": "artifact",
+      "attributes": {
+        "path": "pose-mcp/internal/cli/publish_signal_unix_test.go"
+      }
+    },
+    {
       "id": "artifact:pose-mcp/internal/cli/publish_test.go",
       "type": "artifact",
       "attributes": {
@@ -126507,14 +126514,6 @@
       }
     },
     {
-      "id": "change-set:cs-79029da636f2",
-      "type": "change-set",
-      "attributes": {
-        "diff_digest": "sha256:b711bb90e83378f3ffe26475b2615015d2ececb90e8ab64a0ec37bb3e5537525",
-        "selector": "trailers:pose-operator-flow-gaps-of-2026-12-15"
-      }
-    },
-    {
       "id": "change-set:cs-79d5b2339ded",
       "type": "change-set",
       "attributes": {
@@ -126776,6 +126775,14 @@
       "attributes": {
         "diff_digest": "sha256:ad0e6de0dfd00b3ca8d942ae6f929c13a07e76ba25df98bff357f4df79c245e2",
         "selector": "range:330aca8^..330aca8"
+      }
+    },
+    {
+      "id": "change-set:cs-84e3eaa3d676",
+      "type": "change-set",
+      "attributes": {
+        "diff_digest": "sha256:ae2cac4e4705cb6dc35e1985b69f25e6114664bd68c21562e637bcbca3ec4121",
+        "selector": "trailers:pose-operator-flow-gaps-of-2026-12-15"
       }
     },
     {
@@ -223691,6 +223698,11 @@
     },
     {
       "from": "spec:pose-operator-flow-gaps-of-2026-12-15",
+      "to": "artifact:pose-mcp/internal/cli/batch_child_gate_round32_test.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-operator-flow-gaps-of-2026-12-15",
       "to": "artifact:pose-mcp/internal/cli/cliout/catalog.go",
       "type": "declares"
     },
@@ -223716,6 +223728,16 @@
     },
     {
       "from": "spec:pose-operator-flow-gaps-of-2026-12-15",
+      "to": "artifact:pose-mcp/internal/cli/publish.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-operator-flow-gaps-of-2026-12-15",
+      "to": "artifact:pose-mcp/internal/cli/publish_signal_unix_test.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-operator-flow-gaps-of-2026-12-15",
       "to": "artifact:pose-mcp/internal/cli/validate.go",
       "type": "declares"
     },
@@ -223726,7 +223748,7 @@
     },
     {
       "from": "spec:pose-operator-flow-gaps-of-2026-12-15",
-      "to": "change-set:cs-79029da636f2",
+      "to": "change-set:cs-84e3eaa3d676",
       "type": "observed-by"
     },
     {
@@ -271731,6 +271753,16 @@
     },
     {
       "spec": "pose-operator-flow-gaps-of-2026-12-15",
+      "action": "created",
+      "path": "pose-mcp/internal/cli/publish_signal_unix_test.go"
+    },
+    {
+      "spec": "pose-operator-flow-gaps-of-2026-12-15",
+      "action": "modified",
+      "path": "pose-mcp/internal/cli/batch_child_gate_round32_test.go"
+    },
+    {
+      "spec": "pose-operator-flow-gaps-of-2026-12-15",
       "action": "modified",
       "path": "pose-mcp/internal/cli/cliout/catalog.go"
     },
@@ -271748,6 +271780,11 @@
       "spec": "pose-operator-flow-gaps-of-2026-12-15",
       "action": "modified",
       "path": "pose-mcp/internal/cli/commit.go"
+    },
+    {
+      "spec": "pose-operator-flow-gaps-of-2026-12-15",
+      "action": "modified",
+      "path": "pose-mcp/internal/cli/publish.go"
     },
     {
       "spec": "pose-operator-flow-gaps-of-2026-12-15",
@@ -340775,7 +340812,7 @@
       ],
       "diff_digest": "sha256:a94de72ecb4ca1fd6fa192bec6d5e83792e33510eeec80d745c9ed97d2441f75",
       "diff_rendering": "show/3",
-      "material_digest": "sha256:6da38513c16bd6b927f60b3b84d2e310c8f40d61b5d955d0eee23bdb777be367",
+      "material_digest": "sha256:7ef52f67312fa59535e021dcb978fd68ac8c18751707ad2293db3562b9533623",
       "material_inputs": {
         "names": [
           ".pose/indexes/delivery-integrity.json",
@@ -413558,73 +413595,6 @@
       }
     },
     {
-      "id": "cs-79029da636f2",
-      "spec": "pose-operator-flow-gaps-of-2026-12-15",
-      "selector": "trailers:pose-operator-flow-gaps-of-2026-12-15",
-      "base": "ae2542753ef942b6b04fa8d18ac8884628856a96^",
-      "head": "ae2542753ef942b6b04fa8d18ac8884628856a96",
-      "resolved_base": "9b848927b0a0e7a195236a431f44f2a90a739194",
-      "resolved_head": "ae2542753ef942b6b04fa8d18ac8884628856a96",
-      "commits": [
-        "ae2542753ef942b6b04fa8d18ac8884628856a96"
-      ],
-      "paths": [
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-12-15-pose-operator-flow-gaps-of-2026-12-15.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/starts/pose-operator-flow-gaps-of-2026-12-15.json"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/commit_staged_removal_test.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/cliout/catalog.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/cliout/cliout_test.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/cliout/steps.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/commit.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/validate.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/validation_cost_test.go"
-        }
-      ],
-      "diff_digest": "sha256:b711bb90e83378f3ffe26475b2615015d2ececb90e8ab64a0ec37bb3e5537525",
-      "diff_rendering": "show/3",
-      "material_digest": "sha256:9e762dde0d064d5dd3dc8849e4a1cd137caed82fd643e8e2f71266234a86b78a",
-      "material_inputs": {
-        "names": [
-          ".pose/indexes/validation-matrix.json",
-          ".pose/specs/2026-12-15-pose-operator-flow-gaps-of-2026-12-15.md",
-          ".pose/starts/pose-operator-flow-gaps-of-2026-12-15.json",
-          "pose-mcp/internal/cli/cliout/catalog.go",
-          "pose-mcp/internal/cli/cliout/cliout_test.go",
-          "pose-mcp/internal/cli/cliout/steps.go",
-          "pose-mcp/internal/cli/commit.go",
-          "pose-mcp/internal/cli/commit_staged_removal_test.go",
-          "pose-mcp/internal/cli/validate.go",
-          "pose-mcp/internal/cli/validation_cost_test.go"
-        ]
-      }
-    },
-    {
       "id": "cs-79d5b2339ded",
       "spec": "pose-closeout-review-policy-by-cost-benefit",
       "selector": "trailers:pose-closeout-review-policy-by-cost-benefit",
@@ -422031,6 +422001,106 @@
         }
       ],
       "diff_digest": "sha256:ad0e6de0dfd00b3ca8d942ae6f929c13a07e76ba25df98bff357f4df79c245e2"
+    },
+    {
+      "id": "cs-84e3eaa3d676",
+      "spec": "pose-operator-flow-gaps-of-2026-12-15",
+      "selector": "trailers:pose-operator-flow-gaps-of-2026-12-15",
+      "base": "ae2542753ef942b6b04fa8d18ac8884628856a96^",
+      "head": "b082c25def58199653e11aba0b5006c798c1af0b",
+      "resolved_base": "9b848927b0a0e7a195236a431f44f2a90a739194",
+      "resolved_head": "b082c25def58199653e11aba0b5006c798c1af0b",
+      "commits": [
+        "ae2542753ef942b6b04fa8d18ac8884628856a96",
+        "bc9afb8f3fc116c2e927c68f6f6d7c5612a3b16e",
+        "4e9acc8610d70c502f34c0e67f647165537e7219",
+        "b082c25def58199653e11aba0b5006c798c1af0b"
+      ],
+      "paths": [
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-12-15-pose-operator-flow-gaps-of-2026-12-15.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/starts/pose-operator-flow-gaps-of-2026-12-15.json"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/commit_staged_removal_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/publish_signal_unix_test.go"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/delivery-integrity.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/generation.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/spec-graph.json"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/batch_child_gate_round32_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/cliout/catalog.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/cliout/cliout_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/cliout/steps.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/commit.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/publish.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/validate.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/validation_cost_test.go"
+        }
+      ],
+      "diff_digest": "sha256:ae2cac4e4705cb6dc35e1985b69f25e6114664bd68c21562e637bcbca3ec4121",
+      "diff_rendering": "show/3",
+      "material_digest": "sha256:510c7d01510bf9aa9b364f915930bc8312e8e1a9890a980cf922558af14c614b",
+      "material_inputs": {
+        "names": [
+          ".pose/indexes/delivery-integrity.json",
+          ".pose/indexes/generation.json",
+          ".pose/indexes/spec-graph.json",
+          ".pose/indexes/validation-matrix.json",
+          ".pose/specs/2026-12-15-pose-operator-flow-gaps-of-2026-12-15.md",
+          ".pose/starts/pose-operator-flow-gaps-of-2026-12-15.json",
+          "pose-mcp/internal/cli/batch_child_gate_round32_test.go",
+          "pose-mcp/internal/cli/cliout/catalog.go",
+          "pose-mcp/internal/cli/cliout/cliout_test.go",
+          "pose-mcp/internal/cli/cliout/steps.go",
+          "pose-mcp/internal/cli/commit.go",
+          "pose-mcp/internal/cli/commit_staged_removal_test.go",
+          "pose-mcp/internal/cli/publish.go",
+          "pose-mcp/internal/cli/publish_signal_unix_test.go",
+          "pose-mcp/internal/cli/validate.go",
+          "pose-mcp/internal/cli/validation_cost_test.go"
+        ]
+      }
     },
     {
       "id": "cs-86bed4a3755d",
@@ -467661,7 +467731,7 @@
       ],
       "diff_digest": "sha256:3bdd31e284c37825ddd5aab1e444ef86e83997be018152e881d59e1837d73b76",
       "diff_rendering": "show/3",
-      "material_digest": "sha256:63d58ccc0bf6d3f92c04764ea4b404ca17e9dcb1c0ec20162683d81efaee12c7",
+      "material_digest": "sha256:e9b74b3c2b0e8d7ab6eb61402246419e53a29e584d4c5a75431075e53f181b6f",
       "material_inputs": {
         "names": [
           ".pose/indexes/delivery-integrity.json",
@@ -472737,7 +472807,7 @@
       ],
       "diff_digest": "sha256:d6538cd71ff049ba91957061a9dc9e1be2e5a91a88ae1218dd8e2a45e3096d50",
       "diff_rendering": "show/3",
-      "material_digest": "sha256:880a15c6a19fee34c37f3396111e6eea59d645b42777d79d644b0e5326e68dc8",
+      "material_digest": "sha256:3dc17bad3d984432402c629eb255ed5c8676a45b3430f9879b7db8c94950eeb1",
       "material_inputs": {
         "names": [
           ".pose/adr/2026-12-12-engine-reclaims-leftovers-within-the-flow.md",
@@ -501914,7 +501984,7 @@
       ],
       "diff_digest": "sha256:e09e205ff0f8ceaeb84b8c0ac490f4d90bc31ce3b0016c65f0cf275188dc2878",
       "diff_rendering": "show/3",
-      "material_digest": "sha256:e4743fe8a1517d3858743a762c793ac67c185773b5d09d660dc32ecd381625bd",
+      "material_digest": "sha256:ce054eb5d8d99a806961055ae1291b806a05dbb07423a5d7f2b94cc63b26b4cd",
       "material_inputs": {
         "names": [
           ".pose/indexes/delivery-integrity.json",
@@ -511284,6 +511354,7 @@
       "pose-git-and-dispatch-snapshot-integrity"
     ],
     "pose-mcp/internal/cli/batch_child_gate_round32_test.go": [
+      "pose-operator-flow-gaps-of-2026-12-15",
       "pose-review-batch-runs-groups-in-parallel"
     ],
     "pose-mcp/internal/cli/batch_child_hold_round33_linux_test.go": [
@@ -512933,6 +513004,7 @@
       "pose-public-claims-publication-provenance"
     ],
     "pose-mcp/internal/cli/publish.go": [
+      "pose-operator-flow-gaps-of-2026-12-15",
       "pose-operator-scripts-become-verbs",
       "pose-reclaims-its-own-leftovers",
       "pose-validation-and-review-cost-less"
@@ -512955,6 +513027,9 @@
     "pose-mcp/internal/cli/publish_round36_test.go": [
       "pose-approval-outlives-other-specs-changes",
       "pose-operator-scripts-become-verbs"
+    ],
+    "pose-mcp/internal/cli/publish_signal_unix_test.go": [
+      "pose-operator-flow-gaps-of-2026-12-15"
     ],
     "pose-mcp/internal/cli/publish_test.go": [
       "pose-operator-scripts-become-verbs",
@@ -520288,16 +520363,6 @@
       "remediation": "correct the exact path or commit the artifact before closeout"
     },
     {
-      "id": "dif-27704863270b",
-      "code": "undeclared-delivery",
-      "severity": "error",
-      "spec": "pose-operator-flow-gaps-of-2026-12-15",
-      "path": "pose-mcp/internal/cli/commit.go",
-      "change_set": "cs-79029da636f2",
-      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
-      "remediation": "declare a typed delivery target or narrow the attributed change set"
-    },
-    {
       "id": "dif-27b2da531c6c",
       "code": "undeclared-delivery",
       "severity": "warning",
@@ -520472,6 +520537,16 @@
       "spec": "pose-review-check-time-and-output-regression-test",
       "message": "spec has no structured Artifacts section",
       "remediation": "add a machine-parseable ### Artifacts section"
+    },
+    {
+      "id": "dif-30754bb343ad",
+      "code": "undeclared-delivery",
+      "severity": "error",
+      "spec": "pose-operator-flow-gaps-of-2026-12-15",
+      "path": "pose-mcp/internal/cli/cliout/steps.go",
+      "change_set": "cs-84e3eaa3d676",
+      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
+      "remediation": "declare a typed delivery target or narrow the attributed change set"
     },
     {
       "id": "dif-30a271e368b4",
@@ -520759,6 +520834,16 @@
       "remediation": "correct the action or record the exact attributed revisions"
     },
     {
+      "id": "dif-446064788bc1",
+      "code": "undeclared-delivery",
+      "severity": "error",
+      "spec": "pose-operator-flow-gaps-of-2026-12-15",
+      "path": "pose-mcp/internal/cli/publish.go",
+      "change_set": "cs-84e3eaa3d676",
+      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
+      "remediation": "declare a typed delivery target or narrow the attributed change set"
+    },
+    {
       "id": "dif-448a83b3f971",
       "code": "undeclared-delivery",
       "severity": "warning",
@@ -521003,16 +521088,6 @@
       "remediation": "no Git change sets are attributed to spec pose-release-scope-selection-and-exclusivity (ensure commits carry 'POSE-Spec: pose-release-scope-selection-and-exclusivity' trailer or generate report with pose report)"
     },
     {
-      "id": "dif-518fe938eba1",
-      "code": "undeclared-delivery",
-      "severity": "error",
-      "spec": "pose-operator-flow-gaps-of-2026-12-15",
-      "path": "pose-mcp/internal/cli/validate.go",
-      "change_set": "cs-79029da636f2",
-      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
-      "remediation": "declare a typed delivery target or narrow the attributed change set"
-    },
-    {
       "id": "dif-525b8e49b200",
       "code": "undeclared-delivery",
       "severity": "warning",
@@ -521118,6 +521193,16 @@
       "path": "pose-mcp/internal/pose/proportional_next_action_test.go",
       "message": "declared current artifact is not tracked at the selected head",
       "remediation": "correct the exact path or commit the artifact before closeout"
+    },
+    {
+      "id": "dif-57363304119c",
+      "code": "undeclared-delivery",
+      "severity": "error",
+      "spec": "pose-operator-flow-gaps-of-2026-12-15",
+      "path": "pose-mcp/internal/cli/batch_child_gate_round32_test.go",
+      "change_set": "cs-84e3eaa3d676",
+      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
+      "remediation": "declare a typed delivery target or narrow the attributed change set"
     },
     {
       "id": "dif-578108e0637b",
@@ -521425,16 +521510,6 @@
       "spec": "pose-cli-tests-run-in-parallel",
       "message": "spec has no structured Artifacts section",
       "remediation": "add a machine-parseable ### Artifacts section"
-    },
-    {
-      "id": "dif-652a39640088",
-      "code": "undeclared-delivery",
-      "severity": "error",
-      "spec": "pose-operator-flow-gaps-of-2026-12-15",
-      "path": "pose-mcp/internal/cli/cliout/steps.go",
-      "change_set": "cs-79029da636f2",
-      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
-      "remediation": "declare a typed delivery target or narrow the attributed change set"
     },
     {
       "id": "dif-65a35c605756",
@@ -521901,16 +521976,6 @@
       "remediation": "backfill an explicit claim or add an exact reviewed exclusion"
     },
     {
-      "id": "dif-7a2391231433",
-      "code": "undeclared-delivery",
-      "severity": "error",
-      "spec": "pose-operator-flow-gaps-of-2026-12-15",
-      "path": "pose-mcp/internal/cli/cliout/catalog.go",
-      "change_set": "cs-79029da636f2",
-      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
-      "remediation": "declare a typed delivery target or narrow the attributed change set"
-    },
-    {
       "id": "dif-7a494047a8ca",
       "code": "action-mismatch",
       "severity": "error",
@@ -522201,6 +522266,16 @@
       "remediation": "backfill an explicit claim or add an exact reviewed exclusion"
     },
     {
+      "id": "dif-8c9adce11f68",
+      "code": "undeclared-delivery",
+      "severity": "error",
+      "spec": "pose-operator-flow-gaps-of-2026-12-15",
+      "path": "pose-mcp/internal/cli/cliout/cliout_test.go",
+      "change_set": "cs-84e3eaa3d676",
+      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
+      "remediation": "declare a typed delivery target or narrow the attributed change set"
+    },
+    {
       "id": "dif-8cef89cf22ba",
       "code": "action-mismatch",
       "severity": "error",
@@ -522236,16 +522311,6 @@
       "path": ".pose/starts/pose-release-publication-evidence-replay.json",
       "message": "declared current artifact is not tracked at the selected head",
       "remediation": "correct the exact path or commit the artifact before closeout"
-    },
-    {
-      "id": "dif-8e52409239f2",
-      "code": "undeclared-delivery",
-      "severity": "error",
-      "spec": "pose-operator-flow-gaps-of-2026-12-15",
-      "path": "pose-mcp/internal/cli/validation_cost_test.go",
-      "change_set": "cs-79029da636f2",
-      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
-      "remediation": "declare a typed delivery target or narrow the attributed change set"
     },
     {
       "id": "dif-8e70d597a2ad",
@@ -522342,16 +522407,6 @@
       "path": ".pose/workflows/review.md",
       "message": "declared artifact action is absent from the attributed Git change sets",
       "remediation": "correct the action or record the exact attributed revisions"
-    },
-    {
-      "id": "dif-93e1d81abb50",
-      "code": "undeclared-delivery",
-      "severity": "error",
-      "spec": "pose-operator-flow-gaps-of-2026-12-15",
-      "path": "pose-mcp/internal/cli/commit_staged_removal_test.go",
-      "change_set": "cs-79029da636f2",
-      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
-      "remediation": "declare a typed delivery target or narrow the attributed change set"
     },
     {
       "id": "dif-93ea18ae87ae",
@@ -522511,6 +522566,16 @@
       "spec": "pose-artifact-provenance-ledger",
       "path": "pose-mcp/internal/cli/review_closeout.go",
       "change_set": "cs-2704cc240ca4",
+      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
+      "remediation": "declare a typed delivery target or narrow the attributed change set"
+    },
+    {
+      "id": "dif-9bc9e511023f",
+      "code": "undeclared-delivery",
+      "severity": "error",
+      "spec": "pose-operator-flow-gaps-of-2026-12-15",
+      "path": "pose-mcp/internal/cli/publish_signal_unix_test.go",
+      "change_set": "cs-84e3eaa3d676",
       "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
       "remediation": "declare a typed delivery target or narrow the attributed change set"
     },
@@ -522911,6 +522976,16 @@
       "remediation": "add a machine-parseable ### Artifacts section"
     },
     {
+      "id": "dif-ab8824909757",
+      "code": "undeclared-delivery",
+      "severity": "error",
+      "spec": "pose-operator-flow-gaps-of-2026-12-15",
+      "path": "pose-mcp/internal/cli/cliout/catalog.go",
+      "change_set": "cs-84e3eaa3d676",
+      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
+      "remediation": "declare a typed delivery target or narrow the attributed change set"
+    },
+    {
       "id": "dif-abff897f564b",
       "code": "existence",
       "severity": "error",
@@ -523285,16 +523360,6 @@
       "path": ".pose/specs/2026-10-13-pose-residual-material-coverage-and-identity.md",
       "message": "declared artifact action is absent from the attributed Git change sets",
       "remediation": "no Git change sets are attributed to spec pose-residual-material-coverage-and-identity (ensure commits carry 'POSE-Spec: pose-residual-material-coverage-and-identity' trailer or generate report with pose report)"
-    },
-    {
-      "id": "dif-bc51300719fc",
-      "code": "undeclared-delivery",
-      "severity": "error",
-      "spec": "pose-operator-flow-gaps-of-2026-12-15",
-      "path": "pose-mcp/internal/cli/cliout/cliout_test.go",
-      "change_set": "cs-79029da636f2",
-      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
-      "remediation": "declare a typed delivery target or narrow the attributed change set"
     },
     {
       "id": "dif-bdc9e4caefc0",
@@ -523749,6 +523814,16 @@
       "remediation": "no Git change sets are attributed to spec pose-debt-marker-lexical-precision (ensure commits carry 'POSE-Spec: pose-debt-marker-lexical-precision' trailer or generate report with pose report)"
     },
     {
+      "id": "dif-d3e9179aceb9",
+      "code": "undeclared-delivery",
+      "severity": "error",
+      "spec": "pose-operator-flow-gaps-of-2026-12-15",
+      "path": "pose-mcp/internal/cli/commit_staged_removal_test.go",
+      "change_set": "cs-84e3eaa3d676",
+      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
+      "remediation": "declare a typed delivery target or narrow the attributed change set"
+    },
+    {
       "id": "dif-d523be099607",
       "code": "action-mismatch",
       "severity": "error",
@@ -523929,6 +524004,16 @@
       "path": "pose-mcp/internal/cli/release_lifecycle_test.go",
       "message": "declared artifact action is absent from the attributed Git change sets",
       "remediation": "no Git change sets are attributed to spec pose-release-prepare-record-recovery (ensure commits carry 'POSE-Spec: pose-release-prepare-record-recovery' trailer or generate report with pose report)"
+    },
+    {
+      "id": "dif-dc02baeda33a",
+      "code": "undeclared-delivery",
+      "severity": "error",
+      "spec": "pose-operator-flow-gaps-of-2026-12-15",
+      "path": "pose-mcp/internal/cli/validate.go",
+      "change_set": "cs-84e3eaa3d676",
+      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
+      "remediation": "declare a typed delivery target or narrow the attributed change set"
     },
     {
       "id": "dif-dd28f02348f0",
@@ -524133,6 +524218,16 @@
       "path": "POSE.md",
       "message": "declared artifact action is absent from the attributed Git change sets",
       "remediation": "no Git change sets are attributed to spec pose-condition-response-and-work-metrics (ensure commits carry 'POSE-Spec: pose-condition-response-and-work-metrics' trailer or generate report with pose report)"
+    },
+    {
+      "id": "dif-e7861de1aaa9",
+      "code": "undeclared-delivery",
+      "severity": "error",
+      "spec": "pose-operator-flow-gaps-of-2026-12-15",
+      "path": "pose-mcp/internal/cli/validation_cost_test.go",
+      "change_set": "cs-84e3eaa3d676",
+      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
+      "remediation": "declare a typed delivery target or narrow the attributed change set"
     },
     {
       "id": "dif-e799976c171a",
@@ -524539,6 +524634,16 @@
       "path": "pose-mcp/internal/cli/docs_sync.go",
       "message": "governed tracked path has no spec provenance claim",
       "remediation": "backfill an explicit claim or add an exact reviewed exclusion"
+    },
+    {
+      "id": "dif-f92f6f414735",
+      "code": "undeclared-delivery",
+      "severity": "error",
+      "spec": "pose-operator-flow-gaps-of-2026-12-15",
+      "path": "pose-mcp/internal/cli/commit.go",
+      "change_set": "cs-84e3eaa3d676",
+      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
+      "remediation": "declare a typed delivery target or narrow the attributed change set"
     },
     {
       "id": "dif-f9c5eb4e616d",
