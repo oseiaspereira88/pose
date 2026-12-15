@@ -1,0 +1,284 @@
+{
+  "run": {
+    "run_id": "rrn-e2abdfa12d603a22",
+    "proof_id": "rrp-cc5004c21df20d759502db6d2dbfd50f73b550cf3d4b96c90951e87be63eba7d",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-c8b18abfaa392094",
+  "bundle_id": "rvb-73dba91466c9f5be",
+  "bundle_digest": "sha256:73dba91466c9f5bec87e93fec3d4a44feb840b6ae086508713248071834e84de",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "approved",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-5e83d085bc8b8524",
+      "rationale": "Verified run binding and graph fallback. Other specs owning their changes and completed_at representing prior completion remain governance assumptions. The diagnostic risks are listed below."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/closeout-plan-integration"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Alias5"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/closeout-review-policy-integration",
+      "rationale": "D1 explicitly replaces dependency waiting. Existing step and batch reason fields carry the change without a new CLI flag, file schema or MCP method."
+    },
+    {
+      "id": "correctness",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-1"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/common-domain-and-cli-mcp-handoff-integration"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-5e83d085bc8b8524",
+      "rationale": "Comparing copies removes digest churn while preserving plan facts and history checks. Moving dependency reporting to check removes repeated waiting.",
+      "mappings": [
+        {
+          "delta": "SD-1e2e228f",
+          "basis": "R1",
+          "disposition": "mapped",
+          "rationale": "Explains why only structure content digests are excluded from carry equality."
+        },
+        {
+          "delta": "SD-b47ec47c",
+          "basis": "D1",
+          "disposition": "mapped",
+          "rationale": "Replaces the close wait with context reporting and R4 diagnostics."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Facts5"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Closed5"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Context5"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-5e83d085bc8b8524",
+      "rationale": "The attributed changes cover R1–R6 and associated tests. Deferred start and the sealed plan format remain intact."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-and-dispatch-snapshot-integrity-integration",
+      "rationale": "Checked ancestry, reviewed bytes, unbound graph checks and live input checks. Moving advisory heads alone cannot establish reviewed content."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-5e83d085bc8b8524",
+      "rationale": "Copying the structure and reusing graph and reason fields preserve existing gates. Dropping structure would lose plan checks. Revisit if trailer ownership or independent validation ceases to hold."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-approval-outlives-other-specs-changes --strict",
+      "rationale": "Checked attribution."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-5e83d085bc8b8524",
+      "rationale": "Checked ADR deltas."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Checked component scope."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked component scope."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Checked contracts. Three unobserved HTTP consumers are outside this diff."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Checked debt markers."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the completed review."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Selected applicable review rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected applicable review rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/closeout-plan-reachability",
+      "rationale": "Checked strict delivery reachability."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build and test matrix."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "The matrix declares no docs-site check."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test",
+      "rationale": "Sealed Go tests."
+    }
+  ],
+  "evidence_refs": [
+    "Alias5",
+    "Closed5",
+    "Context5",
+    "Facts5",
+    "delegated-run:rrn-e2abdfa12d603a22",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/closeout-plan-integration",
+    "integration:pose-mcp/go/closeout-review-policy-integration",
+    "integration:pose-mcp/go/common-domain-and-cli-mcp-handoff-integration",
+    "integration:pose-mcp/go/git-and-dispatch-snapshot-integrity-integration",
+    "integration:pose-mcp/go/typed-diagnostics-integration",
+    "integration:pose-mcp/go/writer-coordination-and-atomic-publication-integration",
+    "structure:design-5e83d085bc8b8524",
+    "unit:pose-mcp/go/test-pose-1"
+  ],
+  "findings": [
+    {
+      "id": "Facts5",
+      "severity": "low",
+      "evidence": "file:.pose/adr/2026-12-14-an-approval-is-carried-over-the-changes-of-other-specs.md:53",
+      "action": "Small, in scope. Limit the exception to the two structure digests.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The ADR says a shared structural change cannot reopen review. A change to Kinds or Material still defeats R1 equality.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Alias5",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/check.go:1148",
+      "action": "Small, in scope. Deduplicate resolved edges per dependent and test both statuses.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "With dep and spec:dep the same done slug appears twice in the warning or produces two terminal errors.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Context5",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/pose/closeout_plan.go:200",
+      "action": "Small, in scope. Include the open dependency list in the dirty plan reason and test the blocked preview.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "With an open dependency and an unrelated dirty source file the blocked context drops the status computed at lines 191–194. The clean close records it correctly.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Closed5",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:979",
+      "action": "Small, in scope. Recognize a successful pre-validation close as prior approval and test across branches.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "An approval obtained outside a batch and closed during prepare is stored as closed with Approved false (1765, 1936, 3241). On a branch before that approval, a later seal has no explanation even though the finished batch closed the scope.",
+      "review_by": "2027-01-15"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:73dba91466c9f5bec87e93fec3d4a44feb840b6ae086508713248071834e84de",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-e2abdfa12d603a22",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-15T12:37:11Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-73dba91466c9f5be",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "yz60XxQNC5pbHx2mIanD589AC3r7LYPcouO5wHFjyys0h1VUTOlFumcFjX7HNRYxwZoSaHYUsvPrrI5JeZT3Dw=="
+  },
+  "attested_at": "2026-12-15T12:37:11Z",
+  "path": ".pose/review-attestations/rva-c8b18abfaa392094.json"
+}
