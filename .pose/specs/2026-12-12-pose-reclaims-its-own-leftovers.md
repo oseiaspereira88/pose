@@ -77,6 +77,7 @@ R6 sozinho resolve a maior parte do acúmulo desta máquina e não muda nenhum c
 - modified: pose-mcp/internal/testgit/testgit.go
 - modified: pose-mcp/internal/testgit/testgit_test.go
 - created: .pose/adr/2026-12-12-engine-reclaims-leftovers-within-the-flow.md
+- created: .pose/adr/2026-12-15-local-disk-operations-trust-the-same-user.md
 - modified: pose-mcp/internal/cli/review_batch.go
 - created: pose-mcp/internal/cli/review_batch_cleanup_test.go
 - modified: pose-mcp/internal/pose/activity.go
@@ -137,6 +138,9 @@ R6 sozinho resolve a maior parte do acúmulo desta máquina e não muda nenhum c
 
 ### Delivery targets
 - capability:engine-reclaims-its-own-leftovers module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
+
+### Accepted limits
+- L1: Um processo do mesmo usuário que renomeia o diretório pai de um runtime e restaura o checkout ali enquanto o `git worktree remove` roda faz o Git apagar o HEAD e o index desse checkout; os arquivos ficam. O motor detecta a troca do pai depois da remoção e avisa o que foi afetado (rodada 44, V1; rodada 45, A1). Aceito pela ADR `2026-12-15-local-disk-operations-trust-the-same-user`: o motor não pode travar um diretório contra o próprio dono, o `git worktree prune` vive com a mesma corrida, e dois cleanups do motor são serializados pelo lock do fence (rodada 45, A2).
 
 ## 6. Validation
 
@@ -231,8 +235,10 @@ Cada requisito tem um teste que reprova antes da mudança: uma entrada viva, ret
 - 2026-12-14: round 43: Q1 and Q2 fixed; original is fenced by an own file from the last look until Git is done, and the private directories are emptied through pinned handles
 - 2026-12-14: round 44: V1 (said), V2, V3, V4 and V20 fixed
 - 2026-12-14: round 45: A2 a fence is locked by the cleanup that holds it, and a recovery leaves a held fence; A3 the private directory emptied is the one made and its record goes only while it is the one written; A4 a fence is recovered through its parent pinned, never a link; mutants a2, a3a, a3b and a4 killed
+- 2026-12-15: round 45: A1 recorded under Accepted limits (L1), per the ADR local-disk-operations-trust-the-same-user, decided by the maintainer
 - 2026-12-14: o teste N4 passa a usar um worktree de runtime do motor, que um registro posto de lado precisa nomear desde a correção V20 da rodada 44; pacote internal/cli inteiro passou.
 - 2026-12-14: rodada 45, A2/A3/A4.
+- 2026-12-15: ADR de modelo de ameaça decidida pelo mantenedor; A1 em Accepted limits L1.
 
 ### Follow-ups
 - [open] Round 33 N9: a package calling delegation through Go without a literal Git command bypasses the coverage test, waits because it is a heuristic over the tests' own sources, and a producer fixture to exercise it is test-of-tests work with little to protect beyond the isolation the suites already have (owner:@pose-maintainers crit:medium review:2027-01-31)
