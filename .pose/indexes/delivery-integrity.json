@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "input_digest": "sha256:bc898e4716b93a1912aa4d97fe8efd87175b72a160a90ed698eeb3e09c50a876",
-  "provenance_digest": "sha256:3756d77b2fa3a311f92bfbc816023f4e36abe6ffc17ef85c7ec858464a03d90d",
+  "input_digest": "sha256:49aaad6358a91e11dbd67069c1252082cab9805bc20bff6608b858e303701e12",
+  "provenance_digest": "sha256:3885973e8d4b4998384cc795ab8eb31f5a7566c6d2a19a36c69876f03b317573",
   "implied_edges": [
     "changes"
   ],
@@ -124118,14 +124118,6 @@
       }
     },
     {
-      "id": "change-set:cs-81d94a47704c",
-      "type": "change-set",
-      "attributes": {
-        "diff_digest": "sha256:bc33cae05602d4667166efa8ae289ebaadea4509d3c76ba98c4436071e0bae06",
-        "selector": "trailers:pose-review-brief-20-looks-before-it-stops"
-      }
-    },
-    {
       "id": "change-set:cs-821257b236d7",
       "type": "change-set",
       "attributes": {
@@ -126811,6 +126803,14 @@
       "attributes": {
         "diff_digest": "sha256:28a24b766b7fe556983378f42d0bfa5a6ef7a8848bef88cb215d2fa126dfc189",
         "selector": "trailers:pose-abm-progressive-review"
+      }
+    },
+    {
+      "id": "change-set:cs-f02af3c2e8dd",
+      "type": "change-set",
+      "attributes": {
+        "diff_digest": "sha256:b69c5094edc6d3c04a721ea0166bd8ebc78c794bd7fa29ccdb1447c588688dc1",
+        "selector": "trailers:pose-review-brief-20-looks-before-it-stops"
       }
     },
     {
@@ -227929,7 +227929,7 @@
     },
     {
       "from": "spec:pose-review-brief-20-looks-before-it-stops",
-      "to": "change-set:cs-81d94a47704c",
+      "to": "change-set:cs-f02af3c2e8dd",
       "type": "observed-by"
     },
     {
@@ -362972,81 +362972,6 @@
       }
     },
     {
-      "id": "cs-81d94a47704c",
-      "spec": "pose-review-brief-20-looks-before-it-stops",
-      "selector": "trailers:pose-review-brief-20-looks-before-it-stops",
-      "base": "3839b068457b4ee70b0d1ac604c874f5ada68790^",
-      "head": "ae8c3330fd5aa60c3144de73bbc28bbd4b42deec",
-      "resolved_base": "e37af194a5ff4b98bb1925c2fadde7a26df1927d",
-      "resolved_head": "ae8c3330fd5aa60c3144de73bbc28bbd4b42deec",
-      "commits": [
-        "3839b068457b4ee70b0d1ac604c874f5ada68790",
-        "c108f08da914bc801bd17bf5de839a0381eac342",
-        "30e138914d7e41546cbd55c6713b7a2e7e7ac300",
-        "ae8c3330fd5aa60c3144de73bbc28bbd4b42deec"
-      ],
-      "paths": [
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-12-10-pose-review-brief-20-looks-before-it-stops.md"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/delivery-integrity.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/generation.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/spec-graph.json"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/judged_follow_ups_test.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/review_brief.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/review_brief_conclusion_rules_test.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/review_brief_test.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/review_validate_sealed_test.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/testdata/review_brief_template_digests.json"
-        }
-      ],
-      "diff_digest": "sha256:bc33cae05602d4667166efa8ae289ebaadea4509d3c76ba98c4436071e0bae06",
-      "diff_rendering": "show/3",
-      "material_digest": "sha256:681101ee5a8dc56f435cd9e317d46ee4a7cb404569cdf90c84f73d51195fe563",
-      "material_inputs": {
-        "names": [
-          ".pose/indexes/delivery-integrity.json",
-          ".pose/indexes/generation.json",
-          ".pose/indexes/spec-graph.json",
-          ".pose/indexes/validation-matrix.json",
-          ".pose/specs/2026-12-10-pose-review-brief-20-looks-before-it-stops.md",
-          "pose-mcp/internal/pose/judged_follow_ups_test.go",
-          "pose-mcp/internal/pose/review_brief.go",
-          "pose-mcp/internal/pose/review_brief_conclusion_rules_test.go",
-          "pose-mcp/internal/pose/review_brief_test.go",
-          "pose-mcp/internal/pose/review_validate_sealed_test.go",
-          "pose-mcp/internal/pose/testdata/review_brief_template_digests.json"
-        ]
-      }
-    },
-    {
       "id": "cs-821257b236d7",
       "spec": "pose-native-attestation-issuer",
       "selector": "trailers:pose-native-attestation-issuer",
@@ -487046,6 +486971,82 @@
           "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md",
           "pose-mcp/schemas/v1/review-attestation.schema.json",
           "pose-mcp/schemas/v1/review-plan.schema.json"
+        ]
+      }
+    },
+    {
+      "id": "cs-f02af3c2e8dd",
+      "spec": "pose-review-brief-20-looks-before-it-stops",
+      "selector": "trailers:pose-review-brief-20-looks-before-it-stops",
+      "base": "3839b068457b4ee70b0d1ac604c874f5ada68790^",
+      "head": "63aa1909537669b01a5c48247c1ac400ed9af40e",
+      "resolved_base": "e37af194a5ff4b98bb1925c2fadde7a26df1927d",
+      "resolved_head": "63aa1909537669b01a5c48247c1ac400ed9af40e",
+      "commits": [
+        "3839b068457b4ee70b0d1ac604c874f5ada68790",
+        "c108f08da914bc801bd17bf5de839a0381eac342",
+        "30e138914d7e41546cbd55c6713b7a2e7e7ac300",
+        "ae8c3330fd5aa60c3144de73bbc28bbd4b42deec",
+        "63aa1909537669b01a5c48247c1ac400ed9af40e"
+      ],
+      "paths": [
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-12-10-pose-review-brief-20-looks-before-it-stops.md"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/delivery-integrity.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/generation.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/spec-graph.json"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/judged_follow_ups_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/review_brief.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/review_brief_conclusion_rules_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/review_brief_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/review_validate_sealed_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/testdata/review_brief_template_digests.json"
+        }
+      ],
+      "diff_digest": "sha256:b69c5094edc6d3c04a721ea0166bd8ebc78c794bd7fa29ccdb1447c588688dc1",
+      "diff_rendering": "show/3",
+      "material_digest": "sha256:681101ee5a8dc56f435cd9e317d46ee4a7cb404569cdf90c84f73d51195fe563",
+      "material_inputs": {
+        "names": [
+          ".pose/indexes/delivery-integrity.json",
+          ".pose/indexes/generation.json",
+          ".pose/indexes/spec-graph.json",
+          ".pose/indexes/validation-matrix.json",
+          ".pose/specs/2026-12-10-pose-review-brief-20-looks-before-it-stops.md",
+          "pose-mcp/internal/pose/judged_follow_ups_test.go",
+          "pose-mcp/internal/pose/review_brief.go",
+          "pose-mcp/internal/pose/review_brief_conclusion_rules_test.go",
+          "pose-mcp/internal/pose/review_brief_test.go",
+          "pose-mcp/internal/pose/review_validate_sealed_test.go",
+          "pose-mcp/internal/pose/testdata/review_brief_template_digests.json"
         ]
       }
     },
