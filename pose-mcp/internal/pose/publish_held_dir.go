@@ -57,9 +57,9 @@ func (v *governanceRootVectorFiles) publishInHeldDir(dir *os.Root, target string
 func publishInHeldDir(dir *os.Root, target string, data []byte, perm fs.FileMode) error {
 	// What is published is checked to be the bytes written, by identity and
 	// content, through the name after the rename: a staging file swapped or
-	// edited in place between its check and the rename is caught, and the
-	// write is staged and published again over it (batch round 36,
-	// relocation Stage18).
+	// edited in place between its check and the rename is caught, and that
+	// publication is undone, never staged again (batch round 36, relocation
+	// Stage18; batch round 45, Retry24; batch round 47, Docs26).
 	//
 	// The result there before is kept aside, by a hard link through dir,
 	// until the publication is verified: a staging file edited on every
@@ -330,9 +330,11 @@ func publishOnceInHeldDir(dir *os.Root, target string, data []byte, perm fs.File
 		return err == nil && oerr == nil && now.IsDir() && os.SameFile(now, stageInfo) && os.SameFile(opened, stageInfo)
 	}
 	// The private directory goes once empty, while it is still the one
-	// made.
+	// made: one found not private is another's, and stays (batch round 47,
+	// relocation Cleanup26).
+	private := false
 	defer func() {
-		if stageHeld() {
+		if private && stageHeld() {
 			dir.Remove(stage)
 		}
 	}()
@@ -347,6 +349,7 @@ func publishOnceInHeldDir(dir *os.Root, target string, data []byte, perm fs.File
 	if opened, err := sub.Stat("."); err != nil || !heldDirPrivate(opened) {
 		return nil, errors.New("pose: the staging directory of " + target + " is not this write's private directory; nothing was published")
 	}
+	private = true
 	name := stage + "/" + stage
 	staged, err := sub.OpenFile(stage, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {

@@ -3,6 +3,7 @@ package pose
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 )
 
@@ -97,7 +98,7 @@ func TestTheStagingFileLiesInAPrivateDirectory(t *testing.T) {
 			}
 			info, err := os.Stat(filepath.Join(tmp, e.Name()))
 			inner, ierr := os.Stat(filepath.Join(tmp, e.Name(), e.Name()))
-			seen = seen || (err == nil && ierr == nil && info.Mode().Perm() == 0o700 && inner.Mode().IsRegular())
+			seen = seen || (err == nil && ierr == nil && (runtime.GOOS == "windows" || info.Mode().Perm() == 0o700) && inner.Mode().IsRegular())
 		}
 		return nil
 	}

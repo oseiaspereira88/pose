@@ -84,4 +84,14 @@ func TestAStagingDirectoryReplacedAfterItsMkdirIsNotUsed(t *testing.T) {
 	if raw, _ := os.ReadFile(target); string(raw) != "old\n" {
 		t.Fatalf("Stage25: the target changed: %q", raw)
 	}
+	// The replacement is another's, empty or not, and stays (batch round
+	// 47, relocation Cleanup26).
+	entries, _ := os.ReadDir(tmp)
+	kept := false
+	for _, e := range entries {
+		kept = kept || (e.IsDir() && IsPublisherStaging(e.Name()))
+	}
+	if !kept {
+		t.Fatal("Cleanup26: the replacement directory was removed")
+	}
 }
