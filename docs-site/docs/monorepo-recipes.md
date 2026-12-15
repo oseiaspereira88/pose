@@ -147,7 +147,10 @@ pose validate --changed-from HEAD --explain --json-out result.json
 critical-criticality module with no change since the carried result keeps
 that result, which ran the same checks over the same files with the same
 engine, instead of running again; a change in it, or in what it depends on,
-still runs it.
+still runs it, and so does a dependency on the instance's derived records
+(`.pose/indexes`, `.pose/results`, `.pose/state` or a directory that
+holds them), since an uncommitted edit of one is not seen by the carried
+result, along with every module that depends on such a module.
 
 Severity composes across stacks in the one structured result: `shared`'s Go
 check is `required`, `web`'s Node check is `optional` — a required failure
@@ -166,7 +169,8 @@ single-language repository, and an optional failure elsewhere never does.
   language mix.
 - **Shared dependencies** are declared, not inferred — `criticality: high`
   is the explicit "always validate this" signal, except that `--carry`
-  lets such a module with no change keep its carried result.
+  lets such a module with no change, and no dependency on derived records,
+  keep its carried result.
 
 ## Non-goals
 

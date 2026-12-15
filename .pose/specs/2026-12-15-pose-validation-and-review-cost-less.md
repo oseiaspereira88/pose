@@ -45,7 +45,7 @@ Mudar a matriz da validação ou as fatias da suíte. Paralelizar testes dentro 
 - R3: Num repositório que contém o motor, o `pose review batch prepare` valida a cabeça do lote com o motor montado dessa cabeça, da mesma forma que o publish, e não com o binário que o operador rodou. No Linux, a validação que o publish guardou serve de base ao carry sempre que o código do motor não mudou entre as duas cabeças; fora dele, a validação roda inteira (D1).
 - R4: (retirado) A leitura do catálogo inteiro por `GetSpec` fica com a spec `pose-spec-catalogue-indexed-by-identity` (R1, R2). Ligar o snapshot por operação que o motor já tem, na preparação e na verificação de bundles, rendeu 4% nos 25 testes mais caros (179 s para 171 s), porque as visões de governança internas descartam o snapshot a cada troca; a mudança foi desfeita.
 - R5: Um teste não espera um prazo de produção para provar uma recusa. Um prazo de lock ou de espera que um teste exerce é encurtado para esse teste.
-- R6: Com `--carry`, um módulo de criticidade alta ou crítica sem mudança desde o resultado herdado herda esse resultado, que rodou as mesmas checagens sobre os mesmos arquivos com o mesmo motor, em vez de rodar de novo; uma mudança nele, ou no que ele depende, ainda o faz rodar, e o `--changed-from` sem carry continua rodando-o sempre. Um módulo que declara depender de um registro administrativo roda em todo carry, porque a limpeza da validação base deixa esses registros de fora (rodada 51, N1). Decidido pelo mantenedor em 2026-12-15.
+- R6: Com `--carry`, um módulo de criticidade alta ou crítica sem mudança desde o resultado herdado herda esse resultado, que rodou as mesmas checagens sobre os mesmos arquivos com o mesmo motor, em vez de rodar de novo; uma mudança nele, ou no que ele depende, ainda o faz rodar, e o `--changed-from` sem carry continua rodando-o sempre. Um módulo que declara uma dependência capaz de alcançar um registro administrativo (o registro, um diretório que o contém ou um que o envolve) roda em todo carry, e seus dependentes com ele, porque a limpeza da validação base deixa esses registros de fora (rodadas 51 e 52). Decidido pelo mantenedor em 2026-12-15.
 
 ## 3. Technical Plan
 
@@ -70,6 +70,8 @@ R5 começa pelos testes cuja duração vem de esperar um prazo. Hoje só há um 
 - modified: pose-mcp/internal/cli/publish_test.go
 - modified: pose-mcp/internal/cli/validate_engine_identity_test.go
 - modified: pose-mcp/internal/cli/validate_scope.go
+- modified: pose-mcp/internal/pose/material_binding.go
+- created: pose-mcp/internal/pose/material_binding_round52_test.go
 - modified: pose-mcp/internal/cli/validate_carry_test.go
 - modified: docs-site/docs/monorepo-recipes.md
 
@@ -91,7 +93,7 @@ Cada requisito tem um teste que falha sem a mudança e um mutante morto. Os temp
 - R3 [satisfied] test:TestAPrepareValidatesWithTheEngineOfTheBatchHead
 - R4 [withdrawn: measured at 4%; the whole-catalogue read belongs to spec pose-spec-catalogue-indexed-by-identity R1 and R2]
 - R5 [satisfied] test:TestTheNonGitInstallLockFollowsThePhysicalDirectory
-- R6 [satisfied] test:TestCarryLetsAnUnchangedCriticalModuleInherit test:TestCarryNeverInheritsForAModuleReadingAnAdministrativeRecord
+- R6 [satisfied] test:TestCarryLetsAnUnchangedCriticalModuleInherit test:TestCarryNeverInheritsForAModuleReadingAnAdministrativeRecord test:TestCarryRunsReadersOfAnAdministrativeDirectoryAndTheirDependents test:TestADependencyMayHoldAnAdministrativeRecord
 
 ## 7. Final Report
 
@@ -111,6 +113,7 @@ Cada requisito tem um teste que falha sem a mudança e um mutante morto. Os temp
 - 2026-12-15: follow-up aberto: pose commit recusa caminho apagado
 - 2026-12-15: rodada 50 N1 (artefatos held_image_* retirados da lista; artifact-check --strict rc=0), N2 (dependência declarada sobre registro administrativo não é excluída; mutante n2w morto) e N6 (cli.md diz Linux-only)
 - 2026-12-15: rodada 51 N1: dependência declarada em registro administrativo seleciona o módulo no carry; R6 atualizado; mutante n1c morto
+- 2026-12-15: rodada 52 N1 (dependência em diretório que contém ou envolve registro administrativo) e N2 (dependentes semeados antes da propagação transitiva); N9 (monorepo-recipes); mutantes m0, m1, m3, m4 e a troca de ordem mortos
 
 ### Follow-ups
 - [open] `pose commit` and `pose fixes commit` refuse a path that was deleted (git add fails on the missing pathspec), so a removal must be committed by hand with the trailer; seen 2026-12-15 removing held_image_*.go. Waits because the commit verb's path handling is its own change: a deleted tracked path should be staged with `git rm --cached` or `git add -A -- path`.

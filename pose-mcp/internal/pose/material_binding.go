@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"path"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -36,6 +37,32 @@ var materialIndexes = map[string]bool{".pose/indexes/validation-matrix.json": tr
 // reading a layout-2 path as the layout-1 path it maps from.
 func IsAdministrativePath(p string) bool {
 	return isAdministrativePathIn(2, p)
+}
+
+// MayHoldAdministrativeRecord reports whether a declared dependency p can
+// reach an administrative record: p is one, lies in an administrative
+// directory, or encloses one, in either layout's spelling. The project root
+// and the instance directory enclose them all (batch round 52, cost N1).
+func MayHoldAdministrativeRecord(root, p string) bool {
+	p = path.Clean(filepath.ToSlash(p))
+	// The instance directory, named by the administrative directories it
+	// holds.
+	instance := path.Dir(strings.TrimSuffix(administrativeDirs[0], "/"))
+	if IsAdministrativePathAt(root, p) || p == "." || p == instance || strings.HasPrefix(p, instance+"/review-") {
+		return true
+	}
+	dirs := append([]string{}, administrativeDirs...)
+	for from, to := range layoutV2Map {
+		if slices.Contains(administrativeDirs, instance+"/"+from+"/") {
+			dirs = append(dirs, instance+"/"+to+"/")
+		}
+	}
+	for _, dir := range dirs {
+		if strings.HasPrefix(dir, p+"/") || strings.HasPrefix(p+"/", dir) {
+			return true
+		}
+	}
+	return false
 }
 
 // IsAdministrativePathAt classifies p for the instance at root, by the

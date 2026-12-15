@@ -1431,3 +1431,23 @@ func TestCarryNeverInheritsForAModuleReadingAnAdministrativeRecord(t *testing.T)
 		t.Fatalf("N1: b inherited over an administrative record; ran %v, selected %v", f.ran(), run.Carry.Selected)
 	}
 }
+
+// TestCarryRunsReadersOfAnAdministrativeDirectoryAndTheirDependents covers
+// batch round 52, cost N1 and N2: a module declaring the directory that
+// holds administrative records runs on a carry with no committed change, and
+// so does a module that depends on it.
+func TestCarryRunsReadersOfAnAdministrativeDirectoryAndTheirDependents(t *testing.T) {
+	f := newCarryFixture(t, `{"modules":{"a":{"criticality":"high","dependsOn":[".pose/indexes"]},"b":{"criticality":"high","dependsOn":["a"]},"c":{}}}`)
+	f.write("c/go.mod", "module c\n")
+	f.commit("add c")
+	f.baseline()
+	f.write("c/changed.go", "package c\n")
+	f.commit("change c only")
+	code, out, run := f.validate("--carry")
+	if code != 0 {
+		t.Fatalf("exit=%d %s", code, out)
+	}
+	if !slices.Contains(f.ran(), "a") || !slices.Contains(f.ran(), "b") {
+		t.Fatalf("N1/N2: a reader of .pose/indexes or its dependent inherited; ran %v, selected %v", f.ran(), run.Carry.Selected)
+	}
+}

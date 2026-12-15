@@ -238,6 +238,22 @@ func computeChangedScopeWith(root, base, head string, modules []validationModule
 			}
 		}
 	}
+	// In a carry, a module whose declared dependency can reach an
+	// administrative record runs, and its dependents with it below: the base
+	// validation's cleanliness leaves such records out, so a local edit of
+	// one could have made the base pass with content no commit holds (batch
+	// rounds 51 and 52, cost N1 and N2).
+	for _, m := range modules {
+		if _, ok := sel.Selected[m.Rel]; ok || !meta.carry {
+			continue
+		}
+		for _, dep := range meta.Modules[m.Rel].DependsOn {
+			if posemodel.MayHoldAdministrativeRecord(root, dep) {
+				sel.Selected[m.Rel] = "carry: depends on " + filepath.ToSlash(filepath.Clean(dep)) + ", which can hold an administrative record whose content at the base no commit proves"
+				break
+			}
+		}
+	}
 	// Transitive dependents of selected modules (declared edges only).
 	for changed := true; changed; {
 		changed = false
