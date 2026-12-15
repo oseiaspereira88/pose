@@ -1,0 +1,152 @@
+{
+  "batch": "20261215T065009-c1a2575c",
+  "follow_ups": [
+    {
+      "id": "T1",
+      "severity": "high",
+      "text": "pose-mcp/internal/cli/cleanup.go:445 — (cites limit L1) L1 covers an external same-user parent rename and checkout restoration during Git removal. HEAD and index are lost and line 457 warns.",
+      "disposition": "wait",
+      "reason": "T1: recorded under Accepted limits L1 per ADR local-disk-operations-trust-the-same-user (detected and said after the removal); approved spec: waits for its close and is fixed after it under another spec's trailer",
+      "decided_at": "2026-12-15T10:01:11Z"
+    },
+    {
+      "id": "T3",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/cleanup.go:373 — A stop after repair leaves held/.git present and invisible to prunable discovery at 962.",
+      "disposition": "wait",
+      "reason": "T3: approved spec: waits for its close and is fixed after it under another spec's trailer",
+      "decided_at": "2026-12-15T10:01:11Z"
+    },
+    {
+      "id": "T4",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:1039 — Admin read and Git failures look like absent registrations.",
+      "disposition": "wait",
+      "reason": "T4: approved spec: waits for its close and is fixed after it under another spec's trailer",
+      "decided_at": "2026-12-15T10:01:11Z"
+    },
+    {
+      "id": "T5",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/housekeeping.go:617 — Inventory can publish a stall claim in another project via delegation_active.go:288.",
+      "disposition": "wait",
+      "reason": "T5: approved spec: waits for its close and is fixed after it under another spec's trailer",
+      "decided_at": "2026-12-15T10:01:11Z"
+    },
+    {
+      "id": "T6",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/cleanup.go:974 — Each candidate repeats Git discovery and a linear admin scan, making listing quadratic.",
+      "disposition": "wait",
+      "reason": "T6: approved spec: waits for its close and is fixed after it under another spec's trailer",
+      "decided_at": "2026-12-15T10:01:11Z"
+    },
+    {
+      "id": "T7",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/housekeeping_test.go:157 — R5 fixture holds a lock on an unrelated name so PID proof can be skipped.",
+      "disposition": "wait",
+      "reason": "T7: approved spec: waits for its close and is fixed after it under another spec's trailer",
+      "decided_at": "2026-12-15T10:01:11Z"
+    },
+    {
+      "id": "T8",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/housekeeping.go:816 — Ignored walk and stat errors undercount bytes and can leave doctor reporting OK.",
+      "disposition": "wait",
+      "reason": "T8: approved spec: waits for its close and is fixed after it under another spec's trailer",
+      "decided_at": "2026-12-15T10:01:11Z"
+    },
+    {
+      "id": "T10",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/housekeeping.go:1262 — Deletion failure skips unreserve while review_batch.go:1103 drops the intent.",
+      "disposition": "wait",
+      "reason": "T10: approved spec: waits for its close and is fixed after it under another spec's trailer",
+      "decided_at": "2026-12-15T10:01:11Z"
+    },
+    {
+      "id": "T11",
+      "severity": "medium",
+      "text": "pose-mcp/internal/testgit/coverage_test.go:384 — R6 accepts stop := os.Exit then stop(m.Run()) before unreachable cleanup.",
+      "disposition": "wait",
+      "reason": "T11: approved spec: waits for its close and is fixed after it under another spec's trailer",
+      "decided_at": "2026-12-15T10:01:11Z"
+    },
+    {
+      "id": "T12",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:1334 — Unreadable intents silently prevent recovery.",
+      "disposition": "wait",
+      "reason": "T12: approved spec: waits for its close and is fixed after it under another spec's trailer",
+      "decided_at": "2026-12-15T10:01:11Z"
+    },
+    {
+      "id": "T13",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/cleanup.go:205 — Raw Git diagnostics reach text and JSON without bounds or redaction.",
+      "disposition": "wait",
+      "reason": "T13: approved spec: waits for its close and is fixed after it under another spec's trailer",
+      "decided_at": "2026-12-15T10:01:11Z"
+    },
+    {
+      "id": "T14",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/cleanup.go:379 — A failed repair that updated gitdir loses the original mapping.",
+      "disposition": "wait",
+      "reason": "T14: approved spec: waits for its close and is fixed after it under another spec's trailer",
+      "decided_at": "2026-12-15T10:01:11Z"
+    },
+    {
+      "id": "T15",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/cleanup.go:407 — Repair of a different checkout can discard the old mapping and claim restoration.",
+      "disposition": "wait",
+      "reason": "T15: approved spec: waits for its close and is fixed after it under another spec's trailer",
+      "decided_at": "2026-12-15T10:01:11Z"
+    },
+    {
+      "id": "T17",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/doctor.go:1689 — Doctor counts pending asides without reservations that cleanup keeps.",
+      "disposition": "wait",
+      "reason": "T17: approved spec: waits for its close and is fixed after it under another spec's trailer",
+      "decided_at": "2026-12-15T10:01:11Z"
+    },
+    {
+      "id": "T18",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/cleanup.go:555 — A stop before writing leaves an unrecognized fence. A stop after Git removes the registration leaves no recovery trigger.",
+      "disposition": "wait",
+      "reason": "T18: approved spec: waits for its close and is fixed after it under another spec's trailer",
+      "decided_at": "2026-12-15T10:01:11Z"
+    },
+    {
+      "id": "T19",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/cleanup.go:824 — Relative gitdir links never match absolute checkout paths.",
+      "disposition": "wait",
+      "reason": "T19: approved spec: waits for its close and is fixed after it under another spec's trailer",
+      "decided_at": "2026-12-15T10:01:11Z"
+    },
+    {
+      "id": "T20",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/cleanup.go:107 — Unreadable retention exposes math.MaxInt as retention_hours at line 1011 although age checks cap it at 2562047 hours.",
+      "disposition": "wait",
+      "reason": "T20: approved spec: waits for its close and is fixed after it under another spec's trailer",
+      "decided_at": "2026-12-15T10:01:11Z"
+    },
+    {
+      "id": "T21",
+      "severity": "low",
+      "text": "docs-site/docs/settings.md:114 — The retention reference omits the longer owner or collector rule and unconditional keep on unreadable owner settings at housekeeping.go:557.",
+      "disposition": "wait",
+      "reason": "T21: approved spec: waits for its close and is fixed after it under another spec's trailer",
+      "decided_at": "2026-12-15T10:01:11Z"
+    }
+  ],
+  "run": "rrn-730051680adbf31d",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-reclaims-its-own-leftovers"
+}
