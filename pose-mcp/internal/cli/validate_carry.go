@@ -219,6 +219,7 @@ func planCarry(root, resultsPath, mode, matrixSHA, head string, matrix validatio
 	if err := posemodel.RawGit("-C", root, "merge-base", "--is-ancestor", base.GitHead, head).Run(); err != nil {
 		return unused("the canonical result's head %s is not an ancestor of HEAD", base.GitHead)
 	}
+	meta.carry = true
 	selection, err := computeChangedScopeWith(root, base.GitHead, head, modules, meta, carryExclusions(root, base.GitHead, head, resultsPath)...)
 	if err != nil {
 		return unused("changed-scope selection failed: %v", err)

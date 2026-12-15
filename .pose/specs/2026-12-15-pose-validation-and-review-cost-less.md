@@ -45,6 +45,7 @@ Mudar a matriz da validação ou as fatias da suíte. Paralelizar testes dentro 
 - R3: Num repositório que contém o motor, o `pose review batch prepare` valida a cabeça do lote com o motor montado dessa cabeça, da mesma forma que o publish, e não com o binário que o operador rodou. A validação que o publish guardou serve de base ao carry sempre que o código do motor não mudou entre as duas cabeças.
 - R4: (retirado) A leitura do catálogo inteiro por `GetSpec` fica com a spec `pose-spec-catalogue-indexed-by-identity` (R1, R2). Ligar o snapshot por operação que o motor já tem, na preparação e na verificação de bundles, rendeu 4% nos 25 testes mais caros (179 s para 171 s), porque as visões de governança internas descartam o snapshot a cada troca; a mudança foi desfeita.
 - R5: Um teste não espera um prazo de produção para provar uma recusa. Um prazo de lock ou de espera que um teste exerce é encurtado para esse teste.
+- R6: Com `--carry`, um módulo de criticidade alta ou crítica sem mudança desde o resultado herdado herda esse resultado, que rodou as mesmas checagens sobre os mesmos arquivos com o mesmo motor, em vez de rodar de novo; uma mudança nele, ou no que ele depende, ainda o faz rodar, e o `--changed-from` sem carry continua rodando-o sempre. Decidido pelo mantenedor em 2026-12-15.
 
 ## 3. Technical Plan
 
@@ -68,6 +69,9 @@ R5 começa pelos testes cuja duração vem de esperar um prazo. Hoje só há um 
 - created: pose-mcp/internal/cli/validation_cost_test.go
 - modified: pose-mcp/internal/cli/publish_test.go
 - modified: pose-mcp/internal/cli/validate_engine_identity_test.go
+- modified: pose-mcp/internal/cli/validate_scope.go
+- modified: pose-mcp/internal/cli/validate_carry_test.go
+- modified: docs-site/docs/monorepo-recipes.md
 
 ### Delivery targets
 - capability:validation-and-review-cost-less module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/validate_carry.go
@@ -84,6 +88,7 @@ Cada requisito tem um teste que falha sem a mudança e um mutante morto. Os temp
 - R3 [satisfied] test:TestAPrepareValidatesWithTheEngineOfTheBatchHead
 - R4 [withdrawn: measured at 4%; the whole-catalogue read belongs to spec pose-spec-catalogue-indexed-by-identity R1 and R2]
 - R5 [satisfied] test:TestTheNonGitInstallLockFollowsThePhysicalDirectory
+- R6 [satisfied] test:TestCarryLetsAnUnchangedCriticalModuleInherit
 
 ## 7. Final Report
 
@@ -94,6 +99,7 @@ Cada requisito tem um teste que falha sem a mudança e um mutante morto. Os temp
 - 2026-12-15: medido o check (11:54 com 14 workers, 11:14 com 8); follow-up aberto; scripts do operador aposentados em favor de pose fixes/publish/commit/review batch
 - 2026-12-15: rodada 46 F1 (hash via /proc/self/exe; fora do Linux cai na build info) e F2 (sem build info, versão de desenvolvimento não compara); mutantes c46f1/c46f2 mortos
 - 2026-12-15: rodada 46 F5 (teste passa com TMPDIR contendo espaço)
+- 2026-12-15: R6 (decisão do mantenedor): com --carry, módulo de criticidade alta/crítica sem mudança herda; --changed-from sem carry segue rodando sempre; mutantes r6a/r6b mortos
 
 ### Follow-ups
 - [open] `pose check --strict` takes about 11–12 min on pose-dist with 14 workers and with 8 alike (measured 2026-12-15: 11:54 and 11:14), so the worker count is not the cause; inside `pose publish`, which checks in a freshly made isolated checkout, it took about 23 min, probably because that checkout starts without the instance caches. Waits because it needs its own profile of the check and a decision on what an isolated checkout may reuse; it is the check part of the Phase B memory and performance work.

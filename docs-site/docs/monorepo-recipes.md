@@ -143,6 +143,12 @@ pose validate --changed-from HEAD --explain --json-out result.json
   - services/worker: not affected by HEAD..worktree
 ```
 
+`pose validate --carry` is the one exception: there a high- or
+critical-criticality module with no change since the carried result keeps
+that result, which ran the same checks over the same files with the same
+engine, instead of running again; a change in it, or in what it depends on,
+still runs it.
+
 Severity composes across stacks in the one structured result: `shared`'s Go
 check is `required`, `web`'s Node check is `optional` — a required failure
 in a Python or Go module blocks the run the same way it would in a

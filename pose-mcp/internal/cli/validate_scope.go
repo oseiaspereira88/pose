@@ -36,6 +36,12 @@ type scopeModuleMeta struct {
 
 type scopeMetadata struct {
 	Modules map[string]scopeModuleMeta `json:"modules"`
+	// carry is a selection for validate --carry: a high- or
+	// critical-criticality module nothing changed in carries its prior
+	// result, which ran the same checks over the same files with the same
+	// engine, instead of running again (decided by the maintainer,
+	// 2026-12-15; spec pose-validation-and-review-cost-less R6).
+	carry bool
 }
 
 // loadScopeMetadata reads the module metadata. An absent file is empty
@@ -226,7 +232,7 @@ func computeChangedScopeWith(root, base, head string, modules []validationModule
 	// (spec pose-validate-scope-runs-critical-modules).
 	for _, m := range modules {
 		level := strings.ToLower(strings.TrimSpace(meta.Modules[m.Rel].Criticality))
-		if level == "high" || level == "critical" {
+		if !meta.carry && (level == "high" || level == "critical") {
 			if _, ok := sel.Selected[m.Rel]; !ok {
 				sel.Selected[m.Rel] = "policy: criticality " + level + " always runs"
 			}

@@ -1346,3 +1346,36 @@ func latestCarryReport(t *testing.T, root string) string {
 	}
 	return string(raw)
 }
+
+// TestCarryLetsAnUnchangedCriticalModuleInherit covers spec
+// pose-validation-and-review-cost-less R6: with --carry, a high-criticality
+// module nothing changed in carries its prior result; one with a change
+// runs; and the changed scope outside a carry still always runs it.
+func TestCarryLetsAnUnchangedCriticalModuleInherit(t *testing.T) {
+	f := newCarryFixture(t, `{"modules":{"a":{"criticality":"high"},"b":{"criticality":"critical"}}}`)
+	base := f.baseline()
+	f.write("a/changed.go", "package a\n")
+	f.commit("change a")
+	code, out, run := f.validate("--carry")
+	if code != 0 {
+		t.Fatalf("exit=%d %s", code, out)
+	}
+	if got := strings.Join(f.ran(), ","); got != "a" {
+		t.Fatalf("R6: executed modules = %q, want only the changed a", got)
+	}
+	if b := checkOf(run, "b"); b.CarriedFrom != base {
+		t.Fatalf("R6: the unchanged critical b = %+v, want carried from %s", b, base)
+	}
+	meta, err := scopeMetadataAt(f.root, "HEAD")
+	if err != nil {
+		t.Fatal(err)
+	}
+	modules := []validationModule{{Rel: "a"}, {Rel: "b"}}
+	sel, err := computeChangedScopeWith(f.root, "HEAD~1", "HEAD", modules, meta)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(sel.Selected["b"], "always runs") {
+		t.Fatalf("R6: outside a carry the critical b was not selected: %v", sel.Selected)
+	}
+}
