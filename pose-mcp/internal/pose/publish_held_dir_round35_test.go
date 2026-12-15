@@ -25,7 +25,7 @@ func TestAReplacedStagingFileIsNotPublished(t *testing.T) {
 	PublishFault = func(string) error {
 		entries, _ := os.ReadDir(tmp)
 		for _, e := range entries {
-			if strings.HasPrefix(e.Name(), ".results.json.") {
+			if strings.HasPrefix(e.Name(), ".results.json.") && e.IsDir() {
 				swapped = filepath.Join(tmp, e.Name(), e.Name())
 				other := filepath.Join(tmp, "forged")
 				os.WriteFile(other, []byte("forged\n"), 0o644)
@@ -67,7 +67,7 @@ func TestAnEditedStagingFileIsPublishedAgain(t *testing.T) {
 		}
 		entries, _ := os.ReadDir(tmp)
 		for _, e := range entries {
-			if strings.HasPrefix(e.Name(), ".results.json.") {
+			if strings.HasPrefix(e.Name(), ".results.json.") && e.IsDir() {
 				path := filepath.Join(tmp, e.Name(), e.Name())
 				info, _ := os.Stat(path)
 				os.Chmod(path, 0o644)
@@ -108,12 +108,20 @@ func TestAPublicationEditedEveryTimeKeepsThePriorResult(t *testing.T) {
 	PublishFault = func(string) error {
 		entries, _ := os.ReadDir(tmp)
 		for _, e := range entries {
-			if strings.HasPrefix(e.Name(), ".results.json.") {
-				path := filepath.Join(tmp, e.Name(), e.Name())
+			if strings.HasPrefix(e.Name(), ".results.json.") && e.IsDir() {
+				// The staging file lies in its private directory; the prior
+				// result kept aside is a file of its own.
+				path := filepath.Join(tmp, e.Name())
+				if e.IsDir() {
+					path = filepath.Join(path, e.Name())
+				}
 				if raw, _ := os.ReadFile(path); string(raw) == "old\n" {
 					continue // the prior result kept aside
 				}
-				info, _ := os.Stat(path)
+				info, err := os.Stat(path)
+				if err != nil {
+					continue
+				}
 				os.Chmod(path, 0o644)
 				f, _ := os.OpenFile(path, os.O_WRONLY, 0)
 				f.WriteAt([]byte("bad\n"), 0)
@@ -154,7 +162,7 @@ func TestAFailedPublicationLeavesAReplacedStagingName(t *testing.T) {
 	PublishFault = func(string) error {
 		entries, _ := os.ReadDir(tmp)
 		for _, e := range entries {
-			if strings.HasPrefix(e.Name(), ".results.json.") {
+			if strings.HasPrefix(e.Name(), ".results.json.") && e.IsDir() {
 				replaced = filepath.Join(tmp, e.Name(), e.Name())
 				// Created before the staging file goes, so it is another
 				// inode.
@@ -179,7 +187,7 @@ func TestAFailedPublicationLeavesAReplacedStagingName(t *testing.T) {
 func round38Edit(tmp string) {
 	entries, _ := os.ReadDir(tmp)
 	for _, e := range entries {
-		if !strings.HasPrefix(e.Name(), ".results.json.") {
+		if !strings.HasPrefix(e.Name(), ".results.json.") || !e.IsDir() {
 			continue
 		}
 		path := filepath.Join(tmp, e.Name(), e.Name())
