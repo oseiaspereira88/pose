@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"path"
 	"path/filepath"
-	"slices"
 	"sort"
 	"strings"
 )
@@ -41,23 +40,30 @@ func IsAdministrativePath(p string) bool {
 
 // MayHoldAdministrativeRecord reports whether a declared dependency p can
 // reach an administrative record: p is one, lies in an administrative
-// directory, or encloses one, in either layout's spelling. The project root
-// and the instance directory enclose them all (batch round 52, cost N1).
+// directory or a review family, or encloses one. A layout-2 path is read as
+// the layout-1 path it maps from, and a layout-2 directory that encloses
+// the new spelling of any such record or family counts too (batch rounds 52
+// and 53, cost N1).
 func MayHoldAdministrativeRecord(root, p string) bool {
 	p = path.Clean(filepath.ToSlash(p))
-	// The instance directory, named by the administrative directories it
-	// holds.
 	instance := path.Dir(strings.TrimSuffix(administrativeDirs[0], "/"))
-	if IsAdministrativePathAt(root, p) || p == "." || p == instance || strings.HasPrefix(p, instance+"/review-") {
+	if IsAdministrativePathAt(root, p) || mayHoldAdministrativeV1(instance, LayoutV1Path(p)) {
 		return true
 	}
-	dirs := append([]string{}, administrativeDirs...)
 	for from, to := range layoutV2Map {
-		if slices.Contains(administrativeDirs, instance+"/"+from+"/") {
-			dirs = append(dirs, instance+"/"+to+"/")
+		if target := instance + "/" + to; mayHoldAdministrativeV1(instance, instance+"/"+from) && (target == p || strings.HasPrefix(target, p+"/")) {
+			return true
 		}
 	}
-	for _, dir := range dirs {
+	return false
+}
+
+// mayHoldAdministrativeV1 is MayHoldAdministrativeRecord for a layout-1 path.
+func mayHoldAdministrativeV1(instance, p string) bool {
+	if isAdministrativePathIn(1, p) || p == "." || p == instance || strings.HasPrefix(p, instance+"/review-") {
+		return true
+	}
+	for _, dir := range administrativeDirs {
 		if strings.HasPrefix(dir, p+"/") || strings.HasPrefix(p+"/", dir) {
 			return true
 		}

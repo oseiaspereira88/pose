@@ -114,6 +114,7 @@ Cada requisito tem um teste que falha sem a mudança e um mutante morto. Os temp
 - 2026-12-15: rodada 50 N1 (artefatos held_image_* retirados da lista; artifact-check --strict rc=0), N2 (dependência declarada sobre registro administrativo não é excluída; mutante n2w morto) e N6 (cli.md diz Linux-only)
 - 2026-12-15: rodada 51 N1: dependência declarada em registro administrativo seleciona o módulo no carry; R6 atualizado; mutante n1c morto
 - 2026-12-15: rodada 52 N1 (dependência em diretório que contém ou envolve registro administrativo) e N2 (dependentes semeados antes da propagação transitiva); N9 (monorepo-recipes); mutantes m0, m1, m3, m4 e a troca de ordem mortos
+- 2026-12-15: rodada 53 N1: MayHoldAdministrativeRecord lê o caminho do layout 2 pelo layout 1 e conta diretórios do layout 2 que envolvem registros e famílias review-*; mutantes k1, k2, k4 mortos, k3 equivalente
 
 ### Follow-ups
 - [open] `pose commit` and `pose fixes commit` refuse a path that was deleted (git add fails on the missing pathspec), so a removal must be committed by hand with the trailer; seen 2026-12-15 removing held_image_*.go. Waits because the commit verb's path handling is its own change: a deleted tracked path should be staged with `git rm --cached` or `git add -A -- path`.

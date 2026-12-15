@@ -18,6 +18,15 @@ func TestADependencyMayHoldAnAdministrativeRecord(t *testing.T) {
 		".pose/specs":             false,
 		"a":                       false,
 		"a/.pose":                 false,
+		// Layout 2 (batch round 53, cost N1).
+		".pose/evidence/review-runs":            true,
+		".pose/evidence/review-runs/r.json":     true,
+		".pose/evidence":                        true,
+		".pose/governance":                      true,
+		".pose/governance/module-metadata.json": true,
+		".pose/governance/policy":               false,
+		".pose/knowledge/state/s.json":          true,
+		".pose/project/specs":                   false,
 	} {
 		if got := MayHoldAdministrativeRecord(root, p); got != want {
 			t.Errorf("MayHoldAdministrativeRecord(%q) = %v, want %v", p, got, want)
