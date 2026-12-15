@@ -1,0 +1,64 @@
+{
+  "batch": "20261215T203333-f221b9b4",
+  "follow_ups": [
+    {
+      "id": "N1",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch.go:486 — Parent-only SIGTERM can orphan validation after scratch ownership ends. publish.go:25 starts an independent child.",
+      "disposition": "wait",
+      "reason": "N1: approved spec: waits for its close and is fixed after it under another spec's trailer",
+      "decided_at": "2026-12-15T20:48:21Z"
+    },
+    {
+      "id": "N2",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validate_carry.go:94 — An unstamped development engine without readable bytes is described as modified from a revision it lacks.",
+      "disposition": "wait",
+      "reason": "N2: approved spec: waits for its close and is fixed after it under another spec's trailer",
+      "decided_at": "2026-12-15T20:48:21Z"
+    },
+    {
+      "id": "N3",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:469 — Scratch or lock failure blocks in-process validation even without engine source.",
+      "disposition": "wait",
+      "reason": "N3: approved spec: waits for its close and is fixed after it under another spec's trailer",
+      "decided_at": "2026-12-15T20:48:21Z"
+    },
+    {
+      "id": "N4",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:52 — Lines 52 and 165 omit case sensitivity and the unreadable-image fallback that forces unstamped development engines to validate fully.",
+      "disposition": "wait",
+      "reason": "N4: approved spec: waits for its close and is fixed after it under another spec's trailer",
+      "decided_at": "2026-12-15T20:48:21Z"
+    },
+    {
+      "id": "N5",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validate_carry_test.go:1364 — Here and at 1467 tests assume comparable engines and case-sensitive storage. Line 43 embeds an unquoted counter path.",
+      "disposition": "wait",
+      "reason": "N5: approved spec: waits for its close and is fixed after it under another spec's trailer",
+      "decided_at": "2026-12-15T20:48:21Z"
+    },
+    {
+      "id": "N6",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validation_cost_test.go:21 — This and publish_test.go:150 mock both runners, leaving actual reuse across an index-only commit untested.",
+      "disposition": "wait",
+      "reason": "N6: approved spec: waits for its close and is fixed after it under another spec's trailer",
+      "decided_at": "2026-12-15T20:48:21Z"
+    },
+    {
+      "id": "N7",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validate_engine_identity_test.go:61 — Stat can succeed on an execute-only image that cannot be read, yet the test still demands a digest.",
+      "disposition": "wait",
+      "reason": "N7: approved spec: waits for its close and is fixed after it under another spec's trailer",
+      "decided_at": "2026-12-15T20:48:21Z"
+    }
+  ],
+  "run": "rrn-a64dd4e93b954b83",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-validation-and-review-cost-less"
+}
