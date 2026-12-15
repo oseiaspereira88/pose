@@ -1,0 +1,260 @@
+{
+  "run": {
+    "run_id": "rrn-ba7546742e93981d",
+    "proof_id": "rrp-407aca86c762be83c313849d3d87c32fe0d9b96a4bfa1a564a5ccd99a4f1d515",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-027310a100d555b7",
+  "bundle_id": "rvb-6e3ebdd7728748e9",
+  "bundle_digest": "sha256:6e3ebdd7728748e91907bb64a4ec67f23cd7d45108cf67fc8711ef56ca27238d",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/review-approval-domain-preflight-integration",
+      "rationale": "The ADR assumes other specs own their commits and batch validation covers integration. The checker trusts completed_at as prior completion. No limit is accepted."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "The history walk retains its timeout and cancellation. The close hook is set and cleaned up by serial tests only."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Existing reason fields and step states carry the new diagnostics."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/closeout-plan-integration",
+      "rationale": "Batch close uses the shared closeout plan and retains the approval gate."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Checked CLI, MCP and persisted records. The two ADRs document the behavioral change and no new schema is required."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-profile-parity-integration",
+      "rationale": "Compared the settings registry with settings.md and the batch commands with cli.md."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-8fe1f6f945b75377",
+      "rationale": "Copying the structure avoids digest-only refusals while keeping history checks. Moving dependency reporting to check lets approved work close.",
+      "mappings": [
+        {
+          "delta": "SD-1e2e228f",
+          "basis": "R1",
+          "disposition": "mapped",
+          "rationale": "Defines the narrow carry comparison and continued history checks."
+        },
+        {
+          "delta": "SD-b47ec47c",
+          "basis": "D1",
+          "disposition": "mapped",
+          "rationale": "Replaces the dependency wait with closeout detail and check diagnostics."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N1",
+      "rationale": "R4 and R6 fail in N1 and N3. R1 has plan comparison tests, R2 has approval history tests, R3 has batch and context tests and R5 matches the registry."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-8fe1f6f945b75377",
+      "rationale": "Reviewed the declared feature, ADRs, tests and docs. The start policy and sealed plan are unchanged."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N3",
+      "rationale": "The advisory checkout is excluded from the digest at review_bundle.go:1946. The corpus lacks this case."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-8fe1f6f945b75377",
+      "rationale": "Ignoring only two digests preserves more checks than dropping structure. Reusing local edges avoids a new ledger. This choice needs revisiting if prior completion cannot be inferred from completed_at."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-approval-outlives-other-specs-changes --strict"
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-8fe1f6f945b75377"
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site"
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp"
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Three unrelated HTTP routes have no observed consumer."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited successfully with incomplete coverage of two older specs and one uncovered marker."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review conclusion."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires the recorded review conclusion."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site"
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp"
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration"
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build"
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "The matrix declares no docs-site check."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test"
+    }
+  ],
+  "evidence_refs": [
+    "N1",
+    "N2",
+    "N3",
+    "delegated-run:rrn-ba7546742e93981d",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/cli-profile-parity-integration",
+    "integration:pose-mcp/go/closeout-plan-integration",
+    "integration:pose-mcp/go/review-approval-domain-preflight-integration",
+    "structure:design-8fe1f6f945b75377",
+    "unit:pose-mcp/go/test-cli-0"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/check.go:1073",
+      "action": "R4: done top references xref:proj.local/spec:dep. If dep depends on an unavailable foreign project, ValidateGraph propagates that failure (artifact_ref.go:482-486) and the else-if drops the local edge. check loses the open warning and, if dep is abandoned, tolerant mode emits only graph warnings and can exit successfully. Record the known direct local edge independently of transitive validation.",
+      "disposition": "open"
+    },
+    {
+      "id": "N2",
+      "severity": "low",
+      "evidence": "file:.pose/adr/2026-12-14-an-approval-is-carried-over-the-changes-of-other-specs.md:53",
+      "action": "Small in-scope edit. Limit the claim to changes in the two content digests.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp maintainers",
+      "rationale": "The ADR says changed structural facts cannot reopen review. planForCarry still compares Material and Kinds.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N3",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_bundle.go:5369",
+      "action": "R6: with no bound run, lines 5311-5314 still substitute advisory CheckoutHead for Subject.Head. If the record first lands with CheckoutHead at a known beta commit changing a shared file after alpha, the content check can pass there although alpha’s change-set head lacks the reviewed bytes. The ambiguity walk allows beta’s trailer. Require the unbound content check at the change-set head and cover a populated CheckoutHead.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:6e3ebdd7728748e91907bb64a4ec67f23cd7d45108cf67fc8711ef56ca27238d",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-ba7546742e93981d",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-15T05:54:09Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-6e3ebdd7728748e9",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "QyH/lfzQ5uwdWhaK7oxDbmMijMod6QD/RF11Ss9LddG7TtYTa9TZIvDOm25cVtxxBUiHGAS7uPIVAhAon/aeBg=="
+  },
+  "attested_at": "2026-12-15T05:54:09Z",
+  "path": ".pose/review-attestations/rva-027310a100d555b7.json"
+}

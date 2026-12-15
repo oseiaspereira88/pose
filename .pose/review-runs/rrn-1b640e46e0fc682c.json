@@ -1,0 +1,159 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-e5c32a30dd",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-validation-and-review-cost-less",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:2bb466790be291d986223e666565666ba1001a5cfdc7fecf15c4b96fd9c7a572",
+    "wire_bytes": 36471,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:96a412870e4c80f16e3d20418e8fef5fbf615dd8a54e61c8436620f27bec6d15",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.3-astra"
+    },
+    "config_digest": "sha256:8923a1a8ba64cb93b85aaa581ba7d0dd8d94af724deda0b6b1b00667b51228ba",
+    "command_template_digest": "sha256:22b702a726909ca70b6124496ae2255773f3db3008e51c35f0687131367af8d7",
+    "argv_digest": "sha256:38750ae7e8cf0b53801a917ea04d8a6e5ed8548c2bb9e015e1be60a2c82c0b2b",
+    "executable_digest": "sha256:f9b71b1aa583ce0044f5b064997068db96696706e1922eff0dd071e25d9e6004",
+    "template_version": "review-brief/23",
+    "wire_digest": "sha256:2bb466790be291d986223e666565666ba1001a5cfdc7fecf15c4b96fd9c7a572",
+    "notes_digest": "sha256:74d1097ceda34b5b65b7f74348ff2d49fd808ad3eecef40ea0954a784b95f85f",
+    "raw_transcript_digest": "sha256:8dc7e36c8f380a5ed6975e3788caa332cf08dfbeedeca75bc40ff2ed3fe7d2a4",
+    "raw_output_digest": "sha256:6203877dfdb8387e31cc3e9d3871a3ec63a9aca7db6f762e8afafe8b41edfdef",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:a45b2ba3d9ddc192d3027ec51d53cbf501d4ef3ebab55542d8c6d12a3f70ec19",
+  "tree_digest": "sha256:210829ca671d99619a6fa0a07080e76f079b59c909d03e37df6ceff76988cac5",
+  "brief_notes": "Convergence rule (from the project's review policy, not from the implementer):\n- A finding is disposed `blocker` only when it is high, or medium and breaks a stated requirement (cite its R-id) or a public contract (name it), with the concrete scenario that breaks it; every other finding, low ones always, is a `follow-up` with `action`, `owner` and `review_by`.\n- From round 10 on, a review only confirms (this is round 1).\n- For each `follow-up`, say in its `action` the change you suggest and whether it is small and within this scope: the lead judges every follow-up on its merit and fixes now the ones worth it, whatever their severity.\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-e5c32a30dd15d79c520653fbd066c99b7a2a6b8471991e8f6e733e5d4259436f",
+  "reason": "batch review 20261215T052002-3af00f16",
+  "schema_version": 1,
+  "run_id": "rrn-1b640e46e0fc682c",
+  "scope": "spec:pose-validation-and-review-cost-less",
+  "bundle_id": "rvb-58013267843df739",
+  "bundle_digest": "sha256:58013267843df7391bf68a0b9c9da78f9c70f84c8b510f4ea0bca0b40825cb7f",
+  "sealed_commit": "fc5b6d6045b1e81322cc8c22c9708f72dd9a9aa1",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "fc5b6d6045b1e81322cc8c22c9708f72dd9a9aa1",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:6fd9bf3b08ed7b8c9e267a74371c9fd5f46974f86283aa12b639c54577c7fe8a",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.3-astra",
+  "started_at": "2026-12-15T05:48:03.661549118Z",
+  "ended_at": "2026-12-15T05:53:54.336700252Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:56cdb753b32de88fc6b14feb436684be919ff630fac6a3eff40afa5f3f9721a7",
+  "transcript_path": ".pose/review-runs/rrn-1b640e46e0fc682c.transcript",
+  "output": "decision: changes-requested\n\n**Two blockers violate R1.** A running process can hash a replacement binary, and the fallback can treat an unidentifiable development build as comparable. Both can cause validation to skip checks using another engine’s results.\n\n- **F1 · High** at `pose-mcp/internal/cli/validate_carry.go:330`. Go’s `os/executable.go:7–12` explicitly disclaims pathname stability. On Linux, `os/executable_procfs.go:21–27` strips the deleted suffix. Test an atomic replacement before the first digest and verify the running image retains its identity.\n- **F2 · Medium** at `pose-mcp/internal/cli/validate_carry.go:348`. The early return bypasses the development guard. Add a case for `engineIdentityFrom(nil, false)` alongside the existing empty build-info test.\n\nR2, R3’s build and argument forwarding, and R5 are supported by the sealed CLI tests. R4 was withdrawn. The sealed run passed 244 checks in 403 seconds, with carry refused for an engine mismatch (`.pose/results/delivery-validation.json:1254–1263`). A matching publish-to-prepare speedup remains unverified. The read-only sandbox blocked a focused Go rerun before compilation.\n\nI applied the Go, security, documentation and delivery-evidence rules to the sealed subject. The three HTTP consumer gaps were unrelated. Tech-debt scanning skipped two older invalid specs. The diff added no debt markers and recurrence flagged no keys. The checkout stayed clean.\n\nSealed bundle `rvb-58013267843df739`, plan `sha256:6a70b6fe95f536b3620546ec42680160f1c45dfb6c5508d7e89d411d33884878`. The draft below lists all criterion results and three low-severity follow-ups.\n\n```pose-draft\n{\"schema\":\"pose.review.draft/v1\",\"decision\":\"changes-requested\",\"findings\":[{\"id\":\"F1\",\"severity\":\"high\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/validate_carry.go\",\"line\":330,\"summary\":\"R1: After an atomic upgrade from A to B before the first digest, A opens B by pathname and can carry B's results for different running code. Hash a stable handle to the running image or use the fallback.\"},\n{\"id\":\"F2\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/validate_carry.go\",\"line\":348,\"summary\":\"R1: If both executable reading and ReadBuildInfo fail, a development version alone is marked comparable. Two unstamped builds can reuse each other's results. Apply the no-revision rule here too.\"},\n{\"id\":\"F3\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/validate_carry.go\",\"line\":93,\"summary\":\"An unreadable unstamped development build is reported as modified from a recorded revision even when no revision exists.\",\"action\":\"Small and in scope. Distinguish missing identity from dirty revision and test both messages.\",\"owner\":\"pose-mcp maintainers\",\"review_by\":\"2027-01-15\"},\n{\"id\":\"F4\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/review_batch.go\",\"line\":469,\"summary\":\"Even without engine source, prepare now requires temporary storage and a scratch lock. A lock failure prevents the existing in-process validation.\",\"action\":\"Small and in scope. Check source presence before scratch allocation and test the absent-source branch.\",\"owner\":\"pose-mcp maintainers\",\"review_by\":\"2027-01-15\"},\n{\"id\":\"F5\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/validation_cost_test.go\",\"line\":37,\"summary\":\"Splitting joined arguments on whitespace truncates the binary path when TMPDIR contains a space, failing the test for a correct invocation.\",\"action\":\"Small and in scope. Capture the argument slice and compare the output path directly.\",\"owner\":\"pose-mcp maintainers\",\"review_by\":\"2027-01-15\"}],\"criteria\":[{\"id\":\"assumption-integrity\",\"disposition\":\"finding\",\"evidence\":\"F1\"},\n{\"id\":\"backend-concurrency\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test-cli-2\",\"rationale\":\"sync.Once serializes hashing. Scratch release precedes removal and the lock test restores its timeout.\"},\n{\"id\":\"backend-contracts\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/cli-mcp-operation-results-integration\",\"rationale\":\"The result keeps a string engine_version and unchanged command arguments.\"},\n{\"id\":\"backend-input-errors\",\"disposition\":\"finding\",\"evidence\":\"F2\"},\n{\"id\":\"backend-integration-impact\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/validation-check-materiality-integration\",\"rationale\":\"Publish and prepare share build flags and preserve strict mode, matrix and material checks.\"},\n{\"id\":\"backend-observability\",\"disposition\":\"finding\",\"evidence\":\"F3\"},\n{\"id\":\"compatibility\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/cli-mcp-operation-results-integration\",\"rationale\":\"Legacy identity strings still parse. A mismatch triggers full validation. No CLI or MCP schema changed.\"},\n{\"id\":\"correctness\",\"disposition\":\"finding\",\"evidence\":\"F1\"},\n{\"id\":\"cross-component-integration\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/delivery-integration\",\"rationale\":\"Checked the validation result producer and carry consumer. The three HTTP consumer gaps are outside the diff.\"},\n{\"id\":\"design-causality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-de45a18ac2b59284\",\"rationale\":\"R2 removes path and VCS variation. R3 builds the batch source with the same flags. R5 shortens only the lock test.\"},\n{\"id\":\"documentation\",\"disposition\":\"passed\",\"evidence\":\"structure:design-de45a18ac2b59284\",\"rationale\":\"The CLI table describes both build flags and batch-head validation. No scaffold interface changed.\"},\n{\"id\":\"operability\",\"disposition\":\"finding\",\"evidence\":\"F3\"},\n{\"id\":\"requirements\",\"disposition\":\"finding\",\"evidence\":\"F2\"},\n{\"id\":\"scope\",\"disposition\":\"passed\",\"evidence\":\"structure:design-de45a18ac2b59284\",\"rationale\":\"The diff covers engine identity, publish, prepare, lock timing and docs. Catalogue and matrix changes are absent.\"},\n{\"id\":\"security\",\"disposition\":\"finding\",\"evidence\":\"F1\"},\n{\"id\":\"solution-proportionality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-de45a18ac2b59284\",\"rationale\":\"Flags alone leave unstamped builds indistinguishable. One cached hash and shared arguments avoid a source manifest. Revisit if build inputs vary across hosts.\"}],\"tools\":[{\"id\":\"artifact-check\",\"disposition\":\"passed\",\"evidence\":\"command:pose artifact-check --spec pose-validation-and-review-cost-less --strict\",\"rationale\":\"Checked attribution.\"},\n{\"id\":\"assess-design\",\"disposition\":\"passed\",\"evidence\":\"structure:design-de45a18ac2b59284\",\"rationale\":\"Checked structural scope.\"},\n{\"id\":\"assess-discover\",\"component\":\"docs-site\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess discover --no-persist --component docs-site\",\"rationale\":\"Checked component scope.\"},\n{\"id\":\"assess-discover\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess discover --no-persist --component pose-mcp\",\"rationale\":\"Checked component scope.\"},\n{\"id\":\"assess-integrate\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/delivery-integration\",\"rationale\":\"70 contracts examined. Three unrelated HTTP gaps.\"},\n{\"id\":\"assess-tech-debt\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess tech-debt --no-persist\",\"rationale\":\"Checked markers.\"},\n{\"id\":\"closeout-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires completed review.\"},\n{\"id\":\"review-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires completed review.\"},\n{\"id\":\"suggest-review\",\"component\":\"docs-site\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path docs-site\",\"rationale\":\"Selected review rules.\"},\n{\"id\":\"suggest-review\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path pose-mcp\",\"rationale\":\"Selected review rules.\"},\n{\"id\":\"surface-check\",\"disposition\":\"passed\",\"evidence\":\"reachability:pose-mcp/go/delivery-reachability\",\"rationale\":\"Checked declared delivery.\"},\n{\"id\":\"validate\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\",\"rationale\":\"Sealed strict build.\"},\n{\"id\":\"validate\",\"component\":\"docs-site\",\"disposition\":\"not-used\",\"rationale\":\"The matrix declares no docs-site check.\"},\n{\"id\":\"validate\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test-cli-1\",\"rationale\":\"Sealed CLI tests.\"}]}\n```",
+  "policy_digest": "sha256:8dae37834ffa7e6eba4351a247785d44e43aad1b53c9ada1f9f0ba3c8d53f373",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:be55648739f38ee3f813a39a6e4e704f81dc5d69cd177198ac61d858265f2cfa",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 1,
+  "brief_round": {
+    "number": 1
+  },
+  "thread": {
+    "round": 1,
+    "mode": "new",
+    "from": "rrn-9b9add903960626b",
+    "reason": "review group review-20261215-a3a28e9c367b4d26: routing.rounds is cold-session"
+  },
+  "group": "review-20261215-a3a28e9c367b4d26"
+}

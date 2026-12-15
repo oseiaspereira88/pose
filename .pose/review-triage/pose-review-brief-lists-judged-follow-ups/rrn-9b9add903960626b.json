@@ -1,0 +1,48 @@
+{
+  "batch": "20261215T052002-3af00f16",
+  "follow_ups": [
+    {
+      "id": "Series24",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:473 — Verify the worker connects, waits because the queue is empty and exits. Plain and exits passes as a deferral.",
+      "disposition": "wait",
+      "reason": "Series24: a deferral misread in a plain series is a parser refinement; the judged list is advisory and the reviewer still reads the brief",
+      "decided_at": "2026-12-15T06:12:03Z"
+    },
+    {
+      "id": "Timers24",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:460 — Timer1 and Timer2 match item IDs in waits for Timer1 and Timer2 because the device requires both events.",
+      "disposition": "wait",
+      "reason": "Timers24: item-like device names in a reason are a parser refinement",
+      "decided_at": "2026-12-15T06:12:03Z"
+    },
+    {
+      "id": "List24",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:295 — Add metrics, waits because the follow-up requires schema, API, and UI changes. The noun list vetoes the reason.",
+      "disposition": "wait",
+      "reason": "List24: a noun list in a reason vetoing it is a parser refinement",
+      "decided_at": "2026-12-15T06:12:03Z"
+    },
+    {
+      "id": "Cost24",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:292 — Repeated x, waits because y, then without periods scans every remaining suffix before rejection.",
+      "disposition": "wait",
+      "reason": "Cost24: quadratic suffix scans need adversarial briefs; the brief is bounded in size",
+      "decided_at": "2026-12-15T06:12:03Z"
+    },
+    {
+      "id": "Empty24",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_brief.go:671 — The empty message excludes short reasons missed by the parser, including List24.",
+      "disposition": "wait",
+      "reason": "Empty24: the empty-list message wording waits for the parser refinements (Series24, List24)",
+      "decided_at": "2026-12-15T06:12:03Z"
+    }
+  ],
+  "run": "rrn-9b9add903960626b",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-brief-lists-judged-follow-ups"
+}
