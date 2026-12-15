@@ -28,7 +28,10 @@
     {
       "id": "A8",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/cleanup.go:895 — Each candidate repeats Git discovery and a linear admin scan at 728–744, making inventory quadratic."
+      "text": "pose-mcp/internal/cli/cleanup.go:895 — Each candidate repeats Git discovery and a linear admin scan at 728–744, making inventory quadratic.",
+      "disposition": "wait",
+      "reason": "A8: quadratic inventory is performance only, bounded by the registrations count; an admin map built once is its own change",
+      "decided_at": "2026-12-15T02:51:43Z"
     },
     {
       "id": "A9",
