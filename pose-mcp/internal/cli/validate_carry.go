@@ -228,6 +228,21 @@ func planCarry(root, resultsPath, mode, matrixSHA, head string, matrix validatio
 	for _, check := range base.Checks {
 		plan.base[check.ID] = check
 	}
+	// A module that declares it reads an administrative record runs: the
+	// base validation's cleanliness leaves such records out, so a local edit
+	// of one there could have made the base pass with content no commit
+	// holds (batch round 51, cost N1).
+	for _, module := range modules {
+		if _, selected := selection.Selected[module.Rel]; selected {
+			continue
+		}
+		for _, dep := range meta.Modules[module.Rel].DependsOn {
+			if dep = filepath.ToSlash(filepath.Clean(dep)); posemodel.IsAdministrativePathAt(root, dep) {
+				selection.Selected[module.Rel] = "carry: depends on the administrative record " + dep + ", whose content at the base no commit proves"
+				break
+			}
+		}
+	}
 	// A module whose checks are not all in the base runs (R3).
 	for _, module := range modules {
 		if _, selected := selection.Selected[module.Rel]; selected {

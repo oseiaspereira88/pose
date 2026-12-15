@@ -1413,3 +1413,21 @@ func TestCarryRunsAModuleWhoseDeclaredRecordChanged(t *testing.T) {
 		t.Fatalf("N2: b inherited though the record it declares changed; ran %v", f.ran())
 	}
 }
+
+// TestCarryNeverInheritsForAModuleReadingAnAdministrativeRecord covers batch
+// round 51, cost N1: a module that declares it reads an administrative
+// record runs on every carry, even with no committed change, since the base
+// may have passed over a local edit of that record.
+func TestCarryNeverInheritsForAModuleReadingAnAdministrativeRecord(t *testing.T) {
+	f := newCarryFixture(t, `{"modules":{"a":{"criticality":"high"},"b":{"criticality":"high","dependsOn":[".pose/indexes/module-metadata.json"]}}}`)
+	f.baseline()
+	f.write("a/changed.go", "package a\n")
+	f.commit("change a")
+	code, out, run := f.validate("--carry")
+	if code != 0 {
+		t.Fatalf("exit=%d %s", code, out)
+	}
+	if !slices.Contains(f.ran(), "b") || !strings.Contains(run.Carry.Selected["b"], "administrative record") {
+		t.Fatalf("N1: b inherited over an administrative record; ran %v, selected %v", f.ran(), run.Carry.Selected)
+	}
+}
