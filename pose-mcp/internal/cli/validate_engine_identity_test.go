@@ -1,6 +1,9 @@
 package cli
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
+	"io"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -77,10 +80,50 @@ func TestTheDigestIsOfTheRunningImage(t *testing.T) {
 		if path, err := engineExecutable(); err == nil {
 			t.Fatalf("F1: %s names the running image by its path", path)
 		}
+		if heldEngineExecutable == nil {
+			t.Fatal("N1: no executable was held from the start")
+		}
+		if _, ok := executableDigest(); !ok {
+			t.Fatal("N1: the held executable was not digested")
+		}
 		return
 	}
 	path, err := engineExecutable()
 	if err != nil || path != "/proc/self/exe" {
 		t.Fatalf("F1: the running image is named %q (%v)", path, err)
+	}
+}
+
+// TestTheHeldExecutableIsDigestedFromItsHandle covers batch round 47, cost
+// N1: outside Linux the digest is read through the handle opened at the
+// start, so a file put at the path later is not what is hashed, and the
+// same bytes give the same digest.
+func TestTheHeldExecutableIsDigestedFromItsHandle(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "pose")
+	if err := os.WriteFile(path, []byte("engine one"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	held, err := os.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer held.Close()
+	held.Seek(3, io.SeekStart)
+	want := sha256.Sum256([]byte("engine one"))
+	if got := digestHeldExecutable(held); got != hex.EncodeToString(want[:]) {
+		t.Fatalf("N1: the held file's digest is %q", got)
+	}
+	if err := os.Rename(path, path+".old"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte("engine two"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if got := digestHeldExecutable(held); got != hex.EncodeToString(want[:]) {
+		t.Fatalf("N1: a file put at the path later was hashed: %q", got)
+	}
+	if digestHeldExecutable(nil) != "" {
+		t.Fatal("N1: no held file gave a digest")
 	}
 }

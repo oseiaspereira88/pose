@@ -310,16 +310,37 @@ func engineIdentity() (string, bool) {
 
 // engineExecutable names the running image by a handle that stays on it: on
 // Linux, /proc/self/exe opens the file the process was started from even after
-// another file is put at its path. Elsewhere no such handle exists, and the
-// identity falls back to the build information rather than hash whatever is
-// at the path now (spec pose-validation-and-review-cost-less R1, batch round
-// 46 F1). A test names another.
+// another file is put at its path (spec pose-validation-and-review-cost-less
+// R1, batch round 46 F1). Elsewhere the image is the file held open since the
+// process started, heldEngineExecutable, and this names nothing. A test names
+// another.
 var engineExecutable = func() (string, error) {
 	if runtime.GOOS == "linux" {
 		return "/proc/self/exe", nil
 	}
-	return "", errors.New("no stable handle to the running image")
+	return "", errors.New("the running image is the file held since the start")
 }
+
+// heldEngineExecutable is, outside Linux, the executable opened as the
+// process starts, before any later replacement of the file at its path can
+// be read in its place: macOS and Windows have no /proc/self/exe, and a
+// build without VCS data has no other identity, so without it no two builds
+// would compare (batch round 47, cost N1). The window is from the exec to
+// the package's initialization.
+var heldEngineExecutable = func() *os.File {
+	if runtime.GOOS == "linux" {
+		return nil
+	}
+	path, err := os.Executable()
+	if err != nil {
+		return nil
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return nil
+	}
+	return f
+}()
 
 var (
 	executableDigestOnce  sync.Once
@@ -337,7 +358,7 @@ func executableDigest() (string, bool) {
 func digestExecutable(exe func() (string, error)) string {
 	path, err := exe()
 	if err != nil {
-		return ""
+		return digestHeldExecutable(heldEngineExecutable)
 	}
 	f, err := os.Open(path)
 	if err != nil {
@@ -346,6 +367,23 @@ func digestExecutable(exe func() (string, error)) string {
 	defer f.Close()
 	h := sha256.New()
 	if _, err := io.Copy(h, f); err != nil {
+		return ""
+	}
+	return hex.EncodeToString(h.Sum(nil))
+}
+
+// digestHeldExecutable is the hex sha256 of the file held, read from its
+// start through the handle, or "" without one.
+func digestHeldExecutable(f *os.File) string {
+	if f == nil {
+		return ""
+	}
+	info, err := f.Stat()
+	if err != nil {
+		return ""
+	}
+	h := sha256.New()
+	if _, err := io.Copy(h, io.NewSectionReader(f, 0, info.Size())); err != nil {
 		return ""
 	}
 	return hex.EncodeToString(h.Sum(nil))
