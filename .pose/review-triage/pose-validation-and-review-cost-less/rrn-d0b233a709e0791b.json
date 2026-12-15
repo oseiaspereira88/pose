@@ -1,0 +1,64 @@
+{
+  "batch": "20261215T172147-deca1657",
+  "follow_ups": [
+    {
+      "id": "N3",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch.go:486 — SIGTERM sent only to prepare can orphan validation. publish.go:25 starts a child and validate.go:1551 handles signals only there.",
+      "disposition": "wait",
+      "reason": "N3: a prepare killed by a signal leaves its validation to finish or be reclaimed by the batch's cleanup; propagating cancellation to the engine child is its own change",
+      "decided_at": "2026-12-15T17:39:07Z"
+    },
+    {
+      "id": "N4",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validate_carry.go:94 — An unstamped development build without a readable image is reported as modified from a recorded revision it lacks.",
+      "disposition": "wait",
+      "reason": "N4: the wording for an unreadable unstamped build is a message refinement; the carry is still refused",
+      "decided_at": "2026-12-15T17:39:07Z"
+    },
+    {
+      "id": "N5",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:469 — Without engine source, scratch or owner lock failure prevents the in-process fallback at line 484.",
+      "disposition": "wait",
+      "reason": "N5: a scratch lock failure is rare; falling back to in-process validation then is a refinement",
+      "decided_at": "2026-12-15T17:39:07Z"
+    },
+    {
+      "id": "N6",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:52 — Lines 52 and 165 omit case sensitivity and the unreadable-image fallback that forces an unstamped development engine to run in full.",
+      "disposition": "wait",
+      "reason": "N6: the remaining carry prerequisites (case sensitivity, unreadable image) are documented at the spec's close",
+      "decided_at": "2026-12-15T17:39:07Z"
+    },
+    {
+      "id": "N7",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validate_carry_test.go:1364 — The assertion assumes reuse on case-folding volumes and incomparable builds. Line 43 interpolates an unquoted counter path that breaks on spaces.",
+      "disposition": "wait",
+      "reason": "N7: case-insensitive volumes refuse the carry by design; the R6 tests run on case-sensitive volumes, and quoting the fixture's counter path is a test refinement",
+      "decided_at": "2026-12-15T17:39:07Z"
+    },
+    {
+      "id": "N8",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validation_cost_test.go:21 — Both this and publish_test.go:150 stub execution, leaving actual reuse across an index-only commit untested.",
+      "disposition": "wait",
+      "reason": "N8: an end-to-end launch test of the built engine costs a full build per run; the publish and prepare paths are exercised for real on every round",
+      "decided_at": "2026-12-15T17:39:07Z"
+    },
+    {
+      "id": "N9",
+      "severity": "low",
+      "text": "docs-site/docs/monorepo-recipes.md:146 — Lines 146-150 and 168 promise inheritance for unchanged critical modules even though declared administrative record readers always rerun.",
+      "disposition": "fix",
+      "reason": "N9: fixed in d254db1ae: monorepo-recipes says a dependency on derived records, and its dependents, always rerun",
+      "decided_at": "2026-12-15T17:39:07Z"
+    }
+  ],
+  "run": "rrn-d0b233a709e0791b",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-validation-and-review-cost-less"
+}
