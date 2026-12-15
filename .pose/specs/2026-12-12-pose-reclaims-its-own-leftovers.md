@@ -227,6 +227,7 @@ Cada requisito tem um teste que reprova antes da mudança: uma entrada viva, ret
 - 2026-12-14 — batch round 42, reclaims L14 (follow-up fixed now): when Git moved a registration aside and the check cannot confirm it, the private record of the original path stays and the error says how to repair it. Test TestAnUnconfirmedMoveKeepsTheOriginalPath.
 - 2026-12-14: round 43: Q1 and Q2 fixed; original is fenced by an own file from the last look until Git is done, and the private directories are emptied through pinned handles
 - 2026-12-14: round 44: V1 (said), V2, V3, V4 and V20 fixed
+- 2026-12-14: o teste N4 passa a usar um worktree de runtime do motor, que um registro posto de lado precisa nomear desde a correção V20 da rodada 44; pacote internal/cli inteiro passou.
 
 ### Follow-ups
 - [open] Round 33 N9: a package calling delegation through Go without a literal Git command bypasses the coverage test, waits because it is a heuristic over the tests' own sources, and a producer fixture to exercise it is test-of-tests work with little to protect beyond the isolation the suites already have (owner:@pose-maintainers crit:medium review:2027-01-31)

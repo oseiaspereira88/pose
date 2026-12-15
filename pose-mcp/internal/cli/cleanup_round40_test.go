@@ -37,7 +37,29 @@ func TestARegistrationLockedMeanwhileKeepsItsMetadata(t *testing.T) {
 // away from its path; it returns the path and where it was moved.
 func stagedWorktree(t *testing.T, root string) (string, string) {
 	t.Helper()
-	w := filepath.Join(t.TempDir(), "batch")
+	return stagedWorktreeAt(t, root, filepath.Join(t.TempDir(), "batch"))
+}
+
+// engineStagedWorktree is stagedWorktree at the checkout of a review
+// runtime in TMPDIR: a path the engine owns, which a moved registration
+// must name to be taken up again (batch round 44, reclaims V20).
+func engineStagedWorktree(t *testing.T, root string) (string, string) {
+	t.Helper()
+	runtime := filepath.Join(os.TempDir(), "pose-review-run-79")
+	if err := os.MkdirAll(runtime, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	w, away := stagedWorktreeAt(t, root, filepath.Join(runtime, "worktree"))
+	// The runtime is gone with its checkout: an engine runtime still there
+	// keeps its registration (batch round 36, reclaims K3).
+	if err := os.Remove(runtime); err != nil {
+		t.Fatal(err)
+	}
+	return w, away
+}
+
+func stagedWorktreeAt(t *testing.T, root, w string) (string, string) {
+	t.Helper()
 	if out, err := exec.Command("git", "-C", root, "worktree", "add", "-q", "--detach", w).CombinedOutput(); err != nil {
 		t.Fatalf("%v %s", err, out)
 	}
@@ -99,7 +121,7 @@ func TestARefusedRemovalIsTakenUpAgain(t *testing.T) {
 		t.Run(map[bool]string{false: "gone", true: "back"}[back], func(t *testing.T) {
 			t.Setenv("TMPDIR", t.TempDir())
 			root := committedRepo(t)
-			w, away := stagedWorktree(t, root)
+			w, away := engineStagedWorktree(t, root)
 			admin, err := worktreeAdminDir(root, w)
 			if err != nil {
 				t.Fatal(err)
@@ -115,6 +137,7 @@ func TestARefusedRemovalIsTakenUpAgain(t *testing.T) {
 			}
 			os.Remove(filepath.Join(admin, "locked"))
 			if back {
+				os.MkdirAll(filepath.Dir(w), 0o700)
 				os.Rename(away, w)
 			}
 			r := cleanupPrunableRegistrations(root, true)
