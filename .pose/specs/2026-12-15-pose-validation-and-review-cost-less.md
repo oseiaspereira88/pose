@@ -101,6 +101,8 @@ Cada requisito tem um teste que falha sem a mudança e um mutante morto. Os temp
 - 2026-12-15: rodada 46 F5 (teste passa com TMPDIR contendo espaço)
 - 2026-12-15: R6 (decisão do mantenedor): com --carry, módulo de criticidade alta/crítica sem mudança herda; --changed-from sem carry segue rodando sempre; mutantes r6a/r6b mortos
 - 2026-12-15: rodada 47 N1: no macOS e Windows o executável é aberto na inicialização e o digest lido pelo handle; mutante n1a morto, n1b equivalente; execução fora do Linux não observada
+- 2026-12-15: follow-up aberto: publish com validate falho não nomeia a checagem
 
 ### Follow-ups
+- [open] A `pose publish` whose validate step fails prints only the counts (243 pass, 1 fail) and removes its isolated checkout, so the failing check and its output are lost; seen 2026-12-15 on round 47, where finding it took a second full validation. Waits because the publish output format is shared with `pose fixes publish` and needs its own change: print each failed check id and the tail of its output before the step error.
 - [open] `pose check --strict` takes about 11–12 min on pose-dist with 14 workers and with 8 alike (measured 2026-12-15: 11:54 and 11:14), so the worker count is not the cause; inside `pose publish`, which checks in a freshly made isolated checkout, it took about 23 min, probably because that checkout starts without the instance caches. Waits because it needs its own profile of the check and a decision on what an isolated checkout may reuse; it is the check part of the Phase B memory and performance work.
