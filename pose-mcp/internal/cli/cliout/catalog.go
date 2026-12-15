@@ -39,6 +39,7 @@ const (
 	MsgStepsDone      MessageID = "steps.summary"
 	MsgFullOut        MessageID = "steps.full_output"
 	MsgElapsed        MessageID = "steps.elapsed"
+	MsgStepsFailed    MessageID = "steps.failed"
 )
 
 type message struct {
@@ -72,6 +73,10 @@ var catalog = map[MessageID]message{
 	MsgStepsDone: {"%d step(s) · %s · %s", "%d passo(s) · %s · %s"},
 	MsgFullOut:   {"full output in %s", "saída completa em %s"},
 	MsgElapsed:   {"%.1fs", "%.1fs"},
+	// The steps that failed, named after the counts: a caller that shows
+	// only the last lines, as pose publish does, keeps them (spec
+	// pose-operator-flow-gaps-of-2026-12-15 R2).
+	MsgStepsFailed: {"failed: %s", "falharam: %s"},
 }
 
 // Msg renders one catalog entry in the reader's language.

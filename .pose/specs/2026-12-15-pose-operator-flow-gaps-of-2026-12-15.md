@@ -1,0 +1,69 @@
+---
+slug: pose-operator-flow-gaps-of-2026-12-15
+status: in-progress
+created_at: 2026-12-15
+completed_at:        # stamped on the transition to status: done
+supersedes:          # slug of the superseded spec (when applicable)
+depends_on:          # prerequisites, inline list: other-spec, milestone:<roadmap>/<id>, roadmap:<slug>
+remediates:          # optional explicit links: spec:slug@defect-fix, finding:rva-<16hex>/F1@revert (never inferred from depends_on)
+priority: 1
+components: pose-mcp
+task_type: bugfix
+surface: minimal
+delivers:            # optional typed refs: surface:id, contract:id, capability:id, infrastructure:id, governance:id
+---
+
+# Spec: As lacunas do fluxo do operador vistas em 2026-12-15
+
+## 1. Intent
+
+### Goal
+Duas lacunas dos verbos nativos, vistas ao fechar as specs de 2026-12-15, deixam de exigir trabalho à mão: o commit de uma remoção e a leitura de uma validação que falhou no publish.
+
+### Business value
+- Em 2026-12-15 a remoção dos `held_image_*.go` teve de ser comitada com `git commit` à mão, porque o `pose fixes commit` recusou os caminhos (`pathspec ... did not match any files`).
+- Na rodada 47 um `pose publish` falhou na validação e mostrou só as contagens; o check que falhou e a sua saída se perderam com o checkout isolado, e foi preciso rodar a validação de novo para achá-lo.
+
+### Constraints
+Nenhuma garantia do commit muda: os caminhos continuam um a um, o trailer contíguo e a recusa antes de qualquer mudança.
+
+### Non-goals
+Permitir um commit de índice sem spec no publish: é uma decisão de governança, registrada como follow-up.
+
+## 2. Requirements
+
+### Functional
+- R1: Quando um caminho nomeado já foi removido da árvore e do índice (como o `git rm` deixa) e o HEAD ainda o tem, o `pose commit` e o `pose fixes commit` comitam a remoção e a declaram como `removed:` nos artefatos.
+- R2: Quando checks falham, o resumo final das etapas os nomeia depois das contagens, e o `pose validate` os nomeia pelo ID completo (`<módulo>/<stack>/<check>`), de modo que as últimas linhas que um publish mostra na falha os contêm.
+
+## 3. Technical Plan
+
+R1 muda `commit.go`: um helper `stagedPathsToAdd` tira do `git add` os caminhos já removidos do índice que o HEAD tem; o `git commit -- <caminhos>` continua recebendo todos. R2 muda `cliout/steps.go` (lista dos passos que falharam, nome opcional por passo) e `validate.go` (cada check nomeado pelo seu ID).
+
+### Artifacts
+- modified: pose-mcp/internal/cli/commit.go
+- created: pose-mcp/internal/cli/commit_staged_removal_test.go
+- modified: pose-mcp/internal/cli/cliout/catalog.go
+- modified: pose-mcp/internal/cli/cliout/steps.go
+- modified: pose-mcp/internal/cli/cliout/cliout_test.go
+- modified: pose-mcp/internal/cli/validate.go
+- modified: pose-mcp/internal/cli/validation_cost_test.go
+- created: .pose/starts/pose-operator-flow-gaps-of-2026-12-15.json
+
+## 6. Validation
+
+### Strategy
+
+Cada requisito tem um teste que falha sem a mudança e um mutante morto.
+
+### Requirement trace
+- R1 [satisfied] test:TestPoseCommitTakesARemovalGitRmStaged
+- R2 [satisfied] test:TestStepsArePlainLinesWithoutATerminal test:TestValidateNamesItsFailedChecksLast
+
+## 7. Final Report
+
+### Execution log
+- 2026-12-15: R1 e R2 implementados; mutantes c1, f1, f2 e f3 mortos
+
+### Follow-ups
+- [open] Every `pose publish` that regenerates the index after its validation needs an open spec for the index commit's trailer, so once every spec is closed the operator borrows an unrelated open one (2026-12-15: pose-batch-review-checks-out-the-batch-head). Whether an administrative index commit may carry no spec is a governance decision for the maintainer.

@@ -278,8 +278,10 @@ func commitUnderSpec(root, slug, message, logText string, trailers, rels []strin
 	}
 	// The paths are checked by Git before the spec changes (F06): a path
 	// Git cannot add leaves the spec and the index as they were.
-	if out, err := posemodel.RawGit(append([]string{"-C", root, "--literal-pathspecs", "add", "--dry-run", "-A", "--"}, all...)...).CombinedOutput(); err != nil {
-		return fail("git add: " + sanitizeGitDiagnostic(strings.TrimSpace(string(out))))
+	if add := stagedPathsToAdd(root, all); len(add) > 0 {
+		if out, err := posemodel.RawGit(append([]string{"-C", root, "--literal-pathspecs", "add", "--dry-run", "-A", "--"}, add...)...).CombinedOutput(); err != nil {
+			return fail("git add: " + sanitizeGitDiagnostic(strings.TrimSpace(string(out))))
+		}
 	}
 	// The exact index entries of every path are kept, not only which were
 	// staged: a rejected commit puts a partial stage back as it was, not
@@ -441,13 +443,34 @@ func snapshotIndexEntries(root string, paths []string) (func() error, error) {
 	}, nil
 }
 
+// stagedPathsToAdd is all without the removals already staged: a path gone
+// from the working tree and the index, as git rm leaves it, that HEAD still
+// holds. git add matches no file for it, while the commit of the path
+// records its removal (spec pose-operator-flow-gaps-of-2026-12-15 R1).
+func stagedPathsToAdd(root string, all []string) []string {
+	var add []string
+	for _, rel := range all {
+		if _, err := os.Lstat(filepath.Join(root, filepath.FromSlash(rel))); err != nil {
+			inIndex := posemodel.RawGit("-C", root, "--literal-pathspecs", "ls-files", "--error-unmatch", "--", rel).Run() == nil
+			inHead := posemodel.RawGit("-C", root, "cat-file", "-e", "HEAD:./"+rel).Run() == nil
+			if !inIndex && inHead {
+				continue
+			}
+		}
+		add = append(add, rel)
+	}
+	return add
+}
+
 // gitCommitPaths stages and commits exactly the paths with body.
 // It also says whether the commit was made: a failure after it, such as a
 // hook that removed the trailer, leaves the commit, and its caller must not
 // restore what the commit recorded (batch round 37, operator Rollback10).
 func gitCommitPaths(root string, all []string, body string, r interface{ ContractLine(string) }, fail func(string) int) (int, bool) {
-	if out, err := posemodel.RawGit(append([]string{"-C", root, "--literal-pathspecs", "add", "-A", "--"}, all...)...).CombinedOutput(); err != nil {
-		return fail("git add: " + sanitizeGitDiagnostic(strings.TrimSpace(string(out)))), false
+	if add := stagedPathsToAdd(root, all); len(add) > 0 {
+		if out, err := posemodel.RawGit(append([]string{"-C", root, "--literal-pathspecs", "add", "-A", "--"}, add...)...).CombinedOutput(); err != nil {
+			return fail("git add: " + sanitizeGitDiagnostic(strings.TrimSpace(string(out)))), false
+		}
 	}
 	cmd := posemodel.RawGit(append([]string{"-C", root, "--literal-pathspecs", "commit", "-q", "--cleanup=verbatim", "-F", "-", "--"}, all...)...)
 	cmd.Stdin = strings.NewReader(body)

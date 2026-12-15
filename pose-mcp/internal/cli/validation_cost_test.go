@@ -112,3 +112,19 @@ func TestPublishNamesItsEngineAbsolutely(t *testing.T) {
 		t.Fatalf("N8: %q %v", bin, err)
 	}
 }
+
+// TestValidateNamesItsFailedChecksLast covers spec
+// pose-operator-flow-gaps-of-2026-12-15 R2: a failing check is named by its
+// full ID after the counts, in the last lines a publish failure shows.
+func TestValidateNamesItsFailedChecksLast(t *testing.T) {
+	f := newCarryFixture(t, "")
+	f.write("a/fail", "x\n")
+	f.commit("fail a")
+	code, out, _ := f.validate()
+	if code == 0 {
+		t.Fatalf("R2: a failing check passed: %s", out)
+	}
+	if tail := scrubbedOutputTail(out); !strings.Contains(tail, "failed: a/go/ok\n") && !strings.HasSuffix(tail, "failed: a/go/ok") {
+		t.Fatalf("R2: the publish tail does not name the failed check:\n%s", tail)
+	}
+}

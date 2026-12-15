@@ -222,7 +222,7 @@ func TestStepsArePlainLinesWithoutATerminal(t *testing.T) {
 	step := set.Start("test", "go test ./...")
 	clock = clock.Add(1500 * time.Millisecond)
 	step.Resolve(StatePass, "")
-	second := set.Start("typecheck", "go vet ./...")
+	second := set.Start("typecheck", "go vet ./...").Named("mod/go/typecheck")
 	clock = clock.Add(2 * time.Second)
 	second.Resolve(StateFail, "exit=1")
 	second.Detail("internal/x.go:42: unreachable", ".pose/results/validate.json")
@@ -239,6 +239,11 @@ func TestStepsArePlainLinesWithoutATerminal(t *testing.T) {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in:\n%s", want, got)
 		}
+	}
+	// The failed steps are named last, where a tail keeps them (spec
+	// pose-operator-flow-gaps-of-2026-12-15 R2).
+	if !strings.HasSuffix(got, "1 fail · 3.5s\nfailed: mod/go/typecheck\n") {
+		t.Fatalf("R2: the failed step is not named last:\n%s", got)
 	}
 	if ansi.MatchString(got) {
 		t.Fatalf("no terminal, no escapes: %q", got)

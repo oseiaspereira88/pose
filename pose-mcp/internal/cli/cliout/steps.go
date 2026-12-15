@@ -41,6 +41,7 @@ type StepSet struct {
 	started  time.Time
 	done     int
 	counts   map[State]int
+	failed   []string
 	active   *Step
 	frame    int
 	painted  bool
@@ -52,6 +53,7 @@ type StepSet struct {
 type Step struct {
 	set     *StepSet
 	label   string
+	name    string
 	detail  string
 	started time.Time
 	ended   bool
@@ -96,6 +98,15 @@ func (s *StepSet) Start(label, detail string) *Step {
 	return step
 }
 
+// Named gives the step the name the summary lists it by when it fails, such
+// as a check's full ID where its label is only the check's name.
+func (st *Step) Named(name string) *Step {
+	if st != nil {
+		st.name = name
+	}
+	return st
+}
+
 // Resolve closes a step with its outcome. note is an optional short reason —
 // an exit code, a skip reason — and never a wall of output.
 func (st *Step) Resolve(state State, note string) {
@@ -109,6 +120,13 @@ func (st *Step) Resolve(state State, note string) {
 	s.mu.Lock()
 	s.done++
 	s.counts[state]++
+	if state == StateFail || state == StateError {
+		name := st.label
+		if st.name != "" {
+			name = st.name
+		}
+		s.failed = append(s.failed, name)
+	}
 	s.active = nil
 	s.mu.Unlock()
 	if s.p.Quiet {
@@ -171,7 +189,7 @@ func (s *StepSet) Summary() {
 		return
 	}
 	s.mu.Lock()
-	done, counts := s.done, s.counts
+	done, counts, failed := s.done, s.counts, append([]string(nil), s.failed...)
 	elapsed := time.Duration(0)
 	if !s.started.IsZero() {
 		elapsed = s.now().Sub(s.started)
@@ -184,6 +202,12 @@ func (s *StepSet) Summary() {
 		}
 	}
 	fmt.Fprintln(s.w, Msg(MsgStepsDone, s.r.locale, done, strings.Join(parts, " · "), Msg(MsgElapsed, s.r.locale, elapsed.Seconds())))
+	if len(failed) > 0 {
+		if len(failed) > 10 {
+			failed = append(failed[:10], fmt.Sprintf("+%d", len(failed)-10))
+		}
+		fmt.Fprintln(s.w, Msg(MsgStepsFailed, s.r.locale, strings.Join(failed, ", ")))
+	}
 }
 
 // Counts reports what the group resolved, for a caller that needs the same

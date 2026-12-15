@@ -1619,7 +1619,7 @@ func cmdValidateWithStore(store posemodel.Store, args []string, stdout, stderr i
 		}
 		executed++
 		run.Counts.Executed++
-		step := steps.Start(entry.check.Name, strings.TrimSpace(entry.check.Program+" "+strings.Join(entry.check.Args, " ")))
+		step := steps.Start(entry.check.Name, strings.TrimSpace(entry.check.Program+" "+strings.Join(entry.check.Args, " "))).Named(entry.result.ID)
 		if jobs == 1 && entry.result.Outcome == "" {
 			entry.execute(runCtx, matrix, verbose, stdout, stderr, steps.Release)
 		}
