@@ -265,8 +265,10 @@ var beforeHeldDirRename func(dir *os.Root, staging string)
 var afterHeldDirMkdir func(dir *os.Root, stage string)
 
 // heldDirPrivate is a directory owned by this user with no access for
-// others. Windows has no such mode bits, and only the owner is checked
-// there, as FileOwnedByCurrentUser can.
+// others. Windows has no such mode bits, and FileOwnedByCurrentUser cannot
+// read an owner there, so the check holds nothing on Windows: other
+// accounts' access is the accepted limit L2, which pose doctor checks
+// (batch round 48, relocation Comment27).
 func heldDirPrivate(info fs.FileInfo) bool {
 	if !info.IsDir() || !FileOwnedByCurrentUser(info) {
 		return false

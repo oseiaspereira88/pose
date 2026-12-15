@@ -205,6 +205,7 @@ As mutações de N1, N2, N3, N4 e N8 reprovam.
 - 2026-12-15: rodada 47 Mode26 (teste aceita o modo do Windows), Cleanup26 (o diretório de outro não é removido; mutante c26 morto) e Docs26 (comentário)
 - 2026-12-15: o publish da rodada 47 falhou em TestPosePathLiteralsOnlyShrink (literal .pose/ no doctor); corrigido
 - 2026-12-15: rodada 48 Mask27: FILE_ADD_SUBDIRECTORY no dirWriteMask; classificador de ACE num arquivo sem tag, testado no Linux; mutante m27 morto
+- 2026-12-15: rodada 48 Comment27
 
 ## 7. Final Report
 
