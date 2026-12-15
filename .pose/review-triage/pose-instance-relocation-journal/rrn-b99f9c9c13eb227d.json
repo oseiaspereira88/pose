@@ -1,0 +1,76 @@
+{
+  "batch": "20261215T015618-953a718e",
+  "follow_ups": [
+    {
+      "id": "Chain24",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:506 — src/x to docs/x, docs to arch, then arch/x to final fails with arch/other retained because 569 skips exact hops.",
+      "disposition": "wait",
+      "reason": "Chain24: as Chain23 in round 44, mixed file-then-directory hop chains are rare; needs a general hop resolver",
+      "decided_at": "2026-12-15T02:51:42Z"
+    },
+    {
+      "id": "Pin24",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:465 — HEAD can change between sizing and reading or before 619. Clean names at 439 stand in for committed bytes."
+    },
+    {
+      "id": "Disk24",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:763 — A directory-only move accepts a locally deleted child still indexed and committed."
+    },
+    {
+      "id": "Crash24",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/spec_format.go:316 — Interruption before 323 leaves a conversion skipped at 218. Release also moves before recording at release_lifecycle.go:366-393."
+    },
+    {
+      "id": "Open24",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:904 — A FIFO journal root blocks native Open before listing limits."
+    },
+    {
+      "id": "List24",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:683 — Replacing the directory after 680 hides conflicts while 740 links into the original journal."
+    },
+    {
+      "id": "Cost24",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:518 — Equivalent moves repeat pairwise comparisons and hashes. Cycles run to graph size at 745."
+    },
+    {
+      "id": "Git24",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:419 — Recursive tree and diff buffer nested names outside the journal cap."
+    },
+    {
+      "id": "Reservation24",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/spec_format.go:509 — A file substituted before Lstat becomes the reservation witness and is removed at 518."
+    },
+    {
+      "id": "Link24",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/relocation_journal.go:740 — Replacing tmp after close publishes a different object despite the undo witness."
+    },
+    {
+      "id": "Root24",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/open_dir_nofollow_unix.go:16 — Opening project.Name() per parent follows a substituted root link outside the project."
+    },
+    {
+      "id": "Pair24",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/spec_format.go:355 — Amendment failure leaves spec.md converted alone and retry skips the folder."
+    },
+    {
+      "id": "Digest24",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/spec_format.go:323 — Format and release_lifecycle.go:393 hash by destination name. A save can change the recorded bytes or be moved back on rollback."
+    }
+  ],
+  "run": "rrn-b99f9c9c13eb227d",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-instance-relocation-journal"
+}
