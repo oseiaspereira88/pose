@@ -1,8 +1,11 @@
+//go:build unix
+
 package cli
 
 import (
 	"os"
 	"strconv"
+	"syscall"
 	"testing"
 )
 
@@ -14,7 +17,16 @@ func TestABatchChildWaitsForItsRegistration(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		t.Setenv(batchChildGateEnv, strconv.Itoa(int(r.Fd())))
+		// The gate closes the descriptor it is given, so it gets one of its
+		// own: handing it r's would leave r to close that number again when
+		// it is finalized, by then perhaps another file's (spec
+		// pose-operator-flow-gaps-of-2026-12-15 R4).
+		fd, err := syscall.Dup(int(r.Fd()))
+		r.Close()
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Setenv(batchChildGateEnv, strconv.Itoa(fd))
 		if open {
 			w.Write([]byte{1})
 		}
