@@ -1,0 +1,1163 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-27e0be2d2a",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-review-brief-lists-judged-follow-ups",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:eb9536c28b699bd3def04f2d064238e98b6389d42f575cba78cbfd3ff2fed717",
+    "wire_bytes": 63269,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:96a412870e4c80f16e3d20418e8fef5fbf615dd8a54e61c8436620f27bec6d15",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.3-astra"
+    },
+    "config_digest": "sha256:8923a1a8ba64cb93b85aaa581ba7d0dd8d94af724deda0b6b1b00667b51228ba",
+    "command_template_digest": "sha256:22b702a726909ca70b6124496ae2255773f3db3008e51c35f0687131367af8d7",
+    "argv_digest": "sha256:15056b26aca88c7f460c89d7da98ffdf741fe1a1b7290fe6d829a96c77fc8968",
+    "executable_digest": "sha256:f9b71b1aa583ce0044f5b064997068db96696706e1922eff0dd071e25d9e6004",
+    "template_version": "review-brief/23",
+    "wire_digest": "sha256:eb9536c28b699bd3def04f2d064238e98b6389d42f575cba78cbfd3ff2fed717",
+    "notes_digest": "sha256:049953ae081f9bf57423fd4a7f909896e567d9deb237b7b936e83c370c880022",
+    "raw_transcript_digest": "sha256:d4fa679f4b4f0fb43e6e58f9b8cc32b907b067c65090b6020a9af78ce2dc0f03",
+    "raw_output_digest": "sha256:8db9fb1a8c299d7546166c30bd166c7a5fcae3c38f50fb694148f86085de1baa",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:0e3a8960585a7c9d6b5bdc194302659028945eac194c53cbcf10503dd88f06fb",
+  "tree_digest": "sha256:210829ca671d99619a6fa0a07080e76f079b59c909d03e37df6ceff76988cac5",
+  "brief_notes": "Convergence rule (from the project's review policy, not from the implementer):\n- This is a confirmation round (round 24; the policy confirms from round 10 on), and this rule replaces the ordinary one: state what became of each blocker of the previous round, and dispose as `blocker` only a high finding or a regression of the latest fixes, of any severity but low (say which change introduced it). Every other finding, and one raised and deferred before, is a `follow-up` with `action`, `owner` and `review_by`.\n- For each `follow-up`, say in its `action` the change you suggest and whether it is small and within this scope: the lead judges every follow-up on its merit and fixes now the ones worth it, whatever their severity.\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-27e0be2d2aafe5aff451e52cf73b191a081c4202166cc72e0b5b69ee123c0de1",
+  "reason": "batch review 20261215T052002-3af00f16",
+  "schema_version": 1,
+  "run_id": "rrn-9b9add903960626b",
+  "scope": "spec:pose-review-brief-lists-judged-follow-ups",
+  "bundle_id": "rvb-f05febd2c95028b6",
+  "bundle_digest": "sha256:f05febd2c95028b6df7df8a5bff373874d89d653651bfc3e348e34e7f911b8d5",
+  "sealed_commit": "fc5b6d6045b1e81322cc8c22c9708f72dd9a9aa1",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "05f818c45c7020d7e8681653dbbf7b769acc6708",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "80dc746e1bed4b6e3bcdac18cc0037b9953d4d29",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "2200f8f18681252f0bfb542f7a386de79f43b953",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    },
+    {
+      "commit": "60a1b0574bf2f5040336683f62f2c69c98178211",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-approval-outlives-other-specs-changes"
+    },
+    {
+      "commit": "5995c631a9620256e920cfcac015bad5afa0ffe1",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-reclaims-its-own-leftovers"
+    },
+    {
+      "commit": "3c68dc3035ceab85c58b0ec649c7651177918a66",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-instance-relocation-journal"
+    },
+    {
+      "commit": "4d7f8399a7136279a11e2264734c721a59a21d9e",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-brief-lists-judged-follow-ups"
+    },
+    {
+      "commit": "07a23491ce7d85bb021c7a9402cbcc7cb521d1f1",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): a publication renames from the held staging directory, once, and leaves foreign names alone"
+    },
+    {
+      "commit": "79da9ce0b98ad7d0b259154fb7ea2be8eb8e96ce",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(cli): a held fence is live, a fence is recovered through its pinned parent, and only the made aside is emptied"
+    },
+    {
+      "commit": "ad3b98943ee148bd4aa0f626064ef839bee63844",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "docs(pose): local disk operations trust the same user; reclaims records A1 as an accepted limit"
+    },
+    {
+      "commit": "6fa92d5e012fb115a2d52bea364d26cb57feb153",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "docs(pose): relocation records the same-user publication races as an accepted limit"
+    },
+    {
+      "commit": "d73ccf4ce03d2e3705075b1ef6de20b65d9c3f9b",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-approval-outlives-other-specs-changes follow-up F5"
+    },
+    {
+      "commit": "1eab443c46ba598bd0bcf00818c2693575e8df1e",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-relocation-journal follow-up Chain24"
+    },
+    {
+      "commit": "2b9ec8b24be08a75de86d247814d8bd15010b55e",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-relocation-journal follow-up Pin24"
+    },
+    {
+      "commit": "5279b43b3e91f78562eee9dd84f4f4296f8311bc",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-relocation-journal follow-up Disk24"
+    },
+    {
+      "commit": "f3773fe89015749aa4a260357ab23731a807ba5f",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-relocation-journal follow-up Crash24"
+    },
+    {
+      "commit": "c24f87e6de001775b8590f5b0bebdf2123e21109",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-relocation-journal follow-up Open24"
+    },
+    {
+      "commit": "7b0ddedb036f1eebabc6ad7a6e245b5834fae5c5",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-relocation-journal follow-up List24"
+    },
+    {
+      "commit": "6a73a561ebf1753e224749d246599a0f9d734197",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-relocation-journal follow-up Cost24"
+    },
+    {
+      "commit": "2ae3509bb94429ab318dfc0df2301f6f6388038a",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-relocation-journal follow-up Git24"
+    },
+    {
+      "commit": "8e00f0452de05b0164071f160286cfb1ae570f40",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-relocation-journal follow-up Reservation24"
+    },
+    {
+      "commit": "5668ad043a813479eb8acbf8426fb1d50b7fc43d",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-relocation-journal follow-up Link24"
+    },
+    {
+      "commit": "70fff8c243b221b6ecffdb57cfd3f49ae7a848fd",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-relocation-journal follow-up Root24"
+    },
+    {
+      "commit": "4c5d43a6ae361b3032ed8a01a731b24a186f3341",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-relocation-journal follow-up Pair24"
+    },
+    {
+      "commit": "84d335566e623415aca180919d20fe3f5d733ebe",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-relocation-journal follow-up Digest24"
+    },
+    {
+      "commit": "8934f7939e08c61e86901459cea3ac9951c588a2",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-reclaims-its-own-leftovers follow-up A5"
+    },
+    {
+      "commit": "2160c5fb67e2533b4356b5bce75b3497cb4e8fcb",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-reclaims-its-own-leftovers follow-up A6"
+    },
+    {
+      "commit": "5eb90791506d9b6df8a68c8c939879c342cc31d1",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-reclaims-its-own-leftovers follow-up A7"
+    },
+    {
+      "commit": "2bb2a068d2a33ef0391a4d466b4e977721c88f40",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-reclaims-its-own-leftovers follow-up A8"
+    },
+    {
+      "commit": "0824a6fd4f2c6a21c83b3f0968d789fb6b02698b",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-reclaims-its-own-leftovers follow-up A9"
+    },
+    {
+      "commit": "1f0dfee676574c810af0e5238d871d14b4f56442",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-reclaims-its-own-leftovers follow-up A10"
+    },
+    {
+      "commit": "252ee73e13f308b2fa0bb5d4fabf673aa1aa8805",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-reclaims-its-own-leftovers follow-up A11"
+    },
+    {
+      "commit": "def70f3d68479d4cfb4ddcb8e219f88686ecdc78",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-reclaims-its-own-leftovers follow-up A12"
+    },
+    {
+      "commit": "3ac67c091db1ec3736a11c4ebcdd4e0c28962043",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-reclaims-its-own-leftovers follow-up A13"
+    },
+    {
+      "commit": "157cbf0402d36584807d04b5aef232b208f1f288",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-reclaims-its-own-leftovers follow-up A14"
+    },
+    {
+      "commit": "39135f17303160a4bccb02741576b9ce4edb3a3b",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-reclaims-its-own-leftovers follow-up A15"
+    },
+    {
+      "commit": "2488985d49382d9240257e7f34d12dd1f113d44f",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-reclaims-its-own-leftovers follow-up A16"
+    },
+    {
+      "commit": "4bc34dba5dde6557cfc9d3c1e5a81e5fb4c57e80",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-reclaims-its-own-leftovers follow-up A17"
+    },
+    {
+      "commit": "38755d7e7322434e09c78d8f2b1421146c88634a",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-reclaims-its-own-leftovers follow-up A18"
+    },
+    {
+      "commit": "41e9b060287d52b66d4b453ae8be07b01c79dae5",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-reclaims-its-own-leftovers follow-up A19"
+    },
+    {
+      "commit": "76e02d0da7f4d3c760c2866473e79e939786456f",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-reclaims-its-own-leftovers follow-up A20"
+    },
+    {
+      "commit": "b5eb5040d3bf0a19b8f5c1fa76efa9d48158dbc1",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-brief-lists-judged-follow-ups follow-up Series23"
+    },
+    {
+      "commit": "1730b26be9ce2375447db34aee915e4ee8e54e86",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-brief-lists-judged-follow-ups follow-up Timers23"
+    },
+    {
+      "commit": "81f18e582c8ff750dff53baa7247c129caff1e67",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-brief-lists-judged-follow-ups follow-up List23"
+    },
+    {
+      "commit": "7ec3b7e05272ac8eff63f5871b0036417ac85c87",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-brief-lists-judged-follow-ups follow-up Cost23"
+    },
+    {
+      "commit": "398927f8f690807cc7624194c36db2409391a2ff",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-brief-lists-judged-follow-ups follow-up Empty23"
+    },
+    {
+      "commit": "e54daea9b839054c9d3f7c53cddbaad8a6722dd5",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): merge review batch 20261215T015618-953a718e"
+    },
+    {
+      "commit": "45b75487f727860f0a5db0df46ce26f006af498d",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate the indexes of review batch 20261215T015618-953a718e"
+    },
+    {
+      "commit": "99878adf1acad2208c0c184d5d1ff56b6f704411",
+      "specs": [
+        "pose-approval-outlives-other-specs-changes"
+      ],
+      "subject": "chore(pose): index pose-approval-outlives-other-specs-changes"
+    },
+    {
+      "commit": "46df16b4245bf73c52add99e6f117a9b6197f300",
+      "specs": [
+        "pose-validation-and-review-cost-less"
+      ],
+      "subject": "feat(pose): the engine identity is its executable, built reproducibly, and the batch validates with the batch head's eng"
+    },
+    {
+      "commit": "fe425823f822edb31f1425f3ccaa499b2702b213",
+      "specs": [
+        "pose-validation-and-review-cost-less"
+      ],
+      "subject": "chore(pose): index pose-validation-and-review-cost-less"
+    },
+    {
+      "commit": "1608ad8e911c6b478874d1fc29685c5589b7a22f",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "b164e7cbdf059e1b25b65ce7a741b31d932e00cc",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "fc5b6d6045b1e81322cc8c22c9708f72dd9a9aa1",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:2964cfcc7837103402c044f048b47bd7d829d6591527766b4a635ee3862c2ab1",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.3-astra",
+  "started_at": "2026-12-15T05:41:17.932596751Z",
+  "ended_at": "2026-12-15T05:47:38.294614494Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:e8405378ff51daa6aa8ad2fcea3258318910601f049783fbd404f3463d2d6e54",
+  "transcript_path": ".pose/review-runs/rrn-9b9add903960626b.transcript",
+  "output": "decision: changes-requested\n\n**Three medium-severity regressions** in `6dd90a0c` block approval. All four blockers from round 23 are fixed. Five previously deferred issues remain follow-ups.\n\n### Blocking findings\n\n| ID | Location | Finding |\n|---|---|---|\n| Digit24 | `judged_follow_ups.go:395` | `event-2 until shutdown` is incorrectly interpreted as a deferral, suppressing a legitimate report. |\n| Mixed24 | `judged_follow_ups.go:395` | `waits with N1, API-first migration tracked in N1` loses an explicit joint deferral. |\n| Prefix24 | `judged_follow_ups.go:395` | Repeated hyphens cause quadratic scanning and allocation before the output-size limit applies. |\n\nAll three concern the latest change to hyphen handling. A single-pass scanner that retains token classification would address the allocation regression. The classification needs regression coverage for numeric names and mixed-case compounds alongside the four round 23 examples.\n\n### Verification\n\n- Strict artifact check passed with 16 claims and 16 observed artifacts.\n- Strict surface check passed with 244 results and zero findings.\n- The sealed validation results cover build, unit, integration and end-to-end checks. A separate targeted Go test attempt was blocked by the read-only build directory.\n- Integration assessment reported three unrelated HTTP gaps. Technical-debt assessment returned successfully with incomplete coverage of two unrelated specs.\n- Applied the review workflow, Go backend, security, documentation and delivery-evidence rules. No repository changes or attestations were made.\n- The dispatched engine accepted the draft below. The validation citations also passed the approval-mode check.\n\n```pose-draft\n{\n  \"schema\":\"pose.review.draft/v1\",\n  \"decision\":\"changes-requested\",\n  \"prior_findings\":[\n    {\"id\":\"R11-N11NounList\",\"status\":\"not-fixed\",\"evidence\":\"judged_follow_ups.go:295\"},\n    {\"id\":\"R11-N11SuffixCost\",\"status\":\"not-fixed\",\"evidence\":\"judged_follow_ups.go:292\"},\n    {\"id\":\"R12-N12Series\",\"status\":\"not-fixed\",\"evidence\":\"judged_follow_ups.go:473\"},\n    {\"id\":\"R12-N12List\",\"status\":\"not-fixed\",\"evidence\":\"judged_follow_ups.go:295\"},\n    {\"id\":\"R12-N12Cost\",\"status\":\"not-fixed\",\"evidence\":\"judged_follow_ups.go:292\"},\n    {\"id\":\"R13-Series13\",\"status\":\"not-fixed\",\"evidence\":\"judged_follow_ups.go:473\"},\n    {\"id\":\"R13-List13\",\"status\":\"not-fixed\",\"evidence\":\"judged_follow_ups.go:295\"},\n    {\"id\":\"R13-Cost13\",\"status\":\"not-fixed\",\"evidence\":\"judged_follow_ups.go:292\"},\n    {\"id\":\"R14-Series14\",\"status\":\"not-fixed\",\"evidence\":\"judged_follow_ups.go:473\"},\n    {\"id\":\"R14-List14\",\"status\":\"not-fixed\",\"evidence\":\"judged_follow_ups.go:295\"},\n    {\"id\":\"R14-Cost14\",\"status\":\"not-fixed\",\"evidence\":\"judged_follow_ups.go:292\"},\n    {\"id\":\"R15-Series15\",\"status\":\"not-fixed\",\"evidence\":\"judged_follow_ups.go:473\"},\n    {\"id\":\"R15-List15\",\"status\":\"not-fixed\",\"evidence\":\"judged_follow_ups.go:295\"},\n    {\"id\":\"R15-Cost15\",\"status\":\"not-fixed\",\"evidence\":\"judged_follow_ups.go:292\"},\n    {\"id\":\"R16-Series16\",\"status\":\"not-fixed\",\"evidence\":\"judged_follow_ups.go:473\"},\n    {\"id\":\"R16-List16\",\"status\":\"not-fixed\",\"evidence\":\"judged_follow_ups.go:295\"},\n    {\"id\":\"R16-Cost16\",\"status\":\"not-fixed\",\"evidence\":\"judged_follow_ups.go:292\"},\n    {\"id\":\"R17-Series17\",\"status\":\"not-fixed\",\"evidence\":\"judged_follow_ups.go:473\"},\n    {\"id\":\"R17-List17\",\"status\":\"not-fixed\",\"evidence\":\"judged_follow_ups.go:295\"},\n    {\"id\":\"R17-Cost17\",\"status\":\"not-fixed\",\"evidence\":\"judged_follow_ups.go:292\"},\n    {\"id\":\"R18-Series18\",\"status\":\"not-fixed\",\"evidence\":\"judged_follow_ups.go:473\"},\n    {\"id\":\"R18-List18\",\"status\":\"not-fixed\",\"evidence\":\"judged_follow_ups.go:295\"},\n    {\"id\":\"R18-Cost18\",\"status\":\"not-fixed\",\"evidence\":\"judged_follow_ups.go:292\"},\n    {\"id\":\"R18-Empty18\",\"status\":\"not-fixed\",\"evidence\":\"review_brief.go:671\"},\n    {\"id\":\"R19-Series19\",\"status\":\"not-fixed\",\"evidence\":\"judged_follow_ups.go:473\"},\n    {\"id\":\"R19-Timers19\",\"status\":\"not-fixed\",\"evidence\":\"judged_follow_ups.go:460\"},\n    {\"id\":\"R19-List19\",\"status\":\"not-fixed\",\"evidence\":\"judged_follow_ups.go:295\"},\n    {\"id\":\"R19-Cost19\",\"status\":\"not-fixed\",\"evidence\":\"judged_follow_ups.go:292\"},\n    {\"id\":\"R19-Empty19\",\"status\":\"not-fixed\",\"evidence\":\"review_brief.go:671\"},\n    {\"id\":\"R20-Series20\",\"status\":\"not-fixed\",\"evidence\":\"judged_follow_ups.go:473\"},\n    {\"id\":\"R20-Timers20\",\"status\":\"not-fixed\",\"evidence\":\"judged_follow_ups.go:460\"},\n    {\"id\":\"R20-List20\",\"status\":\"not-fixed\",\"evidence\":\"judged_follow_ups.go:295\"},\n    {\"id\":\"R20-Cost20\",\"status\":\"not-fixed\",\"evidence\":\"judged_follow_ups.go:292\"},\n    {\"id\":\"R20-Empty20\",\"status\":\"not-fixed\",\"evidence\":\"review_brief.go:671\"},\n    {\"id\":\"R21-Series21\",\"status\":\"not-fixed\",\"evidence\":\"judged_follow_ups.go:473\"},\n    {\"id\":\"R21-Timers21\",\"status\":\"not-fixed\",\"evidence\":\"judged_follow_ups.go:460\"},\n    {\"id\":\"R21-List21\",\"status\":\"not-fixed\",\"evidence\":\"judged_follow_ups.go:295\"},\n    {\"id\":\"R21-Cost21\",\"status\":\"not-fixed\",\"evidence\":\"judged_follow_ups.go:292\"},\n    {\"id\":\"R21-Empty21\",\"status\":\"not-fixed\",\"evidence\":\"review_brief.go:671\"},\n    {\"id\":\"R22-Series22\",\"status\":\"not-fixed\",\"evidence\":\"judged_follow_ups.go:473\"},\n    {\"id\":\"R22-Timers22\",\"status\":\"not-fixed\",\"evidence\":\"judged_follow_ups.go:460\"},\n    {\"id\":\"R22-List22\",\"status\":\"not-fixed\",\"evidence\":\"judged_follow_ups.go:295\"},\n    {\"id\":\"R22-Cost22\",\"status\":\"not-fixed\",\"evidence\":\"judged_follow_ups.go:292\"},\n    {\"id\":\"R22-Empty22\",\"status\":\"not-fixed\",\"evidence\":\"review_brief.go:671\"},\n    {\"id\":\"R23-Dot23\",\"status\":\"fixed\",\"evidence\":\"judged_follow_ups_round39_test.go:176 and judged_follow_ups.go:412\"},\n    {\"id\":\"R23-Time23\",\"status\":\"fixed\",\"evidence\":\"judged_follow_ups_round39_test.go:177 and judged_follow_ups.go:362\"},\n    {\"id\":\"R23-Hyphen23\",\"status\":\"fixed\",\"evidence\":\"judged_follow_ups_round39_test.go:178 and judged_follow_ups.go:395\"},\n    {\"id\":\"R23-Event23\",\"status\":\"fixed\",\"evidence\":\"judged_follow_ups_round39_test.go:179 and judged_follow_ups.go:367\"},\n    {\"id\":\"R23-Series23\",\"status\":\"not-fixed\",\"evidence\":\"judged_follow_ups.go:473\"},\n    {\"id\":\"R23-Timers23\",\"status\":\"not-fixed\",\"evidence\":\"judged_follow_ups.go:460\"},\n    {\"id\":\"R23-List23\",\"status\":\"not-fixed\",\"evidence\":\"judged_follow_ups.go:295\"},\n    {\"id\":\"R23-Cost23\",\"status\":\"not-fixed\",\"evidence\":\"judged_follow_ups.go:292\"},\n    {\"id\":\"R23-Empty23\",\"status\":\"not-fixed\",\"evidence\":\"review_brief.go:671\"}\n  ],\n  \"findings\":[\n    {\n      \"id\":\"Digit24\",\n      \"severity\":\"medium\",\n      \"disposition\":\"blocker\",\n      \"file\":\"pose-mcp/internal/pose/judged_follow_ups.go\",\n      \"line\":395,\n      \"summary\":\"6dd90a0c regression. Verify the worker connects, waits for N1, event-2 until shutdown. The scanner stops at the hyphen and accepts event as prose at 362. e9bd88e10 kept the digit and rejected until. This wrongly suppresses a report.\"\n    },\n    {\n      \"id\":\"Mixed24\",\n      \"severity\":\"medium\",\n      \"disposition\":\"blocker\",\n      \"file\":\"pose-mcp/internal/pose/judged_follow_ups.go\",\n      \"line\":395,\n      \"summary\":\"6dd90a0c regression. Add metrics, waits with N1, API-first migration tracked in N1. Stopping at API leaves a hyphen where line 367 requires space. e9bd88e10 consumed API-first and accepted migration. R1 loses a joint deferral.\"\n    },\n    {\n      \"id\":\"Prefix24\",\n      \"severity\":\"medium\",\n      \"disposition\":\"blocker\",\n      \"file\":\"pose-mcp/internal/pose/judged_follow_ups.go\",\n      \"line\":395,\n      \"summary\":\"6dd90a0c regression. Append 50000 copies of a- and a final a directly after 'Add metrics, waits with N1, '. ReplaceAll scans 2.5 billion prefix bytes and builds over 1 GB of temporary strings before line 82. The previous scan was linear.\"\n    },\n    {\n      \"id\":\"Series24\",\n      \"severity\":\"medium\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/pose/judged_follow_ups.go\",\n      \"line\":473,\n      \"summary\":\"Verify the worker connects, waits because the queue is empty and exits. Plain and exits passes as a deferral.\",\n      \"action\":\"Distinguish coordinated verbs in the parser rewrite. In scope, substantial.\",\n      \"owner\":\"@pose-maintainers\",\n      \"review_by\":\"2027-01-31\"\n    },\n    {\n      \"id\":\"Timers24\",\n      \"severity\":\"medium\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/pose/judged_follow_ups.go\",\n      \"line\":460,\n      \"summary\":\"Timer1 and Timer2 match item IDs in waits for Timer1 and Timer2 because the device requires both events.\",\n      \"action\":\"Require evidence of item references in ambiguous lists. In scope, substantial.\",\n      \"owner\":\"@pose-maintainers\",\n      \"review_by\":\"2027-01-31\"\n    },\n    {\n      \"id\":\"List24\",\n      \"severity\":\"medium\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/pose/judged_follow_ups.go\",\n      \"line\":295,\n      \"summary\":\"Add metrics, waits because the follow-up requires schema, API, and UI changes. The noun list vetoes the reason.\",\n      \"action\":\"Separate noun and verb coordination. In scope, substantial.\",\n      \"owner\":\"@pose-maintainers\",\n      \"review_by\":\"2027-01-31\"\n    },\n    {\n      \"id\":\"Cost24\",\n      \"severity\":\"low\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/pose/judged_follow_ups.go\",\n      \"line\":292,\n      \"summary\":\"Repeated x, waits because y, then without periods scans every remaining suffix before rejection.\",\n      \"action\":\"Cache sentence boundaries. Small and in scope.\",\n      \"owner\":\"@pose-maintainers\",\n      \"review_by\":\"2027-01-31\"\n    },\n    {\n      \"id\":\"Empty24\",\n      \"severity\":\"low\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/pose/review_brief.go\",\n      \"line\":671,\n      \"summary\":\"The empty message excludes short reasons missed by the parser, including List24.\",\n      \"action\":\"Describe only what was listed in the next template. Small and in scope.\",\n      \"owner\":\"@pose-maintainers\",\n      \"review_by\":\"2027-01-31\"\n    }\n  ],\n  \"sweep\":\"Compared e9bd88e10 to 6dd90a0c and reviewed R1-R3 across parsing, bounds, scope IDs, plan and bundle digests, template gates, goldens and tests. Traced all prior cases plus numeric and mixed compounds and growing prefixes.\",\n  \"criteria\":[\n    {\"id\":\"assumption-integrity\",\"disposition\":\"finding\",\"evidence\":\"Digit24\"},\n    {\"id\":\"backend-concurrency\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test-pose-0\",\"rationale\":\"Parser state is local and bundle slices are copied at review_bundle.go:547. No new workers.\"},\n    {\"id\":\"backend-contracts\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/review-brief-templates-are-immutable-integration\"},\n    {\"id\":\"backend-input-errors\",\"disposition\":\"finding\",\"evidence\":\"Prefix24\"},\n    {\"id\":\"backend-integration-impact\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/review-brief-conclusion-rules-integration\",\"rationale\":\"review_plan.go:431 feeds review_bundle.go:547 and review_brief.go:677.\"},\n    {\"id\":\"backend-observability\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test-pose-0\",\"rationale\":\"Scope read errors wrap their cause at judged_follow_ups.go:506.\"},\n    {\"id\":\"compatibility\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/review-brief-templates-are-immutable-integration\",\"rationale\":\"Checked optional JSON fields and the /19 gate at review_brief.go:860. Earlier templates retain their output and draft fields are unchanged.\"},\n    {\"id\":\"correctness\",\"disposition\":\"finding\",\"evidence\":\"Digit24\"},\n    {\"id\":\"design-causality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-ef20d01f8e82a794\",\"rationale\":\"D1 seals reasons with the plan and renders disputes beside them, giving reviewers the missing context without changing the verdict schema.\"},\n    {\"id\":\"documentation\",\"disposition\":\"finding\",\"evidence\":\"Empty24\"},\n    {\"id\":\"operability\",\"disposition\":\"finding\",\"evidence\":\"Empty24\"},\n    {\"id\":\"requirements\",\"disposition\":\"finding\",\"evidence\":\"Mixed24\"},\n    {\"id\":\"scope\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/review-brief-conclusion-rules-integration\",\"rationale\":\"R1-R3 cover extraction, sealing and versioned guidance. J1 and J2 remain outside implementation.\"},\n    {\"id\":\"security\",\"disposition\":\"finding\",\"evidence\":\"Prefix24\"},\n    {\"id\":\"solution-proportionality\",\"disposition\":\"finding\",\"evidence\":\"Prefix24\"}\n  ],\n  \"tools\":[\n    {\"id\":\"artifact-check\",\"disposition\":\"passed\",\"evidence\":\"command:pose artifact-check --spec pose-review-brief-lists-judged-follow-ups --strict\",\"rationale\":\"16 claims matched 16 observed.\"},\n    {\"id\":\"assess-design\",\"disposition\":\"passed\",\"evidence\":\"structure:design-ef20d01f8e82a794\",\"rationale\":\"Inspected D1 structure.\"},\n    {\"id\":\"assess-discover\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess discover --no-persist --component pose-mcp\",\"rationale\":\"One Go component.\"},\n    {\"id\":\"assess-integrate\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess integrate --no-persist\",\"rationale\":\"Three unrelated HTTP gaps.\"},\n    {\"id\":\"assess-tech-debt\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess tech-debt --no-persist\",\"rationale\":\"Exited zero. Two unrelated specs unreadable. Checked subject directly.\"},\n    {\"id\":\"closeout-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires the recorded review.\"},\n    {\"id\":\"review-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires the recorded review.\"},\n    {\"id\":\"suggest-review\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path pose-mcp\",\"rationale\":\"Applied Go, security and documentation rules.\"},\n    {\"id\":\"surface-check\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/review-brief-conclusion-rules-integration\",\"rationale\":\"244 results, zero findings.\"},\n    {\"id\":\"validate\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\",\"rationale\":\"Sealed module result.\"},\n    {\"id\":\"validate\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\",\"rationale\":\"Sealed module result.\"}\n  ]\n}\n```",
+  "policy_digest": "sha256:8dae37834ffa7e6eba4351a247785d44e43aad1b53c9ada1f9f0ba3c8d53f373",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:fef7f36c65cdf290c478746ea3af7eaaf95f6db8524d0426ce3b6aa975ee44d5",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 24,
+  "brief_round": {
+    "number": 24,
+    "prior_run_id": "rrn-5fc5deac1f8de5a8",
+    "prior_bundle_id": "rvb-3f380a0b445752ec",
+    "prior_head": "e9bd88e10c64de3e68319408507aa12bf6023aba",
+    "prior_draft_digest": "sha256:2e5947cfdcc03b0d5d362153f1cc8c0dbcafc697057cf1f3401f3928b2955f49",
+    "open": [
+      {
+        "id": "R11-N11NounList",
+        "round": 11,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 281,
+        "summary": "R1. '[open] Add cache metrics, waits because the follow-up requires schema, API, and UI changes.' is dropped because ', and' in a noun list is treated as another worker verb. This omission also existed under the previous blanket comma rejection.",
+        "carried": "not-fixed",
+        "source": "rrn-76a2df8f1105261f",
+        "origin": "N11NounList"
+      },
+      {
+        "id": "R11-N11SuffixCost",
+        "round": 11,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 274,
+        "summary": "The new comma fallback rescans each remaining suffix for a sentence end. Repeating 'x, waits for y, then ' 5000 times yields 105000 bytes and 262492500 bytes of suffix searches before rejection. The line 79 output limit comes later.",
+        "carried": "not-fixed",
+        "source": "rrn-76a2df8f1105261f",
+        "origin": "N11SuffixCost"
+      },
+      {
+        "id": "R12-N12Series",
+        "round": 12,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 291,
+        "summary": "R1/R2. 'Verify the worker connects, waits because the queue is empty and exits.' still passes the causal check. Plain and exits misses the coordination pattern, so review_brief.go:681 suppresses a report without a deferral.",
+        "carried": "not-fixed",
+        "source": "rrn-ba02159127610f2a",
+        "origin": "N12Series"
+      },
+      {
+        "id": "R12-N12List",
+        "round": 12,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 291,
+        "summary": "A comma before and in schema, API, and UI changes still drops the explicit cause in R11-N11NounList.",
+        "carried": "not-fixed",
+        "source": "rrn-ba02159127610f2a",
+        "origin": "N12List"
+      },
+      {
+        "id": "R12-N12Cost",
+        "round": 12,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 281,
+        "summary": "Repeating 'x, waits because y, then ' 5000 times still scans each suffix for a sentence end before rejecting coordination. The 1200-byte output cap comes later.",
+        "carried": "not-fixed",
+        "source": "rrn-ba02159127610f2a",
+        "origin": "N12Cost"
+      },
+      {
+        "id": "R13-Series13",
+        "round": 13,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 300,
+        "summary": "'Verify the worker connects, waits because the queue is empty and exits.' still qualifies without a deferral.",
+        "carried": "not-fixed",
+        "source": "rrn-854c1620a7fb7fb0",
+        "origin": "Series13"
+      },
+      {
+        "id": "R13-List13",
+        "round": 13,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 289,
+        "summary": "The explicit cause in 'Add cache metrics, waits because the follow-up requires schema, API, and UI changes.' is lost at ', and'.",
+        "carried": "not-fixed",
+        "source": "rrn-854c1620a7fb7fb0",
+        "origin": "List13"
+      },
+      {
+        "id": "R13-Cost13",
+        "round": 13,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 286,
+        "summary": "Repeating 'x, waits because y, then ' causes a full sentence search per rejected suffix before the output cap.",
+        "carried": "not-fixed",
+        "source": "rrn-854c1620a7fb7fb0",
+        "origin": "Cost13"
+      },
+      {
+        "id": "R14-Series14",
+        "round": 14,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 303,
+        "summary": "Verify the worker connects, waits because the queue is empty and exits. This still triggers repeat suppression at review_brief.go:681.",
+        "carried": "not-fixed",
+        "source": "rrn-a3b1dfc4920b3265",
+        "origin": "Series14"
+      },
+      {
+        "id": "R14-List14",
+        "round": 14,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 303,
+        "summary": "Add cache metrics, waits because the follow-up requires schema, API, and UI changes. The noun list vetoes the reason.",
+        "carried": "not-fixed",
+        "source": "rrn-a3b1dfc4920b3265",
+        "origin": "List14"
+      },
+      {
+        "id": "R14-Cost14",
+        "round": 14,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 286,
+        "summary": "Repeating 'x, waits because y, then ' searches each suffix for punctuation before rejecting coordination, taking quadratic time.",
+        "carried": "not-fixed",
+        "source": "rrn-a3b1dfc4920b3265",
+        "origin": "Cost14"
+      },
+      {
+        "id": "R15-Series15",
+        "round": 15,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 314,
+        "summary": "Verify the worker connects, waits because the queue is empty and exits. Plain and exits passes, so review_brief.go:681 suppresses a report without deferral.",
+        "carried": "not-fixed",
+        "source": "rrn-79cd719b93a33d21",
+        "origin": "Series15"
+      },
+      {
+        "id": "R15-List15",
+        "round": 15,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 289,
+        "summary": "Add cache metrics, waits because the follow-up requires schema, API, and UI changes. The coordination veto loses this explicit cause.",
+        "carried": "not-fixed",
+        "source": "rrn-79cd719b93a33d21",
+        "origin": "List15"
+      },
+      {
+        "id": "R15-Cost15",
+        "round": 15,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 286,
+        "summary": "Repeating x, waits because y, then with spaces and no period searches every remaining suffix before rejecting it, taking quadratic time.",
+        "carried": "not-fixed",
+        "source": "rrn-79cd719b93a33d21",
+        "origin": "Cost15"
+      },
+      {
+        "id": "R16-Series16",
+        "round": 16,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 289,
+        "summary": "Verify the worker connects, waits because the queue is empty and exits. Plain and exits escapes the coordination check and suppresses a valid report.",
+        "carried": "not-fixed",
+        "source": "rrn-32f893582027e469",
+        "origin": "Series16"
+      },
+      {
+        "id": "R16-List16",
+        "round": 16,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 289,
+        "summary": "Add cache metrics, waits because the follow-up requires schema, API, and UI changes. The noun list vetoes an explicit reason.",
+        "carried": "not-fixed",
+        "source": "rrn-32f893582027e469",
+        "origin": "List16"
+      },
+      {
+        "id": "R16-Cost16",
+        "round": 16,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 286,
+        "summary": "Repeating x, waits because y, then with spaces and no period scans each remaining suffix before rejecting coordination, taking quadratic time.",
+        "carried": "not-fixed",
+        "source": "rrn-32f893582027e469",
+        "origin": "Cost16"
+      },
+      {
+        "id": "R17-Series17",
+        "round": 17,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 289,
+        "summary": "Verify the worker connects, waits because the queue is empty and exits. Plain and exits passes and suppresses a valid report.",
+        "carried": "not-fixed",
+        "source": "rrn-dafe4431bb95148b",
+        "origin": "Series17"
+      },
+      {
+        "id": "R17-List17",
+        "round": 17,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 289,
+        "summary": "Add metrics, waits because the follow-up requires schema, API, and UI changes. The noun list vetoes the explicit cause.",
+        "carried": "not-fixed",
+        "source": "rrn-dafe4431bb95148b",
+        "origin": "List17"
+      },
+      {
+        "id": "R17-Cost17",
+        "round": 17,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 286,
+        "summary": "Repeating x, waits because y, then with spaces and no period scans every remaining suffix before rejecting coordination, taking quadratic time.",
+        "carried": "not-fixed",
+        "source": "rrn-dafe4431bb95148b",
+        "origin": "Cost17"
+      },
+      {
+        "id": "R18-Series18",
+        "round": 18,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 336,
+        "summary": "Verify the worker connects, waits because the queue is empty and exits. Plain and exits escapes the veto and suppresses a valid report.",
+        "carried": "not-fixed",
+        "source": "rrn-6ab77b3316fdb238",
+        "origin": "Series18"
+      },
+      {
+        "id": "R18-List18",
+        "round": 18,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 291,
+        "summary": "Add metrics, waits because the follow-up requires schema, API, and UI changes. The noun list vetoes an explicit reason.",
+        "carried": "not-fixed",
+        "source": "rrn-6ab77b3316fdb238",
+        "origin": "List18"
+      },
+      {
+        "id": "R18-Cost18",
+        "round": 18,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 288,
+        "summary": "Repeating x, waits because y, then without periods scans every remaining suffix before rejection, taking quadratic time.",
+        "carried": "not-fixed",
+        "source": "rrn-6ab77b3316fdb238",
+        "origin": "Cost18"
+      },
+      {
+        "id": "R18-Empty18",
+        "round": 18,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_brief.go",
+        "line": 670,
+        "summary": "An empty list is attributed only to missing or oversized reasons. List18 alone produces an empty list with a short explicit reason.",
+        "carried": "not-fixed",
+        "source": "rrn-6ab77b3316fdb238",
+        "origin": "Empty18"
+      },
+      {
+        "id": "R19-Series19",
+        "round": 19,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 350,
+        "summary": "Verify the worker connects, waits because the queue is empty and exits. The worker action still triggers suppression at review_brief.go:681.",
+        "carried": "not-fixed",
+        "source": "rrn-739dd24f5027967b",
+        "origin": "Series19"
+      },
+      {
+        "id": "R19-Timers19",
+        "round": 19,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 314,
+        "summary": "Verify the worker connects, waits for Timer1 and Timer2 because the device requires both events. Both names match the narrow ID pattern and suppress a valid report.",
+        "carried": "not-fixed",
+        "source": "rrn-739dd24f5027967b",
+        "origin": "Timers19"
+      },
+      {
+        "id": "R19-List19",
+        "round": 19,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 291,
+        "summary": "Add metrics, waits because the follow-up requires schema, API, and UI changes. The noun list vetoes the stated reason.",
+        "carried": "not-fixed",
+        "source": "rrn-739dd24f5027967b",
+        "origin": "List19"
+      },
+      {
+        "id": "R19-Cost19",
+        "round": 19,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 288,
+        "summary": "Repeating x, waits because y, then without periods scans every remaining suffix before rejection, taking quadratic time.",
+        "carried": "not-fixed",
+        "source": "rrn-739dd24f5027967b",
+        "origin": "Cost19"
+      },
+      {
+        "id": "R19-Empty19",
+        "round": 19,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_brief.go",
+        "line": 671,
+        "summary": "The empty message excludes parser omissions such as List19 despite a short explicit reason.",
+        "carried": "not-fixed",
+        "source": "rrn-739dd24f5027967b",
+        "origin": "Empty19"
+      },
+      {
+        "id": "R20-Series20",
+        "round": 20,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 356,
+        "summary": "Verify the worker connects, waits because the queue is empty and exits. Plain and exits still produces a judged item.",
+        "carried": "not-fixed",
+        "source": "rrn-45e78f30436b1e92",
+        "origin": "Series20"
+      },
+      {
+        "id": "R20-Timers20",
+        "round": 20,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 343,
+        "summary": "Timer1 and Timer2 both match item IDs in waits for Timer1 and Timer2 because the device requires both events.",
+        "carried": "not-fixed",
+        "source": "rrn-45e78f30436b1e92",
+        "origin": "Timers20"
+      },
+      {
+        "id": "R20-List20",
+        "round": 20,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 291,
+        "summary": "Add metrics, waits because the follow-up requires schema, API, and UI changes. The noun list vetoes the cause.",
+        "carried": "not-fixed",
+        "source": "rrn-45e78f30436b1e92",
+        "origin": "List20"
+      },
+      {
+        "id": "R20-Cost20",
+        "round": 20,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 288,
+        "summary": "Repeating x, waits because y, then without periods searches every remaining suffix before rejection, taking quadratic time.",
+        "carried": "not-fixed",
+        "source": "rrn-45e78f30436b1e92",
+        "origin": "Cost20"
+      },
+      {
+        "id": "R20-Empty20",
+        "round": 20,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_brief.go",
+        "line": 671,
+        "summary": "The empty message attributes all omissions to absent or oversized reasons even when List20 alone causes it.",
+        "carried": "not-fixed",
+        "source": "rrn-45e78f30436b1e92",
+        "origin": "Empty20"
+      },
+      {
+        "id": "R21-Series21",
+        "round": 21,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 384,
+        "summary": "Verify the worker connects, waits because the queue is empty and exits. Plain and exits passes as a deferral.",
+        "carried": "not-fixed",
+        "source": "rrn-fc1c5fd1772e4435",
+        "origin": "Series21"
+      },
+      {
+        "id": "R21-Timers21",
+        "round": 21,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 371,
+        "summary": "Timer1 and Timer2 qualify as dependencies in waits for Timer1 and Timer2 because the device requires both events.",
+        "carried": "not-fixed",
+        "source": "rrn-fc1c5fd1772e4435",
+        "origin": "Timers21"
+      },
+      {
+        "id": "R21-List21",
+        "round": 21,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 291,
+        "summary": "Add metrics, waits because the follow-up requires schema, API, and UI changes. The noun list vetoes the cause.",
+        "carried": "not-fixed",
+        "source": "rrn-fc1c5fd1772e4435",
+        "origin": "List21"
+      },
+      {
+        "id": "R21-Cost21",
+        "round": 21,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 288,
+        "summary": "Repeating x, waits because y, then without periods scans each remaining suffix before rejection, taking quadratic time.",
+        "carried": "not-fixed",
+        "source": "rrn-fc1c5fd1772e4435",
+        "origin": "Cost21"
+      },
+      {
+        "id": "R21-Empty21",
+        "round": 21,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_brief.go",
+        "line": 671,
+        "summary": "The empty message excludes short explicit reasons omitted by the parser, including List21.",
+        "carried": "not-fixed",
+        "source": "rrn-fc1c5fd1772e4435",
+        "origin": "Empty21"
+      },
+      {
+        "id": "R22-Series22",
+        "round": 22,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 417,
+        "summary": "Verify the worker connects, waits because the queue is empty and exits. Plain and exits escapes the veto and triggers suppression.",
+        "carried": "not-fixed",
+        "source": "rrn-412471b5491116ac",
+        "origin": "Series22"
+      },
+      {
+        "id": "R22-Timers22",
+        "round": 22,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 404,
+        "summary": "Verify the worker connects, waits for Timer1 and Timer2 because the device requires both events. Both timers qualify as items.",
+        "carried": "not-fixed",
+        "source": "rrn-412471b5491116ac",
+        "origin": "Timers22"
+      },
+      {
+        "id": "R22-List22",
+        "round": 22,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 295,
+        "summary": "Add metrics, waits because the follow-up requires schema, API, and UI changes. The noun list vetoes the reason.",
+        "carried": "not-fixed",
+        "source": "rrn-412471b5491116ac",
+        "origin": "List22"
+      },
+      {
+        "id": "R22-Cost22",
+        "round": 22,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 292,
+        "summary": "Repeated x, waits because y, then without periods scans every remaining suffix before rejection, taking quadratic time.",
+        "carried": "not-fixed",
+        "source": "rrn-412471b5491116ac",
+        "origin": "Cost22"
+      },
+      {
+        "id": "R22-Empty22",
+        "round": 22,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_brief.go",
+        "line": 671,
+        "summary": "The empty message excludes short reasons missed by the parser, including List22.",
+        "carried": "not-fixed",
+        "source": "rrn-412471b5491116ac",
+        "origin": "Empty22"
+      },
+      {
+        "id": "R23-Dot23",
+        "round": 23,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 393,
+        "summary": "e9bd88e10 regression. Verify the worker connects, waits for N1, V2.1 until shutdown. The list ends at V2. and bypasses until. 1ae1bdcca rejected the attached dot. Require a sentence boundary.",
+        "source": "rrn-5fc5deac1f8de5a8",
+        "origin": "Dot23"
+      },
+      {
+        "id": "R23-Time23",
+        "round": 23,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 413,
+        "summary": "e9bd88e10 regression. Add metrics, waits with N1, J2 after schema approval. The new after veto drops an explicit joint deferral accepted at 1ae1bdcca. Distinguish waits with from worker timing.",
+        "source": "rrn-5fc5deac1f8de5a8",
+        "origin": "Time23"
+      },
+      {
+        "id": "R23-Hyphen23",
+        "round": 23,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 380,
+        "summary": "e9bd88e10 regression. Add metrics, waits with N1, API roll-out. Previously roll was prose. The joined roll-out fails judgedLowerWord and the period rejects the dependency. Recognize lowercase compounds.",
+        "source": "rrn-5fc5deac1f8de5a8",
+        "origin": "Hyphen23"
+      },
+      {
+        "id": "R23-Event23",
+        "round": 23,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 351,
+        "summary": "e9bd88e10 regression. Verify the worker connects, waits for N1, SIGUSR1-triggered shutdown. Previously the hyphen stopped parsing. Now shutdown qualifies as prose and the brief suppresses a valid report. Keep signal modifiers distinct.",
+        "source": "rrn-5fc5deac1f8de5a8",
+        "origin": "Event23"
+      },
+      {
+        "id": "R23-Series23",
+        "round": 23,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 450,
+        "summary": "Verify the worker connects, waits because the queue is empty and exits. Plain and exits escapes the veto.",
+        "source": "rrn-5fc5deac1f8de5a8",
+        "origin": "Series23"
+      },
+      {
+        "id": "R23-Timers23",
+        "round": 23,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 437,
+        "summary": "Timer1 and Timer2 pass as dependencies in waits for Timer1 and Timer2 because the device requires both events.",
+        "source": "rrn-5fc5deac1f8de5a8",
+        "origin": "Timers23"
+      },
+      {
+        "id": "R23-List23",
+        "round": 23,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 295,
+        "summary": "Add metrics, waits because the follow-up requires schema, API, and UI changes. The noun list vetoes the reason.",
+        "source": "rrn-5fc5deac1f8de5a8",
+        "origin": "List23"
+      },
+      {
+        "id": "R23-Cost23",
+        "round": 23,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/judged_follow_ups.go",
+        "line": 292,
+        "summary": "Repeated x, waits because y, then without periods scans each remaining suffix before rejection, taking quadratic time.",
+        "source": "rrn-5fc5deac1f8de5a8",
+        "origin": "Cost23"
+      },
+      {
+        "id": "R23-Empty23",
+        "round": 23,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/review_brief.go",
+        "line": 671,
+        "summary": "The empty message excludes short explicit reasons missed by the parser, including List23.",
+        "source": "rrn-5fc5deac1f8de5a8",
+        "origin": "Empty23"
+      }
+    ]
+  },
+  "thread": {
+    "round": 24,
+    "mode": "new",
+    "from": "rrn-c7fe8fdefb76eca4",
+    "reason": "review group review-20261215-a3a28e9c367b4d26: routing.rounds is cold-session"
+  },
+  "group": "review-20261215-a3a28e9c367b4d26"
+}
