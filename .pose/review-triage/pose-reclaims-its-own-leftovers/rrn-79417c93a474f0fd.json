@@ -84,7 +84,10 @@
     {
       "id": "A15",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/cleanup.go:202 — Unbounded raw Git output reaches text and JSON and can inject lines."
+      "text": "pose-mcp/internal/cli/cleanup.go:202 — Unbounded raw Git output reaches text and JSON and can inject lines.",
+      "disposition": "wait",
+      "reason": "A15: raw Git output in cleanup text and JSON needs a bounded, escaped field; an output contract change of pose cleanup",
+      "decided_at": "2026-12-15T02:51:44Z"
     },
     {
       "id": "A16",
