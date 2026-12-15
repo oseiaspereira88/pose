@@ -1,0 +1,144 @@
+{
+  "batch": "20261215T052002-3af00f16",
+  "follow_ups": [
+    {
+      "id": "F3",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/cleanup.go:959 — A stop after repair before line 370 leaves held/.git present. Git omits prunable and 795 rejects recovery.",
+      "disposition": "wait",
+      "reason": "F3: a stop between repair and the aside leaves a state pose cleanup reports; recovery of prunable registrations is its own change",
+      "decided_at": "2026-12-15T06:12:03Z"
+    },
+    {
+      "id": "F4",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:1039 — Discovery and admin read errors look like absent registrations.",
+      "disposition": "wait",
+      "reason": "F4: discovery and admin read errors read as absent keep the entry (nothing is removed on absence alone); distinct reporting is a refinement",
+      "decided_at": "2026-12-15T06:12:03Z"
+    },
+    {
+      "id": "F5",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/housekeeping.go:605 — Doctor and dry runs can publish stall claims via delegation_active.go:288 in another project.",
+      "disposition": "wait",
+      "reason": "F5: stall claims published by doctor or a dry run are advisory and expire; a read-only stall view is its own change",
+      "decided_at": "2026-12-15T06:12:03Z"
+    },
+    {
+      "id": "F6",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/cleanup.go:971 — Each candidate repeats Git discovery and a linear admin scan at 804, again on apply. Inventory is quadratic.",
+      "disposition": "wait",
+      "reason": "F6: quadratic inventory matters past hundreds of candidates, not seen in practice; caching discovery waits for a measured case",
+      "decided_at": "2026-12-15T06:12:03Z"
+    },
+    {
+      "id": "F7",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/housekeeping_test.go:157 — R5 trace holds a lock on a nonfamily directory and can bypass PID proof.",
+      "disposition": "wait",
+      "reason": "F7: the R5 trace test strengthening is a test refinement; the PID proof itself is covered by the R5 implementation tests",
+      "decided_at": "2026-12-15T06:12:03Z"
+    },
+    {
+      "id": "F8",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/housekeeping.go:804 — Ignored walk and stat errors can leave doctor reporting OK with incomplete totals.",
+      "disposition": "wait",
+      "reason": "F8: ignored walk and stat errors undercount, never over-collect; reporting them is a refinement",
+      "decided_at": "2026-12-15T06:12:03Z"
+    },
+    {
+      "id": "F9",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/housekeeping.go:550 — Line 416 passes collector hours. A one-hour collector expires a two-hour resumable runtime despite its owner's 72-hour policy.",
+      "disposition": "fix",
+      "reason": "fixed in 35a400207: a resumable runtime keeps the longer of the collector's and its own project's retention, and an owner whose retention cannot be read keeps it",
+      "decided_at": "2026-12-15T06:12:03Z"
+    },
+    {
+      "id": "F10",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/housekeeping.go:1250 — Deletion failure skips unreserve while review_batch.go:1103 drops the intent. The reservation leaks.",
+      "disposition": "wait",
+      "reason": "F10: a reservation left after a failed deletion only keeps an entry longer; reconciling it is its own change",
+      "decided_at": "2026-12-15T06:12:03Z"
+    },
+    {
+      "id": "F11",
+      "severity": "medium",
+      "text": "pose-mcp/internal/testgit/coverage_test.go:384 — R6 accepts stop := os.Exit then stop(m.Run()) before unreachable cleanup.",
+      "disposition": "wait",
+      "reason": "F11: the R6 guard accepting a deferred os.Exit pattern is a test-guard refinement; the shipped TestMain functions clean up",
+      "decided_at": "2026-12-15T06:12:03Z"
+    },
+    {
+      "id": "F12",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:1334 — Unreadable intents silently prevent recovery.",
+      "disposition": "wait",
+      "reason": "F12: unreadable intents keep their entries, never remove them; reporting them is a refinement",
+      "decided_at": "2026-12-15T06:12:03Z"
+    },
+    {
+      "id": "F13",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/cleanup.go:202 — Raw multiline Git diagnostics reach JSON and text without bounds or redaction.",
+      "disposition": "wait",
+      "reason": "F13: bounding and redacting Git diagnostics is a cross-command output change, its own spec",
+      "decided_at": "2026-12-15T06:12:03Z"
+    },
+    {
+      "id": "F14",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/cleanup.go:376 — Repair can change gitdir then exit unsuccessfully, losing the original mapping.",
+      "disposition": "wait",
+      "reason": "F14: a repair that fails after changing gitdir is reported and retried by the next cleanup; keeping the original mapping is its own change",
+      "decided_at": "2026-12-15T06:12:03Z"
+    },
+    {
+      "id": "F15",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/cleanup.go:404 — Repair of a different checkout at original can succeed and discard the old mapping.",
+      "disposition": "wait",
+      "reason": "F15: a different checkout restored at the original path is a same-user act per ADR local-disk-operations-trust-the-same-user",
+      "decided_at": "2026-12-15T06:12:03Z"
+    },
+    {
+      "id": "F16",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/cleanup.go:115 — Unreadable retention still expires 73-hour resumable entries with owner basis at housekeeping.go:550, contrary to settings.md:116.",
+      "disposition": "fix",
+      "reason": "fixed in 35a400207: with the retention unreadable, cleanup and doctor pass an unbounded retention, so nothing goes by age, a resumable runtime's expiry included",
+      "decided_at": "2026-12-15T06:12:03Z"
+    },
+    {
+      "id": "F17",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/doctor.go:1683 — Doctor counts pending asides without reservations that cleanup.go:126 keeps.",
+      "disposition": "wait",
+      "reason": "F17: doctor's count of pending asides is advisory; aligning it with cleanup's reservations is a refinement",
+      "decided_at": "2026-12-15T06:12:03Z"
+    },
+    {
+      "id": "F18",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/cleanup.go:552 — A stop before 564 leaves an empty fence rejected at 593. A stop after 442 before 448 removes the registration that triggers recovery.",
+      "disposition": "wait",
+      "reason": "F18: a stop at those points leaves a state pose cleanup reports and the next cleanup takes up; the stopped-process windows are its own change",
+      "decided_at": "2026-12-15T06:12:03Z"
+    },
+    {
+      "id": "F19",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/cleanup.go:821 — With worktree.useRelativePaths Git writes a relative gitdir link. Comparing it directly to the absolute checkout path misses the registration.",
+      "disposition": "wait",
+      "reason": "F19: worktree.useRelativePaths makes a registration be missed, so it is kept, never wrongly removed; resolving relative gitdir links is its own change",
+      "decided_at": "2026-12-15T06:12:03Z"
+    }
+  ],
+  "run": "rrn-1cfe050451346905",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-reclaims-its-own-leftovers"
+}
