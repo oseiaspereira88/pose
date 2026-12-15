@@ -1,0 +1,48 @@
+{
+  "batch": "20261215T065009-c1a2575c",
+  "follow_ups": [
+    {
+      "id": "Series25",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:476 — Plain and exits still lets a worker wait qualify as a deferral.",
+      "disposition": "wait",
+      "reason": "Series25: a deferral misread in a plain series is a parser refinement; the judged list is advisory and the reviewer still reads the brief",
+      "decided_at": "2026-12-15T10:01:11Z"
+    },
+    {
+      "id": "Timers25",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:463 — Timer1 and Timer2 still qualify as judged dependencies when the device requires both events.",
+      "disposition": "wait",
+      "reason": "Timers25: item-like device names in a reason are a parser refinement",
+      "decided_at": "2026-12-15T10:01:11Z"
+    },
+    {
+      "id": "List25",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:295 — Schema, API, and UI changes still loses a stated cause.",
+      "disposition": "wait",
+      "reason": "List25: a noun list in a reason vetoing it is a parser refinement",
+      "decided_at": "2026-12-15T10:01:11Z"
+    },
+    {
+      "id": "Cost25",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:292 — Repeated x, waits because y, then without periods still causes quadratic suffix scans.",
+      "disposition": "wait",
+      "reason": "Cost25: quadratic suffix scans need adversarial briefs; the brief is bounded in size",
+      "decided_at": "2026-12-15T10:01:11Z"
+    },
+    {
+      "id": "Empty25",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_brief.go:671 — The empty message still excludes short reasons missed by the parser.",
+      "disposition": "wait",
+      "reason": "Empty25: the empty-list message waits for the parser refinements (Series25, List25)",
+      "decided_at": "2026-12-15T10:01:11Z"
+    }
+  ],
+  "run": "rrn-e856a911fcc04864",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-brief-lists-judged-follow-ups"
+}

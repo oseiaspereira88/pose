@@ -1,0 +1,32 @@
+{
+  "batch": "20261215T065009-c1a2575c",
+  "follow_ups": [
+    {
+      "id": "N2",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validate_carry.go:94 — An unstamped development build with no readable image is described as modified from a recorded revision even when none exists.",
+      "disposition": "wait",
+      "reason": "N2: the wording for an unreadable unstamped build is a message refinement; the carry is still refused",
+      "decided_at": "2026-12-15T10:01:11Z"
+    },
+    {
+      "id": "N3",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:469 — A repository without engine source now fails before in-process validation if temporary storage or the scratch lock is unavailable.",
+      "disposition": "wait",
+      "reason": "N3: a scratch lock failure is rare; falling back to in-process validation then is a refinement",
+      "decided_at": "2026-12-15T10:01:11Z"
+    },
+    {
+      "id": "N4",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:52 — Lines 52 and 165 promise reuse and executable hashing without explaining the unreadable-image fallback or the unstamped development refusal.",
+      "disposition": "wait",
+      "reason": "N4: the R1/R3 text on the fallbacks is updated at the spec's close with the final behaviour (held image outside Linux, round 47 N1)",
+      "decided_at": "2026-12-15T10:01:11Z"
+    }
+  ],
+  "run": "rrn-2f1df4a2926d743e",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-validation-and-review-cost-less"
+}
