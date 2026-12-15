@@ -96,6 +96,8 @@ O que não está nos requisitos abaixo.
 - created: pose-mcp/internal/pose/publish_held_dir_round42_test.go
 - created: pose-mcp/internal/pose/publish_held_dir_round44_test.go
 - created: pose-mcp/internal/pose/delivery_integrity_round44_test.go
+- created: pose-mcp/internal/pose/rename_held_dir_unix.go
+- created: pose-mcp/internal/pose/rename_held_dir_other.go
 
 ### Delivery targets
 - capability:instance-relocation-journal module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/relocation_journal.go
@@ -179,7 +181,9 @@ As mutações de N1, N2, N3, N4 e N8 reprovam.
 - 2026-12-14 — batch round 42, relocation Swap21: publishOnceInHeldDir returns what its rename put at the name, and the publication counts it as its own, so a staging file replaced between its last check and the rename is put back over by the prior result when the retry fails, never mistaken for another writer's. Test publish_held_dir_round42_test.go.
 - 2026-12-14: round 43: Ownership22 fixed; what the rename put at the name is ours only when it is the staged file, an unproven one is never retried over nor undone and the prior result stays aside
 - 2026-12-14: round 44: Swap23, Retry23, Undo23 and Literal23 fixed; staging in a private directory, no retry over another writer, rollback by claim and link, literal pathspecs in HEAD lookups
+- 2026-12-14: round 45: the round-44 entry overstated Swap23, since the rename still went through the staging directory's name; Swap24 publishes by renameat from the held staging directory (a plain rename where the system has none), Retry24 makes one attempt and undoes a failed check, Undo24 leaves a name holding none of the write's objects untouched and says why, Prefix24 looks HEAD up relative to the project root; mutants s24, u24, r24 and p24 killed
 - 2026-12-14: os testes da rodada 35 de publicação passam a mexer só no diretório privado de staging, não na cópia do resultado anterior, cuja ordem de nome os fazia falhar às vezes; pacote internal/pose inteiro passou.
+- 2026-12-14: rodada 45, Swap24/Retry24/Undo24/Prefix24.
 
 ## 7. Final Report
 

@@ -7,12 +7,12 @@ import (
 	"testing"
 )
 
-// Batch round 42, relocation Swap21, as batch round 43, relocation
-// Ownership22, settles it: a staging file replaced between its last check
-// and its rename puts the replacement at the name, which this write cannot
-// prove its own. It is not retried over nor undone, and the prior result
-// is kept aside.
-func TestAStagingSwapBeforeTheRenameIsUndone(t *testing.T) {
+// Batch round 42, relocation Swap21, as batch round 45, relocation Swap24,
+// settles it: the staging directory replaced by a writer of the parent
+// between its last check and the rename is not the source of the
+// publication. The file this write staged is published from the directory
+// it holds, and the replacement is left untouched.
+func TestAStagingDirectorySwapBeforeTheRenameIsNotPublished(t *testing.T) {
 	tmp := t.TempDir()
 	target := filepath.Join(tmp, "results.json")
 	if err := os.WriteFile(target, []byte("old\n"), 0o644); err != nil {
@@ -23,35 +23,30 @@ func TestAStagingSwapBeforeTheRenameIsUndone(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer dir.Close()
-	swaps := 0
+	replacement := ""
 	beforeHeldDirRename = func(_ *os.Root, staging string) {
-		if swaps > 0 {
+		path := filepath.Join(tmp, staging)
+		stage := filepath.Dir(path)
+		if err := os.Rename(stage, stage+".held"); err != nil {
 			return
 		}
-		swaps++
-		path := filepath.Join(tmp, staging)
-		os.WriteFile(path+".swap", []byte("swapped\n"), 0o644)
-		os.Rename(path+".swap", path)
+		os.Mkdir(stage, 0o700)
+		os.WriteFile(path, []byte("swapped\n"), 0o644)
+		replacement = path
 	}
-	calls := 0
-	PublishFault = func(string) error {
-		calls++
-		if calls > 1 {
-			return errors.New("injected")
-		}
-		return nil
+	t.Cleanup(func() { beforeHeldDirRename = nil })
+	if err := publishInHeldDir(dir, target, []byte("new\n"), 0o444); err != nil {
+		t.Fatalf("Swap24: the held staging file was not published: %v", err)
 	}
-	t.Cleanup(func() { beforeHeldDirRename, PublishFault = nil, nil })
-	if err := publishInHeldDir(dir, target, []byte("new\n"), 0o444); err == nil {
-		t.Fatal("Swap21: a failed retry was not said")
+	if replacement == "" {
+		t.Fatal("fixture: the staging directory was not replaced")
 	}
-	if swaps != 1 {
-		t.Fatal("fixture: the staging file was not swapped")
+	if raw, _ := os.ReadFile(target); string(raw) != "new\n" {
+		t.Fatalf("Swap24: the replacement directory's file was published: %q", raw)
 	}
-	if calls != 1 {
-		t.Fatalf("Swap21: the write was retried over what it cannot prove its own (%d attempts)", calls)
+	if raw, err := os.ReadFile(replacement); err != nil || string(raw) != "swapped\n" {
+		t.Fatalf("Swap24: the replacement directory was touched: %q %v", raw, err)
 	}
-	assertKeptAside(t, tmp, target, "swapped\n")
 }
 
 // assertKeptAside checks that target holds want and that the prior result

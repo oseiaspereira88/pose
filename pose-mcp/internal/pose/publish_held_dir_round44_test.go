@@ -113,3 +113,62 @@ func TestTheStagingFileLiesInAPrivateDirectory(t *testing.T) {
 		t.Fatalf("Swap23: names were left beside the result: %v", entries)
 	}
 }
+
+// Batch round 45, relocation Retry24: a publication edited in place, the
+// name still this call's own, is not staged again: a writer that reaches
+// the name meanwhile is never published over, and the prior result is
+// put back from aside.
+func TestAnEditedPublicationIsNotStagedAgain(t *testing.T) {
+	_, target, dir := heldDirFixture(t)
+	beforeHeldDirVerify = func(_ *os.Root, _ string) {
+		os.Chmod(target, 0o644)
+		os.WriteFile(target, []byte("bad\n"), 0o644)
+	}
+	calls := 0
+	PublishFault = func(string) error { calls++; return nil }
+	t.Cleanup(func() { beforeHeldDirVerify, PublishFault = nil, nil })
+	if err := publishInHeldDir(dir, target, []byte("new\n"), 0o444); err == nil {
+		t.Fatal("Retry24: an edited publication was not said")
+	}
+	if calls != 1 {
+		t.Fatalf("Retry24: the write was staged %d times", calls)
+	}
+	if raw, _ := os.ReadFile(target); string(raw) != "old\n" {
+		t.Fatalf("Retry24: the prior result was not put back: %q", raw)
+	}
+}
+
+// Batch round 45, relocation Undo24: with no prior result, a directory at
+// the name fails the publication and is left where it is, under its name,
+// and the reason is said.
+func TestAForeignNameIsNotTakenAside(t *testing.T) {
+	tmp := t.TempDir()
+	target := filepath.Join(tmp, "results.json")
+	if err := os.Mkdir(target, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(target, "keep"), []byte("keep\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	dir, err := os.OpenRoot(tmp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer dir.Close()
+	claims := 0
+	afterHeldDirClaim = func(*os.Root, string) { claims++ }
+	t.Cleanup(func() { afterHeldDirClaim = nil })
+	if err := publishInHeldDir(dir, target, []byte("new\n"), 0o444); err == nil {
+		t.Fatal("fixture: a file was published over a directory")
+	}
+	if claims != 0 {
+		t.Fatal("Undo24: a name holding none of this call's objects was taken aside")
+	}
+	if raw, err := os.ReadFile(filepath.Join(target, "keep")); err != nil || string(raw) != "keep\n" {
+		t.Fatalf("Undo24: the directory at the name was moved: %v", err)
+	}
+	entries, _ := os.ReadDir(tmp)
+	if len(entries) != 1 {
+		t.Fatalf("Undo24: names were left beside the target: %d", len(entries))
+	}
+}

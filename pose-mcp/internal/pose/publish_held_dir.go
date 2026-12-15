@@ -89,24 +89,12 @@ func publishInHeldDir(dir *os.Root, target string, data []byte, perm fs.FileMode
 	// does not forget the last one (batch round 38, relocation Retry20 and
 	// Restore20).
 	var ours []fs.FileInfo
-	ownsName := func() bool {
-		now, lerr := dir.Lstat(base)
-		if lerr != nil {
-			return false
-		}
-		for _, o := range ours {
-			if os.SameFile(now, o) {
-				return true
-			}
-		}
-		return false
-	}
-	for attempt := 0; attempt < 3; attempt++ {
-		var staged fs.FileInfo
-		staged, err = publishOnceInHeldDir(dir, target, data, perm)
-		if err != nil {
-			break
-		}
+	// One attempt: a publication that fails its check is undone, never
+	// published again, since another writer's result may reach the name
+	// while a second one is staged (batch round 45, relocation Retry24).
+	if staged, perr := publishOnceInHeldDir(dir, target, data, perm); perr != nil {
+		err = perr
+	} else {
 		ours = append(ours, staged)
 		if beforeHeldDirVerify != nil {
 			beforeHeldDirVerify(dir, base)
@@ -118,12 +106,6 @@ func publishInHeldDir(dir *os.Root, target string, data []byte, perm fs.FileMode
 			return syncHeldDir(dir, target)
 		}
 		err = errors.New("pose: what was published at " + target + " is not what was written")
-		// Another attempt goes over the name only while it still holds
-		// this call's own file: a writer's result put there meanwhile is
-		// never published over (batch round 44, relocation Retry23).
-		if !ownsName() {
-			break
-		}
 	}
 	isOurs := func(info fs.FileInfo) bool {
 		for _, o := range ours {
@@ -165,8 +147,11 @@ func publishInHeldDir(dir *os.Root, target string, data []byte, perm fs.FileMode
 		// Nothing was there before: a published object that is not what
 		// was written is taken from the name first and removed only when
 		// it is one this call put there.
-		if claim, _ := takeBackHeldDirName(dir, base, isOurs); claim != "" {
+		claim, why := takeBackHeldDirName(dir, base, isOurs)
+		if claim != "" {
 			removeHeldDirClaim(dir, claim, isOurs)
+		} else if why != "" {
+			return fmt.Errorf("%w; %s", err, why)
 		}
 	}
 	return err
@@ -181,6 +166,14 @@ var beforeHeldDirVerify, afterHeldDirClaim func(dir *os.Root, base string)
 // What is not is put back by a link, which replaces nothing, and the
 // reason says where it is (batch round 44, relocation Undo23).
 func takeBackHeldDirName(dir *os.Root, base string, ours func(fs.FileInfo) bool) (string, string) {
+	// A name that holds none of this call's objects is left untouched,
+	// never renamed aside to be looked at (batch round 45, relocation
+	// Undo24).
+	if now, err := dir.Lstat(base); err != nil {
+		return "", "nothing is at the name now"
+	} else if !ours(now) {
+		return "", "another result is at the name and is left as it is"
+	}
 	claim, err := freshHeldDirName(base)
 	if err != nil {
 		return "", "the name could not be taken back (" + err.Error() + ")"
@@ -382,7 +375,11 @@ func publishOnceInHeldDir(dir *os.Root, target string, data []byte, perm fs.File
 	if beforeHeldDirRename != nil {
 		beforeHeldDirRename(dir, name)
 	}
-	if err := dir.Rename(name, base); err != nil {
+	// The file is renamed out of the directory this write holds, never
+	// through the staging directory's name, which a writer of the parent
+	// could have replaced after the check (batch round 45, relocation
+	// Swap24).
+	if err := renameFromHeldDir(sub, stage, dir, base); err != nil {
 		return nil, err
 	}
 	published = true

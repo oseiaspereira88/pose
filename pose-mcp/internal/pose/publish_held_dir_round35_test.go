@@ -50,9 +50,10 @@ func TestAReplacedStagingFileIsNotPublished(t *testing.T) {
 }
 
 // Batch round 36, relocation Stage18: a staging file edited in place after
-// its check, its size and time kept, is caught once published, and the
-// write is published again over it.
-func TestAnEditedStagingFileIsPublishedAgain(t *testing.T) {
+// its check, its size and time kept, is caught once published. As batch
+// round 45, relocation Retry24, settles it, the write is not published
+// again: the edited publication is undone and the failure is said.
+func TestAnEditedStagingFileIsUndoneNotPublishedAgain(t *testing.T) {
 	tmp := t.TempDir()
 	target := filepath.Join(tmp, "results.json")
 	dir, err := os.OpenRoot(tmp)
@@ -81,14 +82,14 @@ func TestAnEditedStagingFileIsPublishedAgain(t *testing.T) {
 		return nil
 	}
 	defer func() { PublishFault = nil }()
-	if err := publishInHeldDir(dir, target, []byte("new\n"), 0o444); err != nil {
-		t.Fatal(err)
+	if err := publishInHeldDir(dir, target, []byte("new\n"), 0o444); err == nil {
+		t.Fatal("Retry24: an edited publication was not said")
 	}
 	if edits != 1 {
 		t.Fatal("fixture: the staging file was not edited")
 	}
-	if raw, _ := os.ReadFile(target); string(raw) != "new\n" {
-		t.Fatalf("Stage18: what was published is not what was written: %q", raw)
+	if raw, err := os.ReadFile(target); err == nil {
+		t.Fatalf("Retry24: an edited publication was left or published again: %q", raw)
 	}
 }
 

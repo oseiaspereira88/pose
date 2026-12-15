@@ -616,7 +616,7 @@ func committedDestinationProblem(root string, e RelocationEntry) string {
 // itself: ":README.md" is never README.md (batch round 44, relocation
 // Literal23).
 func committedEntry(root, path string) ([]string, bool, error) {
-	listed, err := RawHistoryGit(root, "--literal-pathspecs", "ls-tree", "-z", "--full-name", "HEAD", "--", path).Output()
+	listed, err := RawHistoryGit(root, "--literal-pathspecs", "ls-tree", "-z", "HEAD", "--", path).Output()
 	if err != nil {
 		return nil, false, err
 	}
