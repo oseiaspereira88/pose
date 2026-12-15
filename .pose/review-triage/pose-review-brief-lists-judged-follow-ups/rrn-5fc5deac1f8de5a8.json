@@ -1,0 +1,36 @@
+{
+  "batch": "20261215T015618-953a718e",
+  "follow_ups": [
+    {
+      "id": "Series23",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:450 — Verify the worker connects, waits because the queue is empty and exits. Plain and exits escapes the veto.",
+      "disposition": "wait",
+      "reason": "Series23: a plain and-exits series escaping the veto is one more phrasing; parser heuristics are taken up in a grammar-based rewrite",
+      "decided_at": "2026-12-15T02:51:44Z"
+    },
+    {
+      "id": "Timers23",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:437 — Timer1 and Timer2 pass as dependencies in waits for Timer1 and Timer2 because the device requires both events."
+    },
+    {
+      "id": "List23",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:295 — Add metrics, waits because the follow-up requires schema, API, and UI changes. The noun list vetoes the reason."
+    },
+    {
+      "id": "Cost23",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:292 — Repeated x, waits because y, then without periods scans each remaining suffix before rejection, taking quadratic time."
+    },
+    {
+      "id": "Empty23",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_brief.go:671 — The empty message excludes short explicit reasons missed by the parser, including List23."
+    }
+  ],
+  "run": "rrn-5fc5deac1f8de5a8",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-brief-lists-judged-follow-ups"
+}
