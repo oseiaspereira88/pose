@@ -1,0 +1,278 @@
+{
+  "run": {
+    "run_id": "rrn-9e772a57cf5f4c8b",
+    "proof_id": "rrp-baecbb48f5ce6160c5762bb11e269b7024cf4e4b3adea3c549132403d35d3aca",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-600ff2f62786bd93",
+  "bundle_id": "rvb-fcb5a0c005f73757",
+  "bundle_digest": "sha256:fcb5a0c005f7375749f1d0e6ef0bdebabd72c90a0b751c1afe5deccac1696965",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "passed",
+      "evidence": "structure:design-c44f4b3c61e7159d",
+      "rationale": "Checked graph provenance and completed_at as the spec’s completion witness. The assumption that equal commits imply no binding fails in Bound4. No accepted limits."
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/check-workers-integration",
+      "rationale": "Structure copied before mutation. Git timeout cancelled on exit. Close hook test-only."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/closeout-plan-integration"
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/typed-diagnostics-integration",
+      "rationale": "Invalid graph heads fail closed. Blocker truncation preserves UTF-8."
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration"
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Empty4"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/closeout-plan-integration",
+      "rationale": "D1 explicitly replaces the dependency wait. Existing CLI, MCP and record shapes remain usable."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Bound4"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/common-domain-and-cli-mcp-handoff-integration"
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-c44f4b3c61e7159d",
+      "rationale": "R1 removes digest drift before history verification. D1 moves dependency tracking to check so approvals can close.",
+      "mappings": [
+        {
+          "delta": "SD-1e2e228f",
+          "basis": "R1",
+          "disposition": "mapped",
+          "rationale": "Records plan comparison and history safeguards."
+        },
+        {
+          "delta": "SD-b47ec47c",
+          "basis": "D1",
+          "disposition": "mapped",
+          "rationale": "Replaces waiting with recorded dependencies and R4 diagnostics."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Facts4"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Empty4"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Bound4",
+      "rationale": "R6 fails for equal anchors. Empty4 covers R2. R1 and R3-R5 match the implementation and tests or docs."
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-c44f4b3c61e7159d",
+      "rationale": "The attributed changes cover carry, explanations, closeout, dependency checks and guidance. Start eligibility is unchanged."
+    },
+    {
+      "id": "security",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/git-and-dispatch-snapshot-integrity-integration",
+      "rationale": "Checked advisory heads, raw history, live files and trailer ownership. Unbound carry requires graph content. No authority bypass found."
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-c44f4b3c61e7159d",
+      "rationale": "Copying structure preserves sealed facts. Removing the wait alone would hide failed dependencies. Existing state suffices while completed_at reliably indicates completion."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-approval-outlives-other-specs-changes --strict",
+      "rationale": "Verified attribution."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-c44f4b3c61e7159d",
+      "rationale": "Checked both ADRs."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Reviewed documentation component."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Reviewed Go component."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Three unrelated HTTP consumer gaps."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exit 0. Two unrelated invalid specs limited coverage."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Selected documentation rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected engine rules."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/closeout-plan-reachability",
+      "rationale": "Zero findings."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build passed."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "No docs-site producer in the validation matrix."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build passed."
+    }
+  ],
+  "evidence_refs": [
+    "Bound4",
+    "Empty4",
+    "Facts4",
+    "delegated-run:rrn-9e772a57cf5f4c8b",
+    "integration:pose-mcp/go/check-workers-integration",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/closeout-plan-integration",
+    "integration:pose-mcp/go/common-domain-and-cli-mcp-handoff-integration",
+    "integration:pose-mcp/go/git-and-dispatch-snapshot-integrity-integration",
+    "integration:pose-mcp/go/typed-diagnostics-integration",
+    "structure:design-c44f4b3c61e7159d"
+  ],
+  "findings": [
+    {
+      "id": "Bound4",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_bundle.go:5395",
+      "action": "R6. A verified ordinary run returns CheckoutCommit itself at 5525. Equality with head sends it through the unbound graph check at 5408. In the R6 fixture set CheckoutHead and reviewed to batchHead with alpha indexed. The reviewed bytes pass at beta but are refused at alpha. Separate proof presence from whether the walk must move.",
+      "disposition": "open"
+    },
+    {
+      "id": "Empty4",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:2004",
+      "action": "R2. After a finished approval, prepare on a branch containing the same in-progress spec before its first seal. The shared Git batch record survives. With zero local bundles and clean preparation, review_bundle.go:3766-3861 returns ready-to-seal without blockers or carry warnings. The new sealed row at 1900 has no reason. Fall back to the verification state for prior approvals.",
+      "disposition": "open"
+    },
+    {
+      "id": "Facts4",
+      "severity": "low",
+      "evidence": "file:.pose/adr/2026-12-14-an-approval-is-carried-over-the-changes-of-other-specs.md:53",
+      "action": "Small and in scope. Qualify the consequence to cover digest-only changes.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "The ADR promises changed structural facts cannot reopen review. R1 still compares Material and Kinds.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "Alias4",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/check.go:1148",
+      "action": "Small and in scope. Deduplicate resolved slugs per dependent before reporting.",
+      "disposition": "accepted-risk",
+      "owner": "pose-mcp",
+      "rationale": "With depends_on: [dep, spec:dep], raw references pass deduplication but both edges resolve to dep. The warning lists the same done spec twice or the terminal error fires twice.",
+      "review_by": "2027-01-15"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:fcb5a0c005f7375749f1d0e6ef0bdebabd72c90a0b751c1afe5deccac1696965",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-9e772a57cf5f4c8b",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-15T11:24:11Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-fcb5a0c005f73757",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "yETtTmW4tUOM9Of0GIPyPP8esjk4zppi38HwglTRfO5Wn4WjhMHopls18oQfLvioQz/CWDY0wfkqYL7w4RIZCg=="
+  },
+  "attested_at": "2026-12-15T11:24:11Z",
+  "path": ".pose/review-attestations/rva-600ff2f62786bd93.json"
+}

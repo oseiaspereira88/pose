@@ -1,0 +1,406 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-3ad3bea314",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-approval-outlives-other-specs-changes",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:4d21459eadcb552458ac2674e0670b16f25d8d3d7243b0084f6b4805466a9b06",
+    "wire_bytes": 46413,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:18181046aaef2f0e5308fb7b813ae621b3f4d6ee89a9f45fe2db3a9a4b6f9866",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.3-astra"
+    },
+    "config_digest": "sha256:8923a1a8ba64cb93b85aaa581ba7d0dd8d94af724deda0b6b1b00667b51228ba",
+    "command_template_digest": "sha256:22b702a726909ca70b6124496ae2255773f3db3008e51c35f0687131367af8d7",
+    "argv_digest": "sha256:b71cf16ada947519b89630ecc7115b406675bcb13f8a9dadf3833b65142a3bca",
+    "executable_digest": "sha256:f9b71b1aa583ce0044f5b064997068db96696706e1922eff0dd071e25d9e6004",
+    "template_version": "review-brief/23",
+    "wire_digest": "sha256:4d21459eadcb552458ac2674e0670b16f25d8d3d7243b0084f6b4805466a9b06",
+    "notes_digest": "sha256:f589e4034f66e50b158845a44a559aca124b657d3c502f333ba7466578819572",
+    "raw_transcript_digest": "sha256:383da474662d1e7639c9f1a4feae700369b194ef53740dc3c02b8902ecb91697",
+    "raw_output_digest": "sha256:6e0a4ecd733f48570eaca89cbb1ccaeccdc5d9f933fb6979826b813281b6ac76",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:c00d8430f5c6540d07db23bcb5638cb773f89c83efb8834ced9d0da361fcb50d",
+  "tree_digest": "sha256:de676a29aeda13bb80fe19b752239943819c31fa886cd4e54d5cdbd836c34819",
+  "brief_notes": "Convergence rule (from the project's review policy, not from the implementer):\n- A finding is disposed `blocker` only when it is high, or medium and breaks a stated requirement (cite its R-id) or a public contract (name it), with the concrete scenario that breaks it; every other finding, low ones always, is a `follow-up` with `action`, `owner` and `review_by`.\n- From round 10 on, a review only confirms (this is round 4).\n- For each `follow-up`, say in its `action` the change you suggest and whether it is small and within this scope: the lead judges every follow-up on its merit and fixes now the ones worth it, whatever their severity.\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-3ad3bea314c5d03f6b69eb73f73b5b5f1fa2e10240f87824ebadfd8ee744d364",
+  "reason": "batch review 20261215T110001-2686bf05",
+  "schema_version": 1,
+  "run_id": "rrn-9e772a57cf5f4c8b",
+  "scope": "spec:pose-approval-outlives-other-specs-changes",
+  "bundle_id": "rvb-fcb5a0c005f73757",
+  "bundle_digest": "sha256:fcb5a0c005f7375749f1d0e6ef0bdebabd72c90a0b751c1afe5deccac1696965",
+  "sealed_commit": "b81bb9345463cb26690d432616bdcea79630252f",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "f7c2e8dbd8f9b1e275ae4f6813c4eb87651f1003",
+      "specs": [
+        "pose-validation-and-review-cost-less"
+      ],
+      "subject": "chore(pose): index pose-validation-and-review-cost-less"
+    },
+    {
+      "commit": "f06cb3b981d2ceace0384a4f6b5e7c80f6ead579",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "b40d5e6706f9f9ad888f5fa8e4e226f0167f29cb",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "e2cf09eae29caccb507b3f9bd504474e8e160afa",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    },
+    {
+      "commit": "a61fbb4626dc7551fb3e1a398a1fb3e4bc681952",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-approval-outlives-other-specs-changes"
+    },
+    {
+      "commit": "260fbe4a881c2133074de322a36b255facf73323",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-reclaims-its-own-leftovers"
+    },
+    {
+      "commit": "b1c19e540eadc92c7b17c5ebb16c7a871b1961c2",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-instance-relocation-journal"
+    },
+    {
+      "commit": "4a13791f305aca2f27340f8ffc396765339cf758",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-brief-lists-judged-follow-ups"
+    },
+    {
+      "commit": "e02b9805e9cfcf338cbe7e3d44e689ef49126c31",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-validation-and-review-cost-less"
+    },
+    {
+      "commit": "9a54c732212861488a2452be25abb2128e694fa1",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): on Windows the publication's trust in the instance's ACL is an accepted limit pose doctor checks"
+    },
+    {
+      "commit": "957e3c2c196e93d0b60c0006cc0cff6831108f47",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): a staging directory found not private stays, the mode check skips Windows, and the comment says one attempt"
+    },
+    {
+      "commit": "04976acce2098c1f9ed5bba83d7509a788cb1416",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-approval-outlives-other-specs-changes follow-up Docs3"
+    },
+    {
+      "commit": "8800868c86c5d38c71a8448da75f19b44574b4be",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-validation-and-review-cost-less follow-up N2, N3, N4"
+    },
+    {
+      "commit": "17080077187fb2c117ad500465e3441219848eda",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-reclaims-its-own-leftovers follow-up T1, T3, T4, T5, T6, T7, T8, T10, T11, T"
+    },
+    {
+      "commit": "81628576eb61161c64c190afd40cd107099e40d4",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-relocation-journal follow-up Chain26, Pin26, Disk26, Crash26, Open2"
+    },
+    {
+      "commit": "f57c57fe014725db9daa9299616ff28de0835bd5",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-brief-lists-judged-follow-ups follow-up Series25, Timers25, List25, C"
+    },
+    {
+      "commit": "a36505b163a69074cfc5ca283b948363de846110",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "chore(pose): close pose-reclaims-its-own-leftovers"
+    },
+    {
+      "commit": "831963f0de5540f893a9c886e404133bfb480cf5",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "chore(pose): index after closing spec:pose-reclaims-its-own-leftovers"
+    },
+    {
+      "commit": "b32a7f097501f97beee16b030d14075afb014f1a",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate the indexes of review batch 20261215T065009-c1a2575c"
+    },
+    {
+      "commit": "af0ea105b0eb74f5d180e1af93e1e23933069601",
+      "subject": "Merge branch 'main' into pose-fixes/gaps"
+    },
+    {
+      "commit": "910c8e784129793beff1aaedbd835254a9191667",
+      "specs": [
+        "pose-instance-relocation-journal"
+      ],
+      "subject": "fix(pose): the doctor's write-access warning names the instance through its directory, not a literal"
+    },
+    {
+      "commit": "575ea3f85e10139cabf6fae5e71e0c614765d237",
+      "specs": [
+        "pose-validation-and-review-cost-less"
+      ],
+      "subject": "docs(pose): a failed publish validation should name its check"
+    },
+    {
+      "commit": "360ec3681958df557c5a32728c2091fc7eb04235",
+      "specs": [
+        "pose-validation-and-review-cost-less"
+      ],
+      "subject": "chore(pose): index pose-validation-and-review-cost-less"
+    },
+    {
+      "commit": "4291ffcb028f8a2ceaff39e9efc98672e18334d4",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "5a420045026fee291726b7d02d8fd0d412686a1e",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "b81bb9345463cb26690d432616bdcea79630252f",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:0b3f14136eeab680fbe2218fabf77852c00062176092f503bda1c60f89b88541",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.3-astra",
+  "started_at": "2026-12-15T11:05:57.029771499Z",
+  "ended_at": "2026-12-15T11:12:34.640699388Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:317623ca6be93f54eeca2efc8cd14585bae768d75b430f06378f0434d23c914c",
+  "transcript_path": ".pose/review-runs/rrn-9e772a57cf5f4c8b.transcript",
+  "output": "**Changes requested.** Two medium blockers remain. R6 can reject a verified checkout when its commit equals the recorded anchor. R2 can reseal a previously approved scope without explaining why when the branch has no local bundle. Both are code-path findings. The two low follow-ups concern ADR wording and duplicate dependency diagnostics.\n\nI applied the POSE review, security, documentation and delivery rules to bundle `rvb-fcb5a0c005f73757` and plan `sha256:02ac0095d1d772306665f93e3dcdc58aace66d6233242ae30ab73f780105ff6f`. The read-only sandbox blocked Go’s temporary build directory. I used the sealed validation results. No repository changes or attestation were made.\n\ndecision: changes-requested\n\n```pose-draft\n{\n  \"schema\": \"pose.review.draft/v1\",\n  \"decision\": \"changes-requested\",\n  \"prior_findings\": [\n    {\"id\":\"R1-F5\",\"status\":\"not-fixed\",\"evidence\":\"Carry ADR:53 still contradicts review_bundle.go:5184-5195 on Material and Kinds.\"},\n    {\"id\":\"R2-N2\",\"status\":\"not-fixed\",\"evidence\":\"Carry ADR:53 still contradicts review_bundle.go:5184-5195 on Material and Kinds.\"},\n    {\"id\":\"R3-Docs3\",\"status\":\"not-fixed\",\"evidence\":\"Carry ADR:53 still contradicts review_bundle.go:5184-5195 on Material and Kinds.\"},\n    {\"id\":\"R2-N3\",\"status\":\"fixed\",\"evidence\":\"review_bundle.go:5408-5415 checks graph head content despite CheckoutHead.\"},\n    {\"id\":\"R3-Anchor3\",\"status\":\"fixed\",\"evidence\":\"review_bundle.go:5262-5306,5408-5415 resolves indexed commits independently of both advisory fields.\"},\n    {\"id\":\"R3-Reason3\",\"status\":\"fixed\",\"evidence\":\"review_batch.go:1993-2002 returns the bounded missing-attestation blocker from review_bundle.go:3880.\"}\n  ],\n  \"sweep\": \"Reviewed the seven attributed commits, both ADRs, settings and CLI docs, plan equality, checkout proof, graph and history checks, batch records and resealing, closeout, local dependency diagnostics and changed tests.\",\n  \"findings\": [\n    {\n      \"id\":\"Bound4\",\n      \"severity\":\"medium\",\n      \"disposition\":\"blocker\",\n      \"file\":\"pose-mcp/internal/pose/review_bundle.go\",\n      \"line\":5395,\n      \"summary\":\"R6. A verified ordinary run returns CheckoutCommit itself at 5525. Equality with head sends it through the unbound graph check at 5408. In the R6 fixture set CheckoutHead and reviewed to batchHead with alpha indexed. The reviewed bytes pass at beta but are refused at alpha. Separate proof presence from whether the walk must move.\"\n    },\n    {\n      \"id\":\"Empty4\",\n      \"severity\":\"medium\",\n      \"disposition\":\"blocker\",\n      \"file\":\"pose-mcp/internal/cli/review_batch.go\",\n      \"line\":2004,\n      \"summary\":\"R2. After a finished approval, prepare on a branch containing the same in-progress spec before its first seal. The shared Git batch record survives. With zero local bundles and clean preparation, review_bundle.go:3766-3861 returns ready-to-seal without blockers or carry warnings. The new sealed row at 1900 has no reason. Fall back to the verification state for prior approvals.\"\n    },\n    {\n      \"id\":\"Facts4\",\n      \"severity\":\"low\",\n      \"disposition\":\"follow-up\",\n      \"file\":\".pose/adr/2026-12-14-an-approval-is-carried-over-the-changes-of-other-specs.md\",\n      \"line\":53,\n      \"summary\":\"The ADR promises changed structural facts cannot reopen review. R1 still compares Material and Kinds.\",\n      \"action\":\"Small and in scope. Qualify the consequence to cover digest-only changes.\",\n      \"owner\":\"pose-mcp\",\n      \"review_by\":\"2027-01-15\"\n    },\n    {\n      \"id\":\"Alias4\",\n      \"severity\":\"low\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/cli/check.go\",\n      \"line\":1148,\n      \"summary\":\"With depends_on: [dep, spec:dep], raw references pass deduplication but both edges resolve to dep. The warning lists the same done spec twice or the terminal error fires twice.\",\n      \"action\":\"Small and in scope. Deduplicate resolved slugs per dependent before reporting.\",\n      \"owner\":\"pose-mcp\",\n      \"review_by\":\"2027-01-15\"\n    }\n  ],\n  \"criteria\": [\n    {\"id\":\"assumption-integrity\",\"disposition\":\"passed\",\"evidence\":\"structure:design-c44f4b3c61e7159d\",\"rationale\":\"Checked graph provenance and completed_at as the spec’s completion witness. The assumption that equal commits imply no binding fails in Bound4. No accepted limits.\"},\n    {\"id\":\"backend-concurrency\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/check-workers-integration\",\"rationale\":\"Structure copied before mutation. Git timeout cancelled on exit. Close hook test-only.\"},\n    {\"id\":\"backend-contracts\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/closeout-plan-integration\"},\n    {\"id\":\"backend-input-errors\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/typed-diagnostics-integration\",\"rationale\":\"Invalid graph heads fail closed. Blocker truncation preserves UTF-8.\"},\n    {\"id\":\"backend-integration-impact\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/cli-mcp-operation-results-integration\"},\n    {\"id\":\"backend-observability\",\"disposition\":\"finding\",\"evidence\":\"Empty4\"},\n    {\"id\":\"compatibility\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/closeout-plan-integration\",\"rationale\":\"D1 explicitly replaces the dependency wait. Existing CLI, MCP and record shapes remain usable.\"},\n    {\"id\":\"correctness\",\"disposition\":\"finding\",\"evidence\":\"Bound4\"},\n    {\"id\":\"cross-component-integration\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/common-domain-and-cli-mcp-handoff-integration\"},\n    {\n      \"id\":\"design-causality\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"structure:design-c44f4b3c61e7159d\",\n      \"rationale\":\"R1 removes digest drift before history verification. D1 moves dependency tracking to check so approvals can close.\",\n      \"mappings\":[\n        {\"delta\":\"SD-1e2e228f\",\"basis\":\"R1\",\"disposition\":\"mapped\",\"rationale\":\"Records plan comparison and history safeguards.\"},\n        {\"delta\":\"SD-b47ec47c\",\"basis\":\"D1\",\"disposition\":\"mapped\",\"rationale\":\"Replaces waiting with recorded dependencies and R4 diagnostics.\"}\n      ]\n    },\n    {\"id\":\"documentation\",\"disposition\":\"finding\",\"evidence\":\"Facts4\"},\n    {\"id\":\"operability\",\"disposition\":\"finding\",\"evidence\":\"Empty4\"},\n    {\"id\":\"requirements\",\"disposition\":\"finding\",\"evidence\":\"Bound4\",\"rationale\":\"R6 fails for equal anchors. Empty4 covers R2. R1 and R3-R5 match the implementation and tests or docs.\"},\n    {\"id\":\"scope\",\"disposition\":\"passed\",\"evidence\":\"structure:design-c44f4b3c61e7159d\",\"rationale\":\"The attributed changes cover carry, explanations, closeout, dependency checks and guidance. Start eligibility is unchanged.\"},\n    {\"id\":\"security\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/git-and-dispatch-snapshot-integrity-integration\",\"rationale\":\"Checked advisory heads, raw history, live files and trailer ownership. Unbound carry requires graph content. No authority bypass found.\"},\n    {\"id\":\"solution-proportionality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-c44f4b3c61e7159d\",\"rationale\":\"Copying structure preserves sealed facts. Removing the wait alone would hide failed dependencies. Existing state suffices while completed_at reliably indicates completion.\"}\n  ],\n  \"tools\": [\n    {\"id\":\"artifact-check\",\"disposition\":\"passed\",\"evidence\":\"command:pose artifact-check --spec pose-approval-outlives-other-specs-changes --strict\",\"rationale\":\"Verified attribution.\"},\n    {\"id\":\"assess-design\",\"disposition\":\"passed\",\"evidence\":\"structure:design-c44f4b3c61e7159d\",\"rationale\":\"Checked both ADRs.\"},\n    {\"id\":\"assess-discover\",\"component\":\"docs-site\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess discover --no-persist --component docs-site\",\"rationale\":\"Reviewed documentation component.\"},\n    {\"id\":\"assess-discover\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess discover --no-persist --component pose-mcp\",\"rationale\":\"Reviewed Go component.\"},\n    {\"id\":\"assess-integrate\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/cli-mcp-operation-results-integration\",\"rationale\":\"Three unrelated HTTP consumer gaps.\"},\n    {\"id\":\"assess-tech-debt\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess tech-debt --no-persist\",\"rationale\":\"Exit 0. Two unrelated invalid specs limited coverage.\"},\n    {\"id\":\"suggest-review\",\"component\":\"docs-site\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path docs-site\",\"rationale\":\"Selected documentation rules.\"},\n    {\"id\":\"suggest-review\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path pose-mcp\",\"rationale\":\"Selected engine rules.\"},\n    {\"id\":\"surface-check\",\"disposition\":\"passed\",\"evidence\":\"reachability:pose-mcp/go/closeout-plan-reachability\",\"rationale\":\"Zero findings.\"},\n    {\"id\":\"closeout-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires completed review.\"},\n    {\"id\":\"review-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires completed review.\"},\n    {\"id\":\"validate\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\",\"rationale\":\"Sealed build passed.\"},\n    {\"id\":\"validate\",\"component\":\"docs-site\",\"disposition\":\"not-used\",\"rationale\":\"No docs-site producer in the validation matrix.\"},\n    {\"id\":\"validate\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\",\"rationale\":\"Sealed build passed.\"}\n  ]\n}\n```",
+  "policy_digest": "sha256:8dae37834ffa7e6eba4351a247785d44e43aad1b53c9ada1f9f0ba3c8d53f373",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:a1e35b0f7103e0d32c7b18775f70767c3a48a12d973bd7cab011c275e7ff8c89",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 4,
+  "brief_round": {
+    "number": 4,
+    "prior_run_id": "rrn-2c523fad15ee0a3f",
+    "prior_bundle_id": "rvb-da88cd43497b2530",
+    "prior_head": "a502d7aa39a1dfcd4bbee04e30884ed7f5696428",
+    "prior_draft_digest": "sha256:d706c2ee7541de44bd58ec34ff1a77bd899cc5f7e958a93e39f192fbf126711b",
+    "open": [
+      {
+        "id": "R1-F5",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/adr/2026-12-14-an-approval-is-carried-over-the-changes-of-other-specs.md",
+        "line": 53,
+        "summary": "The ADR says changed structural facts cannot reopen review. R1 and review_bundle.go:5184 still compare Material and Kinds. Only the two content digests are ignored.",
+        "carried": "not-fixed",
+        "source": "rrn-7e476a7624717600",
+        "origin": "F5"
+      },
+      {
+        "id": "R2-N2",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/adr/2026-12-14-an-approval-is-carried-over-the-changes-of-other-specs.md",
+        "line": 53,
+        "summary": "The ADR says changed structural facts cannot reopen review. planForCarry still compares Material and Kinds.",
+        "carried": "not-fixed",
+        "source": "rrn-ba7546742e93981d",
+        "origin": "N2"
+      },
+      {
+        "id": "R2-N3",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_bundle.go",
+        "line": 5369,
+        "summary": "R6: with no bound run, lines 5311-5314 still substitute advisory CheckoutHead for Subject.Head. If the record first lands with CheckoutHead at a known beta commit changing a shared file after alpha, the content check can pass there although alpha’s change-set head lacks the reviewed bytes. The ambiguity walk allows beta’s trailer. Require the unbound content check at the change-set head and cover a populated CheckoutHead.",
+        "carried": "partial",
+        "source": "rrn-ba7546742e93981d",
+        "origin": "N3"
+      },
+      {
+        "id": "R3-Anchor3",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/review_bundle.go",
+        "line": 5376,
+        "summary": "R6. With no bound run, let alpha own the indexed commit and known beta supply the reviewed bytes at CheckoutHead before the record lands. Clearing Subject.Head or setting it to CheckoutHead skips the new check. Both fields are excluded from the digest at 1942–1946. The ambiguity walk checks membership and trailers, never alpha’s bytes. Resolve the head from the approved change sets and require its content or refuse carry.",
+        "source": "rrn-2c523fad15ee0a3f",
+        "origin": "Anchor3"
+      },
+      {
+        "id": "R3-Docs3",
+        "round": 3,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": ".pose/adr/2026-12-14-an-approval-is-carried-over-the-changes-of-other-specs.md",
+        "line": 53,
+        "summary": "The ADR promises changed structural facts never reopen review. R1 retains Material and Kinds in plan equality.",
+        "source": "rrn-2c523fad15ee0a3f",
+        "origin": "Docs3"
+      },
+      {
+        "id": "R3-Reason3",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/review_batch.go",
+        "line": 1984,
+        "summary": "R2. After a finished approval, a matching replacement bundle without an attestation produces a blocker at review_bundle.go:3880, outside the carry warning branch. Prepare with a different lead can reseal it at 2104–2111. The warning-only helper returns an empty reason, leaving the sealed row unexplained. Use a bounded verification blocker or state for previously approved scopes.",
+        "source": "rrn-2c523fad15ee0a3f",
+        "origin": "Reason3"
+      }
+    ]
+  },
+  "thread": {
+    "round": 4,
+    "mode": "new",
+    "from": "rrn-2c523fad15ee0a3f",
+    "reason": "review group review-20261215-db38f5a00eb82e4c: a member run on its own opens its own session"
+  },
+  "group": "review-20261215-db38f5a00eb82e4c"
+}

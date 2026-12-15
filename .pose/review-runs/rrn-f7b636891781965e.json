@@ -1,0 +1,233 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-eb2a3dedb2",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-validation-and-review-cost-less",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:d66369fbdf3edf23007571e7e91c7f9ba112f269dfc663dad15091067992dfd5",
+    "wire_bytes": 41068,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:18181046aaef2f0e5308fb7b813ae621b3f4d6ee89a9f45fe2db3a9a4b6f9866",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.3-astra"
+    },
+    "config_digest": "sha256:8923a1a8ba64cb93b85aaa581ba7d0dd8d94af724deda0b6b1b00667b51228ba",
+    "command_template_digest": "sha256:22b702a726909ca70b6124496ae2255773f3db3008e51c35f0687131367af8d7",
+    "argv_digest": "sha256:bd5d95e90d50d7152b158126c90ef791089f876bf32720357fe207850ab5d7b9",
+    "executable_digest": "sha256:f9b71b1aa583ce0044f5b064997068db96696706e1922eff0dd071e25d9e6004",
+    "template_version": "review-brief/23",
+    "wire_digest": "sha256:d66369fbdf3edf23007571e7e91c7f9ba112f269dfc663dad15091067992dfd5",
+    "notes_digest": "sha256:ea0265df6a33aad52a8009017af88b54691b51a5370eac703212fac50e92b06b",
+    "raw_transcript_digest": "sha256:f216c763e39e9f2e67e41a65e1b2ab2a0e131545c8cff9de486ecfd5a7ed88bb",
+    "raw_output_digest": "sha256:c659c10528992081408206370308a269578d058e49516f130d76f36ad7385fc1",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:7219ee971529abe0e73c6e8665e4c35d41a29f21502b207a0951f94628f7766d",
+  "tree_digest": "sha256:de676a29aeda13bb80fe19b752239943819c31fa886cd4e54d5cdbd836c34819",
+  "brief_notes": "Convergence rule (from the project's review policy, not from the implementer):\n- A finding is disposed `blocker` only when it is high, or medium and breaks a stated requirement (cite its R-id) or a public contract (name it), with the concrete scenario that breaks it; every other finding, low ones always, is a `follow-up` with `action`, `owner` and `review_by`.\n- From round 10 on, a review only confirms (this is round 3).\n- For each `follow-up`, say in its `action` the change you suggest and whether it is small and within this scope: the lead judges every follow-up on its merit and fixes now the ones worth it, whatever their severity.\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-eb2a3dedb239a0290702e70f41235c61548a2f92613abf6c2d98927f7ebcd929",
+  "reason": "batch review 20261215T110001-2686bf05",
+  "schema_version": 1,
+  "run_id": "rrn-f7b636891781965e",
+  "scope": "spec:pose-validation-and-review-cost-less",
+  "bundle_id": "rvb-f7ded08bc17e953f",
+  "bundle_digest": "sha256:f7ded08bc17e953fcd18e8c8f95635155fdd671d15911f08d581d551d75a792c",
+  "sealed_commit": "b81bb9345463cb26690d432616bdcea79630252f",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "b81bb9345463cb26690d432616bdcea79630252f",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:f2782e2a17037b87dfa3e1616dad0ee9c3e88f78f82aaa5f3419be150e705523",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.3-astra",
+  "started_at": "2026-12-15T11:12:59.994463357Z",
+  "ended_at": "2026-12-15T11:20:05.932050553Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:bda99a2c751bb7c6303e214b17149656e9b1eacd6fc04e859ad8cb7a859b7d9f",
+  "transcript_path": ".pose/review-runs/rrn-f7b636891781965e.transcript",
+  "output": "decision: changes-requested\n\n**Two blockers** affect the engine used for validation.\n\n- **N1 · Medium · R3** — `engine_build.go:30` and `publish.go:272` name the Windows binary `pose`. Go preserves an explicit output filename (`cmd/go/internal/work/build.go:543`), then searches for suffixed names on launch (`os/exec/lp_windows.go:37–57`). Prepare fails before validation.\n- **N2 · Medium · R1** — `validate_carry.go:338` opens the macOS executable by pathname after launch. A concurrent upgrade can make the old process hash the new binary. The handle test covers replacement only after opening.\n\nThe sealed batch carried **244 of 244 checks** across four index changes. Windows and macOS conclusions come from source inspection and sealed cross-builds. Neither platform was run here.\n\n**Rules applied during review** — Mixed Go and documentation change reviewed under the POSE review workflow, backend Go, security, documentation and delivery evidence rules. The debt scan was incomplete for two sources. The draft below accounts for all six prior findings, six follow-ups and all 16 criteria.\n\n```pose-draft\n{\n  \"schema\": \"pose.review.draft/v1\",\n  \"decision\": \"changes-requested\",\n  \"findings\": [\n    {\n      \"id\": \"N1\",\n      \"severity\": \"medium\",\n      \"disposition\": \"blocker\",\n      \"file\": \"pose-mcp/internal/cli/engine_build.go\",\n      \"line\": 30,\n      \"summary\": \"R3 breaks on Windows. Explicit go build -o writes pose, while os/exec searches pose plus PATHEXT and cannot start it. publish.go:272 uses the same name. Use pose.exe on Windows in both paths and test a real launch.\"\n    },\n    {\n      \"id\": \"N2\",\n      \"severity\": \"medium\",\n      \"disposition\": \"blocker\",\n      \"file\": \"pose-mcp/internal/cli/validate_carry.go\",\n      \"line\": 338,\n      \"summary\": \"R1 breaks if a macOS upgrade replaces the executable after exec but before package initialization. A opens B by pathname and can reuse B’s results. Verify the handle against the loaded image or decline comparison when uncertain.\"\n    },\n    {\n      \"id\": \"N3\",\n      \"severity\": \"low\",\n      \"disposition\": \"follow-up\",\n      \"file\": \"pose-mcp/internal/cli/validate_engine_identity_test.go\",\n      \"line\": 117,\n      \"summary\": \"The test renames a file still open without Windows delete sharing. Go syscall_windows.go:395 permits read and write sharing only, so the rename fails.\",\n      \"action\": \"Test replacement where supported and assert Windows sharing behavior separately. Small and in scope.\",\n      \"owner\": \"pose-maintainers\",\n      \"review_by\": \"2027-01-15\"\n    },\n    {\n      \"id\": \"N4\",\n      \"severity\": \"low\",\n      \"disposition\": \"follow-up\",\n      \"file\": \"pose-mcp/internal/cli/validate_carry.go\",\n      \"line\": 94,\n      \"summary\": \"An unreadable unstamped development build is described as modified from a recorded revision it lacks.\",\n      \"action\": \"Distinguish missing identity from dirty revision. Small and in scope.\",\n      \"owner\": \"pose-maintainers\",\n      \"review_by\": \"2027-01-15\"\n    },\n    {\n      \"id\": \"N5\",\n      \"severity\": \"low\",\n      \"disposition\": \"follow-up\",\n      \"file\": \"pose-mcp/internal/cli/review_batch.go\",\n      \"line\": 469,\n      \"summary\": \"Without engine source, temp directory or owner lock failure prevents the in-process fallback at line 484.\",\n      \"action\": \"Check for source before allocating scratch. Small and in scope.\",\n      \"owner\": \"pose-maintainers\",\n      \"review_by\": \"2027-01-15\"\n    },\n    {\n      \"id\": \"N6\",\n      \"severity\": \"low\",\n      \"disposition\": \"follow-up\",\n      \"file\": \"docs-site/docs/cli.md\",\n      \"line\": 52,\n      \"summary\": \"Lines 52 and 165 omit the unreadable-image fallback, unstamped development refusal and case-sensitive filesystem prerequisite for carry.\",\n      \"action\": \"Qualify reuse and describe fallback. Small and in scope.\",\n      \"owner\": \"pose-maintainers\",\n      \"review_by\": \"2027-01-15\"\n    },\n    {\n      \"id\": \"N7\",\n      \"severity\": \"medium\",\n      \"disposition\": \"follow-up\",\n      \"file\": \"pose-mcp/internal/cli/review_batch.go\",\n      \"line\": 1804,\n      \"summary\": \"A failed build can print a credential-bearing dependency URL or terminal controls on its last line. Raw output reaches JSON and stderr at lines 1428 and 1440 without the scrub used at publish.go:196.\",\n      \"action\": \"Scrub subprocess diagnostics before extracting lines and test both renderers. Small and in scope.\",\n      \"owner\": \"pose-maintainers\",\n      \"review_by\": \"2027-01-15\"\n    },\n    {\n      \"id\": \"N8\",\n      \"severity\": \"low\",\n      \"disposition\": \"follow-up\",\n      \"file\": \"docs-site/docs/monorepo-recipes.md\",\n      \"line\": 168,\n      \"summary\": \"The summary still calls high criticality an always-validate signal despite the carry exception at line 146.\",\n      \"action\": \"Restrict the summary to changed scope without carry. Small and in scope.\",\n      \"owner\": \"pose-maintainers\",\n      \"review_by\": \"2027-01-15\"\n    }\n  ],\n  \"prior_findings\": [\n    {\n      \"id\": \"R1-F3\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"validate_carry.go:93–94 still reports a modified revision for every unverifiable build.\"\n    },\n    {\n      \"id\": \"R1-F4\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"review_batch.go:469–484 still allocates and locks scratch before checking for source.\"\n    },\n    {\n      \"id\": \"R2-N1\",\n      \"status\": \"partial\",\n      \"evidence\": \"validate_carry.go:330–361 hashes a held file, but engine_build.go:30 prevents Windows launch. validation_cost_test.go:20 mocks execution.\"\n    },\n    {\n      \"id\": \"R2-N2\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"validate_carry.go:93–94 still reports a modified revision for every unverifiable build.\"\n    },\n    {\n      \"id\": \"R2-N3\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"review_batch.go:469–484 still allocates and locks scratch before checking for source.\"\n    },\n    {\n      \"id\": \"R2-N4\",\n      \"status\": \"not-fixed\",\n      \"evidence\": \"docs-site/docs/cli.md:52,165 still omit fallback and refusal.\"\n    }\n  ],\n  \"sweep\": \"Reviewed all 14 entries, R1–R3 and R5–R6, both build paths, Go platform behavior, cache selection, dependency widening, lock lifetime, diagnostics, tests and docs. Excluded unrelated commits and J1/J2.\",\n  \"criteria\": [\n    {\n      \"id\": \"assumption-integrity\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N2\"\n    },\n    {\n      \"id\": \"backend-concurrency\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N2\"\n    },\n    {\n      \"id\": \"backend-contracts\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N1\"\n    },\n    {\n      \"id\": \"backend-input-errors\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N4\"\n    },\n    {\n      \"id\": \"backend-integration-impact\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N1\"\n    },\n    {\n      \"id\": \"backend-observability\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N7\"\n    },\n    {\n      \"id\": \"compatibility\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N1\"\n    },\n    {\n      \"id\": \"correctness\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N1\"\n    },\n    {\n      \"id\": \"cross-component-integration\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N1\"\n    },\n    {\n      \"id\": \"design-causality\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-2fbab6534c34e540\",\n      \"rationale\": \"Shared build flags remove path and revision differences. The batch result carries 244 checks across four index changes. R6 preserves dependency widening and R5 shortens the lock test.\"\n    },\n    {\n      \"id\": \"documentation\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N6\"\n    },\n    {\n      \"id\": \"operability\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N5\"\n    },\n    {\n      \"id\": \"requirements\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N2\"\n    },\n    {\n      \"id\": \"scope\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-2fbab6534c34e540\",\n      \"rationale\": \"The attributed changes cover R1–R3, R5 and R6. R4 was withdrawn. No matrix or suite partition changed.\"\n    },\n    {\n      \"id\": \"security\",\n      \"disposition\": \"finding\",\n      \"evidence\": \"N7\"\n    },\n    {\n      \"id\": \"solution-proportionality\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-2fbab6534c34e540\",\n      \"rationale\": \"One build argument helper and a carry-only policy switch avoid a cache redesign. Version alone cannot distinguish development builds. Revisit the handle approach when it cannot prove image identity.\"\n    }\n  ],\n  \"tools\": [\n    {\n      \"id\": \"artifact-check\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose artifact-check --spec pose-validation-and-review-cost-less --strict\"\n    },\n    {\n      \"id\": \"assess-design\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"structure:design-2fbab6534c34e540\"\n    },\n    {\n      \"id\": \"assess-discover\",\n      \"component\": \"docs-site\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose assess discover --no-persist --component docs-site\"\n    },\n    {\n      \"id\": \"assess-discover\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose assess discover --no-persist --component pose-mcp\"\n    },\n    {\n      \"id\": \"assess-integrate\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"integration:pose-mcp/go/delivery-integration\"\n    },\n    {\n      \"id\": \"assess-tech-debt\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose assess tech-debt --no-persist\",\n      \"rationale\": \"Exited zero with an incomplete scan of two sources. Checked the scoped changes directly.\"\n    },\n    {\n      \"id\": \"closeout-check\",\n      \"disposition\": \"deferred\",\n      \"rationale\": \"Requires completed review and attestation.\"\n    },\n    {\n      \"id\": \"review-check\",\n      \"disposition\": \"deferred\",\n      \"rationale\": \"Requires completed review and attestation.\"\n    },\n    {\n      \"id\": \"suggest-review\",\n      \"component\": \"docs-site\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose suggest review --path docs-site\"\n    },\n    {\n      \"id\": \"suggest-review\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"command:pose suggest review --path pose-mcp\"\n    },\n    {\n      \"id\": \"surface-check\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"reachability:pose-mcp/go/delivery-reachability\"\n    },\n    {\n      \"id\": \"validate\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"build:pose-mcp/go/build\"\n    },\n    {\n      \"id\": \"validate\",\n      \"component\": \"docs-site\",\n      \"disposition\": \"not-used\",\n      \"rationale\": \"Matrix declares no producer.\"\n    },\n    {\n      \"id\": \"validate\",\n      \"component\": \"pose-mcp\",\n      \"disposition\": \"passed\",\n      \"evidence\": \"unit:pose-mcp/go/test-cli-0\"\n    }\n  ]\n}\n```",
+  "policy_digest": "sha256:8dae37834ffa7e6eba4351a247785d44e43aad1b53c9ada1f9f0ba3c8d53f373",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:b054745dc715e0b541c391031c3e95108bcb825d4f0465d24633e15815b4c301",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 3,
+  "brief_round": {
+    "number": 3,
+    "prior_run_id": "rrn-2f1df4a2926d743e",
+    "prior_bundle_id": "rvb-1db26beeeac4fd4e",
+    "prior_head": "f7c2e8dbd8f9b1e275ae4f6813c4eb87651f1003",
+    "prior_draft_digest": "sha256:78616961c99fc918156e750f1f83aa6ce12a5169dfbd92da2e5ae91d3b2d90c3",
+    "open": [
+      {
+        "id": "R1-F3",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/validate_carry.go",
+        "line": 93,
+        "summary": "An unreadable unstamped development build is reported as modified from a recorded revision even when no revision exists.",
+        "carried": "not-fixed",
+        "source": "rrn-1b640e46e0fc682c",
+        "origin": "F3"
+      },
+      {
+        "id": "R1-F4",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/review_batch.go",
+        "line": 469,
+        "summary": "Even without engine source, prepare now requires temporary storage and a scratch lock. A lock failure prevents the existing in-process validation.",
+        "carried": "not-fixed",
+        "source": "rrn-1b640e46e0fc682c",
+        "origin": "F4"
+      },
+      {
+        "id": "R2-N1",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/validate_carry.go",
+        "line": 320,
+        "summary": "R3 fails on macOS and Windows. engineExecutable always declines there. Both builds omit VCS data (engine_build.go:15) and retain -dev, so line 381 makes even identical builds incomparable. Prepare reruns all checks after an index-only change. Provide stable running-image identity on supported platforms and test actual publish-to-prepare reuse.",
+        "source": "rrn-2f1df4a2926d743e",
+        "origin": "N1"
+      },
+      {
+        "id": "R2-N2",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/validate_carry.go",
+        "line": 94,
+        "summary": "An unstamped development build with no readable image is described as modified from a recorded revision even when none exists.",
+        "source": "rrn-2f1df4a2926d743e",
+        "origin": "N2"
+      },
+      {
+        "id": "R2-N3",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/review_batch.go",
+        "line": 469,
+        "summary": "A repository without engine source now fails before in-process validation if temporary storage or the scratch lock is unavailable.",
+        "source": "rrn-2f1df4a2926d743e",
+        "origin": "N3"
+      },
+      {
+        "id": "R2-N4",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "docs-site/docs/cli.md",
+        "line": 52,
+        "summary": "Lines 52 and 165 promise reuse and executable hashing without explaining the unreadable-image fallback or the unstamped development refusal.",
+        "source": "rrn-2f1df4a2926d743e",
+        "origin": "N4"
+      }
+    ]
+  },
+  "thread": {
+    "round": 3,
+    "mode": "new",
+    "from": "rrn-9e772a57cf5f4c8b",
+    "reason": "review group review-20261215-db38f5a00eb82e4c: routing.rounds is cold-session"
+  },
+  "group": "review-20261215-db38f5a00eb82e4c"
+}
