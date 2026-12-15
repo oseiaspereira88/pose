@@ -1,0 +1,56 @@
+{
+  "batch": "20261215T152957-451fba90",
+  "follow_ups": [
+    {
+      "id": "Series28",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:480 — A worker that connects, waits because the queue is empty and exits passes as judged. Plain and exits escapes the veto.",
+      "disposition": "wait",
+      "reason": "Series28: approved spec: waits for its close and is fixed after it under another spec's trailer",
+      "decided_at": "2026-12-15T15:56:14Z"
+    },
+    {
+      "id": "Timers28",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:467 — Timer1 and Timer2 qualify as items in waits for Timer1 and Timer2 because the device requires both events, suppressing an operational finding.",
+      "disposition": "wait",
+      "reason": "Timers28: approved spec: waits for its close and is fixed after it under another spec's trailer",
+      "decided_at": "2026-12-15T15:56:14Z"
+    },
+    {
+      "id": "List28",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:295 — Add metrics, waits because the follow-up requires schema, API, and UI changes loses its cause at the Oxford comma.",
+      "disposition": "wait",
+      "reason": "List28: approved spec: waits for its close and is fixed after it under another spec's trailer",
+      "decided_at": "2026-12-15T15:56:14Z"
+    },
+    {
+      "id": "Cost28",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:292 — Repeating x, waits because y, then without periods searches every remaining suffix before rejection, taking quadratic time.",
+      "disposition": "wait",
+      "reason": "Cost28: approved spec: waits for its close and is fixed after it under another spec's trailer",
+      "decided_at": "2026-12-15T15:56:14Z"
+    },
+    {
+      "id": "Empty28",
+      "severity": "low",
+      "text": "pose-mcp/internal/pose/review_brief.go:671 — The empty message excludes short reasons skipped by the parser, including D2 exclusions.",
+      "disposition": "wait",
+      "reason": "Empty28: approved spec: waits for its close and is fixed after it under another spec's trailer",
+      "decided_at": "2026-12-15T15:56:14Z"
+    },
+    {
+      "id": "Boundary28",
+      "severity": "medium",
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:70 — [open] Verify worker behavior: waits for N1, EOF-triggered shutdown or timeout. The colon short-circuits judgedCommaDeferral, bypassing D2 at 367 and suppressing an unjudged report. This path predates 57d5f701b.",
+      "disposition": "wait",
+      "reason": "Boundary28: approved spec: waits for its close and is fixed after it under another spec's trailer",
+      "decided_at": "2026-12-15T15:56:14Z"
+    }
+  ],
+  "run": "rrn-526ed864054edac2",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-review-brief-lists-judged-follow-ups"
+}

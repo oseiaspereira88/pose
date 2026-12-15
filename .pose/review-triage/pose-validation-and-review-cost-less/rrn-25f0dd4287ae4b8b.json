@@ -1,0 +1,56 @@
+{
+  "batch": "20261215T152957-451fba90",
+  "follow_ups": [
+    {
+      "id": "N3",
+      "severity": "medium",
+      "text": "pose-mcp/internal/cli/review_batch.go:486 — SIGTERM to prepare alone can orphan validation. publish.go:25 starts an independent command and only the child installs validate.go:1551 cancellation handling.",
+      "disposition": "wait",
+      "reason": "N3: a prepare killed by a signal leaves its validation to finish or be reclaimed by the batch's cleanup; propagating cancellation to the engine child is its own change",
+      "decided_at": "2026-12-15T15:56:14Z"
+    },
+    {
+      "id": "N4",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validate_carry.go:94 — An unstamped development build without a readable image is described as modified from a revision it lacks.",
+      "disposition": "wait",
+      "reason": "N4: the wording for an unreadable unstamped build is a message refinement; the carry is still refused",
+      "decided_at": "2026-12-15T15:56:14Z"
+    },
+    {
+      "id": "N5",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:469 — Without engine source, temporary storage or lock failure prevents the in-process fallback at line 484.",
+      "disposition": "wait",
+      "reason": "N5: a scratch lock failure is rare; falling back to in-process validation then is a refinement",
+      "decided_at": "2026-12-15T15:56:14Z"
+    },
+    {
+      "id": "N6",
+      "severity": "low",
+      "text": "docs-site/docs/cli.md:52 — Lines 52 and 165 promise reuse and hashing across checkouts without D1’s Linux restriction, unreadable-image fallback, unstamped development refusal or case sensitivity requirement.",
+      "disposition": "fix",
+      "reason": "N6: fixed: cli.md says the identity is read on Linux only and a validation elsewhere runs whole",
+      "decided_at": "2026-12-15T15:56:14Z"
+    },
+    {
+      "id": "N7",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validate_carry_test.go:1364 — The R6 test expects only a to run even on case-insensitive volumes or incomparable engines. The counter at line 42 also breaks on paths containing spaces.",
+      "disposition": "wait",
+      "reason": "N7: case-insensitive volumes refuse the carry by design; the R6 tests run on case-sensitive volumes, and quoting the fixture's counter path is a test refinement",
+      "decided_at": "2026-12-15T15:56:14Z"
+    },
+    {
+      "id": "N8",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validation_cost_test.go:21 — Both runner stubs verify arguments without exercising actual reuse across an index-only commit.",
+      "disposition": "wait",
+      "reason": "N8: an end-to-end launch test of the built engine costs a full build per run; the publish and prepare paths are exercised for real on every round",
+      "decided_at": "2026-12-15T15:56:14Z"
+    }
+  ],
+  "run": "rrn-25f0dd4287ae4b8b",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-validation-and-review-cost-less"
+}
