@@ -12,7 +12,10 @@
     {
       "id": "Pin24",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/delivery_integrity.go:465 — HEAD can change between sizing and reading or before 619. Clean names at 439 stand in for committed bytes."
+      "text": "pose-mcp/internal/pose/delivery_integrity.go:465 — HEAD can change between sizing and reading or before 619. Clean names at 439 stand in for committed bytes.",
+      "disposition": "wait",
+      "reason": "Pin24: as Pin23 in round 44, HEAD moving between sizing and reading is a same-user process per ADR local-disk-operations-trust-the-same-user; a commit-pinned read path is its own change",
+      "decided_at": "2026-12-15T02:51:42Z"
     },
     {
       "id": "Disk24",
