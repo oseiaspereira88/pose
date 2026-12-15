@@ -1,0 +1,2031 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-b89d3efecd",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-instance-relocation-journal",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:a55f87389bb161efe9ca26e8ed41952fa33d69304d450256b5f2afdd752ec7f8",
+    "wire_bytes": 81316,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:59ee484dc8c7e92ff472dfd2c20f608fcd8cdef5f48011f1776129cc63c3bc5b",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.3-astra"
+    },
+    "config_digest": "sha256:8923a1a8ba64cb93b85aaa581ba7d0dd8d94af724deda0b6b1b00667b51228ba",
+    "command_template_digest": "sha256:22b702a726909ca70b6124496ae2255773f3db3008e51c35f0687131367af8d7",
+    "argv_digest": "sha256:03a1c427ba683e92cf0e2661f61d0035ecf6212a57b627fbb155adb982798b79",
+    "executable_digest": "sha256:f9b71b1aa583ce0044f5b064997068db96696706e1922eff0dd071e25d9e6004",
+    "template_version": "review-brief/23",
+    "wire_digest": "sha256:a55f87389bb161efe9ca26e8ed41952fa33d69304d450256b5f2afdd752ec7f8",
+    "notes_digest": "sha256:ca8d4dd50ec28d4544b9c45a1131a4100f17a6d3ff0da344c0aff4d075e267cd",
+    "raw_transcript_digest": "sha256:d2d6523f5bd2471a8a799535c112a244d2a9b7411f814d53c9abf8eca461dc88",
+    "raw_output_digest": "sha256:f0de2651ab8867426b4029f07e64b3b10dec4d94e0f5565e818609e212f3fe8c",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:e53d001f59765d62886e6ca38f87b62845f6fbda2039646cbf49349d3e37b8ea",
+  "tree_digest": "sha256:9ad22ac5bd96d74354b9d65396582232ac7238f5226580e5d16f815db2d544d0",
+  "brief_notes": "Convergence rule (from the project's review policy, not from the implementer):\n- This is a confirmation round (round 26; the policy confirms from round 10 on), and this rule replaces the ordinary one: state what became of each blocker of the previous round, and dispose as `blocker` only a high finding or a regression of the latest fixes, of any severity but low (say which change introduced it). Every other finding, and one raised and deferred before, is a `follow-up` with `action`, `owner` and `review_by`.\n- For each `follow-up`, say in its `action` the change you suggest and whether it is small and within this scope: the lead judges every follow-up on its merit and fixes now the ones worth it, whatever their severity.\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-b89d3efecdb3b0c226e1e13a720c11ff654333a10570c0f8af900a1c4febc4f3",
+  "reason": "batch review 20261215T065009-c1a2575c",
+  "schema_version": 1,
+  "run_id": "rrn-d02db2337a55fc54",
+  "scope": "spec:pose-instance-relocation-journal",
+  "bundle_id": "rvb-a92cfda6ef3b6f7a",
+  "bundle_digest": "sha256:a92cfda6ef3b6f7a8cc079de9e403dabe75ae0b34c123444c20ba7c14347d251",
+  "sealed_commit": "e2cf09eae29caccb507b3f9bd504474e8e160afa",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "1608ad8e911c6b478874d1fc29685c5589b7a22f",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "b164e7cbdf059e1b25b65ce7a741b31d932e00cc",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "fc5b6d6045b1e81322cc8c22c9708f72dd9a9aa1",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    },
+    {
+      "commit": "707b97f2984ec66c72507c51f46c3a38c6085915",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-approval-outlives-other-specs-changes"
+    },
+    {
+      "commit": "d695ad7ecf59b7a6aa6c1678527e8f89d837c6b8",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-reclaims-its-own-leftovers"
+    },
+    {
+      "commit": "b63cbc5c3292f3c752338fb1ba0e2baafd7a4eb8",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-instance-relocation-journal"
+    },
+    {
+      "commit": "f00fcc79855c18ab0633b621fac3fa674e9d3641",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-review-brief-lists-judged-follow-ups"
+    },
+    {
+      "commit": "371a73544991b3fb48f3d5622e9c6a83464c6815",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch review of spec:pose-validation-and-review-cost-less"
+    },
+    {
+      "commit": "35a4002072a22850a72af0b38306905e18f33163",
+      "specs": [
+        "pose-reclaims-its-own-leftovers"
+      ],
+      "subject": "fix(pose): a resumable runtime keeps its owner's retention, and an unreadable retention collects nothing by age"
+    },
+    {
+      "commit": "8da53939f4bce5a686a351b5c843dbced99825b9",
+      "specs": [
+        "pose-validation-and-review-cost-less"
+      ],
+      "subject": "test(pose): the built engine is read from the arguments, not split on spaces"
+    },
+    {
+      "commit": "6ce6b4185ed4af1f83ce3406f87f15e6e4732b8d",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-approval-outlives-other-specs-changes follow-up N2"
+    },
+    {
+      "commit": "3559d569ce40f2c9d9eae7dd74432012581792f5",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-instance-relocation-journal follow-up Chain25, Pin25, Disk25, Crash25, Open2"
+    },
+    {
+      "commit": "4302ebc14c237ab151f722d1dff5093f5c65409b",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-reclaims-its-own-leftovers follow-up F3, F4, F5, F6, F7, F8, F9, F10, F11, F"
+    },
+    {
+      "commit": "07b80c72d88eaf0bef3de5533999905727191081",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-review-brief-lists-judged-follow-ups follow-up Series24, Timers24, List24, C"
+    },
+    {
+      "commit": "88d5321208a29ccf5339ec661a09c0f34677d2d2",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the triage of spec:pose-validation-and-review-cost-less follow-up F3, F4, F5"
+    },
+    {
+      "commit": "40d577c2582f1aa2d9c1a9f2335a48eed02f731e",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate the indexes of review batch 20261215T052002-3af00f16"
+    },
+    {
+      "commit": "20d927f1bf06f5cb0f970ff7e1e93557c70dbf51",
+      "subject": "Merge branch 'main' into pose-fixes/gaps"
+    },
+    {
+      "commit": "f7c2e8dbd8f9b1e275ae4f6813c4eb87651f1003",
+      "specs": [
+        "pose-validation-and-review-cost-less"
+      ],
+      "subject": "chore(pose): index pose-validation-and-review-cost-less"
+    },
+    {
+      "commit": "f06cb3b981d2ceace0384a4f6b5e7c80f6ead579",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): record the batch validation at the batch head"
+    },
+    {
+      "commit": "b40d5e6706f9f9ad888f5fa8e4e226f0167f29cb",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): regenerate indexes after the batch validation"
+    },
+    {
+      "commit": "e2cf09eae29caccb507b3f9bd504474e8e160afa",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "batch_touched": [
+    "pose-mcp/internal/cli/archive_move_linux.go"
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:d393cb0fe8d4dad82dd21587eaf9fcbff21a9597c4c30dadcd7c66f4d370b54e",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.3-astra",
+  "started_at": "2026-12-15T07:03:44.574868553Z",
+  "ended_at": "2026-12-15T07:11:38.338013744Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:9151f4d74bab5302b8adb941a1c15e64b4795c89ebc64bf120523fd9958013c1",
+  "transcript_path": ".pose/review-runs/rrn-d02db2337a55fc54.transcript",
+  "output": "decision: changes-requested\n\n**Win26 blocks approval.** The Unix fix checks the held directory and uses `renameat`. Windows accepts any directory and looks up the staging name again. A parent writer can still substitute evidence. The platform test split fixes R25-Windows25, but R25-Stage25 remains partial. Native Windows coverage should verify that a replacement never reaches the results path.\n\nStrict artifact and surface checks passed with 57 claims and 244 surface results. I used the sealed validation results. The read-only sandbox blocked Go tests, race tests and vet before execution. The draft checker accepted the conclusion. No repository changes or attestation.\n\n```pose-draft\n{\n  \"schema\":\"pose.review.draft/v1\",\n  \"decision\":\"changes-requested\",\n  \"prior_findings\":[\n    {\"id\":\"R10-GraphJournalAuthority\",\"status\":\"partial\",\"evidence\":\"delivery_integrity.go:439,770\"},\n    {\"id\":\"R10-GraphRepeatedScan\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:518\"},\n    {\"id\":\"R10-SpecFormatInterruptedMove\",\"status\":\"not-fixed\",\"evidence\":\"spec_format.go:316\"},\n    {\"id\":\"R11-J11RecordAuthority\",\"status\":\"partial\",\"evidence\":\"delivery_integrity.go:439,770\"},\n    {\"id\":\"R11-J11GraphCost\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:518\"},\n    {\"id\":\"R11-J11FormatRecovery\",\"status\":\"not-fixed\",\"evidence\":\"spec_format.go:316\"},\n    {\"id\":\"R12-J12Authority\",\"status\":\"partial\",\"evidence\":\"delivery_integrity.go:439,770\"},\n    {\"id\":\"R12-J12Recovery\",\"status\":\"not-fixed\",\"evidence\":\"spec_format.go:316\"},\n    {\"id\":\"R12-J12Cost\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:518\"},\n    {\"id\":\"R13-J13Snapshot\",\"status\":\"partial\",\"evidence\":\"delivery_integrity.go:439,770\"},\n    {\"id\":\"R13-J13Recovery\",\"status\":\"not-fixed\",\"evidence\":\"spec_format.go:316\"},\n    {\"id\":\"R13-J13Cost\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:518\"},\n    {\"id\":\"R13-J13Directory\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:909\"},\n    {\"id\":\"R13-J13GitBounds\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:419\"},\n    {\"id\":\"R14-N1401\",\"status\":\"partial\",\"evidence\":\"delivery_integrity.go:439,770\"},\n    {\"id\":\"R14-N1406\",\"status\":\"not-fixed\",\"evidence\":\"spec_format.go:316\"},\n    {\"id\":\"R14-N1407\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:909\"},\n    {\"id\":\"R14-N1408\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:518\"},\n    {\"id\":\"R14-N1409\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:419\"},\n    {\"id\":\"R14-N1410\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:688\"},\n    {\"id\":\"R15-N1501\",\"status\":\"partial\",\"evidence\":\"delivery_integrity.go:439,770\"},\n    {\"id\":\"R15-N1505\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:465\"},\n    {\"id\":\"R15-N1506\",\"status\":\"not-fixed\",\"evidence\":\"spec_format.go:316\"},\n    {\"id\":\"R15-N1507\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:909\"},\n    {\"id\":\"R15-N1508\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:688\"},\n    {\"id\":\"R15-N1509\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:518\"},\n    {\"id\":\"R15-N1510\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:419\"},\n    {\"id\":\"R16-N164\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:465\"},\n    {\"id\":\"R16-N165\",\"status\":\"not-fixed\",\"evidence\":\"spec_format.go:316\"},\n    {\"id\":\"R16-N166\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:909\"},\n    {\"id\":\"R16-N167\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:688\"},\n    {\"id\":\"R16-N168\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:518\"},\n    {\"id\":\"R16-N169\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:419\"},\n    {\"id\":\"R16-N1610\",\"status\":\"not-fixed\",\"evidence\":\"spec_format.go:509\"},\n    {\"id\":\"R17-Stage17\",\"status\":\"partial\",\"evidence\":\"publish_held_dir.go:274,407\"},\n    {\"id\":\"R17-Chain17\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:506\"},\n    {\"id\":\"R17-Pin17\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:465\"},\n    {\"id\":\"R17-Disk17\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:763\"},\n    {\"id\":\"R17-Crash17\",\"status\":\"not-fixed\",\"evidence\":\"spec_format.go:316\"},\n    {\"id\":\"R17-Open17\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:909\"},\n    {\"id\":\"R17-List17\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:688\"},\n    {\"id\":\"R17-Cost17\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:518\"},\n    {\"id\":\"R17-Git17\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:419\"},\n    {\"id\":\"R17-Reservation17\",\"status\":\"not-fixed\",\"evidence\":\"spec_format.go:509\"},\n    {\"id\":\"R17-Link17\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:745\"},\n    {\"id\":\"R18-Stage18\",\"status\":\"partial\",\"evidence\":\"publish_held_dir.go:274,407\"},\n    {\"id\":\"R18-Chain18\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:506\"},\n    {\"id\":\"R18-Pin18\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:465\"},\n    {\"id\":\"R18-Disk18\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:763\"},\n    {\"id\":\"R18-Crash18\",\"status\":\"not-fixed\",\"evidence\":\"spec_format.go:316\"},\n    {\"id\":\"R18-Open18\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:909\"},\n    {\"id\":\"R18-List18\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:688\"},\n    {\"id\":\"R18-Cost18\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:518\"},\n    {\"id\":\"R18-Git18\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:419\"},\n    {\"id\":\"R18-Reservation18\",\"status\":\"not-fixed\",\"evidence\":\"spec_format.go:509\"},\n    {\"id\":\"R18-Link18\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:745\"},\n    {\"id\":\"R19-Chain19\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:506\"},\n    {\"id\":\"R19-Pin19\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:465\"},\n    {\"id\":\"R19-Disk19\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:763\"},\n    {\"id\":\"R19-Crash19\",\"status\":\"not-fixed\",\"evidence\":\"spec_format.go:316\"},\n    {\"id\":\"R19-Open19\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:909\"},\n    {\"id\":\"R19-List19\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:688\"},\n    {\"id\":\"R19-Cost19\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:518\"},\n    {\"id\":\"R19-Git19\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:419\"},\n    {\"id\":\"R19-Reservation19\",\"status\":\"not-fixed\",\"evidence\":\"spec_format.go:509\"},\n    {\"id\":\"R19-Link19\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:745\"},\n    {\"id\":\"R19-Root19\",\"status\":\"not-fixed\",\"evidence\":\"open_dir_nofollow_unix.go:16\"},\n    {\"id\":\"R20-Chain20\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:506\"},\n    {\"id\":\"R20-Pin20\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:465\"},\n    {\"id\":\"R20-Disk20\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:763\"},\n    {\"id\":\"R20-Crash20\",\"status\":\"not-fixed\",\"evidence\":\"spec_format.go:316\"},\n    {\"id\":\"R20-Open20\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:909\"},\n    {\"id\":\"R20-List20\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:688\"},\n    {\"id\":\"R20-Cost20\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:518\"},\n    {\"id\":\"R20-Git20\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:419\"},\n    {\"id\":\"R20-Reservation20\",\"status\":\"not-fixed\",\"evidence\":\"spec_format.go:509\"},\n    {\"id\":\"R20-Link20\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:745\"},\n    {\"id\":\"R20-Root20\",\"status\":\"not-fixed\",\"evidence\":\"open_dir_nofollow_unix.go:16\"},\n    {\"id\":\"R21-Chain21\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:506\"},\n    {\"id\":\"R21-Pin21\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:465\"},\n    {\"id\":\"R21-Disk21\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:763\"},\n    {\"id\":\"R21-Crash21\",\"status\":\"not-fixed\",\"evidence\":\"spec_format.go:316\"},\n    {\"id\":\"R21-Open21\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:909\"},\n    {\"id\":\"R21-List21\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:688\"},\n    {\"id\":\"R21-Cost21\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:518\"},\n    {\"id\":\"R21-Git21\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:419\"},\n    {\"id\":\"R21-Reservation21\",\"status\":\"not-fixed\",\"evidence\":\"spec_format.go:509\"},\n    {\"id\":\"R21-Link21\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:745\"},\n    {\"id\":\"R21-Root21\",\"status\":\"not-fixed\",\"evidence\":\"open_dir_nofollow_unix.go:16\"},\n    {\"id\":\"R22-Chain22\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:506\"},\n    {\"id\":\"R22-Pin22\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:465\"},\n    {\"id\":\"R22-Disk22\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:763\"},\n    {\"id\":\"R22-Crash22\",\"status\":\"not-fixed\",\"evidence\":\"spec_format.go:316\"},\n    {\"id\":\"R22-Open22\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:909\"},\n    {\"id\":\"R22-List22\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:688\"},\n    {\"id\":\"R22-Cost22\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:518\"},\n    {\"id\":\"R22-Git22\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:419\"},\n    {\"id\":\"R22-Reservation22\",\"status\":\"not-fixed\",\"evidence\":\"spec_format.go:509\"},\n    {\"id\":\"R22-Link22\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:745\"},\n    {\"id\":\"R22-Root22\",\"status\":\"not-fixed\",\"evidence\":\"open_dir_nofollow_unix.go:16\"},\n    {\"id\":\"R22-Pair22\",\"status\":\"not-fixed\",\"evidence\":\"spec_format.go:355\"},\n    {\"id\":\"R22-Digest22\",\"status\":\"not-fixed\",\"evidence\":\"spec_format.go:323\"},\n    {\"id\":\"R23-Swap23\",\"status\":\"partial\",\"evidence\":\"publish_held_dir.go:274,407\"},\n    {\"id\":\"R23-Chain23\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:506\"},\n    {\"id\":\"R23-Pin23\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:465\"},\n    {\"id\":\"R23-Disk23\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:763\"},\n    {\"id\":\"R23-Crash23\",\"status\":\"not-fixed\",\"evidence\":\"spec_format.go:316\"},\n    {\"id\":\"R23-Open23\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:909\"},\n    {\"id\":\"R23-List23\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:688\"},\n    {\"id\":\"R23-Cost23\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:518\"},\n    {\"id\":\"R23-Git23\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:419\"},\n    {\"id\":\"R23-Reservation23\",\"status\":\"not-fixed\",\"evidence\":\"spec_format.go:509\"},\n    {\"id\":\"R23-Link23\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:745\"},\n    {\"id\":\"R23-Root23\",\"status\":\"not-fixed\",\"evidence\":\"open_dir_nofollow_unix.go:16\"},\n    {\"id\":\"R23-Pair23\",\"status\":\"not-fixed\",\"evidence\":\"spec_format.go:355\"},\n    {\"id\":\"R23-Digest23\",\"status\":\"not-fixed\",\"evidence\":\"spec_format.go:323\"},\n    {\"id\":\"R24-Swap24\",\"status\":\"partial\",\"evidence\":\"publish_held_dir.go:274,407\"},\n    {\"id\":\"R24-Chain24\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:506\"},\n    {\"id\":\"R24-Pin24\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:465\"},\n    {\"id\":\"R24-Disk24\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:763\"},\n    {\"id\":\"R24-Crash24\",\"status\":\"not-fixed\",\"evidence\":\"spec_format.go:316\"},\n    {\"id\":\"R24-Open24\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:909\"},\n    {\"id\":\"R24-List24\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:688\"},\n    {\"id\":\"R24-Cost24\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:518\"},\n    {\"id\":\"R24-Git24\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:419\"},\n    {\"id\":\"R24-Reservation24\",\"status\":\"not-fixed\",\"evidence\":\"spec_format.go:509\"},\n    {\"id\":\"R24-Link24\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:745\"},\n    {\"id\":\"R24-Root24\",\"status\":\"not-fixed\",\"evidence\":\"open_dir_nofollow_unix.go:16\"},\n    {\"id\":\"R24-Pair24\",\"status\":\"not-fixed\",\"evidence\":\"spec_format.go:355\"},\n    {\"id\":\"R24-Digest24\",\"status\":\"not-fixed\",\"evidence\":\"spec_format.go:323\"},\n    {\"id\":\"R25-Stage25\",\"status\":\"partial\",\"evidence\":\"publish_held_dir.go:274,407\"},\n    {\"id\":\"R25-Windows25\",\"status\":\"fixed\",\"evidence\":\"publish_held_dir_swap_other_test.go:39\"},\n    {\"id\":\"R25-Chain25\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:506\"},\n    {\"id\":\"R25-Pin25\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:465\"},\n    {\"id\":\"R25-Disk25\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:763\"},\n    {\"id\":\"R25-Crash25\",\"status\":\"not-fixed\",\"evidence\":\"spec_format.go:316\"},\n    {\"id\":\"R25-Open25\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:909\"},\n    {\"id\":\"R25-List25\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:688\"},\n    {\"id\":\"R25-Cost25\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:518\"},\n    {\"id\":\"R25-Git25\",\"status\":\"not-fixed\",\"evidence\":\"delivery_integrity.go:419\"},\n    {\"id\":\"R25-Reservation25\",\"status\":\"not-fixed\",\"evidence\":\"spec_format.go:509\"},\n    {\"id\":\"R25-Link25\",\"status\":\"not-fixed\",\"evidence\":\"relocation_journal.go:745\"},\n    {\"id\":\"R25-Root25\",\"status\":\"not-fixed\",\"evidence\":\"open_dir_nofollow_unix.go:16\"},\n    {\"id\":\"R25-Pair25\",\"status\":\"not-fixed\",\"evidence\":\"spec_format.go:355\"},\n    {\"id\":\"R25-Digest25\",\"status\":\"not-fixed\",\"evidence\":\"spec_format.go:323\"}\n  ],\n  \"sweep\":\"R1-R4 and D1-D5 across journal schema, migration, format, release, bundle, transcript, results, delivery graph, index, platform moves, rollback, tests and prior findings. Used sealed archive blob a33a73c26.\",\n  \"findings\":[\n    {\n      \"id\":\"Win26\",\n      \"severity\":\"high\",\n      \"disposition\":\"blocker\",\n      \"file\":\"pose-mcp/internal/pose/publish_held_dir.go\",\n      \"line\":274,\n      \"summary\":\"Windows skips mode checks and open_regular_other.go:22 always returns true. A different parent writer's directory passes at 347. rename_held_dir_other.go:12 also reopens the stage by name. A substituted result can remain canonical on error at 415. L1 excludes parent writers. Require private ACLs and a bound source or fail closed.\"\n    },\n    {\n      \"id\":\"Chain26\",\n      \"severity\":\"medium\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/pose/delivery_integrity.go\",\n      \"line\":506,\n      \"summary\":\"Mixed file, directory and file hops fail when arch/other survives but arch/x moved again. Line 569 ignores exact hops.\",\n      \"action\":\"Share hop selection, larger in scope.\",\n      \"owner\":\"pose-mcp\",\n      \"review_by\":\"2027-01-15\"\n    },\n    {\n      \"id\":\"Pin26\",\n      \"severity\":\"medium\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/pose/delivery_integrity.go\",\n      \"line\":465,\n      \"summary\":\"HEAD can change between sizing, reading and verification. Clean diff names stand in for committed bytes at 439.\",\n      \"action\":\"Pin one tree and stream its blobs, larger in scope.\",\n      \"owner\":\"pose-mcp\",\n      \"review_by\":\"2027-01-15\"\n    },\n    {\n      \"id\":\"Disk26\",\n      \"severity\":\"medium\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/pose/delivery_integrity.go\",\n      \"line\":763,\n      \"summary\":\"A directory-only move accepts a locally deleted indexed child because carried is empty.\",\n      \"action\":\"Check the stopping file on disk, small in scope.\",\n      \"owner\":\"pose-mcp\",\n      \"review_by\":\"2027-01-15\"\n    },\n    {\n      \"id\":\"Crash26\",\n      \"severity\":\"medium\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/cli/spec_format.go\",\n      \"line\":316,\n      \"summary\":\"Interruption before recording at 323 leaves a conversion retry skips. Release also moves before recording at release_lifecycle.go:366.\",\n      \"action\":\"Persist recoverable intent for both writers, larger in scope.\",\n      \"owner\":\"pose-mcp\",\n      \"review_by\":\"2027-01-15\"\n    },\n    {\n      \"id\":\"Open26\",\n      \"severity\":\"medium\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/pose/relocation_journal.go\",\n      \"line\":909,\n      \"summary\":\"A FIFO journal root blocks native Open before enumeration.\",\n      \"action\":\"Require a directory with a nonblocking open, small in scope.\",\n      \"owner\":\"pose-mcp\",\n      \"review_by\":\"2027-01-15\"\n    },\n    {\n      \"id\":\"List26\",\n      \"severity\":\"medium\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/pose/relocation_journal.go\",\n      \"line\":688,\n      \"summary\":\"A swapped listing path hides conflicts in the held publication directory.\",\n      \"action\":\"List through the handle, small in scope.\",\n      \"owner\":\"pose-mcp\",\n      \"review_by\":\"2027-01-15\"\n    },\n    {\n      \"id\":\"Cost26\",\n      \"severity\":\"low\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/pose/delivery_integrity.go\",\n      \"line\":518,\n      \"summary\":\"Equivalent entries repeat comparisons and hashes. Cycles run to graph size at 745.\",\n      \"action\":\"Group moves and track visited paths, larger in scope.\",\n      \"owner\":\"pose-mcp\",\n      \"review_by\":\"2027-01-15\"\n    },\n    {\n      \"id\":\"Git26\",\n      \"severity\":\"low\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/pose/delivery_integrity.go\",\n      \"line\":419,\n      \"summary\":\"Recursive Git output buffers nested names outside the listing bound.\",\n      \"action\":\"Stream bounded direct entries, larger in scope.\",\n      \"owner\":\"pose-mcp\",\n      \"review_by\":\"2027-01-15\"\n    },\n    {\n      \"id\":\"Reservation26\",\n      \"severity\":\"medium\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/cli/spec_format.go\",\n      \"line\":509,\n      \"summary\":\"A file substituted before Lstat becomes the reservation witness and is deleted at 518.\",\n      \"action\":\"Require directory identity before removal, small in scope.\",\n      \"owner\":\"pose-mcp\",\n      \"review_by\":\"2027-01-15\"\n    },\n    {\n      \"id\":\"Link26\",\n      \"severity\":\"medium\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/pose/relocation_journal.go\",\n      \"line\":745,\n      \"summary\":\"Link publishes a temporary name replaced after close. The witness only protects undo.\",\n      \"action\":\"Verify the linked object against the witness, small in scope.\",\n      \"owner\":\"pose-mcp\",\n      \"review_by\":\"2027-01-15\"\n    },\n    {\n      \"id\":\"Root26\",\n      \"severity\":\"medium\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/cli/open_dir_nofollow_unix.go\",\n      \"line\":16,\n      \"summary\":\"Reopening project.Name() per parent can follow a replaced root link outside the project.\",\n      \"action\":\"Start both walks at the held root, small in scope.\",\n      \"owner\":\"pose-mcp\",\n      \"review_by\":\"2027-01-15\"\n    },\n    {\n      \"id\":\"Pair26\",\n      \"severity\":\"medium\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/cli/spec_format.go\",\n      \"line\":355,\n      \"summary\":\"Amendment failure leaves spec.md converted alone and retry skips it.\",\n      \"action\":\"Roll back both moves together, larger in scope.\",\n      \"owner\":\"pose-mcp\",\n      \"review_by\":\"2027-01-15\"\n    },\n    {\n      \"id\":\"Digest26\",\n      \"severity\":\"medium\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/cli/spec_format.go\",\n      \"line\":323,\n      \"summary\":\"Format and release_lifecycle.go:393 hash by destination name so a concurrent save can change the record or be rolled back.\",\n      \"action\":\"Bind digest and undo to the moved object, larger in scope.\",\n      \"owner\":\"pose-mcp\",\n      \"review_by\":\"2027-01-15\"\n    },\n    {\n      \"id\":\"Mode26\",\n      \"severity\":\"medium\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/pose/publish_held_dir_round44_test.go\",\n      \"line\":100,\n      \"summary\":\"The untagged test requires 0700. Go types_windows.go:181,195 reports 0777 for writable directories. Cross-compilation misses this failure.\",\n      \"action\":\"Split mode and ACL assertions, small in scope.\",\n      \"owner\":\"pose-mcp\",\n      \"review_by\":\"2027-01-15\"\n    },\n    {\n      \"id\":\"Cleanup26\",\n      \"severity\":\"low\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/pose/publish_held_dir.go\",\n      \"line\":336,\n      \"summary\":\"The defer removes an empty replacement even when line 347 rejects its ownership. stageHeld compares only observations after substitution.\",\n      \"action\":\"Register cleanup after privacy validation, small in scope.\",\n      \"owner\":\"pose-mcp\",\n      \"review_by\":\"2027-01-15\"\n    },\n    {\n      \"id\":\"Docs26\",\n      \"severity\":\"low\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/pose/publish_held_dir.go\",\n      \"line\":61,\n      \"summary\":\"The comment promises restaging on mismatch. Line 95 makes one attempt.\",\n      \"action\":\"Describe single-attempt rollback and platform limits, small in scope.\",\n      \"owner\":\"pose-mcp\",\n      \"review_by\":\"2027-01-15\"\n    },\n    {\n      \"id\":\"Trust26\",\n      \"severity\":\"medium\",\n      \"disposition\":\"follow-up\",\n      \"file\":\"pose-mcp/internal/pose/publish_held_dir.go\",\n      \"line\":415,\n      \"limit\":\"L1\",\n      \"summary\":\"A same-user replacement inside private staging can survive as an uncertain publication. L1 covers this because ownership cannot be proved and the error reports it.\"\n    }\n  ],\n  \"criteria\":[\n    {\n      \"id\":\"assumption-integrity\",\n      \"disposition\":\"finding\",\n      \"evidence\":\"Win26\",\n      \"rationale\":\"L1 excludes parent writers. Windows ownership is assumed.\"\n    },\n    {\n      \"id\":\"backend-concurrency\",\n      \"disposition\":\"finding\",\n      \"evidence\":\"Win26\"\n    },\n    {\n      \"id\":\"backend-contracts\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"integration:pose-mcp/go/release-review-archive-integration\",\n      \"rationale\":\"Legacy names remain readable at relocation_journal.go:967.\"\n    },\n    {\n      \"id\":\"backend-input-errors\",\n      \"disposition\":\"finding\",\n      \"evidence\":\"Open26\"\n    },\n    {\n      \"id\":\"backend-integration-impact\",\n      \"disposition\":\"finding\",\n      \"evidence\":\"Chain26\",\n      \"rationale\":\"artifact_integrity.go:1130 and surface_check.go:240 share the graph.\"\n    },\n    {\n      \"id\":\"backend-observability\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"integration:pose-mcp/go/typed-diagnostics-integration\",\n      \"rationale\":\"review_dispatch.go:2697 bounds transcript errors and release_lifecycle.go:356 reports recovery.\"\n    },\n    {\n      \"id\":\"compatibility\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"integration:pose-mcp/go/delivery-integration\",\n      \"rationale\":\"Checked schema and legacy names, release ledger precedence and unchanged CLI and MCP signatures.\"\n    },\n    {\n      \"id\":\"correctness\",\n      \"disposition\":\"finding\",\n      \"evidence\":\"Win26\"\n    },\n    {\n      \"id\":\"design-causality\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"structure:design-43737d252766d315\",\n      \"rationale\":\"D1 and D5 separate branch entries and serialize conflicting writes. D2 preserves sealed paths and verifies moved content. index_generation.go:955 covers R4.\"\n    },\n    {\n      \"id\":\"documentation\",\n      \"disposition\":\"finding\",\n      \"evidence\":\"Docs26\"\n    },\n    {\n      \"id\":\"operability\",\n      \"disposition\":\"finding\",\n      \"evidence\":\"Pair26\"\n    },\n    {\n      \"id\":\"requirements\",\n      \"disposition\":\"finding\",\n      \"evidence\":\"Crash26\",\n      \"rationale\":\"R1 can lose moves. R2 has a mixed chain gap. R3 and R4 have conflict and index tests in relocation_journal_test.go.\"\n    },\n    {\n      \"id\":\"scope\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"structure:design-43737d252766d315\",\n      \"rationale\":\"The 57 claims cover migration, journal producers and consumers, including writes redirected by delivery_surface.go:170.\"\n    },\n    {\n      \"id\":\"security\",\n      \"disposition\":\"finding\",\n      \"evidence\":\"Win26\"\n    },\n    {\n      \"id\":\"solution-proportionality\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"structure:design-43737d252766d315\",\n      \"rationale\":\"A shared append file conflicts across branches. D1 uses separate records without a database. Revisit indexing if repeated scans dominate.\"\n    }\n  ],\n  \"tools\":[\n    {\n      \"id\":\"artifact-check\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"command:pose artifact-check --spec pose-instance-relocation-journal --strict\",\n      \"rationale\":\"Ran the planned check.\"\n    },\n    {\n      \"id\":\"assess-design\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"structure:design-43737d252766d315\",\n      \"rationale\":\"Ran the planned check.\"\n    },\n    {\n      \"id\":\"assess-discover\",\n      \"component\":\"pose-mcp\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"command:pose assess discover --no-persist --component pose-mcp\",\n      \"rationale\":\"Ran the planned check.\"\n    },\n    {\n      \"id\":\"assess-integrate\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"integration:pose-mcp/go/delivery-integration\",\n      \"rationale\":\"Three unobserved HTTP consumers outside the change.\"\n    },\n    {\n      \"id\":\"assess-tech-debt\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"command:pose assess tech-debt --no-persist\",\n      \"rationale\":\"Completed with incomplete coverage of two unrelated specs.\"\n    },\n    {\n      \"id\":\"closeout-check\",\n      \"disposition\":\"deferred\",\n      \"rationale\":\"Requires completed review.\"\n    },\n    {\n      \"id\":\"review-check\",\n      \"disposition\":\"deferred\",\n      \"rationale\":\"Requires completed review.\"\n    },\n    {\n      \"id\":\"suggest-review\",\n      \"component\":\"pose-mcp\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"command:pose suggest review --path pose-mcp\",\n      \"rationale\":\"Ran the planned check.\"\n    },\n    {\n      \"id\":\"surface-check\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"reachability:pose-mcp/go/delivery-reachability\",\n      \"rationale\":\"Ran the planned check.\"\n    },\n    {\n      \"id\":\"validate\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"build:pose-mcp/go/build\",\n      \"rationale\":\"Sealed build under rule (n).\"\n    },\n    {\n      \"id\":\"validate\",\n      \"component\":\"pose-mcp\",\n      \"disposition\":\"passed\",\n      \"evidence\":\"build:pose-mcp/go/build\",\n      \"rationale\":\"Sealed build under rule (n).\"\n    }\n  ]\n}\n```",
+  "policy_digest": "sha256:8dae37834ffa7e6eba4351a247785d44e43aad1b53c9ada1f9f0ba3c8d53f373",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:8df4f6268da261bbb07373913b69b3dd9b855f949b3ef988bf560e243915b605",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 26,
+  "brief_round": {
+    "number": 26,
+    "prior_run_id": "rrn-c7fe8fdefb76eca4",
+    "prior_bundle_id": "rvb-1d882f8ea2a15b5e",
+    "prior_head": "6fa92d5e012fb115a2d52bea364d26cb57feb153",
+    "prior_draft_digest": "sha256:1ef70ce5a3a7d95f93f3939efee491f427d02dc44ccb67c6e84f07132ff82eea",
+    "broken": "the draft of round 3 (rrn-3bff11240645218a) cannot be read: it carries no pose-draft block",
+    "open": [
+      {
+        "id": "R10-GraphJournalAuthority",
+        "round": 10,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 366,
+        "summary": "Regression introduced by eacb3e5d0. The graph loads every well-formed journal file from the worktree and checks Git tracking only for the destination. An untracked entry can now satisfy strict artifact existence. Bind the journal record and its destination to the same authoritative snapshot.",
+        "carried": "partial",
+        "source": "rrn-8ae84631c5601f09",
+        "origin": "GraphJournalAuthority"
+      },
+      {
+        "id": "R10-GraphRepeatedScan",
+        "round": 10,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 377,
+        "summary": "Each missing claim rebuilds maps for the entire journal, and cycles repeat until the entry-count limit. Delivery checks can do work proportional to missing claims times journal size.",
+        "carried": "partial",
+        "source": "rrn-8ae84631c5601f09",
+        "origin": "GraphRepeatedScan"
+      },
+      {
+        "id": "R10-SpecFormatInterruptedMove",
+        "round": 10,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/spec_format.go",
+        "line": 300,
+        "summary": "The rename is visible before recording begins. If the process is interrupted in that gap, the next format run can see the new format and skip the item, leaving historical references with no journal entry. The error rollback covers returned errors only.",
+        "carried": "not-fixed",
+        "source": "rrn-8ae84631c5601f09",
+        "origin": "SpecFormatInterruptedMove"
+      },
+      {
+        "id": "R11-J11RecordAuthority",
+        "round": 11,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 396,
+        "summary": "e97471a95 treats git ls-files as committed evidence. A staged-only record can satisfy a missing claim against an existing tracked target. Basename matching also admits an untracked root record if a nested namesake is indexed. Verify exact paths and bytes in the selected snapshot.",
+        "carried": "partial",
+        "source": "rrn-71706bff0f5dc2df",
+        "origin": "J11RecordAuthority"
+      },
+      {
+        "id": "R11-J11GraphCost",
+        "round": 11,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 416,
+        "summary": "A destination group of n equivalent branch records incurs n² comparisons and n hashes of one file. Cycles also run to the journal size and each inherited hop scans every directory.",
+        "carried": "partial",
+        "source": "rrn-71706bff0f5dc2df",
+        "origin": "J11GraphCost"
+      },
+      {
+        "id": "R11-J11FormatRecovery",
+        "round": 11,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/spec_format.go",
+        "line": 300,
+        "summary": "Interruption after rename and before publication leaves a converted spec without a move record. The next format run can skip it.",
+        "carried": "not-fixed",
+        "source": "rrn-71706bff0f5dc2df",
+        "origin": "J11FormatRecovery"
+      },
+      {
+        "id": "R12-J12Authority",
+        "round": 12,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 396,
+        "summary": "e97471a95 matches index basenames to worktree records. A staged record or indexed nested namesake can authorize a move absent from the selected commit. Read exact journal paths and target bytes from that commit.",
+        "carried": "partial",
+        "source": "rrn-7ac6d925649a44f3",
+        "origin": "J12Authority"
+      },
+      {
+        "id": "R12-J12Recovery",
+        "round": 12,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/spec_format.go",
+        "line": 300,
+        "summary": "An interruption before line 307 leaves a converted item unrecorded and the next run skips it.",
+        "carried": "not-fixed",
+        "source": "rrn-7ac6d925649a44f3",
+        "origin": "J12Recovery"
+      },
+      {
+        "id": "R12-J12Cost",
+        "round": 12,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 416,
+        "summary": "Equivalent records repeat comparisons and file hashes. Cycles repeat to the journal size and inherited hops scan all directories.",
+        "carried": "partial",
+        "source": "rrn-7ac6d925649a44f3",
+        "origin": "J12Cost"
+      },
+      {
+        "id": "R13-J13Snapshot",
+        "round": 13,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 447,
+        "summary": "Only journal names are checked against HEAD. The destination digest comes from the worktree and tracking from git ls-files (artifact_integrity.go:1038). A committed move with absent target passes after staging matching bytes. Even an unstaged deletion leaves the index name and ErrNotExist is allowed at 451.",
+        "carried": "partial",
+        "source": "rrn-37808cb2d60eebeb",
+        "origin": "J13Snapshot"
+      },
+      {
+        "id": "R13-J13Recovery",
+        "round": 13,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/spec_format.go",
+        "line": 327,
+        "summary": "Interruption after rename and before journal publication leaves a converted spec that a retry can skip.",
+        "carried": "not-fixed",
+        "source": "rrn-37808cb2d60eebeb",
+        "origin": "J13Recovery"
+      },
+      {
+        "id": "R13-J13Cost",
+        "round": 13,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 441,
+        "summary": "Equivalent records still incur quadratic comparisons and repeated hashes. Cycles run to the index size and inherited hops scan every directory.",
+        "carried": "partial",
+        "source": "rrn-37808cb2d60eebeb",
+        "origin": "J13Cost"
+      },
+      {
+        "id": "R13-J13Directory",
+        "round": 13,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 733,
+        "summary": "A FIFO at the journal directory path passes the existence and confinement checks at 700-706. NativeFiles.Open uses blocking os.Open (operation_files.go:104), so the listing can hang before the entry bounds apply.",
+        "carried": "not-fixed",
+        "source": "rrn-37808cb2d60eebeb",
+        "origin": "J13Directory"
+      },
+      {
+        "id": "R13-J13GitBounds",
+        "round": 13,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 413,
+        "summary": "3fd551d0e collects recursive ls-tree and diff output in memory without a byte limit. Nested tracked files under one ignored directory evade the top-level journal count.",
+        "carried": "not-fixed",
+        "source": "rrn-37808cb2d60eebeb",
+        "origin": "J13GitBounds"
+      },
+      {
+        "id": "R14-N1401",
+        "round": 14,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 592,
+        "summary": "A committed A→B with B absent from HEAD passes after staging matching B. Tracking uses ls-files (artifact_integrity.go:1047) and verification reads the worktree (523). Directory-only chains skip verification entirely. Require the final regular blob and journal in one pinned commit.",
+        "carried": "partial",
+        "source": "rrn-aa0c20fda9024637",
+        "origin": "N1401"
+      },
+      {
+        "id": "R14-N1406",
+        "round": 14,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/spec_format.go",
+        "line": 316,
+        "summary": "Interruption before line 323 leaves a converted spec without a record that a retry may skip.",
+        "carried": "not-fixed",
+        "source": "rrn-aa0c20fda9024637",
+        "origin": "N1406"
+      },
+      {
+        "id": "R14-N1407",
+        "round": 14,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 782,
+        "summary": "A FIFO at the journal directory passes confinement and blocks os.Open at operation_files.go:104.",
+        "carried": "not-fixed",
+        "source": "rrn-aa0c20fda9024637",
+        "origin": "N1407"
+      },
+      {
+        "id": "R14-N1408",
+        "round": 14,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 464,
+        "summary": "Equivalent records cause quadratic comparisons and repeated hashes. Cycles and ancestor scans compound the cost at 556 and 574.",
+        "carried": "partial",
+        "source": "rrn-aa0c20fda9024637",
+        "origin": "N1408"
+      },
+      {
+        "id": "R14-N1409",
+        "round": 14,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 411,
+        "summary": "Recursive ls-tree and diff buffer unlimited nested names outside the listing cap.",
+        "carried": "not-fixed",
+        "source": "rrn-aa0c20fda9024637",
+        "origin": "N1409"
+      },
+      {
+        "id": "R14-N1410",
+        "round": 14,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 598,
+        "summary": "After checking the directory handle, publication lists by pathname. Swapping in an empty directory during listing hides a conflicting move in the held directory that receives the link at 645.",
+        "carried": "not-fixed",
+        "source": "rrn-aa0c20fda9024637",
+        "origin": "N1410"
+      },
+      {
+        "id": "R15-N1501",
+        "round": 15,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 649,
+        "summary": "A committed directory move old to new with only new/other committed accepts staged new/x for old/x. Line 526 checks the tree and 655 skips verification without a carried digest. A staged intermediate B in A to B to C also escapes line 481. Verify the actual stopping file in the pinned commit.",
+        "carried": "partial",
+        "source": "rrn-854122090125fbb1",
+        "origin": "N1501"
+      },
+      {
+        "id": "R15-N1505",
+        "round": 15,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 458,
+        "summary": "Recovery sizes HEAD:path then buffers a fresh HEAD:path. A checkout between calls invalidates the allocation bound and can mix record and destination revisions at 516.",
+        "carried": "not-fixed",
+        "source": "rrn-854122090125fbb1",
+        "origin": "N1505"
+      },
+      {
+        "id": "R15-N1506",
+        "round": 15,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/spec_format.go",
+        "line": 316,
+        "summary": "Interruption before 323 leaves a converted item without its record. Retry may skip it at 218. Release also moves all fragments at release_lifecycle.go:366 before recording at 393.",
+        "carried": "not-fixed",
+        "source": "rrn-854122090125fbb1",
+        "origin": "N1506"
+      },
+      {
+        "id": "R15-N1507",
+        "round": 15,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 811,
+        "summary": "A FIFO at the journal root blocks native Open before enumeration or diagnostics.",
+        "carried": "not-fixed",
+        "source": "rrn-854122090125fbb1",
+        "origin": "N1507"
+      },
+      {
+        "id": "R15-N1508",
+        "round": 15,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 609,
+        "summary": "A directory swap after SameFile lets publication inspect an empty replacement and link into a held journal containing a conflicting source.",
+        "carried": "not-fixed",
+        "source": "rrn-854122090125fbb1",
+        "origin": "N1508"
+      },
+      {
+        "id": "R15-N1509",
+        "round": 15,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 489,
+        "summary": "Equivalent moves trigger pairwise comparisons and repeated Git reads and hashes. Cycles and inherited hops repeat scans at 619 and 637.",
+        "carried": "partial",
+        "source": "rrn-854122090125fbb1",
+        "origin": "N1509"
+      },
+      {
+        "id": "R15-N1510",
+        "round": 15,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 412,
+        "summary": "Recursive ls-tree and diff buffer all nested names before the direct-entry filter.",
+        "carried": "not-fixed",
+        "source": "rrn-854122090125fbb1",
+        "origin": "N1510"
+      },
+      {
+        "id": "R16-N164",
+        "round": 16,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 458,
+        "summary": "HEAD can change between size and blob reads or between journal and stopping file at 582, defeating bounds and mixing snapshots.",
+        "carried": "not-fixed",
+        "source": "rrn-e5aed9566d945979",
+        "origin": "N164"
+      },
+      {
+        "id": "R16-N165",
+        "round": 16,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/spec_format.go",
+        "line": 316,
+        "summary": "Interruption before 323 leaves a move that retry skips at 218. Release also moves before recording at release_lifecycle.go:366-393.",
+        "carried": "not-fixed",
+        "source": "rrn-e5aed9566d945979",
+        "origin": "N165"
+      },
+      {
+        "id": "R16-N166",
+        "round": 16,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 862,
+        "summary": "A FIFO at the journal root blocks Open before enumeration.",
+        "carried": "not-fixed",
+        "source": "rrn-e5aed9566d945979",
+        "origin": "N166"
+      },
+      {
+        "id": "R16-N167",
+        "round": 16,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 660,
+        "summary": "Swapping directories after SameFile hides conflicts from the listing while 715 links into the original.",
+        "carried": "not-fixed",
+        "source": "rrn-e5aed9566d945979",
+        "origin": "N167"
+      },
+      {
+        "id": "R16-N168",
+        "round": 16,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 494,
+        "summary": "Equivalent entries repeat pairwise comparisons and hashes. Cycles and ancestor scans scale with journal size.",
+        "carried": "not-fixed",
+        "source": "rrn-e5aed9566d945979",
+        "origin": "N168"
+      },
+      {
+        "id": "R16-N169",
+        "round": 16,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 412,
+        "summary": "Recursive ls-tree and diff buffer nested names before filtering.",
+        "carried": "not-fixed",
+        "source": "rrn-e5aed9566d945979",
+        "origin": "N169"
+      },
+      {
+        "id": "R16-N1610",
+        "round": 16,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/spec_format.go",
+        "line": 512,
+        "summary": "On directory fallback a regular file replacing the mkdir reservation makes Rename fail and Remove deletes the replacement.",
+        "carried": "partial",
+        "source": "rrn-e5aed9566d945979",
+        "origin": "N1610"
+      },
+      {
+        "id": "R17-Stage17",
+        "round": 17,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/publish_held_dir.go",
+        "line": 101,
+        "summary": "After Close a concurrent replacement of the temporary name is renamed over validation evidence, even a link. Reuse the staged identity checks of instance_io.go:218 and test replacement at PublishFault.",
+        "carried": "partial",
+        "source": "rrn-e384f95a2cfb6a6b",
+        "origin": "Stage17"
+      },
+      {
+        "id": "R17-Chain17",
+        "round": 17,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 540,
+        "summary": "Move src/x to docs/x, docs to arch, then arch/x to final, leaving arch/other. The precheck stops at absent arch/x and blocks src/x despite the committed exact hop to final.",
+        "carried": "not-fixed",
+        "source": "rrn-e384f95a2cfb6a6b",
+        "origin": "Chain17"
+      },
+      {
+        "id": "R17-Pin17",
+        "round": 17,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 458,
+        "summary": "HEAD can change between size and blob reads or before 597, mixing revisions and invalidating the size bound. Lines 412-434 infer record bytes from diff cleanliness.",
+        "carried": "not-fixed",
+        "source": "rrn-e384f95a2cfb6a6b",
+        "origin": "Pin17"
+      },
+      {
+        "id": "R17-Disk17",
+        "round": 17,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 731,
+        "summary": "For directory-only moves carried is empty. An unstaged deletion of a committed child leaves it tracked and the graph accepts a missing file.",
+        "carried": "not-fixed",
+        "source": "rrn-e384f95a2cfb6a6b",
+        "origin": "Disk17"
+      },
+      {
+        "id": "R17-Crash17",
+        "round": 17,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/spec_format.go",
+        "line": 316,
+        "summary": "Interruption before 323 or between release_lifecycle.go:366 and 393 leaves moves unrecorded. Retry can skip converted items.",
+        "carried": "not-fixed",
+        "source": "rrn-e384f95a2cfb6a6b",
+        "origin": "Crash17"
+      },
+      {
+        "id": "R17-Open17",
+        "round": 17,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 885,
+        "summary": "A FIFO at the journal root blocks native Open before listing limits or diagnostics.",
+        "carried": "not-fixed",
+        "source": "rrn-e384f95a2cfb6a6b",
+        "origin": "Open17"
+      },
+      {
+        "id": "R17-List17",
+        "round": 17,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 683,
+        "summary": "A directory swap after SameFile hides conflicts from the pathname listing while 738 links in the original directory.",
+        "carried": "not-fixed",
+        "source": "rrn-e384f95a2cfb6a6b",
+        "origin": "List17"
+      },
+      {
+        "id": "R17-Cost17",
+        "round": 17,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 506,
+        "summary": "Equivalent moves repeat comparisons and hashes. Ancestor searches and cycles rescan the journal.",
+        "carried": "not-fixed",
+        "source": "rrn-e384f95a2cfb6a6b",
+        "origin": "Cost17"
+      },
+      {
+        "id": "R17-Git17",
+        "round": 17,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 412,
+        "summary": "Recursive ls-tree and diff buffer nested names before the direct-entry filter.",
+        "carried": "not-fixed",
+        "source": "rrn-e384f95a2cfb6a6b",
+        "origin": "Git17"
+      },
+      {
+        "id": "R17-Reservation17",
+        "round": 17,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/spec_format.go",
+        "line": 512,
+        "summary": "If a file replaces the reserved directory and Rename fails, Remove deletes the replacement.",
+        "carried": "partial",
+        "source": "rrn-e384f95a2cfb6a6b",
+        "origin": "Reservation17"
+      },
+      {
+        "id": "R17-Link17",
+        "round": 17,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 738,
+        "summary": "The witness at 727 is used for undo only. Replacing tmp after Close publishes a different object under the entry name.",
+        "carried": "not-fixed",
+        "source": "rrn-e384f95a2cfb6a6b",
+        "origin": "Link17"
+      },
+      {
+        "id": "R18-Stage18",
+        "round": 18,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/publish_held_dir.go",
+        "line": 117,
+        "summary": "The check at 113 and rename use separate lookups. A swap between them publishes another object over validation evidence. In-place edits before Stat at 96 also pass. Bind publication to the written object in protected staging.",
+        "carried": "partial",
+        "source": "rrn-49d66fae356ea0ef",
+        "origin": "Stage18"
+      },
+      {
+        "id": "R18-Chain18",
+        "round": 18,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 499,
+        "summary": "src/x to docs/x, docs to arch, arch/x to final with arch/other retained fails because the precheck ignores the last exact move.",
+        "carried": "not-fixed",
+        "source": "rrn-49d66fae356ea0ef",
+        "origin": "Chain18"
+      },
+      {
+        "id": "R18-Pin18",
+        "round": 18,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 458,
+        "summary": "HEAD can change after sizing at 454 and before stopping blob lookup at 613. Diff cleanliness also substitutes for reading committed records.",
+        "carried": "not-fixed",
+        "source": "rrn-49d66fae356ea0ef",
+        "origin": "Pin18"
+      },
+      {
+        "id": "R18-Disk18",
+        "round": 18,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 747,
+        "summary": "A directory-only chain with an unstaged child deletion passes on index and commit alone.",
+        "carried": "not-fixed",
+        "source": "rrn-49d66fae356ea0ef",
+        "origin": "Disk18"
+      },
+      {
+        "id": "R18-Crash18",
+        "round": 18,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/spec_format.go",
+        "line": 316,
+        "summary": "Interruption before 323 leaves a converted item retry can skip. release_lifecycle.go:366-393 also moves before recording.",
+        "carried": "not-fixed",
+        "source": "rrn-49d66fae356ea0ef",
+        "origin": "Crash18"
+      },
+      {
+        "id": "R18-Open18",
+        "round": 18,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 904,
+        "summary": "A FIFO journal root blocks native Open before listing limits or diagnostics.",
+        "carried": "not-fixed",
+        "source": "rrn-49d66fae356ea0ef",
+        "origin": "Open18"
+      },
+      {
+        "id": "R18-List18",
+        "round": 18,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 683,
+        "summary": "A directory swap after 680 hides conflicts while 740 links into the original journal.",
+        "carried": "not-fixed",
+        "source": "rrn-49d66fae356ea0ef",
+        "origin": "List18"
+      },
+      {
+        "id": "R18-Cost18",
+        "round": 18,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 511,
+        "summary": "Equivalent moves repeat pairwise checks and hashes. The graph walk at 729 still scales with journal size for cycles and growing paths.",
+        "carried": "not-fixed",
+        "source": "rrn-49d66fae356ea0ef",
+        "origin": "Cost18"
+      },
+      {
+        "id": "R18-Git18",
+        "round": 18,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 412,
+        "summary": "Recursive ls-tree and diff buffer nested names before direct-entry filtering.",
+        "carried": "not-fixed",
+        "source": "rrn-49d66fae356ea0ef",
+        "origin": "Git18"
+      },
+      {
+        "id": "R18-Reservation18",
+        "round": 18,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/spec_format.go",
+        "line": 511,
+        "summary": "Failed directory rename removes a file substituted for the reservation.",
+        "carried": "partial",
+        "source": "rrn-49d66fae356ea0ef",
+        "origin": "Reservation18"
+      },
+      {
+        "id": "R18-Link18",
+        "round": 18,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 740,
+        "summary": "Replacing tmp after Close links the replacement under the journal name. The witness only protects undo.",
+        "carried": "not-fixed",
+        "source": "rrn-49d66fae356ea0ef",
+        "origin": "Link18"
+      },
+      {
+        "id": "R19-Chain19",
+        "round": 19,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 499,
+        "summary": "For src/x to docs/x, docs to arch, arch/x to final with arch/other retained, the precheck rejects missing arch/x before following its exact move.",
+        "carried": "not-fixed",
+        "source": "rrn-8a61e276fd5da121",
+        "origin": "Chain19"
+      },
+      {
+        "id": "R19-Pin19",
+        "round": 19,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 458,
+        "summary": "HEAD can change between sizing and reading records or before destination lookup at 613. Diff cleanliness at 432 also substitutes for committed bytes.",
+        "carried": "not-fixed",
+        "source": "rrn-8a61e276fd5da121",
+        "origin": "Pin19"
+      },
+      {
+        "id": "R19-Disk19",
+        "round": 19,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 747,
+        "summary": "Directory-only moves skip disk verification. An unstaged child deletion passes via the index and HEAD.",
+        "carried": "not-fixed",
+        "source": "rrn-8a61e276fd5da121",
+        "origin": "Disk19"
+      },
+      {
+        "id": "R19-Crash19",
+        "round": 19,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/spec_format.go",
+        "line": 316,
+        "summary": "Interruption before recording at 323 leaves a converted spec retry can skip. Release has the same gap at release_lifecycle.go:366–393.",
+        "carried": "not-fixed",
+        "source": "rrn-8a61e276fd5da121",
+        "origin": "Crash19"
+      },
+      {
+        "id": "R19-Open19",
+        "round": 19,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 904,
+        "summary": "A FIFO journal root passes confinement and blocks native Open before enumeration.",
+        "carried": "not-fixed",
+        "source": "rrn-8a61e276fd5da121",
+        "origin": "Open19"
+      },
+      {
+        "id": "R19-List19",
+        "round": 19,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 683,
+        "summary": "A directory swap after 680 hides conflicts from the pathname listing while 740 publishes through the original handle.",
+        "carried": "not-fixed",
+        "source": "rrn-8a61e276fd5da121",
+        "origin": "List19"
+      },
+      {
+        "id": "R19-Cost19",
+        "round": 19,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 511,
+        "summary": "Equivalent entries repeat pairwise comparisons and hashes. Cycles and growing paths still walk to journal size at 729.",
+        "carried": "not-fixed",
+        "source": "rrn-8a61e276fd5da121",
+        "origin": "Cost19"
+      },
+      {
+        "id": "R19-Git19",
+        "round": 19,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 412,
+        "summary": "Recursive ls-tree and diff buffer nested names outside the journal listing cap.",
+        "carried": "not-fixed",
+        "source": "rrn-8a61e276fd5da121",
+        "origin": "Git19"
+      },
+      {
+        "id": "R19-Reservation19",
+        "round": 19,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/spec_format.go",
+        "line": 511,
+        "summary": "Failed directory fallback deletes a file substituted for its reservation.",
+        "carried": "partial",
+        "source": "rrn-8a61e276fd5da121",
+        "origin": "Reservation19"
+      },
+      {
+        "id": "R19-Link19",
+        "round": 19,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 740,
+        "summary": "Replacing tmp after Close publishes another object. The witness protects undo only.",
+        "carried": "not-fixed",
+        "source": "rrn-8a61e276fd5da121",
+        "origin": "Link19"
+      },
+      {
+        "id": "R19-Root19",
+        "round": 19,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/open_dir_nofollow_unix.go",
+        "line": 16,
+        "summary": "Unix moves reopen project.Name() separately for each parent. Replacing the root path with a link between opens can redirect the destination outside the held project.",
+        "carried": "not-fixed",
+        "source": "rrn-8a61e276fd5da121",
+        "origin": "Root19"
+      },
+      {
+        "id": "R20-Chain20",
+        "round": 20,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 506,
+        "summary": "After src/x to docs/x and docs to arch, moving arch/x to final while retaining arch/other fails preflight because only directory hops are followed.",
+        "carried": "not-fixed",
+        "source": "rrn-6a0316213d87d7cc",
+        "origin": "Chain20"
+      },
+      {
+        "id": "R20-Pin20",
+        "round": 20,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 465,
+        "summary": "HEAD can change after sizing at 461 or before checking the stop at 620. Diff cleanliness also substitutes for committed record bytes.",
+        "carried": "not-fixed",
+        "source": "rrn-6a0316213d87d7cc",
+        "origin": "Pin20"
+      },
+      {
+        "id": "R20-Disk20",
+        "round": 20,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 754,
+        "summary": "Directory-only moves skip disk checks. A deleted child passes on index and commit alone.",
+        "carried": "not-fixed",
+        "source": "rrn-6a0316213d87d7cc",
+        "origin": "Disk20"
+      },
+      {
+        "id": "R20-Crash20",
+        "round": 20,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/spec_format.go",
+        "line": 316,
+        "summary": "Interruption before 323 leaves a converted item a retry skips. Release also moves before recording at release_lifecycle.go:366-393.",
+        "carried": "not-fixed",
+        "source": "rrn-6a0316213d87d7cc",
+        "origin": "Crash20"
+      },
+      {
+        "id": "R20-Open20",
+        "round": 20,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 904,
+        "summary": "A FIFO at the journal root passes confinement and blocks native Open before enumeration.",
+        "carried": "not-fixed",
+        "source": "rrn-6a0316213d87d7cc",
+        "origin": "Open20"
+      },
+      {
+        "id": "R20-List20",
+        "round": 20,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 683,
+        "summary": "A directory swap after 680 hides conflicts from the path listing while 740 links into the original journal.",
+        "carried": "not-fixed",
+        "source": "rrn-6a0316213d87d7cc",
+        "origin": "List20"
+      },
+      {
+        "id": "R20-Cost20",
+        "round": 20,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 518,
+        "summary": "Equivalent records repeat comparisons and hashes. Cycles and growing paths walk to graph size at 736.",
+        "carried": "not-fixed",
+        "source": "rrn-6a0316213d87d7cc",
+        "origin": "Cost20"
+      },
+      {
+        "id": "R20-Git20",
+        "round": 20,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 419,
+        "summary": "Recursive tree and diff output buffers nested paths before filtering.",
+        "carried": "not-fixed",
+        "source": "rrn-6a0316213d87d7cc",
+        "origin": "Git20"
+      },
+      {
+        "id": "R20-Reservation20",
+        "round": 20,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/spec_format.go",
+        "line": 509,
+        "summary": "A file substituted between mkdir and Lstat becomes the witness and is deleted after failed directory rename.",
+        "carried": "not-fixed",
+        "source": "rrn-6a0316213d87d7cc",
+        "origin": "Reservation20"
+      },
+      {
+        "id": "R20-Link20",
+        "round": 20,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 740,
+        "summary": "Replacing tmp after close publishes another object. The witness protects only undo.",
+        "carried": "not-fixed",
+        "source": "rrn-6a0316213d87d7cc",
+        "origin": "Link20"
+      },
+      {
+        "id": "R20-Root20",
+        "round": 20,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/open_dir_nofollow_unix.go",
+        "line": 16,
+        "summary": "Unix moves reopen project.Name() for each parent. A root link swap can redirect the destination outside the held project.",
+        "carried": "not-fixed",
+        "source": "rrn-6a0316213d87d7cc",
+        "origin": "Root20"
+      },
+      {
+        "id": "R21-Chain21",
+        "round": 21,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 506,
+        "summary": "Directory preflight misses the exact arch/x to final hop after src/x to docs/x and docs to arch with arch/other retained.",
+        "carried": "not-fixed",
+        "source": "rrn-2516d16df6d02403",
+        "origin": "Chain21"
+      },
+      {
+        "id": "R21-Pin21",
+        "round": 21,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 465,
+        "summary": "Sizing and reading HEAD separately can mix revisions and exceed the bound. Clean diff substitutes for committed bytes.",
+        "carried": "not-fixed",
+        "source": "rrn-2516d16df6d02403",
+        "origin": "Pin21"
+      },
+      {
+        "id": "R21-Disk21",
+        "round": 21,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 754,
+        "summary": "Directory-only moves accept a locally deleted child still indexed and committed.",
+        "carried": "not-fixed",
+        "source": "rrn-2516d16df6d02403",
+        "origin": "Disk21"
+      },
+      {
+        "id": "R21-Crash21",
+        "round": 21,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/spec_format.go",
+        "line": 316,
+        "summary": "Interruption before 323 leaves a move retry skips. release_lifecycle.go:366-393 has the same gap.",
+        "carried": "not-fixed",
+        "source": "rrn-2516d16df6d02403",
+        "origin": "Crash21"
+      },
+      {
+        "id": "R21-Open21",
+        "round": 21,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 904,
+        "summary": "A FIFO journal root blocks Open before enumeration.",
+        "carried": "not-fixed",
+        "source": "rrn-2516d16df6d02403",
+        "origin": "Open21"
+      },
+      {
+        "id": "R21-List21",
+        "round": 21,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 683,
+        "summary": "Path listing after handle verification can miss conflicts in the held directory receiving the link.",
+        "carried": "not-fixed",
+        "source": "rrn-2516d16df6d02403",
+        "origin": "List21"
+      },
+      {
+        "id": "R21-Cost21",
+        "round": 21,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 518,
+        "summary": "Equivalent entries repeat pair comparisons and hashes. Cycles walk to graph size at 736.",
+        "carried": "not-fixed",
+        "source": "rrn-2516d16df6d02403",
+        "origin": "Cost21"
+      },
+      {
+        "id": "R21-Git21",
+        "round": 21,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 419,
+        "summary": "Recursive tree and diff output buffers nested paths before filtering.",
+        "carried": "not-fixed",
+        "source": "rrn-2516d16df6d02403",
+        "origin": "Git21"
+      },
+      {
+        "id": "R21-Reservation21",
+        "round": 21,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/spec_format.go",
+        "line": 509,
+        "summary": "A file substituted before Lstat becomes the reservation witness and is deleted at 518.",
+        "carried": "not-fixed",
+        "source": "rrn-2516d16df6d02403",
+        "origin": "Reservation21"
+      },
+      {
+        "id": "R21-Link21",
+        "round": 21,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 740,
+        "summary": "Link uses the temporary name after close. A replacement is published despite the earlier witness.",
+        "carried": "not-fixed",
+        "source": "rrn-2516d16df6d02403",
+        "origin": "Link21"
+      },
+      {
+        "id": "R21-Root21",
+        "round": 21,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/open_dir_nofollow_unix.go",
+        "line": 16,
+        "summary": "Reopening project.Name() for each parent can follow a substituted root link outside the project.",
+        "carried": "not-fixed",
+        "source": "rrn-2516d16df6d02403",
+        "origin": "Root21"
+      },
+      {
+        "id": "R22-Chain22",
+        "round": 22,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 506,
+        "summary": "A file moving src/x to docs/x, docs to arch, then arch/x to final fails preflight with arch/other retained. Only directory hops are followed.",
+        "carried": "not-fixed",
+        "source": "rrn-04982f6b42072a8c",
+        "origin": "Chain22"
+      },
+      {
+        "id": "R22-Pin22",
+        "round": 22,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 465,
+        "summary": "HEAD can change between sizing and reading or before line 620. Diff cleanliness at 439 substitutes for committed bytes.",
+        "carried": "not-fixed",
+        "source": "rrn-04982f6b42072a8c",
+        "origin": "Pin22"
+      },
+      {
+        "id": "R22-Disk22",
+        "round": 22,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 754,
+        "summary": "Directory-only moves accept a locally deleted child still indexed and committed.",
+        "carried": "not-fixed",
+        "source": "rrn-04982f6b42072a8c",
+        "origin": "Disk22"
+      },
+      {
+        "id": "R22-Crash22",
+        "round": 22,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/spec_format.go",
+        "line": 316,
+        "summary": "Interruption before line 323 leaves a conversion retry skips. Release also moves before recording at release_lifecycle.go:366-393.",
+        "carried": "not-fixed",
+        "source": "rrn-04982f6b42072a8c",
+        "origin": "Crash22"
+      },
+      {
+        "id": "R22-Open22",
+        "round": 22,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 904,
+        "summary": "A FIFO journal root blocks native Open before listing limits.",
+        "carried": "not-fixed",
+        "source": "rrn-04982f6b42072a8c",
+        "origin": "Open22"
+      },
+      {
+        "id": "R22-List22",
+        "round": 22,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 683,
+        "summary": "A directory swap hides conflicts from the path listing while line 740 links into the original.",
+        "carried": "not-fixed",
+        "source": "rrn-04982f6b42072a8c",
+        "origin": "List22"
+      },
+      {
+        "id": "R22-Cost22",
+        "round": 22,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 518,
+        "summary": "Equivalent entries repeat comparisons and hashes. Cycles walk to graph size at 736.",
+        "carried": "not-fixed",
+        "source": "rrn-04982f6b42072a8c",
+        "origin": "Cost22"
+      },
+      {
+        "id": "R22-Git22",
+        "round": 22,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 419,
+        "summary": "Recursive tree and diff output buffers nested names before filtering.",
+        "carried": "not-fixed",
+        "source": "rrn-04982f6b42072a8c",
+        "origin": "Git22"
+      },
+      {
+        "id": "R22-Reservation22",
+        "round": 22,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/spec_format.go",
+        "line": 509,
+        "summary": "A file substituted before Lstat becomes the reservation witness and is deleted at 518.",
+        "carried": "not-fixed",
+        "source": "rrn-04982f6b42072a8c",
+        "origin": "Reservation22"
+      },
+      {
+        "id": "R22-Link22",
+        "round": 22,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 740,
+        "summary": "A replacement after close is linked under the journal name. The witness only protects undo.",
+        "carried": "not-fixed",
+        "source": "rrn-04982f6b42072a8c",
+        "origin": "Link22"
+      },
+      {
+        "id": "R22-Root22",
+        "round": 22,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/open_dir_nofollow_unix.go",
+        "line": 16,
+        "summary": "Reopening project.Name() per parent follows a substituted root link outside the project.",
+        "carried": "not-fixed",
+        "source": "rrn-04982f6b42072a8c",
+        "origin": "Root22"
+      },
+      {
+        "id": "R22-Pair22",
+        "round": 22,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/spec_format.go",
+        "line": 355,
+        "summary": "If the amendment move conflicts after spec.md succeeds, only the amendment is rolled back. The dated folder is skipped on retry at 218, separating the spec from its history.",
+        "carried": "not-fixed",
+        "source": "rrn-04982f6b42072a8c",
+        "origin": "Pair22"
+      },
+      {
+        "id": "R22-Digest22",
+        "round": 22,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/spec_format.go",
+        "line": 323,
+        "summary": "Spec format and release_lifecycle.go:393 hash the destination by name after moving. A concurrent save can bind the journal to different bytes and rollback can move the replacement back.",
+        "carried": "not-fixed",
+        "source": "rrn-04982f6b42072a8c",
+        "origin": "Digest22"
+      },
+      {
+        "id": "R23-Swap23",
+        "round": 23,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/publish_held_dir.go",
+        "line": 281,
+        "summary": "b6bf37752 leaves a staging substitution at the canonical evidence path on error. The changed round42 test line 54 expects swapped bytes. Protect the rename source.",
+        "carried": "partial",
+        "source": "rrn-323c02b0df6627e8",
+        "origin": "Swap23"
+      },
+      {
+        "id": "R23-Chain23",
+        "round": 23,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 506,
+        "summary": "src/x to docs/x, docs to arch, arch/x to final fails with arch/other retained because 569 skips exact hops.",
+        "carried": "not-fixed",
+        "source": "rrn-323c02b0df6627e8",
+        "origin": "Chain23"
+      },
+      {
+        "id": "R23-Pin23",
+        "round": 23,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 465,
+        "summary": "HEAD can change between size, read and stop. Line 439 trusts clean names as bytes.",
+        "carried": "not-fixed",
+        "source": "rrn-323c02b0df6627e8",
+        "origin": "Pin23"
+      },
+      {
+        "id": "R23-Disk23",
+        "round": 23,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 754,
+        "summary": "Directory-only moves accept a deleted child still in index and HEAD.",
+        "carried": "not-fixed",
+        "source": "rrn-323c02b0df6627e8",
+        "origin": "Disk23"
+      },
+      {
+        "id": "R23-Crash23",
+        "round": 23,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/spec_format.go",
+        "line": 316,
+        "summary": "Interruption before 323 leaves an unrecorded move skipped at 218. Release has the same gap at release_lifecycle.go:366-393.",
+        "carried": "not-fixed",
+        "source": "rrn-323c02b0df6627e8",
+        "origin": "Crash23"
+      },
+      {
+        "id": "R23-Open23",
+        "round": 23,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 904,
+        "summary": "A FIFO journal root blocks native Open before enumeration.",
+        "carried": "not-fixed",
+        "source": "rrn-323c02b0df6627e8",
+        "origin": "Open23"
+      },
+      {
+        "id": "R23-List23",
+        "round": 23,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 683,
+        "summary": "A swapped path hides conflicts from the listing while 740 links into the held directory.",
+        "carried": "not-fixed",
+        "source": "rrn-323c02b0df6627e8",
+        "origin": "List23"
+      },
+      {
+        "id": "R23-Cost23",
+        "round": 23,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 518,
+        "summary": "Equivalent records cause quadratic comparisons and repeated hashes. Cycles run to graph size at 736.",
+        "carried": "not-fixed",
+        "source": "rrn-323c02b0df6627e8",
+        "origin": "Cost23"
+      },
+      {
+        "id": "R23-Git23",
+        "round": 23,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 419,
+        "summary": "Recursive tree and diff buffer nested names beyond the listing cap.",
+        "carried": "not-fixed",
+        "source": "rrn-323c02b0df6627e8",
+        "origin": "Git23"
+      },
+      {
+        "id": "R23-Reservation23",
+        "round": 23,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/spec_format.go",
+        "line": 509,
+        "summary": "A file replacing the reservation before Lstat becomes the witness and is deleted at 518.",
+        "carried": "not-fixed",
+        "source": "rrn-323c02b0df6627e8",
+        "origin": "Reservation23"
+      },
+      {
+        "id": "R23-Link23",
+        "round": 23,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 740,
+        "summary": "Replacing tmp after close publishes another object. The witness only guards undo.",
+        "carried": "not-fixed",
+        "source": "rrn-323c02b0df6627e8",
+        "origin": "Link23"
+      },
+      {
+        "id": "R23-Root23",
+        "round": 23,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/open_dir_nofollow_unix.go",
+        "line": 16,
+        "summary": "Reopening project.Name() per parent follows a substituted project link outside the root.",
+        "carried": "not-fixed",
+        "source": "rrn-323c02b0df6627e8",
+        "origin": "Root23"
+      },
+      {
+        "id": "R23-Pair23",
+        "round": 23,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/spec_format.go",
+        "line": 355,
+        "summary": "Amendment failure leaves spec.md converted alone and retry skips the folder.",
+        "carried": "not-fixed",
+        "source": "rrn-323c02b0df6627e8",
+        "origin": "Pair23"
+      },
+      {
+        "id": "R23-Digest23",
+        "round": 23,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/spec_format.go",
+        "line": 323,
+        "summary": "Format and release_lifecycle.go:393 hash by destination name. A save can change the recorded bytes and rollback can move the replacement.",
+        "carried": "not-fixed",
+        "source": "rrn-323c02b0df6627e8",
+        "origin": "Digest23"
+      },
+      {
+        "id": "R24-Swap24",
+        "round": 24,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/publish_held_dir.go",
+        "line": 385,
+        "summary": "Rename reopens stage/stage after the check at 378. A parent writer can replace the entire 0700 directory. The round42 test at 54 still expects swapped bytes at the evidence path. Publish from the held source directory. The spec log at line 181 incorrectly calls this fixed.",
+        "carried": "partial",
+        "source": "rrn-b99f9c9c13eb227d",
+        "origin": "Swap24"
+      },
+      {
+        "id": "R24-Chain24",
+        "round": 24,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 506,
+        "summary": "src/x to docs/x, docs to arch, then arch/x to final fails with arch/other retained because 569 skips exact hops.",
+        "carried": "not-fixed",
+        "source": "rrn-b99f9c9c13eb227d",
+        "origin": "Chain24"
+      },
+      {
+        "id": "R24-Pin24",
+        "round": 24,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 465,
+        "summary": "HEAD can change between sizing and reading or before 619. Clean names at 439 stand in for committed bytes.",
+        "carried": "not-fixed",
+        "source": "rrn-b99f9c9c13eb227d",
+        "origin": "Pin24"
+      },
+      {
+        "id": "R24-Disk24",
+        "round": 24,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 763,
+        "summary": "A directory-only move accepts a locally deleted child still indexed and committed.",
+        "carried": "not-fixed",
+        "source": "rrn-b99f9c9c13eb227d",
+        "origin": "Disk24"
+      },
+      {
+        "id": "R24-Crash24",
+        "round": 24,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/spec_format.go",
+        "line": 316,
+        "summary": "Interruption before 323 leaves a conversion skipped at 218. Release also moves before recording at release_lifecycle.go:366-393.",
+        "carried": "not-fixed",
+        "source": "rrn-b99f9c9c13eb227d",
+        "origin": "Crash24"
+      },
+      {
+        "id": "R24-Open24",
+        "round": 24,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 904,
+        "summary": "A FIFO journal root blocks native Open before listing limits.",
+        "carried": "not-fixed",
+        "source": "rrn-b99f9c9c13eb227d",
+        "origin": "Open24"
+      },
+      {
+        "id": "R24-List24",
+        "round": 24,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 683,
+        "summary": "Replacing the directory after 680 hides conflicts while 740 links into the original journal.",
+        "carried": "not-fixed",
+        "source": "rrn-b99f9c9c13eb227d",
+        "origin": "List24"
+      },
+      {
+        "id": "R24-Cost24",
+        "round": 24,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 518,
+        "summary": "Equivalent moves repeat pairwise comparisons and hashes. Cycles run to graph size at 745.",
+        "carried": "not-fixed",
+        "source": "rrn-b99f9c9c13eb227d",
+        "origin": "Cost24"
+      },
+      {
+        "id": "R24-Git24",
+        "round": 24,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 419,
+        "summary": "Recursive tree and diff buffer nested names outside the journal cap.",
+        "carried": "not-fixed",
+        "source": "rrn-b99f9c9c13eb227d",
+        "origin": "Git24"
+      },
+      {
+        "id": "R24-Reservation24",
+        "round": 24,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/spec_format.go",
+        "line": 509,
+        "summary": "A file substituted before Lstat becomes the reservation witness and is removed at 518.",
+        "carried": "not-fixed",
+        "source": "rrn-b99f9c9c13eb227d",
+        "origin": "Reservation24"
+      },
+      {
+        "id": "R24-Link24",
+        "round": 24,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 740,
+        "summary": "Replacing tmp after close publishes a different object despite the undo witness.",
+        "carried": "not-fixed",
+        "source": "rrn-b99f9c9c13eb227d",
+        "origin": "Link24"
+      },
+      {
+        "id": "R24-Root24",
+        "round": 24,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/open_dir_nofollow_unix.go",
+        "line": 16,
+        "summary": "Opening project.Name() per parent follows a substituted root link outside the project.",
+        "carried": "not-fixed",
+        "source": "rrn-b99f9c9c13eb227d",
+        "origin": "Root24"
+      },
+      {
+        "id": "R24-Pair24",
+        "round": 24,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/spec_format.go",
+        "line": 355,
+        "summary": "Amendment failure leaves spec.md converted alone and retry skips the folder.",
+        "carried": "not-fixed",
+        "source": "rrn-b99f9c9c13eb227d",
+        "origin": "Pair24"
+      },
+      {
+        "id": "R24-Digest24",
+        "round": 24,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/spec_format.go",
+        "line": 323,
+        "summary": "Format and release_lifecycle.go:393 hash by destination name. A save can change the recorded bytes or be moved back on rollback.",
+        "carried": "not-fixed",
+        "source": "rrn-b99f9c9c13eb227d",
+        "origin": "Digest24"
+      },
+      {
+        "id": "R25-Stage25",
+        "round": 25,
+        "severity": "high",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/publish_held_dir.go",
+        "line": 301,
+        "summary": "A writer of the results parent can replace the new directory between Mkdir at 289 and the first Lstat. A writable directory owned by that writer passes all three identity checks at 313. It controls the rename source and a substituted file can remain canonical on error at 390. Verify private ownership and permissions on the held directory before staging.",
+        "source": "rrn-c7fe8fdefb76eca4",
+        "origin": "Stage25"
+      },
+      {
+        "id": "R25-Windows25",
+        "round": 25,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/pose/publish_held_dir_round42_test.go",
+        "line": 41,
+        "summary": "07a23491c introduced a non-Unix test regression. If the open directory cannot move, replacement stays empty and the fixture fails. If it moves, rename_held_dir_other.go:12 uses the replacement path and fails the content assertion. Split out the Unix test and cover the native Windows guarantee.",
+        "source": "rrn-c7fe8fdefb76eca4",
+        "origin": "Windows25"
+      },
+      {
+        "id": "R25-Chain25",
+        "round": 25,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 506,
+        "summary": "With src/x moved to docs/x, docs to arch and arch/x to final, retaining arch/other, line 569 ignores the final exact hop and rejects src/x.",
+        "source": "rrn-c7fe8fdefb76eca4",
+        "origin": "Chain25"
+      },
+      {
+        "id": "R25-Pin25",
+        "round": 25,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 465,
+        "summary": "HEAD can change between sizing and buffering a record and before checking its destination at 619. Line 439 substitutes diff cleanliness for committed bytes.",
+        "source": "rrn-c7fe8fdefb76eca4",
+        "origin": "Pin25"
+      },
+      {
+        "id": "R25-Disk25",
+        "round": 25,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 763,
+        "summary": "Directory-only moves skip disk verification. A locally deleted child passes on index and commit alone.",
+        "source": "rrn-c7fe8fdefb76eca4",
+        "origin": "Disk25"
+      },
+      {
+        "id": "R25-Crash25",
+        "round": 25,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/spec_format.go",
+        "line": 316,
+        "summary": "Interruption before 323 leaves an unrecorded conversion skipped at 218. release_lifecycle.go:366-393 moves all fragments before recording.",
+        "source": "rrn-c7fe8fdefb76eca4",
+        "origin": "Crash25"
+      },
+      {
+        "id": "R25-Open25",
+        "round": 25,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 909,
+        "summary": "A FIFO journal root passes confinement and blocks native Open before enumeration or error reporting.",
+        "source": "rrn-c7fe8fdefb76eca4",
+        "origin": "Open25"
+      },
+      {
+        "id": "R25-List25",
+        "round": 25,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 688,
+        "summary": "A swap after 685 hides conflicts from the pathname listing while 745 links into the original directory.",
+        "source": "rrn-c7fe8fdefb76eca4",
+        "origin": "List25"
+      },
+      {
+        "id": "R25-Cost25",
+        "round": 25,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 518,
+        "summary": "Equivalent moves repeat pairwise checks and hashes. Cycles walk to graph size at 745.",
+        "source": "rrn-c7fe8fdefb76eca4",
+        "origin": "Cost25"
+      },
+      {
+        "id": "R25-Git25",
+        "round": 25,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/delivery_integrity.go",
+        "line": 419,
+        "summary": "Recursive tree and diff output buffers nested names outside the journal cap.",
+        "source": "rrn-c7fe8fdefb76eca4",
+        "origin": "Git25"
+      },
+      {
+        "id": "R25-Reservation25",
+        "round": 25,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/spec_format.go",
+        "line": 509,
+        "summary": "A file substituted before Lstat becomes the reservation witness and is deleted at 518.",
+        "source": "rrn-c7fe8fdefb76eca4",
+        "origin": "Reservation25"
+      },
+      {
+        "id": "R25-Link25",
+        "round": 25,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/pose/relocation_journal.go",
+        "line": 745,
+        "summary": "Replacing tmp after close publishes a different object. The witness only guards undo.",
+        "source": "rrn-c7fe8fdefb76eca4",
+        "origin": "Link25"
+      },
+      {
+        "id": "R25-Root25",
+        "round": 25,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/open_dir_nofollow_unix.go",
+        "line": 16,
+        "summary": "Reopening project.Name() for each parent follows a substituted project link outside the held root.",
+        "source": "rrn-c7fe8fdefb76eca4",
+        "origin": "Root25"
+      },
+      {
+        "id": "R25-Pair25",
+        "round": 25,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/spec_format.go",
+        "line": 355,
+        "summary": "Amendment failure leaves spec.md converted alone and retry skips the folder.",
+        "source": "rrn-c7fe8fdefb76eca4",
+        "origin": "Pair25"
+      },
+      {
+        "id": "R25-Digest25",
+        "round": 25,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/spec_format.go",
+        "line": 323,
+        "summary": "Format and release_lifecycle.go:393 hash by destination name. A concurrent save can change recorded bytes or be moved back on rollback.",
+        "source": "rrn-c7fe8fdefb76eca4",
+        "origin": "Digest25"
+      }
+    ]
+  },
+  "thread": {
+    "round": 26,
+    "mode": "new",
+    "from": "rrn-c7fe8fdefb76eca4",
+    "reason": "review group review-20261215-a3a28e9c367b4d26: a member run on its own opens its own session"
+  },
+  "group": "review-20261215-a3a28e9c367b4d26"
+}
