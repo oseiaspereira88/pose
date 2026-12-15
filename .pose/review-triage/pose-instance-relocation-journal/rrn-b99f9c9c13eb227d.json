@@ -76,7 +76,10 @@
     {
       "id": "Link24",
       "severity": "medium",
-      "text": "pose-mcp/internal/pose/relocation_journal.go:740 — Replacing tmp after close publishes a different object despite the undo witness."
+      "text": "pose-mcp/internal/pose/relocation_journal.go:740 — Replacing tmp after close publishes a different object despite the undo witness.",
+      "disposition": "wait",
+      "reason": "Link24: tmp replaced after close is a same-user race inside the engine's private name, out of scope per ADR local-disk-operations-trust-the-same-user",
+      "decided_at": "2026-12-15T02:51:43Z"
     },
     {
       "id": "Root24",
