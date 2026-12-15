@@ -6,6 +6,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"testing"
+	"time"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
@@ -35,6 +36,11 @@ func TestTheInstallKeepsStagingFilesItDidNotWrite(t *testing.T) {
 // Batch round 20, ScaffoldNonGitLock: two spellings of one directory outside
 // Git serialize on one install lock.
 func TestTheNonGitInstallLockFollowsThePhysicalDirectory(t *testing.T) {
+	// The refusal is proved without waiting the production bound (spec
+	// pose-validation-and-review-cost-less R5).
+	saved := posemodel.LockFileWait
+	posemodel.LockFileWait = 300 * time.Millisecond
+	t.Cleanup(func() { posemodel.LockFileWait = saved })
 	dir := t.TempDir()
 	link := filepath.Join(t.TempDir(), "link")
 	if err := os.Symlink(dir, link); err != nil {

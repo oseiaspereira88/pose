@@ -8,9 +8,12 @@ package cli
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path"
 	"path/filepath"
@@ -18,6 +21,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"unicode"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
@@ -65,7 +69,7 @@ func (p carryPlan) carriedResult(id string) checkResult {
 // selection means every check runs; the record says why.
 func planCarry(root, resultsPath, mode, matrixSHA, head string, matrix validationMatrix, modules []validationModule) carryPlan {
 	plan := carryPlan{record: &carryRecord{}}
-	engine, engineVerifiable := engineIdentityFrom(debug.ReadBuildInfo())
+	engine, engineVerifiable := engineIdentity()
 	unused := func(format string, args ...any) carryPlan {
 		plan.record.Reason = fmt.Sprintf(format, args...)
 		return plan
@@ -283,12 +287,56 @@ func carryExclusions(root, base, head, resultsPath string) []string {
 }
 
 // validationEngineIdentity names the engine that ran a validation: its version
-// plus, when the binary records it, the VCS revision it was built from, marked
-// when the build tree was modified. Development builds share a version string,
-// so the revision is what tells two of them apart (R2).
+// plus the sha256 of the running executable. The same bytes are the same
+// engine whatever commit or directory built them, and other code never shares
+// the identity; a build of the engine's source with -trimpath -buildvcs=false
+// gives the same bytes (spec pose-validation-and-review-cost-less R1). Without
+// a readable executable, the identity is the version plus the VCS revision the
+// binary records, as before (spec pose-validate-carries-unchanged-checks R2).
 func validationEngineIdentity() string {
-	identity, _ := engineIdentityFrom(debug.ReadBuildInfo())
+	identity, _ := engineIdentity()
 	return identity
+}
+
+// engineIdentity is validationEngineIdentity with whether it is comparable.
+func engineIdentity() (string, bool) {
+	if digest, ok := executableDigest(); ok {
+		return version.Version + "+sha256:" + digest, true
+	}
+	return engineIdentityFrom(debug.ReadBuildInfo())
+}
+
+// engineExecutable is the running executable; a test names another.
+var engineExecutable = os.Executable
+
+var (
+	executableDigestOnce  sync.Once
+	executableDigestValue string
+)
+
+// executableDigest is the hex sha256 of the running executable, read once.
+func executableDigest() (string, bool) {
+	executableDigestOnce.Do(func() { executableDigestValue = digestExecutable(engineExecutable) })
+	return executableDigestValue, executableDigestValue != ""
+}
+
+// digestExecutable reads the file exe names and returns its hex sha256, or
+// "" when it cannot be read.
+func digestExecutable(exe func() (string, error)) string {
+	path, err := exe()
+	if err != nil {
+		return ""
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return ""
+	}
+	defer f.Close()
+	h := sha256.New()
+	if _, err := io.Copy(h, f); err != nil {
+		return ""
+	}
+	return hex.EncodeToString(h.Sum(nil))
 }
 
 // engineIdentityFrom builds the identity from build information. A build of a
@@ -313,8 +361,12 @@ func engineIdentityFrom(info *debug.BuildInfo, ok bool) (string, bool) {
 		if modified {
 			identity += ".dirty"
 		}
+		return identity, !modified
 	}
-	return identity, !modified
+	// A development version without a revision names no code: two such
+	// builds share it while their code differs (spec
+	// pose-validation-and-review-cost-less R1).
+	return identity, !version.IsDevelopment()
 }
 
 // aliasedModule names a module whose changes cannot be attributed lexically:

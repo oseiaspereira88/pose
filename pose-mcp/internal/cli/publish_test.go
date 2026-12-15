@@ -125,3 +125,38 @@ func TestPublishBindsOneCleanCommitAndSaysItsPlan(t *testing.T) {
 		t.Fatalf("F01: the plan was not said first: %v", moved.lines)
 	}
 }
+
+// TestPublishBuildsTheEngineReproducibly covers spec
+// pose-validation-and-review-cost-less R2: in a repository that holds the
+// engine, publish builds it without the checkout's paths or VCS stamp, so two
+// builds of one source have one identity.
+func TestPublishBuildsTheEngineReproducibly(t *testing.T) {
+	root, git := suggestChangesRepo(t)
+	withCommitIdentity(t, root)
+	remote := filepath.Join(t.TempDir(), "remote.git")
+	if out, err := exec.Command("git", "init", "-q", "--bare", remote).CombinedOutput(); err != nil {
+		t.Fatal(err, string(out))
+	}
+	git("remote", "add", "origin", remote)
+	if err := os.MkdirAll(filepath.Join(root, "pose-mcp", "cmd", "pose"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	os.WriteFile(filepath.Join(root, "pose-mcp", "cmd", "pose", "main.go"), []byte("package main\n\nfunc main() {}\n"), 0o644)
+	git("add", "-A")
+	git("commit", "-q", "-m", "engine source", "-m", "POSE-Spec: alpha")
+	saved := publishRunner
+	t.Cleanup(func() { publishRunner = saved })
+	var build []string
+	publishRunner = func(dir string, env []string, name string, args ...string) (int, string) {
+		if name == "go" {
+			build = args
+		}
+		return 0, "ok"
+	}
+	var lines publishLines
+	publishSteps(root, "alpha", "origin", &lines)
+	got := strings.Join(build, " ")
+	if !strings.HasPrefix(got, "build -trimpath -buildvcs=false -o ") || !strings.HasSuffix(got, " ./cmd/pose") {
+		t.Fatalf("R2: publish built the engine with %q", got)
+	}
+}

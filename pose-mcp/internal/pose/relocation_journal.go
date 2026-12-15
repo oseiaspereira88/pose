@@ -513,6 +513,11 @@ func lockFileAt(path, name string) (func(), error) {
 	return lockFileIn(dir, filepath.Base(path), name)
 }
 
+// LockFileWait is how long the engine's file locks wait for another holder;
+// a test that proves a refusal shortens it rather than wait the production
+// bound (spec pose-validation-and-review-cost-less R5).
+var LockFileWait = 30 * time.Second
+
 // betweenLockCheckAndOpen lets a test replace the lock entry after its
 // check and before its opening.
 var betweenLockCheckAndOpen func(dir *os.Root, base string)
@@ -523,7 +528,7 @@ var betweenLockCheckAndOpen func(dir *os.Root, base string)
 // its place cannot make its target exist; the opened descriptor must be the
 // regular entry checked (batch round 30, IO11Create).
 func lockFileIn(dir *os.Root, base, name string) (func(), error) {
-	deadline := time.Now().Add(30 * time.Second)
+	deadline := time.Now().Add(LockFileWait)
 	if info, err := dir.Lstat(base); err == nil && !info.Mode().IsRegular() {
 		dir.Close()
 		return nil, fmt.Errorf("pose: the lock %s is not a regular file", name)

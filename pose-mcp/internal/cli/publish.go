@@ -270,7 +270,7 @@ func publishSteps(root, slug, remote string, r publishReporter) int {
 		return fail("build", -1, "the engine source cannot be inspected: "+err.Error())
 	} else if err == nil {
 		bin = filepath.Join(scratch, "pose")
-		if code, out := publishRunner(module, nil, "go", "build", "-o", bin, "./cmd/pose"); code != 0 {
+		if code, out := publishRunner(module, nil, "go", engineBuildArgs(bin)...); code != 0 {
 			return fail("build", code, out)
 		}
 		ok("build")

@@ -1,0 +1,50 @@
+package cli
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// TestAPrepareValidatesWithTheEngineOfTheBatchHead covers spec
+// pose-validation-and-review-cost-less R3: in a repository that holds the
+// engine, the batch validation runs the engine built from the batch head,
+// built as publish builds it; elsewhere it runs in this process.
+func TestAPrepareValidatesWithTheEngineOfTheBatchHead(t *testing.T) {
+	saved := publishRunner
+	t.Cleanup(func() { publishRunner = saved })
+	type call struct{ dir, name, args string }
+	var calls []call
+	publishRunner = func(dir string, env []string, name string, args ...string) (int, string) {
+		calls = append(calls, call{dir, name, strings.Join(args, " ")})
+		return 0, "ok"
+	}
+	wt := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(wt, "pose-mcp", "cmd", "pose"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	code, _, errOut := batchValidate(wt, []string{"validate", "--strict", "--json-out", "x.json", "--carry"})
+	if code != 0 {
+		t.Fatalf("R3: %d %s", code, errOut)
+	}
+	if len(calls) != 2 {
+		t.Fatalf("R3: the calls were %+v", calls)
+	}
+	if calls[0].name != "go" || calls[0].dir != filepath.Join(wt, "pose-mcp") || !strings.HasPrefix(calls[0].args, "build -trimpath -buildvcs=false -o ") {
+		t.Fatalf("R3: the engine was not built from the batch head as publish builds it: %+v", calls[0])
+	}
+	bin := strings.Fields(calls[0].args)[4]
+	if calls[1].name != bin || calls[1].dir != wt || calls[1].args != "validate --strict --json-out x.json --carry" {
+		t.Fatalf("R3: the validation did not run the batch head's engine: %+v", calls[1])
+	}
+	// A failed build is the step's failure, and nothing is validated.
+	calls = nil
+	publishRunner = func(dir string, env []string, name string, args ...string) (int, string) {
+		calls = append(calls, call{dir, name, strings.Join(args, " ")})
+		return 2, "compile error"
+	}
+	if code, _, errOut := batchValidate(wt, []string{"validate"}); code != 2 || !strings.Contains(errOut, "compile error") || len(calls) != 1 {
+		t.Fatalf("R3: a failed build: %d %q %+v", code, errOut, calls)
+	}
+}

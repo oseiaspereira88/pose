@@ -1,0 +1,95 @@
+---
+slug: pose-validation-and-review-cost-less
+status: in-progress
+created_at: 2026-12-15
+completed_at:
+supersedes:
+depends_on:
+remediates:
+priority: 1
+components: pose-mcp
+task_type: feature
+surface: minimal
+delivers: capability:validation-and-review-cost-less
+---
+
+# Spec: A validação e a revisão custam menos
+
+## 1. Intent
+
+### Goal
+
+O ciclo de desenvolvimento do POSE fica mais curto sem perder nenhuma garantia. A validação de uma cabeça já validada pelo publish passa a ser reaproveitada no prepare do lote. A leitura de uma spec deixa de ler o catálogo inteiro. A suíte de testes deixa de gastar tempo em esperas e repetições que não testam nada a mais.
+
+### Business value
+
+Medido em 2026-12-15, nesta máquina com 16 núcleos:
+
+- O `review batch prepare` roda a validação inteira (407 s) logo depois do publish que validou a mesma árvore. Só os índices mudaram entre as duas. O carry que deveria aproveitá-la sempre recusa com "the engine version differs": o publish grava a versão com o commit do binário, e o prepare roda um binário que o Go não carimbou, porque foi montado num worktree. O carry também nunca serviria entre commits, porque o commit muda a cada commit do repositório. E dois binários sem carimbo, de códigos diferentes, passariam por iguais.
+- O selo dos escopos do prepare levou cerca de 4 minutos. No perfil de CPU dos 25 testes mais caros de `internal/pose`, 51% do tempo está em preparar e verificar bundles. Dentro disso, `GetSpec` gasta 78% em `ListSpecs`: para devolver uma spec, ele lê e interpreta as 704 specs do catálogo, e é chamado em laço.
+- Os 100 testes mais lentos de cada pacote ocupam 1 núcleo o tempo todo: cli com 241 s de CPU em 263 s, pose com 377 s em 345 s. Eles gastam CPU, não esperam. Com a matriz da validação já saturando a máquina (carga 23 em 16 núcleos, cada fatia de `internal/pose` levando ~350 s em vez de ~120 s sozinha), paralelizar mais não ajuda; cortar trabalho ajuda. A exceção é `TestTheNonGitInstallLockFollowsThePhysicalDirectory`, que espera 30 s pelo prazo do lock.
+- A ideia é aposentar os scripts do operador (`verify_push.sh`, cadeias) em favor dos verbos nativos (`pose publish`, `pose fixes publish`, `pose review batch`). Por isso, os ganhos ficam nos verbos.
+
+### Constraints
+
+O reaproveitamento continua exigindo o mesmo motor, a mesma matriz e o mesmo modo. Um motor de código diferente nunca passa por igual. A leitura de uma spec continua recusando duas specs com o mesmo slug e continua vendo uma spec mudada no disco. Nenhum teste perde o que verifica.
+
+### Non-goals
+
+Mudar a matriz da validação ou as fatias da suíte. Paralelizar testes dentro de um pacote: a matriz já ocupa os núcleos, e `t.Setenv`, `os.Chdir` e os ganchos globais dos testes o impedem sem uma refatoração que esta spec não justifica. Aposentar os scripts do operador, que é trabalho de outra spec.
+
+## 2. Requirements
+
+- R1: A identidade do motor que valida é a versão mais o sha256 do executável em execução. Dois executáveis com os mesmos bytes têm a mesma identidade, e um executável de código diferente nunca tem. Quando o executável não pode ser lido, vale a identidade anterior (versão mais o commit), e uma versão de desenvolvimento sem commit gravado não é comparável.
+- R2: Num repositório que contém o motor, o `pose publish` (e o `pose fixes publish`, que roda a mesma sequência) monta o motor com `-trimpath -buildvcs=false`. O mesmo código-fonte dá os mesmos bytes, seja qual for a pasta da montagem.
+- R3: Num repositório que contém o motor, o `pose review batch prepare` valida a cabeça do lote com o motor montado dessa cabeça, da mesma forma que o publish, e não com o binário que o operador rodou. A validação que o publish guardou serve de base ao carry sempre que o código do motor não mudou entre as duas cabeças.
+- R4: (retirado) A leitura do catálogo inteiro por `GetSpec` fica com a spec `pose-spec-catalogue-indexed-by-identity` (R1, R2). Ligar o snapshot por operação que o motor já tem, na preparação e na verificação de bundles, rendeu 4% nos 25 testes mais caros (179 s para 171 s), porque as visões de governança internas descartam o snapshot a cada troca; a mudança foi desfeita.
+- R5: Um teste não espera um prazo de produção para provar uma recusa. Um prazo de lock ou de espera que um teste exerce é encurtado para esse teste.
+
+## 3. Technical Plan
+
+R1 muda `engineIdentityFrom`/`validationEngineIdentity` em `validate_carry.go`. O sha256 do executável é calculado uma vez por processo. O carry compara as identidades como hoje.
+
+R2 e R3 usam um helper único de montagem do motor (`go build -trimpath -buildvcs=false -o <bin> ./cmd/pose`), chamado pelo publish e pelo prepare. No prepare, a validação passa a rodar como subprocesso desse binário, com os mesmos argumentos de hoje. Fora de um repositório que contém o motor, nada muda.
+
+R4 foi medido e retirado; ver o requisito.
+
+R5 começa pelos testes cuja duração vem de esperar um prazo. Hoje só há um com mais de 5 s nessa condição.
+
+### Artifacts
+- modified: pose-mcp/internal/cli/validate_carry.go
+- modified: pose-mcp/internal/cli/publish.go
+- modified: pose-mcp/internal/cli/review_batch.go
+- created: pose-mcp/internal/cli/engine_build.go
+- modified: pose-mcp/internal/pose/relocation_journal.go
+- modified: pose-mcp/internal/cli/install_round20_test.go
+- modified: docs-site/docs/cli.md
+- created: .pose/starts/pose-validation-and-review-cost-less.json
+- created: pose-mcp/internal/cli/validation_cost_test.go
+- modified: pose-mcp/internal/cli/publish_test.go
+- modified: pose-mcp/internal/cli/validate_engine_identity_test.go
+
+### Delivery targets
+- capability:validation-and-review-cost-less module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/validate_carry.go
+
+## 6. Validation
+
+### Strategy
+
+Cada requisito tem um teste que falha sem a mudança e um mutante morto. Os tempos são medidos de novo depois da mudança: a validação do prepare, o selo dos escopos e a suíte.
+
+### Requirement trace
+- R1 [satisfied] test:TestTheEngineIdentityIsTheExecutablesDigest test:TestEngineIdentityRefusesModifiedBuilds
+- R2 [satisfied] test:TestPublishBuildsTheEngineReproducibly
+- R3 [satisfied] test:TestAPrepareValidatesWithTheEngineOfTheBatchHead
+- R4 [withdrawn: measured at 4%; the whole-catalogue read belongs to spec pose-spec-catalogue-indexed-by-identity R1 and R2]
+- R5 [satisfied] test:TestTheNonGitInstallLockFollowsThePhysicalDirectory
+
+## 7. Final Report
+
+### Execution log
+- 2026-12-15: medido o custo da suíte e do prepare; spec escrita a pedido do mantenedor ("siga com tudo isso primeiro antes de iniciar a próxima rodada"; as melhorias entram nos verbos nativos, não nos scripts)
+
+- 2026-12-15: R1–R3 e R5 implementados; mutantes r1a, r1b, r2 e r3 mortos (R5 não tem mutante que falhe: o teste só ficaria lento). Medido: o mesmo commit montado com -trimpath -buildvcs=false no clone e no worktree do dev dá o mesmo sha256; o teste do lock caiu de 30 s para 0,31 s. R4 medido e retirado (4%), a cargo de pose-spec-catalogue-indexed-by-identity.
+
+### Follow-ups

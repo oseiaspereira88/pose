@@ -459,6 +459,34 @@ func saveBatch(root string, b *reviewBatch) error {
 
 // batchStep runs one pose command in dir, in this process, and returns its
 // exit code and output.
+// batchValidate runs the batch head's validation. In a repository that holds
+// the engine, it runs the engine built from the batch head, as pose publish
+// does, never the binary the operator ran: the validation is of that head's
+// engine, and a validation publish kept for the same engine source carries
+// (spec pose-validation-and-review-cost-less R3). Elsewhere it runs in this
+// process.
+func batchValidate(wt string, args []string) (int, string, string) {
+	scratch, err := os.MkdirTemp("", "pose-publish-")
+	if err != nil {
+		return 1, "", "the batch engine cannot be built: " + err.Error()
+	}
+	defer os.RemoveAll(scratch)
+	release, err := posemodel.HoldScratchOwner(scratch, wt, posemodel.ScratchOwnerPublishOperation)
+	if err != nil {
+		return 1, "", "the batch engine's scratch owner is not recorded: " + err.Error()
+	}
+	defer release()
+	bin, code, out := buildEngineAt(wt, scratch)
+	if code != 0 {
+		return code, "", "the engine of the batch head could not be built: " + out
+	}
+	if bin == "" {
+		return batchStep(wt, args...)
+	}
+	code, out = publishRunner(wt, nil, bin, args...)
+	return code, out, ""
+}
+
 func batchStep(dir string, args ...string) (int, string, string) {
 	old, err := os.Getwd()
 	if err != nil {
@@ -1772,7 +1800,7 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 			validateArgs = append(validateArgs, "--carry")
 		}
 	}
-	if code, out, errOut := batchStep(wt, validateArgs...); code != 0 {
+	if code, out, errOut := batchValidate(wt, validateArgs); code != 0 {
 		return b, fmt.Errorf("the batch validation failed (%d): %s%s", code, lastLine(strings.TrimSpace(out+"\n"+errOut)), failedSteps(out+"\n"+errOut))
 	}
 	// The results are committed first and the index regenerated once, from
