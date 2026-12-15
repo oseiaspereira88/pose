@@ -277,10 +277,11 @@ func runDoctorDiagnostics(locale cliLocale) (root string, findings []doctorFindi
 	// in the instance directory, where it publishes; the doctor says when
 	// one can (spec pose-instance-relocation-journal, Accepted limit L2;
 	// batch round 47, relocation Win26).
+	instanceName := filepath.Base(poseDir) + "/"
 	if who, err := instanceWritableByOthers(poseDir); err != nil {
-		add("instance.write-access", "warn", fmt.Sprintf(text("who may write in .pose/ cannot be read: %v", "não foi possível ler quem pode gravar em .pose/: %v"), err), "")
+		add("instance.write-access", "warn", fmt.Sprintf(text("who may write in %s cannot be read: %v", "não foi possível ler quem pode gravar em %s: %v"), instanceName, err), "")
 	} else if who != "" {
-		add("instance.write-access", "warn", fmt.Sprintf(text(".pose/ is writable by %s: on Windows pose trusts that no other account can write where it publishes", ".pose/ é gravável por %s: no Windows o pose confia que nenhuma outra conta grava onde ele publica"), who),
+		add("instance.write-access", "warn", fmt.Sprintf(text("%s is writable by %s: on Windows pose trusts that no other account can write where it publishes", "%s é gravável por %s: no Windows o pose confia que nenhuma outra conta grava onde ele publica"), instanceName, who),
 			text("remove that account's write access to the repository folder", "retire o acesso de escrita dessa conta à pasta do repositório"))
 	}
 	add("instance.pose-dir", "ok", text(".pose/ present", ".pose/ presente"), "")

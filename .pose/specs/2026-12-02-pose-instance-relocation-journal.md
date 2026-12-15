@@ -201,6 +201,7 @@ As mutações de N1, N2, N3, N4 e N8 reprovam.
 - 2026-12-15: L1 selada no formato 'Accepted because' (o bundle da rodada 46 avisava que não estava selada)
 - 2026-12-15: rodada 47 Win26, decisão do mantenedor 'Limite + aviso': L2 nas Accepted limits, ADR local-disk-operations-trust-the-same-user ganha o ponto 5, pose doctor lê a DACL de .pose/ no Windows e avisa outra conta com escrita; leitura de DACL só compilada e vetada, execução no Windows não observada
 - 2026-12-15: rodada 47 Mode26 (teste aceita o modo do Windows), Cleanup26 (o diretório de outro não é removido; mutante c26 morto) e Docs26 (comentário)
+- 2026-12-15: o publish da rodada 47 falhou em TestPosePathLiteralsOnlyShrink (literal .pose/ no doctor); corrigido
 
 ## 7. Final Report
 
