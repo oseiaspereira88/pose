@@ -102,6 +102,9 @@ O que não está nos requisitos abaixo.
 ### Delivery targets
 - capability:instance-relocation-journal module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/relocation_journal.go
 
+### Accepted limits
+- L1: A process of the same user that edits or replaces a staging file inside the engine's private staging directory, or the published file, between the check and the rename, can put its bytes at the name. The engine checks the published file after the rename, undoes a publication that is its own and not what it wrote, and reports one it cannot prove its own, leaving it in place (round 45, Swap24, Retry24, Undo24). Accepted per ADR `2026-12-15-local-disk-operations-trust-the-same-user`. A writer of the parent directory that is not inside the staging directory is excluded: the rename goes from the held staging directory.
+
 ## 5. Decisions
 - D1: Uma entrada por arquivo, nomeada pelo digest de origem, destino e conteúdo: movimentos de artefatos diferentes comutam; o mesmo artefato movido para dois lugares é conflito, no registro e na resolução.
 - D2: A resolução só segue o journal quando o caminho gravado não existe mais, e confere o digest do conteúdo no destino.
@@ -182,8 +185,10 @@ As mutações de N1, N2, N3, N4 e N8 reprovam.
 - 2026-12-14: round 43: Ownership22 fixed; what the rename put at the name is ours only when it is the staged file, an unproven one is never retried over nor undone and the prior result stays aside
 - 2026-12-14: round 44: Swap23, Retry23, Undo23 and Literal23 fixed; staging in a private directory, no retry over another writer, rollback by claim and link, literal pathspecs in HEAD lookups
 - 2026-12-14: round 45: the round-44 entry overstated Swap23, since the rename still went through the staging directory's name; Swap24 publishes by renameat from the held staging directory (a plain rename where the system has none), Retry24 makes one attempt and undoes a failed check, Undo24 leaves a name holding none of the write's objects untouched and says why, Prefix24 looks HEAD up relative to the project root; mutants s24, u24, r24 and p24 killed
+- 2026-12-15: round 45: the same-user races of the publication recorded under Accepted limits (L1), per the ADR local-disk-operations-trust-the-same-user
 - 2026-12-14: os testes da rodada 35 de publicação passam a mexer só no diretório privado de staging, não na cópia do resultado anterior, cuja ordem de nome os fazia falhar às vezes; pacote internal/pose inteiro passou.
 - 2026-12-14: rodada 45, Swap24/Retry24/Undo24/Prefix24.
+- 2026-12-15: Accepted limits L1 pela ADR local-disk-operations-trust-the-same-user.
 
 ## 7. Final Report
 
