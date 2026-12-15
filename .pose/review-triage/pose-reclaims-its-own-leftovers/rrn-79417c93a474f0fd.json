@@ -92,7 +92,10 @@
     {
       "id": "A16",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/cleanup.go:369 — Repair may update gitdir then fail, losing the recovery record."
+      "text": "pose-mcp/internal/cli/cleanup.go:369 — Repair may update gitdir then fail, losing the recovery record.",
+      "disposition": "wait",
+      "reason": "A16: repair updating gitdir then failing needs the record kept until the move is confirmed; part of the A5/A20 recovery change",
+      "decided_at": "2026-12-15T02:51:44Z"
     },
     {
       "id": "A17",
