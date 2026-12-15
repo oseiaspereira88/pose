@@ -36,7 +36,10 @@
     {
       "id": "A9",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/housekeeping_test.go:157 — The R5 trace holds a lock on a nonfamily path and can bypass PID proof."
+      "text": "pose-mcp/internal/pose/housekeeping_test.go:157 — The R5 trace holds a lock on a nonfamily path and can bypass PID proof.",
+      "disposition": "wait",
+      "reason": "A9: the R5 trace test fixture on a nonfamily path is a test-strength item; tightened with the next housekeeping test change",
+      "decided_at": "2026-12-15T02:51:43Z"
     },
     {
       "id": "A10",
