@@ -120,5 +120,6 @@ Cada requisito tem um teste que reprova antes da mudança: um carry com só os d
 - 2026-12-14: R1–R5 implementados; testes das áreas de lote, carry, check, close e start passaram; mutantes c1, r2a, r2b, r3a, r4a, r4b e r4c mortos.
 - 2026-12-14: R6 — o carry confere o conteúdo no checkout preso ao run (cabeça do lote), não no head do change set; destrava o close de pose-instance-cache-family no lote 44. Mutantes r6a e r6b mortos; testes de carry, âncora, proveniência e lote passaram (um flake EBADF conhecido passou 3/3 isolado).
 - 2026-12-14: rodada 45, F1–F4 — dependências qualificadas com o id do próprio projeto (inclusive xref) contam no closeout e no pose check; uma aprovação enviada de volta para correção ainda conta como aprovação para o R2; a doc da CLI diz a regra nova. Mutantes f1a, f1b, f2 e f3 mortos.
+- 2026-12-15: rodada 46 N1 (aresta local mesmo com ValidateGraph falhando) e N3 (sem run vinculado, o head do change set também precisa ter o conteúdo revisado); mutantes n1/n3 mortos
 
 ### Follow-ups

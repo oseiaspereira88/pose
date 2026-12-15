@@ -1070,9 +1070,12 @@ func (checker *nativeChecker) checkSpecs() {
 				}
 				if reason := resolver.ValidateGraph(project, ref); reason != "" {
 					checker.failOrWarn("spec deps: " + slug + ": " + ref + ": " + reason)
-				} else if parsed, err := pose.ParseArtifactRef(ref); err == nil && parsed.Project == project && parsed.Kind == "spec" && parsed.Milestone == "" {
-					// A reference to a spec of this project is an edge of
-					// the local graph, as a bare one is (round 45, F2).
+				}
+				// A reference to a spec of this project is an edge of the
+				// local graph, as a bare one is (round 45, F2), even when the
+				// graph past it fails: the open or abandoned dependency is
+				// still said (batch round 46, N1).
+				if parsed, err := pose.ParseArtifactRef(ref); err == nil && parsed.Project == project && parsed.Kind == "spec" && parsed.Milestone == "" {
 					if _, ok := specs[parsed.Slug]; ok {
 						edges[slug] = append(edges[slug], parsed.Slug)
 					}

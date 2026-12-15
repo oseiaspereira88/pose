@@ -67,4 +67,12 @@ func TestACarryIsAnchoredAtTheCheckoutTheRunReviewed(t *testing.T) {
 	if ok, why := store.approvalCarriesHereWhy(bundle, bundle, ""); ok || !strings.Contains(why, "does not hold the content") {
 		t.Fatalf("R6: without a bound checkout the change set's head stopped being the anchor: %v %q", ok, why)
 	}
+	// An advisory checkout at beta's commit, with no run bound, does not
+	// vouch for content the change set's head never held (batch round 46,
+	// N3).
+	advisory := bundle
+	advisory.Payload.Subject.CheckoutHead = batchHead
+	if ok, why := store.approvalCarriesHereWhy(advisory, advisory, ""); ok || !strings.Contains(why, "does not hold the content") {
+		t.Fatalf("N3: an unbound checkout anchor carried over a change set's head that lacks the reviewed bytes: %v %q", ok, why)
+	}
 }

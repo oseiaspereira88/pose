@@ -5369,6 +5369,13 @@ func (s Store) approvalCarriesHereWhy(approved, prepared ReviewBundle, reviewed 
 	if !boundCheckout && !approvalAnchorHoldsReviewedContent(git, approved, head) {
 		return false, "the approved anchor does not hold the content bundle " + approved.BundleID + " reviewed"
 	}
+	// With no run bound, the advisory checkout is not trusted alone: the
+	// change set's own head must hold the reviewed bytes too, or a checkout
+	// at another spec's later commit to a shared file would vouch for
+	// content the scope's head never had (batch round 46, N3).
+	if subjectHead := approved.Payload.Subject.Head; !boundCheckout && subjectHead != head && isGitRevision(subjectHead) && !approvalAnchorHoldsReviewedContent(git, approved, subjectHead) {
+		return false, "the change set's head does not hold the content bundle " + approved.BundleID + " reviewed, and no run bound the checkout it was reviewed at"
+	}
 	// A checkout anchor no run bound is authenticated by bytes only: an
 	// untrailed edit of the scope's paths and its revert before the
 	// record landed leave the bytes equal and the anchor past both. Such

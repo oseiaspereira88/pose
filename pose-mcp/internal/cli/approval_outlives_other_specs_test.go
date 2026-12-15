@@ -122,3 +122,23 @@ func TestAnApprovalSentBackForAFixHeldAnApproval(t *testing.T) {
 		t.Fatalf("F3: the approvals sent back for a fix were misread: %v", held)
 	}
 }
+
+// TestAnXrefToThisProjectIsFollowedWhenTheGraphPastItFails covers batch round
+// 46, N1: the dependency depends on a project that is not available, so the
+// graph check of the reference fails; the local edge still stands and the
+// abandoned dependency is still an error in tolerant mode.
+func TestAnXrefToThisProjectIsFollowedWhenTheGraphPastItFails(t *testing.T) {
+	t.Setenv("POSE_PROJECT_ROOTS", "")
+	t.Setenv("POSE_PROJECT_ROOT", "")
+	t.Setenv("POSE_DEFAULT_PROJECT_ID", "")
+	root := t.TempDir()
+	writeCloseoutCLIFile(t, root, ".pose/project.json", `{"schema_version":1,"project_id":"proj.local"}`)
+	writeCloseoutCLIFile(t, root, ".pose/specs/dep/spec.md", "---\nslug: dep\nstatus: abandoned\ncreated_at: 2026-12-14\ncompleted_at:\ndepends_on: xref:far.away/spec:gone\n---\n\n# Spec: dep\n")
+	writeCloseoutCLIFile(t, root, ".pose/specs/top/spec.md", "---\nslug: top\nstatus: done\ncreated_at: 2026-12-14\ncompleted_at: 2026-12-14\ndepends_on: xref:proj.local/spec:dep\n---\n\n# Spec: top\n")
+	var out bytes.Buffer
+	checker := nativeChecker{root: root, mode: "tolerant", locale: localeEN, stdout: &out}
+	checker.checkSpecs()
+	if checker.errors == 0 || !strings.Contains(out.String(), "top closed ahead of dep, which ended abandoned") {
+		t.Fatalf("N1: the edge was dropped when the graph past it failed: %d %s", checker.errors, out.String())
+	}
+}
