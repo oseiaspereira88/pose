@@ -72,6 +72,9 @@ R5 começa pelos testes cuja duração vem de esperar um prazo. Hoje só há um 
 - modified: pose-mcp/internal/cli/validate_scope.go
 - modified: pose-mcp/internal/cli/validate_carry_test.go
 - modified: docs-site/docs/monorepo-recipes.md
+- created: pose-mcp/internal/cli/held_image_darwin.go
+- created: pose-mcp/internal/cli/held_image_windows.go
+- created: pose-mcp/internal/cli/held_image_other.go
 
 ### Delivery targets
 - capability:validation-and-review-cost-less module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/validate_carry.go
@@ -102,6 +105,7 @@ Cada requisito tem um teste que falha sem a mudança e um mutante morto. Os temp
 - 2026-12-15: R6 (decisão do mantenedor): com --carry, módulo de criticidade alta/crítica sem mudança herda; --changed-from sem carry segue rodando sempre; mutantes r6a/r6b mortos
 - 2026-12-15: rodada 47 N1: no macOS e Windows o executável é aberto na inicialização e o digest lido pelo handle; mutante n1a morto, n1b equivalente; execução fora do Linux não observada
 - 2026-12-15: follow-up aberto: publish com validate falho não nomeia a checagem
+- 2026-12-15: rodada 48 N1 (pose.exe no Windows, em publish e prepare) e N2 (imagem segurada com ctime/criação no início do processo ou depois é recusada; macOS via kern.proc.pid, Windows via GetProcessTimes); mutantes n1w/n2a/n2b mortos; execução fora do Linux não observada
 
 ### Follow-ups
 - [open] A `pose publish` whose validate step fails prints only the counts (243 pass, 1 fail) and removes its isolated checkout, so the failing check and its output are lost; seen 2026-12-15 on round 47, where finding it took a second full validation. Waits because the publish output format is shared with `pose fixes publish` and needs its own change: print each failed check id and the tail of its output before the step error.

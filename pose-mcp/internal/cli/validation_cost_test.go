@@ -3,6 +3,7 @@ package cli
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -52,5 +53,22 @@ func TestAPrepareValidatesWithTheEngineOfTheBatchHead(t *testing.T) {
 	}
 	if code, _, errOut := batchValidate(wt, []string{"validate"}); code != 2 || !strings.Contains(errOut, "compile error") || len(calls) != 1 {
 		t.Fatalf("R3: a failed build: %d %q %+v", code, errOut, calls)
+	}
+}
+
+// TestTheEngineIsBuiltToANameWindowsCanStart covers batch round 48, cost
+// N1: on Windows the scratch engine is pose.exe, which os/exec can start;
+// elsewhere it is pose.
+func TestTheEngineIsBuiltToANameWindowsCanStart(t *testing.T) {
+	if got := engineBinaryName("windows"); got != "pose.exe" {
+		t.Fatalf("N1: the Windows engine is %q", got)
+	}
+	for _, goos := range []string{"linux", "darwin"} {
+		if got := engineBinaryName(goos); got != "pose" {
+			t.Fatalf("N1: the %s engine is %q", goos, got)
+		}
+	}
+	if want := engineBinaryName(runtime.GOOS); filepath.Base(engineBuildArgs(filepath.Join("s", want))[4]) != want {
+		t.Fatal("N1: the build does not write the engine's name")
 	}
 }

@@ -12,6 +12,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strconv"
 	"strings"
 
@@ -269,7 +270,7 @@ func publishSteps(root, slug, remote string, r publishReporter) int {
 	if _, err := os.Stat(filepath.Join(module, "cmd", "pose")); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return fail("build", -1, "the engine source cannot be inspected: "+err.Error())
 	} else if err == nil {
-		bin = filepath.Join(scratch, "pose")
+		bin = filepath.Join(scratch, engineBinaryName(runtime.GOOS))
 		if code, out := publishRunner(module, nil, "go", engineBuildArgs(bin)...); code != 0 {
 			return fail("build", code, out)
 		}

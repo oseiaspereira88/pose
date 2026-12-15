@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
 )
 
 // engineBuildArgs are the go arguments that build the engine's command at
@@ -12,6 +13,16 @@ import (
 // it, the same source gives the same bytes wherever it is checked out, so the
 // engine identity a validation records is the same for two builds of one
 // source (spec pose-validation-and-review-cost-less R1 and R2).
+// engineBinaryName is the file the engine is built to in a scratch
+// directory: os/exec starts a program on Windows only with an extension of
+// PATHEXT, so there it is pose.exe (batch round 48, cost N1).
+func engineBinaryName(goos string) string {
+	if goos == "windows" {
+		return "pose.exe"
+	}
+	return "pose"
+}
+
 func engineBuildArgs(bin string) []string {
 	return []string{"build", "-trimpath", "-buildvcs=false", "-o", bin, "./cmd/pose"}
 }
@@ -27,7 +38,7 @@ func buildEngineAt(root, scratch string) (string, int, string) {
 	} else if err != nil {
 		return "", -1, "the engine source cannot be inspected: " + err.Error()
 	}
-	bin := filepath.Join(scratch, "pose")
+	bin := filepath.Join(scratch, engineBinaryName(runtime.GOOS))
 	if code, out := publishRunner(module, nil, "go", engineBuildArgs(bin)...); code != 0 {
 		return "", code, out
 	}

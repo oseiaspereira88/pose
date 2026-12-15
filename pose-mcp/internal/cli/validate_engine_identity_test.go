@@ -10,6 +10,7 @@ import (
 	"runtime/debug"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/harne8/pose-mcp/internal/version"
 )
@@ -109,6 +110,9 @@ func TestTheHeldExecutableIsDigestedFromItsHandle(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer held.Close()
+	orig := heldImageMayNotBeTheRunningOne
+	t.Cleanup(func() { heldImageMayNotBeTheRunningOne = orig })
+	heldImageMayNotBeTheRunningOne = func(os.FileInfo) bool { return false }
 	held.Seek(3, io.SeekStart)
 	want := sha256.Sum256([]byte("engine one"))
 	if got := digestHeldExecutable(held); got != hex.EncodeToString(want[:]) {
@@ -125,5 +129,36 @@ func TestTheHeldExecutableIsDigestedFromItsHandle(t *testing.T) {
 	}
 	if digestHeldExecutable(nil) != "" {
 		t.Fatal("N1: no held file gave a digest")
+	}
+}
+
+// TestAHeldImageChangedAfterTheStartIsNotCompared covers batch round 48,
+// cost N2: a held file that changed at or after the process started may be
+// a replacement, and gives no digest; one older than the start does.
+func TestAHeldImageChangedAfterTheStartIsNotCompared(t *testing.T) {
+	start := time.Date(2026, 12, 15, 10, 0, 0, 500_000_000, time.UTC)
+	if replacedAtOrAfter(start.Add(-2*time.Second), start) {
+		t.Fatal("N2: a file older than the start was taken as a replacement")
+	}
+	if replacedAtOrAfter(start.Add(-time.Millisecond), start) {
+		t.Fatal("N2: an engine built a moment before it started was taken as a replacement")
+	}
+	if !replacedAtOrAfter(start.Add(time.Second), start) || !replacedAtOrAfter(start, start) {
+		t.Fatal("N2: a file changed at or after the start was compared")
+	}
+	path := filepath.Join(t.TempDir(), "pose")
+	if err := os.WriteFile(path, []byte("engine"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	orig := heldImageMayNotBeTheRunningOne
+	t.Cleanup(func() { heldImageMayNotBeTheRunningOne = orig })
+	heldImageMayNotBeTheRunningOne = func(os.FileInfo) bool { return true }
+	if digestHeldExecutable(f) != "" {
+		t.Fatal("N2: an uncertain held image was digested")
 	}
 }

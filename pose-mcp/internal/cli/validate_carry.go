@@ -23,6 +23,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 	"unicode"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
@@ -379,7 +380,7 @@ func digestHeldExecutable(f *os.File) string {
 		return ""
 	}
 	info, err := f.Stat()
-	if err != nil {
+	if err != nil || heldImageMayNotBeTheRunningOne(info) {
 		return ""
 	}
 	h := sha256.New()
@@ -387,6 +388,18 @@ func digestHeldExecutable(f *os.File) string {
 		return ""
 	}
 	return hex.EncodeToString(h.Sum(nil))
+}
+
+// heldImageMayNotBeTheRunningOne is heldImageChangedSinceStart; a test
+// names another.
+var heldImageMayNotBeTheRunningOne = heldImageChangedSinceStart
+
+// replacedAtOrAfter reports whether a file changed at changed may have come
+// after a process started at start. APFS and NTFS keep sub-microsecond
+// times, so an engine built and run at once, as pose publish does, still
+// changed before it started.
+func replacedAtOrAfter(changed, start time.Time) bool {
+	return !changed.Before(start)
 }
 
 // engineIdentityFrom builds the identity from build information. A build of a
