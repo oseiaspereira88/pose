@@ -1,0 +1,32 @@
+{
+  "batch": "20261215T052002-3af00f16",
+  "follow_ups": [
+    {
+      "id": "F3",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validate_carry.go:93 — An unreadable unstamped development build is reported as modified from a recorded revision even when no revision exists.",
+      "disposition": "wait",
+      "reason": "F3: the wording for an unreadable unstamped build is a message refinement; the carry is still refused",
+      "decided_at": "2026-12-15T06:12:03Z"
+    },
+    {
+      "id": "F4",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/review_batch.go:469 — Even without engine source, prepare now requires temporary storage and a scratch lock. A lock failure prevents the existing in-process validation.",
+      "disposition": "wait",
+      "reason": "F4: a scratch lock failure is rare; falling back to in-process validation then is a refinement",
+      "decided_at": "2026-12-15T06:12:03Z"
+    },
+    {
+      "id": "F5",
+      "severity": "low",
+      "text": "pose-mcp/internal/cli/validation_cost_test.go:37 — Splitting joined arguments on whitespace truncates the binary path when TMPDIR contains a space, failing the test for a correct invocation.",
+      "disposition": "fix",
+      "reason": "fixed in 8da53939f: the test reads the built engine from the arguments as passed, so a TMPDIR with a space passes",
+      "decided_at": "2026-12-15T06:12:03Z"
+    }
+  ],
+  "run": "rrn-1b640e46e0fc682c",
+  "schema": "pose.review.triage/v1",
+  "scope": "spec:pose-validation-and-review-cost-less"
+}
