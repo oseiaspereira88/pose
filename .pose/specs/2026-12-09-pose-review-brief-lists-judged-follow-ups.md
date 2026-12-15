@@ -1,8 +1,8 @@
 ---
 slug: pose-review-brief-lists-judged-follow-ups
-status: in-progress
+status: done
 created_at: 2026-12-09
-completed_at:
+completed_at: 2026-12-15
 supersedes:
 depends_on:
 remediates:
