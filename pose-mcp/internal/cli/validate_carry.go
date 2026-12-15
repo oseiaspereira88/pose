@@ -17,6 +17,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"runtime"
 	"runtime/debug"
 	"sort"
 	"strconv"
@@ -306,8 +307,18 @@ func engineIdentity() (string, bool) {
 	return engineIdentityFrom(debug.ReadBuildInfo())
 }
 
-// engineExecutable is the running executable; a test names another.
-var engineExecutable = os.Executable
+// engineExecutable names the running image by a handle that stays on it: on
+// Linux, /proc/self/exe opens the file the process was started from even after
+// another file is put at its path. Elsewhere no such handle exists, and the
+// identity falls back to the build information rather than hash whatever is
+// at the path now (spec pose-validation-and-review-cost-less R1, batch round
+// 46 F1). A test names another.
+var engineExecutable = func() (string, error) {
+	if runtime.GOOS == "linux" {
+		return "/proc/self/exe", nil
+	}
+	return "", errors.New("no stable handle to the running image")
+}
 
 var (
 	executableDigestOnce  sync.Once
@@ -345,7 +356,8 @@ func digestExecutable(exe func() (string, error)) string {
 func engineIdentityFrom(info *debug.BuildInfo, ok bool) (string, bool) {
 	identity := version.Version
 	if !ok || info == nil {
-		return identity, true
+		// No build information names no code either (batch round 46, F2).
+		return identity, !version.IsDevelopment()
 	}
 	revision, modified := "", false
 	for _, setting := range info.Settings {
