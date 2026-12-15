@@ -1650,9 +1650,16 @@ func cmdValidateWithStore(store posemodel.Store, args []string, stdout, stderr i
 		} else if result.ExitCode != nil {
 			note = fmt.Sprintf("exit=%d", *result.ExitCode)
 		}
+		if result.Outcome == "fail" || result.Outcome == "error" {
+			// The summary names what failed inside the check too, so the
+			// last lines a publish keeps say which tests to look at.
+			if what := failedTestsIn(result.Output); what != "" {
+				step.Named(result.ID + " (" + what + ")")
+			}
+		}
 		step.Resolve(cliout.StateFromKey(result.Outcome), note)
 		if !verbose && (result.Outcome == "fail" || result.Outcome == "error") {
-			step.Detail(tailLines(result.Output, 10), jsonOut)
+			step.Detail(failureExcerpt(result.Output), jsonOut)
 		}
 		run.Checks = append(run.Checks, *result)
 	}
@@ -1842,6 +1849,77 @@ func moduleValidationChecks(module validationModule, matrix validationMatrix, st
 
 // tailLines keeps the last n lines of a check's captured output: enough to see
 // why it failed, with the full output one path away.
+// goTestFailure matches the lines go test prints for what failed: a test
+// (--- FAIL: name), a package that did not build, a panic.
+var goTestFailure = regexp.MustCompile(`^\s*--- FAIL: (\S+)|^FAIL\s+(\S+)\s+\[(build failed|setup failed)\]|^(panic): `)
+
+// failedTestsIn names, from a check's output, the tests that failed, the
+// packages that did not build and a panic, at most five and then "+N";
+// "" when the output names none, as a check that is not go test.
+func failedTestsIn(output string) string {
+	seen := map[string]bool{}
+	names := []string{}
+	for _, line := range strings.Split(output, "\n") {
+		m := goTestFailure.FindStringSubmatch(line)
+		name := ""
+		switch {
+		case m == nil:
+			continue
+		case m[1] != "":
+			name = m[1]
+		case m[2] != "":
+			name = m[2] + " " + m[3]
+		default:
+			name = m[4]
+		}
+		if !seen[name] {
+			seen[name] = true
+			names = append(names, name)
+		}
+	}
+	if len(names) > 5 {
+		names = append(names[:5], fmt.Sprintf("+%d", len(names)-5))
+	}
+	return strings.Join(names, ", ")
+}
+
+// goTestBoundary ends the excerpt of one failure: the next test's start or
+// result, or the package's.
+var goTestBoundary = regexp.MustCompile(`^\s*(=== (RUN|PAUSE|CONT|NAME)|--- (PASS|FAIL|SKIP):)|^(PASS|FAIL)$|^(ok|FAIL|---)\s`)
+
+// failureExcerptLines bounds the excerpt a failed check prints.
+const failureExcerptLines = 40
+
+// failureExcerpt is what a failed check shows: each go test failure with the
+// lines it printed, and a panic with its first lines, at most
+// failureExcerptLines; the last ten lines when the output holds none, as a
+// check that is not go test (spec pose-operator-flow-gaps-of-2026-12-15 R5).
+func failureExcerpt(output string) string {
+	lines := strings.Split(strings.TrimRight(output, "\n"), "\n")
+	out := []string{}
+	for i := 0; i < len(lines) && len(out) < failureExcerptLines; i++ {
+		m := goTestFailure.FindStringSubmatch(lines[i])
+		if m == nil || m[2] != "" {
+			continue
+		}
+		out = append(out, lines[i])
+		for j := i + 1; j < len(lines) && len(out) < failureExcerptLines; j++ {
+			if m[4] == "" && goTestBoundary.MatchString(lines[j]) || m[4] != "" && j-i > 10 {
+				break
+			}
+			out = append(out, lines[j])
+			i = j
+		}
+	}
+	if len(out) == 0 {
+		return tailLines(output, 10)
+	}
+	if len(out) >= failureExcerptLines {
+		out = append(out, "…")
+	}
+	return strings.Join(out, "\n")
+}
+
 func tailLines(text string, n int) string {
 	lines := strings.Split(strings.TrimRight(text, "\n"), "\n")
 	if len(lines) <= n {

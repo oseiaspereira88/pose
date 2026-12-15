@@ -127,4 +127,53 @@ func TestValidateNamesItsFailedChecksLast(t *testing.T) {
 	if tail := scrubbedOutputTail(out); !strings.Contains(tail, "failed: a/go/ok\n") && !strings.HasSuffix(tail, "failed: a/go/ok") {
 		t.Fatalf("R2: the publish tail does not name the failed check:\n%s", tail)
 	}
+	// R5: a go test check names, in the same line, the tests that failed in
+	// it, so the publish tail says which to look at with no rerun.
+	f.write("a/fail", "=== RUN   TestA\n--- FAIL: TestA (0.00s)\n    a_test.go:9: boom\n=== RUN   TestB\n    --- FAIL: TestB/sub (0.00s)\nFAIL\tm/b [build failed]\n"+strings.Repeat("ok  \tm/c\t0.01s\n", 12)+"FAIL\n")
+	f.commit("fail a with tests")
+	code, out, _ = f.validate()
+	if tail := scrubbedOutputTail(out); code == 0 || !strings.Contains(tail, "failed: a/go/ok (TestA, TestB/sub, m/b build failed)") {
+		t.Fatalf("R5: the publish tail does not name the failed tests:\n%s", tail)
+	}
+	// The check's excerpt holds the failure's own lines, which its last ten
+	// lines do not.
+	if !strings.Contains(out, "a_test.go:9: boom") {
+		t.Fatalf("R5: the failed check does not show its failure:\n%s", out)
+	}
+}
+
+// TestFailedTestsInBoundsItsList covers R5: the names are unique and at most
+// five, then +N, and a panic is named.
+func TestFailedTestsInBoundsItsList(t *testing.T) {
+	out := ""
+	for _, n := range []string{"T1", "T2", "T1", "T3", "T4", "T5", "T6", "T7"} {
+		out += "--- FAIL: " + n + " (0.00s)\n"
+	}
+	if got := failedTestsIn(out); got != "T1, T2, T3, T4, T5, +2" {
+		t.Fatalf("R5: %q", got)
+	}
+	if got := failedTestsIn("panic: runtime error\n"); got != "panic" {
+		t.Fatalf("R5: a panic: %q", got)
+	}
+	if got := failedTestsIn("exit status 1\n"); got != "" {
+		t.Fatalf("R5: a check with no go test failure: %q", got)
+	}
+}
+
+
+// TestAFailedCheckShowsItsFailuresNotItsLastLines covers R5: a go test check
+// that failed shows each failure with the lines it printed, not the
+// package's closing lines.
+func TestAFailedCheckShowsItsFailuresNotItsLastLines(t *testing.T) {
+	out := "=== RUN   TestA\n    a_test.go:9: boom\n--- FAIL: TestA (0.00s)\n    a_test.go:10: why\n=== RUN   TestB\n--- PASS: TestB (0.00s)\nFAIL\nFAIL\tm/a\t0.01s\nok  \tm/b\t0.01s\nFAIL\n"
+	if got := failureExcerpt(out); got != "--- FAIL: TestA (0.00s)\n    a_test.go:10: why" {
+		t.Fatalf("R5: %q", got)
+	}
+	if got := failureExcerpt("one\ntwo\n"); got != "one\ntwo" {
+		t.Fatalf("R5: a check with no go test failure keeps its last lines: %q", got)
+	}
+	long := "--- FAIL: TestL (0.00s)\n" + strings.Repeat("    x\n", 100)
+	if got := strings.Split(failureExcerpt(long), "\n"); len(got) != failureExcerptLines+1 || got[len(got)-1] != "…" {
+		t.Fatalf("R5: the excerpt is not bounded: %d lines", len(got))
+	}
 }

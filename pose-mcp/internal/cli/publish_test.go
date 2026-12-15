@@ -210,3 +210,71 @@ func TestPublishCommitsTheIndexUnderPOSEIndex(t *testing.T) {
 		t.Fatalf("R1: the index commit was not pushed")
 	}
 }
+
+// TestAFailedPublishNamesWhereItsValidationIsKept covers spec
+// pose-operator-flow-gaps-of-2026-12-15 R6: the publication's validation
+// writes its results in the live checkout's git directory; a failure names
+// that file, which outlives the scratch, and a pass leaves none.
+func TestAFailedPublishNamesWhereItsValidationIsKept(t *testing.T) {
+	root, git := suggestChangesRepo(t)
+	withCommitIdentity(t, root)
+	remote := filepath.Join(t.TempDir(), "remote.git")
+	if out, err := exec.Command("git", "init", "-q", "--bare", remote).CombinedOutput(); err != nil {
+		t.Fatal(err, string(out))
+	}
+	git("remote", "add", "origin", remote)
+	saved := publishRunner
+	t.Cleanup(func() { publishRunner = saved })
+	failing := true
+	publishRunner = func(dir string, env []string, name string, args ...string) (int, string) {
+		if name == "git" {
+			return saved(dir, env, name, args...)
+		}
+		if args[0] == "validate" {
+			if publishStepKeep == nil {
+				t.Fatal("R6: the validation's output is not kept")
+			}
+			publishStepKeep.Write([]byte("--- FAIL: TestA (0.00s)\n    a_test.go:9: boom\n"))
+			if failing {
+				return 1, "failed: m/go/test (TestA)"
+			}
+		}
+		return 0, "ok"
+	}
+	raw, err := exec.Command("git", "-C", root, "rev-parse", "--absolute-git-dir").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	gitDir := strings.TrimSpace(string(raw))
+	kept := filepath.Join(gitDir, "pose-publish", "validation.log")
+	var lines publishLines
+	if code := publishSteps(root, "alpha", "origin", &lines); code == 0 {
+		t.Fatal("R6: a failed validation published")
+	}
+	all := strings.Join(lines.lines, "\n")
+	if !strings.Contains(all, "the whole validation output is kept in "+kept) || !strings.Contains(all, "failed: m/go/test (TestA)") {
+		t.Fatalf("R6: the failure does not name where the validation is kept:\n%s", all)
+	}
+	if raw, err := os.ReadFile(kept); err != nil || !strings.Contains(string(raw), "a_test.go:9: boom") {
+		t.Fatalf("R6: the validation was not kept: %v", err)
+	}
+	failing = false
+	lines = publishLines{}
+	if code := publishSteps(root, "alpha", "origin", &lines); code != 0 {
+		t.Fatalf("R6: publish: %v", lines.lines)
+	}
+	if _, err := os.Stat(kept); !os.IsNotExist(err) {
+		t.Fatalf("R6: a passing validation left its record: %v", err)
+	}
+}
+
+// TestAStepsWholeOutputReachesTheKeep covers R6 in the runner itself: the
+// keep receives the step's whole output, past the bounded tail.
+func TestAStepsWholeOutputReachesTheKeep(t *testing.T) {
+	var keep bytes.Buffer
+	publishStepKeep = &keep
+	t.Cleanup(func() { publishStepKeep = nil })
+	if code, _ := publishRunner(t.TempDir(), nil, "git", "--version"); code != 0 || !strings.Contains(keep.String(), "git version") {
+		t.Fatalf("R6: the keep did not receive the step's output: %d %q", code, keep.String())
+	}
+}

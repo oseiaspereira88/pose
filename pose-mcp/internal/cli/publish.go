@@ -46,6 +46,10 @@ var publishRunner = func(dir string, env []string, name string, args ...string) 
 	// great deal cannot exhaust memory (batch round 28, F11).
 	out := &publishTail{limit: publishTailBytes}
 	cmd.Stdout, cmd.Stderr = out, out
+	if publishStepKeep != nil {
+		w := io.MultiWriter(out, publishStepKeep)
+		cmd.Stdout, cmd.Stderr = w, w
+	}
 	err := cmd.Run()
 	if err == nil {
 		return 0, out.String()
@@ -55,6 +59,12 @@ var publishRunner = func(dir string, env []string, name string, args ...string) 
 	}
 	return -1, out.String() + err.Error()
 }
+
+// publishStepKeep, when set, receives the whole output of the step that
+// runs, past the bounded tail: the publication sets it around its validation
+// only, which writes no more than its plan and the failures' excerpts (spec
+// pose-operator-flow-gaps-of-2026-12-15 R6). Steps run one at a time.
+var publishStepKeep io.Writer
 
 // publishStepGrace is how long a step may take to end after it is told to,
 // before it is killed.
@@ -326,9 +336,38 @@ func publishSteps(root, slug, remote string, r publishReporter) int {
 			return fail("index-commit", 1, "spec "+slug+" is closed: its trailer goes on no later commit, the index commit's included; name an open spec")
 		}
 	}
-	if !pose("validate", "validate", "--strict") {
-		return 1
+	// The validation runs in the scratch, which goes when the publication
+	// ends, and its result path is a tracked file there: its whole output,
+	// the excerpt of each failed check included, is kept in the live
+	// checkout's git directory instead, so a failure is read there and not
+	// run again (spec pose-operator-flow-gaps-of-2026-12-15 R6).
+	kept := publishValidationRecord(root)
+	var keep *os.File
+	if kept != "" {
+		if f, err := os.OpenFile(kept, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600); err == nil {
+			keep = f
+			publishStepKeep = f
+		} else {
+			kept = ""
+		}
 	}
+	code, out := publishRunner(gates, nil, bin, "validate", "--strict")
+	if keep != nil {
+		publishStepKeep = nil
+		if err := keep.Close(); err != nil {
+			kept = ""
+		}
+	}
+	if code != 0 {
+		if kept != "" {
+			out = strings.TrimRight(out, "\n") + "\nthe whole validation output is kept in " + kept
+		}
+		return fail("validate", code, out)
+	}
+	if kept != "" {
+		os.Remove(kept)
+	}
+	ok("validate")
 	if slug != "" && !pose("lint-spec", "lint-spec", slug) {
 		return 1
 	}
@@ -633,3 +672,23 @@ func scrubGitDiagnostic(s string) string {
 // betweenIndexInventoryAndAdd is a test seam run after the index commit's
 // paths are inventoried and before they are staged.
 var betweenIndexInventoryAndAdd func(root string)
+
+// publishValidationRecord is where a publication keeps its validation's
+// output: in the git directory of the live checkout, never tracked, one
+// file a later publication replaces; "" when it cannot be prepared, and the
+// validation then runs as before, without keeping them.
+func publishValidationRecord(root string) string {
+	out, err := posemodel.RawHistoryGit(root, "rev-parse", "--absolute-git-dir").Output()
+	if err != nil {
+		return ""
+	}
+	dir := filepath.Join(strings.TrimSpace(string(out)), "pose-publish")
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return ""
+	}
+	path := filepath.Join(dir, "validation.log")
+	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+		return ""
+	}
+	return path
+}

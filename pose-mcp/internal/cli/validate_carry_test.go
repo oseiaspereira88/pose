@@ -40,7 +40,7 @@ func newCarryFixture(t *testing.T, metadata string) *carryFixture {
 	f.write(".gitignore", ".pose/transfers/.authority-transfer.lock\n")
 	f.write(".pose/policy/delivery.json", `{"schema_version":1,"enabled":true,"results_path":"`+carryResults+`"}`)
 	matrix := `{"defaults":{"mode":"strict"},"stacks":{"go":{"checks":[` +
-		`{"name":"ok","program":"sh","args":["-c","basename \"$PWD\" >> ` + f.counter + `; test ! -f fail"],"severity":"required","evidenceClass":"unit"}]}}}`
+		`{"name":"ok","program":"sh","args":["-c","basename \"$PWD\" >> ` + f.counter + `; if test -f fail; then cat fail; exit 1; fi"],"severity":"required","evidenceClass":"unit"}]}}}`
 	f.write(".pose/indexes/validation-matrix.json", matrix)
 	if metadata != "" {
 		f.write(".pose/indexes/module-metadata.json", metadata)
