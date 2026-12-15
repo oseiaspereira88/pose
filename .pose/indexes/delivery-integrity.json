@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "input_digest": "sha256:7e331a2a0d08ea0484902dac4ceaf9f50b3cb76e37a6c5748c06c22b552eb783",
-  "provenance_digest": "sha256:c77e422bd0b877426549fc7fbe7baa2d5e9bcf863f3dd3d2226af7334aa2d71e",
+  "input_digest": "sha256:1ba24a07dafa9b19790ff7d74b82e2a56f76f887e8d8aed86ee9b8c692c4b476",
+  "provenance_digest": "sha256:eb8195997d8d37dcdab8150477c7180dfb418c24c8eeaacd8a9b5358be625e54",
   "implied_edges": [
     "changes"
   ],
@@ -125750,6 +125750,14 @@
       }
     },
     {
+      "id": "change-set:cs-5239bc338da4",
+      "type": "change-set",
+      "attributes": {
+        "diff_digest": "sha256:a94de72ecb4ca1fd6fa192bec6d5e83792e33510eeec80d745c9ed97d2441f75",
+        "selector": "trailers:pose-validation-and-review-cost-less"
+      }
+    },
+    {
       "id": "change-set:cs-531837fd5405",
       "type": "change-set",
       "attributes": {
@@ -127179,14 +127187,6 @@
       "attributes": {
         "diff_digest": "sha256:eddb9272899ea11ec6e636ebf7a3a7cd19d0c3e43d1ccb00e7963705c10c1d2c",
         "selector": "trailers:pose-assumption-validity-scope"
-      }
-    },
-    {
-      "id": "change-set:cs-98892fdf30ef",
-      "type": "change-set",
-      "attributes": {
-        "diff_digest": "sha256:0481f475316f957e824c76e4feaed84ccae28e0588616f7dd36efb194b552c96",
-        "selector": "trailers:pose-validation-and-review-cost-less"
       }
     },
     {
@@ -242770,7 +242770,7 @@
     },
     {
       "from": "spec:pose-validation-and-review-cost-less",
-      "to": "change-set:cs-98892fdf30ef",
+      "to": "change-set:cs-5239bc338da4",
       "type": "observed-by"
     },
     {
@@ -392730,6 +392730,166 @@
       }
     },
     {
+      "id": "cs-5239bc338da4",
+      "spec": "pose-validation-and-review-cost-less",
+      "selector": "trailers:pose-validation-and-review-cost-less",
+      "base": "46df16b4245bf73c52add99e6f117a9b6197f300^",
+      "head": "8a8668faac833207b7c086514a6b832a745558b7",
+      "resolved_base": "99878adf1acad2208c0c184d5d1ff56b6f704411",
+      "resolved_head": "8a8668faac833207b7c086514a6b832a745558b7",
+      "commits": [
+        "46df16b4245bf73c52add99e6f117a9b6197f300",
+        "fe425823f822edb31f1425f3ccaa499b2702b213",
+        "271f9e45a4321d7bc4b8f4b1d633d60ceab3fe36",
+        "2f91972e358125f45571dbe5b1ae85dc47c3df26",
+        "8da53939f4bce5a686a351b5c843dbced99825b9",
+        "f7c2e8dbd8f9b1e275ae4f6813c4eb87651f1003",
+        "1913a15f19eb7bd1eebbfa0d98900f67e1593b87",
+        "fd236a80ebd5f59a5e53294568203d21370fdc5e",
+        "575ea3f85e10139cabf6fae5e71e0c614765d237",
+        "360ec3681958df557c5a32728c2091fc7eb04235",
+        "6eaa28d2e921875b0d651c427e4bfd51967bc629",
+        "02d571e25ee92ede60ecebf28a224a8e3c993c55",
+        "58f235792b495cd919c9dc94ab86df9e29d53e99",
+        "02e5195e8a5769bb51d98ec2c10628fcdaf38431",
+        "f38bb0dfc98911e70a7e42a308ff0131b0f4ec69",
+        "3f3f050fbd019ae0b3f8e572f5f592f571b54d50",
+        "b37355e0ea988be0d09c912e16961eaf50cca3cf",
+        "c64f53b32954c271b422ab0a83507bc9f36bd6d5",
+        "347df007485477992c992f1f63a8476be2716f4c",
+        "97fe60dc029a70092610a74ffbdefe88d8189558",
+        "2e92a26204d70265cea5fed382d4f0511f28db5b",
+        "d254db1aeec7faf17845825c6f0334b2b3ac3dc1",
+        "963131940349d9ec4d2dd6bc855d73d17c0f4b0f",
+        "b054af6162a63f09b64d3381cf8dd71d583fbec1",
+        "c7607d15c2c941b3c01b69e6e18f598bff03e936",
+        "d7d91e9c128dbcbd60397eb70b4bd1dc5be92242",
+        "965cdc04ad4732e12511e82e3b8bcf0ed05f2a1f",
+        "bede68da8080e59705c9b351fa2ca4ddbeaf30f3",
+        "fb8b5d8541d7bc50b38444f54e8c11eb5689ab9d",
+        "3efb004d6e40040f7f3697ec27cd1225092e1094",
+        "8a8668faac833207b7c086514a6b832a745558b7"
+      ],
+      "paths": [
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-12-15-pose-validation-and-review-cost-less.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/starts/pose-validation-and-review-cost-less.json"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/engine_build.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/validation_cost_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/material_binding_round52_test.go"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/delivery-integrity.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/generation.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/roadmaps.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/spec-graph.json"
+        },
+        {
+          "action": "modified",
+          "path": "docs-site/docs/cli.md"
+        },
+        {
+          "action": "modified",
+          "path": "docs-site/docs/monorepo-recipes.md"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/install_round20_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/publish.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/publish_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/review_batch.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/validate_carry.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/validate_carry_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/validate_engine_identity_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/validate_scope.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/material_binding.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/relocation_journal.go"
+        }
+      ],
+      "diff_digest": "sha256:a94de72ecb4ca1fd6fa192bec6d5e83792e33510eeec80d745c9ed97d2441f75",
+      "diff_rendering": "show/3",
+      "material_digest": "sha256:4ee2887d53ae9296d21f995cd36f7becaf1af637d5a1db8c48bc7fb7390bd878",
+      "material_inputs": {
+        "names": [
+          ".pose/indexes/delivery-integrity.json",
+          ".pose/indexes/generation.json",
+          ".pose/indexes/roadmaps.json",
+          ".pose/indexes/spec-graph.json",
+          ".pose/indexes/validation-matrix.json",
+          ".pose/specs/2026-12-15-pose-validation-and-review-cost-less.md",
+          ".pose/starts/pose-validation-and-review-cost-less.json",
+          "docs-site/docs/cli.md",
+          "docs-site/docs/monorepo-recipes.md",
+          "pose-mcp/internal/cli/engine_build.go",
+          "pose-mcp/internal/cli/held_image_darwin.go",
+          "pose-mcp/internal/cli/held_image_other.go",
+          "pose-mcp/internal/cli/held_image_windows.go",
+          "pose-mcp/internal/cli/install_round20_test.go",
+          "pose-mcp/internal/cli/publish.go",
+          "pose-mcp/internal/cli/publish_test.go",
+          "pose-mcp/internal/cli/review_batch.go",
+          "pose-mcp/internal/cli/validate_carry.go",
+          "pose-mcp/internal/cli/validate_carry_test.go",
+          "pose-mcp/internal/cli/validate_engine_identity_test.go",
+          "pose-mcp/internal/cli/validate_scope.go",
+          "pose-mcp/internal/cli/validation_cost_test.go",
+          "pose-mcp/internal/pose/material_binding.go",
+          "pose-mcp/internal/pose/material_binding_round52_test.go",
+          "pose-mcp/internal/pose/relocation_journal.go"
+        ]
+      }
+    },
+    {
       "id": "cs-531837fd5405",
       "spec": "pose-hooks-delegate-to-the-instance-runner",
       "selector": "trailers:pose-hooks-delegate-to-the-instance-runner",
@@ -434640,165 +434800,6 @@
           ".pose/changelogs/v7.0.0/pose-update-configuration-review.md",
           ".pose/changelogs/v7.0.0/pose-v7-legacy-cleanup-plan.md",
           ".pose/changelogs/v7.0.0/pose-validation-check-additions-are-not-material.md"
-        ]
-      }
-    },
-    {
-      "id": "cs-98892fdf30ef",
-      "spec": "pose-validation-and-review-cost-less",
-      "selector": "trailers:pose-validation-and-review-cost-less",
-      "base": "46df16b4245bf73c52add99e6f117a9b6197f300^",
-      "head": "3efb004d6e40040f7f3697ec27cd1225092e1094",
-      "resolved_base": "99878adf1acad2208c0c184d5d1ff56b6f704411",
-      "resolved_head": "3efb004d6e40040f7f3697ec27cd1225092e1094",
-      "commits": [
-        "46df16b4245bf73c52add99e6f117a9b6197f300",
-        "fe425823f822edb31f1425f3ccaa499b2702b213",
-        "271f9e45a4321d7bc4b8f4b1d633d60ceab3fe36",
-        "2f91972e358125f45571dbe5b1ae85dc47c3df26",
-        "8da53939f4bce5a686a351b5c843dbced99825b9",
-        "f7c2e8dbd8f9b1e275ae4f6813c4eb87651f1003",
-        "1913a15f19eb7bd1eebbfa0d98900f67e1593b87",
-        "fd236a80ebd5f59a5e53294568203d21370fdc5e",
-        "575ea3f85e10139cabf6fae5e71e0c614765d237",
-        "360ec3681958df557c5a32728c2091fc7eb04235",
-        "6eaa28d2e921875b0d651c427e4bfd51967bc629",
-        "02d571e25ee92ede60ecebf28a224a8e3c993c55",
-        "58f235792b495cd919c9dc94ab86df9e29d53e99",
-        "02e5195e8a5769bb51d98ec2c10628fcdaf38431",
-        "f38bb0dfc98911e70a7e42a308ff0131b0f4ec69",
-        "3f3f050fbd019ae0b3f8e572f5f592f571b54d50",
-        "b37355e0ea988be0d09c912e16961eaf50cca3cf",
-        "c64f53b32954c271b422ab0a83507bc9f36bd6d5",
-        "347df007485477992c992f1f63a8476be2716f4c",
-        "97fe60dc029a70092610a74ffbdefe88d8189558",
-        "2e92a26204d70265cea5fed382d4f0511f28db5b",
-        "d254db1aeec7faf17845825c6f0334b2b3ac3dc1",
-        "963131940349d9ec4d2dd6bc855d73d17c0f4b0f",
-        "b054af6162a63f09b64d3381cf8dd71d583fbec1",
-        "c7607d15c2c941b3c01b69e6e18f598bff03e936",
-        "d7d91e9c128dbcbd60397eb70b4bd1dc5be92242",
-        "965cdc04ad4732e12511e82e3b8bcf0ed05f2a1f",
-        "bede68da8080e59705c9b351fa2ca4ddbeaf30f3",
-        "fb8b5d8541d7bc50b38444f54e8c11eb5689ab9d",
-        "3efb004d6e40040f7f3697ec27cd1225092e1094"
-      ],
-      "paths": [
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-12-15-pose-validation-and-review-cost-less.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/starts/pose-validation-and-review-cost-less.json"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/engine_build.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/validation_cost_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/material_binding_round52_test.go"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/delivery-integrity.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/generation.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/roadmaps.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/spec-graph.json"
-        },
-        {
-          "action": "modified",
-          "path": "docs-site/docs/cli.md"
-        },
-        {
-          "action": "modified",
-          "path": "docs-site/docs/monorepo-recipes.md"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/install_round20_test.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/publish.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/publish_test.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/review_batch.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/validate_carry.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/validate_carry_test.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/validate_engine_identity_test.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/validate_scope.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/material_binding.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/relocation_journal.go"
-        }
-      ],
-      "diff_digest": "sha256:0481f475316f957e824c76e4feaed84ccae28e0588616f7dd36efb194b552c96",
-      "diff_rendering": "show/3",
-      "material_digest": "sha256:4ee2887d53ae9296d21f995cd36f7becaf1af637d5a1db8c48bc7fb7390bd878",
-      "material_inputs": {
-        "names": [
-          ".pose/indexes/delivery-integrity.json",
-          ".pose/indexes/generation.json",
-          ".pose/indexes/roadmaps.json",
-          ".pose/indexes/spec-graph.json",
-          ".pose/indexes/validation-matrix.json",
-          ".pose/specs/2026-12-15-pose-validation-and-review-cost-less.md",
-          ".pose/starts/pose-validation-and-review-cost-less.json",
-          "docs-site/docs/cli.md",
-          "docs-site/docs/monorepo-recipes.md",
-          "pose-mcp/internal/cli/engine_build.go",
-          "pose-mcp/internal/cli/held_image_darwin.go",
-          "pose-mcp/internal/cli/held_image_other.go",
-          "pose-mcp/internal/cli/held_image_windows.go",
-          "pose-mcp/internal/cli/install_round20_test.go",
-          "pose-mcp/internal/cli/publish.go",
-          "pose-mcp/internal/cli/publish_test.go",
-          "pose-mcp/internal/cli/review_batch.go",
-          "pose-mcp/internal/cli/validate_carry.go",
-          "pose-mcp/internal/cli/validate_carry_test.go",
-          "pose-mcp/internal/cli/validate_engine_identity_test.go",
-          "pose-mcp/internal/cli/validate_scope.go",
-          "pose-mcp/internal/cli/validation_cost_test.go",
-          "pose-mcp/internal/pose/material_binding.go",
-          "pose-mcp/internal/pose/material_binding_round52_test.go",
-          "pose-mcp/internal/pose/relocation_journal.go"
         ]
       }
     },
