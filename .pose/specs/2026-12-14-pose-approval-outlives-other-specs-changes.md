@@ -44,6 +44,7 @@ Revisar só o delta de cada rodada (recusado pelo mantenedor: a rodada revisa a 
 - R2: Quando o `review batch prepare` sela de novo uma spec que tinha aprovação, a linha dela diz por que a aprovação não foi carregada.
 - R3: O close de uma spec aprovada não espera dependências locais que não estão done, em nenhum modo: nem o passo de contexto do plano de closeout, nem o `review batch` (ADR `2026-12-14-an-approved-spec-closes-ahead-of-its-dependencies`, que substitui a regra de close de `pose-settings-and-deferred-gates-mode` R6). O plano de closeout registra, no passo de contexto, cada dependência local que não estava done, com o status dela.
 - R4: O `pose check` avisa, para cada spec local que não está done e da qual uma spec done depende, quais specs done fecharam antes dela. Quando essa dependência está `abandoned` ou `superseded`, o `pose check` reporta um erro na spec done.
+- R6: Quando o run que aprovou estava preso ao checkout que revisou (a cabeça do lote, ou o checkout que o bundle selou), o carry confere o conteúdo revisado nesse checkout, e não no head do change set. Sem checkout preso, o head do change set continua sendo a âncora e precisa conter o conteúdo revisado.
 - R5: A documentação do modo adiado (`gates.mode`) e do close diz a regra nova.
 
 ## 3. Technical Plan
@@ -55,6 +56,8 @@ R2 lê o motivo que `VerifyReviewBundle` já guarda nos avisos (`approval not ca
 R3 tira o bloqueio de `openSpecDependencies` no passo de contexto de `closeout_plan.go`, que passa a terminar com o detalhe das dependências abertas, e tira a espera de `closeWaitsOn` do close do `review batch`.
 
 R2 só diz o motivo de uma spec que um lote terminado registrou aprovada, ou pulada por já estar aprovada. Uma spec que nunca foi aprovada não recebe motivo, porque não tinha o que carregar.
+
+R6 vem do fechamento do lote 44: `pose-instance-cache-family` não fechava porque o carry conferia o conteúdo revisado no head do change set (o último commit próprio), que nunca teve as mudanças que outras specs fizeram depois nos arquivos compartilhados. O run revisou a cabeça do lote, que tem esse conteúdo, e a prova do run autentica esse checkout. A checagem passa para ele, e a caminhada do histórico começa ali.
 
 R4 entra no bloco de dependências do `pose check`, que já monta o grafo local com o status de cada spec. O critério é durável e não precisa de registro novo: uma dependência sem `completed_at` nunca chegou a done. Se ela está aberta, é aviso. Se terminou `abandoned` ou `superseded` sem `completed_at`, é erro na spec done. Uma dependência concluída e depois substituída não deve nada.
 
@@ -73,6 +76,7 @@ Os testes de carry que usavam `depends_on: alpha` para manter beta aprovada sem 
 - modified: docs-site/docs/settings.md
 - created: pose-mcp/internal/pose/approval_outlives_other_specs_test.go
 - created: pose-mcp/internal/cli/approval_outlives_other_specs_test.go
+- created: pose-mcp/internal/pose/approval_carry_reviewed_checkout_test.go
 - modified: pose-mcp/internal/pose/start_test.go
 - modified: pose-mcp/internal/cli/review_batch_close_waits_test.go
 - modified: pose-mcp/internal/cli/fixes_round28_test.go
@@ -105,6 +109,7 @@ Cada requisito tem um teste que reprova antes da mudança: um carry com só os d
 - R2 [satisfied] test:TestASealedApprovalSaysWhyItWasNotCarried
 - R3 [satisfied] test:TestAnApprovedSpecClosesAheadOfItsDependencies
 - R4 [satisfied] test:TestCheckPointsAtTheDependencyADoneSpecClosedAheadOf
+- R6 [satisfied] test:TestACarryIsAnchoredAtTheCheckoutTheRunReviewed
 - R5 [satisfied] test:TestTheSettingsPageFollowsTheRegistry
 
 ## 7. Final Report
@@ -112,5 +117,6 @@ Cada requisito tem um teste que reprova antes da mudança: um carry com só os d
 ### Execution log
 - 2026-12-14: spec escrita depois da rodada 44, com as duas ADRs, por decisão do mantenedor (direção "(a) + (b)", implementar já).
 - 2026-12-14: R1–R5 implementados; testes das áreas de lote, carry, check, close e start passaram; mutantes c1, r2a, r2b, r3a, r4a, r4b e r4c mortos.
+- 2026-12-14: R6 — o carry confere o conteúdo no checkout preso ao run (cabeça do lote), não no head do change set; destrava o close de pose-instance-cache-family no lote 44. Mutantes r6a e r6b mortos; testes de carry, âncora, proveniência e lote passaram (um flake EBADF conhecido passou 3/3 isolado).
 
 ### Follow-ups

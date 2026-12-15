@@ -5360,8 +5360,13 @@ func (s Store) approvalCarriesHereWhy(approved, prepared ReviewBundle, reviewed 
 	// The anchor is also authenticated by content: the snapshot it names
 	// holds exactly what the approved bundle reviewed, so an anchor moved
 	// onto a commit that carries an untrailed edit, even the record's own
-	// first landing, carries nothing (batch round 31, Anchor).
-	if !approvalAnchorHoldsReviewedContent(git, approved, head) {
+	// first landing, carries nothing (batch round 31, Anchor). A run bound
+	// to the checkout it reviewed, such as the batch head over other specs'
+	// changes to shared files, is checked at that checkout below instead:
+	// the change set's head never held what that run reviewed (spec
+	// pose-approval-outlives-other-specs-changes R6).
+	boundCheckout := reviewed != "" && reviewed != head && isGitRevision(reviewed)
+	if !boundCheckout && !approvalAnchorHoldsReviewedContent(git, approved, head) {
 		return false, "the approved anchor does not hold the content bundle " + approved.BundleID + " reviewed"
 	}
 	// A checkout anchor no run bound is authenticated by bytes only: an
@@ -5380,7 +5385,7 @@ func (s Store) approvalCarriesHereWhy(approved, prepared ReviewBundle, reviewed 
 			return false, why
 		}
 	}
-	if reviewed != "" && reviewed != head && isGitRevision(reviewed) {
+	if boundCheckout {
 		if _, err := git("merge-base", "--is-ancestor", head, reviewed); err != nil {
 			return false, "the reviewed checkout does not descend from the approved anchor"
 		}
