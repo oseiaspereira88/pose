@@ -1,0 +1,311 @@
+{
+  "run": {
+    "run_id": "rrn-d0b233a709e0791b",
+    "proof_id": "rrp-027f6af6c0b682b95f60d9ce2e7abd202b5d4f689992b5b6b89e8f727365f415",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-4deea8a1e271871f",
+  "bundle_id": "rvb-c170c872ec630554",
+  "bundle_digest": "sha256:c170c872ec630554748a089522e88fb396f6fe69486baac11a74e028608a74ed",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "finding",
+      "evidence": "N3"
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/machine-channel-integration",
+      "rationale": "The result still exposes a string identity and mismatches force a fresh run."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "N5"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Publish and prepare share build flags and preserve validation arguments."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "N4"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/machine-channel-integration",
+      "rationale": "No CLI or MCP schema change. Old revision identities safely miss Linux digest comparison."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "No changed HTTP provider or consumer among the three assessment gaps."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-fe3e54bb78d72852",
+      "rationale": "D1 binds Linux reuse to the running image. Removing checkout paths and VCS stamps addresses identity drift. R5 shortens only the lock test."
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "N9"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "N4"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "N2"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-fe3e54bb78d72852",
+      "rationale": "The attributed changes cover R1–R3, R5 and R6. R4 was withdrawn."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "N1"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-fe3e54bb78d72852",
+      "rationale": "Shared flags and one cached digest avoid a source manifest. Version alone conflates development builds. Varying build inputs invalidate reuse and require a fresh run."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-validation-and-review-cost-less --strict",
+      "rationale": "Checked attribution."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "Checked provider coverage."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "reachability:pose-mcp/go/delivery-reachability",
+      "rationale": "Checked capability reachability."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-fe3e54bb78d72852",
+      "rationale": "Checked design basis."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Inspected docs scope."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Inspected Go scope."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exit 0, incomplete scan of two unrelated specs."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Selected documentation rules."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected backend rules."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires recorded review."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "No matrix check for docs-site."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-cli-0",
+      "rationale": "Sealed CLI tests."
+    }
+  ],
+  "evidence_refs": [
+    "N1",
+    "N2",
+    "N3",
+    "N4",
+    "N5",
+    "N9",
+    "delegated-run:rrn-d0b233a709e0791b",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/machine-channel-integration",
+    "structure:design-fe3e54bb78d72852"
+  ],
+  "findings": [
+    {
+      "id": "N1",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/validate_carry.go:240",
+      "action": "R6 false pass for directory dependencies. Critical b declares .pose/indexes and reads module-metadata.json there. Validate with a local regular edit that makes b pass, restore HEAD, then carry at the same commit. validate.go:1967-1995 ignores the edit and material_binding.go:63 requires a record extension. The directory misses this guard despite validate_scope.go:275 covering descendants. Rerun consumers of paths containing administrative records.",
+      "disposition": "open"
+    },
+    {
+      "id": "N2",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/validate_carry.go:241",
+      "action": "R6 false pass through a module dependency. Let a declare .pose/state/policy.json and expose its value to critical b depending on a. Validate with a local passing value and restore the failing committed value. With no Git delta, validate_scope.go:241-257 finishes propagation before a is forced to run. An a check that only checks syntax passes while b inherits its stale policy pass. Seed these readers before transitive selection.",
+      "disposition": "open"
+    },
+    {
+      "id": "N3",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:486",
+      "action": "Forward termination and await child shutdown. In scope, needs lifecycle tests.",
+      "disposition": "accepted-risk",
+      "owner": "pose-maintainers",
+      "rationale": "SIGTERM sent only to prepare can orphan validation. publish.go:25 starts a child and validate.go:1551 handles signals only there.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N4",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/validate_carry.go:94",
+      "action": "Distinguish absent and dirty stamps. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-maintainers",
+      "rationale": "An unstamped development build without a readable image is reported as modified from a recorded revision it lacks.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N5",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:469",
+      "action": "Probe source before allocating scratch. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-maintainers",
+      "rationale": "Without engine source, scratch or owner lock failure prevents the in-process fallback at line 484.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N6",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/cli.md:52",
+      "action": "Qualify Linux reuse and describe revision fallback. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-maintainers",
+      "rationale": "Lines 52 and 165 omit case sensitivity and the unreadable-image fallback that forces an unstamped development engine to run in full.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N7",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/validate_carry_test.go:1364",
+      "action": "Test fallback separately and pass the path as a quoted argument. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-maintainers",
+      "rationale": "The assertion assumes reuse on case-folding volumes and incomparable builds. Line 43 interpolates an unquoted counter path that breaks on spaces.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N8",
+      "severity": "low",
+      "evidence": "file:pose-mcp/internal/cli/validation_cost_test.go:21",
+      "action": "Add a Linux integration case with two builds and a counted check. In scope, requires a larger fixture.",
+      "disposition": "accepted-risk",
+      "owner": "pose-maintainers",
+      "rationale": "Both this and publish_test.go:150 stub execution, leaving actual reuse across an index-only commit untested.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "id": "N9",
+      "severity": "low",
+      "evidence": "file:docs-site/docs/monorepo-recipes.md:146",
+      "action": "Document the R6 exception in both places. Small and in scope.",
+      "disposition": "accepted-risk",
+      "owner": "pose-maintainers",
+      "rationale": "Lines 146-150 and 168 promise inheritance for unchanged critical modules even though declared administrative record readers always rerun.",
+      "review_by": "2027-01-15"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:c170c872ec630554748a089522e88fb396f6fe69486baac11a74e028608a74ed",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-d0b233a709e0791b",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-15T17:33:28Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-c170c872ec630554",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "WO8IY+8oCl5MOwwOorzHBldoR9milWDgx24WgMGKkk8iC7H/CEm6mqCHQHA8mNVK0Zp+IaZQFw1IfHuV6UibAQ=="
+  },
+  "attested_at": "2026-12-15T17:33:28Z",
+  "path": ".pose/review-attestations/rva-4deea8a1e271871f.json"
+}
