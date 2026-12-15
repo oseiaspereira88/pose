@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "input_digest": "sha256:226189f4cee21329a9ada8ba6306fc5c8cf9f7a9fd105c066597df57a8d7dfc8",
-  "provenance_digest": "sha256:78c0630ba3575a65c70cdb52cc15bca1f25ebec1a28a2c478acaf848cef9689d",
+  "input_digest": "sha256:d005df1bd6e72b98b1034ac6f0baee50c864c4273073e1a8d17e21ccc4949e66",
+  "provenance_digest": "sha256:aa15f51447bd11319c642dc894d6ebfb5addfb43b52ca2a5d7d740f2e487c91d",
   "implied_edges": [
     "changes"
   ],
@@ -127036,14 +127036,6 @@
       }
     },
     {
-      "id": "change-set:cs-bff29e024590",
-      "type": "change-set",
-      "attributes": {
-        "diff_digest": "sha256:bba6783db9ac736c6fef9e66fdb373a5f8d117bdeb28b00f6b616c222634ea45",
-        "selector": "trailers:pose-reclaims-its-own-leftovers"
-      }
-    },
-    {
       "id": "change-set:cs-c0525c301bf4",
       "type": "change-set",
       "attributes": {
@@ -127393,6 +127385,14 @@
       "attributes": {
         "diff_digest": "sha256:513bfee64c101a230fa2d5e9aef01a0239075fee67e4fe87705dbc5cf63dddff",
         "selector": "trailers:pose-release-lifecycle-closure"
+      }
+    },
+    {
+      "id": "change-set:cs-ce7609e3a136",
+      "type": "change-set",
+      "attributes": {
+        "diff_digest": "sha256:d6538cd71ff049ba91957061a9dc9e1be2e5a91a88ae1218dd8e2a45e3096d50",
+        "selector": "trailers:pose-reclaims-its-own-leftovers"
       }
     },
     {
@@ -225076,7 +225076,7 @@
     },
     {
       "from": "spec:pose-reclaims-its-own-leftovers",
-      "to": "change-set:cs-bff29e024590",
+      "to": "change-set:cs-ce7609e3a136",
       "type": "observed-by"
     },
     {
@@ -458711,544 +458711,6 @@
       }
     },
     {
-      "id": "cs-bff29e024590",
-      "spec": "pose-reclaims-its-own-leftovers",
-      "selector": "trailers:pose-reclaims-its-own-leftovers",
-      "base": "7ab735e12200565d33d96550b8f947bffd4296e7^",
-      "head": "a36505b163a69074cfc5ca283b948363de846110",
-      "resolved_base": "501f0785e0cbc5906afff2ba6be20052df9bb61b",
-      "resolved_head": "a36505b163a69074cfc5ca283b948363de846110",
-      "commits": [
-        "7ab735e12200565d33d96550b8f947bffd4296e7",
-        "018aa570893c65a77eca15c0cdff50d5a6086d5f",
-        "7cf8882df018404feb213f4d181ef5aca557a1b9",
-        "52f90b2d08564a7ced273d44421e1509236875c8",
-        "8cbb7a005ba9dcc4528919e6bb01f9e4681de29d",
-        "e804642030e264f9ee4b7353321a86239e1ff797",
-        "6d6a7b47661e6e72c0ef13031e2912e9b3c57bfb",
-        "6a7926602c674f384bf5f5b524fc033ddba6a882",
-        "0c0d5711558918f4a376375462e5adcc6cc2e563",
-        "a27b37a7db1c622cd8d16383836552c2bc7e8aa1",
-        "e8c89fd3c1ea458062f16a01a9eafff44b28b140",
-        "e9bf194c3ff9904aecfd32d62197c07af82024b6",
-        "8a10e4f0c9fb4538c666e64a61d729f951567350",
-        "997b9e2d9ca872cd7ced8598456785eec8f582ed",
-        "58479a1f9e532e04fb401b73505bffdf064421a6",
-        "b6111f92828fb5034df5acc43d6407e169bfdd66",
-        "f530561885034ffc1b6763251f0e88abd4f6fc7d",
-        "2c325a747c90791fa3c8db6986c28e941a371266",
-        "4e2f5becb952d22c3f278f23f7b0ea202e603089",
-        "f6d538166dbf1536611bc12d25a179356f943ba5",
-        "5870c387ead94061a32265786906f766ac2b0e93",
-        "f58d6ac8bd35c5bc046d4e44b6c6b0175f480ce0",
-        "863b330560a73d428d617fe35c2332cdd0d3a453",
-        "133872d6483fe21ecb79c532edd7274bf8e032cb",
-        "35604ce83e2b6512882a66af44b98cae39b2d596",
-        "ee8b7294edd9c1bd04b5a7190eedb0c5ab92b41f",
-        "68638af7b3b210d7b14b1a2be50d0e5e32aa3de4",
-        "eb4e7118f75309e663f3849be42e6688a7c2515d",
-        "fabcf54bc74b4a635638354bcde3fda020ea6de2",
-        "641434860eb128a2402568e36b8deacb650d8599",
-        "472e908d67b2823308d7ce170afe2207938514ba",
-        "5b8a350cb729b35f26c9e507aecec7712a3d9da7",
-        "fc5607ab47c7274f8395e57e2640c335af182e68",
-        "f5e6dbfcf850f345ba00c0fedb60c2b7665c5547",
-        "bec721f25bcd679e6d6e90b85f77ca745a8eeb33",
-        "71ee50541c8816c06a2f8cc61a0f1ed3acfa79c8",
-        "2cb9a404359b52dad46c2569b4bed5d5fe6cf777",
-        "9f69f1aa9cc9ac5ce9846f92cad8a2602715ad96",
-        "1fa850512506fa2541229ce4b9e0f5b669e0b112",
-        "58f9e62664c323f3bdef36886aab91ba4a1e2a96",
-        "992b1068f620ea69fd0bf37637147da7f3b3d2ff",
-        "e870084d38336537788d7d9d988ca74b098486a7",
-        "d83f0d421626cbfb23c6c75a8e17501801c0ae9b",
-        "e15f519db238281fcebf1f8a6bba32db4288d365",
-        "ffed71d46e945d6ba478f5fc733d05078a968b91",
-        "fc063b3aefb5c83e9117396893ff78cf3fd863d9",
-        "9c773b3e127bfa9707d532e7174a246f349138c4",
-        "1162b42ee22f803dd2f25005072217e127ae9287",
-        "25731c9e3c374036b7aeb2427b35d2774a45bdab",
-        "9eb38be08f97b26430569b38273681318204afb8",
-        "c65c9412325fd2dc08113a3b913f9550d4b2de81",
-        "c1a30a40ab5bed6eb6a56b2f1052904576326b3a",
-        "2bb98ae878e86328bfe094b88f94557449f923de",
-        "79cb04fcae2c38af67728f6bc086184523ff1449",
-        "78c9d392900df4ae307ba606a1fe1a08c6f24e93",
-        "09b940f4cff872f8e5e2980395092eda63b54e9a",
-        "328d23b82f9e1a127f1f072da369e2eb97878a36",
-        "6328c56ddfb17dbaf2b9c2a02389e8b7c27745f3",
-        "b9ebe19b9bd77f6878826e6fdb6cba6a3868dd2a",
-        "78cccf50bf0c113a7c87e11eaa4aa559ba739343",
-        "ca1328ba14ffe311d91deedd51ded2e6b9ff6d5e",
-        "06129aaab896f92f56d4a7afe02ca6044122d333",
-        "7e6b5bfbe036ec3956c8947a4e39c051194d0624",
-        "f17a6388262b7307861df43e122552bb5f828e39",
-        "42a031bcb96d0e0e61dabfca60cbf37b93a8ccbd",
-        "59c0ef4a1745f5583c5e09756ef610e5b4e5b725",
-        "dda68130867a245cd7c13aae5a62c964b30df0d0",
-        "bd1a5e58e00d666e885d8e172fafa2688837ed0c",
-        "c8f4f3c879292f8b04b90a640a069428f8ba1ba2",
-        "5546624ef0223f5122383b06cfb0b855d142ec84",
-        "9914c60ab03a6348bb3ae81ef2281fdddfc93b76",
-        "983dd9d6ecc826e092dc2a7f1971aab2628350a3",
-        "0c5f4bdb524369619f99cf60dd34fd5c99dbe7e1",
-        "36071a0556d0d1b63d9f06f47c7d092d09da2d2a",
-        "1073b6edcd3d366b16b97b78374048b4abb6c793",
-        "2301e3e0001ac0373a1ea23ab5715fef80c94348",
-        "79da9ce0b98ad7d0b259154fb7ea2be8eb8e96ce",
-        "ad3b98943ee148bd4aa0f626064ef839bee63844",
-        "96c396faa935b30cb06bf6879425b0356b1bcc68",
-        "35a4002072a22850a72af0b38306905e18f33163",
-        "a36505b163a69074cfc5ca283b948363de846110"
-      ],
-      "paths": [
-        {
-          "action": "created",
-          "path": ".pose/adr/2026-12-12-engine-reclaims-leftovers-within-the-flow.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/adr/2026-12-15-local-disk-operations-trust-the-same-user.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-12-12-pose-reclaims-its-own-leftovers.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/starts/pose-reclaims-its-own-leftovers.json"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/cleanup.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/cleanup_round33_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/cleanup_round35_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/cleanup_round36_unix_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/cleanup_round40_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/cleanup_round43_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/cleanup_round44_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/cleanup_round45_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/cleanup_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/delegate_task_claim_round33_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/delegate_task_retry_round34_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/followups_round38_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/reclaims_round34_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/registration_fence_lock_other.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/registration_fence_lock_unix.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/registration_fence_lock_windows.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/review_batch_cleanup_round32_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/review_batch_cleanup_round35_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/review_batch_cleanup_round38_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/review_batch_cleanup_round39_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/review_batch_cleanup_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/housekeeping.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/housekeeping_names_round31_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/housekeeping_other.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/housekeeping_round32_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/housekeeping_round33_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/housekeeping_round34_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/housekeeping_round35_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/housekeeping_round36_linux_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/housekeeping_round38_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/housekeeping_round39_unix_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/housekeeping_round40_unix_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/housekeeping_round41_unix_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/housekeeping_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/housekeeping_unix.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/housekeeping_windows.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/path_identity_other.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/path_identity_unix.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/path_identity_windows.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/process_start_darwin.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/process_start_windows.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/rename_noreplace_linux.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/rename_noreplace_other.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/start_lock_darwin.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/start_lock_round38_platform_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/start_lock_windows.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/scaffold/distpolicy/isolate_main_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/scaffold/isolate_main_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/testgit/leak_round39_unix_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/testgit/testdata/leak/leak_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/version/isolate_main_test.go"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/delivery-integrity.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/generation.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/roadmaps.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/spec-graph.json"
-        },
-        {
-          "action": "modified",
-          "path": "POSE.md"
-        },
-        {
-          "action": "modified",
-          "path": "docs-site/docs/cli.md"
-        },
-        {
-          "action": "modified",
-          "path": "docs-site/docs/settings.md"
-        },
-        {
-          "action": "modified",
-          "path": "locales/pt-BR/POSE.md"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/cli.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/doctor.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/extension_catalog.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/help_catalog.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/publish.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/review_batch.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/usage.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/activity.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/activity_delivery.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/delegation_task.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/git_worktree_reads.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/review_adapter_containment.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/review_dispatch.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/review_reap_linux.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/review_reap_other.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/settings.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/start_lock.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/start_lock_linux.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/start_lock_other.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/scaffold/dist/POSE.md"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/testgit/coverage_test.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/testgit/testgit.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/testgit/testgit_test.go"
-        }
-      ],
-      "diff_digest": "sha256:bba6783db9ac736c6fef9e66fdb373a5f8d117bdeb28b00f6b616c222634ea45",
-      "diff_rendering": "show/3",
-      "material_digest": "sha256:6a60ce77a02a185a25044b33d3620d2699fd59da57702127f352d2811f80e6f7",
-      "material_inputs": {
-        "names": [
-          ".pose/adr/2026-12-12-engine-reclaims-leftovers-within-the-flow.md",
-          ".pose/adr/2026-12-15-local-disk-operations-trust-the-same-user.md",
-          ".pose/indexes/delivery-integrity.json",
-          ".pose/indexes/generation.json",
-          ".pose/indexes/roadmaps.json",
-          ".pose/indexes/spec-graph.json",
-          ".pose/indexes/validation-matrix.json",
-          ".pose/specs/2026-12-12-pose-reclaims-its-own-leftovers.md",
-          ".pose/starts/pose-reclaims-its-own-leftovers.json",
-          "POSE.md",
-          "docs-site/docs/cli.md",
-          "docs-site/docs/settings.md",
-          "locales/pt-BR/POSE.md",
-          "pose-mcp/internal/cli/cleanup.go",
-          "pose-mcp/internal/cli/cleanup_round33_test.go",
-          "pose-mcp/internal/cli/cleanup_round35_test.go",
-          "pose-mcp/internal/cli/cleanup_round36_unix_test.go",
-          "pose-mcp/internal/cli/cleanup_round40_test.go",
-          "pose-mcp/internal/cli/cleanup_round43_test.go",
-          "pose-mcp/internal/cli/cleanup_round44_test.go",
-          "pose-mcp/internal/cli/cleanup_round45_test.go",
-          "pose-mcp/internal/cli/cleanup_test.go",
-          "pose-mcp/internal/cli/cli.go",
-          "pose-mcp/internal/cli/delegate_task_claim_round33_test.go",
-          "pose-mcp/internal/cli/delegate_task_retry_round34_test.go",
-          "pose-mcp/internal/cli/doctor.go",
-          "pose-mcp/internal/cli/extension_catalog.go",
-          "pose-mcp/internal/cli/followups_round38_test.go",
-          "pose-mcp/internal/cli/help_catalog.go",
-          "pose-mcp/internal/cli/publish.go",
-          "pose-mcp/internal/cli/reclaims_round34_test.go",
-          "pose-mcp/internal/cli/registration_fence_lock_other.go",
-          "pose-mcp/internal/cli/registration_fence_lock_unix.go",
-          "pose-mcp/internal/cli/registration_fence_lock_windows.go",
-          "pose-mcp/internal/cli/review_batch.go",
-          "pose-mcp/internal/cli/review_batch_cleanup_round32_test.go",
-          "pose-mcp/internal/cli/review_batch_cleanup_round35_test.go",
-          "pose-mcp/internal/cli/review_batch_cleanup_round38_test.go",
-          "pose-mcp/internal/cli/review_batch_cleanup_round39_test.go",
-          "pose-mcp/internal/cli/review_batch_cleanup_test.go",
-          "pose-mcp/internal/cli/usage.go",
-          "pose-mcp/internal/pose/activity.go",
-          "pose-mcp/internal/pose/activity_delivery.go",
-          "pose-mcp/internal/pose/delegation_task.go",
-          "pose-mcp/internal/pose/git_worktree_reads.go",
-          "pose-mcp/internal/pose/housekeeping.go",
-          "pose-mcp/internal/pose/housekeeping_names_round31_test.go",
-          "pose-mcp/internal/pose/housekeeping_other.go",
-          "pose-mcp/internal/pose/housekeeping_round32_test.go",
-          "pose-mcp/internal/pose/housekeeping_round33_test.go",
-          "pose-mcp/internal/pose/housekeeping_round34_test.go",
-          "pose-mcp/internal/pose/housekeeping_round35_test.go",
-          "pose-mcp/internal/pose/housekeeping_round36_linux_test.go",
-          "pose-mcp/internal/pose/housekeeping_round38_test.go",
-          "pose-mcp/internal/pose/housekeeping_round39_unix_test.go",
-          "pose-mcp/internal/pose/housekeeping_round40_unix_test.go",
-          "pose-mcp/internal/pose/housekeeping_round41_unix_test.go",
-          "pose-mcp/internal/pose/housekeeping_test.go",
-          "pose-mcp/internal/pose/housekeeping_unix.go",
-          "pose-mcp/internal/pose/housekeeping_windows.go",
-          "pose-mcp/internal/pose/path_identity_other.go",
-          "pose-mcp/internal/pose/path_identity_unix.go",
-          "pose-mcp/internal/pose/path_identity_windows.go",
-          "pose-mcp/internal/pose/process_start_darwin.go",
-          "pose-mcp/internal/pose/process_start_windows.go",
-          "pose-mcp/internal/pose/rename_noreplace_linux.go",
-          "pose-mcp/internal/pose/rename_noreplace_other.go",
-          "pose-mcp/internal/pose/review_adapter_containment.go",
-          "pose-mcp/internal/pose/review_dispatch.go",
-          "pose-mcp/internal/pose/review_reap_linux.go",
-          "pose-mcp/internal/pose/review_reap_other.go",
-          "pose-mcp/internal/pose/review_reap_round37_linux_test.go",
-          "pose-mcp/internal/pose/settings.go",
-          "pose-mcp/internal/pose/start_lock.go",
-          "pose-mcp/internal/pose/start_lock_darwin.go",
-          "pose-mcp/internal/pose/start_lock_linux.go",
-          "pose-mcp/internal/pose/start_lock_other.go",
-          "pose-mcp/internal/pose/start_lock_round38_platform_test.go",
-          "pose-mcp/internal/pose/start_lock_windows.go",
-          "pose-mcp/internal/scaffold/dist/POSE.md",
-          "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md",
-          "pose-mcp/internal/scaffold/distpolicy/isolate_main_test.go",
-          "pose-mcp/internal/scaffold/isolate_main_test.go",
-          "pose-mcp/internal/testgit/coverage_test.go",
-          "pose-mcp/internal/testgit/leak_round39_unix_test.go",
-          "pose-mcp/internal/testgit/testdata/leak/leak_test.go",
-          "pose-mcp/internal/testgit/testgit.go",
-          "pose-mcp/internal/testgit/testgit_test.go",
-          "pose-mcp/internal/version/isolate_main_test.go"
-        ]
-      }
-    },
-    {
       "id": "cs-c0525c301bf4",
       "spec": "pose-delivery-and-index-leave-the-cli",
       "selector": "trailers:pose-delivery-and-index-leave-the-cli",
@@ -469981,6 +469443,545 @@
           "pose-mcp/internal/scaffold/dist/scripts/release.sh",
           "pose-mcp/internal/scaffold/scaffold.go",
           "scripts/release.sh"
+        ]
+      }
+    },
+    {
+      "id": "cs-ce7609e3a136",
+      "spec": "pose-reclaims-its-own-leftovers",
+      "selector": "trailers:pose-reclaims-its-own-leftovers",
+      "base": "7ab735e12200565d33d96550b8f947bffd4296e7^",
+      "head": "831963f0de5540f893a9c886e404133bfb480cf5",
+      "resolved_base": "501f0785e0cbc5906afff2ba6be20052df9bb61b",
+      "resolved_head": "831963f0de5540f893a9c886e404133bfb480cf5",
+      "commits": [
+        "7ab735e12200565d33d96550b8f947bffd4296e7",
+        "018aa570893c65a77eca15c0cdff50d5a6086d5f",
+        "7cf8882df018404feb213f4d181ef5aca557a1b9",
+        "52f90b2d08564a7ced273d44421e1509236875c8",
+        "8cbb7a005ba9dcc4528919e6bb01f9e4681de29d",
+        "e804642030e264f9ee4b7353321a86239e1ff797",
+        "6d6a7b47661e6e72c0ef13031e2912e9b3c57bfb",
+        "6a7926602c674f384bf5f5b524fc033ddba6a882",
+        "0c0d5711558918f4a376375462e5adcc6cc2e563",
+        "a27b37a7db1c622cd8d16383836552c2bc7e8aa1",
+        "e8c89fd3c1ea458062f16a01a9eafff44b28b140",
+        "e9bf194c3ff9904aecfd32d62197c07af82024b6",
+        "8a10e4f0c9fb4538c666e64a61d729f951567350",
+        "997b9e2d9ca872cd7ced8598456785eec8f582ed",
+        "58479a1f9e532e04fb401b73505bffdf064421a6",
+        "b6111f92828fb5034df5acc43d6407e169bfdd66",
+        "f530561885034ffc1b6763251f0e88abd4f6fc7d",
+        "2c325a747c90791fa3c8db6986c28e941a371266",
+        "4e2f5becb952d22c3f278f23f7b0ea202e603089",
+        "f6d538166dbf1536611bc12d25a179356f943ba5",
+        "5870c387ead94061a32265786906f766ac2b0e93",
+        "f58d6ac8bd35c5bc046d4e44b6c6b0175f480ce0",
+        "863b330560a73d428d617fe35c2332cdd0d3a453",
+        "133872d6483fe21ecb79c532edd7274bf8e032cb",
+        "35604ce83e2b6512882a66af44b98cae39b2d596",
+        "ee8b7294edd9c1bd04b5a7190eedb0c5ab92b41f",
+        "68638af7b3b210d7b14b1a2be50d0e5e32aa3de4",
+        "eb4e7118f75309e663f3849be42e6688a7c2515d",
+        "fabcf54bc74b4a635638354bcde3fda020ea6de2",
+        "641434860eb128a2402568e36b8deacb650d8599",
+        "472e908d67b2823308d7ce170afe2207938514ba",
+        "5b8a350cb729b35f26c9e507aecec7712a3d9da7",
+        "fc5607ab47c7274f8395e57e2640c335af182e68",
+        "f5e6dbfcf850f345ba00c0fedb60c2b7665c5547",
+        "bec721f25bcd679e6d6e90b85f77ca745a8eeb33",
+        "71ee50541c8816c06a2f8cc61a0f1ed3acfa79c8",
+        "2cb9a404359b52dad46c2569b4bed5d5fe6cf777",
+        "9f69f1aa9cc9ac5ce9846f92cad8a2602715ad96",
+        "1fa850512506fa2541229ce4b9e0f5b669e0b112",
+        "58f9e62664c323f3bdef36886aab91ba4a1e2a96",
+        "992b1068f620ea69fd0bf37637147da7f3b3d2ff",
+        "e870084d38336537788d7d9d988ca74b098486a7",
+        "d83f0d421626cbfb23c6c75a8e17501801c0ae9b",
+        "e15f519db238281fcebf1f8a6bba32db4288d365",
+        "ffed71d46e945d6ba478f5fc733d05078a968b91",
+        "fc063b3aefb5c83e9117396893ff78cf3fd863d9",
+        "9c773b3e127bfa9707d532e7174a246f349138c4",
+        "1162b42ee22f803dd2f25005072217e127ae9287",
+        "25731c9e3c374036b7aeb2427b35d2774a45bdab",
+        "9eb38be08f97b26430569b38273681318204afb8",
+        "c65c9412325fd2dc08113a3b913f9550d4b2de81",
+        "c1a30a40ab5bed6eb6a56b2f1052904576326b3a",
+        "2bb98ae878e86328bfe094b88f94557449f923de",
+        "79cb04fcae2c38af67728f6bc086184523ff1449",
+        "78c9d392900df4ae307ba606a1fe1a08c6f24e93",
+        "09b940f4cff872f8e5e2980395092eda63b54e9a",
+        "328d23b82f9e1a127f1f072da369e2eb97878a36",
+        "6328c56ddfb17dbaf2b9c2a02389e8b7c27745f3",
+        "b9ebe19b9bd77f6878826e6fdb6cba6a3868dd2a",
+        "78cccf50bf0c113a7c87e11eaa4aa559ba739343",
+        "ca1328ba14ffe311d91deedd51ded2e6b9ff6d5e",
+        "06129aaab896f92f56d4a7afe02ca6044122d333",
+        "7e6b5bfbe036ec3956c8947a4e39c051194d0624",
+        "f17a6388262b7307861df43e122552bb5f828e39",
+        "42a031bcb96d0e0e61dabfca60cbf37b93a8ccbd",
+        "59c0ef4a1745f5583c5e09756ef610e5b4e5b725",
+        "dda68130867a245cd7c13aae5a62c964b30df0d0",
+        "bd1a5e58e00d666e885d8e172fafa2688837ed0c",
+        "c8f4f3c879292f8b04b90a640a069428f8ba1ba2",
+        "5546624ef0223f5122383b06cfb0b855d142ec84",
+        "9914c60ab03a6348bb3ae81ef2281fdddfc93b76",
+        "983dd9d6ecc826e092dc2a7f1971aab2628350a3",
+        "0c5f4bdb524369619f99cf60dd34fd5c99dbe7e1",
+        "36071a0556d0d1b63d9f06f47c7d092d09da2d2a",
+        "1073b6edcd3d366b16b97b78374048b4abb6c793",
+        "2301e3e0001ac0373a1ea23ab5715fef80c94348",
+        "79da9ce0b98ad7d0b259154fb7ea2be8eb8e96ce",
+        "ad3b98943ee148bd4aa0f626064ef839bee63844",
+        "96c396faa935b30cb06bf6879425b0356b1bcc68",
+        "35a4002072a22850a72af0b38306905e18f33163",
+        "a36505b163a69074cfc5ca283b948363de846110",
+        "831963f0de5540f893a9c886e404133bfb480cf5"
+      ],
+      "paths": [
+        {
+          "action": "created",
+          "path": ".pose/adr/2026-12-12-engine-reclaims-leftovers-within-the-flow.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/adr/2026-12-15-local-disk-operations-trust-the-same-user.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-12-12-pose-reclaims-its-own-leftovers.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/starts/pose-reclaims-its-own-leftovers.json"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/cleanup.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/cleanup_round33_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/cleanup_round35_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/cleanup_round36_unix_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/cleanup_round40_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/cleanup_round43_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/cleanup_round44_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/cleanup_round45_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/cleanup_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/delegate_task_claim_round33_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/delegate_task_retry_round34_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/followups_round38_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/reclaims_round34_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/registration_fence_lock_other.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/registration_fence_lock_unix.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/registration_fence_lock_windows.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/review_batch_cleanup_round32_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/review_batch_cleanup_round35_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/review_batch_cleanup_round38_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/review_batch_cleanup_round39_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/review_batch_cleanup_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/housekeeping.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/housekeeping_names_round31_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/housekeeping_other.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/housekeeping_round32_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/housekeeping_round33_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/housekeeping_round34_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/housekeeping_round35_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/housekeeping_round36_linux_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/housekeeping_round38_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/housekeeping_round39_unix_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/housekeeping_round40_unix_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/housekeeping_round41_unix_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/housekeeping_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/housekeeping_unix.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/housekeeping_windows.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/path_identity_other.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/path_identity_unix.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/path_identity_windows.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/process_start_darwin.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/process_start_windows.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/rename_noreplace_linux.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/rename_noreplace_other.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/start_lock_darwin.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/start_lock_round38_platform_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/start_lock_windows.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/scaffold/distpolicy/isolate_main_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/scaffold/isolate_main_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/testgit/leak_round39_unix_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/testgit/testdata/leak/leak_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/version/isolate_main_test.go"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/delivery-integrity.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/generation.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/roadmaps.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/spec-graph.json"
+        },
+        {
+          "action": "modified",
+          "path": "POSE.md"
+        },
+        {
+          "action": "modified",
+          "path": "docs-site/docs/cli.md"
+        },
+        {
+          "action": "modified",
+          "path": "docs-site/docs/settings.md"
+        },
+        {
+          "action": "modified",
+          "path": "locales/pt-BR/POSE.md"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/cli.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/doctor.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/extension_catalog.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/help_catalog.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/publish.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/review_batch.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/usage.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/activity.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/activity_delivery.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/delegation_task.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/git_worktree_reads.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/review_adapter_containment.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/review_dispatch.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/review_reap_linux.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/review_reap_other.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/settings.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/start_lock.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/start_lock_linux.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/start_lock_other.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/scaffold/dist/POSE.md"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/testgit/coverage_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/testgit/testgit.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/testgit/testgit_test.go"
+        }
+      ],
+      "diff_digest": "sha256:d6538cd71ff049ba91957061a9dc9e1be2e5a91a88ae1218dd8e2a45e3096d50",
+      "diff_rendering": "show/3",
+      "material_digest": "sha256:6a60ce77a02a185a25044b33d3620d2699fd59da57702127f352d2811f80e6f7",
+      "material_inputs": {
+        "names": [
+          ".pose/adr/2026-12-12-engine-reclaims-leftovers-within-the-flow.md",
+          ".pose/adr/2026-12-15-local-disk-operations-trust-the-same-user.md",
+          ".pose/indexes/delivery-integrity.json",
+          ".pose/indexes/generation.json",
+          ".pose/indexes/roadmaps.json",
+          ".pose/indexes/spec-graph.json",
+          ".pose/indexes/validation-matrix.json",
+          ".pose/specs/2026-12-12-pose-reclaims-its-own-leftovers.md",
+          ".pose/starts/pose-reclaims-its-own-leftovers.json",
+          "POSE.md",
+          "docs-site/docs/cli.md",
+          "docs-site/docs/settings.md",
+          "locales/pt-BR/POSE.md",
+          "pose-mcp/internal/cli/cleanup.go",
+          "pose-mcp/internal/cli/cleanup_round33_test.go",
+          "pose-mcp/internal/cli/cleanup_round35_test.go",
+          "pose-mcp/internal/cli/cleanup_round36_unix_test.go",
+          "pose-mcp/internal/cli/cleanup_round40_test.go",
+          "pose-mcp/internal/cli/cleanup_round43_test.go",
+          "pose-mcp/internal/cli/cleanup_round44_test.go",
+          "pose-mcp/internal/cli/cleanup_round45_test.go",
+          "pose-mcp/internal/cli/cleanup_test.go",
+          "pose-mcp/internal/cli/cli.go",
+          "pose-mcp/internal/cli/delegate_task_claim_round33_test.go",
+          "pose-mcp/internal/cli/delegate_task_retry_round34_test.go",
+          "pose-mcp/internal/cli/doctor.go",
+          "pose-mcp/internal/cli/extension_catalog.go",
+          "pose-mcp/internal/cli/followups_round38_test.go",
+          "pose-mcp/internal/cli/help_catalog.go",
+          "pose-mcp/internal/cli/publish.go",
+          "pose-mcp/internal/cli/reclaims_round34_test.go",
+          "pose-mcp/internal/cli/registration_fence_lock_other.go",
+          "pose-mcp/internal/cli/registration_fence_lock_unix.go",
+          "pose-mcp/internal/cli/registration_fence_lock_windows.go",
+          "pose-mcp/internal/cli/review_batch.go",
+          "pose-mcp/internal/cli/review_batch_cleanup_round32_test.go",
+          "pose-mcp/internal/cli/review_batch_cleanup_round35_test.go",
+          "pose-mcp/internal/cli/review_batch_cleanup_round38_test.go",
+          "pose-mcp/internal/cli/review_batch_cleanup_round39_test.go",
+          "pose-mcp/internal/cli/review_batch_cleanup_test.go",
+          "pose-mcp/internal/cli/usage.go",
+          "pose-mcp/internal/pose/activity.go",
+          "pose-mcp/internal/pose/activity_delivery.go",
+          "pose-mcp/internal/pose/delegation_task.go",
+          "pose-mcp/internal/pose/git_worktree_reads.go",
+          "pose-mcp/internal/pose/housekeeping.go",
+          "pose-mcp/internal/pose/housekeeping_names_round31_test.go",
+          "pose-mcp/internal/pose/housekeeping_other.go",
+          "pose-mcp/internal/pose/housekeeping_round32_test.go",
+          "pose-mcp/internal/pose/housekeeping_round33_test.go",
+          "pose-mcp/internal/pose/housekeeping_round34_test.go",
+          "pose-mcp/internal/pose/housekeeping_round35_test.go",
+          "pose-mcp/internal/pose/housekeeping_round36_linux_test.go",
+          "pose-mcp/internal/pose/housekeeping_round38_test.go",
+          "pose-mcp/internal/pose/housekeeping_round39_unix_test.go",
+          "pose-mcp/internal/pose/housekeeping_round40_unix_test.go",
+          "pose-mcp/internal/pose/housekeeping_round41_unix_test.go",
+          "pose-mcp/internal/pose/housekeeping_test.go",
+          "pose-mcp/internal/pose/housekeeping_unix.go",
+          "pose-mcp/internal/pose/housekeeping_windows.go",
+          "pose-mcp/internal/pose/path_identity_other.go",
+          "pose-mcp/internal/pose/path_identity_unix.go",
+          "pose-mcp/internal/pose/path_identity_windows.go",
+          "pose-mcp/internal/pose/process_start_darwin.go",
+          "pose-mcp/internal/pose/process_start_windows.go",
+          "pose-mcp/internal/pose/rename_noreplace_linux.go",
+          "pose-mcp/internal/pose/rename_noreplace_other.go",
+          "pose-mcp/internal/pose/review_adapter_containment.go",
+          "pose-mcp/internal/pose/review_dispatch.go",
+          "pose-mcp/internal/pose/review_reap_linux.go",
+          "pose-mcp/internal/pose/review_reap_other.go",
+          "pose-mcp/internal/pose/review_reap_round37_linux_test.go",
+          "pose-mcp/internal/pose/settings.go",
+          "pose-mcp/internal/pose/start_lock.go",
+          "pose-mcp/internal/pose/start_lock_darwin.go",
+          "pose-mcp/internal/pose/start_lock_linux.go",
+          "pose-mcp/internal/pose/start_lock_other.go",
+          "pose-mcp/internal/pose/start_lock_round38_platform_test.go",
+          "pose-mcp/internal/pose/start_lock_windows.go",
+          "pose-mcp/internal/scaffold/dist/POSE.md",
+          "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md",
+          "pose-mcp/internal/scaffold/distpolicy/isolate_main_test.go",
+          "pose-mcp/internal/scaffold/isolate_main_test.go",
+          "pose-mcp/internal/testgit/coverage_test.go",
+          "pose-mcp/internal/testgit/leak_round39_unix_test.go",
+          "pose-mcp/internal/testgit/testdata/leak/leak_test.go",
+          "pose-mcp/internal/testgit/testgit.go",
+          "pose-mcp/internal/testgit/testgit_test.go",
+          "pose-mcp/internal/version/isolate_main_test.go"
         ]
       }
     },
