@@ -224,3 +224,25 @@ func TestASignalWithoutADigitIsStillASignal(t *testing.T) {
 		t.Fatalf("Signal25: read %+v", got)
 	}
 }
+
+// TestASignalIsASignalInEitherWaitAndAWordIsAWord covers batch round 48,
+// brief Compound26 and With26: API-first is a word of the reason after a
+// wait for an item reference too, and SIGUSR1-triggered is a signal after a
+// wait with another follow-up too.
+func TestASignalIsASignalInEitherWaitAndAWordIsAWord(t *testing.T) {
+	body := "## 7. Final Report\n\n### Follow-ups\n" +
+		"- [open] Add metrics, waits for cache#J2, API-first migration tracked in cache#J2.\n" +
+		"- [open] Verify the worker connects, waits with N1, SIGUSR1-triggered cancellation enabled.\n" +
+		"- [open] Verify the worker connects, waits for N1, SIGTERM-triggered shutdown.\n" +
+		"- [open] Add metrics, waits with N1, API-first migration tracked in N1.\n"
+	got := ParseJudgedFollowUps(body)
+	want := []string{"Add metrics, waits for cache#J2, API-first migration tracked in cache#J2.", "Add metrics, waits with N1, API-first migration tracked in N1."}
+	if len(got) != len(want) {
+		t.Fatalf("Compound26/With26: read %+v", got)
+	}
+	for i := range want {
+		if got[i].Text != want[i] {
+			t.Fatalf("Compound26/With26: follow-up %d is %q, want %q", i, got[i].Text, want[i])
+		}
+	}
+}
