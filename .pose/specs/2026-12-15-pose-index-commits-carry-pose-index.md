@@ -60,6 +60,10 @@ Mudar o gerador do `delivery-integrity.json`: a causa do ruído é a atribuiçã
 - modified: pose-mcp/internal/cli/review_batch_finish_index_test.go
 - modified: pose-mcp/internal/cli/help_catalog.go
 - modified: POSE.md
+- modified: locales/pt-BR/POSE.md
+- modified: pose-mcp/internal/scaffold/dist/POSE.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md
+- modified: pose-mcp/internal/cli/review_batch_test.go
 - created: .pose/starts/pose-index-commits-carry-pose-index.json
 
 ## 6. Validation
@@ -69,7 +73,7 @@ Mudar o gerador do `delivery-integrity.json`: a causa do ruído é a atribuiçã
 Cada requisito tem um teste que falha sem a mudança, e as condições da admissão e da contagem têm mutantes mortos.
 
 ### Requirement trace
-- R1 [satisfied] test:TestPublishCommitsTheIndexUnderPOSEIndex test:TestAFinishRegeneratesConflictingIndexes test:TestAnIndexCommitTakesOnlyTheIndexSet test:TestPublishRunsTheStepsInOrder
+- R1 [satisfied] test:TestPublishCommitsTheIndexUnderPOSEIndex test:TestAFinishRegeneratesConflictingIndexes test:TestTheEngineRunsAReviewBatch test:TestAnIndexCommitTakesOnlyTheIndexSet test:TestPublishRunsTheStepsInOrder
 - R2 [satisfied] test:TestAnIndexCommitIsAdmittedOnlyAsOne
 - R3 [satisfied] test:TestTheTrailerAuditJudgesIndexCommits test:TestSpecTrailerAudit
 - R4 [satisfied] test:TestAReviewRangeDoesNotCountAnIndexCommit
@@ -80,5 +84,6 @@ Cada requisito tem um teste que falha sem a mudança, e as condições da admiss
 - 2026-12-15: o mantenedor decidiu "POSE-Index sempre" e investigar o ruído do delivery-integrity nesta spec; o ruído vem da atribuição dos commits de regeneração, que R1 elimina
 - 2026-12-15: R1 a R4 implementados; mutantes x1 a x9 mortos (x7 depois de a asserção do descritor ficar específica)
 - 2026-12-15: commit de índice sob POSE-Index, admissão no check e na revisão
+- 2026-12-15: o primeiro publish parou na validação: um teste de lote ainda esperava o trailer da spec, e a tradução e a dist embutida estavam defasadas; corrigidos
 
 ### Follow-ups
