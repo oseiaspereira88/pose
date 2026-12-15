@@ -165,7 +165,8 @@ single-language repository, and an optional failure elsewhere never does.
 - **Severity** is per-check, per-stack, and unaffected by module count or
   language mix.
 - **Shared dependencies** are declared, not inferred — `criticality: high`
-  is the explicit "always validate this" signal.
+  is the explicit "always validate this" signal, except that `--carry`
+  lets such a module with no change keep its carried result.
 
 ## Non-goals
 

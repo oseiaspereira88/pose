@@ -118,6 +118,11 @@ func TestTheHeldExecutableIsDigestedFromItsHandle(t *testing.T) {
 	if got := digestHeldExecutable(held); got != hex.EncodeToString(want[:]) {
 		t.Fatalf("N1: the held file's digest is %q", got)
 	}
+	// Windows refuses to rename a file held open without delete sharing,
+	// which is the guarantee there (batch round 48, cost N3).
+	if runtime.GOOS == "windows" {
+		return
+	}
 	if err := os.Rename(path, path+".old"); err != nil {
 		t.Fatal(err)
 	}

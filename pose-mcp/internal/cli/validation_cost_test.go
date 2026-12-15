@@ -54,6 +54,14 @@ func TestAPrepareValidatesWithTheEngineOfTheBatchHead(t *testing.T) {
 	if code, _, errOut := batchValidate(wt, []string{"validate"}); code != 2 || !strings.Contains(errOut, "compile error") || len(calls) != 1 {
 		t.Fatalf("R3: a failed build: %d %q %+v", code, errOut, calls)
 	}
+	// The failure loses URL credentials and terminal controls, as publish
+	// shows its own (batch round 48, cost N7).
+	publishRunner = func(dir string, env []string, name string, args ...string) (int, string) {
+		return 1, "fetching https://user:s3cret@example.com/mod\x1b[31m failed"
+	}
+	if _, _, errOut := batchValidate(wt, []string{"validate"}); strings.Contains(errOut, "s3cret") || strings.Contains(errOut, "\x1b") {
+		t.Fatalf("N7: a failed build showed a credential or a control: %q", errOut)
+	}
 }
 
 // TestTheEngineIsBuiltToANameWindowsCanStart covers batch round 48, cost

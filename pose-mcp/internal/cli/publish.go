@@ -185,6 +185,13 @@ type publishReporter interface {
 // credentials and terminal controls before they show (batch round 34,
 // operator Output7).
 func publishFailureText(step string, code int, out string) string {
+	return fmt.Sprintf("pose publish: step %s failed (exit %d); nothing after it ran\n%s", step, code, scrubbedOutputTail(out))
+}
+
+// scrubbedOutputTail is the last lines of a step's output, bounded, without
+// URL credentials or terminal controls; the batch prepare's engine build
+// shows its failure through it too (batch round 48, cost N7).
+func scrubbedOutputTail(out string) string {
 	// The last lines are chosen before the diagnostic's size cut: a long
 	// log keeps its final error (batch round 35, operator Last8).
 	lines := strings.Split(strings.TrimRight(out, "\n"), "\n")
@@ -198,7 +205,7 @@ func publishFailureText(step string, code int, out string) string {
 	if over := len(tail) - gitDiagnosticMaxBytes; over > 0 {
 		tail = fmt.Sprintf("(%d earlier bytes not shown) … ", over) + strings.ToValidUTF8(tail[over:], "")
 	}
-	return fmt.Sprintf("pose publish: step %s failed (exit %d); nothing after it ran\n%s", step, code, strings.TrimRight(tail, "\n"))
+	return strings.TrimRight(tail, "\n")
 }
 
 func publishSteps(root, slug, remote string, r publishReporter) int {

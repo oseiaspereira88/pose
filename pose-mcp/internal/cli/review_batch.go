@@ -478,7 +478,7 @@ func batchValidate(wt string, args []string) (int, string, string) {
 	defer release()
 	bin, code, out := buildEngineAt(wt, scratch)
 	if code != 0 {
-		return code, "", "the engine of the batch head could not be built: " + out
+		return code, "", "the engine of the batch head could not be built: " + scrubbedOutputTail(out)
 	}
 	if bin == "" {
 		return batchStep(wt, args...)
