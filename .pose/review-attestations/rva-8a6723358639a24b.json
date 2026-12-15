@@ -1,0 +1,264 @@
+{
+  "run": {
+    "run_id": "rrn-2c523fad15ee0a3f",
+    "proof_id": "rrp-9a096b4c82c8b59e4e3b998fe0f8763cbebbc096174339f356b3e57da30e56d4",
+    "reviewer_level": "vendor"
+  },
+  "schema_version": 2,
+  "attestation_id": "rva-8a6723358639a24b",
+  "bundle_id": "rvb-da88cd43497b2530",
+  "bundle_digest": "sha256:da88cd43497b2530aa027cb9074e47ea6addc5d3f75bbb565dd9f4882a7d6d67",
+  "reviewer": "agent:openai/gpt-6-luna",
+  "decision": "changes-requested",
+  "criteria": [
+    {
+      "id": "assumption-integrity",
+      "disposition": "finding",
+      "evidence": "Anchor3"
+    },
+    {
+      "id": "backend-concurrency",
+      "disposition": "passed",
+      "evidence": "unit:pose-mcp/go/test-pose-0",
+      "rationale": "Plan copies isolate digest edits. History shares a deadline and deferred cancellation. Test cleanup resets the close hook."
+    },
+    {
+      "id": "backend-contracts",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/closeout-plan-integration",
+      "rationale": "Context detail uses the existing step reason."
+    },
+    {
+      "id": "backend-input-errors",
+      "disposition": "finding",
+      "evidence": "Anchor3"
+    },
+    {
+      "id": "backend-integration-impact",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/closeout-plan-integration",
+      "rationale": "Checked batch close and context step propagation."
+    },
+    {
+      "id": "backend-observability",
+      "disposition": "finding",
+      "evidence": "Reason3"
+    },
+    {
+      "id": "compatibility",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/closeout-plan-integration",
+      "rationale": "D1 explicitly replaces the wait. CLI flags, MCP shapes and serialized fields remain compatible."
+    },
+    {
+      "id": "correctness",
+      "disposition": "finding",
+      "evidence": "Anchor3"
+    },
+    {
+      "id": "cross-component-integration",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "CLI and MCP use the shared closeout plan."
+    },
+    {
+      "id": "design-causality",
+      "disposition": "passed",
+      "evidence": "structure:design-54edc2839727fc51",
+      "rationale": "Content drift caused redundant review. R1 preserves non-digest comparisons and D1 moves dependency reporting to check.",
+      "mappings": [
+        {
+          "delta": "SD-1e2e228f",
+          "basis": "R1",
+          "disposition": "mapped",
+          "rationale": "Records why only structure content digests may drift."
+        },
+        {
+          "delta": "SD-b47ec47c",
+          "basis": "D1",
+          "disposition": "mapped",
+          "rationale": "Replaces the close wait with recorded dependencies and R4 diagnostics."
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "disposition": "finding",
+      "evidence": "Docs3"
+    },
+    {
+      "id": "operability",
+      "disposition": "finding",
+      "evidence": "Reason3"
+    },
+    {
+      "id": "requirements",
+      "disposition": "finding",
+      "evidence": "Anchor3"
+    },
+    {
+      "id": "scope",
+      "disposition": "passed",
+      "evidence": "structure:design-54edc2839727fc51",
+      "rationale": "Reviewed the attributed commits for R1–R6 including the planned removal of batch waits and replacement tests."
+    },
+    {
+      "id": "security",
+      "disposition": "finding",
+      "evidence": "Anchor3"
+    },
+    {
+      "id": "solution-proportionality",
+      "disposition": "passed",
+      "evidence": "structure:design-54edc2839727fc51",
+      "rationale": "Ignoring two digests and reusing the dependency graph is the smallest change preserving other plan checks and visibility. It requires trustworthy history. Without it carry must fail closed."
+    }
+  ],
+  "tools": [
+    {
+      "id": "artifact-check",
+      "disposition": "passed",
+      "evidence": "command:pose artifact-check --spec pose-approval-outlives-other-specs-changes --strict",
+      "rationale": "Attribution matched."
+    },
+    {
+      "id": "surface-check",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/spec-surface-integration",
+      "rationale": "One target, zero findings."
+    },
+    {
+      "id": "assess-integrate",
+      "disposition": "passed",
+      "evidence": "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+      "rationale": "70 contracts evaluated."
+    },
+    {
+      "id": "assess-design",
+      "disposition": "passed",
+      "evidence": "structure:design-54edc2839727fc51",
+      "rationale": "Observed both ADRs."
+    },
+    {
+      "id": "suggest-review",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path docs-site",
+      "rationale": "Selected docs rules."
+    },
+    {
+      "id": "assess-discover",
+      "component": "docs-site",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component docs-site",
+      "rationale": "Checked docs scope."
+    },
+    {
+      "id": "suggest-review",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose suggest review --path pose-mcp",
+      "rationale": "Selected Go rules."
+    },
+    {
+      "id": "assess-discover",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "command:pose assess discover --no-persist --component pose-mcp",
+      "rationale": "Checked module scope."
+    },
+    {
+      "id": "assess-tech-debt",
+      "disposition": "passed",
+      "evidence": "command:pose assess tech-debt --no-persist",
+      "rationale": "Exited zero with incomplete coverage of two unrelated specs."
+    },
+    {
+      "id": "review-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "closeout-check",
+      "disposition": "deferred",
+      "rationale": "Requires completed review."
+    },
+    {
+      "id": "validate",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed build."
+    },
+    {
+      "id": "validate",
+      "component": "docs-site",
+      "disposition": "not-used",
+      "rationale": "No matrix check declared."
+    },
+    {
+      "id": "validate",
+      "component": "pose-mcp",
+      "disposition": "passed",
+      "evidence": "build:pose-mcp/go/build",
+      "rationale": "Sealed module build."
+    }
+  ],
+  "evidence_refs": [
+    "Anchor3",
+    "Docs3",
+    "Reason3",
+    "delegated-run:rrn-2c523fad15ee0a3f",
+    "integration:pose-mcp/go/cli-mcp-operation-results-integration",
+    "integration:pose-mcp/go/closeout-plan-integration",
+    "structure:design-54edc2839727fc51",
+    "unit:pose-mcp/go/test-pose-0"
+  ],
+  "findings": [
+    {
+      "id": "Anchor3",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/pose/review_bundle.go:5376",
+      "action": "R6. With no bound run, let alpha own the indexed commit and known beta supply the reviewed bytes at CheckoutHead before the record lands. Clearing Subject.Head or setting it to CheckoutHead skips the new check. Both fields are excluded from the digest at 1942–1946. The ambiguity walk checks membership and trailers, never alpha’s bytes. Resolve the head from the approved change sets and require its content or refuse carry.",
+      "disposition": "open"
+    },
+    {
+      "id": "Docs3",
+      "severity": "low",
+      "evidence": "file:.pose/adr/2026-12-14-an-approval-is-carried-over-the-changes-of-other-specs.md:53",
+      "action": "Small in-scope edit. Limit the claim to changes in the two digests alone.",
+      "disposition": "accepted-risk",
+      "owner": "POSE maintainers",
+      "rationale": "The ADR promises changed structural facts never reopen review. R1 retains Material and Kinds in plan equality.",
+      "review_by": "2026-12-29"
+    },
+    {
+      "id": "Reason3",
+      "severity": "medium",
+      "evidence": "file:pose-mcp/internal/cli/review_batch.go:1984",
+      "action": "R2. After a finished approval, a matching replacement bundle without an attestation produces a blocker at review_bundle.go:3880, outside the carry warning branch. Prepare with a different lead can reseal it at 2104–2111. The warning-only helper returns an empty reason, leaving the sealed row unexplained. Use a bounded verification blocker or state for previously approved scopes.",
+      "disposition": "open"
+    }
+  ],
+  "authority": {
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "bundle_digest": "sha256:da88cd43497b2530aa027cb9074e47ea6addc5d3f75bbb565dd9f4882a7d6d67",
+    "principal": "agent:openai/gpt-6-luna",
+    "role": "agent",
+    "review_execution": "rrn-2c523fad15ee0a3f",
+    "implementation_principal": "agent:anthropic/claude-opus-5-5",
+    "implementation_execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+    "issuer": "b34-local-executor",
+    "issued_at": "2026-12-15T07:25:13Z",
+    "audience": "proj.pose-dist"
+  },
+  "envelope": {
+    "issuer": "b34-local-executor",
+    "subject": "rvb-da88cd43497b2530",
+    "algorithm": "ed25519",
+    "public_key": "ck4sApdfePV2GT+hJyAYfJd2qLzeG55P8pevGR0bvZE=",
+    "signature": "ZpvosXhJ3Xw1S3mJoesjQC23wW0yjhK+O7gXVWtU7BO9H2Z+/ghlkGlylWcK8KD+6SHqbrhL9KDyASkldcMiDA=="
+  },
+  "attested_at": "2026-12-15T07:25:13Z",
+  "path": ".pose/review-attestations/rva-8a6723358639a24b.json"
+}
