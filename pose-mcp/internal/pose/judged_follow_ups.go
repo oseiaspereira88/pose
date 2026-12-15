@@ -358,12 +358,12 @@ func judgedDependency(after string, with bool) bool {
 		if word == "" {
 			return false
 		}
-		// A signal name joined to its modifier by a hyphen, SIGUSR1-triggered
-		// or SIGTERM-triggered, is what the worker waits on, never prose, in
-		// a wait for or with; a capital word that names no signal, API-first,
-		// is a word of the reason (batch round 45, brief Event23; batch round
-		// 46, brief Mixed24; batch round 47, brief Signal25; batch round 48,
-		// brief Compound26 and With26).
+		// A capital name joined to its modifier by a hyphen may be what the
+		// worker waits on, SIGTERM-triggered or EOF-triggered, or a word of
+		// the reason, API-first or UTF8-only, and no reading of the word
+		// tells which (batch rounds 45 to 49). It is read on the safe side:
+		// not a deferral, so the follow-up is shown to the reviewer, never
+		// hidden (spec D2, decided by the maintainer).
 		if head, _, joined := strings.Cut(word, "-"); joined && judgedSignalNameRE.MatchString(head) {
 			return false
 		}
@@ -413,10 +413,10 @@ func judgedNameWordEnd(s string) int {
 // brief Dot23).
 var judgedCompleteListRE = regexp.MustCompile(`^\s+` + judgedIDList(`(?:`+judgedIDPattern+`|`+judgedQualifiedCapsIDPattern+`)`) + `(?:[.;!?](?:\s|$)|\s*$)`)
 
-// judgedSignalNameRE is a signal or interrupt name: SIG and capitals, such
-// as SIGTERM or SIGUSR1, or capitals with a digit, such as IRQ2. API, a
-// capital word with neither, is not one.
-var judgedSignalNameRE = regexp.MustCompile(`^(?:SIG[A-Z0-9]+|[A-Z]{2,}[A-Z0-9]*[0-9][A-Z0-9]*)$`)
+// judgedSignalNameRE is a capital name of two or more capitals and digits
+// that begins with a capital, such as SIGTERM, EOF, IRQ2, API or UTF8: any
+// of them joined by a hyphen is read on the safe side.
+var judgedSignalNameRE = regexp.MustCompile(`^[A-Z][A-Z0-9]+$`)
 
 // judgedLowerWord is a word of lower-case letters only, a compound joined
 // by hyphens included (batch round 45, brief Hyphen23).

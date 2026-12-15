@@ -193,16 +193,14 @@ func TestABoundaryATimeAfterAJointWaitACompoundAndAModifierKeepTheirReading(t *t
 	}
 }
 
-// TestAHyphenJoinsDigitsAndCapitalsInLinearTime covers batch round 46, brief
-// Digit24, Mixed24 and Prefix24: event-2 and API-first are one word each, and
-// a long run of hyphenated prefixes is read in linear time.
-func TestAHyphenJoinsDigitsAndCapitalsInLinearTime(t *testing.T) {
+// TestAHyphenJoinsDigitsInLinearTime covers batch round 46, brief Digit24
+// and Prefix24: event-2 is one word, and a long run of hyphenated prefixes
+// is read in linear time.
+func TestAHyphenJoinsDigitsInLinearTime(t *testing.T) {
 	body := "## 7. Final Report\n\n### Follow-ups\n" +
-		"- [open] Verify the worker connects, waits for N1, event-2 until shutdown.\n" +
-		"- [open] Add metrics, waits with N1, API-first migration tracked in N1.\n"
-	got := ParseJudgedFollowUps(body)
-	if len(got) != 1 || got[0].Text != "Add metrics, waits with N1, API-first migration tracked in N1." {
-		t.Fatalf("Digit24/Mixed24: read %+v", got)
+		"- [open] Verify the worker connects, waits for N1, event-2 until shutdown.\n"
+	if got := ParseJudgedFollowUps(body); len(got) != 0 {
+		t.Fatalf("Digit24: read %+v", got)
 	}
 	long := "## 7. Final Report\n\n### Follow-ups\n- [open] Add metrics, waits with N1, " + strings.Repeat("a-", 50000) + "a.\n"
 	start := time.Now()
@@ -212,37 +210,23 @@ func TestAHyphenJoinsDigitsAndCapitalsInLinearTime(t *testing.T) {
 	}
 }
 
-// TestASignalWithoutADigitIsStillASignal covers batch round 47, brief
-// Signal25: SIGTERM-triggered after a wait for N1 names what the worker
-// waits for, as SIGUSR1-triggered does.
-func TestASignalWithoutADigitIsStillASignal(t *testing.T) {
+// TestACapitalCompoundIsReadOnTheSafeSide covers the maintainer's decision
+// after batch rounds 45 to 49 (brief Event23, Mixed24, Signal25,
+// Compound26, With26, Encoding27, Event27): a capital name joined by a
+// hyphen after a wait, an event or a word of the reason alike, is not a
+// judged deferral, so the follow-up is shown to the reviewer; a reason in
+// plain words still defers.
+func TestACapitalCompoundIsReadOnTheSafeSide(t *testing.T) {
 	body := "## 7. Final Report\n\n### Follow-ups\n" +
 		"- [open] Verify the worker connects, waits for N1, SIGTERM-triggered shutdown.\n" +
-		"- [open] Add metrics, waits with N1, API-first migration tracked in N1.\n"
-	got := ParseJudgedFollowUps(body)
-	if len(got) != 1 || got[0].Text != "Add metrics, waits with N1, API-first migration tracked in N1." {
-		t.Fatalf("Signal25: read %+v", got)
-	}
-}
-
-// TestASignalIsASignalInEitherWaitAndAWordIsAWord covers batch round 48,
-// brief Compound26 and With26: API-first is a word of the reason after a
-// wait for an item reference too, and SIGUSR1-triggered is a signal after a
-// wait with another follow-up too.
-func TestASignalIsASignalInEitherWaitAndAWordIsAWord(t *testing.T) {
-	body := "## 7. Final Report\n\n### Follow-ups\n" +
-		"- [open] Add metrics, waits for cache#J2, API-first migration tracked in cache#J2.\n" +
 		"- [open] Verify the worker connects, waits with N1, SIGUSR1-triggered cancellation enabled.\n" +
-		"- [open] Verify the worker connects, waits for N1, SIGTERM-triggered shutdown.\n" +
-		"- [open] Add metrics, waits with N1, API-first migration tracked in N1.\n"
+		"- [open] Verify the worker connects, waits for N1, EOF-triggered shutdown or timeout.\n" +
+		"- [open] Add metrics, waits with N1, API-first migration tracked in N1.\n" +
+		"- [open] Add metrics, waits for cache#J2, API-first migration tracked in cache#J2.\n" +
+		"- [open] Add metrics, waits with cache#J2, UTF8-only migration tracked in cache#J2.\n" +
+		"- [open] Add metrics, waits with N1, schema migration tracked in N1.\n"
 	got := ParseJudgedFollowUps(body)
-	want := []string{"Add metrics, waits for cache#J2, API-first migration tracked in cache#J2.", "Add metrics, waits with N1, API-first migration tracked in N1."}
-	if len(got) != len(want) {
-		t.Fatalf("Compound26/With26: read %+v", got)
-	}
-	for i := range want {
-		if got[i].Text != want[i] {
-			t.Fatalf("Compound26/With26: follow-up %d is %q, want %q", i, got[i].Text, want[i])
-		}
+	if len(got) != 1 || got[0].Text != "Add metrics, waits with N1, schema migration tracked in N1." {
+		t.Fatalf("safe side: read %+v", got)
 	}
 }

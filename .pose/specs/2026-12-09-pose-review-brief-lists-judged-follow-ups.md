@@ -69,6 +69,7 @@ Reclassificar automaticamente um achado repetido na conclusão.
 
 ## 5. Decisions
 - D1: Segue o desenho dos limites aceitos (`### Accepted limits`): dados selados no plano, seção no brief e a contestação como achado próprio. O revisor não precisa de campo novo no rascunho.
+- D2: Um nome em maiúsculas ligado por hífen depois de uma espera (SIGTERM-triggered, EOF-triggered, API-first, UTF8-only) é lido do lado seguro: não conta como adiamento julgado, e o follow-up aparece ao revisor. Nenhuma leitura léxica separa um evento que o worker espera de uma palavra do motivo (rodadas 45 a 49: Event23, Mixed24, Signal25, Compound26, With26, Encoding27, Event27); errar para este lado só mostra a mais um adiamento válido, o outro esconde um relatório não julgado. Decidido pelo mantenedor em 2026-12-15.
 
 ## 6. Validation
 
@@ -117,6 +118,7 @@ O plano e o bundle selam os follow-ups abertos que dizem por que esperam (`Parse
 - 2026-12-15: rodada 46 Digit24, Mixed24, Prefix24 (regressões de 6dd90a0c); o nome de sinal com hífen continua recusado (Event23); mutantes b46a/b46b mortos
 - 2026-12-15: rodada 47 Signal25 (regressão de d8aceabb): SIGTERM-triggered volta a ser sinal numa espera 'for'; em 'with', API-first segue prosa; mutantes s25a/s25b mortos
 - 2026-12-15: rodada 48 Compound26 e With26 (regressões de cf5dbd8fb): sinal = SIG... ou maiúsculas com dígito, em 'for' e 'with'; API-first é prosa nos dois; mutantes c26a/c26b/c26c mortos
+- 2026-12-15: rodada 49 Encoding27 e Event27; decisão do mantenedor 'Lado seguro' (D2): qualquer nome em maiúsculas ligado por hífen depois de uma espera não conta como adiamento; mutantes s1/s2 mortos
 
 ### Follow-ups
 - [open] Classify in the conclusion a finding whose summary repeats a judged follow-up without `disputes <id>:` (spec pose-review-brief-lists-judged-follow-ups, non-goal): waits because the brief rule is the first step and round 22 is briefed with /18; measure how often round 23 re-raises before adding engine-side matching (owner:@pose-maintainers crit:low review:2027-01-31)
