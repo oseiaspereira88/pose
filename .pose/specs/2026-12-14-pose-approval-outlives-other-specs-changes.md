@@ -1,8 +1,8 @@
 ---
 slug: pose-approval-outlives-other-specs-changes
-status: in-progress
+status: done
 created_at: 2026-12-14
-completed_at:
+completed_at: 2026-12-15
 supersedes:
 depends_on:
 remediates:
