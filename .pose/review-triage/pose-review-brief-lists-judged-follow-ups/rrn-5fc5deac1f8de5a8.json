@@ -28,7 +28,10 @@
     {
       "id": "Cost23",
       "severity": "low",
-      "text": "pose-mcp/internal/pose/judged_follow_ups.go:292 — Repeated x, waits because y, then without periods scans each remaining suffix before rejection, taking quadratic time."
+      "text": "pose-mcp/internal/pose/judged_follow_ups.go:292 — Repeated x, waits because y, then without periods scans each remaining suffix before rejection, taking quadratic time.",
+      "disposition": "wait",
+      "reason": "Cost23: quadratic suffix scans are performance only, bounded by the follow-up length",
+      "decided_at": "2026-12-15T02:51:45Z"
     },
     {
       "id": "Empty23",
