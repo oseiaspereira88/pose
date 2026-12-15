@@ -68,7 +68,10 @@
     {
       "id": "Reservation24",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/spec_format.go:509 — A file substituted before Lstat becomes the reservation witness and is removed at 518."
+      "text": "pose-mcp/internal/cli/spec_format.go:509 — A file substituted before Lstat becomes the reservation witness and is removed at 518.",
+      "disposition": "wait",
+      "reason": "Reservation24: a file substituted before Lstat is a same-user race, out of scope per ADR local-disk-operations-trust-the-same-user",
+      "decided_at": "2026-12-15T02:51:43Z"
     },
     {
       "id": "Link24",
