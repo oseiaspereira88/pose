@@ -4,6 +4,9 @@ import (
 	"bytes"
 	"strings"
 	"testing"
+	"unicode/utf8"
+
+	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
 
 // TestCheckPointsAtTheDependencyADoneSpecClosedAheadOf covers spec
@@ -140,5 +143,23 @@ func TestAnXrefToThisProjectIsFollowedWhenTheGraphPastItFails(t *testing.T) {
 	checker.checkSpecs()
 	if checker.errors == 0 || !strings.Contains(out.String(), "top closed ahead of dep, which ended abandoned") {
 		t.Fatalf("N1: the edge was dropped when the graph past it failed: %d %s", checker.errors, out.String())
+	}
+}
+
+// TestALostApprovalWithoutACarryWarningSaysWhy covers batch round 47,
+// Reason3: a verification that fails before the carry is weighed, a new
+// bundle with no attestation, still gives the sealed row a bounded reason.
+func TestALostApprovalWithoutACarryWarningSaysWhy(t *testing.T) {
+	v := posemodel.ReviewBundleVerification{Blockers: []string{"sealed review bundle has no attestation " + strings.Repeat("é", 400)}}
+	holds, why := approvalWhyFrom(v)
+	if holds || !strings.Contains(why, "the earlier approval does not verify: sealed review bundle has no attestation") {
+		t.Fatalf("Reason3: an approval lost before the carry was not said: %v %q", holds, why)
+	}
+	if len(why) > 400 || !utf8.ValidString(why) {
+		t.Fatalf("Reason3: the reason is not bounded whole: %d bytes", len(why))
+	}
+	v.Warnings = []string{"approval not carried: moved"}
+	if _, why := approvalWhyFrom(v); why != "moved" {
+		t.Fatalf("Reason3: the carry's own reason lost its place: %q", why)
 	}
 }

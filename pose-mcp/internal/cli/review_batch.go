@@ -1973,6 +1973,11 @@ func batchApprovalWhy(store posemodel.Store, ref string) (bool, string) {
 	if err != nil {
 		return false, ""
 	}
+	return approvalWhyFrom(v)
+}
+
+// approvalWhyFrom is batchApprovalWhy over a verification already read.
+func approvalWhyFrom(v posemodel.ReviewBundleVerification) (bool, string) {
 	if v.Approved {
 		return true, ""
 	}
@@ -1980,6 +1985,21 @@ func batchApprovalWhy(store posemodel.Store, ref string) (bool, string) {
 		if why, ok := strings.CutPrefix(w, "approval not carried: "); ok {
 			return false, escapeFindingText(why)
 		}
+	}
+	// An approval lost before the carry was weighed, such as a new bundle
+	// with no attestation yet, is said by the verification's first blocker,
+	// bounded, so the sealed row is never left unexplained (batch round 47,
+	// Reason3).
+	if len(v.Blockers) > 0 {
+		why := v.Blockers[0]
+		if len(why) > 300 {
+			cut := 300
+			for cut > 0 && !utf8.RuneStart(why[cut]) {
+				cut--
+			}
+			why = why[:cut] + "…"
+		}
+		return false, escapeFindingText("the earlier approval does not verify: " + why)
 	}
 	return false, ""
 }

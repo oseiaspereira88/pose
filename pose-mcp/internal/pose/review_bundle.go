@@ -5279,6 +5279,33 @@ func (s Store) approvedChangeSetCommits(approved ReviewBundle) map[string]bool {
 	return out
 }
 
+// approvedChangeSetHead is the one commit of the approved change sets that
+// every other one precedes, or why there is none.
+func approvedChangeSetHead(git func(...string) ([]byte, error), commits map[string]bool) (string, string) {
+	if len(commits) == 0 {
+		return "", "the approved change sets name no commit in the delivery graph"
+	}
+	head := ""
+	for c := range commits {
+		if !isGitRevision(c) {
+			return "", "the approved change sets name " + c + ", which is not a commit"
+		}
+		if head == "" {
+			head = c
+			continue
+		}
+		if _, err := git("merge-base", "--is-ancestor", head, c); err == nil {
+			head = c
+		}
+	}
+	for c := range commits {
+		if _, err := git("merge-base", "--is-ancestor", c, head); err != nil {
+			return "", "the approved change sets have no single head"
+		}
+	}
+	return head, ""
+}
+
 // approvalCarriesHere is approvalCarries, and every commit since the approved
 // bundle's head that touched one of the scope's attributed paths names
 // another spec and not this one: a commit of the scope itself, attributed or
@@ -5373,8 +5400,19 @@ func (s Store) approvalCarriesHereWhy(approved, prepared ReviewBundle, reviewed 
 	// change set's own head must hold the reviewed bytes too, or a checkout
 	// at another spec's later commit to a shared file would vouch for
 	// content the scope's head never had (batch round 46, N3).
-	if subjectHead := approved.Payload.Subject.Head; !boundCheckout && subjectHead != head && isGitRevision(subjectHead) && !approvalAnchorHoldsReviewedContent(git, approved, subjectHead) {
-		return false, "the change set's head does not hold the content bundle " + approved.BundleID + " reviewed, and no run bound the checkout it was reviewed at"
+	//
+	// Subject.Head and CheckoutHead are both outside the digest, so the
+	// change set's head is resolved from the approved change sets' own
+	// commits in the delivery graph, never from either field (batch round
+	// 47, Anchor3).
+	if !boundCheckout {
+		csHead, why := approvedChangeSetHead(git, s.approvedChangeSetCommits(approved))
+		if why != "" {
+			return false, why + "; bundle " + approved.BundleID + "'s approval is not carried without a run bound to the checkout it reviewed"
+		}
+		if csHead != head && !approvalAnchorHoldsReviewedContent(git, approved, csHead) {
+			return false, "the change set's head does not hold the content bundle " + approved.BundleID + " reviewed, and no run bound the checkout it was reviewed at"
+		}
 	}
 	// A checkout anchor no run bound is authenticated by bytes only: an
 	// untrailed edit of the scope's paths and its revert before the
