@@ -1,0 +1,373 @@
+{
+  "safety": {
+    "schema_version": 1,
+    "profile": "legacy-trusted",
+    "platform": "linux/amd64",
+    "capabilities": {
+      "automatic-expiry": "unavailable",
+      "bounded-capture": "available",
+      "cpu-limit": "unavailable",
+      "credential-filesystem-isolation": "unavailable",
+      "environment-allowlist": "available",
+      "escaped-descendant-termination": "environment-marked",
+      "filesystem-isolation": "unavailable",
+      "memory-limit": "unavailable",
+      "network-isolation": "unavailable",
+      "origin-isolation": "unavailable",
+      "parent-termination": "available",
+      "process-group-termination": "available",
+      "shared-git-isolation": "unavailable"
+    },
+    "limitations": [
+      "trusted local executable required; worktree is not a sandbox",
+      "outside writes, transient writes, shared Git and credential files are not isolated",
+      "no memory/CPU quota; the review run shim ends every process left in the run's subtree, including one in its own session",
+      "cleanup filesystem calls remain subject to operating-system I/O latency",
+      "legacy compatibility: HOME retained; other ambient credentials excluded"
+    ],
+    "stream_bytes": 8388608,
+    "output_bytes": 65536,
+    "retained_bytes": 16777216,
+    "timeout_ms": 3600000,
+    "max_runs_per_bundle": 3,
+    "retention": "retain-evidence; ttl=0; no automatic deletion",
+    "capture_complete": true,
+    "runtime_id": "pose-review-run-e90742bb5e",
+    "operation": {
+      "schema_version": 1,
+      "operation": "review.dispatch.cleanup",
+      "scope": "spec:pose-validation-and-review-cost-less",
+      "outcome": "completed",
+      "steps_run": [
+        {
+          "id": "cleanup",
+          "result": "done"
+        }
+      ],
+      "effects": [],
+      "resumable": false
+    }
+  },
+  "provenance": {
+    "execution_state": "started",
+    "planned_wire_digest": "sha256:b619b5ec0941f3655aa1eb2eb0a592d945acce7b708492f54463328fba59a3bb",
+    "wire_bytes": 44640,
+    "wire_complete": true,
+    "schema_version": 1,
+    "project": "proj.pose-dist",
+    "audience": "proj.pose-dist",
+    "worktree_digest": "sha256:768be94e430254c25f6a917c66932d47944bfd5d834d2c21a8a02a41799d42d8",
+    "trust": "executor-attested",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "execution": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5"
+    },
+    "reviewer": {
+      "principal": "agent:openai/gpt-6-luna",
+      "vendor": "openai",
+      "model": "gpt-6.3-astra"
+    },
+    "config_digest": "sha256:8923a1a8ba64cb93b85aaa581ba7d0dd8d94af724deda0b6b1b00667b51228ba",
+    "command_template_digest": "sha256:22b702a726909ca70b6124496ae2255773f3db3008e51c35f0687131367af8d7",
+    "argv_digest": "sha256:8ad9c77f1b5593760cbebee542050b7a644d556b462dc7cd8730dcae2c2b1954",
+    "executable_digest": "sha256:f9b71b1aa583ce0044f5b064997068db96696706e1922eff0dd071e25d9e6004",
+    "template_version": "review-brief/23",
+    "wire_digest": "sha256:b619b5ec0941f3655aa1eb2eb0a592d945acce7b708492f54463328fba59a3bb",
+    "notes_digest": "sha256:a6c6249efe300de22f6ea500a07d5edb6145cc77fbb7c852064f824e2e1f903c",
+    "raw_transcript_digest": "sha256:c941382c4853a11957ecc5404272bf92607153f9b07db7266816cc27c193fd0a",
+    "raw_output_digest": "sha256:6129f1fde8ab089dc859f41bfba78e1074174f3aa64d4fdcb09e3a7e0f3e0ebf",
+    "output_source": "file",
+    "output_complete": true
+  },
+  "session_digest": "sha256:abc11872ffe2bbd4e6b09e82fe0f2e20cc5ad61924921078cebfce168354ddd7",
+  "tree_digest": "sha256:9bf9da65e9d03848c068c6eddcbd2c7b11dd152b423ba7ab1972ba9633ee0938",
+  "brief_notes": "Convergence rule (from the project's review policy, not from the implementer):\n- A finding is disposed `blocker` only when it is high, or medium and breaks a stated requirement (cite its R-id) or a public contract (name it), with the concrete scenario that breaks it; every other finding, low ones always, is a `follow-up` with `action`, `owner` and `review_by`.\n- From round 10 on, a review only confirms (this is round 5).\n- For each `follow-up`, say in its `action` the change you suggest and whether it is small and within this scope: the lead judges every follow-up on its merit and fixes now the ones worth it, whatever their severity.\n",
+  "ledger_version": 1,
+  "attempt_id": "rat-e90742bb5ea8ce22cc59abf483239cc9163fbdbfd6f695c951c809b064eb3b2d",
+  "reason": "batch review 20261215T152957-451fba90",
+  "schema_version": 1,
+  "run_id": "rrn-25f0dd4287ae4b8b",
+  "scope": "spec:pose-validation-and-review-cost-less",
+  "bundle_id": "rvb-cc648491384531b3",
+  "bundle_digest": "sha256:cc648491384531b3dc5258369fbdeaf40a2ed9519e5d435ada5e5fb426c00216",
+  "sealed_commit": "4287de07da078fb48d801ec75f3f36e67d19d181",
+  "checkout_basis": "batch-head",
+  "batch_commits": [
+    {
+      "commit": "4287de07da078fb48d801ec75f3f36e67d19d181",
+      "specs": [
+        "pose-batch-review-checks-out-the-batch-head"
+      ],
+      "subject": "chore(pose): seal the batch review bundles"
+    }
+  ],
+  "kind": "review",
+  "brief_digest": "sha256:a4585e3a7ca68e902c213245d9f4224bc9786725bb335827eec27d8636a75c73",
+  "adapter": "sol-medium",
+  "vendor": "openai",
+  "model": "gpt-6.3-astra",
+  "started_at": "2026-12-15T15:42:09.368955783Z",
+  "ended_at": "2026-12-15T15:48:04.440077879Z",
+  "exit_code": 0,
+  "status": "completed",
+  "transcript_digest": "sha256:87d7aa7e01a4bed45e7617fe7d85b5f22bfd57759cf3eb0825a17a68d7ffb668",
+  "transcript_path": ".pose/review-runs/rrn-25f0dd4287ae4b8b.transcript",
+  "output": "decision: changes-requested\n\nTwo blockers remain. Both strict checks failed on three obsolete artifact declarations. R6 can also carry a stale critical result for an explicitly declared input.\n\nI applied the review workflow, Go, security, documentation and delivery evidence rules. The sandbox blocked a focused Go test before compilation. I used the sealed validation evidence. No files changed.\n\nThe final draft passed `review draft-check`.\n\n```pose-draft\n{\"schema\":\"pose.review.draft/v1\",\"decision\":\"changes-requested\",\"prior_findings\":[{\"id\":\"R1-F3\",\"status\":\"not-fixed\",\"evidence\":\"validate_carry.go:94 still assumes a modified revision.\"},\n{\"id\":\"R1-F4\",\"status\":\"not-fixed\",\"evidence\":\"review_batch.go:469-484 requires scratch and a lock first.\"},\n{\"id\":\"R2-N1\",\"status\":\"superseded\",\"evidence\":\"D1 and revised R3 require full runs outside Linux. validate_carry.go:322,381 declines unstamped development builds.\"},\n{\"id\":\"R2-N2\",\"status\":\"not-fixed\",\"evidence\":\"validate_carry.go:94 still assumes a modified revision.\"},\n{\"id\":\"R2-N3\",\"status\":\"not-fixed\",\"evidence\":\"review_batch.go:469-484 requires scratch and a lock first.\"},\n{\"id\":\"R2-N4\",\"status\":\"not-fixed\",\"evidence\":\"docs-site/docs/cli.md:52,165 omit D1 and carry prerequisites.\"},\n{\"id\":\"R3-N2\",\"status\":\"fixed\",\"evidence\":\"validate_carry.go:318-323 rejects non-Linux image paths, eliminating replacement races.\"},\n{\"id\":\"R3-N4\",\"status\":\"not-fixed\",\"evidence\":\"validate_carry.go:94 still assumes a modified revision.\"},\n{\"id\":\"R3-N5\",\"status\":\"not-fixed\",\"evidence\":\"review_batch.go:469-484 requires scratch and a lock first.\"},\n{\"id\":\"R3-N6\",\"status\":\"not-fixed\",\"evidence\":\"docs-site/docs/cli.md:52,165 omit D1 and carry prerequisites.\"},\n{\"id\":\"R4-N1\",\"status\":\"fixed\",\"evidence\":\"validate_carry.go:318-323 rejects non-Linux image paths, eliminating replacement races.\"},\n{\"id\":\"R4-N2\",\"status\":\"not-fixed\",\"evidence\":\"review_batch.go:486 calls publish.go:25 without forwarding signals.\"},\n{\"id\":\"R4-N3\",\"status\":\"not-fixed\",\"evidence\":\"validate_carry.go:94 still assumes a modified revision.\"},\n{\"id\":\"R4-N4\",\"status\":\"not-fixed\",\"evidence\":\"review_batch.go:469-484 requires scratch and a lock first.\"},\n{\"id\":\"R4-N5\",\"status\":\"not-fixed\",\"evidence\":\"docs-site/docs/cli.md:52,165 omit D1 and carry prerequisites.\"},\n{\"id\":\"R4-N6\",\"status\":\"fixed\",\"evidence\":\"validate_engine_identity_test.go:76-83 expects no digest outside Linux.\"},\n{\"id\":\"R4-N7\",\"status\":\"not-fixed\",\"evidence\":\"validate_carry_test.go:42,1364 still uses an unquoted counter and expects carry unconditionally.\"},\n{\"id\":\"R4-N8\",\"status\":\"not-fixed\",\"evidence\":\"validation_cost_test.go:21 and publish_test.go:151 replace the runner.\"}],\"sweep\":\"Reviewed all 14 subject entries, R1–R6 and D1, prior findings, build and fallback paths, signals, dependency selection, lock timing, fixtures, docs and provenance. Excluded unrelated batch changes.\",\"findings\":[{\"id\":\"N1\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\".pose/specs/2026-12-15-pose-validation-and-review-cost-less.md\",\"line\":75,\"summary\":\"The artifact-check --strict contract fails. Lines 75–77 still claim three held_image files as created after f38bb0dfc removed them. All three produce action-mismatch and existence errors. Reconcile their actions with the observed deletions.\"},\n{\"id\":\"N2\",\"severity\":\"medium\",\"disposition\":\"blocker\",\"file\":\"pose-mcp/internal/cli/validate_scope.go\",\"line\":235,\"summary\":\"R6 can reuse a stale critical result. If b explicitly depends on .pose/indexes/module-metadata.json and only that regular file changes (e.g. another module’s policy), validate_carry.go:275–285 excludes it before dependency matching. With the always-run rule disabled, b inherits even when its check reads that file. Preserve explicit dependency hits before filtering administrative noise.\"},\n{\"id\":\"N3\",\"severity\":\"medium\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/review_batch.go\",\"line\":486,\"summary\":\"SIGTERM to prepare alone can orphan validation. publish.go:25 starts an independent command and only the child installs validate.go:1551 cancellation handling.\",\"action\":\"Forward cancellation to the child and wait before cleanup. In scope, needs a process test.\",\"owner\":\"pose-maintainers\",\"review_by\":\"2027-01-15\"},\n{\"id\":\"N4\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/validate_carry.go\",\"line\":94,\"summary\":\"An unstamped development build without a readable image is described as modified from a revision it lacks.\",\"action\":\"Distinguish missing identity from dirty source. Small and in scope.\",\"owner\":\"pose-maintainers\",\"review_by\":\"2027-01-15\"},\n{\"id\":\"N5\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/review_batch.go\",\"line\":469,\"summary\":\"Without engine source, temporary storage or lock failure prevents the in-process fallback at line 484.\",\"action\":\"Probe for source before scratch setup. Small and in scope.\",\"owner\":\"pose-maintainers\",\"review_by\":\"2027-01-15\"},\n{\"id\":\"N6\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"docs-site/docs/cli.md\",\"line\":52,\"summary\":\"Lines 52 and 165 promise reuse and hashing across checkouts without D1’s Linux restriction, unreadable-image fallback, unstamped development refusal or case sensitivity requirement.\",\"action\":\"Document these conditions in both entries. Small and in scope.\",\"owner\":\"pose-maintainers\",\"review_by\":\"2027-01-15\"},\n{\"id\":\"N7\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/validate_carry_test.go\",\"line\":1364,\"summary\":\"The R6 test expects only a to run even on case-insensitive volumes or incomparable engines. The counter at line 42 also breaks on paths containing spaces.\",\"action\":\"Pass the counter as a quoted argument and assert fallback where carry is unavailable. Small and in scope.\",\"owner\":\"pose-maintainers\",\"review_by\":\"2027-01-15\"},\n{\"id\":\"N8\",\"severity\":\"low\",\"disposition\":\"follow-up\",\"file\":\"pose-mcp/internal/cli/validation_cost_test.go\",\"line\":21,\"summary\":\"Both runner stubs verify arguments without exercising actual reuse across an index-only commit.\",\"action\":\"Add a Linux publish-to-prepare carry integration test. In scope, larger than a unit test.\",\"owner\":\"pose-maintainers\",\"review_by\":\"2027-01-15\"}],\"criteria\":[{\"id\":\"assumption-integrity\",\"disposition\":\"passed\",\"evidence\":\"structure:design-9f1c3f6335852e69\",\"rationale\":\"D1 makes Linux image availability explicit. Identical build settings are assumed. Actual two-build reuse remains unverified (N8). No declared limits.\"},\n{\"id\":\"backend-concurrency\",\"disposition\":\"finding\",\"evidence\":\"N3\"},\n{\"id\":\"backend-contracts\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/cli-mcp-operation-results-integration\"},\n{\"id\":\"backend-input-errors\",\"disposition\":\"passed\",\"evidence\":\"unit:pose-mcp/go/test-cli-0\"},\n{\"id\":\"backend-integration-impact\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/sealed-checkout-child-evidence-integration\"},\n{\"id\":\"backend-observability\",\"disposition\":\"finding\",\"evidence\":\"N4\"},\n{\"id\":\"compatibility\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/machine-channel-integration\",\"rationale\":\"Checked engine_version storage, flags and MCP results. Legacy mismatches rerun without schema migration.\"},\n{\"id\":\"correctness\",\"disposition\":\"finding\",\"evidence\":\"N2\"},\n{\"id\":\"cross-component-integration\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/validation-check-materiality-integration\"},\n{\"id\":\"design-causality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-9f1c3f6335852e69\",\"rationale\":\"R1–R3 remove path and VCS variability and hash the running Linux image. D1 avoids the replacement race. R5 bounds the test wait. R4 was withdrawn.\"},\n{\"id\":\"documentation\",\"disposition\":\"finding\",\"evidence\":\"N6\"},\n{\"id\":\"operability\",\"disposition\":\"finding\",\"evidence\":\"N4\"},\n{\"id\":\"requirements\",\"disposition\":\"finding\",\"evidence\":\"N2\"},\n{\"id\":\"scope\",\"disposition\":\"finding\",\"evidence\":\"N1\"},\n{\"id\":\"security\",\"disposition\":\"finding\",\"evidence\":\"N2\"},\n{\"id\":\"solution-proportionality\",\"disposition\":\"passed\",\"evidence\":\"structure:design-9f1c3f6335852e69\",\"rationale\":\"Shared arguments and sync.Once suffice. Version alone conflates development builds. Native image machinery would need a non-Linux reuse requirement.\"}],\"tools\":[{\"id\":\"artifact-check\",\"disposition\":\"failed\",\"evidence\":\"command:pose artifact-check --spec pose-validation-and-review-cost-less --strict\",\"rationale\":\"N1, six errors\"},\n{\"id\":\"assess-design\",\"disposition\":\"passed\",\"evidence\":\"structure:design-9f1c3f6335852e69\",\"rationale\":\"Matched design digest\"},\n{\"id\":\"assess-discover\",\"component\":\"docs-site\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess discover --no-persist --component docs-site\",\"rationale\":\"Checked docs scope\"},\n{\"id\":\"assess-discover\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess discover --no-persist --component pose-mcp\",\"rationale\":\"Checked Go scope\"},\n{\"id\":\"assess-integrate\",\"disposition\":\"passed\",\"evidence\":\"integration:pose-mcp/go/validation-check-materiality-integration\",\"rationale\":\"Three unrelated gaps\"},\n{\"id\":\"assess-tech-debt\",\"disposition\":\"passed\",\"evidence\":\"command:pose assess tech-debt --no-persist\",\"rationale\":\"Incomplete scan, two invalid inputs\"},\n{\"id\":\"suggest-review\",\"component\":\"docs-site\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path docs-site\",\"rationale\":\"Selected documentation rules\"},\n{\"id\":\"suggest-review\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"command:pose suggest review --path pose-mcp\",\"rationale\":\"Selected Go rules\"},\n{\"id\":\"surface-check\",\"disposition\":\"failed\",\"evidence\":\"integration:pose-mcp/go/spec-surface-integration\",\"rationale\":\"N1, six errors despite sealed suite\"},\n{\"id\":\"closeout-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires completed review.\"},\n{\"id\":\"review-check\",\"disposition\":\"deferred\",\"rationale\":\"Requires completed review.\"},\n{\"id\":\"validate\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\",\"rationale\":\"Sealed result.\"},\n{\"id\":\"validate\",\"component\":\"docs-site\",\"disposition\":\"not-used\",\"rationale\":\"No matrix check declared.\"},\n{\"id\":\"validate\",\"component\":\"pose-mcp\",\"disposition\":\"passed\",\"evidence\":\"build:pose-mcp/go/build\",\"rationale\":\"Sealed result.\"}]}\n```",
+  "policy_digest": "sha256:8dae37834ffa7e6eba4351a247785d44e43aad1b53c9ada1f9f0ba3c8d53f373",
+  "purpose": "review",
+  "env_removed": [
+    "CLAUDECODE",
+    "CLAUDE_CODE_BRIDGE_SESSION_ID",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_EXECPATH",
+    "CLAUDE_CODE_MESSAGING_SOCKET",
+    "CLAUDE_CODE_MESSAGING_TOKEN",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_EFFORT",
+    "CLAUDE_PID"
+  ],
+  "events": "codex-jsonl",
+  "events_digest": "sha256:ea79142e7467bbdc800fdc5f84ec1631a03effd416edf877e3352b2136720523",
+  "routing": {
+    "requested": "sol-medium",
+    "implementation": {
+      "principal": "agent:anthropic/claude-opus-5-5",
+      "vendor": "anthropic",
+      "model": "claude-opus-5-5",
+      "execution_digest": "sha256:a845dbbf3f4f4ba28ba79490c8c704c21c9feec925e5d7c66804dbc3e657a143",
+      "source": "declared"
+    },
+    "implementation_from": "bundle",
+    "step": "explicit"
+  },
+  "independence_achieved": "different-vendor",
+  "round": 5,
+  "brief_round": {
+    "number": 5,
+    "prior_run_id": "rrn-dc6abadd490fc875",
+    "prior_bundle_id": "rvb-bbb0d1fa13d99aec",
+    "prior_head": "58f235792b495cd919c9dc94ab86df9e29d53e99",
+    "prior_draft_digest": "sha256:8890f0b333c6f072d732d27abdd74a3d91c1ce870494242590ebec634a20d0da",
+    "open": [
+      {
+        "id": "R1-F3",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/validate_carry.go",
+        "line": 93,
+        "summary": "An unreadable unstamped development build is reported as modified from a recorded revision even when no revision exists.",
+        "carried": "not-fixed",
+        "source": "rrn-1b640e46e0fc682c",
+        "origin": "F3"
+      },
+      {
+        "id": "R1-F4",
+        "round": 1,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/review_batch.go",
+        "line": 469,
+        "summary": "Even without engine source, prepare now requires temporary storage and a scratch lock. A lock failure prevents the existing in-process validation.",
+        "carried": "not-fixed",
+        "source": "rrn-1b640e46e0fc682c",
+        "origin": "F4"
+      },
+      {
+        "id": "R2-N1",
+        "round": 2,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/validate_carry.go",
+        "line": 320,
+        "summary": "R3 fails on macOS and Windows. engineExecutable always declines there. Both builds omit VCS data (engine_build.go:15) and retain -dev, so line 381 makes even identical builds incomparable. Prepare reruns all checks after an index-only change. Provide stable running-image identity on supported platforms and test actual publish-to-prepare reuse.",
+        "carried": "partial",
+        "source": "rrn-2f1df4a2926d743e",
+        "origin": "N1"
+      },
+      {
+        "id": "R2-N2",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/validate_carry.go",
+        "line": 94,
+        "summary": "An unstamped development build with no readable image is described as modified from a recorded revision even when none exists.",
+        "carried": "not-fixed",
+        "source": "rrn-2f1df4a2926d743e",
+        "origin": "N2"
+      },
+      {
+        "id": "R2-N3",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/review_batch.go",
+        "line": 469,
+        "summary": "A repository without engine source now fails before in-process validation if temporary storage or the scratch lock is unavailable.",
+        "carried": "not-fixed",
+        "source": "rrn-2f1df4a2926d743e",
+        "origin": "N3"
+      },
+      {
+        "id": "R2-N4",
+        "round": 2,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "docs-site/docs/cli.md",
+        "line": 52,
+        "summary": "Lines 52 and 165 promise reuse and executable hashing without explaining the unreadable-image fallback or the unstamped development refusal.",
+        "carried": "not-fixed",
+        "source": "rrn-2f1df4a2926d743e",
+        "origin": "N4"
+      },
+      {
+        "id": "R3-N2",
+        "round": 3,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/validate_carry.go",
+        "line": 338,
+        "summary": "R1 breaks if a macOS upgrade replaces the executable after exec but before package initialization. A opens B by pathname and can reuse B’s results. Verify the handle against the loaded image or decline comparison when uncertain.",
+        "carried": "partial",
+        "source": "rrn-f7b636891781965e",
+        "origin": "N2"
+      },
+      {
+        "id": "R3-N4",
+        "round": 3,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/validate_carry.go",
+        "line": 94,
+        "summary": "An unreadable unstamped development build is described as modified from a recorded revision it lacks.",
+        "carried": "not-fixed",
+        "source": "rrn-f7b636891781965e",
+        "origin": "N4"
+      },
+      {
+        "id": "R3-N5",
+        "round": 3,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/review_batch.go",
+        "line": 469,
+        "summary": "Without engine source, temp directory or owner lock failure prevents the in-process fallback at line 484.",
+        "carried": "not-fixed",
+        "source": "rrn-f7b636891781965e",
+        "origin": "N5"
+      },
+      {
+        "id": "R3-N6",
+        "round": 3,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "docs-site/docs/cli.md",
+        "line": 52,
+        "summary": "Lines 52 and 165 omit the unreadable-image fallback, unstamped development refusal and case-sensitive filesystem prerequisite for carry.",
+        "carried": "not-fixed",
+        "source": "rrn-f7b636891781965e",
+        "origin": "N6"
+      },
+      {
+        "id": "R4-N1",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "blocker",
+        "file": "pose-mcp/internal/cli/validate_carry.go",
+        "line": 339,
+        "summary": "R1 breaks when an upgrade switches the parent directory of the launched path between exec and os.Open. A opens an older staged B. Its file ctime predates A on Darwin (held_image_darwin.go:27), as can creation and last write on Windows (held_image_windows.go:28-32). A can then carry B’s validation. Bind the handle to the loaded image or decline comparison when uncertain.",
+        "source": "rrn-dc6abadd490fc875",
+        "origin": "N1"
+      },
+      {
+        "id": "R4-N2",
+        "round": 4,
+        "severity": "medium",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/review_batch.go",
+        "line": 486,
+        "summary": "SIGTERM sent only to prepare can leave validation running against a worktree marked for abandonment. publish.go:25 uses plain exec.Command. The cancellation handler in validate.go:1551 now runs only in the child.",
+        "source": "rrn-dc6abadd490fc875",
+        "origin": "N2"
+      },
+      {
+        "id": "R4-N3",
+        "round": 4,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/validate_carry.go",
+        "line": 95,
+        "summary": "An unreadable unstamped development engine is described as modified from a recorded revision it lacks.",
+        "source": "rrn-dc6abadd490fc875",
+        "origin": "N3"
+      },
+      {
+        "id": "R4-N4",
+        "round": 4,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/review_batch.go",
+        "line": 469,
+        "summary": "With no engine source, temp creation or owner lock failure prevents the in-process fallback.",
+        "source": "rrn-dc6abadd490fc875",
+        "origin": "N4"
+      },
+      {
+        "id": "R4-N5",
+        "round": 4,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "docs-site/docs/cli.md",
+        "line": 52,
+        "summary": "Lines 52 and 165 promise reuse without the case-sensitive filesystem prerequisite, unreadable-image fallback or unstamped development refusal.",
+        "source": "rrn-dc6abadd490fc875",
+        "origin": "N5"
+      },
+      {
+        "id": "R4-N6",
+        "round": 4,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/validate_engine_identity_test.go",
+        "line": 87,
+        "summary": "The test requires a digest on every non-Linux OS, while held_image_other.go:10 always declines on systems such as FreeBSD.",
+        "source": "rrn-dc6abadd490fc875",
+        "origin": "N6"
+      },
+      {
+        "id": "R4-N7",
+        "round": 4,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/validate_carry_test.go",
+        "line": 1364,
+        "summary": "The new R6 test expects only a to run even where validate_carry.go:198 refuses carry on case-insensitive volumes. Its fixture also interpolates an unquoted temp path into shell text at line 42, so spaces break the counter.",
+        "source": "rrn-dc6abadd490fc875",
+        "origin": "N7"
+      },
+      {
+        "id": "R4-N8",
+        "round": 4,
+        "severity": "low",
+        "disposition": "follow-up",
+        "file": "pose-mcp/internal/cli/validation_cost_test.go",
+        "line": 21,
+        "summary": "The prepare and publish tests both stub the runner. Neither starts the produced engine or proves a kept result carries after an index-only commit.",
+        "source": "rrn-dc6abadd490fc875",
+        "origin": "N8"
+      }
+    ]
+  },
+  "thread": {
+    "round": 5,
+    "mode": "new",
+    "from": "rrn-526ed864054edac2",
+    "reason": "review group review-20261215-5921c974d169ee67: routing.rounds is cold-session"
+  },
+  "group": "review-20261215-5921c974d169ee67"
+}
