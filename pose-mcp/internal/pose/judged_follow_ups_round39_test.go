@@ -1,6 +1,10 @@
 package pose
 
-import "testing"
+import (
+	"strings"
+	"testing"
+	"time"
+)
 
 // Batch round 39, brief Joint17: a dependency on several follow-ups of
 // different identifier shapes defers with a causal word, in either order;
@@ -186,5 +190,24 @@ func TestABoundaryATimeAfterAJointWaitACompoundAndAModifierKeepTheirReading(t *t
 		if got[i].Text != want[i] {
 			t.Fatalf("Dot23/Time23/Hyphen23/Event23: follow-up %d is %q, want %q", i, got[i].Text, want[i])
 		}
+	}
+}
+
+// TestAHyphenJoinsDigitsAndCapitalsInLinearTime covers batch round 46, brief
+// Digit24, Mixed24 and Prefix24: event-2 and API-first are one word each, and
+// a long run of hyphenated prefixes is read in linear time.
+func TestAHyphenJoinsDigitsAndCapitalsInLinearTime(t *testing.T) {
+	body := "## 7. Final Report\n\n### Follow-ups\n" +
+		"- [open] Verify the worker connects, waits for N1, event-2 until shutdown.\n" +
+		"- [open] Add metrics, waits with N1, API-first migration tracked in N1.\n"
+	got := ParseJudgedFollowUps(body)
+	if len(got) != 1 || got[0].Text != "Add metrics, waits with N1, API-first migration tracked in N1." {
+		t.Fatalf("Digit24/Mixed24: read %+v", got)
+	}
+	long := "## 7. Final Report\n\n### Follow-ups\n- [open] Add metrics, waits with N1, " + strings.Repeat("a-", 50000) + "a.\n"
+	start := time.Now()
+	ParseJudgedFollowUps(long)
+	if elapsed := time.Since(start); elapsed > 2*time.Second {
+		t.Fatalf("Prefix24: 50000 hyphenated prefixes took %s", elapsed)
 	}
 }

@@ -114,6 +114,7 @@ O plano e o bundle selam os follow-ups abertos que dizem por que esperam (`Parse
 - 2026-12-14: round 43 follow-up Wrap21 fixed: continuations gathered in a builder
 - 2026-12-14: round 44: Joint22, Signal22 and Version22 fixed
 - 2026-12-14: rodada 45, Dot23/Time23/Hyphen23/Event23 — regressões de e9bd88e10 corrigidas; mutantes d23, t23, h23 e e23 mortos; testes do brief passaram.
+- 2026-12-15: rodada 46 Digit24, Mixed24, Prefix24 (regressões de 6dd90a0c); o nome de sinal com hífen continua recusado (Event23); mutantes b46a/b46b mortos
 
 ### Follow-ups
 - [open] Classify in the conclusion a finding whose summary repeats a judged follow-up without `disputes <id>:` (spec pose-review-brief-lists-judged-follow-ups, non-goal): waits because the brief rule is the first step and round 22 is briefed with /18; measure how often round 23 re-raises before adding engine-side matching (owner:@pose-maintainers crit:low review:2027-01-31)

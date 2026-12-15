@@ -358,6 +358,12 @@ func judgedDependency(after string, with bool) bool {
 		if word == "" {
 			return false
 		}
+		// A name of capitals and digits joined to its modifier by a hyphen,
+		// SIGUSR1-triggered, is a signal the worker waits for, never prose
+		// (batch round 45, brief Event23).
+		if head, _, joined := strings.Cut(word, "-"); joined && judgedSignalNameRE.MatchString(head) {
+			return false
+		}
 		if judgedLowerWord(word) {
 			return !named || with || !judgedTimeOrMannerWords[word]
 		}
@@ -371,7 +377,7 @@ func judgedDependency(after string, with bool) bool {
 }
 
 // judgedNameWordEnd is where the word that opens s ends: letters and
-// digits, joined by a dot before another letter or digit, so a dotted
+// digits, joined by a dot or a hyphen before another letter or digit, so a dotted
 // version such as v2.1 is one word (batch round 44, brief Version22).
 func judgedNameWordEnd(s string) int {
 	i := 0
@@ -381,20 +387,13 @@ func judgedNameWordEnd(s string) int {
 			i += size
 			continue
 		}
-		if r == '.' && i > 0 && i+size < len(s) {
+		// A dot or a hyphen before another letter or digit joins one word:
+		// v2.1, roll-out, event-2, API-first (batch round 44, brief
+		// Version22; batch round 46, brief Digit24 and Mixed24). The scan is
+		// linear (batch round 46, brief Prefix24).
+		if (r == '.' || r == '-') && i > 0 && i+size < len(s) {
 			next, _ := utf8.DecodeRuneInString(s[i+size:])
 			if unicode.IsLetter(next) || unicode.IsNumber(next) {
-				i += size
-				continue
-			}
-		}
-		// A hyphen joins a compound of lower-case words, roll-out, and
-		// never a name to its modifier: SIGUSR1-triggered stops at the
-		// name, as it always did (batch round 45, brief Hyphen23 and
-		// Event23).
-		if r == '-' && i > 0 && i+size < len(s) && judgedLowerWord(strings.ReplaceAll(s[:i], "-", "")) {
-			next, _ := utf8.DecodeRuneInString(s[i+size:])
-			if unicode.IsLower(next) {
 				i += size
 				continue
 			}
@@ -410,6 +409,10 @@ func judgedNameWordEnd(s string) int {
 // "waits for N1, V2.1 until shutdown" goes on past V2 (batch round 45,
 // brief Dot23).
 var judgedCompleteListRE = regexp.MustCompile(`^\s+` + judgedIDList(`(?:`+judgedIDPattern+`|`+judgedQualifiedCapsIDPattern+`)`) + `(?:[.;!?](?:\s|$)|\s*$)`)
+
+// judgedSignalNameRE is a name of two or more capitals and a digit, such as
+// SIGUSR1 or IRQ2.
+var judgedSignalNameRE = regexp.MustCompile(`^[A-Z]{2,}[A-Z0-9]*[0-9][A-Z0-9]*$`)
 
 // judgedLowerWord is a word of lower-case letters only, a compound joined
 // by hyphens included (batch round 45, brief Hyphen23).
