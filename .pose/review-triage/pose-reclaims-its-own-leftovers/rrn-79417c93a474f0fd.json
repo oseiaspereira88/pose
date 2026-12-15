@@ -68,7 +68,10 @@
     {
       "id": "A13",
       "severity": "medium",
-      "text": "pose-mcp/internal/testgit/coverage_test.go:384 — The R6 guard accepts stop := os.Exit then stop(m.Run()) before unreachable cleanup."
+      "text": "pose-mcp/internal/testgit/coverage_test.go:384 — The R6 guard accepts stop := os.Exit then stop(m.Run()) before unreachable cleanup.",
+      "disposition": "wait",
+      "reason": "A13: the R6 guard missing stop := os.Exit aliasing is a static-check gap; an AST data-flow check is its own change",
+      "decided_at": "2026-12-15T02:51:44Z"
     },
     {
       "id": "A14",
