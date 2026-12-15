@@ -124,7 +124,10 @@
     {
       "id": "A20",
       "severity": "medium",
-      "text": "pose-mcp/internal/cli/cleanup.go:528 — A stop before 533 leaves an empty fence that 553 rejects. A stop after 436 before 442 leaves no registration to trigger recovery."
+      "text": "pose-mcp/internal/cli/cleanup.go:528 — A stop before 533 leaves an empty fence that 553 rejects. A stop after 436 before 442 leaves no registration to trigger recovery.",
+      "disposition": "wait",
+      "reason": "A20: stops between fence creation and its text, and between repair and record, need one recovery intent; its own change with A5",
+      "decided_at": "2026-12-15T02:51:44Z"
     }
   ],
   "run": "rrn-79417c93a474f0fd",
