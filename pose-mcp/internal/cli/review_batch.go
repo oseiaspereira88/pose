@@ -945,7 +945,10 @@ func batchesApproved(root string) map[string]bool {
 			continue
 		}
 		for _, sc := range b.Scopes {
-			if sc.State == batchApproved || (sc.State == batchSkipped && strings.HasPrefix(sc.Reason, "already approved")) {
+			// An approval sent back for a follow-up chosen to fix keeps
+			// its approval flag while it ends as changes requested (round
+			// 45, F3).
+			if sc.State == batchApproved || sc.Approved || (sc.State == batchSkipped && strings.HasPrefix(sc.Reason, "already approved")) {
 				held[sc.Slug] = true
 			}
 		}

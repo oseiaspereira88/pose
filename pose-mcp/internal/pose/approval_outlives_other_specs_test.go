@@ -1,6 +1,11 @@
 package pose
 
-import "testing"
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
 
 // carryBundle is a bundle approvalCarries reads: a scope, an attribution
 // and a plan with a structure.
@@ -40,5 +45,46 @@ func TestACarryIgnoresOnlyTheStructureDigests(t *testing.T) {
 	sets.Payload.Subject.ChangeSets = []string{"cs-2"}
 	if approvalCarries(approved, sets) {
 		t.Fatal("R1: another change set was carried")
+	}
+}
+
+// TestADependencyQualifiedWithThisProjectIsLocal covers round 45, F1: a
+// dependency qualified with this project's id, typed or as an xref, is a
+// local spec the closeout records it closes ahead of; another project's is
+// left out.
+func TestADependencyQualifiedWithThisProjectIsLocal(t *testing.T) {
+	root := t.TempDir()
+	write := func(rel, body string) {
+		t.Helper()
+		p := filepath.Join(root, filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(".pose/project.json", `{"schema_version":1,"project_id":"proj.local"}`)
+	write(".pose/specs/dep.md", "---\nslug: dep\nstatus: in-progress\ncreated_at: 2026-12-14\n---\n\n# Spec: dep\n")
+	t.Setenv("POSE_PROJECT_ROOTS", "")
+	t.Setenv("POSE_PROJECT_ROOT", "")
+	t.Setenv("POSE_DEFAULT_PROJECT_ID", "")
+	store := Store{Root: root}
+	for _, raw := range []string{"dep", "spec:dep", "proj.local:spec:dep", "xref:proj.local/spec:dep"} {
+		if _, err := ParseArtifactRef(raw); err != nil {
+			continue
+		}
+		if got := store.localSpecDependency(raw); got != "dep" {
+			t.Errorf("F1: %s was not read as the local spec: %q", raw, got)
+		}
+		open := store.openSpecDependencies(Spec{Slug: "top", DependsOn: []string{raw}})
+		if len(open) != 1 || !strings.Contains(open[0], "(in-progress)") {
+			t.Errorf("F1: the closeout did not record %s: %v", raw, open)
+		}
+	}
+	for _, raw := range []string{"xref:proj.other/spec:dep", "milestone:serie/m1", "roadmap:serie"} {
+		if got := store.localSpecDependency(raw); got != "" {
+			t.Errorf("F1: %s was read as a local spec: %q", raw, got)
+		}
 	}
 }

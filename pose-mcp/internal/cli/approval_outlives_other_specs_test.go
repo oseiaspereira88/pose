@@ -78,3 +78,47 @@ func TestASealedApprovalSaysWhyItWasNotCarried(t *testing.T) {
 		t.Fatalf("R2: the scopes that held an approval were misread: %v", held)
 	}
 }
+
+// TestCheckFollowsAnXrefToThisProject covers round 45, F2: a done spec
+// that names its dependency as an xref of this project is pointed at as a
+// bare one is.
+func TestCheckFollowsAnXrefToThisProject(t *testing.T) {
+	t.Setenv("POSE_PROJECT_ROOTS", "")
+	t.Setenv("POSE_PROJECT_ROOT", "")
+	t.Setenv("POSE_DEFAULT_PROJECT_ID", "")
+	run := func(depStatus string) (int, string) {
+		root := t.TempDir()
+		writeCloseoutCLIFile(t, root, ".pose/project.json", `{"schema_version":1,"project_id":"proj.local"}`)
+		writeCloseoutCLIFile(t, root, ".pose/specs/dep/spec.md", "---\nslug: dep\nstatus: "+depStatus+"\ncreated_at: 2026-12-14\ncompleted_at:\n---\n\n# Spec: dep\n")
+		writeCloseoutCLIFile(t, root, ".pose/specs/top/spec.md", "---\nslug: top\nstatus: done\ncreated_at: 2026-12-14\ncompleted_at: 2026-12-14\ndepends_on: xref:proj.local/spec:dep\n---\n\n# Spec: top\n")
+		var out bytes.Buffer
+		checker := nativeChecker{root: root, mode: "strict", locale: localeEN, stdout: &out}
+		checker.checkSpecs()
+		return checker.errors, out.String()
+	}
+	if errs, out := run("in-progress"); errs != 0 || !strings.Contains(out, "dep (in-progress) is owed by done spec(s) that closed ahead of it: top") {
+		t.Fatalf("F2: an xref dependency of this project was not pointed at: %d %s", errs, out)
+	}
+	if errs, out := run("abandoned"); errs == 0 || !strings.Contains(out, "top closed ahead of dep, which ended abandoned") {
+		t.Fatalf("F2: an abandoned xref dependency was not an error: %d %s", errs, out)
+	}
+}
+
+// TestAnApprovalSentBackForAFixHeldAnApproval covers round 45, F3: an
+// approval a triage sent back for a fix ends the batch as changes
+// requested, and it still held an approval, so a later seal says why it
+// was not carried.
+func TestAnApprovalSentBackForAFixHeldAnApproval(t *testing.T) {
+	root := batchInstance(t, "")
+	b := &reviewBatch{Schema: reviewBatchSchema, ID: "20261214T000000-0000000a", State: "finished", Scopes: []reviewBatchScope{
+		{Slug: "fixed", State: batchChangesRequested, Approved: true},
+		{Slug: "rejected", State: batchChangesRequested},
+	}}
+	if err := saveBatch(root, b); err != nil {
+		t.Fatal(err)
+	}
+	held := batchesApproved(root)
+	if !held["fixed"] || held["rejected"] {
+		t.Fatalf("F3: the approvals sent back for a fix were misread: %v", held)
+	}
+}

@@ -783,14 +783,41 @@ func (s Store) CloseoutBlockingChanges(ref string) ([]string, error) {
 
 // openSpecDependencies lists the local spec dependencies of sp that are not
 // done, with their status.
+// localSpecDependency is the slug of a dependency that names a spec of this
+// project, bare, typed or qualified with this project's id, xref included,
+// and "" for a milestone, a roadmap, another project's spec or a malformed
+// reference (round 45, F1).
+func (s Store) localSpecDependency(raw string) string {
+	ref, err := ParseArtifactRef(strings.TrimSpace(raw))
+	if err != nil || ref.Kind != "spec" || ref.Milestone != "" || ValidateSlug(ref.Slug) != nil {
+		return ""
+	}
+	if ref.Project == "" {
+		return ref.Slug
+	}
+	project := s.FederatedProjectID
+	if project == "" {
+		id, err := s.WriteProjectID()
+		if err != nil {
+			return ""
+		}
+		project = id
+	}
+	if ref.Project != project {
+		return ""
+	}
+	return ref.Slug
+}
+
 func (s Store) openSpecDependencies(sp Spec) []string {
 	open := []string{}
 	for _, raw := range sp.DependsOn {
-		ref, err := ParseArtifactRef(raw)
-		if err != nil || ref.Kind != "spec" || ref.Project != "" {
+		raw = strings.TrimSpace(raw)
+		local := s.localSpecDependency(raw)
+		if local == "" {
 			continue
 		}
-		dep, err := s.GetSpec(ref.Slug)
+		dep, err := s.GetSpec(local)
 		if err != nil {
 			open = append(open, raw+" (unreadable)")
 			continue

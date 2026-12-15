@@ -1070,6 +1070,12 @@ func (checker *nativeChecker) checkSpecs() {
 				}
 				if reason := resolver.ValidateGraph(project, ref); reason != "" {
 					checker.failOrWarn("spec deps: " + slug + ": " + ref + ": " + reason)
+				} else if parsed, err := pose.ParseArtifactRef(ref); err == nil && parsed.Project == project && parsed.Kind == "spec" && parsed.Milestone == "" {
+					// A reference to a spec of this project is an edge of
+					// the local graph, as a bare one is (round 45, F2).
+					if _, ok := specs[parsed.Slug]; ok {
+						edges[slug] = append(edges[slug], parsed.Slug)
+					}
 				}
 			case strings.HasPrefix(ref, "spec:"):
 				parsed, err := pose.ParseArtifactRef(ref)
