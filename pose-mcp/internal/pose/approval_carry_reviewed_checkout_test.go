@@ -82,6 +82,11 @@ func TestACarryIsAnchoredAtTheCheckoutTheRunReviewed(t *testing.T) {
 	if ok, why := store.approvalCarriesHereWhy(forged, forged, ""); ok {
 		t.Fatalf("Anchor3: a head set to another spec's commit carried: %q", why)
 	}
+	// A run bound to the checkout the bundle names carries though that
+	// checkout is the walk's own start (batch round 48, Bound4).
+	if ok, why := store.approvalCarriesHereWhy(advisory, advisory, batchHead); !ok {
+		t.Fatalf("Bound4: a run bound to the checkout it reviewed did not carry: %q", why)
+	}
 	// The change set's head is the commit of the approved change sets
 	// every other one precedes, read from the graph and checked in Git.
 	gitIn := func(args ...string) ([]byte, error) {

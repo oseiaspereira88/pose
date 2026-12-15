@@ -2001,7 +2001,24 @@ func approvalWhyFrom(v posemodel.ReviewBundleVerification) (bool, string) {
 		}
 		return false, escapeFindingText("the earlier approval does not verify: " + why)
 	}
-	return false, ""
+	// With no blocker either, such as a spec with no bundle of its own yet
+	// on this branch, the verification's state says it (batch round 48,
+	// Empty4).
+	if state := strings.TrimSpace(v.State); state != "" {
+		why := "the earlier approval is not this branch's: the review is " + state
+		if next := strings.TrimSpace(v.NextAction); next != "" {
+			why += " (" + next + ")"
+		}
+		if len(why) > 300 {
+			cut := 300
+			for cut > 0 && !utf8.RuneStart(why[cut]) {
+				cut--
+			}
+			why = why[:cut] + "…"
+		}
+		return false, escapeFindingText(why)
+	}
+	return false, "the earlier approval no longer verifies"
 }
 
 // approvalFollowUps counts the follow-ups of the scope's current approval

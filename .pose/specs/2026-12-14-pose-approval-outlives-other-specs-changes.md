@@ -122,5 +122,6 @@ Cada requisito tem um teste que reprova antes da mudança: um carry com só os d
 - 2026-12-14: rodada 45, F1–F4 — dependências qualificadas com o id do próprio projeto (inclusive xref) contam no closeout e no pose check; uma aprovação enviada de volta para correção ainda conta como aprovação para o R2; a doc da CLI diz a regra nova. Mutantes f1a, f1b, f2 e f3 mortos.
 - 2026-12-15: rodada 46 N1 (aresta local mesmo com ValidateGraph falhando) e N3 (sem run vinculado, o head do change set também precisa ter o conteúdo revisado); mutantes n1/n3 mortos
 - 2026-12-15: rodada 47 Anchor3 (head do change set vem dos commits dos change sets aprovados no grafo, não de Subject.Head/CheckoutHead) e Reason3 (primeiro bloqueador da verificação, limitado, quando não há aviso de carry); mutantes a3a/a3b/r3a mortos, r3b equivalente (o escape já conserta UTF-8)
+- 2026-12-15: rodada 48 Bound4 (prova do checkout separada de mover a caminhada) e Empty4 (sem bloqueador nem aviso, o estado da verificação explica a linha); mutantes b4/e4 mortos
 
 ### Follow-ups

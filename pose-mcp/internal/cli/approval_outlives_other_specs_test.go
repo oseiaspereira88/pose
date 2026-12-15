@@ -158,6 +158,14 @@ func TestALostApprovalWithoutACarryWarningSaysWhy(t *testing.T) {
 	if len(why) > 400 || !utf8.ValidString(why) {
 		t.Fatalf("Reason3: the reason is not bounded whole: %d bytes", len(why))
 	}
+	// No blocker and no warning: the state says it, and nothing is ever
+	// left blank (batch round 48, Empty4).
+	if _, why := approvalWhyFrom(posemodel.ReviewBundleVerification{State: "ready-to-seal", NextAction: "seal the bundle"}); why != "the earlier approval is not this branch's: the review is ready-to-seal (seal the bundle)" {
+		t.Fatalf("Empty4: a ready-to-seal scope was not said: %q", why)
+	}
+	if _, why := approvalWhyFrom(posemodel.ReviewBundleVerification{}); why == "" {
+		t.Fatal("Empty4: an unexplained verification left the row blank")
+	}
 	v.Warnings = []string{"approval not carried: moved"}
 	if _, why := approvalWhyFrom(v); why != "moved" {
 		t.Fatalf("Reason3: the carry's own reason lost its place: %q", why)

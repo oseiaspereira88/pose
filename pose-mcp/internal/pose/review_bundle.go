@@ -5405,7 +5405,11 @@ func (s Store) approvalCarriesHereWhy(approved, prepared ReviewBundle, reviewed 
 	// change set's head is resolved from the approved change sets' own
 	// commits in the delivery graph, never from either field (batch round
 	// 47, Anchor3).
-	if !boundCheckout {
+	//
+	// A run bound to its checkout proves what it reviewed, whether or not
+	// that checkout is the head the walk starts from: only a review with no
+	// such proof is held to the change set's head (batch round 48, Bound4).
+	if !(reviewed != "" && isGitRevision(reviewed)) {
 		csHead, why := approvedChangeSetHead(git, s.approvedChangeSetCommits(approved))
 		if why != "" {
 			return false, why + "; bundle " + approved.BundleID + "'s approval is not carried without a run bound to the checkout it reviewed"
