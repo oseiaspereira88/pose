@@ -220,7 +220,7 @@ func planCarry(root, resultsPath, mode, matrixSHA, head string, matrix validatio
 		return unused("the canonical result's head %s is not an ancestor of HEAD", base.GitHead)
 	}
 	meta.carry = true
-	selection, err := computeChangedScopeWith(root, base.GitHead, head, modules, meta, carryExclusions(root, base.GitHead, head, resultsPath)...)
+	selection, err := computeChangedScopeWith(root, base.GitHead, head, modules, meta, withoutDeclaredDependencies(carryExclusions(root, base.GitHead, head, resultsPath), modules, meta)...)
 	if err != nil {
 		return unused("changed-scope selection failed: %v", err)
 	}
@@ -262,6 +262,27 @@ func planCarry(root, resultsPath, mode, matrixSHA, head string, matrix validatio
 // records of the engine's closed list (the same classes material bindings
 // ignore) that are still regular files, or gone, at HEAD. A symlink,
 // submodule or directory in a class stays a change.
+// withoutDeclaredDependencies keeps out of the exclusions every path a
+// module declares it depends on: an administrative record a module's checks
+// read is a change for it, even when the carry treats such records as noise
+// otherwise (batch round 50, cost N2).
+func withoutDeclaredDependencies(exclude []string, modules []validationModule, meta scopeMetadata) []string {
+	out := exclude[:0:0]
+	for _, file := range exclude {
+		declared := false
+		for _, m := range modules {
+			if len(declaredDependencyHits(file, meta.Modules[m.Rel].DependsOn)) > 0 {
+				declared = true
+				break
+			}
+		}
+		if !declared {
+			out = append(out, file)
+		}
+	}
+	return out
+}
+
 func carryExclusions(root, base, head, resultsPath string) []string {
 	exclude := []string{resultsPath}
 	// Named from the root, as the selection names its changes, so an

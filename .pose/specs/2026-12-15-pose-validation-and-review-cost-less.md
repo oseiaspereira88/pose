@@ -72,9 +72,6 @@ R5 começa pelos testes cuja duração vem de esperar um prazo. Hoje só há um 
 - modified: pose-mcp/internal/cli/validate_scope.go
 - modified: pose-mcp/internal/cli/validate_carry_test.go
 - modified: docs-site/docs/monorepo-recipes.md
-- created: pose-mcp/internal/cli/held_image_darwin.go
-- created: pose-mcp/internal/cli/held_image_windows.go
-- created: pose-mcp/internal/cli/held_image_other.go
 
 ### Delivery targets
 - capability:validation-and-review-cost-less module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/validate_carry.go
@@ -112,6 +109,7 @@ Cada requisito tem um teste que falha sem a mudança e um mutante morto. Os temp
 - 2026-12-15: rodada 48 N7 (saída do build sem credencial nem controle; mutante n7 morto), N3 (o teste não renomeia arquivo aberto no Windows) e N8 (resumo da receita de monorepo)
 - 2026-12-15: rodada 49 N1, decisão do mantenedor 'Só Linux' (D1): removida a imagem aberta no início (held_image_*), R1/R3 dizem que o carry entre montagens é só no Linux
 - 2026-12-15: follow-up aberto: pose commit recusa caminho apagado
+- 2026-12-15: rodada 50 N1 (artefatos held_image_* retirados da lista; artifact-check --strict rc=0), N2 (dependência declarada sobre registro administrativo não é excluída; mutante n2w morto) e N6 (cli.md diz Linux-only)
 
 ### Follow-ups
 - [open] `pose commit` and `pose fixes commit` refuse a path that was deleted (git add fails on the missing pathspec), so a removal must be committed by hand with the trailer; seen 2026-12-15 removing held_image_*.go. Waits because the commit verb's path handling is its own change: a deleted tracked path should be staged with `git rm --cached` or `git add -A -- path`.

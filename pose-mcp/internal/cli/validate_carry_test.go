@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -1377,5 +1378,38 @@ func TestCarryLetsAnUnchangedCriticalModuleInherit(t *testing.T) {
 	}
 	if !strings.Contains(sel.Selected["b"], "always runs") {
 		t.Fatalf("R6: outside a carry the critical b was not selected: %v", sel.Selected)
+	}
+}
+
+// TestCarryKeepsADeclaredAdministrativeDependency covers batch round 50,
+// cost N2: an administrative record a module declares it depends on is not
+// excluded from the carry's changes, so that module runs when the record
+// changes, while one that does not declare it still carries.
+func TestCarryKeepsADeclaredAdministrativeDependency(t *testing.T) {
+	modules := []validationModule{{Rel: "a"}, {Rel: "b"}}
+	meta := scopeMetadata{Modules: map[string]scopeModuleMeta{"b": {DependsOn: []string{".pose/indexes/module-metadata.json"}}}}
+	got := withoutDeclaredDependencies([]string{".pose/results/r.json", ".pose/indexes/module-metadata.json", ".pose/state/s.json"}, modules, meta)
+	if strings.Join(got, ",") != ".pose/results/r.json,.pose/state/s.json" {
+		t.Fatalf("N2: the exclusions are %v", got)
+	}
+	if got := withoutDeclaredDependencies([]string{".pose/state/s.json"}, modules, scopeMetadata{}); len(got) != 1 {
+		t.Fatalf("N2: an undeclared record was kept as a change: %v", got)
+	}
+}
+
+// TestCarryRunsAModuleWhoseDeclaredRecordChanged covers batch round 50,
+// cost N2, through the carry: only the module metadata changes, and b,
+// which declares it reads that record, runs instead of inheriting.
+func TestCarryRunsAModuleWhoseDeclaredRecordChanged(t *testing.T) {
+	f := newCarryFixture(t, `{"modules":{"a":{"criticality":"high"},"b":{"criticality":"high","dependsOn":[".pose/indexes/module-metadata.json"]}}}`)
+	f.baseline()
+	f.write(".pose/indexes/module-metadata.json", `{"modules":{"a":{"criticality":"medium"},"b":{"criticality":"high","dependsOn":[".pose/indexes/module-metadata.json"]}}}`)
+	f.commit("change a's policy")
+	code, out, _ := f.validate("--carry")
+	if code != 0 {
+		t.Fatalf("exit=%d %s", code, out)
+	}
+	if !slices.Contains(f.ran(), "b") {
+		t.Fatalf("N2: b inherited though the record it declares changed; ran %v", f.ran())
 	}
 }
