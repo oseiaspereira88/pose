@@ -273,6 +273,16 @@ func runDoctorDiagnostics(locale cliLocale) (root string, findings []doctorFindi
 			text("run the POSE distribution install.sh", "rode o install.sh da distribuição POSE"))
 		return root, findings
 	}
+	// On Windows the publication trusts that no other account can write
+	// in the instance directory, where it publishes; the doctor says when
+	// one can (spec pose-instance-relocation-journal, Accepted limit L2;
+	// batch round 47, relocation Win26).
+	if who, err := instanceWritableByOthers(poseDir); err != nil {
+		add("instance.write-access", "warn", fmt.Sprintf(text("who may write in .pose/ cannot be read: %v", "não foi possível ler quem pode gravar em .pose/: %v"), err), "")
+	} else if who != "" {
+		add("instance.write-access", "warn", fmt.Sprintf(text(".pose/ is writable by %s: on Windows pose trusts that no other account can write where it publishes", ".pose/ é gravável por %s: no Windows o pose confia que nenhuma outra conta grava onde ele publica"), who),
+			text("remove that account's write access to the repository folder", "retire o acesso de escrita dessa conta à pasta do repositório"))
+	}
 	add("instance.pose-dir", "ok", text(".pose/ present", ".pose/ presente"), "")
 	diagnoseProjectState(root, add, text)
 	diagnoseCloseoutReviewPolicy(root, add, text)
@@ -1663,6 +1673,10 @@ const (
 
 // doctorLeftovers counts what pose cleanup would collect under TMPDIR and warns
 // past the thresholds.
+// instanceWritableByOthers names another account that may write in dir;
+// a test names another.
+var instanceWritableByOthers = posemodel.DirWritableByOthers
+
 func doctorLeftovers(root string, locale cliLocale) (level, message, hint string) {
 	retention, rerr := posemodel.HousekeepingRetentionHours(root)
 	if rerr != nil {

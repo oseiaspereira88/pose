@@ -100,12 +100,18 @@ O que não está nos requisitos abaixo.
 - created: pose-mcp/internal/pose/rename_held_dir_other.go
 - created: pose-mcp/internal/pose/publish_held_dir_swap_unix_test.go
 - created: pose-mcp/internal/pose/publish_held_dir_swap_other_test.go
+- created: pose-mcp/internal/pose/dir_access_windows.go
+- created: pose-mcp/internal/pose/dir_access_other.go
+- modified: pose-mcp/internal/cli/doctor.go
+- created: pose-mcp/internal/cli/doctor_write_access_test.go
+- modified: .pose/adr/2026-12-15-local-disk-operations-trust-the-same-user.md
 
 ### Delivery targets
 - capability:instance-relocation-journal module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/relocation_journal.go
 
 ### Accepted limits
 - L1: A process of the same user that edits or replaces a staging file inside the engine's private staging directory, or the published file, between the check and the rename, can put its bytes at the name. The engine checks the published file after the rename, undoes a publication that is its own and not what it wrote, and reports one it cannot prove its own, leaving it in place (round 45, Swap24, Retry24, Undo24). Accepted because ADR `2026-12-15-local-disk-operations-trust-the-same-user` trusts the same user. A writer of the parent directory that is not inside the staging directory is excluded: the rename goes from the held staging directory.
+- L2: On Windows, an account other than the user that can write in the instance directory can replace the staging directory or the published file, because the engine checks neither owner nor ACL there and renames the staged file by name. Accepted because ADR `2026-12-15-local-disk-operations-trust-the-same-user` (point 5, amended 2026-12-15) trusts that no other account writes where the engine publishes on Windows; `pose doctor` warns when the instance directory's ACL lets one (batch round 47, Win26).
 
 ## 5. Decisions
 - D1: Uma entrada por arquivo, nomeada pelo digest de origem, destino e conteúdo: movimentos de artefatos diferentes comutam; o mesmo artefato movido para dois lugares é conflito, no registro e na resolução.
@@ -193,6 +199,7 @@ As mutações de N1, N2, N3, N4 e N8 reprovam.
 - 2026-12-15: Accepted limits L1 pela ADR local-disk-operations-trust-the-same-user.
 - 2026-12-15: rodada 46 Stage25 (diretório aberto conferido por dono e acesso 0700) e Windows25 (teste Unix separado; fora do Unix, recusa ou erro de incerteza); mutante s25 morto; compilação de teste windows ok, execução no Windows não observada
 - 2026-12-15: L1 selada no formato 'Accepted because' (o bundle da rodada 46 avisava que não estava selada)
+- 2026-12-15: rodada 47 Win26, decisão do mantenedor 'Limite + aviso': L2 nas Accepted limits, ADR local-disk-operations-trust-the-same-user ganha o ponto 5, pose doctor lê a DACL de .pose/ no Windows e avisa outra conta com escrita; leitura de DACL só compilada e vetada, execução no Windows não observada
 
 ## 7. Final Report
 

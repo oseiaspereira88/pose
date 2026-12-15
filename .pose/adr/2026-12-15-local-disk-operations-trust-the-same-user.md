@@ -43,6 +43,14 @@ was done.
 4. **Each spec that relies on this records it under `### Accepted limits`**, naming the race
    and this ADR. A review judges a race against points 1 to 3. A race of point 2 that point
    3 covers is an accepted limit, not a blocker.
+5. **On Windows, the publication trusts that no other account can write where it
+   publishes.** Unix gives the engine an owner and a mode it checks on the directory it
+   holds, and a rename relative to that directory. Windows gives neither cheaply: the
+   access is an ACL, and the rename goes by name. There, another account with write access
+   to the instance directory is out of point 1's reach and is an accepted limit. `pose
+   doctor` reads the instance directory's ACL and warns when an account other than the
+   user, SYSTEM, Administrators or CREATOR OWNER may write in it. Amendment of 2026-12-15,
+   decided by the maintainer ("Limite + aviso", batch round 47, relocation Win26).
 
 ## Consequences
 
