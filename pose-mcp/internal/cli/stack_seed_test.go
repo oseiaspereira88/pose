@@ -33,7 +33,7 @@ func TestInstallSeedsModuleMetadataFromRealBrownfieldStacks(t *testing.T) {
 		t.Fatalf("install exit=%d\nout=%s\nerr=%s", code, out.String(), errB.String())
 	}
 
-	raw, err := os.ReadFile(filepath.Join(repo, ".pose", "indexes", "module-metadata.json"))
+	raw, err := os.ReadFile(instPath(repo, "indexes/module-metadata.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -72,7 +72,7 @@ func TestInstallNeverOverwritesExistingModuleMetadataEntry(t *testing.T) {
 	}
 
 	// Hand-edit the discovered entry, exactly as an operator would.
-	metaPath := filepath.Join(repo, ".pose", "indexes", "module-metadata.json")
+	metaPath := instPath(repo, "indexes/module-metadata.json")
 	raw, _ := os.ReadFile(metaPath)
 	var doc struct {
 		Modules map[string]map[string]string `json:"modules"`
@@ -122,10 +122,10 @@ func TestUpdateSeedsComputedIndexesWithTargetOwnStateNotPoseDists(t *testing.T) 
 			t.Fatal(err)
 		}
 	}
-	if err := os.RemoveAll(filepath.Join(repo, ".pose", "policy")); err != nil {
+	if err := os.RemoveAll(instPath(repo, "policy")); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.RemoveAll(filepath.Join(repo, ".pose", "review-profiles")); err != nil {
+	if err := os.RemoveAll(instPath(repo, "review-profiles")); err != nil {
 		t.Fatal(err)
 	}
 	// An old instance has no onboarding spec: a new install's own first spec
@@ -142,7 +142,7 @@ func TestUpdateSeedsComputedIndexesWithTargetOwnStateNotPoseDists(t *testing.T) 
 		t.Fatalf("update exit=%d err=%s out=%s", code, errB.String(), out.String())
 	}
 
-	raw, err := os.ReadFile(filepath.Join(repo, ".pose", "indexes", "spec-graph.json"))
+	raw, err := os.ReadFile(instPath(repo, "indexes/spec-graph.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -174,10 +174,10 @@ func TestUpdateSeedsEveryInstanceDirectoryNotOnlyAHandpickedFour(t *testing.T) {
 	if code := Main([]string{"install", repo, "--skip-mcp"}, &out, &errB); code != 0 {
 		t.Fatalf("install exit=%d err=%s", code, errB.String())
 	}
-	if err := os.RemoveAll(filepath.Join(repo, ".pose", "assessments")); err != nil {
+	if err := os.RemoveAll(instPath(repo, "assessments")); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.RemoveAll(filepath.Join(repo, ".pose", "adr")); err != nil {
+	if err := os.RemoveAll(instPath(repo, "adr")); err != nil {
 		t.Fatal(err)
 	}
 
@@ -220,7 +220,7 @@ func TestModuleMetadataDiscoveryDoesNotDuplicateAnAliasedRoot(t *testing.T) {
 		t.Fatalf("install exit=%d err=%s", code, errB.String())
 	}
 
-	metaPath := filepath.Join(repo, ".pose", "indexes", "module-metadata.json")
+	metaPath := instPath(repo, "indexes/module-metadata.json")
 	raw, err := os.ReadFile(metaPath)
 	if err != nil {
 		t.Fatal(err)
@@ -281,7 +281,7 @@ func TestStampContractAdoptionRecordsTodayOnlyWhenAbsent(t *testing.T) {
 	// fails. Today is the honest date — work reviewed between adopting POSE
 	// and receiving a contract was reviewed under the previous one.
 	now := time.Date(2026, 9, 8, 0, 0, 0, 0, time.UTC)
-	path := func(root string) string { return filepath.Join(root, ".pose", "policy", "review.json") }
+	path := func(root string) string { return instPath(root, "policy/review.json") }
 	adoptions := func(t *testing.T, root string) map[string]any {
 		t.Helper()
 		raw, err := os.ReadFile(path(root))
@@ -297,7 +297,7 @@ func TestStampContractAdoptionRecordsTodayOnlyWhenAbsent(t *testing.T) {
 	}
 	write := func(t *testing.T, root, body string) {
 		t.Helper()
-		if err := os.MkdirAll(filepath.Join(root, ".pose", "policy"), 0o755); err != nil {
+		if err := os.MkdirAll(instPath(root, "policy"), 0o755); err != nil {
 			t.Fatal(err)
 		}
 		if err := os.WriteFile(path(root), []byte(body), 0o644); err != nil {
@@ -427,10 +427,10 @@ func TestStampContractAdoptionRespectsAClearedLegacyField(t *testing.T) {
 	// wrote a real date into the map — and the map wins, silently reversing the
 	// choice on the very next update.
 	root := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(root, ".pose", "policy"), 0o755); err != nil {
+	if err := os.MkdirAll(instPath(root, "policy"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	path := filepath.Join(root, ".pose", "policy", "review.json")
+	path := instPath(root, "policy/review.json")
 	if err := os.WriteFile(path, []byte(`{"schema_version":2,"evidence_vocabulary_reconciled_at":""}`), 0o644); err != nil {
 		t.Fatal(err)
 	}

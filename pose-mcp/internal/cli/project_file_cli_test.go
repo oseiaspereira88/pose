@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -13,7 +12,7 @@ import (
 
 func readProjectFileID(t *testing.T, repo string) string {
 	t.Helper()
-	raw, err := os.ReadFile(filepath.Join(repo, ".pose", "project.json"))
+	raw, err := os.ReadFile(instPath(repo, "project.json"))
 	if err != nil {
 		return ""
 	}
@@ -42,7 +41,7 @@ func TestProjectFileIsWrittenByInstallAndSeededByUpdate(t *testing.T) {
 
 	// An instance installed before the file existed keeps the identity it
 	// declared in .mcp.json: update recovers it instead of the directory name.
-	if err := os.Remove(filepath.Join(repo, ".pose", "project.json")); err != nil {
+	if err := os.Remove(instPath(repo, "project.json")); err != nil {
 		t.Fatal(err)
 	}
 	out.Reset()
@@ -58,7 +57,7 @@ func TestProjectFileIsWrittenByInstallAndSeededByUpdate(t *testing.T) {
 	}
 
 	// Never overwritten.
-	if err := os.WriteFile(filepath.Join(repo, ".pose", "project.json"), []byte(`{"schema_version":1,"project_id":"proj.kept"}`+"\n"), 0o644); err != nil {
+	if err := os.WriteFile(instPath(repo, "project.json"), []byte(`{"schema_version":1,"project_id":"proj.kept"}`+"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if code := cmdUpdate(repo, []string{"--no-self"}, &out, &errB); code != 0 {

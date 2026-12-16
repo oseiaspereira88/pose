@@ -23,7 +23,7 @@ func TestUpdatePreviewRetentionPartialRemovalIsIncomplete(t *testing.T) {
 		t.Skip("requires unprivileged native control")
 	}
 	root := staleInstance(t)
-	base := filepath.Join(root, ".pose", "indexes", "generations")
+	base := instPath(root, "indexes/generations")
 	var oldest string
 	for n := 0; n < 5; n++ {
 		path := filepath.Join(base, fmt.Sprintf("gen-%016x", int64(0x1111111111111100)+int64(n)))
@@ -81,7 +81,7 @@ func TestUpdatePreviewSchemaFIFOReportingSubprocess(t *testing.T) {
 		return
 	}
 	root := staleInstance(t)
-	path := filepath.Join(root, ".pose", "schema-version")
+	path := instPath(root, "schema-version")
 	if err := os.Remove(path); err != nil {
 		t.Fatal(err)
 	}
@@ -162,7 +162,7 @@ func TestUpdatePreviewHasNoPhysicalMutationEvents(t *testing.T) {
 			t.Setenv("TMPDIR", temp)
 			mustWrite(t, filepath.Join(outside, "sentinel"), "untouched\n")
 			for _, link := range []string{"security.md", "documentation-style.md"} {
-				path := filepath.Join(root, ".pose/rules", link)
+				path := filepath.Join(instPath(root, "rules"), link)
 				if err := os.Remove(path); err != nil {
 					t.Fatal(err)
 				}
@@ -170,7 +170,7 @@ func TestUpdatePreviewHasNoPhysicalMutationEvents(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			internalLink := filepath.Join(root, ".pose/rules/delivery-evidence.md")
+			internalLink := instPath(root, "rules/delivery-evidence.md")
 			if err := os.Remove(internalLink); err != nil {
 				t.Fatal(err)
 			}
@@ -179,10 +179,10 @@ func TestUpdatePreviewHasNoPhysicalMutationEvents(t *testing.T) {
 			}
 			// Force reaches default adoption and exclusive onboarding creation.
 			if force {
-				if err := os.Remove(filepath.Join(root, ".pose/policy/review.json")); err != nil {
+				if err := os.Remove(instPath(root, "policy/review.json")); err != nil {
 					t.Fatal(err)
 				}
-				paths, _ := filepath.Glob(filepath.Join(root, ".pose/specs/*-pose-onboarding.md"))
+				paths, _ := filepath.Glob(instPath(root, "specs/*-pose-onboarding.md"))
 				for _, path := range paths {
 					if err := os.Remove(path); err != nil {
 						t.Fatal(err)
@@ -202,7 +202,7 @@ func TestUpdatePreviewHasNoPhysicalMutationEvents(t *testing.T) {
 					}
 					mustWrite(t, filepath.Join(root, filepath.FromSlash(rel)), string(raw))
 				}
-				policy := filepath.Join(root, ".pose/policy/release.json")
+				policy := instPath(root, "policy/release.json")
 				raw, err := os.ReadFile(policy)
 				if err != nil {
 					t.Fatal(err)
@@ -274,7 +274,7 @@ func TestUpdatePreviewHasNoPhysicalMutationEvents(t *testing.T) {
 				}
 				t.Fatalf("preview generated physical mutation events: %v; output:\n%s", events, out)
 			}
-			if _, err := os.Stat(filepath.Join(root, ".pose/internal-missing.md")); !errors.Is(err, fs.ErrNotExist) {
+			if _, err := os.Stat(instPath(root, "internal-missing.md")); !errors.Is(err, fs.ErrNotExist) {
 				t.Fatalf("dangling internal target changed: %v", err)
 			}
 			if _, err := os.Stat(filepath.Join(outside, "security.md")); !errors.Is(err, fs.ErrNotExist) {

@@ -15,7 +15,7 @@ import (
 
 func writeCloseoutCLIFile(t *testing.T, root, rel, body string) {
 	t.Helper()
-	path := filepath.Join(root, rel)
+	path := instRef(root, rel)
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -55,7 +55,7 @@ func publishReviewCLIIndexFixture(t *testing.T, root string) {
 	}
 	outputs := make(map[string][]byte, len(posemodel.IndexGenerationFiles))
 	for _, name := range posemodel.IndexGenerationFiles {
-		raw, readErr := os.ReadFile(filepath.Join(root, ".pose", "indexes", name))
+		raw, readErr := os.ReadFile(filepath.Join(instPath(root, "indexes"), name))
 		if os.IsNotExist(readErr) {
 			body, ok := empty[name]
 			if !ok {
@@ -89,7 +89,7 @@ func TestReviewRecordIsDryRunByDefaultAndCloseIsReviewGated(t *testing.T) {
 	if code := cmdReviewRecord(root, args, &out, &errOut); code != 0 {
 		t.Fatalf("dry run code=%d err=%s", code, errOut.String())
 	}
-	if entries, _ := os.ReadDir(filepath.Join(root, ".pose", "reviews")); len(entries) != 0 {
+	if entries, _ := os.ReadDir(instPath(root, "reviews")); len(entries) != 0 {
 		t.Fatalf("dry run wrote reviews: %v", entries)
 	}
 	out.Reset()
@@ -139,7 +139,7 @@ func TestContinuousCloseoutPersistsTerminalScopeAndRefusesEarlyCompletion(t *tes
 	if code := cmdContinuousCloseout(root, []string{"complete", "--apply"}, &out, &errOut); code != 1 {
 		t.Fatalf("early complete code=%d", code)
 	}
-	if _, err := os.Stat(filepath.Join(root, ".pose", "continuous-closeout.json")); err != nil {
+	if _, err := os.Stat(instPath(root, "continuous-closeout.json")); err != nil {
 		t.Fatalf("early completion removed selection: %v", err)
 	}
 }
@@ -386,7 +386,7 @@ func TestReviewRecordDelegatesToBundleAttestationWhenAdopted(t *testing.T) {
 	if code := cmdReview(root, args, &out, &errOut); code != 0 {
 		t.Fatalf("record adapter code=%d out=%s err=%s", code, out.String(), errOut.String())
 	}
-	entries, err := os.ReadDir(filepath.Join(root, ".pose", "review-attestations"))
+	entries, err := os.ReadDir(instPath(root, "review-attestations"))
 	if err != nil || len(entries) != 1 {
 		t.Fatalf("record did not write one bundle attestation: entries=%v err=%v", entries, err)
 	}
@@ -411,7 +411,7 @@ func TestReviewAttestationWontFixCannotApproveThroughCLI(t *testing.T) {
 	if code := cmdReview(root, args, &out, &errOut); code != 1 || !strings.Contains(errOut.String(), "unapproved or incomplete accepted risk") {
 		t.Fatalf("CLI approved risk: code=%d out=%s err=%s", code, out.String(), errOut.String())
 	}
-	if entries, _ := os.ReadDir(filepath.Join(root, ".pose", "review-attestations")); len(entries) != 0 {
+	if entries, _ := os.ReadDir(instPath(root, "review-attestations")); len(entries) != 0 {
 		t.Fatalf("a refused approval was written: %v", entries)
 	}
 }
@@ -1327,7 +1327,7 @@ delivers: contract:my-contract
 	publishReviewCLIIndexFixture(t, root)
 	// The index commit also rewrites the attributed record, a derived record
 	// the materialization check must leave out at the checkout head.
-	if raw, err := os.ReadFile(filepath.Join(root, ".pose/results/current.json")); err == nil {
+	if raw, err := os.ReadFile(instPath(root, "results/current.json")); err == nil {
 		writeCloseoutCLIFile(t, root, ".pose/results/current.json", string(raw)+"\n")
 	}
 	artifactGit(t, root, "add", "-A", "--", ".pose/indexes", ".pose/results")
@@ -1398,7 +1398,7 @@ delivers: contract:my-contract
 	editedRaw, _ := gitOutputBounded(root, 1024, "rev-parse", "HEAD")
 	edited := strings.TrimSpace(string(editedRaw))
 	artifactGit(t, root, "checkout", "-q", "-")
-	bundlePath := filepath.Join(root, ".pose/review-bundles", bundle.BundleID+".json")
+	bundlePath := filepath.Join(instPath(root, "review-bundles"), bundle.BundleID+".json")
 	raw, err := os.ReadFile(bundlePath)
 	if err != nil {
 		t.Fatal(err)
@@ -1544,7 +1544,7 @@ Nenhum
 	_ = cmdReviewAutoAttest(root, []string{"spec:spec-b", "--apply"}, &out, &errOut)
 
 	// Now corrupt spec-a's review bundle file on disk (simulate external rename script / edit)
-	bundles, _ := filepath.Glob(filepath.Join(root, ".pose", "review-bundles", "*.json"))
+	bundles, _ := filepath.Glob(instPath(root, "review-bundles/*.json"))
 	for _, p := range bundles {
 		raw, _ := os.ReadFile(p)
 		if strings.Contains(string(raw), "spec:spec-a") {

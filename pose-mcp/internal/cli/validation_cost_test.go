@@ -160,7 +160,6 @@ func TestFailedTestsInBoundsItsList(t *testing.T) {
 	}
 }
 
-
 // TestAFailedCheckShowsItsFailuresNotItsLastLines covers R5: a go test check
 // that failed shows each failure with the lines it printed, not the
 // package's closing lines.

@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -99,10 +98,10 @@ func TestFreshInstallHealthAttentionCoverageIsComplete(t *testing.T) {
 
 	// A project that uses a source keeps complete coverage, because the source
 	// is read; an open docs review mark becomes an obligation.
-	if err := os.WriteFile(filepath.Join(repo, ".pose", "docs.json"), []byte(`{"schema_version":1,"docs":[]}`+"\n"), 0o644); err != nil {
+	if err := os.WriteFile(instPath(repo, "docs.json"), []byte(`{"schema_version":1,"docs":[]}`+"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(repo, ".pose", "docs-review.jsonl"), []byte(`{"at":"2026-10-09T00:00:00Z","doc":"docs/guide.md","kind":"marked","trigger":"spec:demo"}`+"\n"), 0o644); err != nil {
+	if err := os.WriteFile(instPath(repo, "docs-review.jsonl"), []byte(`{"at":"2026-10-09T00:00:00Z","doc":"docs/guide.md","kind":"marked","trigger":"spec:demo"}`+"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	attention = freshAttention(t, repo)
@@ -120,7 +119,7 @@ func TestFreshInstallHealthRoadmapProfilesNeedARoadmap(t *testing.T) {
 	if f, ok := findDoctorFinding(runDoctorJSON(t, repo), "validate.class-producers"); !ok || f.Level != "ok" {
 		t.Fatalf("a project without a roadmap is held to milestone criteria: %+v", f)
 	}
-	if err := os.WriteFile(filepath.Join(repo, ".pose", "roadmaps", "r.md"), []byte("# r\n"), 0o644); err != nil {
+	if err := os.WriteFile(instPath(repo, "roadmaps/r.md"), []byte("# r\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	f, _ := findDoctorFinding(runDoctorJSON(t, repo), "validate.class-producers")

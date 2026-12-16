@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -20,7 +19,7 @@ func TestCheckRefusesAContradictoryConvergenceRule(t *testing.T) {
 	doc["convergence"] = map[string]any{"blocks": "high-or-contract"}
 	doc["accepted_risk_severities"] = []string{"low"}
 	raw, _ := json.MarshalIndent(doc, "", "  ")
-	if err := os.WriteFile(filepath.Join(root, ".pose", "policy", "review.json"), raw, 0o644); err != nil {
+	if err := os.WriteFile(instPath(root, "policy/review.json"), raw, 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if _, out := runPose(t, root, "check"); !strings.Contains(out, "accepted_risk_severities does not accept medium") {
@@ -32,7 +31,7 @@ func TestCheckRefusesAContradictoryConvergenceRule(t *testing.T) {
 	}
 	doc["accepted_risk_severities"] = []string{"low", "medium"}
 	raw, _ = json.MarshalIndent(doc, "", "  ")
-	os.WriteFile(filepath.Join(root, ".pose", "policy", "review.json"), raw, 0o644)
+	os.WriteFile(instPath(root, "policy/review.json"), raw, 0o644)
 	if _, out := runPose(t, root, "check"); strings.Contains(out, "accepted_risk_severities does not accept") {
 		t.Fatalf("R1: an agreeing policy was reported: %s", out)
 	}
@@ -43,7 +42,7 @@ func TestCheckRefusesAContradictoryConvergenceRule(t *testing.T) {
 	// decode, and check says so instead of passing silently.
 	doc["convergence"] = map[string]any{"blocks": 3}
 	raw, _ = json.MarshalIndent(doc, "", "  ")
-	os.WriteFile(filepath.Join(root, ".pose", "policy", "review.json"), raw, 0o644)
+	os.WriteFile(instPath(root, "policy/review.json"), raw, 0o644)
 	if _, out := runPose(t, root, "check"); !strings.Contains(out, "review policy:") {
 		t.Fatalf("Flow6: an undecodable convergence rule was not reported: %s", out)
 	}

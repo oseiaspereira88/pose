@@ -42,7 +42,7 @@ func presenceCLIClaim(t *testing.T, root string, view pose.ActionRequestView) st
 	if err != nil {
 		t.Fatal(err)
 	}
-	mustWrite(t, filepath.Join(root, ".pose/policy/review.json"), string(raw))
+	mustWrite(t, instPath(root, "policy/review.json"), string(raw))
 	claim := pose.ActionAuthorityClaim{SchemaVersion: 1, Project: "proj.storage-test", Audience: "fixture-audience", RequestID: view.Request.ID, RequestDigest: view.Request.RequestDigest, Principal: "human:maintainer", Role: "human", Answer: "preserve-v1", Issuer: issuer, IssuedAt: time.Now().Add(-time.Second).UTC().Format(time.RFC3339), ExpiresAt: time.Now().Add(time.Hour).UTC().Format(time.RFC3339)}
 	canonical, err := json.Marshal(claim)
 	if err != nil {
@@ -80,8 +80,8 @@ func TestActionPresenceCLIIssuerAndHistoricalParity(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			mustWrite(t, filepath.Join(root, ".pose/policy/actions.json"), string(raw))
-			path := filepath.Join(root, ".pose/actions", view.Request.ID+".jsonl")
+			mustWrite(t, instPath(root, "policy/actions.json"), string(raw))
+			path := filepath.Join(instPath(root, "actions"), view.Request.ID+".jsonl")
 			before, err := os.ReadFile(path)
 			if err != nil {
 				t.Fatal(err)
@@ -99,7 +99,7 @@ func TestActionPresenceCLIIssuerAndHistoricalParity(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				mustWrite(t, filepath.Join(root, ".pose/policy/actions.json"), string(raw))
+				mustWrite(t, instPath(root, "policy/actions.json"), string(raw))
 				for _, jsonOutput := range []bool{false, true} {
 					args := []string{"action", "show", view.Request.ID}
 					if jsonOutput {
@@ -126,9 +126,9 @@ func TestActionPresenceCLIIssuerAndHistoricalParity(t *testing.T) {
 func TestActionPresenceCLIPreviewAndMigrationBeforeSigner(t *testing.T) {
 	root := actionCLIFixture(t)
 	view := presenceCLIRequest(t, root)
-	mustWrite(t, filepath.Join(root, ".pose/policy/actions.json"), `{"schema_version":1,"roles":{"maintainer":["human:maintainer"]},"require_presence":true}`)
+	mustWrite(t, instPath(root, "policy/actions.json"), `{"schema_version":1,"roles":{"maintainer":["human:maintainer"]},"require_presence":true}`)
 	args := []string{"action", "resolve", view.Request.ID, "--actor", "human:maintainer", "--answer", "preserve-v1", "--request-digest", view.Request.RequestDigest, "--expected-revision", "1", "--idempotency-key", "preview", "--sign", filepath.Join(root, "missing-private-key"), "--json"}
-	path := filepath.Join(root, ".pose/actions", view.Request.ID+".jsonl")
+	path := filepath.Join(instPath(root, "actions"), view.Request.ID+".jsonl")
 	before, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
@@ -161,9 +161,9 @@ func TestActionPresenceDoctorIssuerCannotReplaceUniversalPresence(t *testing.T) 
 	for _, scope := range []string{"universal", "sshsig"} {
 		t.Run(scope, func(t *testing.T) {
 			root, _ := installedInstance(t)
-			mustWrite(t, filepath.Join(root, ".pose/policy/actions.json"), fmt.Sprintf(`{"schema_version":2,"roles":{"maintainer":["human:maintainer"]},"identity_assurance":"verified","require_presence":true,"presence_scope":%q}`, scope))
+			mustWrite(t, instPath(root, "policy/actions.json"), fmt.Sprintf(`{"schema_version":2,"roles":{"maintainer":["human:maintainer"]},"identity_assurance":"verified","require_presence":true,"presence_scope":%q}`, scope))
 			var policy map[string]any
-			path := filepath.Join(root, ".pose/policy/review.json")
+			path := instPath(root, "policy/review.json")
 			raw, err := os.ReadFile(path)
 			if err != nil {
 				t.Fatal(err)

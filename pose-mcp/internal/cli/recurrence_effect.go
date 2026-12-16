@@ -34,7 +34,7 @@ type intervention struct {
 var interventionRefRE = regexp.MustCompile(`^(rule|workflow|spec):[a-z0-9][a-z0-9._-]*$`)
 
 func interventionsPath(root string) string {
-	return filepath.Join(root, ".pose", "reports", "history", "interventions.jsonl")
+	return instanceFile(root, "reports", "history", "interventions.jsonl")
 }
 
 func loadInterventions(root string) ([]intervention, error) {
@@ -140,7 +140,7 @@ func cmdRecurrenceEffect(root string, args []string, stdout, stderr io.Writer) i
 		}
 		if ref[:5] == "spec:" {
 			slug := strings.TrimPrefix(ref, "spec:")
-			if _, err := os.Stat(filepath.Join(root, ".pose", "specs", slug, "spec.md")); err != nil {
+			if _, err := os.Stat(instanceFile(root, "specs", slug, "spec.md")); err != nil {
 				fmt.Fprintf(stderr, "pose recurrence-effect: intervention %s does not resolve to an existing spec\n", ref)
 				return 1
 			}

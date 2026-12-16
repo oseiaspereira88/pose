@@ -18,7 +18,7 @@ import (
 // until the update runs.
 func TestUpdateDryRunListsWhatTheUpdateChanges(t *testing.T) {
 	repo := olderInstance(t)
-	manifest := filepath.Join(repo, ".pose", "state", "machinery-manifest.json")
+	manifest := instPath(repo, "state/machinery-manifest.json")
 	raw, err := os.ReadFile(manifest)
 	if err != nil {
 		t.Fatal(err)
@@ -33,7 +33,7 @@ func TestUpdateDryRunListsWhatTheUpdateChanges(t *testing.T) {
 		t.Fatal(err)
 	}
 	// A drifted managed file the update merges back.
-	template := filepath.Join(repo, ".pose", "templates", "spec.md")
+	template := instPath(repo, "templates/spec.md")
 	original, err := os.ReadFile(template)
 	if err != nil {
 		t.Fatal(err)
@@ -126,10 +126,10 @@ func TestUpdateDryRunFollowsASymlinkedPolicy(t *testing.T) {
 	repo := olderInstance(t)
 	want := dryRunOutput(t, repo)
 	shared := filepath.Join(t.TempDir(), "policy")
-	if err := os.Rename(filepath.Join(repo, ".pose/policy"), shared); err != nil {
+	if err := os.Rename(instPath(repo, "policy"), shared); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Symlink(shared, filepath.Join(repo, ".pose/policy")); err != nil {
+	if err := os.Symlink(shared, instPath(repo, "policy")); err != nil {
 		t.Skipf("symlinks unavailable: %v", err)
 	}
 	if got := dryRunOutput(t, repo); got != want {
@@ -158,10 +158,10 @@ func dryRunOutput(t *testing.T, repo string) string {
 func TestUpdateDryRunMeetsTheLinksTheUpdateMeets(t *testing.T) {
 	repo := olderInstance(t)
 	shared := filepath.Join(t.TempDir(), "templates")
-	if err := os.Rename(filepath.Join(repo, ".pose/templates"), shared); err != nil {
+	if err := os.Rename(instPath(repo, "templates"), shared); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Symlink(shared, filepath.Join(repo, ".pose/templates")); err != nil {
+	if err := os.Symlink(shared, instPath(repo, "templates")); err != nil {
 		t.Skipf("symlinks unavailable: %v", err)
 	}
 	before, _ := hashTree(shared, false)
@@ -219,17 +219,17 @@ func TestUpdateDryRunCopiesADirectoryAfterALinkIntoIt(t *testing.T) {
 	if err := os.MkdirAll(config, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Rename(filepath.Join(repo, ".pose/policy"), filepath.Join(config, "policy")); err != nil {
+	if err := os.Rename(instPath(repo, "policy"), filepath.Join(config, "policy")); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Symlink("../config/policy", filepath.Join(repo, ".pose/policy")); err != nil {
+	if err := os.Symlink("../config/policy", instPath(repo, "policy")); err != nil {
 		t.Skipf("symlinks unavailable: %v", err)
 	}
 	entries, _ := os.ReadDir(filepath.Join(config, "policy"))
 	if len(entries) < 2 {
 		t.Fatalf("fixture: the policy has %d file(s)", len(entries))
 	}
-	if err := os.Symlink("../config/policy/"+entries[0].Name(), filepath.Join(repo, ".pose/a-policy-alias")); err != nil {
+	if err := os.Symlink("../config/policy/"+entries[0].Name(), instPath(repo, "a-policy-alias")); err != nil {
 		t.Fatal(err)
 	}
 	if got := dryRunOutput(t, repo); got != want {
@@ -263,18 +263,18 @@ func TestUpdateDryRunLinksADirectoryThatContainsTheLink(t *testing.T) {
 func TestUpdateDryRunNeverWritesThroughABrokenLink(t *testing.T) {
 	repo := olderInstance(t)
 	outside := filepath.Join(t.TempDir(), "outside-security.md")
-	inside := filepath.Join(repo, ".pose", "missing-inside.md")
-	_ = os.Remove(filepath.Join(repo, ".pose/rules/security.md"))
-	if err := os.MkdirAll(filepath.Join(repo, ".pose/rules"), 0o755); err != nil {
+	inside := instPath(repo, "missing-inside.md")
+	_ = os.Remove(instPath(repo, "rules/security.md"))
+	if err := os.MkdirAll(instPath(repo, "rules"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Symlink(outside, filepath.Join(repo, ".pose/rules/security.md")); err != nil {
+	if err := os.Symlink(outside, instPath(repo, "rules/security.md")); err != nil {
 		t.Skipf("symlinks unavailable: %v", err)
 	}
-	if err := os.Symlink("../missing-inside.md", filepath.Join(repo, ".pose/rules/inside.md")); err != nil {
+	if err := os.Symlink("../missing-inside.md", instPath(repo, "rules/inside.md")); err != nil {
 		t.Fatal(err)
 	}
-	_ = os.Remove(filepath.Join(repo, ".pose/state/machinery-manifest.json"))
+	_ = os.Remove(instPath(repo, "state/machinery-manifest.json"))
 	before, _ := hashTree(repo, true)
 	runPose(t, repo, "update", "--dry-run")
 	for _, path := range []string{outside, inside} {
@@ -293,11 +293,11 @@ func TestUpdateDryRunNeverWritesThroughABrokenLink(t *testing.T) {
 func TestUpdateDryRunAgreesOnABrokenLinkIntoAnExistingDirectory(t *testing.T) {
 	repo := olderInstance(t)
 	outside := filepath.Join(t.TempDir(), "outside-security.md")
-	_ = os.Remove(filepath.Join(repo, ".pose/rules/security.md"))
-	if err := os.Symlink(outside, filepath.Join(repo, ".pose/rules/security.md")); err != nil {
+	_ = os.Remove(instPath(repo, "rules/security.md"))
+	if err := os.Symlink(outside, instPath(repo, "rules/security.md")); err != nil {
 		t.Skipf("symlinks unavailable: %v", err)
 	}
-	_ = os.Remove(filepath.Join(repo, ".pose/state/machinery-manifest.json"))
+	_ = os.Remove(instPath(repo, "state/machinery-manifest.json"))
 	dryCode, dryOut := runPose(t, repo, "update", "--dry-run")
 	if _, err := os.Lstat(outside); err == nil {
 		t.Fatal("the dry-run created the external target")
@@ -364,7 +364,7 @@ func TestUpdateDryRunToleratesUnreadableFiles(t *testing.T) {
 		path := filepath.Join(repo, rel)
 		t.Cleanup(func() { _ = os.Chmod(path, 0o644) })
 	}
-	locked := filepath.Join(repo, ".pose", "locked")
+	locked := instPath(repo, "locked")
 	mustWrite(t, filepath.Join(locked, "inside.md"), "x\n")
 	if err := os.Chmod(locked, 0o000); err != nil {
 		t.Fatal(err)
@@ -393,7 +393,7 @@ func TestStaleInstanceEngineVersionContracts(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			root := t.TempDir()
-			mustWrite(t, filepath.Join(root, ".pose/state/machinery-manifest.json"), tc.raw)
+			mustWrite(t, instPath(root, "state/machinery-manifest.json"), tc.raw)
 			if got := staleInstanceEngine(root); got != tc.want {
 				t.Fatalf("got %q, want %q", got, tc.want)
 			}

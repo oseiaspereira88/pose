@@ -25,7 +25,7 @@ func TestUpdateRefusesAnEmptyGitDirectory(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(root, ".git"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	mustWrite(t, filepath.Join(root, ".pose", "manifest.json"), "{}")
+	mustWrite(t, instPath(root, "manifest.json"), "{}")
 	code, out := runPose(t, root, "update", "--no-self", "--dry-run")
 	if code == 0 || !strings.Contains(out, "git repository is required") {
 		t.Fatalf("an empty .git passed for a repository: %d %s", code, out)
@@ -82,7 +82,7 @@ func failPolicySync(t *testing.T) {
 
 func TestAnUnsyncedInstallAdoptionSaysItAdopted(t *testing.T) {
 	root := t.TempDir()
-	mustWrite(t, filepath.Join(root, ".pose", "policy", "review.json"), `{"schema_version":1}`)
+	mustWrite(t, instPath(root, "policy/review.json"), `{"schema_version":1}`)
 	failPolicySync(t)
 	var said []string
 	adoptGovernedCapabilitiesAtInstallIn(posemodel.NativeFiles(), root, time.Now(), func(en, _ string, v ...any) {
@@ -168,7 +168,7 @@ func TestAPartialRefreshReportsItsPublicationDurability(t *testing.T) {
 			if !unsynced {
 				posemodel.PublishSyncHook = nil
 			}
-			if err := os.MkdirAll(filepath.Join(root, ".pose/state/history.jsonl"), 0o755); err != nil {
+			if err := os.MkdirAll(instPath(root, "state/history.jsonl"), 0o755); err != nil {
 				t.Fatal(err)
 			}
 			if err := stateRefreshConsumer(root, HookEvent{Kind: "spec_closeout", Target: "partial"}); err != nil {

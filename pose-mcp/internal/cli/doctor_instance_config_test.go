@@ -9,7 +9,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -33,10 +32,10 @@ func TestDoctorFlagsIncompleteInstanceConfig(t *testing.T) {
 	repo := doctorFixture(t)
 	// Simulate an instance a plain `pose update` (pre-fix) left with docs
 	// already referencing subsystems it never seeded.
-	if err := os.RemoveAll(filepath.Join(repo, ".pose", "policy")); err != nil {
+	if err := os.RemoveAll(instPath(repo, "policy")); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Remove(filepath.Join(repo, ".pose", "indexes", "spec-graph.json")); err != nil {
+	if err := os.Remove(instPath(repo, "indexes/spec-graph.json")); err != nil {
 		t.Fatal(err)
 	}
 
@@ -70,7 +69,7 @@ func TestDoctorFlagsIncompleteInstanceConfig(t *testing.T) {
 
 func TestDoctorFlagsOrphanModuleMetadataEntries(t *testing.T) {
 	repo := doctorFixture(t)
-	metaPath := filepath.Join(repo, ".pose", "indexes", "module-metadata.json")
+	metaPath := instPath(repo, "indexes/module-metadata.json")
 	raw, err := os.ReadFile(metaPath)
 	if err != nil {
 		t.Fatal(err)

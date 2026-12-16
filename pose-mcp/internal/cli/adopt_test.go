@@ -16,7 +16,7 @@ import (
 
 func readInstanceReviewPolicy(t *testing.T, repo string) map[string]any {
 	t.Helper()
-	raw, err := os.ReadFile(filepath.Join(repo, ".pose", "policy", "review.json"))
+	raw, err := os.ReadFile(instPath(repo, "policy/review.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -63,7 +63,7 @@ func TestGovernedCapabilitiesAreAdoptedByAFreshInstall(t *testing.T) {
 
 func TestGovernedCapabilitiesAreNeverAdoptedOverAnExistingPolicy(t *testing.T) {
 	repo, _ := installedInstance(t)
-	path := filepath.Join(repo, ".pose", "policy", "review.json")
+	path := instPath(repo, "policy/review.json")
 	doc := readInstanceReviewPolicy(t, repo)
 	for _, capability := range posemodel.GovernedCapabilities() {
 		posemodel.RetireGovernedCapability(doc, capability)
@@ -102,7 +102,7 @@ func TestGovernedCapabilitiesAreNeverAdoptedOverAnExistingPolicy(t *testing.T) {
 
 func TestAdoptTogglesACapabilityThroughTheReader(t *testing.T) {
 	repo, _ := installedInstance(t)
-	path := filepath.Join(repo, ".pose", "policy", "review.json")
+	path := instPath(repo, "policy/review.json")
 	doc := readInstanceReviewPolicy(t, repo)
 	for _, capability := range posemodel.GovernedCapabilities() {
 		posemodel.RetireGovernedCapability(doc, capability)
@@ -154,7 +154,7 @@ func TestDoctorWarnsWhenAgencyReadinessHasNoPrincipal(t *testing.T) {
 	if !found || finding.Level != "next" || !strings.Contains(finding.Message, "no principal holds a role") {
 		t.Fatalf("doctor did not name the empty role map as a next step: found=%v %+v", found, finding)
 	}
-	actions := filepath.Join(repo, ".pose", "policy", "actions.json")
+	actions := instPath(repo, "policy/actions.json")
 	if err := os.WriteFile(actions, []byte(`{"schema_version":1,"roles":{"maintainer":["human:someone"]},"identity_assurance":"declared"}`), 0o644); err != nil {
 		t.Fatal(err)
 	}

@@ -185,7 +185,7 @@ func TestBrownfieldSpecKitImportKit(t *testing.T) {
 		if !strings.Contains(out.String(), "dry_run=true") {
 			t.Errorf("expected a dry-run marker: %s", out.String())
 		}
-		if _, err := os.Stat(filepath.Join(repo, ".pose", "specs", slug)); !os.IsNotExist(err) {
+		if _, err := os.Stat(filepath.Join(instPath(repo, "specs"), slug)); !os.IsNotExist(err) {
 			t.Fatalf("dry-run must not write the destination: %v", err)
 		}
 
@@ -228,7 +228,7 @@ func TestBrownfieldSpecKitImportKit(t *testing.T) {
 			t.Errorf("pre-existing %s was not preserved byte-for-byte: err=%v", rel, err)
 		}
 	}
-	content, err := os.ReadFile(filepath.Join(repo, ".pose", "specs", slug, "spec.md"))
+	content, err := os.ReadFile(filepath.Join(instPath(repo, "specs"), slug, "spec.md"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -296,7 +296,7 @@ func TestBrownfieldOpenSpecImportKit(t *testing.T) {
 			t.Errorf("pre-existing %s was not preserved byte-for-byte: err=%v", rel, err)
 		}
 	}
-	content, err := os.ReadFile(filepath.Join(repo, ".pose", "specs", slug, "spec.md"))
+	content, err := os.ReadFile(filepath.Join(instPath(repo, "specs"), slug, "spec.md"))
 	if err != nil {
 		t.Fatal(err)
 	}

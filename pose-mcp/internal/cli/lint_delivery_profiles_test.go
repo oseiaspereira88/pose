@@ -43,7 +43,7 @@ func TestLintAndIndexAgreeOnDeliveryTargets(t *testing.T) {
 		for _, setup := range []string{"enabled", "disabled", "no-matrix"} {
 			t.Run(target.name+"/"+setup, func(t *testing.T) {
 				root := surfaceFixture(t)
-				spec := filepath.Join(root, ".pose/specs/alpha/spec.md")
+				spec := instPath(root, "specs/alpha/spec.md")
 				raw, _ := os.ReadFile(spec)
 				body := strings.Replace(string(raw), "surface:dashboard module:web profile:web-ui entrypoint:cmd/app/main.go", target.line, 1)
 				body = strings.Replace(body, "delivers: surface:dashboard\n", "delivers: "+strings.Fields(target.line)[0]+"\n", 1)
@@ -52,7 +52,7 @@ func TestLintAndIndexAgreeOnDeliveryTargets(t *testing.T) {
 				case "disabled":
 					writeArtifactTestFile(t, root, ".pose/policy/delivery.json", `{"schema_version":1,"enabled":false}`)
 				case "no-matrix":
-					os.Remove(filepath.Join(root, ".pose/indexes/validation-matrix.json"))
+					os.Remove(instPath(root, "indexes/validation-matrix.json"))
 				}
 				indexed := indexDeliveryError(t, root, "alpha")
 				if indexed == "" {
@@ -78,7 +78,7 @@ func TestLintAndIndexAgreeOnDeliveryTargets(t *testing.T) {
 
 	// A spec the index cannot read is reported, not skipped (B4).
 	root := surfaceFixture(t)
-	raw, _ := os.ReadFile(filepath.Join(root, ".pose/specs/alpha/spec.md"))
+	raw, _ := os.ReadFile(instPath(root, "specs/alpha/spec.md"))
 	writeArtifactTestFile(t, root, ".pose/specs/alpha-copy/spec.md", string(raw))
 	if indexed := indexDeliveryError(t, root, "alpha"); indexed == "" {
 		t.Skip("this engine resolves a duplicated slug")
@@ -102,7 +102,7 @@ func TestLintReadsTheSpecTheCatalogueNames(t *testing.T) {
 		t.Fatalf("a folder spec resolved the root %s", got)
 	}
 	root := surfaceFixture(t)
-	raw, _ := os.ReadFile(filepath.Join(root, ".pose/specs/alpha/spec.md"))
+	raw, _ := os.ReadFile(instPath(root, "specs/alpha/spec.md"))
 	body := " " + string(raw)
 	writeArtifactTestFile(t, root, ".pose/specs/beta/spec.md", strings.Replace(body, "slug: alpha", "slug: gamma", 1))
 	fm, _ := posemodel.SplitFrontmatter(strings.Replace(body, "slug: alpha", "slug: gamma", 1))

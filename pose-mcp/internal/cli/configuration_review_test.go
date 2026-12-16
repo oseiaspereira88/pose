@@ -32,7 +32,7 @@ func updateOnce(t *testing.T, repo string) string {
 func reviewedInstance(t *testing.T) (string, []reviewRequest) {
 	t.Helper()
 	repo := olderInstance(t)
-	mustWrite(t, filepath.Join(repo, ".pose/policy/actions.json"), `{"schema_version":1,"roles":{"maintainer":["human:ada"]},"identity_assurance":"declared"}`)
+	mustWrite(t, instPath(repo, "policy/actions.json"), `{"schema_version":1,"roles":{"maintainer":["human:ada"]},"identity_assurance":"declared"}`)
 	out := updateOnce(t, repo)
 	if !strings.Contains(out, "configuration review: .pose/specs/") || !strings.Contains(out, "nothing is adopted until they are answered") {
 		t.Fatalf("update does not announce the review:\n%s", out)
@@ -262,7 +262,7 @@ func TestDeclinedRequestNeedsAReason(t *testing.T) {
 // role and how to fill it instead of blaming the actor.
 func TestUpdateNamesAnUnansweredMaintainerRole(t *testing.T) {
 	repo := olderInstance(t)
-	mustWrite(t, filepath.Join(repo, ".pose/policy/actions.json"), `{"schema_version":1,"roles":{"maintainer":[]},"identity_assurance":"declared"}`)
+	mustWrite(t, instPath(repo, "policy/actions.json"), `{"schema_version":1,"roles":{"maintainer":[]},"identity_assurance":"declared"}`)
 	out := updateOnce(t, repo)
 	if !strings.Contains(out, "nobody holds the maintainer role") || !strings.Contains(out, "pose setup") {
 		t.Fatalf("update does not name the empty role:\n%s", out)

@@ -104,7 +104,7 @@ func TestDelegateAutoAgentAndDryRun(t *testing.T) {
 	if plan["schema"] != delegatePlanSchema || plan["reserves_attempt"] != false || plan["access"] != "read" || strings.Contains(string(argv), "tok-1234567890") || !strings.Contains(string(argv), "[credential]") {
 		t.Fatalf("plan: %s", out)
 	}
-	if _, err := os.Stat(filepath.Join(root, ".pose", "review-attempts")); !os.IsNotExist(err) {
+	if _, err := os.Stat(instPath(root, "review-attempts")); !os.IsNotExist(err) {
 		t.Fatal("a dry run reserved an attempt")
 	}
 }
@@ -311,17 +311,17 @@ func TestUpdateConvertsTheReviewersPolicy(t *testing.T) {
 	if code != 0 || !strings.Contains(out, "delegation.json") || !strings.Contains(out, "reviewers.json") {
 		t.Fatalf("the preview does not show the conversion: %d %s", code, out)
 	}
-	if _, err := os.Stat(filepath.Join(repo, ".pose", "policy", "delegation.json")); !os.IsNotExist(err) {
+	if _, err := os.Stat(instPath(repo, "policy/delegation.json")); !os.IsNotExist(err) {
 		t.Fatal("the preview wrote")
 	}
 	if code, out := runPose(t, repo, "update", "--no-self"); code != 0 {
 		t.Fatalf("update: %s", out)
 	}
-	got, err := os.ReadFile(filepath.Join(repo, ".pose", "policy", "delegation.json"))
+	got, err := os.ReadFile(instPath(repo, "policy/delegation.json"))
 	if err != nil || string(got) != string(want) {
 		t.Fatalf("delegation.json:\n%s\nwant:\n%s", got, want)
 	}
-	if _, err := os.Stat(filepath.Join(repo, ".pose", "policy", "reviewers.json")); !os.IsNotExist(err) {
+	if _, err := os.Stat(instPath(repo, "policy/reviewers.json")); !os.IsNotExist(err) {
 		t.Fatal("reviewers.json was kept beside delegation.json")
 	}
 	after, _, _ := posemodel.Store{Root: repo}.LoadReviewersPolicyFor("review")
@@ -343,10 +343,10 @@ func TestUpdateKeepsAReviewersPolicyItCannotConvertSafely(t *testing.T) {
 	if !strings.Contains(out, "delegation policy migration") || !strings.Contains(out, "whole argv element") {
 		t.Fatalf("the update did not warn: %d %s", code, out)
 	}
-	if _, err := os.Stat(filepath.Join(repo, ".pose", "policy", "delegation.json")); !os.IsNotExist(err) {
+	if _, err := os.Stat(instPath(repo, "policy/delegation.json")); !os.IsNotExist(err) {
 		t.Fatal("an unsafe template was converted")
 	}
-	if _, err := os.Stat(filepath.Join(repo, ".pose", "policy", "reviewers.json")); err != nil {
+	if _, err := os.Stat(instPath(repo, "policy/reviewers.json")); err != nil {
 		t.Fatal("reviewers.json was removed without a conversion")
 	}
 	if policy, found, err := (posemodel.Store{Root: repo}).LoadReviewersPolicyFor("review"); err != nil || !found || len(policy.Adapters) != 1 {
@@ -491,7 +491,7 @@ func TestDelegateRunsRecordedBeforeTheConversionKeepGoverning(t *testing.T) {
 		t.Fatalf("fixture: the run does not govern before the conversion: %s", why)
 	}
 	migrateDelegationPolicyIn(posemodel.NativeFiles(), root, func(string, string, ...any) {})
-	if _, err := os.Stat(filepath.Join(root, ".pose", "policy", "delegation.json")); err != nil {
+	if _, err := os.Stat(instPath(root, "policy/delegation.json")); err != nil {
 		t.Fatal("fixture: nothing was converted")
 	}
 	if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(posemodel.DelegationArchivePath()))); err != nil {
@@ -500,7 +500,7 @@ func TestDelegateRunsRecordedBeforeTheConversionKeepGoverning(t *testing.T) {
 	if why := store.ReviewRunStillGoverns(runs[0]); why != "" {
 		t.Fatalf("the conversion made an earlier run stale: %s", why)
 	}
-	path := filepath.Join(root, ".pose", "policy", "delegation.json")
+	path := instPath(root, "policy/delegation.json")
 	raw, _ := os.ReadFile(path)
 	if err := os.WriteFile(path, []byte(strings.Replace(string(raw), `"30s"`, `"31s"`, 1)), 0o644); err != nil {
 		t.Fatal(err)
@@ -541,7 +541,7 @@ func TestDelegateLsRefusesMismatchLocalizesAndReportsUnreadableEvents(t *testing
 		t.Fatalf("an ambiguous label in pt-BR: %d %s", code, out)
 	}
 	runs, _ := posemodel.Store{Root: root}.ListReviewRuns("")
-	events := filepath.Join(root, ".pose", "review-runs", runs[0].RunID+".events.ndjson")
+	events := filepath.Join(instPath(root, "review-runs"), runs[0].RunID+".events.ndjson")
 	if err := os.WriteFile(events, []byte("{}\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -594,7 +594,7 @@ func TestDelegateLsNamesTheLossBesideAnUnknownReference(t *testing.T) {
 	root := dispatchInstance(t)
 	writeDelegation(t, root, delegationPolicy(resumableAgent))
 	runPoseSplit(t, root, "delegate", "review", "spec:alpha")
-	dir := filepath.Join(root, ".pose", "review-private", "active")
+	dir := instPath(root, "review-private/active")
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		t.Fatal(err)
 	}

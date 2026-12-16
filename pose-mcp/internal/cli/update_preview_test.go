@@ -31,7 +31,7 @@ import (
 func staleInstance(t *testing.T) string {
 	t.Helper()
 	repo := olderInstance(t)
-	manifest := filepath.Join(repo, ".pose", "state", "machinery-manifest.json")
+	manifest := instPath(repo, "state/machinery-manifest.json")
 	raw, err := os.ReadFile(manifest)
 	if err != nil {
 		t.Fatal(err)
@@ -45,7 +45,7 @@ func staleInstance(t *testing.T) string {
 	if err := os.WriteFile(manifest, append(stamped, '\n'), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	template := filepath.Join(repo, ".pose", "templates", "spec.md")
+	template := instPath(repo, "templates/spec.md")
 	original, err := os.ReadFile(template)
 	if err != nil {
 		t.Fatal(err)
@@ -229,7 +229,7 @@ func TestUpdatePreviewReadsAnExecuteOnlyDirectoryByName(t *testing.T) {
 		t.Skip("root lists every directory")
 	}
 	repo := staleInstance(t)
-	rule := filepath.Join(repo, ".pose", "rules", "security.md")
+	rule := instPath(repo, "rules/security.md")
 	original, err := os.ReadFile(rule)
 	if err != nil {
 		t.Fatal(err)
@@ -356,7 +356,7 @@ func TestUpdatePreviewParityAcrossUpdateBranches(t *testing.T) {
 			}
 		}},
 		{name: "answered-unapplied-and-open-requests", prepare: func(t *testing.T, root string) {
-			mustWrite(t, filepath.Join(root, ".pose/policy/actions.json"), `{"schema_version":1,"roles":{"maintainer":["human:ada"]},"identity_assurance":"declared"}`)
+			mustWrite(t, instPath(root, "policy/actions.json"), `{"schema_version":1,"roles":{"maintainer":["human:ada"]},"identity_assurance":"declared"}`)
 			updateOnce(t, root)
 			requests, err := configurationReviewRequests(root)
 			if err != nil {
@@ -365,11 +365,11 @@ func TestUpdatePreviewParityAcrossUpdateBranches(t *testing.T) {
 			answerReview(t, root, requestFor(t, requests, "contract-nodes"), "adopt", "")
 		}},
 		{name: "v1-policy-and-profile-migrations", prepare: func(t *testing.T, root string) {
-			mustWrite(t, filepath.Join(root, ".pose/policy/review.json"), `{"schema_version":1,"enabled":true,"adopted_at":"2026-08-02","profiles":{"spec":"spec-closeout@1"}}`)
-			mustWrite(t, filepath.Join(root, ".pose/review-profiles/spec-closeout.json"), `{"schema_version":1,"id":"spec-closeout","version":1,"scope":"spec","criteria":[{"id":"correctness","description":"reviewed"}]}`)
+			mustWrite(t, instPath(root, "policy/review.json"), `{"schema_version":1,"enabled":true,"adopted_at":"2026-08-02","profiles":{"spec":"spec-closeout@1"}}`)
+			mustWrite(t, instPath(root, "review-profiles/spec-closeout.json"), `{"schema_version":1,"id":"spec-closeout","version":1,"scope":"spec","criteria":[{"id":"correctness","description":"reviewed"}]}`)
 		}},
 		{name: "empty-adoption-and-curated-metadata", prepare: func(t *testing.T, root string) {
-			path := filepath.Join(root, ".pose/policy/review.json")
+			path := instPath(root, "policy/review.json")
 			raw, err := os.ReadFile(path)
 			if err != nil {
 				t.Fatal(err)
@@ -383,15 +383,15 @@ func TestUpdatePreviewParityAcrossUpdateBranches(t *testing.T) {
 			raw, _ = json.Marshal(doc)
 			mustWrite(t, path, string(raw))
 			mustWrite(t, filepath.Join(root, "go.mod"), "module root\n")
-			mustWrite(t, filepath.Join(root, ".pose/indexes/module-metadata.json"), `{"schemaVersion":1,"defaults":{"owner":"curated"},"modules":{"`+filepath.Base(root)+`":{"owner":"team","domain":"curated","custom":"keep"}}}`)
+			mustWrite(t, instPath(root, "indexes/module-metadata.json"), `{"schemaVersion":1,"defaults":{"owner":"curated"},"modules":{"`+filepath.Base(root)+`":{"owner":"team","domain":"curated","custom":"keep"}}}`)
 		}},
-		{name: "schema-zero", prepare: func(t *testing.T, root string) { mustWrite(t, filepath.Join(root, ".pose/schema-version"), "0\n") }},
-		{name: "future-schema", prepare: func(t *testing.T, root string) { mustWrite(t, filepath.Join(root, ".pose/schema-version"), "999\n") }},
+		{name: "schema-zero", prepare: func(t *testing.T, root string) { mustWrite(t, instPath(root, "schema-version"), "0\n") }},
+		{name: "future-schema", prepare: func(t *testing.T, root string) { mustWrite(t, instPath(root, "schema-version"), "999\n") }},
 		{name: "force-missing-policy-onboarding", force: true, prepare: func(t *testing.T, root string) {
-			if err := os.Remove(filepath.Join(root, ".pose/policy/review.json")); err != nil {
+			if err := os.Remove(instPath(root, "policy/review.json")); err != nil {
 				t.Fatal(err)
 			}
-			paths, _ := filepath.Glob(filepath.Join(root, ".pose/specs/*-pose-onboarding.md"))
+			paths, _ := filepath.Glob(instPath(root, "specs/*-pose-onboarding.md"))
 			for _, path := range paths {
 				if err := os.Remove(path); err != nil {
 					t.Fatal(err)
@@ -399,16 +399,16 @@ func TestUpdatePreviewParityAcrossUpdateBranches(t *testing.T) {
 			}
 		}},
 		{name: "missing-computed-index", prepare: func(t *testing.T, root string) {
-			if err := os.RemoveAll(filepath.Join(root, ".pose/indexes/generations")); err != nil {
+			if err := os.RemoveAll(instPath(root, "indexes/generations")); err != nil {
 				t.Fatal(err)
 			}
 			for _, name := range append(append([]string{}, posemodel.IndexGenerationFiles...), "generation.json") {
-				_ = os.Remove(filepath.Join(root, ".pose/indexes", name))
+				_ = os.Remove(filepath.Join(instPath(root, "indexes"), name))
 			}
 			mustWrite(t, filepath.Join(root, "services/billing/go.mod"), "module billing\n")
 		}},
 		{name: "final-gate-refusal", force: true, prepare: func(t *testing.T, root string) {
-			mustWrite(t, filepath.Join(root, ".pose/specs/2026-10-01-invalid.md"), "---\nslug: invalid\nstatus: broken\n---\n# Invalid\n")
+			mustWrite(t, instPath(root, "specs/2026-10-01-invalid.md"), "---\nslug: invalid\nstatus: broken\n---\n# Invalid\n")
 		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -492,16 +492,16 @@ func TestUpdatePreviewDoesNotCallLostEvaluationNoChange(t *testing.T) {
 			if code, out := runPose(t, root, "update", "--no-self"); code != 0 {
 				t.Fatalf("fixture: %d %s", code, out)
 			}
-			policy := filepath.Join(root, ".pose/policy/review.json")
+			policy := instPath(root, "policy/review.json")
 			switch kind {
 			case "malformed-review-policy":
 				mustWrite(t, policy, "{broken")
 			case "malformed-review-profile":
-				mustWrite(t, filepath.Join(root, ".pose/review-profiles/spec-closeout.json"), "{broken")
+				mustWrite(t, instPath(root, "review-profiles/spec-closeout.json"), "{broken")
 			case "malformed-module-metadata":
-				mustWrite(t, filepath.Join(root, ".pose/indexes/module-metadata.json"), "{broken")
+				mustWrite(t, instPath(root, "indexes/module-metadata.json"), "{broken")
 			case "malformed-changelog-policy":
-				mustWrite(t, filepath.Join(root, ".pose/policy/changelog.json"), "{broken")
+				mustWrite(t, instPath(root, "policy/changelog.json"), "{broken")
 			case "corrupt-git-index":
 				mustWrite(t, filepath.Join(root, ".git/index"), "invalid-index")
 			case "unreadable-review-policy":
@@ -537,7 +537,7 @@ func TestUpdatePreviewDiscoversSubmodulesAndroidAndCuratedMetadata(t *testing.T)
 	mustWrite(t, filepath.Join(root, "mod/new-tool/go.mod"), "module example.com/new\n")
 	mustWrite(t, filepath.Join(root, "apps/mobile/build.gradle.kts"), "plugins {}\n")
 	mustWrite(t, filepath.Join(root, "apps/mobile/src/main/AndroidManifest.xml"), "<manifest/>\n")
-	mustWrite(t, filepath.Join(root, ".pose/indexes/module-metadata.json"), `{"schemaVersion":1,"modules":{"`+filepath.Base(root)+`":{"owner":"curated","domain":"root","custom":"keep"}}}`)
+	mustWrite(t, instPath(root, "indexes/module-metadata.json"), `{"schemaVersion":1,"modules":{"`+filepath.Base(root)+`":{"owner":"curated","domain":"root","custom":"keep"}}}`)
 	now := time.Now()
 	u := instanceUpdate{root: root, force: true, locale: localeEN}
 	p := posemodel.NewPreviewFiles(now)
@@ -550,7 +550,7 @@ func TestUpdatePreviewDiscoversSubmodulesAndroidAndCuratedMetadata(t *testing.T)
 	if len(p.Gaps()) != 0 {
 		t.Fatalf("incomplete discovery: %v", p.Gaps())
 	}
-	path := filepath.Join(root, ".pose/indexes/module-metadata.json")
+	path := instPath(root, "indexes/module-metadata.json")
 	predicted, err := p.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
@@ -741,7 +741,7 @@ func TestUpdatePreviewSourceReviewFilesystemReachability(t *testing.T) {
 		t.Run(kind, func(t *testing.T) {
 			root := staleInstance(t)
 			outside := t.TempDir()
-			path := filepath.Join(root, ".pose/rules/security.md")
+			path := instPath(root, "rules/security.md")
 			victim := filepath.Join(outside, "victim")
 			mustWrite(t, victim, "external original\n")
 			if err := os.Remove(path); err != nil {

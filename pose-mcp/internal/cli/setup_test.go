@@ -31,7 +31,7 @@ func TestSetupRefusesConflictingProjectBindingsBeforePrompting(t *testing.T) {
 
 func TestSetupReportsAnEnvironmentOnlyDeclaredIdentity(t *testing.T) {
 	repo := freshInstall(t)
-	if err := os.Remove(filepath.Join(repo, ".pose", "project.json")); err != nil {
+	if err := os.Remove(instPath(repo, "project.json")); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("POSE_DEFAULT_PROJECT_ID", "proj.environment")
@@ -83,13 +83,13 @@ func olderInstance(t *testing.T) string {
 	t.Setenv("POSE_CHECK_WORKERS", "4")
 	isolateHome(t)
 	repo := freshInstall(t)
-	_ = os.Remove(filepath.Join(repo, ".pose", "policy", "adoption-decisions.json"))
+	_ = os.Remove(instPath(repo, "policy/adoption-decisions.json"))
 	for _, id := range []string{"contract-nodes", "criterion-reuse"} {
 		if code, out := runPose(t, repo, "adopt", id, "--off", "--apply"); code != 0 {
 			t.Fatalf("adopt %s --off: %s", id, out)
 		}
 	}
-	_ = os.Remove(filepath.Join(repo, ".pose", "policy", "adoption-decisions.json"))
+	_ = os.Remove(instPath(repo, "policy/adoption-decisions.json"))
 	return repo
 }
 
@@ -259,7 +259,7 @@ func TestSetupWantsAMaintainerEvenWhenYouHoldAnotherRole(t *testing.T) {
 		"roles": map[string][]string{"reviewer": {"human:ada"}},
 		"keys":  map[string][]map[string]string{"human:ada": {{"key": strings.TrimSpace(string(pub)), "added_at": "2026-10-10"}}}}
 	raw, _ := json.Marshal(policy)
-	mustWrite(t, filepath.Join(repo, ".pose/policy/actions.json"), string(raw))
+	mustWrite(t, instPath(repo, "policy/actions.json"), string(raw))
 	plan := setupJSON(t, repo)
 	if !plan.You.Registered {
 		t.Fatalf("fixture: ada is not registered: %+v", plan.You)

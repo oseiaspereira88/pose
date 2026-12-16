@@ -25,14 +25,14 @@ func TestChangelogFillWritesWhatTheCheckWarnsAbout(t *testing.T) {
 	if code := cmdChangelogFill(root, nil, &out, &errOut); code != 0 || !strings.Contains(out.String(), "changelog_fill.owing=2") || !strings.Contains(out.String(), "changelog_fill.would_write=fixed") {
 		t.Fatalf("R2: the listing: %d %s %s", code, &out, &errOut)
 	}
-	if _, err := os.Stat(filepath.Join(root, ".pose/changelogs/unreleased/fixed.md")); err == nil {
+	if _, err := os.Stat(instPath(root, "changelogs/unreleased/fixed.md")); err == nil {
 		t.Fatal("R2: a listing wrote a fragment")
 	}
 	out.Reset()
 	if code := cmdChangelogFill(root, []string{"--apply"}, &out, &errOut); code != 0 {
 		t.Fatalf("R2: apply: %s %s", &out, &errOut)
 	}
-	raw, err := os.ReadFile(filepath.Join(root, ".pose/changelogs/unreleased/fixed.md"))
+	raw, err := os.ReadFile(instPath(root, "changelogs/unreleased/fixed.md"))
 	if err != nil || string(raw) != "---\nspec: fixed\ncategory: fixed\nbreaking: false\n---\nThe fix names its cause\n" {
 		t.Fatalf("R2: the fragment: %v %q", err, raw)
 	}
@@ -89,7 +89,7 @@ func TestChangelogFillNeverOverwritesAFile(t *testing.T) {
 	if code := cmdChangelogFill(root, []string{"--apply"}, &out, &errOut); code == 0 || !strings.Contains(errOut.String()+out.String(), "does not name spec warned") {
 		t.Fatalf("R2: %d %s %s", code, &out, &errOut)
 	}
-	if raw, _ := os.ReadFile(filepath.Join(root, ".pose/changelogs/unreleased/warned.md")); !strings.Contains(string(raw), "Someone else's entry") {
+	if raw, _ := os.ReadFile(instPath(root, "changelogs/unreleased/warned.md")); !strings.Contains(string(raw), "Someone else's entry") {
 		t.Fatalf("R2: the file was overwritten: %q", raw)
 	}
 }

@@ -3,7 +3,6 @@ package cli
 import (
 	"encoding/json"
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -20,7 +19,7 @@ func TestTheNextActionRechecksBlockersByTheAdoptedRule(t *testing.T) {
 	delete(doc, "convergence")
 	write := func() {
 		raw, _ := json.MarshalIndent(doc, "", "  ")
-		if err := os.WriteFile(filepath.Join(root, ".pose", "policy", "review.json"), raw, 0o644); err != nil {
+		if err := os.WriteFile(instPath(root, "policy/review.json"), raw, 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -52,7 +51,7 @@ func TestTheTriageAdviceFollowsTheAdoption(t *testing.T) {
 	doc := readInstanceReviewPolicy(t, root)
 	write := func() {
 		raw, _ := json.MarshalIndent(doc, "", "  ")
-		if err := os.WriteFile(filepath.Join(root, ".pose", "policy", "review.json"), raw, 0o644); err != nil {
+		if err := os.WriteFile(instPath(root, "policy/review.json"), raw, 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}

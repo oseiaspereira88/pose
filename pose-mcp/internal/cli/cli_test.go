@@ -122,7 +122,7 @@ func TestVersionOmitsEngineVersionForPreExistingManifest(t *testing.T) {
 	if code := cmdInstall([]string{repo, "--skip-mcp"}, &installOut, &installErr); code != 0 {
 		t.Fatalf("install exit=%d err=%s", code, installErr.String())
 	}
-	manifestPath := filepath.Join(repo, ".pose", "state", "machinery-manifest.json")
+	manifestPath := instPath(repo, "state/machinery-manifest.json")
 	if err := os.WriteFile(manifestPath, []byte(`{"schema_version":1,"paths":["a"]}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -175,7 +175,7 @@ func TestInitNativeCreatesStructure(t *testing.T) {
 
 func TestNewSpecNativeCreatesTemplateAndRejectsInvalidInput(t *testing.T) {
 	repo := newGitRepo(t)
-	templateDir := filepath.Join(repo, ".pose", "templates")
+	templateDir := instPath(repo, "templates")
 	if err := os.MkdirAll(templateDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -189,7 +189,7 @@ func TestNewSpecNativeCreatesTemplateAndRejectsInvalidInput(t *testing.T) {
 			t.Fatalf("new-spec exit=%d stderr=%s", code, errB.String())
 		}
 		today := time.Now().UTC().Format("2006-01-02")
-		content, err := os.ReadFile(filepath.Join(repo, ".pose", "specs", today+"-user-auth.md"))
+		content, err := os.ReadFile(filepath.Join(instPath(repo, "specs"), today+"-user-auth.md"))
 		if err != nil || !strings.Contains(string(content), "slug: user-auth") || strings.Contains(string(content), "<YYYY-MM-DD>") {
 			t.Fatalf("template not materialized: %q err=%v", content, err)
 		}
@@ -267,7 +267,7 @@ func TestNativeScaffoldsCreateContractArtifacts(t *testing.T) {
 		if code := Main([]string{"new-roadmap", "adoption-v3"}, &out, &errB); code != 0 {
 			t.Fatalf("new-roadmap exit=%d err=%s", code, errB.String())
 		}
-		roadmap, err := os.ReadFile(filepath.Join(repo, ".pose", "roadmaps", "adoption-v3.md"))
+		roadmap, err := os.ReadFile(instPath(repo, "roadmaps/adoption-v3.md"))
 		if err != nil || !strings.Contains(string(roadmap), "slug: adoption-v3") || strings.Contains(string(roadmap), "<YYYY-MM-DD>") || strings.Contains(string(roadmap), "<created_at>") {
 			t.Fatalf("roadmap artifact=%q err=%v", roadmap, err)
 		}
@@ -276,7 +276,7 @@ func TestNativeScaffoldsCreateContractArtifacts(t *testing.T) {
 		if code := Main([]string{"new-adr", "Structured Validation"}, &out, &errB); code != 0 {
 			t.Fatalf("new-adr exit=%d err=%s", code, errB.String())
 		}
-		adrs, _ := filepath.Glob(filepath.Join(repo, ".pose", "adr", "*-structured-validation.md"))
+		adrs, _ := filepath.Glob(instPath(repo, "adr/*-structured-validation.md"))
 		if len(adrs) != 1 {
 			t.Fatalf("ADR artifact=%v", adrs)
 		}
@@ -285,7 +285,7 @@ func TestNativeScaffoldsCreateContractArtifacts(t *testing.T) {
 		if code := Main([]string{"new-knowledge", "handoff", "Release Readiness", "--ttl-days", "7", "--restricted"}, &out, &errB); code != 0 {
 			t.Fatalf("new-knowledge exit=%d err=%s", code, errB.String())
 		}
-		knowledge, _ := filepath.Glob(filepath.Join(repo, ".pose", "knowledge", "*-handoff-release-readiness.md"))
+		knowledge, _ := filepath.Glob(instPath(repo, "knowledge/*-handoff-release-readiness.md"))
 		if len(knowledge) != 1 {
 			t.Fatalf("knowledge artifact=%v", knowledge)
 		}
@@ -302,7 +302,7 @@ func TestFollowupsNativeOpenAllAndJSON(t *testing.T) {
 		"one": "## 7. Final Report\n\n### Follow-ups\n- [open] investigate cache\n- [done] shipped\n",
 		"two": "---\nstatus: in-progress\n---\n## 7. Final Report\n\n### Follow-ups\n- untriaged item\n- [covered: cache-spec] investigate cache behavior\n",
 	} {
-		path := filepath.Join(repo, ".pose", "specs", slug)
+		path := filepath.Join(instPath(repo, "specs"), slug)
 		if err := os.MkdirAll(path, 0o755); err != nil {
 			t.Fatal(err)
 		}
@@ -343,7 +343,7 @@ func TestReportNativeCreatesMarkdownAndValidatesArgs(t *testing.T) {
 		if code := Main([]string{"report", "--task", "native report", "--outcome", "pass"}, &out, &errB); code != 0 {
 			t.Fatalf("report exit=%d stderr=%s", code, errB.String())
 		}
-		matches, err := filepath.Glob(filepath.Join(repo, ".pose", "reports", "*-standard-native-report.md"))
+		matches, err := filepath.Glob(instPath(repo, "reports/*-standard-native-report.md"))
 		if err != nil || len(matches) != 1 {
 			t.Fatalf("report path matches=%v err=%v", matches, err)
 		}
@@ -351,7 +351,7 @@ func TestReportNativeCreatesMarkdownAndValidatesArgs(t *testing.T) {
 		if !strings.Contains(string(content), "Outcome: pass") {
 			t.Fatalf("report content=%q", content)
 		}
-		history, err := os.ReadFile(filepath.Join(repo, ".pose", "reports", "history", "standard-native-report.jsonl"))
+		history, err := os.ReadFile(instPath(repo, "reports/history/standard-native-report.jsonl"))
 		if err != nil || !strings.Contains(string(history), `"outcome":"pass"`) {
 			t.Fatalf("history=%q err=%v", history, err)
 		}
@@ -375,7 +375,7 @@ func TestReportNativeCreatesMarkdownAndValidatesArgs(t *testing.T) {
 		if code := Main([]string{"report", "--task", "native report", "--validate-output", logPath}, &out, &errB); code != 0 {
 			t.Fatalf("derived report exit=%d err=%s", code, errB.String())
 		}
-		history, _ = os.ReadFile(filepath.Join(repo, ".pose", "reports", "history", "standard-native-report.jsonl"))
+		history, _ = os.ReadFile(instPath(repo, "reports/history/standard-native-report.jsonl"))
 		if !strings.Contains(string(history), `"sequence":2`) || !strings.Contains(string(history), `"outcome":"partial"`) || !strings.Contains(string(history), `"outcome_source":"derived"`) {
 			t.Fatalf("derived history=%s", history)
 		}
@@ -408,7 +408,7 @@ func TestValidateNativeRunsStructuredChecksWithoutShell(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	matrixDir := filepath.Join(repo, ".pose", "indexes")
+	matrixDir := instPath(repo, "indexes")
 	if err := os.MkdirAll(matrixDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -462,7 +462,7 @@ func TestCheckNativeParityAndSchemaFailures(t *testing.T) {
 		if !summaryOK || strings.Contains(nativeErr.String(), "deprecated script engine") {
 			t.Fatalf("check was not native/compatible: out=%q err=%q", nativeOut.String(), nativeErr.String())
 		}
-		matrixPath := filepath.Join(repo, ".pose", "indexes", "validation-matrix.json")
+		matrixPath := instPath(repo, "indexes/validation-matrix.json")
 		raw, err := os.ReadFile(matrixPath)
 		if err != nil {
 			t.Fatal(err)
@@ -481,7 +481,7 @@ func TestCheckNativeParityAndSchemaFailures(t *testing.T) {
 			t.Fatalf("unknown matrix key accepted: exit=%d out=%s", code, nativeOut.String())
 		}
 
-		if err := os.Remove(filepath.Join(repo, ".pose", "schema-version")); err != nil {
+		if err := os.Remove(instPath(repo, "schema-version")); err != nil {
 			t.Fatal(err)
 		}
 		nativeOut.Reset()
@@ -629,7 +629,7 @@ func TestDoctorHealthyAndBrokenInstance(t *testing.T) {
 		if err := os.MkdirAll(filepath.Join(repo, ".pose"), 0o755); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(filepath.Join(repo, ".pose", "schema-version"), []byte("1\n"), 0o644); err != nil {
+		if err := os.WriteFile(instPath(repo, "schema-version"), []byte("1\n"), 0o644); err != nil {
 			t.Fatal(err)
 		}
 		out.Reset()
@@ -641,7 +641,7 @@ func TestDoctorHealthyAndBrokenInstance(t *testing.T) {
 			t.Fatalf("esperado errors=0 no JSON: %q", out.String())
 		}
 		// Instância mais nova que o motor: erro.
-		if err := os.WriteFile(filepath.Join(repo, ".pose", "schema-version"), []byte("99\n"), 0o644); err != nil {
+		if err := os.WriteFile(instPath(repo, "schema-version"), []byte("99\n"), 0o644); err != nil {
 			t.Fatal(err)
 		}
 		out.Reset()
@@ -662,7 +662,7 @@ func TestInstallEmbeddedFreshAndIdempotent(t *testing.T) {
 			t.Errorf("missing after install: %s", rel)
 		}
 	}
-	if _, err := os.Stat(filepath.Join(repo, ".pose", "scripts")); !os.IsNotExist(err) {
+	if _, err := os.Stat(instPath(repo, "scripts")); !os.IsNotExist(err) {
 		t.Error("legacy .pose/scripts must not be installed")
 	}
 	if _, err := os.Stat(filepath.Join(repo, "pose")); !os.IsNotExist(err) {
@@ -672,22 +672,22 @@ func TestInstallEmbeddedFreshAndIdempotent(t *testing.T) {
 		t.Error("default English skill not installed")
 	}
 	// Conteúdo de usuário + rule custom sobrevivem ao re-run.
-	if err := os.MkdirAll(filepath.Join(repo, ".pose", "specs", "user-spec"), 0o755); err != nil {
+	if err := os.MkdirAll(instPath(repo, "specs/user-spec"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	userSpec := "---\nslug: user-spec\nstatus: draft\ncreated_at: 2026-07-17\n---\n\n# Spec: user-spec\n\nuser\n"
-	os.WriteFile(filepath.Join(repo, ".pose", "specs", "user-spec", "spec.md"), []byte(userSpec), 0o644)
-	os.WriteFile(filepath.Join(repo, ".pose", "rules", "my-rule.md"), []byte("custom"), 0o644)
+	os.WriteFile(instPath(repo, "specs/user-spec/spec.md"), []byte(userSpec), 0o644)
+	os.WriteFile(instPath(repo, "rules/my-rule.md"), []byte("custom"), 0o644)
 	agents, _ := os.ReadFile(filepath.Join(repo, "AGENTS.md"))
 	os.WriteFile(filepath.Join(repo, "AGENTS.md"), append(agents, []byte("\nEDITED\n")...), 0o644)
 	out.Reset()
 	if code := Main([]string{"install", repo, "--skip-mcp"}, &out, &errB); code != 0 {
 		t.Fatalf("re-run exit=%d err=%s", code, errB.String())
 	}
-	if b, _ := os.ReadFile(filepath.Join(repo, ".pose", "specs", "user-spec", "spec.md")); !strings.Contains(string(b), "user") {
+	if b, _ := os.ReadFile(instPath(repo, "specs/user-spec/spec.md")); !strings.Contains(string(b), "user") {
 		t.Error("user spec content lost")
 	}
-	if _, err := os.Stat(filepath.Join(repo, ".pose", "rules", "my-rule.md")); err != nil {
+	if _, err := os.Stat(instPath(repo, "rules/my-rule.md")); err != nil {
 		t.Error("custom rule deleted")
 	}
 	if b, _ := os.ReadFile(filepath.Join(repo, "AGENTS.md")); !strings.Contains(string(b), "EDITED") {
@@ -710,7 +710,7 @@ func TestInstallEmbeddedFreshAndIdempotent(t *testing.T) {
 	// exactly like workflows/rules/skills, not just the two files a
 	// hand-picked assertion happens to check.
 	for _, name := range []string{"knowledge.md", "doc-audit-report.md", "spec.md", "roadmap.md", "changelog-fragment.md"} {
-		b, err := os.ReadFile(filepath.Join(repo2, ".pose", "templates", name))
+		b, err := os.ReadFile(filepath.Join(instPath(repo2, "templates"), name))
 		if err != nil {
 			t.Errorf("pt-BR template overlay missing: %s: %v", name, err)
 			continue
@@ -730,11 +730,11 @@ func TestInstallEmbeddedFreshAndIdempotent(t *testing.T) {
 // recovery paths (.pose-backup, git), not just "gate failed".
 func TestInstallGateFailureExplainsFilesWereAlreadyWritten(t *testing.T) {
 	repo := newGitRepo(t)
-	if err := os.MkdirAll(filepath.Join(repo, ".pose", "specs", "broken"), 0o755); err != nil {
+	if err := os.MkdirAll(instPath(repo, "specs/broken"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	broken := "---\nslug: broken\nstatus: bogus-status\ncreated_at: 2026-08-15\n---\n\n# Spec: broken\n"
-	if err := os.WriteFile(filepath.Join(repo, ".pose", "specs", "broken", "spec.md"), []byte(broken), 0o644); err != nil {
+	if err := os.WriteFile(instPath(repo, "specs/broken/spec.md"), []byte(broken), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	var out, errB bytes.Buffer
@@ -759,8 +759,8 @@ func TestInstallSeedsReviewPolicyAndProfilesWithoutOverwriting(t *testing.T) {
 	if code := cmdInstall([]string{repo, "--skip-mcp"}, &out, &errOut); code != 0 {
 		t.Fatalf("install exit=%d stderr=%s", code, errOut.String())
 	}
-	policyPath := filepath.Join(repo, ".pose", "policy", "review.json")
-	profilePath := filepath.Join(repo, ".pose", "review-profiles", "spec-closeout.json")
+	policyPath := instPath(repo, "policy/review.json")
+	profilePath := instPath(repo, "review-profiles/spec-closeout.json")
 	if _, err := os.Stat(policyPath); err != nil {
 		t.Fatalf("review policy not seeded: %v", err)
 	}
@@ -814,7 +814,7 @@ func TestValidateReportRecordsTheRunItMade(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	matrixDir := filepath.Join(repo, ".pose", "indexes")
+	matrixDir := instPath(repo, "indexes")
 	if err := os.MkdirAll(matrixDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -827,7 +827,7 @@ func TestValidateReportRecordsTheRunItMade(t *testing.T) {
 		if code := Main([]string{"validate", "--module", "service", "--report"}, &out, &errB); code != 0 {
 			t.Fatalf("validate --report exit=%d out=%s err=%s", code, out.String(), errB.String())
 		}
-		matches, _ := filepath.Glob(filepath.Join(repo, ".pose", "reports", "*-standard-validate-native.md"))
+		matches, _ := filepath.Glob(instPath(repo, "reports/*-standard-validate-native.md"))
 		if len(matches) != 1 {
 			t.Fatalf("expected one validate report, got %v", matches)
 		}
@@ -842,7 +842,7 @@ func TestValidateReportRecordsTheRunItMade(t *testing.T) {
 				t.Errorf("the report still says %q:\n%s", unsupported, report)
 			}
 		}
-		if _, err := os.Stat(filepath.Join(repo, ".pose", "reports", "pose-validate.latest.log")); err == nil {
+		if _, err := os.Stat(instPath(repo, "reports/pose-validate.latest.log")); err == nil {
 			t.Error("the run's output was written to the tree; it is handed to the report in memory")
 		}
 	})

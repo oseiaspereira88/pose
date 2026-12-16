@@ -84,7 +84,7 @@ func cmdReportLimitation(root string, args []string, stdout, stderr io.Writer) i
 `, body, engineVer, osInfo, goVer, timestamp, kind)
 
 	// Save local copy in .pose/feedback/
-	feedbackDir := filepath.Join(root, ".pose", "feedback")
+	feedbackDir := instanceFile(root, "feedback")
 	if err := os.MkdirAll(feedbackDir, 0o755); err != nil {
 		fmt.Fprintf(stderr, text("pose report-limitation: creating feedback directory: %v\n", "pose report-limitation: criando diretório de feedback: %v\n"), err)
 		return 1
@@ -116,7 +116,7 @@ reported_at: %s
 	if IsContributorModeActive(root) {
 		ts := time.Now().UTC().Format("20060102-150405")
 		contribFilename := fmt.Sprintf("%s-%s.md", ts, slug)
-		contribPath := filepath.Join(root, filepath.FromSlash(contributionsDir), contribFilename)
+		contribPath := instanceFile(root, "contributions", contribFilename)
 		_ = os.MkdirAll(filepath.Dir(contribPath), 0o755)
 		_ = writeAtomic(contribPath, []byte(localContent), 0o644)
 		fmt.Fprintf(stdout, text("[INFO] Contributor Mode: Staged contribution draft at %s\n", "[INFO] Modo Contribuidor: Rascunho de contribuição registrado em %s\n"), contribPath)
@@ -146,7 +146,7 @@ reported_at: %s
 			if IsContributorModeActive(root) {
 				ts := time.Now().UTC().Format("20060102-150405")
 				contribFilename := fmt.Sprintf("%s-%s.md", ts, slug)
-				contribPath := filepath.Join(root, filepath.FromSlash(contributionsDir), contribFilename)
+				contribPath := instanceFile(root, "contributions", contribFilename)
 				_ = updateContributionStatus(contribPath, "submitted", issueURL, "")
 			}
 			fmt.Fprintln(stdout, text("Result: SUCCESS — Report published to community tracker and marked as submitted!", "Resultado: SUCESSO — Relato publicado no rastreador da comunidade e marcado como submetido!"))

@@ -56,7 +56,7 @@ func newPopulatedUpgradeFixture(t *testing.T) string {
 	if err := os.WriteFile(agentsPath, append(agents, []byte(upgradeLabUserMarker)...), 0o644); err != nil {
 		t.Fatalf("appending user marker: %v", err)
 	}
-	if err := os.WriteFile(filepath.Join(repo, ".pose", "schema-version"), []byte("0\n"), 0o644); err != nil {
+	if err := os.WriteFile(instPath(repo, "schema-version"), []byte("0\n"), 0o644); err != nil {
 		t.Fatalf("rewinding schema-version: %v", err)
 	}
 	return repo
@@ -151,7 +151,7 @@ func TestUpgradeApplyIsIdempotentAndPreservesInstanceContent(t *testing.T) {
 		}
 	})
 
-	sv, err := os.ReadFile(filepath.Join(fixture, ".pose", "schema-version"))
+	sv, err := os.ReadFile(instPath(fixture, "schema-version"))
 	if err != nil || strings.TrimSpace(string(sv)) != "1" {
 		t.Fatalf("schema-version not bumped to 1: content=%q err=%v", sv, err)
 	}
@@ -176,7 +176,7 @@ func TestUpgradeApplyIsIdempotentAndPreservesInstanceContent(t *testing.T) {
 	if sp, err := store.GetSpec("upgrade-lab-fixture"); err != nil || sp == nil {
 		t.Errorf("populated spec artifact was not preserved: %v", err)
 	}
-	matches, err := filepath.Glob(filepath.Join(fixture, ".pose", "knowledge", "*upgrade-lab-fixture*.md"))
+	matches, err := filepath.Glob(instPath(fixture, "knowledge/*upgrade-lab-fixture*.md"))
 	if err != nil || len(matches) != 1 {
 		t.Errorf("populated knowledge artifact was not preserved: matches=%v err=%v", matches, err)
 	}
@@ -200,7 +200,7 @@ func TestUpgradeApplyIsIdempotentAndPreservesInstanceContent(t *testing.T) {
 
 func TestUpgradeRejectsNewerInstanceWithExplicitRemediation(t *testing.T) {
 	fixture := newPopulatedUpgradeFixture(t)
-	if err := os.WriteFile(filepath.Join(fixture, ".pose", "schema-version"), []byte("99\n"), 0o644); err != nil {
+	if err := os.WriteFile(instPath(fixture, "schema-version"), []byte("99\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	before := snapshotTree(t, fixture)
@@ -227,11 +227,11 @@ func TestUpgradeBlocksManagedDirSymlinkEscape(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(repo, ".pose"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(repo, ".pose", "schema-version"), []byte("0\n"), 0o644); err != nil {
+	if err := os.WriteFile(instPath(repo, "schema-version"), []byte("0\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	outside := t.TempDir()
-	if err := os.Symlink(outside, filepath.Join(repo, ".pose", "roadmaps")); err != nil {
+	if err := os.Symlink(outside, instPath(repo, "roadmaps")); err != nil {
 		t.Fatal(err)
 	}
 
@@ -251,7 +251,7 @@ func TestUpgradeBlocksManagedDirSymlinkEscape(t *testing.T) {
 	if len(entries) != 0 {
 		t.Errorf("upgrade must not write through the symlinked managed directory, found: %v", entries)
 	}
-	sv, err := os.ReadFile(filepath.Join(repo, ".pose", "schema-version"))
+	sv, err := os.ReadFile(instPath(repo, "schema-version"))
 	if err != nil || strings.TrimSpace(string(sv)) != "0" {
 		t.Errorf("schema-version must not advance on a blocked (partial) upgrade: content=%q err=%v", sv, err)
 	}

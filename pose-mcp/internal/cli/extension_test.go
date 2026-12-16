@@ -433,3 +433,39 @@ func TestExtensionInstallDryRunShowsDefaultTargetWithoutWriting(t *testing.T) {
 		t.Fatal("dry-run wrote to the default target")
 	}
 }
+
+// TestARuleExtensionLandsWhereTheLayoutKeepsRules covers spec
+// pose-instance-layout-switch R10: a package names .pose/rules/ in the
+// layout-1 vocabulary; a layout-2 instance gets the file under
+// .pose/governance/rules/, never below the barrier file at the old path, and
+// a remove finds it there.
+func TestARuleExtensionLandsWhereTheLayoutKeepsRules(t *testing.T) {
+	fakeSignedInstall(t)
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, ".pose"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, ".pose", "project.json"), []byte(`{"schema_version":2,"project_id":"proj.x","layout_version":2}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, ".pose", "rules"), []byte("pose-layout-2-marker: .pose/governance/rules\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	pkg := writeExtPkg(t, t.TempDir(), "acme-rule", "1.0.0", "rule", map[string]string{".pose/rules/acme.md": "rule body"}, nil)
+	if code, out := runExt(t, root, "install", pkg, "--yes"); code != 0 {
+		t.Fatalf("install exit=%d out=%s", code, out)
+	}
+	landed := filepath.Join(root, ".pose", "governance", "rules", "acme.md")
+	if content, err := os.ReadFile(landed); err != nil || string(content) != "rule body" {
+		t.Fatalf("R10: the rule did not land in the layout-2 rules: %v %q", err, content)
+	}
+	if info, err := os.Lstat(filepath.Join(root, ".pose", "rules")); err != nil || !info.Mode().IsRegular() {
+		t.Fatalf("R10: the barrier file at the old path changed: %v", err)
+	}
+	if code, out := runExt(t, root, "remove", "acme-rule", "--yes"); code != 0 {
+		t.Fatalf("remove exit=%d out=%s", code, out)
+	}
+	if _, err := os.Stat(landed); !os.IsNotExist(err) {
+		t.Fatalf("R10: remove left the rule in place: %v", err)
+	}
+}

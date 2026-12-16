@@ -85,7 +85,7 @@ func cmdImport(args []string, stdout, stderr io.Writer) int {
 
 	warningCount := 0
 	for _, unit := range units {
-		destination := filepath.ToSlash(filepath.Join(".pose", "specs", unit.slug, "spec.md"))
+		destination := instanceRel(root, "specs", unit.slug, "spec.md")
 		action := "write"
 		if opts.dryRun {
 			action = "dry-run"
@@ -492,7 +492,7 @@ func preflightImport(root string, units []importUnit) error {
 			return fmt.Errorf("multiple source specs normalize to slug %q", unit.slug)
 		}
 		seen[unit.slug] = struct{}{}
-		destination := filepath.Join(root, ".pose", "specs", unit.slug, "spec.md")
+		destination := instanceFile(root, "specs", unit.slug, "spec.md")
 		if _, err := os.Lstat(destination); err == nil {
 			return fmt.Errorf("destination already exists: %s", destination)
 		} else if !os.IsNotExist(err) {
@@ -510,7 +510,7 @@ func writeImportedSpecs(root string, units []importUnit, rendered []string) erro
 		}
 	}
 	for i, unit := range units {
-		dir := filepath.Join(root, ".pose", "specs", unit.slug)
+		dir := instanceFile(root, "specs", unit.slug)
 		if err := os.Mkdir(dir, 0o755); err != nil {
 			rollback()
 			return fmt.Errorf("create destination %s: %w", dir, err)

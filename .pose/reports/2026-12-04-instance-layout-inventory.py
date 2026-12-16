@@ -8,7 +8,11 @@ engine source files that name it (its readers and writers)."""
 import os, re, subprocess, sys
 
 engine = sys.argv[1]
-instances = [a.split("=", 1) for a in sys.argv[2:]]
+# name=root names an instance; consumers:name=root names a repository whose
+# files outside the engine are searched for layout-1 paths (spec
+# pose-instance-layout-switch R10).
+instances = [a.split("=", 1) for a in sys.argv[2:] if not a.startswith("consumers:")]
+repositories = [a[len("consumers:"):].split("=", 1) for a in sys.argv[2:] if a.startswith("consumers:")]
 src = open(os.path.join(engine, "pose-mcp/internal/pose/instance_layout.go")).read()
 mapping = dict(re.findall(r'^\s*"([^"]+)":\s*"([^"]+)",', src[src.index("layoutV2Map"):src.index("var layoutVersions")], re.M))
 fixed = {"project.json", "schema-version", "LICENSE", "NOTICE", "README.md", "migrations", "cache", "knowledge"}
@@ -87,7 +91,7 @@ def consumers(name):
 data = {n: entries(r) for n, r in instances}
 names = sorted(set().union(*[set(d) for d in data.values()]))
 print("# Inventário das instâncias `.pose/` (layout de propósito)\n")
-print("Gerado por `python3 -I .pose/reports/2026-12-04-instance-layout-inventory.py <motor> " + " ".join(f"{n}=<raiz>" for n, _ in instances) + "`.\n")
+print("Gerado por `python3 -I .pose/reports/2026-12-04-instance-layout-inventory.py <motor> " + " ".join([f"{n}=<raiz>" for n, _ in instances] + [f"consumers:{n}=<raiz>" for n, _ in repositories]) + "`.\n")
 # The revisions measured are part of the snapshot: without them the recipe
 # cannot rebuild a baseline (batch round 28, Layout11SnapshotPins).
 def revision(root):
@@ -112,3 +116,46 @@ for name in names:
         cells.append(f"{v[0]} arq., {v[1]//1024} KiB" if v else "—")
     shown = ", ".join(f"`{c}`" for c in consumers(name))
     print(f"| `{name}` | `{to}` | " + " | ".join(cells) + f" | {shown or 'nenhum literal; via resolvedor'} |")
+
+# Consumers outside the engine (R10): every tracked file of each repository
+# named with consumers: that quotes a layout-1 path under .pose/, outside the
+# engine's own code (listed above), the instances' records, generated sites
+# and run artifacts. Markdown is the documentation gate's (R3–R5) and counted
+# apart.
+moved = sorted((k for k, v in mapping.items() if k != v and k not in fixed), key=len, reverse=True)
+pattern = r"\.pose/(" + "|".join(re.escape(k) for k in moved) + r")([/\"'` ]|$)"
+excluded = [":!.pose", ":!pose-mcp/internal", ":!pose-mcp/cmd", ":!.docs-site-build", ":!.harness-runs", ":!*/.harness-runs", ":!locales"]
+def kind(path):
+    if path.startswith(".github/workflows/"):
+        return "CI"
+    if path.endswith(".md"):
+        return "documentação"
+    if path.startswith(("tests/", "examples/")) or "_test." in path or "/testdata/" in path:
+        return "teste"
+    if path.startswith("scripts/") or path.endswith((".sh", ".py")):
+        return "script"
+    if path.startswith("extensions/"):
+        return "extensão"
+    if path.startswith((".gitignore", ".gitleaks")):
+        return "configuração do repositório"
+    return "código do produto"
+if repositories:
+    print("\n## Consumidores fora do motor\n")
+    print("Arquivos rastreados de cada repositório, fora do código do motor, dos registros da instância, de sites gerados e de artefatos de execução, que citam um caminho do layout 1 sob `.pose/` que a migração move. A documentação (Markdown) é do gate de documentação e só é contada. Um consumidor de código, script, teste, CI ou extensão lê o caminho diretamente, não pelo resolvedor de layout: muda junto com a migração (R10).\n")
+    for repo, root in repositories:
+        res = subprocess.run(["git", "-C", root, "grep", "-l", "-E", pattern, "--", "."] + excluded, capture_output=True, text=True)
+        files = sorted(res.stdout.split())
+        docs = [f for f in files if kind(f) == "documentação"]
+        print(f"### {repo} (`{revision(root)}`)\n")
+        print(f"{len(files) - len(docs)} consumidores fora da documentação; {len(docs)} arquivos de documentação.\n")
+        print("| Arquivo | Tipo | Caminhos do layout 1 citados |\n|---|---|---|")
+        for f in files:
+            if f in docs:
+                continue
+            try:
+                text = open(os.path.join(root, f), errors="replace").read()
+            except OSError:
+                continue
+            cited = sorted({m.group(1) for m in re.finditer(pattern, text)})
+            print(f"| `{f}` | {kind(f)} | " + ", ".join(f"`{c}`" for c in cited) + " |")
+        print()

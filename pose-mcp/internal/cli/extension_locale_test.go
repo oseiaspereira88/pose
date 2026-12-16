@@ -68,7 +68,7 @@ func TestExtensionInstallUsesExplicitLocaleOverlay(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("install exit=%d out=%s", code, out)
 	}
-	installed, err := os.ReadFile(filepath.Join(root, ".pose", "rules", "x.md"))
+	installed, err := os.ReadFile(instPath(root, "rules/x.md"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -90,7 +90,7 @@ func TestExtensionInstallFallsBackToBaseWhenLocaleOverlayAbsent(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("install exit=%d out=%s", code, out)
 	}
-	installed, err := os.ReadFile(filepath.Join(root, ".pose", "rules", "y.md"))
+	installed, err := os.ReadFile(instPath(root, "rules/y.md"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -121,7 +121,7 @@ func TestExtensionInstallAutoDetectsTargetLocaleWithoutFlag(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("install exit=%d out=%s", code, out)
 	}
-	installed, err := os.ReadFile(filepath.Join(root, ".pose", "rules", "z.md"))
+	installed, err := os.ReadFile(instPath(root, "rules/z.md"))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -18,7 +17,7 @@ import (
 // that would open a maintainer request.
 func TestAWeakerIndependenceIsRefusedBeforeAvailability(t *testing.T) {
 	root := t.TempDir()
-	os.MkdirAll(filepath.Join(root, ".pose", "policy"), 0o755)
+	os.MkdirAll(instPath(root, "policy"), 0o755)
 	_, _, _, code, err := routeDelegateAgent(posemodel.Store{Root: root}, "review", "spec:x", "", delegateFlags{independence: posemodel.ReviewerLevelSession}, time.Now())
 	if code != 2 || err == nil || !strings.Contains(err.Error(), "weaker than the project's default") || errors.Is(err, posemodel.ErrNoReviewerAdapter) {
 		t.Fatalf("N706: a weaker override was not refused first: %d %v", code, err)
@@ -34,7 +33,7 @@ func TestRetiringDelegatedReviewRemovesTheFloor(t *testing.T) {
 	if code := initDelegation(root, &out, &errOut); code != 0 {
 		t.Fatal(code, errOut.String())
 	}
-	path := filepath.Join(root, ".pose/policy/review.json")
+	path := instPath(root, "policy/review.json")
 	raw, _ := os.ReadFile(path)
 	var doc map[string]any
 	if err := json.Unmarshal(raw, &doc); err != nil {

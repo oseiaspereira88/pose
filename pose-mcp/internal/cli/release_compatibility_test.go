@@ -43,7 +43,7 @@ func TestPreviousReleaseReadsThisEnginesReviewPolicy(t *testing.T) {
 
 	prev := buildReleaseFromTag(t, root, tag)
 	instance := instanceWrittenByThisEngine(t)
-	policy := filepath.Join(instance, ".pose", "policy", "review.json")
+	policy := instPath(instance, "policy/review.json")
 
 	// The control comes first. If the probe did not reach the policy loader,
 	// the real assertion below would pass for the wrong reason — which is how
@@ -256,7 +256,7 @@ func instanceWrittenByThisEngine(t *testing.T) string {
 	if code := cmdInstall([]string{dir}, io_Discard{}, io_Discard{}); code != 0 {
 		t.Fatalf("pose install exited %d", code)
 	}
-	if _, err := os.Stat(filepath.Join(dir, ".pose", "policy", "review.json")); err != nil {
+	if _, err := os.Stat(instPath(dir, "policy/review.json")); err != nil {
 		t.Fatalf("this engine wrote no review policy to compare: %v", err)
 	}
 	return dir

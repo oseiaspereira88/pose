@@ -79,7 +79,7 @@ func TestCmdDocsCheck_ExplainUnknownRuleErrors(t *testing.T) {
 
 func writeCLIDocsFixture(t *testing.T, root, rel, content string) {
 	t.Helper()
-	full := filepath.Join(root, filepath.FromSlash(rel))
+	full := instRef(root, rel)
 	if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
 		t.Fatal(err)
 	}

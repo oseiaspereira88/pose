@@ -269,7 +269,7 @@ func detectConflicts(root string, m *extensionManifest, lock *extensionLock) []e
 		}
 	}
 	for _, target := range m.Files {
-		abs := filepath.Join(root, filepath.FromSlash(target))
+		abs := extensionTargetPath(root, target)
 		info, err := os.Stat(abs)
 		if err != nil {
 			continue // does not exist yet — safe to create
@@ -379,7 +379,7 @@ func applyExtensionInstall(root, pkgDir, locale string, m *extensionManifest, pl
 		}
 	}()
 	for _, target := range m.Files {
-		abs := filepath.Join(root, filepath.FromSlash(target))
+		abs := extensionTargetPath(root, target)
 		var pre []byte
 		existed := false
 		if b, statErr := os.ReadFile(abs); statErr == nil {
@@ -561,7 +561,7 @@ func cmdExtensionInstall(root string, args []string, stdout, stderr io.Writer) i
 		Digest: plan.Digest, Files: map[string]string{}, Provenance: m.Provenance, SignatureVerified: plan.SignatureOK,
 	}
 	for _, f := range m.Files {
-		d, ferr := fileDigest(filepath.Join(root, filepath.FromSlash(f)))
+		d, ferr := fileDigest(extensionTargetPath(root, f))
 		if ferr != nil {
 			fmt.Fprintf(stderr, "pose extension install: recording lock digest for %s: %v\n", f, ferr)
 			return 1
@@ -628,7 +628,7 @@ func cmdExtensionRemove(root string, args []string, stdout, stderr io.Writer) in
 	}
 	sort.Strings(targets)
 	for _, f := range targets {
-		abs := filepath.Join(root, filepath.FromSlash(f))
+		abs := extensionTargetPath(root, f)
 		d, ferr := fileDigest(abs)
 		if ferr == nil && d != entry.Files[f] {
 			modified++
@@ -650,7 +650,7 @@ func cmdExtensionRemove(root string, args []string, stdout, stderr io.Writer) in
 		return 2
 	}
 	for _, f := range targets {
-		_ = os.Remove(filepath.Join(root, filepath.FromSlash(f)))
+		_ = os.Remove(extensionTargetPath(root, f))
 	}
 	delete(lock.Extensions, id)
 	if err := writeExtensionLock(root, lock); err != nil {
@@ -675,4 +675,13 @@ func boolToExit(ok bool) int {
 		return 0
 	}
 	return 1
+}
+
+// extensionTargetPath is where a package file lands: a manifest names its
+// targets in the layout-1 vocabulary (.pose/rules/...), and a layout-2
+// instance keeps them where its layout does, never under the barrier file
+// at the old path (spec pose-instance-layout-switch R10). The manifest and
+// the lock keep the name as the package wrote it.
+func extensionTargetPath(root, target string) string {
+	return filepath.Join(root, filepath.FromSlash(posemodel.ResolveInstanceRef(root, target)))
 }

@@ -18,7 +18,7 @@ func TestABMProgressiveReviewInstallAndCLIPlan(t *testing.T) {
 	if code := Main([]string{"install", root, "--skip-mcp"}, &out, &errOut); code != 0 {
 		t.Fatalf("install code=%d err=%s", code, errOut.String())
 	}
-	policyPath := filepath.Join(root, ".pose/policy/review.json")
+	policyPath := instPath(root, "policy/review.json")
 	raw, err := os.ReadFile(policyPath)
 	if err != nil {
 		t.Fatal(err)
@@ -28,7 +28,7 @@ func TestABMProgressiveReviewInstallAndCLIPlan(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, name := range []string{"engineering-judgment", "high-criticality-review"} {
-		if _, err := os.Stat(filepath.Join(root, ".pose/review-profiles", name+".json")); err != nil {
+		if _, err := os.Stat(filepath.Join(instPath(root, "review-profiles"), name+".json")); err != nil {
 			t.Fatalf("profile not installed: %v", err)
 		}
 		if bytes.Contains(raw, []byte(name+"@1")) {
@@ -101,7 +101,7 @@ func TestABMProgressiveReviewCLIShowsBandAndDeclaredForecast(t *testing.T) {
 	if code := Main([]string{"install", root, "--skip-mcp"}, &out, &errOut); code != 0 {
 		t.Fatalf("install code=%d err=%s", code, errOut.String())
 	}
-	raw, err := os.ReadFile(filepath.Join(root, ".pose/policy/review.json"))
+	raw, err := os.ReadFile(instPath(root, "policy/review.json"))
 	if err != nil {
 		t.Fatal(err)
 	}

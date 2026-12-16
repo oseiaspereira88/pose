@@ -59,7 +59,7 @@ func loadKnowledgeArtifacts(root string) ([]knowledgeArtifact, error) {
 // Returns slug → citing spec slugs (sorted, unique).
 func collectKnowledgeRefs(root string) map[string][]string {
 	refs := map[string]map[string]bool{}
-	paths, _ := filepath.Glob(filepath.Join(root, ".pose", "specs", "*", "spec.md"))
+	paths, _ := filepath.Glob(filepath.Join(instanceFile(root, "specs"), "*", "spec.md"))
 	for _, path := range paths {
 		raw, err := os.ReadFile(path)
 		if err != nil {

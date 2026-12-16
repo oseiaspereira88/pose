@@ -21,7 +21,8 @@ func onboardingInstall(t *testing.T, locale string) string {
 	if code := cmdInstall([]string{repo, "--project-id", "proj.onboard", "--project-name", "Onboard", "--locale", locale}, &out, &errB); code != 0 {
 		t.Fatalf("install exit=%d err=%s", code, errB.String())
 	}
-	if !strings.Contains(out.String(), "onboarding spec: .pose/specs/") && !strings.Contains(out.String(), "spec de onboarding: .pose/specs/") {
+	specs := strings.TrimPrefix(filepath.ToSlash(instPath(repo, "specs")), filepath.ToSlash(repo)+"/") + "/"
+	if !strings.Contains(out.String(), "onboarding spec: "+specs) && !strings.Contains(out.String(), "spec de onboarding: "+specs) {
 		t.Fatalf("install did not say it scaffolded the onboarding spec:\n%s", out.String())
 	}
 	return repo

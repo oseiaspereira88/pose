@@ -1223,7 +1223,7 @@ func runDoctorDiagnostics(locale cliLocale) (root string, findings []doctorFindi
 		}
 	}
 
-	if paths, err := filepath.Glob(filepath.Join(root, ".pose/review-bundles/*.json")); err == nil {
+	if paths, err := filepath.Glob(filepath.Join(instanceFile(root, "review-bundles"), "*.json")); err == nil {
 		missingContracts, missingGates, examined := 0, 0, 0
 		for _, path := range paths {
 			raw, err := os.ReadFile(path)

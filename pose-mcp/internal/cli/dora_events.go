@@ -52,7 +52,7 @@ var validSeverity = map[string]bool{"minor": true, "major": true, "critical": tr
 var validEventSource = map[string]bool{"manual": true, "ci": true, "webhook": true}
 
 func eventsDir(root, kind string) string {
-	return filepath.Join(root, ".pose", "events", kind)
+	return instanceFile(root, "events", kind)
 }
 
 func monthlyEventPath(root, kind string, t time.Time) string {

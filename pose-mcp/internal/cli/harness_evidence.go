@@ -41,7 +41,7 @@ var validEvidenceStatus = map[string]bool{"success": true, "failure": true}
 var validEvidenceSource = map[string]bool{"harness": true, "manual": true}
 
 func harnessEvidenceDir(root string) string {
-	return filepath.Join(root, ".pose", "reports", "history")
+	return instanceFile(root, "reports", "history")
 }
 
 func harnessEvidencePath(root string, t time.Time) string {

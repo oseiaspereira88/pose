@@ -27,7 +27,7 @@ func TestUpdateForceWithACorruptFragmentReportsWhatWasDelivered(t *testing.T) {
 	if code := cmdInstall([]string{repo, "--skip-mcp"}, &out, &errB); code != 0 {
 		t.Fatalf("install exit=%d err=%s", code, errB.String())
 	}
-	fragments := filepath.Join(repo, ".pose", "changelogs", "unreleased")
+	fragments := instPath(repo, "changelogs/unreleased")
 	if err := os.MkdirAll(fragments, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -36,7 +36,7 @@ func TestUpdateForceWithACorruptFragmentReportsWhatWasDelivered(t *testing.T) {
 	}
 	// A machinery file the refresh must put back, so delivery is observed
 	// rather than assumed.
-	workflow := filepath.Join(repo, ".pose", "workflows", "feature.md")
+	workflow := instPath(repo, "workflows/feature.md")
 	if err := os.Remove(workflow); err != nil {
 		t.Fatal(err)
 	}

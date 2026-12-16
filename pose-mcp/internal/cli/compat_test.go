@@ -86,7 +86,7 @@ func compatInstance(t *testing.T, schema string) string {
 		}
 	}
 	if schema != "" {
-		if err := os.WriteFile(filepath.Join(dir, ".pose", "schema-version"), []byte(schema+"\n"), 0o644); err != nil {
+		if err := os.WriteFile(instPath(dir, "schema-version"), []byte(schema+"\n"), 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -102,7 +102,7 @@ func TestCompatibilityUpgradeFromLegacyInstance(t *testing.T) {
 		if code := Main([]string{"update"}, &out, &errB); code != 0 {
 			t.Fatalf("update exit=%d stderr=%s", code, errB.String())
 		}
-		b, err := os.ReadFile(filepath.Join(dir, ".pose", "schema-version"))
+		b, err := os.ReadFile(instPath(dir, "schema-version"))
 		if err != nil || strings.TrimSpace(string(b)) != "1" {
 			t.Fatalf("schema-version after update = %q (err=%v), want 1", b, err)
 		}

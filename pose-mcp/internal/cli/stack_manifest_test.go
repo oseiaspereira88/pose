@@ -107,7 +107,7 @@ func TestInstallSeedsModuleMetadataForCloudflareWorkersModule(t *testing.T) {
 		t.Fatalf("install exit=%d\nout=%s\nerr=%s", code, out.String(), errB.String())
 	}
 
-	raw, err := os.ReadFile(filepath.Join(repo, ".pose", "indexes", "module-metadata.json"))
+	raw, err := os.ReadFile(instPath(repo, "indexes/module-metadata.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -124,7 +124,7 @@ func TestInstallSeedsModuleMetadataForCloudflareWorkersModule(t *testing.T) {
 	if entry["domain"] != "cloudflare-workers" {
 		t.Errorf("edge module domain = %q, want cloudflare-workers", entry["domain"])
 	}
-	raw2, err := os.ReadFile(filepath.Join(repo, ".pose", "indexes", "validation-matrix.json"))
+	raw2, err := os.ReadFile(instPath(repo, "indexes/validation-matrix.json"))
 	if err != nil {
 		t.Fatal(err)
 	}

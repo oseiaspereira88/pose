@@ -21,8 +21,8 @@ func identityFixture(t *testing.T) string {
 	if out, err := exec.Command("git", "-C", root, "config", "user.email", "Ada.Lovelace@example.com").CombinedOutput(); err != nil {
 		t.Fatalf("git config: %v %s", err, out)
 	}
-	mustWrite(t, filepath.Join(root, ".pose/specs/2026-10-04-storage.md"), "---\nslug: storage\nstatus: in-progress\n---\n\n# Spec: storage\n\n## 2. Requirements\n\n- R4: Keep reading schema v1 records.\n")
-	mustWrite(t, filepath.Join(root, ".pose/policy/actions.json"), `{"_comment":"kept","schema_version":1,"roles":{}}`)
+	mustWrite(t, instPath(root, "specs/2026-10-04-storage.md"), "---\nslug: storage\nstatus: in-progress\n---\n\n# Spec: storage\n\n## 2. Requirements\n\n- R4: Keep reading schema v1 records.\n")
+	mustWrite(t, instPath(root, "policy/actions.json"), `{"_comment":"kept","schema_version":1,"roles":{}}`)
 	return root
 }
 
@@ -54,7 +54,7 @@ func TestIdentityAddSuggestsTheGitNameAndRegistersTheKey(t *testing.T) {
 		!strings.Contains(out, "does not prove presence") || !strings.Contains(out, "identity.apply=false") {
 		t.Fatalf("preview: %d %s", code, out)
 	}
-	if raw, _ := os.ReadFile(filepath.Join(root, ".pose/policy/actions.json")); strings.Contains(string(raw), "keys") {
+	if raw, _ := os.ReadFile(instPath(root, "policy/actions.json")); strings.Contains(string(raw), "keys") {
 		t.Fatal("a preview wrote the policy")
 	}
 	if code, out = runPose(t, root, "identity", "add", "--key", key, "--apply"); code == 0 || !strings.Contains(out, "private key") {
@@ -85,7 +85,7 @@ func TestIdentityAddSuggestsTheGitNameAndRegistersTheKey(t *testing.T) {
 	if !strings.Contains(string(fingerprint), doc.Principals[0].Keys[0].Fingerprint) {
 		t.Fatalf("the listed fingerprint is not ssh-keygen's: %s", fingerprint)
 	}
-	raw, _ := os.ReadFile(filepath.Join(root, ".pose/policy/actions.json"))
+	raw, _ := os.ReadFile(instPath(root, "policy/actions.json"))
 	if !strings.Contains(string(raw), `"_comment": "kept"`) {
 		t.Fatalf("editing lost the comment: %s", raw)
 	}
@@ -105,7 +105,7 @@ func TestSignedAnswerThroughTheCLIIsVerifiedAndReverified(t *testing.T) {
 	if code, out := runPose(t, root, "identity", "add", "human:maintainer", "--key", key+".pub", "--role", "maintainer", "--apply"); code != 0 {
 		t.Fatalf("identity add: %s", out)
 	}
-	mustWrite(t, filepath.Join(root, ".pose/policy/actions.json"), strings.Replace(readFileString(t, filepath.Join(root, ".pose/policy/actions.json")), `"identity_assurance": "declared"`, `"identity_assurance": "verified"`, 1))
+	mustWrite(t, instPath(root, "policy/actions.json"), strings.Replace(readFileString(t, instPath(root, "policy/actions.json")), `"identity_assurance": "declared"`, `"identity_assurance": "verified"`, 1))
 	code, out := runPose(t, root, append(append([]string{}, openArgs...), "--apply", "--json")...)
 	if code != 0 {
 		t.Fatalf("open: %s", out)
@@ -147,7 +147,7 @@ func TestSignedAnswerThroughTheCLIIsVerifiedAndReverified(t *testing.T) {
 func TestDoctorReportsHumanRolesThatCannotProveAnAnswer(t *testing.T) {
 	keygen := sshKeygenOrSkip(t)
 	repo, _ := installedInstance(t)
-	actions := filepath.Join(repo, ".pose/policy/actions.json")
+	actions := instPath(repo, "policy/actions.json")
 	mustWrite(t, actions, `{"schema_version":1,"roles":{"maintainer":["human:ada"]},"identity_assurance":"verified"}`)
 	f, _ := findDoctorFinding(runDoctorJSON(t, repo), "actions.keys")
 	if f.Level != "warn" || !strings.Contains(f.Message, "human:ada") || !strings.Contains(f.Hint, "pose identity add") {

@@ -67,6 +67,60 @@ R7 e R9 ficam em `internal/pose/layout_barrier.go`: `EnsureLayoutBarrier` grava 
 - modified: POSE.md
 - modified: locales/pt-BR/POSE.md
 - created: .pose/starts/pose-instance-layout-switch.json
+- modified: .pose/reports/2026-12-04-instance-layout-inventory.py
+- modified: pose-mcp/internal/cli/action_presence_parity_test.go
+- modified: pose-mcp/internal/cli/adopt_test.go
+- modified: pose-mcp/internal/cli/brownfield_kits_test.go
+- modified: pose-mcp/internal/cli/changelog_fill_test.go
+- modified: pose-mcp/internal/cli/cli_test.go
+- modified: pose-mcp/internal/cli/compat_test.go
+- modified: pose-mcp/internal/cli/configuration_review_test.go
+- modified: pose-mcp/internal/cli/contribute.go
+- modified: pose-mcp/internal/cli/delegate_test.go
+- modified: pose-mcp/internal/cli/delegated_review_capability_test.go
+- modified: pose-mcp/internal/cli/docs_test.go
+- modified: pose-mcp/internal/cli/doctor_instance_config_test.go
+- modified: pose-mcp/internal/cli/dora_events.go
+- modified: pose-mcp/internal/cli/effects_reported_test.go
+- modified: pose-mcp/internal/cli/extension.go
+- modified: pose-mcp/internal/cli/extension_locale_test.go
+- modified: pose-mcp/internal/cli/extension_test.go
+- modified: pose-mcp/internal/cli/fresh_install_health_test.go
+- modified: pose-mcp/internal/cli/harness_evidence.go
+- modified: pose-mcp/internal/cli/identity_test.go
+- modified: pose-mcp/internal/cli/import.go
+- modified: pose-mcp/internal/cli/install_locale_identity_test.go
+- modified: pose-mcp/internal/cli/knowledge_usage.go
+- modified: pose-mcp/internal/cli/lint_delivery_profiles_test.go
+- modified: pose-mcp/internal/cli/onboarding_test.go
+- modified: pose-mcp/internal/cli/progressive_review_test.go
+- modified: pose-mcp/internal/cli/project_file_cli_test.go
+- modified: pose-mcp/internal/cli/recurrence_effect.go
+- modified: pose-mcp/internal/cli/release_compatibility_test.go
+- modified: pose-mcp/internal/cli/report_limitation.go
+- modified: pose-mcp/internal/cli/review_closeout_test.go
+- modified: pose-mcp/internal/cli/review_convergence_flow_test.go
+- modified: pose-mcp/internal/cli/review_convergence_round33_test.go
+- modified: pose-mcp/internal/cli/review_policy_adoption_test.go
+- modified: pose-mcp/internal/cli/reviewer_independence_round30_test.go
+- modified: pose-mcp/internal/cli/reviewer_independence_routing_test.go
+- modified: pose-mcp/internal/cli/semantic_suggest.go
+- modified: pose-mcp/internal/cli/setup_test.go
+- modified: pose-mcp/internal/cli/stack_manifest_test.go
+- modified: pose-mcp/internal/cli/stack_seed_test.go
+- modified: pose-mcp/internal/cli/update_dryrun_test.go
+- modified: pose-mcp/internal/cli/update_preview_composition_test.go
+- modified: pose-mcp/internal/cli/update_preview_linux_test.go
+- modified: pose-mcp/internal/cli/update_preview_test.go
+- modified: pose-mcp/internal/cli/update_reports_delivered_state_test.go
+- modified: pose-mcp/internal/cli/upgrade_test.go
+- modified: pose-mcp/internal/cli/validation_cost_test.go
+- modified: pose-mcp/internal/pose/delegated_review_adoption.go
+- modified: pose-mcp/internal/pose/review_attempt_ledger.go
+- modified: pose-mcp/internal/pose/testdata/pose_path_literals.json
+- created: .pose/reports/2026-12-16-instance-layout-inventory.md
+- created: pose-mcp/internal/cli/instance_path_helper_test.go
+- created: pose-mcp/internal/cli/instance_paths.go
 
 ## 4. Tasks
 
@@ -92,3 +146,4 @@ Rascunho: nada entregue ainda.
 
 ### Execution log
 - 2026-12-16: R7, R9: EnsureLayoutBarrier after the migration publishes layout 2; check, doctor, update and install expect the schema of the layout; update completes a partial barrier. Measured with v7.4.1 on a migrated copy: check, index, new-spec, update, state init, new-adr and new-roadmap stop.
+- 2026-12-16: R1, R10 (in progress): direct filesystem readers and writers (import, contribute, report-limitation, DORA events, harness evidence, recurrence, semantic suggest, knowledge usage, doctor bundles, delegation activation, ledger history) and extension targets resolve through the layout; consumer inventory regenerated with pose-dist and Harne8 consumers; cli tests resolve fixture paths. Layout 2 is not yet the default.

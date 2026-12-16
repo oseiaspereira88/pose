@@ -91,7 +91,7 @@ func TestInstallWarnsWhenTargetAlreadyFailsBeforeAnyWrite(t *testing.T) {
 		t.Fatalf("install exit=%d err=%s", code, errB.String())
 	}
 	// Break the instance in a way unrelated to anything a rerun would touch.
-	matrixPath := filepath.Join(repo, ".pose", "indexes", "validation-matrix.json")
+	matrixPath := instPath(repo, "indexes/validation-matrix.json")
 	if err := os.WriteFile(matrixPath, []byte(`{"defaults":{"mode":"strict"},"stacks":{},"unknownKey":true}`), 0o644); err != nil {
 		t.Fatal(err)
 	}

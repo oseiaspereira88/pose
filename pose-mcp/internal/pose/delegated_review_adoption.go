@@ -158,7 +158,7 @@ func (d PolicyDocs) publishDelegationActivationReading(store Store, review []byt
 	if !found {
 		return fmt.Errorf("delegation policy disappeared before activation")
 	}
-	before, err := read(filepath.Join(store.Root, path), 1<<20)
+	before, err := read(InstancePath(store.Root, path), 1<<20)
 	if err != nil {
 		return err
 	}
@@ -188,7 +188,7 @@ func (d PolicyDocs) publishDelegationActivationReading(store Store, review []byt
 		}
 		unsynced = err
 	}
-	after, readErr := read(filepath.Join(store.Root, path), 1<<20)
+	after, readErr := read(InstancePath(store.Root, path), 1<<20)
 	_, currentPath, currentFound, policyErr := store.LoadDelegationPolicy()
 	if readErr == nil && bytes.Equal(before, after) && policyErr == nil && currentFound && currentPath == path {
 		if unsynced != nil {

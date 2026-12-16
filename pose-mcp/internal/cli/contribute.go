@@ -18,8 +18,6 @@ import (
 
 const (
 	contributorModeMarker = "<!-- pose:contributor-mode -->"
-	contributorStateFile  = ".pose/state/contributor.json"
-	contributionsDir      = ".pose/contributions"
 )
 
 type contributorState struct {
@@ -42,7 +40,7 @@ type stagedContribution struct {
 }
 
 func loadContributorStateIn(files posepkg.Files, root string) (*contributorState, error) {
-	path := filepath.Join(root, filepath.FromSlash(contributorStateFile))
+	path := instanceFile(root, "state/contributor.json")
 	raw, err := files.ReadFile(path)
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -67,7 +65,7 @@ func loadContributorState(root string) (*contributorState, error) {
 }
 
 func writeContributorState(root string, s *contributorState) error {
-	path := filepath.Join(root, filepath.FromSlash(contributorStateFile))
+	path := instanceFile(root, "state/contributor.json")
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
 	}
@@ -139,7 +137,7 @@ func cmdContributeEnable(target string, flags []string, stdout, stderr io.Writer
 		return 1
 	}
 
-	contribDir := filepath.Join(target, filepath.FromSlash(contributionsDir))
+	contribDir := instanceFile(target, "contributions")
 	if err := os.MkdirAll(contribDir, 0o755); err != nil {
 		fmt.Fprintf(stderr, "pose contribute enable: creating contributions dir: %v\n", err)
 		return 1
@@ -229,7 +227,7 @@ func cmdContributeStatus(target string, flags []string, stdout, stderr io.Writer
 		fmt.Fprintln(stdout, text("Status: INACTIVE (disabled)", "Status: INATIVO (desativado)"))
 	}
 	fmt.Fprintf(stdout, text("Upstream repository: %s\n", "Repositório upstream: %s\n"), state.Upstream)
-	fmt.Fprintf(stdout, text("Staged contributions: %d under %s/\n", "Contribuições em rascunho: %d sob %s/\n"), len(staged), contributionsDir)
+	fmt.Fprintf(stdout, text("Staged contributions: %d under %s/\n", "Contribuições em rascunho: %d sob %s/\n"), len(staged), instanceRel(target, "contributions"))
 	fmt.Fprintln(stdout, text(
 		"Privacy rule: Sanitized synthetic reproductions only. Zero private code transmission.",
 		"Regra de privacidade: Apenas reproduções sintéticas sanitizadas. Zero envio de código privado.",
@@ -270,7 +268,7 @@ func cmdContributeStage(target string, flags []string, stdout, stderr io.Writer,
 	}
 	ts := time.Now().UTC().Format("20060102-150405")
 	filename := fmt.Sprintf("%s-%s.md", ts, slug)
-	contribDir := filepath.Join(target, filepath.FromSlash(contributionsDir))
+	contribDir := instanceFile(target, "contributions")
 	_ = os.MkdirAll(contribDir, 0o755)
 
 	filePath := filepath.Join(contribDir, filename)
@@ -458,7 +456,7 @@ func cmdContributeSubmit(target string, flags []string, stdout, stderr io.Writer
 }
 
 func findContributionFile(root, query string) (string, error) {
-	contribDir := filepath.Join(root, filepath.FromSlash(contributionsDir))
+	contribDir := instanceFile(root, "contributions")
 	if _, err := os.Stat(query); err == nil {
 		return query, nil
 	}
@@ -480,7 +478,7 @@ func findContributionFile(root, query string) (string, error) {
 			return filepath.Join(contribDir, e.Name()), nil
 		}
 	}
-	return "", fmt.Errorf("contribution file not found for query %q under %s/", query, contributionsDir)
+	return "", fmt.Errorf("contribution file not found for query %q under %s/", query, instanceRel(root, "contributions"))
 }
 
 func updateContributionStatus(filePath, status, issueURL, reason string) error {
@@ -550,7 +548,7 @@ func updateContributionStatus(filePath, status, issueURL, reason string) error {
 }
 
 func listStagedContributions(root string) ([]stagedContribution, error) {
-	contribDir := filepath.Join(root, filepath.FromSlash(contributionsDir))
+	contribDir := instanceFile(root, "contributions")
 	entries, err := os.ReadDir(contribDir)
 	if err != nil {
 		if os.IsNotExist(err) {

@@ -89,7 +89,7 @@ func TestUpdatePreviewReleaseCurrentTreeAndHistoricalTagStaySeparate(t *testing.
 	if err := p.WriteFile(version, []byte("1.0.0\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	policy := filepath.Join(root, ".pose/policy/release.json")
+	policy := instPath(root, "policy/release.json")
 	raw, err := p.ReadFile(policy)
 	if err != nil {
 		t.Fatal(err)
@@ -113,7 +113,7 @@ func TestUpdatePreviewReleaseCurrentTreeAndHistoricalTagStaySeparate(t *testing.
 	if gaps, _ := checkRelease(root, "v1.0.0", p); len(gaps) != 0 {
 		t.Fatalf("current policy contaminated historical cut: %v", gaps)
 	}
-	archive := filepath.Join(root, ".pose/changelogs/v1.0.0/alpha.md")
+	archive := instPath(root, "changelogs/v1.0.0/alpha.md")
 	if err := p.WriteFile(archive, []byte("corrupt staged fragment"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -123,7 +123,7 @@ func TestUpdatePreviewReleaseCurrentTreeAndHistoricalTagStaySeparate(t *testing.
 	if snap, err := posemodel.ReadReleaseSnapshot(root, "v1.0.0"); err != nil || !snap.Intact() {
 		t.Fatalf("staged bytes replaced immutable tag: %v %+v", err, snap)
 	}
-	manifest := filepath.Join(root, ".pose/releases/v1.0.0/manifest.json")
+	manifest := instPath(root, "releases/v1.0.0/manifest.json")
 	if err := p.WriteFile(manifest, []byte(`{"version":"v1.0.0","version":"v1.0.0"}`), 0o644); err != nil {
 		t.Fatal(err)
 	}

@@ -629,7 +629,7 @@ func (s Store) ReviewRunHistoryFindings() ([]string, error) {
 		// contract to verify. Preserve the report-history gate's existing behavior.
 		present := false
 		for _, root := range roots {
-			if _, err := os.Lstat(filepath.Join(s.Root, root)); !os.IsNotExist(err) {
+			if _, err := os.Lstat(InstancePath(s.Root, root)); !os.IsNotExist(err) {
 				present = true
 				break
 			}

@@ -15,7 +15,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
@@ -97,7 +96,7 @@ func collectRecurringPatterns(root string) []recurringPattern {
 // body when section extraction finds nothing (still bounded by
 // sanitization either way).
 func specQueryText(root, slug string) (string, error) {
-	path := filepath.Join(root, ".pose", "specs", slug, "spec.md")
+	path := instanceFile(root, "specs", slug, "spec.md")
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		return "", err
@@ -332,7 +331,7 @@ func cmdSuggestFeedback(root string, args []string, stdout, stderr io.Writer) in
 	now := time.Now().UTC()
 	fb.RecordedAt = now.Format(time.RFC3339)
 	line, _ := json.Marshal(fb)
-	path := filepath.Join(root, ".pose", "reports", "history", "semantic-feedback-"+now.Format("2006-01")+".jsonl")
+	path := instanceFile(root, "reports", "history", "semantic-feedback-"+now.Format("2006-01")+".jsonl")
 	if err := appendEvent(path, line); err != nil {
 		fmt.Fprintln(stderr, err)
 		return 1

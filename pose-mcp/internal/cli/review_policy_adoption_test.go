@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"io/fs"
 	"os"
-	"path/filepath"
 	"testing"
 	"time"
 
@@ -27,7 +26,7 @@ func reviewPolicyDatedKey(key string) bool {
 // recorded — so an instance that receives one never earns its own.
 func readInstalledReviewPolicy(t *testing.T, root string) map[string]any {
 	t.Helper()
-	raw, err := os.ReadFile(filepath.Join(root, ".pose/policy/review.json"))
+	raw, err := os.ReadFile(instPath(root, "policy/review.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -129,7 +128,7 @@ func TestShippedReviewPolicyCarriesNoAdoptionDate(t *testing.T) {
 // and the stamp never overwrites a decision the instance already made.
 func TestUpdateKeepsRecordedAdoption(t *testing.T) {
 	root, _ := installFreshInstance(t)
-	path := filepath.Join(root, ".pose/policy/review.json")
+	path := instPath(root, "policy/review.json")
 	doc := readInstalledReviewPolicy(t, root)
 	doc["explicit_judgment_adopted_at"] = "2026-01-02"
 	doc["component_aware_adopted_at"] = "2026-01-03"

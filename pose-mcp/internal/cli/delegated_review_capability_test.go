@@ -85,14 +85,14 @@ func TestDelegationInitAcceptedOfferCreatesOnlyExecutorTrust(t *testing.T) {
 	if err != nil || secondPolicy.ConclusionsIssuer() != policy.ConclusionsIssuer() {
 		t.Fatal(secondPolicy, err)
 	}
-	before, _ := os.ReadFile(filepath.Join(root, ".pose/policy/review.json"))
-	config, _ := os.ReadFile(filepath.Join(root, ".pose/policy/delegation.json"))
+	before, _ := os.ReadFile(instPath(root, "policy/review.json"))
+	config, _ := os.ReadFile(instPath(root, "policy/delegation.json"))
 	setupInput = func() (io.Reader, bool) { t.Fatal("existing init asked again"); return nil, false }
 	if code := cmdInitCommand(root, nil, &out, &errOut); code != 0 {
 		t.Fatal(code, errOut.String())
 	}
-	after, _ := os.ReadFile(filepath.Join(root, ".pose/policy/review.json"))
-	again, _ := os.ReadFile(filepath.Join(root, ".pose/policy/delegation.json"))
+	after, _ := os.ReadFile(instPath(root, "policy/review.json"))
+	again, _ := os.ReadFile(instPath(root, "policy/delegation.json"))
 	if !bytes.Equal(before, after) || !bytes.Equal(config, again) {
 		t.Fatal("existing init rewrote adoption")
 	}
@@ -114,7 +114,7 @@ func TestDelegationInitRefusalAndHeadlessCreateNoSigningArtifacts(t *testing.T) 
 			if err != nil || p.DelegatedReview || !p.DelegatedReviewConfigured {
 				t.Fatal(p, err)
 			}
-			if _, err := os.Stat(filepath.Join(root, ".pose/policy/delegation.json")); !os.IsNotExist(err) {
+			if _, err := os.Stat(instPath(root, "policy/delegation.json")); !os.IsNotExist(err) {
 				t.Fatal("refusal wrote agent policy", err)
 			}
 			if _, err := os.Stat(home); !os.IsNotExist(err) {
@@ -130,7 +130,7 @@ func TestDelegationInitRefusalAndHeadlessCreateNoSigningArtifacts(t *testing.T) 
 func TestDelegationInitDoesNotBootstrapOverExistingGovernance(t *testing.T) {
 	home := delegationInitInput(t, "yes\n", true, true)
 	root, _ := installedInstance(t)
-	if err := os.Remove(filepath.Join(root, ".pose/schema-version")); err != nil {
+	if err := os.Remove(instPath(root, "schema-version")); err != nil {
 		t.Fatal(err)
 	}
 	setupInput = func() (io.Reader, bool) { t.Fatal("missing stamp was treated as new governance"); return nil, false }
@@ -141,7 +141,7 @@ func TestDelegationInitDoesNotBootstrapOverExistingGovernance(t *testing.T) {
 	if _, err := os.Stat(home); !os.IsNotExist(err) {
 		t.Fatal("existing governance acquired a new issuer", err)
 	}
-	if _, err := os.Stat(filepath.Join(root, ".pose/policy/delegation.json")); !os.IsNotExist(err) {
+	if _, err := os.Stat(instPath(root, "policy/delegation.json")); !os.IsNotExist(err) {
 		t.Fatal("existing governance acquired agent policy", err)
 	}
 }
@@ -179,7 +179,7 @@ func TestDelegationInitPolicyPublicationFailureRetainsRecoverableState(t *testin
 	old := posemodel.PublishFault
 	t.Cleanup(func() { posemodel.PublishFault = old })
 	posemodel.PublishFault = func(path string) error {
-		if path == filepath.Join(root, ".pose/policy/review.json") {
+		if path == instPath(root, "policy/review.json") {
 			return errors.New("injected review publication failure")
 		}
 		return nil
@@ -194,7 +194,7 @@ func TestDelegationInitPolicyPublicationFailureRetainsRecoverableState(t *testin
 	if err != nil || p.DelegatedReview {
 		t.Fatal("failed activation enabled delegation", err)
 	}
-	if _, err := os.Stat(filepath.Join(root, ".pose/policy/delegation.json")); err != nil {
+	if _, err := os.Stat(instPath(root, "policy/delegation.json")); err != nil {
 		t.Fatal("partial policy was deleted", err)
 	}
 	keys, err := posemodel.ListIssuerKeys(root)
@@ -233,11 +233,11 @@ func TestDelegatedReviewCapabilityAdoptPreviewAndOff(t *testing.T) {
 	if code, got := runPose(t, root, "adopt", "delegated-review", "--off", "--apply"); code != 0 {
 		t.Fatal(code, got)
 	}
-	before, _ := os.ReadFile(filepath.Join(root, ".pose/policy/review.json"))
+	before, _ := os.ReadFile(instPath(root, "policy/review.json"))
 	if code, got := runPose(t, root, "adopt", "delegated-review"); code != 0 || !strings.Contains(got, "adopt.apply=false") {
 		t.Fatal(code, got)
 	}
-	after, _ := os.ReadFile(filepath.Join(root, ".pose/policy/review.json"))
+	after, _ := os.ReadFile(instPath(root, "policy/review.json"))
 	if !bytes.Equal(before, after) {
 		t.Fatal("preview activated delegation")
 	}
@@ -263,7 +263,7 @@ func TestDelegatedReviewCapabilityUnavailableAgentEscalatesWithoutSpawn(t *testi
 	root, _, _ := cliProvenanceInstance(t, func(root, _ string) {
 		writeCloseoutCLIFile(t, root, ".pose/policy/actions.json", `{"schema_version":1,"roles":{"maintainer":["human:ada"]}}`)
 		var p posemodel.ReviewersPolicy
-		raw, _ := os.ReadFile(filepath.Join(root, ".pose/policy/reviewers.json"))
+		raw, _ := os.ReadFile(instPath(root, "policy/reviewers.json"))
 		if err := json.Unmarshal(raw, &p); err != nil {
 			t.Fatal(err)
 		}
@@ -315,12 +315,12 @@ func TestDelegatedReviewCapabilityPersonAndSameModelEscalate(t *testing.T) {
 		t.Run(map[bool]string{false: "same model", true: "human required"}[person], func(t *testing.T) {
 			root, _, _ := cliProvenanceInstance(t, func(root, _ string) {
 				writeCloseoutCLIFile(t, root, ".pose/policy/actions.json", `{"schema_version":1,"roles":{"maintainer":["human:ada"]}}`)
-				path := filepath.Join(root, ".pose/policy/review.json")
+				path := instPath(root, "policy/review.json")
 				raw, _ := os.ReadFile(path)
 				if person {
 					writeCloseoutCLIFile(t, root, ".pose/policy/review.json", strings.Replace(string(raw), `"spec":"different-actor"`, `"spec":"mandatory-human"`, 1))
 				} else {
-					path = filepath.Join(root, ".pose/policy/reviewers.json")
+					path = instPath(root, "policy/reviewers.json")
 					raw, _ = os.ReadFile(path)
 					writeCloseoutCLIFile(t, root, ".pose/policy/reviewers.json", strings.Replace(string(raw), `"model":"review-model"`, `"model":"implementation-model"`, 1))
 				}
@@ -361,7 +361,7 @@ func TestDelegatedReviewCapabilityRoutesPastASameModelAgent(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := os.Remove(filepath.Join(root, ".pose/policy/reviewers.json")); err != nil {
+		if err := os.Remove(instPath(root, "policy/reviewers.json")); err != nil {
 			t.Fatal(err)
 		}
 		writeCloseoutCLIFile(t, root, ".pose/policy/delegation.json", string(raw))
@@ -381,12 +381,12 @@ func TestDelegatedReviewCapabilityEscalatesThroughMCP(t *testing.T) {
 		t.Run(map[bool]string{false: "unavailable", true: "person required"}[person], func(t *testing.T) {
 			root, _, _ := cliProvenanceInstance(t, func(root, _ string) {
 				writeCloseoutCLIFile(t, root, ".pose/policy/actions.json", `{"schema_version":1,"roles":{"maintainer":["human:ada"]}}`)
-				path := filepath.Join(root, ".pose/policy/review.json")
+				path := instPath(root, "policy/review.json")
 				if person {
 					raw, _ := os.ReadFile(path)
 					writeCloseoutCLIFile(t, root, ".pose/policy/review.json", strings.Replace(string(raw), `"spec":"different-actor"`, `"spec":"mandatory-human"`, 1))
 				} else {
-					path = filepath.Join(root, ".pose/policy/reviewers.json")
+					path = instPath(root, "policy/reviewers.json")
 					raw, _ := os.ReadFile(path)
 					var p posemodel.ReviewersPolicy
 					if err := json.Unmarshal(raw, &p); err != nil {
@@ -443,7 +443,7 @@ func TestDelegatedReviewCapabilityCannedApprovalDisclosesItsLimits(t *testing.T)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := os.Remove(filepath.Join(root, ".pose/policy/reviewers.json")); err != nil {
+		if err := os.Remove(instPath(root, "policy/reviewers.json")); err != nil {
 			t.Fatal(err)
 		}
 		writeCloseoutCLIFile(t, root, ".pose/policy/delegation.json", string(raw))
@@ -465,7 +465,7 @@ func TestDelegatedReviewCapabilityCannedApprovalDisclosesItsLimits(t *testing.T)
 func TestDelegatedReviewCapabilityDisablingChangeStillConcludes(t *testing.T) {
 	root, draft, _ := cliProvenanceInstance(t, func(root, _ string) {
 		writeCloseoutCLIFile(t, root, ".pose/project.json", `{"schema_version":1,"project_id":"proj.fixture","name":"fixture"}`)
-		raw, _ := os.ReadFile(filepath.Join(root, ".pose/policy/review.json"))
+		raw, _ := os.ReadFile(instPath(root, "policy/review.json"))
 		writeCloseoutCLIFile(t, root, ".pose/policy/review.json", strings.Replace(string(raw), `"spec":"different-actor"`, `"spec":"same-actor-separate-execution"`, 1))
 		s := posemodel.Store{Root: root}
 		p, _, _, err := s.LoadDelegationPolicy()
@@ -477,12 +477,12 @@ func TestDelegatedReviewCapabilityDisablingChangeStillConcludes(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := os.Remove(filepath.Join(root, ".pose/policy/reviewers.json")); err != nil {
+		if err := os.Remove(instPath(root, "policy/reviewers.json")); err != nil {
 			t.Fatal(err)
 		}
 		writeCloseoutCLIFile(t, root, ".pose/policy/delegation.json", string(raw))
 	})
-	raw, _ := os.ReadFile(filepath.Join(root, ".pose/policy/review.json"))
+	raw, _ := os.ReadFile(instPath(root, "policy/review.json"))
 	writeCloseoutCLIFile(t, root, ".pose/policy/review.json", strings.Replace(string(raw), `"delegated_review":true`, `"delegated_review":false`, 1))
 	cmd := exec.Command("git", "-C", root, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-am", "disable delegation")
 	if out, err := cmd.CombinedOutput(); err != nil {
@@ -492,7 +492,7 @@ func TestDelegatedReviewCapabilityDisablingChangeStillConcludes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	path := filepath.Join(root, ".pose/indexes/delivery-integrity.json")
+	path := instPath(root, "indexes/delivery-integrity.json")
 	raw, _ = os.ReadFile(path)
 	var graph posemodel.DeliveryIntegrityGraph
 	if err := json.Unmarshal(raw, &graph); err != nil {
@@ -529,7 +529,7 @@ func TestDelegatedReviewCapabilityDisablingChangeStillConcludes(t *testing.T) {
 
 func TestDelegatedReviewCapabilityOffClosesWithDisclosure(t *testing.T) {
 	root := dispatchInstanceWith(t, func(root string, git func(...string) string) {
-		path := filepath.Join(root, ".pose/policy/review.json")
+		path := instPath(root, "policy/review.json")
 		raw, err := os.ReadFile(path)
 		if err != nil {
 			t.Fatal(err)
@@ -599,7 +599,7 @@ func TestFixture(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := os.Remove(filepath.Join(root, ".pose/policy/reviewers.json")); err != nil {
+		if err := os.Remove(instPath(root, "policy/reviewers.json")); err != nil {
 			t.Fatal(err)
 		}
 		writeCloseoutCLIFile(t, root, ".pose/policy/delegation.json", string(raw))
@@ -654,7 +654,7 @@ func TestFixture(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	graphPath := filepath.Join(root, ".pose/indexes/delivery-integrity.json")
+	graphPath := instPath(root, "indexes/delivery-integrity.json")
 	graphRaw, err := os.ReadFile(graphPath)
 	if err != nil {
 		t.Fatal(err)

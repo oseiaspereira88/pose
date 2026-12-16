@@ -16,7 +16,7 @@ import (
 // it one level at a time to the floor.
 func TestIndependenceDefaultAndOptIn(t *testing.T) {
 	root := t.TempDir()
-	os.MkdirAll(filepath.Join(root, ".pose", "policy"), 0o755)
+	os.MkdirAll(instPath(root, "policy"), 0o755)
 	plan := posemodel.ReviewBundlePlan{ReviewerFloor: posemodel.ReviewerLevelModel, Independence: "different-actor"}
 	start, floor, err := reviewRoutingBounds(root, plan, "")
 	if err != nil || start != posemodel.ReviewerLevelVendor || floor != posemodel.ReviewerLevelModel {
@@ -155,7 +155,7 @@ func TestAWaitDoesNotHideAnAvailableWeakerLevel(t *testing.T) {
 // the opt-in as a routed one is.
 func TestANamedAgentIsHeldToTheFloor(t *testing.T) {
 	root := t.TempDir()
-	os.MkdirAll(filepath.Join(root, ".pose", "policy"), 0o755)
+	os.MkdirAll(instPath(root, "policy"), 0o755)
 	policy := posemodel.DelegationPolicy{SchemaVersion: 2, Agents: map[string]posemodel.DelegationAgent{
 		"codex":  {Vendor: "openai", Model: "gpt"},
 		"sonnet": {Vendor: "anthropic", Model: "sonnet"},
@@ -258,7 +258,7 @@ func TestTheSessionTierRoutesAnAvailableAgentBeforeWaiting(t *testing.T) {
 // still leads the preference.
 func TestAHandoffKeepsThePredecessorsAcceptedFloor(t *testing.T) {
 	root := t.TempDir()
-	os.MkdirAll(filepath.Join(root, ".pose", "policy"), 0o755)
+	os.MkdirAll(instPath(root, "policy"), 0o755)
 	plan := posemodel.ReviewBundlePlan{ReviewerFloor: posemodel.ReviewerLevelSession}
 	if _, _, err := reviewRoutingBounds(root, plan, posemodel.ReviewerLevelModel); err == nil {
 		t.Fatal("control: a fresh dispatch accepted an opt-in below the default")
@@ -317,7 +317,7 @@ func TestABareLeadVendorTakesItsConfiguredModel(t *testing.T) {
 func TestAgentsSayLevelsThatCannotBeRead(t *testing.T) {
 	root := dispatchInstance(t)
 	writeDelegation(t, root, delegationPolicy(`"other": {"vendor": "openai", "model": "gpt", "cli": "sh", "commands": {"read": ["sh"]}}`))
-	if err := os.WriteFile(filepath.Join(root, ".pose", "policy", "review.json"), []byte("{not json"), 0o644); err != nil {
+	if err := os.WriteFile(instPath(root, "policy/review.json"), []byte("{not json"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	code, out, _ := runPoseSplit(t, root, "delegate", "agents", "--json", "--lead", "anthropic/opus")
