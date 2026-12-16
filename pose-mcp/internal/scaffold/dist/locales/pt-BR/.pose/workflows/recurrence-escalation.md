@@ -7,7 +7,7 @@ Ativar correção sistêmica quando houver retrabalho recorrente não coberto pe
 ## Precondições
 
 - Existe registro de incidentes/retrabalho por período com classificação por domínio e causa.
-- O time já avaliou os workflows existentes em `.pose/workflows/` para evitar duplicação.
+- O time já avaliou os workflows existentes em `.pose/governance/workflows/` para evitar duplicação.
 - O owner da área validou a necessidade de escalar para ação de processo.
 
 ## Métrica obrigatória de recorrência
@@ -35,8 +35,8 @@ Ative este workflow quando qualquer critério abaixo for atendido no período m�
    evidência imutável, mas não é incidente descoberto enquanto a causa não
    sobreviver ao workflow vigente.
 3. Confirmar que o padrão não está coberto por workflow vigente e registrar o gap.
-4. Criar workflow especializado em `.pose/workflows/<nome>.md` com escopo, precondições, checks e saídas.
-5. Vincular o novo workflow às `rules` de domínio correspondentes no próprio arquivo e no `.pose/workflows/review.md` quando aplicável.
+4. Criar workflow especializado em `.pose/governance/workflows/<nome>.md` com escopo, precondições, checks e saídas.
+5. Vincular o novo workflow às `rules` de domínio correspondentes no próprio arquivo e no `.pose/governance/workflows/review.md` quando aplicável.
 6. Atualizar `spec` relacionada com justificativa, critérios de aceite e riscos residuais.
 7. Definir owner, janela piloto e critérios de sucesso do piloto.
 8. Rodar checks determinísticos aplicáveis aos arquivos alterados.
@@ -46,12 +46,12 @@ Ative este workflow quando qualquer critério abaixo for atendido no período m�
 
 Selecione cumulativamente as `rules` por domínio afetado:
 
-- `.pose/rules/security.md`
-- `.pose/rules/backend-go.md` (extensão `pose-rule-backend-go`, quando instalada)
-- `.pose/rules/frontend-react.md` (extensão `pose-rule-frontend-react`, quando instalada)
-- `.pose/rules/kubernetes.md` (extensão `pose-rule-kubernetes`, quando instalada)
-- `.pose/rules/documentation-style.md`
-- `.pose/rules/knowledge-governance.md` (quando houver artefatos de conhecimento/processo)
+- `.pose/governance/rules/security.md`
+- `.pose/governance/rules/backend-go.md` (extensão `pose-rule-backend-go`, quando instalada)
+- `.pose/governance/rules/frontend-react.md` (extensão `pose-rule-frontend-react`, quando instalada)
+- `.pose/governance/rules/kubernetes.md` (extensão `pose-rule-kubernetes`, quando instalada)
+- `.pose/governance/rules/documentation-style.md`
+- `.pose/governance/rules/knowledge-governance.md` (quando houver artefatos de conhecimento/processo)
 
 Em conflito, aplique a alternativa mais restritiva.
 

@@ -13,7 +13,7 @@ Fluxo POSE para o subsistema de memória entre execuções.
 
 ## Required reading
 
-1. [`.pose/rules/knowledge-governance.md`](../../../.pose/rules/knowledge-governance.md) — TTL, ownership, sensitivity, expurgo.
+1. [`.pose/governance/rules/knowledge-governance.md`](../../../.pose/governance/rules/knowledge-governance.md) — TTL, ownership, sensitivity, expurgo.
 2. A spec de knowledge-governance presente na instalação.
 
 ## Tipos de artefato
@@ -26,8 +26,8 @@ TTL padrão 30 dias (`--ttl-days N`, máximo 90 conforme rule).
 
 Fato ou convenção durável sem gatilho de revisão — nada foi decidido, nada
 expira em prazo previsível — não é `decision-log` só por falta de tipo
-melhor. Direcione para `.pose/rules/` (ver
-`.pose/rules/knowledge-governance.md`, seção "Quando este não é o lugar
+melhor. Direcione para `.pose/governance/rules/` (ver
+`.pose/governance/rules/knowledge-governance.md`, seção "Quando este não é o lugar
 certo").
 
 ## Steps

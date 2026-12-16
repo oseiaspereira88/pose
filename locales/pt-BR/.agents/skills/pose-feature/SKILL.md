@@ -22,9 +22,9 @@ siga direto para a leitura abaixo — o artefato é aditivo, nunca bloqueante.
 ## Required reading (na ordem)
 
 1. [AGENTS.md](../../../AGENTS.md) — precedência e obrigatoriedade.
-2. [`.pose/workflows/feature.md`](../../../.pose/workflows/feature.md) — checklist + modos planejador/implementador.
+2. [`.pose/governance/workflows/feature.md`](../../../.pose/governance/workflows/feature.md) — checklist + modos planejador/implementador.
 3. `AGENTS.md` específico do módulo afetado (quando existir).
-4. Rules cumulativas em `.pose/rules/`. Para descobrir quais: `pose suggest feature --path <dir-afetado>`.
+4. Rules cumulativas em `.pose/governance/rules/`. Para descobrir quais: `pose suggest feature --path <dir-afetado>`.
 
 ## Steps
 
@@ -71,7 +71,7 @@ siga direto para a leitura abaixo — o artefato é aditivo, nunca bloqueante.
 
 ## Output requirements
 
-- A spec (`.pose/specs/YYYY-MM-DD-<slug>.md` por padrão) com todas as seções obrigatórias preenchidas (zero placeholders restantes).
+- A spec (`.pose/project/specs/YYYY-MM-DD-<slug>.md` por padrão) com todas as seções obrigatórias preenchidas (zero placeholders restantes).
 - `pose validate --strict` em SUCESSO para o(s) módulo(s) afetado(s).
 - Frontmatter com `status: done` + `completed_at`; follow-ups com disposição.
 - `pose lint-spec <slug> --strict` em SUCESSO.

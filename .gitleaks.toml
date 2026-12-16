@@ -48,9 +48,9 @@ id = "generic-api-key"
   # slug-shaped value, so anything else in a journal — and the same shape
   # anywhere else — still fails (spec pose-gitleaks-action-idempotency-keys).
   [[rules.allowlists]]
-  description = "Slug-shaped idempotency keys in .pose/actions journals."
+  description = "Slug-shaped idempotency keys in .pose/actions journals (layout 1) and .pose/execution/actions (layout 2)."
   condition = "and"
-  paths = ['''^\.pose/actions/act-[0-9a-f]{16}\.jsonl$''']
+  paths = ['''^\.pose/(execution/)?actions/act-[0-9a-f]{16}\.jsonl$''']
   # "match", not "line": a journal event is one JSON line, so a line-scoped
   # exception would also excuse a secret pasted into its answer or evidence.
   regexTarget = "match"

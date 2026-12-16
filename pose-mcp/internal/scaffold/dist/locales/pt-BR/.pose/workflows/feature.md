@@ -8,7 +8,7 @@ Entregar uma feature em produção com escopo claro, implementação incremental
 
 - Requisito de negócio e critérios de aceite estão explícitos.
 - Diretórios impactados foram identificados.
-- Existe spec relacionada em `.pose/specs/` ou foi aberta/atualizada.
+- Existe spec relacionada em `.pose/project/specs/` ou foi aberta/atualizada.
 - Dependências técnicas e riscos iniciais foram mapeados.
 
 ## Checklist de execução

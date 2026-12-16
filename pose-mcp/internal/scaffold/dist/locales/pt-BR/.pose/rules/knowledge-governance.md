@@ -20,9 +20,9 @@ Consulte este guia em tarefas que criam, atualizam, revisam ou removem artefatos
   gatilho de revisão — uma peculiaridade de parsing de uma ferramenta
   externa, uma convenção de nomenclatura, um gotcha recorrente — não é um
   `decision-log` só por falta de opção melhor. Direcione para
-  `.pose/rules/`: acrescente a um arquivo de rule existente ou crie um
+  `.pose/governance/rules/`: acrescente a um arquivo de rule existente ou crie um
   novo, depois conecte-o ao array `rules` base do(s) tipo(s) de tarefa
-  relevante(s) em `.pose/indexes/task-map.json`, para que
+  relevante(s) em `.pose/index/task-map.json`, para que
   `pose suggest <task>` o traga automaticamente. Não é preciso escopo por
   path — a lista `rules` base de um tipo de tarefa é retornada
   independentemente de `--path`; só regras específicas de

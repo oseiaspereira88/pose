@@ -14,8 +14,8 @@ Record architectural decisions so their rationale remains reviewable.
 ## Required reading
 
 1. [AGENTS.md](../../../AGENTS.md) for ADR requirements.
-2. Existing [`.pose/adr/`](../../../.pose/adr/) entries to avoid duplication and identify superseded decisions.
-3. Applicable rules under `.pose/rules/`.
+2. Existing [`.pose/project/adr/`](../../../.pose/project/adr/) entries to avoid duplication and identify superseded decisions.
+3. Applicable rules under `.pose/governance/rules/`.
 
 ## Steps
 
@@ -29,7 +29,7 @@ Record architectural decisions so their rationale remains reviewable.
 
 ## Output requirements
 
-- Complete ADR under `.pose/adr/<date>-<slug>.md`.
+- Complete ADR under `.pose/project/adr/<date>-<slug>.md`.
 - One-line rationale for each rejected trade-off.
 - Decision log when a review trigger exists.
 - Cross-reference from an active implementation spec when applicable.

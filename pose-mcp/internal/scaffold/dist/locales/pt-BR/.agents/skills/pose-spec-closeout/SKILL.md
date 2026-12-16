@@ -16,8 +16,8 @@ duplicados entre specs.
 
 ## Required reading (na ordem)
 
-1. A própria spec — `.pose/specs/YYYY-MM-DD-<slug>.md` por padrão, ou `YYYY-MM-DD-<slug>/spec.md` e `<slug>/spec.md` nos layouts em pasta (frontmatter + Final Report).
-2. [`.pose/templates/spec.md`](../../../.pose/templates/spec.md) — frontmatter de ciclo de vida + disposições de follow-up.
+1. A própria spec — `.pose/project/specs/YYYY-MM-DD-<slug>.md` por padrão, ou `YYYY-MM-DD-<slug>/spec.md` e `<slug>/spec.md` nos layouts em pasta (frontmatter + Final Report).
+2. [`.pose/governance/templates/spec.md`](../../../.pose/governance/templates/spec.md) — frontmatter de ciclo de vida + disposições de follow-up.
 3. [AGENTS.md](../../../AGENTS.md) — obrigatoriedade de spec/checks.
 
 ## Ciclo de vida da spec
@@ -115,12 +115,12 @@ Antes de revisar ou fechar tarefa entre projetos, rode `pose context --task <xre
    ```
 2. Verificar que todos os commits com as alterações da spec carregam o trailer `POSE-Spec: <slug>` na mensagem do commit. Sem esse trailer, o `pose close` e o `pose artifact-check` não conseguem atribuir os arquivos da seção `### Artifacts` à spec.
 3. Regenerar a evidência que o bundle vai selar, **antes** de selar, no caminho
-   que `.pose/policy/delivery.json` declara em `results_path`:
+   que `.pose/governance/policy/delivery.json` declara em `results_path`:
    ```bash
    pose validate --tolerant --json-out <results_path>
    pose index
    ```
-   O motor lê **esse único arquivo** e mais nada em `.pose/results/`. Pular não
+   O motor lê **esse único arquivo** e mais nada em `.pose/delivery/results/`. Pular não
    falha: o bundle sela silenciosamente a evidência da execução anterior, e a
    atestação passa a citar checks que o bundle não contém. Num repositório
    adotante, todo bundle selado carregava os mesmos dois resultados de um
@@ -166,7 +166,7 @@ Antes de revisar ou fechar tarefa entre projetos, rode `pose context --task <xre
 8. Produzir o **changelog fragment** (pose-release-changelog) — o registro
    user-facing da entrega, consolidado por release no corte:
    ```bash
-   cp .pose/templates/changelog-fragment.md .pose/changelogs/unreleased/<slug>.md
+   cp .pose/governance/templates/changelog-fragment.md .pose/project/changelogs/unreleased/<slug>.md
    # preencha category/breaking e o resumo (derive do Intent, não da implementação)
    ```
    Trabalho interno sem efeito user-facing: marque `changelog: none` no
@@ -196,7 +196,7 @@ Antes de revisar ou fechar tarefa entre projetos, rode `pose context --task <xre
 - Frontmatter da spec com `status: done` e `completed_at` preenchido, aplicado por `pose close` sempre que o fluxo permitir.
 - Todo follow-up de `Final Report > Follow-ups` com disposição válida.
 - `spawned`/`covered`/`duplicate` gravados **somente após confirmação** do usuário.
-- Changelog fragment em `.pose/changelogs/unreleased/<slug>.md` (ou `changelog: none` no frontmatter da spec).
+- Changelog fragment em `.pose/project/changelogs/unreleased/<slug>.md` (ou `changelog: none` no frontmatter da spec).
 - `pose lint-spec <slug> --strict` em SUCESSO.
 - Specs sucessoras criadas para os follow-ups `[spawned: …]`, quando houver, com intenção revalidada (não cópia verbatim do follow-up).
 

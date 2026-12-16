@@ -8,7 +8,7 @@ Deliver a production feature with clear scope, incremental implementation, and d
 
 - Make the business requirement and acceptance criteria explicit.
 - Identify the affected directories.
-- Create or update the related spec under `.pose/specs/`.
+- Create or update the related spec under `.pose/project/specs/`.
 - Map technical dependencies and initial risks.
 
 ## Execution checklist

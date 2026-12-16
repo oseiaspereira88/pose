@@ -12,7 +12,7 @@ capabilities: read
 ## Required reading
 
 1. [AGENTS.md](../../../AGENTS.md).
-2. [`.pose/workflows/review.md`](../../../.pose/workflows/review.md).
+2. [`.pose/governance/workflows/review.md`](../../../.pose/governance/workflows/review.md).
 3. Applicable domain rules; security takes precedence in conflicts.
 
 Resolve the selected task with `pose context --task <typed-or-qualified-artifact-ref> --json` before reviewing. Follow its canonical authority and stop on ambiguity, stale binding, unsupported metadata or `transfer-in-progress`. Use the qualified `xref:` scope for cross-project review; every cross-project write requires an explicit `POSE_PROJECT_ROOTS` binding and the current `context_revision` as `--expect-context`. Keep review evidence and its `POSE-Spec:` trailer in the authority repository.

@@ -11,7 +11,7 @@ capabilities: read, knowledge-write
 
 ## Required reading
 
-1. [`.pose/rules/knowledge-governance.md`](../../../.pose/rules/knowledge-governance.md).
+1. [`.pose/governance/rules/knowledge-governance.md`](../../../.pose/governance/rules/knowledge-governance.md).
 2. The knowledge-governance spec present in the installation.
 
 ## Artifact types
@@ -24,8 +24,8 @@ Use a 30-day default TTL and at most 90 days with justification.
 
 Durable facts or conventions with no review trigger — nothing was decided,
 nothing expires on a predictable timeline — are not a `decision-log`
-routed here for lack of a better type. Route those to `.pose/rules/`
-instead (see `.pose/rules/knowledge-governance.md`, "When this is not the
+routed here for lack of a better type. Route those to `.pose/governance/rules/`
+instead (see `.pose/governance/rules/knowledge-governance.md`, "When this is not the
 right home").
 
 ## Steps

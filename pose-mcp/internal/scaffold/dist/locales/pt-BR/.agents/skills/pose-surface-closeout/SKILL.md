@@ -14,8 +14,8 @@ Fechar declarações de entrega somente quando o grafo compartilhado provar comp
 ## Required reading
 
 1. A spec e suas seções `delivers`, `### Artifacts`, `### Delivery targets` e requirement trace.
-2. [Workflow de UI surface](../../../.pose/workflows/ui-surface.md).
-3. [Regra de delivery surface](../../../.pose/rules/delivery-surface.md).
+2. [Workflow de UI surface](../../../.pose/governance/workflows/ui-surface.md).
+3. [Regra de delivery surface](../../../.pose/governance/rules/delivery-surface.md).
 4. A validation matrix e a policy de delivery aplicáveis.
 
 ## Steps

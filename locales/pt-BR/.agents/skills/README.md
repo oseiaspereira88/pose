@@ -12,18 +12,18 @@ seções `Required reading`, `Steps`, `Output requirements`.
 
 | Skill | Tipo de tarefa | Workflow primário | Rules base |
 |---|---|---|---|
-| [pose-feature](pose-feature/SKILL.md) | Feature / refactor não-trivial | [feature.md](../../.pose/workflows/feature.md) | security, documentation-style + domínio |
-| [pose-spec-closeout](pose-spec-closeout/SKILL.md) | Fechar spec concluída (status + data + triagem de follow-ups) | [feature.md](../../.pose/workflows/feature.md) | documentation-style |
-| [pose-surface-closeout](pose-surface-closeout/SKILL.md) | Fechar entrega composta (alcançabilidade e evidência) | [ui-surface.md](../../.pose/workflows/ui-surface.md) | delivery-surface, security |
-| [pose-release-closeout](pose-release-closeout/SKILL.md) | Cortar e verificar uma release | [release.md](../../.pose/workflows/release.md) | release-integrity, security |
-| [pose-bugfix](pose-bugfix/SKILL.md) | Correção de defeito | [bugfix.md](../../.pose/workflows/bugfix.md) | security, documentation-style + domínio |
+| [pose-feature](pose-feature/SKILL.md) | Feature / refactor não-trivial | [feature.md](../../.pose/governance/workflows/feature.md) | security, documentation-style + domínio |
+| [pose-spec-closeout](pose-spec-closeout/SKILL.md) | Fechar spec concluída (status + data + triagem de follow-ups) | [feature.md](../../.pose/governance/workflows/feature.md) | documentation-style |
+| [pose-surface-closeout](pose-surface-closeout/SKILL.md) | Fechar entrega composta (alcançabilidade e evidência) | [ui-surface.md](../../.pose/governance/workflows/ui-surface.md) | delivery-surface, security |
+| [pose-release-closeout](pose-release-closeout/SKILL.md) | Cortar e verificar uma release | [release.md](../../.pose/governance/workflows/release.md) | release-integrity, security |
+| [pose-bugfix](pose-bugfix/SKILL.md) | Correção de defeito | [bugfix.md](../../.pose/governance/workflows/bugfix.md) | security, documentation-style + domínio |
 | [pose-delegate](pose-delegate/SKILL.md) | Delegação governada ou task | `pose delegate` nativo | security e delivery-evidence |
-| [pose-review](pose-review/SKILL.md) | PR / code review | [review.md](../../.pose/workflows/review.md) | security (prevalece), documentation-style + domínio |
+| [pose-review](pose-review/SKILL.md) | PR / code review | [review.md](../../.pose/governance/workflows/review.md) | security (prevalece), documentation-style + domínio |
 | [pose-adr](pose-adr/SKILL.md) | Decisão arquitetural | tipo motivador | security, documentation-style |
-| [pose-test-plan](pose-test-plan/SKILL.md) | Plano de teste antes de codar (risco médio/alto) | [feature.md](../../.pose/workflows/feature.md) ou [bugfix.md](../../.pose/workflows/bugfix.md) | security, documentation-style + domínio |
-| [pose-doc-update](pose-doc-update/SKILL.md) | Documentação editorial | [documentation-update.md](../../.pose/workflows/documentation-update.md) | documentation-style |
+| [pose-test-plan](pose-test-plan/SKILL.md) | Plano de teste antes de codar (risco médio/alto) | [feature.md](../../.pose/governance/workflows/feature.md) ou [bugfix.md](../../.pose/governance/workflows/bugfix.md) | security, documentation-style + domínio |
+| [pose-doc-update](pose-doc-update/SKILL.md) | Documentação editorial | [documentation-update.md](../../.pose/governance/workflows/documentation-update.md) | documentation-style |
 | [pose-knowledge](pose-knowledge/SKILL.md) | Handoff / decision-log / note em `.pose/knowledge/` | qualquer (final do fluxo) | knowledge-governance, documentation-style |
-| [pose-recurrence-escalation](pose-recurrence-escalation/SKILL.md) | Escalação após `recurrence-check` flagged | [recurrence-escalation.md](../../.pose/workflows/recurrence-escalation.md) | security, documentation-style |
+| [pose-recurrence-escalation](pose-recurrence-escalation/SKILL.md) | Escalação após `recurrence-check` flagged | [recurrence-escalation.md](../../.pose/governance/workflows/recurrence-escalation.md) | security, documentation-style |
 
 ## Mapeamento machine-readable
 
@@ -33,7 +33,7 @@ Para descobrir a skill canônica + rules adicionais por domínio:
 pose suggest <tipo-de-tarefa> [--path <dir>] [--json]
 ```
 
-Fonte de verdade: [`.pose/indexes/task-map.json`](../../.pose/indexes/task-map.json).
+Fonte de verdade: [`.pose/index/task-map.json`](../../.pose/index/task-map.json).
 Mudanças em workflows/skills/rules referenciados são validadas por `pose check`.
 
 ## Regra de escopo

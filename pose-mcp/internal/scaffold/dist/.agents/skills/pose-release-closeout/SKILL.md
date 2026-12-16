@@ -11,9 +11,9 @@ capabilities: read, release-write
 
 ## Required reading
 
-1. [Release workflow](../../../.pose/workflows/release.md).
-2. [Release integrity rule](../../../.pose/rules/release-integrity.md).
-3. [Release policy](../../../.pose/policy/release.json).
+1. [Release workflow](../../../.pose/governance/workflows/release.md).
+2. [Release integrity rule](../../../.pose/governance/rules/release-integrity.md).
+3. [Release policy](../../../.pose/governance/policy/release.json).
 
 ## Procedure
 

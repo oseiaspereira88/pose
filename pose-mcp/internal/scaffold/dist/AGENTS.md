@@ -66,11 +66,11 @@ On conflict: (1) direct instruction of the current task; (2) the most specific
 ## Active paths in the flow
 
 - POSE operating manual: [`POSE.md`](POSE.md)
-- Workflows per task type: [`.pose/workflows/`](.pose/workflows/)
-- Domain rules (cumulative): [`.pose/rules/`](.pose/rules/)
-- Specs per feature/scope: [`.pose/specs/`](.pose/specs/)
-- Governed roadmaps: [`.pose/roadmaps/`](.pose/roadmaps/)
-- Implementation ADRs: [`.pose/adr/`](.pose/adr/)
+- Workflows per task type: [`.pose/governance/workflows/`](.pose/governance/workflows/)
+- Domain rules (cumulative): [`.pose/governance/rules/`](.pose/governance/rules/)
+- Specs per feature/scope: [`.pose/project/specs/`](.pose/project/specs/)
+- Governed roadmaps: [`.pose/project/roadmaps/`](.pose/project/roadmaps/)
+- Implementation ADRs: [`.pose/project/adr/`](.pose/project/adr/)
 - Skills for recurring tasks: [`.agents/skills/`](.agents/skills/)
 - Native automation entrypoint: the `pose` Go binary (`pose help`).
 
@@ -84,7 +84,7 @@ AI agents must use assessment tools at specific points in the flow:
    - Run `pose assess integrate` / `pose_integration_check` when touching Protobuf, Kafka, REST APIs, or MCP tools.
    - Run `pose assess tech-debt` / `pose_tech_debt_check` during code review to ensure markers (`TODO`, `FIXME`, `stub`, `panic`) are covered by follow-ups or specs.
 3. **Spec Closure (`pose-spec-closeout`)**:
-   - Run `pose assess discover --if-stale --update-state` upon delivery completion (components the delivery did not change are reused, not rescanned) to recalculate dynamic platform completeness and update `.pose/assessments/` and `.pose/state/`.
+   - Run `pose assess discover --if-stale --update-state` upon delivery completion (components the delivery did not change are reused, not rescanned) to recalculate dynamic platform completeness and update `.pose/project/assessments/` and `.pose/knowledge/state/`.
 
 ## Domain rules
 
@@ -103,10 +103,10 @@ Apply the rules relevant to the scope, cumulatively:
 - Terraform: shipped as the extension `pose-rule-infra-terraform` — install with `pose extension install pose-rule-infra-terraform`.
 - Kubernetes: shipped as the reference extension `pose-rule-kubernetes` — install with `pose extension install pose-rule-kubernetes`.
 - GitHub Actions CI/CD: shipped as the extension `pose-rule-cicd-github-actions` — install with `pose extension install pose-rule-cicd-github-actions`.
-- Security: [`.pose/rules/security.md`](.pose/rules/security.md)
-- Documentation / Process: [`.pose/rules/documentation-style.md`](.pose/rules/documentation-style.md)
-- Delivery evidence (claiming delivery requires a gate): [`.pose/rules/delivery-evidence.md`](.pose/rules/delivery-evidence.md)
-- Knowledge governance: [`.pose/rules/knowledge-governance.md`](.pose/rules/knowledge-governance.md)
+- Security: [`.pose/governance/rules/security.md`](.pose/governance/rules/security.md)
+- Documentation / Process: [`.pose/governance/rules/documentation-style.md`](.pose/governance/rules/documentation-style.md)
+- Delivery evidence (claiming delivery requires a gate): [`.pose/governance/rules/delivery-evidence.md`](.pose/governance/rules/delivery-evidence.md)
+- Knowledge governance: [`.pose/governance/rules/knowledge-governance.md`](.pose/governance/rules/knowledge-governance.md)
 
 **Precedence between domains:** on conflict, apply the most restrictive rule
 (usually `security`) without breaking frontend/backend contracts.
@@ -124,7 +124,7 @@ discovery: `pose suggest <type> [--path <dir>]`.
 
 Prefer deterministic checks whenever they exist: `test`, `lint`, `typecheck`,
 `build`, security/contract validations. Canonical matrix in
-[`.pose/indexes/validation-matrix.json`](.pose/indexes/validation-matrix.json),
+[`.pose/governance/validation-matrix.json`](.pose/governance/validation-matrix.json),
 executed by `pose validate`.
 
 A delegated review approves at the independence level the policy allows —

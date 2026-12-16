@@ -13,10 +13,10 @@ Fluxo POSE para construir plano de teste risk-based antes da implementação.
 
 ## Required reading
 
-1. [`.pose/workflows/feature.md`](../../../.pose/workflows/feature.md) ou [`bugfix.md`](../../../.pose/workflows/bugfix.md), conforme o tipo.
+1. [`.pose/governance/workflows/feature.md`](../../../.pose/governance/workflows/feature.md) ou [`bugfix.md`](../../../.pose/governance/workflows/bugfix.md), conforme o tipo.
 2. Rules de domínio aplicáveis.
-3. [`.pose/indexes/validation-matrix.json`](../../../.pose/indexes/validation-matrix.json) — checks já declarados para o módulo afetado.
-4. [`.pose/indexes/module-metadata.json`](../../../.pose/indexes/module-metadata.json) — criticality e validationProfile do módulo.
+3. [`.pose/governance/validation-matrix.json`](../../../.pose/governance/validation-matrix.json) — checks já declarados para o módulo afetado.
+4. [`.pose/governance/module-metadata.json`](../../../.pose/governance/module-metadata.json) — criticality e validationProfile do módulo.
 
 ## Steps
 
@@ -35,7 +35,7 @@ Fluxo POSE para construir plano de teste risk-based antes da implementação.
    ```
 5. Definir critério de evidência esperada para cada comando (output, métrica, schema).
 6. Anexar o plano à seção `Validation` da spec antes de iniciar implementação.
-7. Atualizar [`validation-matrix.json`](../../../.pose/indexes/validation-matrix.json) se a tarefa justifica adicionar/promover check ao módulo (caso novo cenário deva virar gate permanente). Após editar a matrix:
+7. Atualizar [`validation-matrix.json`](../../../.pose/governance/validation-matrix.json) se a tarefa justifica adicionar/promover check ao módulo (caso novo cenário deva virar gate permanente). Após editar a matrix:
    ```bash
    pose check --strict  # valida schema da matrix
    ```

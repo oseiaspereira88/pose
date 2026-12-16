@@ -7,13 +7,16 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
 
 // Batch review round 6 (slice-matrix-cover, shard-matrix-exact-cover): the
 // matrix runs the remaining packages and, for each sliced package, every
 // slice K of one N exactly once.
 func TestValidationMatrixSlicesCoverEachPackageExactlyOnce(t *testing.T) {
-	raw, err := os.ReadFile("../../../.pose/indexes/validation-matrix.json")
+	// This repository's matrix, where its instance layout keeps it.
+	raw, err := os.ReadFile(posemodel.InstancePath("../../..", "indexes/validation-matrix.json"))
 	if err != nil {
 		t.Fatal(err)
 	}

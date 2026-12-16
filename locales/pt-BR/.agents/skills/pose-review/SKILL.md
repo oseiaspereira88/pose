@@ -14,7 +14,7 @@ Fluxo POSE para revisão técnica de PR ou diff local.
 ## Required reading
 
 1. [AGENTS.md](../../../AGENTS.md) — precedência.
-2. [`.pose/workflows/review.md`](../../../.pose/workflows/review.md) — checklist + seleção obrigatória de rules + modo revisor.
+2. [`.pose/governance/workflows/review.md`](../../../.pose/governance/workflows/review.md) — checklist + seleção obrigatória de rules + modo revisor.
 3. Rules de domínio aplicáveis. `security` prevalece em conflito.
 
 Resolva a tarefa selecionada com `pose context --task <referência-tipificada-ou-qualificada> --json` antes do review. Siga a autoridade canônica e pare diante de ambiguidade, vínculo obsoleto, metadado não suportado ou `transfer-in-progress`. Use o escopo `xref:` qualificado em operações entre projetos; toda escrita externa exige vínculo explícito em `POSE_PROJECT_ROOTS` e o `context_revision` atual via `--expect-context`. Mantenha evidências de review e trailer `POSE-Spec:` no repositório de autoridade.

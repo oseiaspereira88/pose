@@ -12,7 +12,7 @@ capabilities: read, spec-write, validate
 ## Required reading
 
 1. [AGENTS.md](../../../AGENTS.md).
-2. [`.pose/workflows/bugfix.md`](../../../.pose/workflows/bugfix.md).
+2. [`.pose/governance/workflows/bugfix.md`](../../../.pose/governance/workflows/bugfix.md).
 3. The affected module's nearest `AGENTS.md`, when present.
 4. Cumulative rules returned by `pose suggest bugfix --path <affected-dir>`.
 

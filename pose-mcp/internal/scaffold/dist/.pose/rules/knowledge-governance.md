@@ -19,9 +19,9 @@ Consult this guide when creating, updating, reviewing, or removing artifacts und
 - A durable fact or convention that will not become false and carries no
   review trigger — a third-party tool's parsing quirk, a naming
   convention, a recurring gotcha — is not a `decision-log` just because no
-  better type exists. Route it to `.pose/rules/` instead: add it to an
+  better type exists. Route it to `.pose/governance/rules/` instead: add it to an
   existing rule file or create one, then wire it into the relevant task
-  type's base `rules` array in `.pose/indexes/task-map.json` so
+  type's base `rules` array in `.pose/index/task-map.json` so
   `pose suggest <task>` surfaces it automatically. No path scoping is
   required — a task type's base `rules` list is returned regardless of
   `--path`; only language/component-specific rules need the

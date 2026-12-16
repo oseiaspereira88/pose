@@ -22,7 +22,7 @@ Verify that a change is correct, production-safe, and aligned with its approved 
 7. Check compliance with specs, contracts, and local instructions.
 8. Review functional correctness and edge cases.
 9. Evaluate security, observability, and performance risks.
-10. Require validation evidence from `.pose/indexes/validation-matrix.json` proportional to risk.
+10. Require validation evidence from `.pose/governance/validation-matrix.json` proportional to risk.
 11. Identify regression and rollout or rollback risks.
 12. Run plan-selected assessments, including tech-debt and integration when applicable.
 13. Classify findings by severity and propose objective actions. Whether a finding blocks is the review's call, under the review policy's convergence rule when the project declares it (`convergence.blocks`; with it declared, by default only a high finding, or a medium one that breaks a stated requirement or a public contract with a concrete scenario, blocks); whether it is fixed now is the implementer's: a non-blocking finding is not deferred for being low or for citing no requirement. The implementer judges each one on its merit, fixes now those that are clearly worth it (correct, small, within the scope) and records only the rest as follow-ups, saying why each waits. In a review batch the decision is recorded per follow-up with `pose review batch triage`. The engine refuses a wait whose reason is shared with another follow-up of the batch or only restates why it does not block: the reason says why this follow-up is better done later.
@@ -41,21 +41,21 @@ Attach this section to the review:
 ```md
 ## Rules applied during review
 - Change type: <feature|bugfix|refactor|documentation-update|mixed>
-- Workflow consulted: `.pose/workflows/<file>.md`
+- Workflow consulted: `.pose/governance/workflows/<file>.md`
 - Rules selected:
-  - [ ] `.pose/rules/security.md`
-  - [ ] `.pose/rules/backend-go.md` (extension `pose-rule-backend-go`, when installed)
-  - [ ] `.pose/rules/frontend-react.md` (extension `pose-rule-frontend-react`, when installed)
-  - [ ] `.pose/rules/kubernetes.md` (extension `pose-rule-kubernetes`, when installed)
-  - [ ] `.pose/rules/documentation-style.md`
-  - [ ] `.pose/rules/knowledge-governance.md` when knowledge or process changes
+  - [ ] `.pose/governance/rules/security.md`
+  - [ ] `.pose/governance/rules/backend-go.md` (extension `pose-rule-backend-go`, when installed)
+  - [ ] `.pose/governance/rules/frontend-react.md` (extension `pose-rule-frontend-react`, when installed)
+  - [ ] `.pose/governance/rules/kubernetes.md` (extension `pose-rule-kubernetes`, when installed)
+  - [ ] `.pose/governance/rules/documentation-style.md`
+  - [ ] `.pose/governance/rules/knowledge-governance.md` when knowledge or process changes
 - Rationale for each selected rule: <one line per item>
 - Rules not applicable: <list and explain>
 ```
 
 ## Recurrence escalation
 
-- Trigger `.pose/workflows/recurrence-escalation.md` when recurring rework is uncovered and the threshold is met.
+- Trigger `.pose/governance/workflows/recurrence-escalation.md` when recurring rework is uncovered and the threshold is met.
 - Require `recurrence_rework_uncovered` evidence for the 30-day period.
 - Require explicit links from the specialized workflow to applicable domain rules.
 - Require a formal keep, adjust, or discard decision after the 45-day pilot.
@@ -119,14 +119,14 @@ Attach this section to the review:
 ## Review Summary
 - Decision: approved with reservations
 - Change type: feature (Go API, React UI, and Helm)
-- Workflow: `.pose/workflows/feature.md`
+- Workflow: `.pose/governance/workflows/feature.md`
 
 ## Rules applied during review
-- `.pose/rules/backend-go.md` (extension `pose-rule-backend-go`): verified handlers, context, and error handling.
-- `.pose/rules/frontend-react.md` (extension `pose-rule-frontend-react`): verified accessibility and explicit loading and error states.
-- `.pose/rules/kubernetes.md` (extension `pose-rule-kubernetes`): verified resources, probes, and immutable images.
-- `.pose/rules/security.md`: verified authorization and absence of secrets.
-- `.pose/rules/documentation-style.md`: verified editorial consistency.
+- `.pose/governance/rules/backend-go.md` (extension `pose-rule-backend-go`): verified handlers, context, and error handling.
+- `.pose/governance/rules/frontend-react.md` (extension `pose-rule-frontend-react`): verified accessibility and explicit loading and error states.
+- `.pose/governance/rules/kubernetes.md` (extension `pose-rule-kubernetes`): verified resources, probes, and immutable images.
+- `.pose/governance/rules/security.md`: verified authorization and absence of secrets.
+- `.pose/governance/rules/documentation-style.md`: verified editorial consistency.
 
 ## Checks and evidence
 - `pose validate`: passed

@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
 
 func suggestChangesRepo(t *testing.T) (string, func(args ...string)) {
@@ -109,7 +111,8 @@ func TestThePreflightComesAtTheSpecCreationDecision(t *testing.T) {
 		"pose-mcp/internal/scaffold/dist/.pose/workflows/feature.md", "pose-mcp/internal/scaffold/dist/.agents/skills/pose-feature/SKILL.md",
 		"pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/workflows/feature.md", "pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-feature/SKILL.md",
 	} {
-		raw, err := os.ReadFile(filepath.Join("..", "..", "..", filepath.FromSlash(rel)))
+		// This repository's own .pose/ is read where its layout keeps it.
+		raw, err := os.ReadFile(filepath.Join("..", "..", "..", filepath.FromSlash(posemodel.ResolveInstanceRef(filepath.Join("..", "..", ".."), rel))))
 		if err != nil {
 			t.Fatal(err)
 		}

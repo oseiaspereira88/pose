@@ -164,7 +164,7 @@ func TestTheRuleCasesHoldInTheEngineAndInEveryLocale(t *testing.T) {
 		// condition, the non-deferral and the merit judgment, is checked in
 		// the manuals, the skills and the workflows of each locale.
 		shared := []string{"a high finding, or a medium one that breaks a stated requirement or a public contract with a concrete scenario", "a non-blocking finding is not deferred for being low or for citing no requirement", "on its merit"}
-		workflows := []string{"../../../.pose/workflows/review.md", "../scaffold/dist/.pose/workflows/review.md"}
+		workflows := []string{repoInstanceFile("workflows/review.md"), "../scaffold/dist/.pose/workflows/review.md"}
 		if name == "pt-BR" {
 			shared = []string{"um achado high, ou um medium que quebra um requisito declarado ou um contrato público com cenário concreto", "um achado não bloqueante não é adiado por ser baixo ou por não citar requisito", "pelo mérito"}
 			workflows = []string{"../../../locales/pt-BR/.pose/workflows/review.md", "../scaffold/dist/locales/pt-BR/.pose/workflows/review.md"}
@@ -182,7 +182,7 @@ func TestTheRuleCasesHoldInTheEngineAndInEveryLocale(t *testing.T) {
 	// copies, say the same blocking condition and merit guidance in each
 	// locale.
 	for path, clauses := range map[string][]string{
-		"../../../.pose/workflows/review.md":                       {"by default only a high finding, or a medium one that breaks a stated requirement or a public contract with a concrete scenario, blocks", "a non-blocking finding is not deferred for being low or for citing no requirement", "judges each one on its merit"},
+		repoInstanceFile("workflows/review.md"):                    {"by default only a high finding, or a medium one that breaks a stated requirement or a public contract with a concrete scenario, blocks", "a non-blocking finding is not deferred for being low or for citing no requirement", "judges each one on its merit"},
 		"../scaffold/dist/.pose/workflows/review.md":               {"by default only a high finding, or a medium one that breaks a stated requirement or a public contract with a concrete scenario, blocks", "a non-blocking finding is not deferred for being low or for citing no requirement", "judges each one on its merit"},
 		"../../../locales/pt-BR/.pose/workflows/review.md":         {"por padrão só bloqueia um achado high, ou um medium que quebra um requisito declarado ou um contrato público com cenário concreto", "um achado não bloqueante não é adiado por ser baixo ou por não citar requisito", "julga cada um pelo mérito"},
 		"../scaffold/dist/locales/pt-BR/.pose/workflows/review.md": {"por padrão só bloqueia um achado high, ou um medium que quebra um requisito declarado ou um contrato público com cenário concreto", "um achado não bloqueante não é adiado por ser baixo ou por não citar requisito", "julga cada um pelo mérito"},

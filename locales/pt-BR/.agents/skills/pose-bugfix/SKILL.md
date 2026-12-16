@@ -14,9 +14,9 @@ Fluxo POSE para correção cirúrgica de defeito.
 ## Required reading (na ordem)
 
 1. [AGENTS.md](../../../AGENTS.md) — precedência e obrigatoriedade de spec/ADR/checks.
-2. [`.pose/workflows/bugfix.md`](../../../.pose/workflows/bugfix.md) — checklist completo.
+2. [`.pose/governance/workflows/bugfix.md`](../../../.pose/governance/workflows/bugfix.md) — checklist completo.
 3. `AGENTS.md` específico do módulo afetado (quando existir).
-4. `.pose/rules/` das rules cumulativas (use `pose suggest bugfix --path <dir-afetado>` para inferir).
+4. `.pose/governance/rules/` das rules cumulativas (use `pose suggest bugfix --path <dir-afetado>` para inferir).
 
 ## Steps
 

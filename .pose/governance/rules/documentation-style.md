@@ -17,7 +17,7 @@ Consult this guide for process documentation, rules, specs, workflows, and opera
 
 ### Redundancy
 
-- **Good:** "Update review criteria in `.pose/workflows/review.md` and reference that workflow from the root AGENTS file."
+- **Good:** "Update review criteria in `.pose/governance/workflows/review.md` and reference that workflow from the root AGENTS file."
 - **Bad:** "Repeat review criteria in AGENTS, the workflow, and every related spec."
 
 ### Ambiguous reference
@@ -41,4 +41,4 @@ Consult this guide for process documentation, rules, specs, workflows, and opera
 
 ## Recurrence traceability
 
-> Also apply: [.pose/rules/_base-recurrence.md](_base-recurrence.md)
+> Also apply: [.pose/governance/rules/_base-recurrence.md](_base-recurrence.md)

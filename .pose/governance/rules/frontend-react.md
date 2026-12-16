@@ -36,4 +36,4 @@ Consult this guide for UI work, React components, client state, accessibility, f
 
 ## Recurrence traceability
 
-> Also apply: [.pose/rules/_base-recurrence.md](_base-recurrence.md)
+> Also apply: [.pose/governance/rules/_base-recurrence.md](_base-recurrence.md)

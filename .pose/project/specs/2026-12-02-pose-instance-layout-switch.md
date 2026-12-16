@@ -142,6 +142,113 @@ R7 e R9 ficam em `internal/pose/layout_barrier.go`: `EnsureLayoutBarrier` grava 
 - modified: tests/quickstart/first-governed-loop.sh
 - modified: tests/release/compat.sh
 - modified: tests/hygiene/temp-cleanup.pins
+- modified: .github/workflows/ci.yml
+- modified: .github/workflows/security.yml
+- modified: .github/workflows/release.yml
+- modified: .gitignore
+- modified: .gitleaks.toml
+- modified: scripts/bench_governance.py
+- modified: tests/quickstart/measure-clean-environment.sh
+- modified: .pose/project.json
+- modified: .pose/schema-version
+- modified: .agents/skills/README.md
+- modified: .agents/skills/pose-adr/SKILL.md
+- modified: .agents/skills/pose-bugfix/SKILL.md
+- modified: .agents/skills/pose-doc-update/SKILL.md
+- modified: .agents/skills/pose-feature/SKILL.md
+- modified: .agents/skills/pose-knowledge/SKILL.md
+- modified: .agents/skills/pose-recurrence-escalation/SKILL.md
+- modified: .agents/skills/pose-release-closeout/SKILL.md
+- modified: .agents/skills/pose-review/SKILL.md
+- modified: .agents/skills/pose-spec-closeout/SKILL.md
+- modified: .agents/skills/pose-surface-closeout/SKILL.md
+- modified: .agents/skills/pose-test-plan/SKILL.md
+- modified: .pose/governance/rules/backend-go.md
+- modified: .pose/governance/rules/delivery-evidence.md
+- modified: .pose/governance/rules/documentation-style.md
+- modified: .pose/governance/rules/frontend-react.md
+- modified: .pose/governance/rules/knowledge-governance.md
+- modified: .pose/governance/rules/security.md
+- modified: .pose/governance/templates/changelog-fragment.md
+- modified: .pose/governance/templates/spec.md
+- modified: .pose/governance/workflows/feature.md
+- modified: .pose/governance/workflows/recurrence-escalation.md
+- modified: .pose/governance/workflows/review.md
+- modified: AGENTS.md
+- modified: locales/pt-BR/.agents/skills/README.md
+- modified: locales/pt-BR/.agents/skills/pose-adr/SKILL.md
+- modified: locales/pt-BR/.agents/skills/pose-bugfix/SKILL.md
+- modified: locales/pt-BR/.agents/skills/pose-doc-update/SKILL.md
+- modified: locales/pt-BR/.agents/skills/pose-feature/SKILL.md
+- modified: locales/pt-BR/.agents/skills/pose-knowledge/SKILL.md
+- modified: locales/pt-BR/.agents/skills/pose-recurrence-escalation/SKILL.md
+- modified: locales/pt-BR/.agents/skills/pose-release-closeout/SKILL.md
+- modified: locales/pt-BR/.agents/skills/pose-review/SKILL.md
+- modified: locales/pt-BR/.agents/skills/pose-spec-closeout/SKILL.md
+- modified: locales/pt-BR/.agents/skills/pose-surface-closeout/SKILL.md
+- modified: locales/pt-BR/.agents/skills/pose-test-plan/SKILL.md
+- modified: locales/pt-BR/.pose/rules/delivery-evidence.md
+- modified: locales/pt-BR/.pose/rules/documentation-style.md
+- modified: locales/pt-BR/.pose/rules/knowledge-governance.md
+- modified: locales/pt-BR/.pose/rules/security.md
+- modified: locales/pt-BR/.pose/templates/changelog-fragment.md
+- modified: locales/pt-BR/.pose/templates/spec.md
+- modified: locales/pt-BR/.pose/workflows/feature.md
+- modified: locales/pt-BR/.pose/workflows/recurrence-escalation.md
+- modified: locales/pt-BR/.pose/workflows/review.md
+- modified: locales/pt-BR/AGENTS.md
+- modified: pose-mcp/internal/cli/suggest_changes_test.go
+- modified: pose-mcp/internal/pose/capability_catalog_test.go
+- modified: pose-mcp/internal/scaffold/dist/.agents/skills/README.md
+- modified: pose-mcp/internal/scaffold/dist/.agents/skills/pose-adr/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/.agents/skills/pose-bugfix/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/.agents/skills/pose-doc-update/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/.agents/skills/pose-feature/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/.agents/skills/pose-knowledge/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/.agents/skills/pose-recurrence-escalation/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/.agents/skills/pose-release-closeout/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/.agents/skills/pose-review/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/.agents/skills/pose-spec-closeout/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/.agents/skills/pose-surface-closeout/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/.agents/skills/pose-test-plan/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/.pose/rules/delivery-evidence.md
+- modified: pose-mcp/internal/scaffold/dist/.pose/rules/documentation-style.md
+- modified: pose-mcp/internal/scaffold/dist/.pose/rules/knowledge-governance.md
+- modified: pose-mcp/internal/scaffold/dist/.pose/rules/security.md
+- modified: pose-mcp/internal/scaffold/dist/.pose/schema-version
+- modified: pose-mcp/internal/scaffold/dist/.pose/templates/changelog-fragment.md
+- modified: pose-mcp/internal/scaffold/dist/.pose/templates/spec.md
+- modified: pose-mcp/internal/scaffold/dist/.pose/workflows/feature.md
+- modified: pose-mcp/internal/scaffold/dist/.pose/workflows/recurrence-escalation.md
+- modified: pose-mcp/internal/scaffold/dist/.pose/workflows/review.md
+- modified: pose-mcp/internal/scaffold/dist/AGENTS.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/README.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-adr/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-bugfix/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-doc-update/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-feature/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-knowledge/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-recurrence-escalation/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-release-closeout/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-review/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-spec-closeout/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-surface-closeout/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-test-plan/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/rules/delivery-evidence.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/rules/documentation-style.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/rules/knowledge-governance.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/rules/security.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/templates/changelog-fragment.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/templates/spec.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/workflows/feature.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/workflows/recurrence-escalation.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/workflows/review.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/AGENTS.md
+- modified: pose-mcp/internal/scaffold/gen/main.go
+- modified: pose-mcp/internal/scaffold/scaffold_test.go
+- modified: pose-mcp/internal/version/engine_suite_cover_test.go
+- modified: pose-mcp/internal/version/release_snapshot_test.go
+- created: pose-mcp/internal/scaffold/distsource/distsource.go
 
 ## 4. Tasks
 
@@ -156,6 +263,7 @@ R7 e R9 ficam em `internal/pose/layout_barrier.go`: `EnsureLayoutBarrier` grava 
 Cada requisito de código tem um teste que falha sem a mudança e mutantes mortos. R7 se mede também com o motor v7.4.1 numa cópia migrada do pose-dist: `check --strict`, `index`, `new-spec` e `update` param.
 
 ### Requirement trace
+- R3 [satisfied] test:TestSkillsCheckDiscoveryAndBoundedWorkflowFixture test:TestEmbeddedDistMatchesPoseDist test:TestThePreflightComesAtTheSpecCreationDecision
 - R1 [satisfied] test:TestAReadyEngineInstallsLayoutTwo test:TestUpdateMigratesTheInstanceLayoutWhenThePlanIsUnambiguous test:TestQuickstartScriptRunsEveryChapter test:TestPathPrintsWhereTheLayoutKeepsAPath
 - R7 [satisfied] test:TestTheMigrationLeavesTheBarrierForOlderEngines test:TestTheProjectFileReadsSchemaTwo test:TestUpdateMigratesTheInstanceLayoutWhenThePlanIsUnambiguous test:TestDoctorExpectsTheSchemaOfTheLayout test:TestAReadyEngineInstallsLayoutTwo
 - R8 [satisfied] test:TestTheMigrationLeavesTheBarrierForOlderEngines
@@ -172,3 +280,5 @@ Rascunho: nada entregue ainda.
 - 2026-12-16: barrier for fresh layout-2 installs (ADR §5 amended); update migration keeps project_id and ignores its own writer lock; barrier files classified; index descriptor and dry-run requests named in root's layout; FIFO-safe barrier read; one barrier line in preview and apply. cli/pose/mcpserver pass in default and ready modes; mutants 5/5 killed.
 - 2026-12-16: R1 on — layoutV2ReadersReady true by default (override not-ready keeps the old engine); new verb pose path; fresh-install scripts and compat/journeys read through it; close on a fresh layout-2 instance fixed (missing evidence dirs not passed to git, barrier files read physically in the tree snapshot); update names the configuration review in the instance's layout. go test ./... green; install, migration-guides, quickstart, demo and journeys scripts pass; mutants 5/6 killed, the survivor was redundant code, removed. tests/e2e/review-bundle/run.sh fails before this change too (no gate runs it).
 - 2026-12-16: temp-cleanup pins refreshed for record.sh, review-bundle e2e, install and compat (no mktemp or EXIT trap changed; gate passes).
+- 2026-12-16: R2 — pose-dist migrated with pose migrate layout --apply (plan sha256:6c271c316fbb…, 58 moves recorded in the relocation journal, barrier files left) in commit 76f0e299d, which carries no POSE-Spec trailer by decision of 2026-12-16 (with the trailer the change set listed 19k renamed paths: delivery-integrity.json 20.6 MB → 29.9 MB, past the graph cache); CI, security and release workflows, measure-clean-environment, the gitleaks allowlist and bench_governance read the layout-2 paths. R3: POSE.md, AGENTS.md, skills, templates, workflows and rules (EN and pt-BR) cite layout-2 paths, rewritten with the engine's own map; the scaffold generator maps the layout-2 checkout to the layout-1 dist (internal/scaffold/distsource).
+- 2026-12-16: references in manuals are checked where the instance's layout keeps them, either spelling; gitleaks finds nothing in the new range (61 findings on origin/main predate this: spec-archive-study digests); go test ./... green; mutants 4/4 killed.

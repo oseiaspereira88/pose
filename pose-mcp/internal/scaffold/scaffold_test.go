@@ -16,6 +16,7 @@ import (
 	"testing/fstest"
 
 	"github.com/harne8/pose-mcp/internal/scaffold/distpolicy"
+	"github.com/harne8/pose-mcp/internal/scaffold/distsource"
 )
 
 func poseDistDir(t *testing.T) string {
@@ -54,24 +55,27 @@ func listSource(t *testing.T, root string) map[string][]byte {
 		// The allowlist comes from distpolicy, the same source the generator
 		// uses. This file used to carry its own copy annotated "Mirrors
 		// gen/main.go", which drifted the moment one side was edited alone.
-		if !distpolicy.IsIncluded(filepath.ToSlash(rel)) {
-			if d.IsDir() {
+		// The checkout's own layout is mapped to the scaffold's layout-1
+		// vocabulary by distsource, as the generator maps it.
+		if d.IsDir() {
+			if !distsource.Descend(rel) {
 				return filepath.SkipDir
 			}
+			return nil
+		}
+		distRel, included := distsource.Rel(root, rel)
+		if !included {
 			return nil
 		}
 		base := filepath.Base(rel)
 		if base == "pose-mcp" || base == "pose-mcp-claude" || d.Type()&fs.ModeSymlink != 0 {
 			return nil
 		}
-		if d.IsDir() {
-			return nil
-		}
 		b, err := os.ReadFile(path)
 		if err != nil {
 			return err
 		}
-		files[filepath.ToSlash(rel)] = b
+		files[distRel] = b
 		return nil
 	})
 	if err != nil {

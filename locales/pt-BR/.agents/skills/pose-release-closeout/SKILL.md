@@ -11,9 +11,9 @@ capabilities: read, release-write
 
 ## Leitura obrigatória
 
-1. [Workflow de Release](../../../.pose/workflows/release.md).
-2. [Regra de integridade de release](../../../.pose/rules/release-integrity.md).
-3. [Política de release](../../../.pose/policy/release.json).
+1. [Workflow de Release](../../../.pose/governance/workflows/release.md).
+2. [Regra de integridade de release](../../../.pose/governance/rules/release-integrity.md).
+3. [Política de release](../../../.pose/governance/policy/release.json).
 
 ## Procedimento
 

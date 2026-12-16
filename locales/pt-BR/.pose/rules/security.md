@@ -36,4 +36,4 @@ Consulte este guia em tarefas com autenticação/autorização, dados sensíveis
 
 ## Rastreabilidade de recorrência
 
-> Aplicar também: [.pose/rules/_base-recurrence.md](_base-recurrence.md)
+> Aplicar também: [.pose/governance/rules/_base-recurrence.md](_base-recurrence.md)

@@ -235,7 +235,7 @@ func TestCapabilityCatalogIsDocumented(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !strings.Contains(string(raw), "pose adopt --list") || !strings.Contains(string(raw), "`.pose/policy/adoption-decisions.json`") {
+		if !strings.Contains(string(raw), "pose adopt --list") || !strings.Contains(string(raw), "`.pose/governance/policy/adoption-decisions.json`") {
 			t.Fatalf("%s does not document the catalog and its decision record", rel)
 		}
 	}

@@ -14,8 +14,8 @@ Close delivery claims only after the shared graph proves composition.
 ## Required reading
 
 1. The target spec and its `delivers`, `### Artifacts`, `### Delivery targets` and requirement trace.
-2. [UI surface workflow](../../../.pose/workflows/ui-surface.md).
-3. [Delivery surface rule](../../../.pose/rules/delivery-surface.md).
+2. [UI surface workflow](../../../.pose/governance/workflows/ui-surface.md).
+3. [Delivery surface rule](../../../.pose/governance/rules/delivery-surface.md).
 4. The applicable validation matrix and delivery policy.
 
 ## Steps

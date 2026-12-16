@@ -7,7 +7,7 @@ Trigger a systemic correction when recurring rework is not covered by current wo
 ## Preconditions
 
 - Maintain period-based incident and rework records classified by domain and cause.
-- Review existing workflows under `.pose/workflows/` to avoid duplication.
+- Review existing workflows under `.pose/governance/workflows/` to avoid duplication.
 - Obtain area-owner confirmation that process escalation is necessary.
 
 ## Required recurrence metric
@@ -32,7 +32,7 @@ Activate this workflow when any condition is met in a rolling 30-day period:
    development retry followed by PASS remains immutable evidence, but it is
    not an uncovered incident unless the cause survives the current workflow.
 3. Confirm that no current workflow covers the pattern and record the gap.
-4. Create `.pose/workflows/<name>.md` with scope, preconditions, checks, and outputs.
+4. Create `.pose/governance/workflows/<name>.md` with scope, preconditions, checks, and outputs.
 5. Link the new workflow from applicable domain rules and from the review workflow when relevant.
 6. Update the related spec with rationale, acceptance criteria, and residual risks.
 7. Define an owner, pilot window, and pilot success criteria.
@@ -43,12 +43,12 @@ Activate this workflow when any condition is met in a rolling 30-day period:
 
 Select rules cumulatively for every affected domain:
 
-- `.pose/rules/security.md`
-- `.pose/rules/backend-go.md` (extension `pose-rule-backend-go`, when installed)
-- `.pose/rules/frontend-react.md` (extension `pose-rule-frontend-react`, when installed)
-- `.pose/rules/kubernetes.md` (extension `pose-rule-kubernetes`, when installed)
-- `.pose/rules/documentation-style.md`
-- `.pose/rules/knowledge-governance.md` when knowledge or process artifacts change
+- `.pose/governance/rules/security.md`
+- `.pose/governance/rules/backend-go.md` (extension `pose-rule-backend-go`, when installed)
+- `.pose/governance/rules/frontend-react.md` (extension `pose-rule-frontend-react`, when installed)
+- `.pose/governance/rules/kubernetes.md` (extension `pose-rule-kubernetes`, when installed)
+- `.pose/governance/rules/documentation-style.md`
+- `.pose/governance/rules/knowledge-governance.md` when knowledge or process artifacts change
 
 Apply the most restrictive rule when they conflict.
 

@@ -95,8 +95,8 @@ jobs:
           # pose validate runs the release-listing journey indirectly.
           # Reuse the authenticated listing contract of the direct CI caller.
           GITHUB_TOKEN: ${{ github.token }}
-        run: go -C pose-mcp run ./cmd/pose validate --tolerant --sarif .pose/reports/validation.sarif
+        run: go -C pose-mcp run ./cmd/pose validate --tolerant --sarif .pose/knowledge/reports/validation.sarif
       - uses: github/codeql-action/upload-sarif@2892aa5e19bbd11bc0cff5427e3b750a04d9e3c2 # v4
         with:
-          sarif_file: .pose/reports/validation.sarif
+          sarif_file: .pose/knowledge/reports/validation.sarif
           category: pose-validation

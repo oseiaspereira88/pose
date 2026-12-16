@@ -66,11 +66,11 @@ profundo no diretório afetado); (3) `AGENTS.md` mais abrangente (raiz). Leia ap
 ## Paths ativos no fluxo
 
 - Manual operacional POSE: [`POSE.md`](POSE.md)
-- Workflows por tipo de tarefa: [`.pose/workflows/`](.pose/workflows/)
-- Rules por domínio (cumulativas): [`.pose/rules/`](.pose/rules/)
-- Specs por feature/escopo: [`.pose/specs/`](.pose/specs/)
-- Roadmaps governados: [`.pose/roadmaps/`](.pose/roadmaps/)
-- ADRs de implementação: [`.pose/adr/`](.pose/adr/)
+- Workflows por tipo de tarefa: [`.pose/governance/workflows/`](.pose/governance/workflows/)
+- Rules por domínio (cumulativas): [`.pose/governance/rules/`](.pose/governance/rules/)
+- Specs por feature/escopo: [`.pose/project/specs/`](.pose/project/specs/)
+- Roadmaps governados: [`.pose/project/roadmaps/`](.pose/project/roadmaps/)
+- ADRs de implementação: [`.pose/project/adr/`](.pose/project/adr/)
 - Skills por tarefa recorrente: [`.agents/skills/`](.agents/skills/)
 - Entry point nativo de automação: binário Go `pose` (`pose help`).
 
@@ -84,7 +84,7 @@ Agentes de IA devem utilizar as ferramentas de assessment em momentos específic
    - Executar `pose assess integrate` / `pose_integration_check` quando tocar em Protobuf, Kafka, APIs REST ou ferramentas MCP.
    - Executar `pose assess tech-debt` / `pose_tech_debt_check` durante code review para garantir que marcadores (`TODO`, `FIXME`, `stub`, `panic`) foram cobertos por follow-ups ou specs.
 3. **Fechamento de Spec (`pose-spec-closeout`)**:
-   - Executar `pose assess discover --if-stale --update-state` ao concluir a entrega (componentes que a entrega não mudou são reaproveitados, não reescaneados) para recalcular a completude dinâmica da plataforma e atualizar `.pose/assessments/` e `.pose/state/`.
+   - Executar `pose assess discover --if-stale --update-state` ao concluir a entrega (componentes que a entrega não mudou são reaproveitados, não reescaneados) para recalcular a completude dinâmica da plataforma e atualizar `.pose/project/assessments/` e `.pose/knowledge/state/`.
 
 ## Rules por domínio
 
@@ -103,10 +103,10 @@ Aplique cumulativamente as rules relevantes ao escopo:
 - Terraform: distribuída como a extensão `pose-rule-infra-terraform` — instale com `pose extension install pose-rule-infra-terraform`.
 - Kubernetes: distribuída como a extensão de referência `pose-rule-kubernetes` — instale com `pose extension install pose-rule-kubernetes`.
 - CI/CD GitHub Actions: distribuída como a extensão `pose-rule-cicd-github-actions` — instale com `pose extension install pose-rule-cicd-github-actions`.
-- Security: [`.pose/rules/security.md`](.pose/rules/security.md)
-- Documentation / Process: [`.pose/rules/documentation-style.md`](.pose/rules/documentation-style.md)
-- Delivery evidence (declarar entrega exige gate): [`.pose/rules/delivery-evidence.md`](.pose/rules/delivery-evidence.md)
-- Knowledge governance: [`.pose/rules/knowledge-governance.md`](.pose/rules/knowledge-governance.md)
+- Security: [`.pose/governance/rules/security.md`](.pose/governance/rules/security.md)
+- Documentation / Process: [`.pose/governance/rules/documentation-style.md`](.pose/governance/rules/documentation-style.md)
+- Delivery evidence (declarar entrega exige gate): [`.pose/governance/rules/delivery-evidence.md`](.pose/governance/rules/delivery-evidence.md)
+- Knowledge governance: [`.pose/governance/rules/knowledge-governance.md`](.pose/governance/rules/knowledge-governance.md)
 
 **Precedência entre domínios:** em conflito, aplique a regra mais restritiva (normalmente
 `security`) sem quebrar contratos de frontend/backend.
@@ -124,7 +124,7 @@ Use a skill correspondente ao tipo de tarefa (não carregue todas). Catálogo em
 
 Prefira checks determinísticos quando existirem: `test`, `lint`, `typecheck`, `build`,
 validações de segurança/contrato. Matriz canônica em
-[`.pose/indexes/validation-matrix.json`](.pose/indexes/validation-matrix.json), executada
+[`.pose/governance/validation-matrix.json`](.pose/governance/validation-matrix.json), executada
 por `pose validate`.
 
 Uma revisão delegada aprova no nível de independência que a policy permite —

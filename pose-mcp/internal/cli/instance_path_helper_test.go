@@ -38,3 +38,9 @@ func layoutSchema(root string) string {
 	posemodel.ForgetInstanceLayoutVersion(root)
 	return strconv.Itoa(posemodel.SchemaVersionOfLayout(posemodel.InstanceLayoutVersion(root)))
 }
+
+// repoInstanceFile is a file of this repository's own instance, where its
+// layout keeps it (spec pose-instance-layout-switch R2).
+func repoInstanceFile(v1 string) string {
+	return posemodel.InstancePath(filepath.Join("..", "..", ".."), v1)
+}

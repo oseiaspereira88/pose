@@ -124,7 +124,7 @@ func TestTheManualsStateTheConvergenceRule(t *testing.T) {
 		}
 	}
 	// The review workflow, in every copy, says the rule decides what blocks.
-	for _, path := range []string{"../../../.pose/workflows/review.md", "../../../locales/pt-BR/.pose/workflows/review.md", "../scaffold/dist/.pose/workflows/review.md", "../scaffold/dist/locales/pt-BR/.pose/workflows/review.md"} {
+	for _, path := range []string{repoInstanceFile("workflows/review.md"), "../../../locales/pt-BR/.pose/workflows/review.md", "../scaffold/dist/.pose/workflows/review.md", "../scaffold/dist/locales/pt-BR/.pose/workflows/review.md"} {
 		raw, err := os.ReadFile(path)
 		if err != nil || !strings.Contains(string(raw), "(`convergence.blocks`;") {
 			t.Fatalf("R4: %s does not state the convergence rule: %v", path, err)

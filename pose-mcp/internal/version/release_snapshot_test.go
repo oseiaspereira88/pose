@@ -51,7 +51,9 @@ func TestReleaseSnapshotNotesKeepTaggedPublicationFrozen(t *testing.T) {
 				t.Fatal(err)
 			}
 			if tc.prepared {
-				dir := filepath.Join(root, ".pose/releases/v6.0.0")
+				// Where pose-dist's layout-2 instance keeps the manifest
+				// (spec pose-instance-layout-switch R2).
+				dir := filepath.Join(root, ".pose/delivery/releases/v6.0.0")
 				if err := os.MkdirAll(dir, 0755); err != nil {
 					t.Fatal(err)
 				}

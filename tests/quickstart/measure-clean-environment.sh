@@ -3,7 +3,7 @@
 set -euo pipefail
 root="$(git rev-parse --show-toplevel)"
 image="${QUICKSTART_IMAGE:-golang:1.26.9-bookworm}"
-output="${1:-$root/.pose/reports/2026-10-02-clean-quickstart.json}"
+output="${1:-$root/.pose/knowledge/reports/2026-10-02-clean-quickstart.json}"
 work="$(mktemp -d)"
 container=""
 trap 'if [ -n "$container" ]; then docker rm -f "$container" >/dev/null || true; fi; rm -rf "$work"' EXIT

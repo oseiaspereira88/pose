@@ -20,7 +20,7 @@ stale, go straight to the reading below — the artifact is additive, never bloc
 ## Required reading
 
 1. [AGENTS.md](../../../AGENTS.md).
-2. [`.pose/workflows/feature.md`](../../../.pose/workflows/feature.md).
+2. [`.pose/governance/workflows/feature.md`](../../../.pose/governance/workflows/feature.md).
 3. The affected module's nearest `AGENTS.md`, when present.
 4. Cumulative rules returned by `pose suggest feature --path <affected-dir>`.
 

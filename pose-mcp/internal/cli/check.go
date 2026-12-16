@@ -751,7 +751,10 @@ func (checker *nativeChecker) checkReferences() {
 				}
 				continue
 			}
-			if _, err := checker.fsys().Stat(filepath.Join(checker.root, filepath.FromSlash(ref))); err != nil {
+			// A manual cites either layout's spelling; the reference is
+			// looked for where this instance's layout keeps it (spec
+			// pose-instance-layout-switch R3).
+			if _, err := checker.fsys().Stat(filepath.Join(checker.root, filepath.FromSlash(pose.ResolveInstanceRef(checker.root, pose.LayoutV1Path(ref))))); err != nil {
 				checker.failOrWarn(fmt.Sprintf(checker.message("Broken reference: %q (source: %s)", "Referência quebrada: %q (origem: %s)"), ref, rel))
 			}
 		}
@@ -797,6 +800,9 @@ func isRuntimeReference(ref string) bool {
 		".pose/reports/history",
 		".pose/specs",
 	}
+	// The list is in the layout-1 vocabulary; a manual cites either layout
+	// (spec pose-instance-layout-switch R3).
+	ref = pose.LayoutV1Path(ref)
 	for _, rp := range runtimePrefixes {
 		if ref == rp || strings.HasPrefix(ref, rp+"/") {
 			return true

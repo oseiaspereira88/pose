@@ -23,7 +23,7 @@ Validar se a mudança está correta, segura para produção e alinhada ao escopo
 8. Checar correção funcional e consistência de casos limite.
 9. Avaliar riscos de segurança, observabilidade e performance.
 10. Executar as assessments selecionadas pelo plano, inclusive tech-debt e integração quando aplicáveis.
-11. Exigir evidência do `check` `pose validate` conforme matriz `.pose/indexes/validation-matrix.json` e cobertura proporcional ao risco.
+11. Exigir evidência do `check` `pose validate` conforme matriz `.pose/governance/validation-matrix.json` e cobertura proporcional ao risco.
 12. Identificar regressões potenciais e impactos de rollout/rollback.
 13. Classificar achados por severidade e sugerir ações objetivas. Se um achado bloqueia é decisão da revisão, pela regra de convergência da política de revisão quando o projeto a declara (`convergence.blocks`; declarada, por padrão só bloqueia um achado high, ou um medium que quebra um requisito declarado ou um contrato público com cenário concreto); se é corrigido agora é do implementador: um achado não bloqueante não é adiado por ser baixo ou por não citar requisito. O implementador julga cada um pelo mérito, corrige agora os que claramente valem a pena (corretos, pequenos, dentro do escopo) e registra só o resto como follow-up, dizendo por que cada um espera. Num lote de revisão, a decisão é registrada por follow-up com `pose review batch triage`. O motor recusa um adiamento cujo motivo é o mesmo de outro follow-up do lote ou só repete por que ele não bloqueia: o motivo diz por que este follow-up fica melhor depois.
 14. **Produzir handoff** em `.pose/knowledge/` quando achados resultarem em risco aceito, monitoramento pós-merge ou ação postergada (`pose new-knowledge handoff <slug>`); link no parecer.
@@ -41,14 +41,14 @@ Antes de concluir o review, preencha e anexe a seção abaixo no parecer:
 ```md
 ## Rules aplicadas no review
 - Tipo de mudança: <feature|bugfix|refactor|documentation-update|misto>
-- Workflow consultado: `.pose/workflows/<arquivo>.md`
+- Workflow consultado: `.pose/governance/workflows/<arquivo>.md`
 - Rules selecionadas:
-  - [ ] `.pose/rules/security.md`
-  - [ ] `.pose/rules/backend-go.md` (extensão `pose-rule-backend-go`, quando instalada)
-  - [ ] `.pose/rules/frontend-react.md` (extensão `pose-rule-frontend-react`, quando instalada)
-  - [ ] `.pose/rules/kubernetes.md` (extensão `pose-rule-kubernetes`, quando instalada)
-  - [ ] `.pose/rules/documentation-style.md`
-  - [ ] `.pose/rules/knowledge-governance.md` (quando houver mudança em conhecimento/processo)
+  - [ ] `.pose/governance/rules/security.md`
+  - [ ] `.pose/governance/rules/backend-go.md` (extensão `pose-rule-backend-go`, quando instalada)
+  - [ ] `.pose/governance/rules/frontend-react.md` (extensão `pose-rule-frontend-react`, quando instalada)
+  - [ ] `.pose/governance/rules/kubernetes.md` (extensão `pose-rule-kubernetes`, quando instalada)
+  - [ ] `.pose/governance/rules/documentation-style.md`
+  - [ ] `.pose/governance/rules/knowledge-governance.md` (quando houver mudança em conhecimento/processo)
 - Justificativa por rule marcada: <1 linha por item>
 - Rules não aplicáveis: <listar e justificar>
 ```
@@ -59,7 +59,7 @@ Use a seleção como evidência obrigatória de cobertura por domínio real do m
 
 ## Escalonamento de recorrência para novo workflow
 
-- Acione `.pose/workflows/recurrence-escalation.md` quando houver retrabalho recorrente não coberto pelos workflows atuais e limiar de ativação atendido.
+- Acione `.pose/governance/workflows/recurrence-escalation.md` quando houver retrabalho recorrente não coberto pelos workflows atuais e limiar de ativação atendido.
 - Exija evidência da métrica `recurrence_rework_uncovered` e do período de 30 dias no parecer de review.
 - Exija vínculo explícito entre o workflow especializado criado e as `rules` de domínio aplicáveis.
 - Exija revisão pós-piloto (45 dias) com decisão formal: `manter`, `ajustar` ou `descartar`.
@@ -121,14 +121,14 @@ Use a seleção como evidência obrigatória de cobertura por domínio real do m
 ## Review Summary
 - Decisão: aprovado com ressalvas
 - Tipo de mudança: feature (API Go + UI React + Helm)
-- Workflow: `.pose/workflows/feature.md`
+- Workflow: `.pose/governance/workflows/feature.md`
 
 ## Rules aplicadas no review
-- `.pose/rules/backend-go.md` (extensão `pose-rule-backend-go`): validada aderência de handlers, contexto e erros.
-- `.pose/rules/frontend-react.md` (extensão `pose-rule-frontend-react`): validada acessibilidade e tratamento explícito de loading/erro.
-- `.pose/rules/kubernetes.md`: validados resources/probes e imagem imutável.
-- `.pose/rules/security.md`: validada ausência de segredos e revisão de autorização.
-- `.pose/rules/documentation-style.md`: validada consistência editorial em docs/spec.
+- `.pose/governance/rules/backend-go.md` (extensão `pose-rule-backend-go`): validada aderência de handlers, contexto e erros.
+- `.pose/governance/rules/frontend-react.md` (extensão `pose-rule-frontend-react`): validada acessibilidade e tratamento explícito de loading/erro.
+- `.pose/governance/rules/kubernetes.md`: validados resources/probes e imagem imutável.
+- `.pose/governance/rules/security.md`: validada ausência de segredos e revisão de autorização.
+- `.pose/governance/rules/documentation-style.md`: validada consistência editorial em docs/spec.
 
 ## Checks e evidências
 - `check`: `pose validate` (ok)

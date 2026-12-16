@@ -36,4 +36,4 @@ Consult this guide for HTTP handlers, domain services, persistence, concurrency,
 
 ## Recurrence traceability
 
-> Also apply: [.pose/rules/_base-recurrence.md](_base-recurrence.md)
+> Also apply: [.pose/governance/rules/_base-recurrence.md](_base-recurrence.md)

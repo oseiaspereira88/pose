@@ -13,8 +13,8 @@ capabilities: read, spec-write
 
 1. The applicable feature or bugfix workflow.
 2. Applicable domain rules.
-3. [`.pose/indexes/validation-matrix.json`](../../../.pose/indexes/validation-matrix.json).
-4. [`.pose/indexes/module-metadata.json`](../../../.pose/indexes/module-metadata.json).
+3. [`.pose/governance/validation-matrix.json`](../../../.pose/governance/validation-matrix.json).
+4. [`.pose/governance/module-metadata.json`](../../../.pose/governance/module-metadata.json).
 
 ## Steps
 

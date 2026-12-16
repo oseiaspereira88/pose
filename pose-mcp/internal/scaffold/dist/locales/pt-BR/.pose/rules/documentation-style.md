@@ -17,7 +17,7 @@ Consulte este guia em tarefas de documentação de processo, regras, specs, work
 
 ### Redundância
 
-- **Bom:** "Atualize critérios de review em `.pose/workflows/review.md` e referencie esse workflow no AGENTS raiz."
+- **Bom:** "Atualize critérios de review em `.pose/governance/workflows/review.md` e referencie esse workflow no AGENTS raiz."
 - **Ruim:** "Repita os critérios de review no AGENTS, no workflow e em cada spec relacionada."
 
 ### Referência ambígua
@@ -41,4 +41,4 @@ Consulte este guia em tarefas de documentação de processo, regras, specs, work
 
 ## Rastreabilidade de recorrência
 
-> Aplicar também: [.pose/rules/_base-recurrence.md](_base-recurrence.md)
+> Aplicar também: [.pose/governance/rules/_base-recurrence.md](_base-recurrence.md)

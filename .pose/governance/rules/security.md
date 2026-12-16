@@ -36,4 +36,4 @@ Consult this guide for authentication, authorization, sensitive data, external i
 
 ## Recurrence traceability
 
-> Also apply: [.pose/rules/_base-recurrence.md](_base-recurrence.md)
+> Also apply: [.pose/governance/rules/_base-recurrence.md](_base-recurrence.md)

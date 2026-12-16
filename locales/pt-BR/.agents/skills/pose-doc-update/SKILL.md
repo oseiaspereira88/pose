@@ -13,8 +13,8 @@ Fluxo POSE para atualização de documentação operacional.
 
 ## Required reading
 
-1. [`.pose/workflows/documentation-update.md`](../../../.pose/workflows/documentation-update.md) — checklist.
-2. [`.pose/rules/documentation-style.md`](../../../.pose/rules/documentation-style.md) — convenções editoriais.
+1. [`.pose/governance/workflows/documentation-update.md`](../../../.pose/governance/workflows/documentation-update.md) — checklist.
+2. [`.pose/governance/rules/documentation-style.md`](../../../.pose/governance/rules/documentation-style.md) — convenções editoriais.
 3. [AGENTS.md](../../../AGENTS.md) e [POSE.md](../../../POSE.md) quando o escopo for raiz.
 
 ## Steps
@@ -22,11 +22,11 @@ Fluxo POSE para atualização de documentação operacional.
 1. Identificar o(s) arquivo(s) a editar. Para escolha entre AGENTS.md vs POSE.md:
    - **AGENTS.md** = contrato curto (precedência, paths, não-fazer).
    - **POSE.md** = manual operacional (estrutura, CLI, governança).
-   - **`.pose/workflows/*.md`** = procedimento por tipo de tarefa.
-   - **`.pose/rules/*.md`** = regras por domínio (cumulativas).
+   - **`.pose/governance/workflows/*.md`** = procedimento por tipo de tarefa.
+   - **`.pose/governance/rules/*.md`** = regras por domínio (cumulativas).
 2. Aplicar a rule `documentation-style`: tom imperativo, bullets curtos, sem duplicação verbatim, termos consistentes (`check`, `spec`, `workflow`).
 3. Se for auditoria editorial mais ampla, usar o template:
-   - [`.pose/templates/doc-audit-report.md`](../../../.pose/templates/doc-audit-report.md)
+   - [`.pose/governance/templates/doc-audit-report.md`](../../../.pose/governance/templates/doc-audit-report.md)
 4. Validar que referências adicionadas/removidas continuam coerentes:
    ```bash
    pose check --strict

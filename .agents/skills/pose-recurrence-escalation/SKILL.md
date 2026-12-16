@@ -11,9 +11,9 @@ capabilities: read, workflow-write, rule-write
 
 ## Required reading
 
-1. [`.pose/workflows/recurrence-escalation.md`](../../../.pose/workflows/recurrence-escalation.md).
-2. [`.pose/rules/_base-recurrence.md`](../../../.pose/rules/_base-recurrence.md).
-3. Matching JSONL history under `.pose/reports/history/`.
+1. [`.pose/governance/workflows/recurrence-escalation.md`](../../../.pose/governance/workflows/recurrence-escalation.md).
+2. [`.pose/governance/rules/_base-recurrence.md`](../../../.pose/governance/rules/_base-recurrence.md).
+3. Matching JSONL history under `.pose/knowledge/reports/history/`.
 
 ## Steps
 

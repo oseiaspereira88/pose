@@ -83,7 +83,7 @@ jobs:
       - name: Release notes from changelog fragments
         run: |
           set -euo pipefail
-          if [[ "${GITHUB_REF}" == refs/tags/* ]] || [[ -f ".pose/releases/${RELEASE_VERSION}/manifest.json" ]]; then
+          if [[ "${GITHUB_REF}" == refs/tags/* ]] || [[ -f ".pose/delivery/releases/${RELEASE_VERSION}/manifest.json" ]]; then
             go -C pose-mcp run ./cmd/pose release check --version "${RELEASE_VERSION}" --strict
             go -C pose-mcp run ./cmd/pose release notes --version "${RELEASE_VERSION}" > /tmp/notes.md
           else

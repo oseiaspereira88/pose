@@ -13,8 +13,8 @@ Close a spec lifecycle and triage every follow-up without silently losing intent
 
 ## Required reading
 
-1. The spec — `.pose/specs/YYYY-MM-DD-<slug>.md` by default, or `YYYY-MM-DD-<slug>/spec.md` and `<slug>/spec.md` in folder layouts.
-2. [`.pose/templates/spec.md`](../../../.pose/templates/spec.md).
+1. The spec — `.pose/project/specs/YYYY-MM-DD-<slug>.md` by default, or `YYYY-MM-DD-<slug>/spec.md` and `<slug>/spec.md` in folder layouts.
+2. [`.pose/governance/templates/spec.md`](../../../.pose/governance/templates/spec.md).
 3. [AGENTS.md](../../../AGENTS.md).
 
 ## Lifecycle
@@ -84,12 +84,12 @@ Before reviewing or closing a cross-project task, run `pose context --task <xref
 1. Confirm strict deterministic validation passed for affected modules (`pose validate --strict --module <affected-path>`).
 2. Verify that all implementation commits modifying the spec's declared `### Artifacts` carry a `POSE-Spec: <slug>` trailer in their commit message. Commits lacking this trailer cannot be attributed during `pose close` or `pose artifact-check`.
 3. Regenerate the evidence the bundle will seal, **before** sealing it, into
-   the path `.pose/policy/delivery.json` declares as `results_path`:
+   the path `.pose/governance/policy/delivery.json` declares as `results_path`:
    ```bash
    pose validate --tolerant --json-out <results_path>
    pose index
    ```
-   The engine reads that **one file** and nothing else under `.pose/results/`.
+   The engine reads that **one file** and nothing else under `.pose/delivery/results/`.
    Skipping this does not fail: the bundle silently seals the previous run's
    evidence, and the attestation then cites checks the bundle does not contain.
    In one adopting repository every sealed bundle carried the same two results
@@ -108,14 +108,14 @@ Before reviewing or closing a cross-project task, run `pose context --task <xref
    That applies to a milestone of several members. A milestone of one member has no review of its own: it stands once that spec is closed and approved, unless a review recorded on the milestone refused it or its edges do not hold, and the review of the spec answers for its exit gate. A roadmap may declare `unreviewed_milestones: <reason>` in its frontmatter for old milestones whose members are all terminal; the review of the roadmap seals and reads the reason.
 9. Produce a **changelog fragment** for the delivered spec:
    ```bash
-   cp .pose/templates/changelog-fragment.md .pose/changelogs/unreleased/<slug>.md
+   cp .pose/governance/templates/changelog-fragment.md .pose/project/changelogs/unreleased/<slug>.md
    # fill category/breaking and the user-facing summary (derive from Intent, not implementation)
    ```
    Internal work with no user-facing effect: set `changelog: none` in the spec
    frontmatter instead of creating a fragment. `pose check` warns on done specs
    without a fragment (post-adoption).
 10. Run `pose lint-spec <slug> --strict`.
-11. Create any confirmed successor spec with `pose new-spec <slug>` (defaults to dated flat `.pose/specs/YYYY-MM-DD-<slug>.md`) and revalidate its intent instead of copying follow-up text verbatim.
+11. Create any confirmed successor spec with `pose new-spec <slug>` (defaults to dated flat `.pose/project/specs/YYYY-MM-DD-<slug>.md`) and revalidate its intent instead of copying follow-up text verbatim.
 12. Run `pose assess discover --if-stale --update-state` upon spec closure; unchanged components are reused, changed ones refreshed.
 13. Inspect residual live backlog with `pose followups --open --json`.
 14. When Contributor Mode is active, if the delivery cycle revealed POSE engine friction, false-positive linters, or tooling gaps, stage a sanitized feedback report with `pose contribute stage --type enhancement --title "<summary>"`.
@@ -123,7 +123,7 @@ Before reviewing or closing a cross-project task, run `pose context --task <xref
 ## Output requirements
 
 - `status: done` and populated `completed_at`.
-- Changelog fragment in `.pose/changelogs/unreleased/<slug>.md` (or `changelog: none` in the spec frontmatter).
+- Changelog fragment in `.pose/project/changelogs/unreleased/<slug>.md` (or `changelog: none` in the spec frontmatter).
 - Valid disposition on every Final Report follow-up.
 - User confirmation before `spawned`, `covered`, or `duplicate`.
 - Successful strict spec lint.

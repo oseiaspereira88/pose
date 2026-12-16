@@ -11,6 +11,7 @@ package main
 import (
 	"fmt"
 	"github.com/harne8/pose-mcp/internal/scaffold/distpolicy"
+	"github.com/harne8/pose-mcp/internal/scaffold/distsource"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -53,10 +54,16 @@ func main() {
 			}
 			return nil
 		}
-		target := filepath.Join(dst, rel)
 		if d.IsDir() {
-			return os.MkdirAll(target, 0o755)
+			return nil
 		}
+		// The checkout keeps its own layout; the scaffold keeps the layout-1
+		// vocabulary (spec pose-instance-layout-switch R2).
+		distRel, included := distsource.Rel(src, rel)
+		if !included {
+			return nil
+		}
+		target := filepath.Join(dst, filepath.FromSlash(distRel))
 		b, err := os.ReadFile(path)
 		if err != nil {
 			return err
@@ -104,8 +111,10 @@ func skip(rel string, d fs.DirEntry) bool {
 	// Allowlist (distpolicy): only what an instance actually reads is embedded.
 	// Inclusion-by-default is what let a published product contract reach the
 	// scaffold, and what made the binary carry the project's own specs,
-	// reviews and release manifests.
-	if !distpolicy.IsIncluded(filepath.ToSlash(rel)) {
+	// reviews and release manifests. Files are matched by their scaffold path
+	// (distsource.Rel); a directory is skipped only when nothing under it can
+	// be embedded.
+	if d.IsDir() && !distsource.Descend(rel) {
 		return true
 	}
 	base := filepath.Base(rel)

@@ -164,7 +164,12 @@ def main():
         (output / "report.json").write_text(json.dumps(report, indent=2) + "\n")
         print(json.dumps({"report": str(output / "report.json"), "capture_conflict": report["capture_conflict"]}))
         return 1
-    report["matrix_digest"] = sha(capture_git(mirror, "matrix", "show", revision + ":.pose/indexes/validation-matrix.json"))
+    # The corpus revision keeps the layout it was committed in: the matrix is
+    # under governance/ in layout 2 and under indexes/ in layout 1 (spec
+    # pose-instance-layout-switch R10).
+    tree = capture_git(mirror, "matrix-tree", "ls-tree", "-r", "--name-only", revision, "--", ".pose/governance/validation-matrix.json").decode().strip()
+    matrix_path = ".pose/governance/validation-matrix.json" if tree else ".pose/indexes/validation-matrix.json"
+    report["matrix_digest"] = sha(capture_git(mirror, "matrix", "show", revision + ":" + matrix_path))
     operations = {"state-attention": ["state", "--attention"], "check-strict": ["check", "--strict"], "index": ["index"]}
     invalid = version_exit != 0
     for operation in args.operation or operations:

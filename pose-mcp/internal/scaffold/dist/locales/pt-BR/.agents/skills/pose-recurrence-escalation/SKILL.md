@@ -13,9 +13,9 @@ Fluxo POSE para escalonar padrões detectados pelo recurrence-check.
 
 ## Required reading
 
-1. [`.pose/workflows/recurrence-escalation.md`](../../../.pose/workflows/recurrence-escalation.md) — protocolo de escalação.
-2. [`.pose/rules/_base-recurrence.md`](../../../.pose/rules/_base-recurrence.md) — princípios de rastreabilidade.
-3. Histórico JSONL da chave flagueada em `.pose/reports/history/*<task_slug>*.jsonl`.
+1. [`.pose/governance/workflows/recurrence-escalation.md`](../../../.pose/governance/workflows/recurrence-escalation.md) — protocolo de escalação.
+2. [`.pose/governance/rules/_base-recurrence.md`](../../../.pose/governance/rules/_base-recurrence.md) — princípios de rastreabilidade.
+3. Histórico JSONL da chave flagueada em `.pose/knowledge/reports/history/*<task_slug>*.jsonl`.
 
 ## Steps
 
@@ -33,9 +33,9 @@ Fluxo POSE para escalonar padrões detectados pelo recurrence-check.
    - É a mesma rule violada repetidamente? Falta cobertura na rule?
    - É o workflow que não previne o padrão?
 4. Propor remediação:
-   - Adicionar/ajustar `.pose/rules/<dominio>.md` se a causa for ausência de regra.
-   - Adicionar/atualizar `.pose/workflows/<tipo>.md` se for ausência de passo no fluxo.
-   - Promover check de `optional` para `required` em [`validation-matrix.json`](../../../.pose/indexes/validation-matrix.json) se a métrica em `pose stats` justifica (taxa de sucesso ≥ 95% em 4 semanas).
+   - Adicionar/ajustar `.pose/governance/rules/<dominio>.md` se a causa for ausência de regra.
+   - Adicionar/atualizar `.pose/governance/workflows/<tipo>.md` se for ausência de passo no fluxo.
+   - Promover check de `optional` para `required` em [`validation-matrix.json`](../../../.pose/governance/validation-matrix.json) se a métrica em `pose stats` justifica (taxa de sucesso ≥ 95% em 4 semanas).
 5. Registrar decisão em decision-log:
    ```bash
    pose new-knowledge decision-log escalation-<task-slug> --owner @<dono> --ttl-days 90
@@ -48,4 +48,4 @@ Fluxo POSE para escalonar padrões detectados pelo recurrence-check.
 - Decision-log em `.pose/knowledge/` referenciando os outcomes históricos.
 - PR com mudança em rule/workflow/matrix (escolher a mais barata que resolve).
 - `pose recurrence-check --strict` esperado em SUCESSO após próximo ciclo (sinaliza que a remediação funcionou).
-- Atualização de [`.pose/workflows/recurrence-escalation.md`](../../../.pose/workflows/recurrence-escalation.md) se o padrão de escalação for inédito.
+- Atualização de [`.pose/governance/workflows/recurrence-escalation.md`](../../../.pose/governance/workflows/recurrence-escalation.md) se o padrão de escalação for inédito.
