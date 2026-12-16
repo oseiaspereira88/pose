@@ -355,6 +355,22 @@ func InstanceRel(root, v1 string) string {
 	return ".pose/" + mapLayoutV2(v1) + slash
 }
 
+// KeyedEvidenceRoot is where layout 2 keeps review evidence keyed by scope
+// and bundle (spec pose-evidence-ledgers-keyed-by-scope; ADR
+// instance-layout-by-purpose, section 3).
+const KeyedEvidenceRoot = ".pose/evidence"
+
+// InstanceSpellings is every spelling a layout-1 path under .pose/ has had:
+// its own and its layout-2 one, deduplicated.
+func InstanceSpellings(v1 string) []string {
+	v1 = strings.TrimPrefix(path.Clean(filepath.ToSlash(v1)), ".pose/")
+	out := []string{".pose/" + v1}
+	if v2 := ".pose/" + mapLayoutV2(v1); v2 != out[0] {
+		out = append(out, v2)
+	}
+	return out
+}
+
 // InstancePath is InstanceRel joined to root.
 func InstancePath(root, v1 string) string {
 	return filepath.Join(root, filepath.FromSlash(InstanceRel(root, v1)))

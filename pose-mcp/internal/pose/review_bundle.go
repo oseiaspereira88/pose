@@ -22,6 +22,7 @@ import (
 	"io/fs"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -2157,11 +2158,22 @@ func (s Store) sealReviewBundleOnce(ref string, identity *ReviewBundleImplementa
 	bundle.State = "sealed"
 	bundle.SealedAt = now.UTC().Truncate(time.Second).Format(time.RFC3339)
 	bundle.Path = filepath.ToSlash(filepath.Join(".pose", "review-bundles", bundle.BundleID+".json"))
-	dir, err := ensureReviewArtifactDirIn(s.fsys(), s.Root, filepath.ToSlash(filepath.Join(".pose", "review-bundles")), true)
+	bundleDirRel, bundleFile := filepath.ToSlash(filepath.Join(".pose", "review-bundles")), bundle.BundleID+".json"
+	if s.writesKeyedEvidence() {
+		// A new bundle starts its keyed directory (spec
+		// pose-evidence-ledgers-keyed-by-scope R1).
+		keyedRel, err := EvidenceBundleRel(bundle.Payload.Scope.Ref, bundle.BundleID)
+		if err != nil {
+			return ReviewBundle{}, err
+		}
+		bundleDirRel, bundleFile = keyedRel, keyedBundleFile
+		bundle.Path = path.Join(keyedRel, keyedBundleFile)
+	}
+	dir, err := ensureReviewArtifactDirIn(s.fsys(), s.Root, bundleDirRel, true)
 	if err != nil {
 		return ReviewBundle{}, err
 	}
-	path := filepath.Join(dir, bundle.BundleID+".json")
+	path := filepath.Join(dir, bundleFile)
 	if existing, readErr := s.LoadReviewBundle(bundle.BundleID); readErr == nil {
 		if existing.BundleDigest != bundle.BundleDigest {
 			return ReviewBundle{}, fmt.Errorf("pose: review bundle identity collision for %s", bundle.BundleID)
@@ -2479,11 +2491,47 @@ func (s Store) LoadReviewBundle(id string) (ReviewBundle, error) {
 	if !strings.HasPrefix(id, "rvb-") || len(id) != 20 {
 		return ReviewBundle{}, fmt.Errorf("pose: invalid review bundle id %q", id)
 	}
+	// A keyed bundle is read in its directory, and must belong to the scope
+	// the directory names (spec pose-evidence-ledgers-keyed-by-scope R1, R3).
+	if keyed, ok, err := s.keyedBundleRel(id); err != nil {
+		return ReviewBundle{}, err
+	} else if ok {
+		return s.loadKeyedReviewBundle(keyed)
+	}
 	dir, err := ensureReviewArtifactDirIn(s.fsys(), s.Root, filepath.ToSlash(filepath.Join(".pose", "review-bundles")), false)
 	if err != nil {
 		return ReviewBundle{}, err
 	}
-	path := filepath.Join(dir, id+".json")
+	return s.loadReviewBundleFile(id, filepath.Join(dir, id+".json"), filepath.ToSlash(filepath.Join(".pose", "review-bundles", id+".json")))
+}
+
+// loadKeyedReviewBundle reads the bundle of a keyed directory.
+func (s Store) loadKeyedReviewBundle(keyed keyedBundle) (ReviewBundle, error) {
+	dir, err := ensureReviewArtifactDirIn(s.fsys(), s.Root, keyed.Rel, false)
+	if err != nil {
+		return ReviewBundle{}, err
+	}
+	bundle, err := s.loadReviewBundleFile(keyed.ID, filepath.Join(dir, keyedBundleFile), path.Join(keyed.Rel, keyedBundleFile))
+	if err != nil {
+		return ReviewBundle{}, err
+	}
+	if bundle.Payload.Scope.Ref != keyed.Scope {
+		return ReviewBundle{}, &misplacedEvidenceError{Record: keyed.ID, KeptUnder: keyed.Scope, BelongsTo: bundle.Payload.Scope.Ref}
+	}
+	return bundle, nil
+}
+
+// misplacedEvidenceError: a keyed record is in the directory of another
+// scope or bundle than its own (spec pose-evidence-ledgers-keyed-by-scope R3).
+type misplacedEvidenceError struct{ Record, KeptUnder, BelongsTo string }
+
+func (e *misplacedEvidenceError) Error() string {
+	return fmt.Sprintf("pose: review record %s is kept under %s but belongs to %s", e.Record, e.KeptUnder, e.BelongsTo)
+}
+
+// loadReviewBundleFile reads and verifies the bundle id at file, recorded as rel.
+func (s Store) loadReviewBundleFile(id, file, rel string) (ReviewBundle, error) {
+	path := file
 	var bundle ReviewBundle
 	if err := strictJSONFileIn(s.fsys(), path, &bundle); err != nil {
 		return ReviewBundle{}, fmt.Errorf("pose: reading review bundle %s: %w", id, err)
@@ -2505,7 +2553,7 @@ func (s Store) LoadReviewBundle(id string) (ReviewBundle, error) {
 	if _, ok := reviewInstant(bundle.SealedAt); !ok {
 		return ReviewBundle{}, fmt.Errorf("pose: review bundle %s has no valid sealed_at", id)
 	}
-	bundle.Path = filepath.ToSlash(filepath.Join(".pose", "review-bundles", id+".json"))
+	bundle.Path = rel
 	return bundle, nil
 }
 
@@ -2542,32 +2590,99 @@ func (s Store) ReadReviewBundles(scope string) (ReviewBundlesRead, error) {
 		return ReviewBundlesRead{}, err
 	}
 	coverage := SourceCoverage{Losses: []SourceLoss{}}
+	bundles := []ReviewBundle{}
+	if err := s.readLegacyReviewBundles(scope, &bundles, &coverage); err != nil {
+		return ReviewBundlesRead{}, err
+	}
+	if err := s.readKeyedReviewBundles(scope, &bundles, &coverage); err != nil {
+		return ReviewBundlesRead{}, err
+	}
+	s.sortReviewBundles(bundles)
+	coverage.Normalize()
+	return ReviewBundlesRead{Bundles: bundles, Coverage: coverage}, nil
+}
+
+// readKeyedReviewBundles adds the keyed bundles of scope, or every keyed
+// bundle when scope is empty. A scope read lists only the scope's directory;
+// a bundle kept under a scope it does not belong to is a loss, never the
+// other scope's (spec pose-evidence-ledgers-keyed-by-scope R2, R3).
+func (s Store) readKeyedReviewBundles(scope string, bundles *[]ReviewBundle, coverage *SourceCoverage) error {
+	var keyed []keyedBundle
+	if scope == "" {
+		index, err := s.keyedEvidence()
+		if err != nil {
+			return err
+		}
+		for _, loss := range index.Losses {
+			coverage.Add(loss)
+		}
+		for _, b := range index.Bundles {
+			keyed = append(keyed, b)
+		}
+		sort.Slice(keyed, func(i, j int) bool { return keyed[i].Rel < keyed[j].Rel })
+	} else {
+		if _, err := ParseScopeRef(scope); err != nil {
+			// A scope no keyed directory can name has no keyed bundles.
+			return nil
+		}
+		list, losses, err := s.keyedBundlesOf(scope)
+		if err != nil {
+			if s.reviewView != nil {
+				s.reviewView.observeDirectoryError(s, err)
+			}
+			return err
+		}
+		for _, loss := range losses {
+			coverage.Add(loss)
+		}
+		keyed = list
+	}
+	for _, b := range keyed {
+		bundle, err := s.loadKeyedReviewBundle(b)
+		if err != nil {
+			loss := SourceLoss{Producer: "review-bundles", Artifact: path.Join(b.Rel, keyedBundleFile), Kind: LossInvalid, Detail: err.Error()}
+			var misplaced *misplacedEvidenceError
+			if scope != "" && !errors.As(err, &misplaced) {
+				// The scope's own directory holds what cannot be read: its
+				// history is not known (as for a legacy bundle naming it).
+				return err
+			}
+			coverage.Add(loss)
+			continue
+		}
+		*bundles = append(*bundles, bundle)
+	}
+	return nil
+}
+
+// readLegacyReviewBundles adds the bundles of the ledger directory of
+// before, as every reader did before the keyed layout.
+func (s Store) readLegacyReviewBundles(scope string, bundles *[]ReviewBundle, coverage *SourceCoverage) error {
 	dir, err := ensureReviewArtifactDirIn(s.fsys(), s.Root, filepath.ToSlash(filepath.Join(".pose", "review-bundles")), false)
 	if err != nil && scope != "" && s.reviewView != nil {
 		s.reviewView.observeDirectoryError(s, err)
 	}
 	if os.IsNotExist(err) {
-		return ReviewBundlesRead{Bundles: []ReviewBundle{}, Coverage: coverage}, nil
+		return nil
 	}
 	if err != nil {
-		return ReviewBundlesRead{}, err
+		return err
 	}
 	entries, err := s.fsys().ReadDir(dir)
 	if err != nil && scope != "" && s.reviewView != nil {
 		s.reviewView.observeDirectoryError(s, err)
 	}
 	if os.IsNotExist(err) {
-		return ReviewBundlesRead{Bundles: []ReviewBundle{}, Coverage: coverage}, nil
+		return nil
 	}
 	if err != nil {
-		return ReviewBundlesRead{}, err
+		return err
 	}
-	bundles := []ReviewBundle{}
 	var headers map[string]reviewHeaderObservation
 	if scope != "" {
 		headers, err = s.reviewBundleHeaders(dir, entries)
 		if err != nil {
-			return ReviewBundlesRead{}, err
+			return err
 		}
 	}
 	for _, entry := range entries {
@@ -2594,7 +2709,7 @@ func (s Store) ReadReviewBundles(scope string) (ReviewBundlesRead, error) {
 		bundle, loadErr := s.LoadReviewBundle(id)
 		if loadErr != nil {
 			if scope != "" {
-				return ReviewBundlesRead{}, loadErr
+				return loadErr
 			}
 			loss := SourceLoss{Producer: "review-bundles", Artifact: rel, Kind: LossParseError, Detail: loadErr.Error()}
 			if raw, readErr := s.fsys().ReadFile(filepath.Join(dir, entry.Name())); readErr == nil {
@@ -2610,12 +2725,10 @@ func (s Store) ReadReviewBundles(scope string) (ReviewBundlesRead, error) {
 			continue
 		}
 		if scope == "" || bundle.Payload.Scope.Ref == scope {
-			bundles = append(bundles, bundle)
+			*bundles = append(*bundles, bundle)
 		}
 	}
-	s.sortReviewBundles(bundles)
-	coverage.Normalize()
-	return ReviewBundlesRead{Bundles: bundles, Coverage: coverage}, nil
+	return nil
 }
 
 // sortReviewBundles puts bundles in the seal order every selection starts from.
@@ -2991,8 +3104,16 @@ func (s Store) recordReviewAttestation(att ReviewAttestation, now time.Time, sig
 	if blockers := s.reviewApprovalAdmissionBlockers(bundle, att, now); len(blockers) > 0 {
 		return ReviewAttestation{}, &ReviewApprovalRefusal{BundleID: bundle.BundleID, Blockers: blockers}
 	}
-	att.Path = filepath.ToSlash(filepath.Join(".pose", "review-attestations", att.AttestationID+".json"))
-	dir, err := ensureReviewArtifactDirIn(s.fsys(), s.Root, filepath.ToSlash(filepath.Join(".pose", "review-attestations")), true)
+	// The attestation is kept where its bundle is (spec
+	// pose-evidence-ledgers-keyed-by-scope R1).
+	attDirRel := filepath.ToSlash(filepath.Join(".pose", "review-attestations"))
+	if keyed, ok, err := s.keyedBundleRel(bundle.BundleID); err != nil {
+		return ReviewAttestation{}, err
+	} else if ok {
+		attDirRel = path.Join(keyed.Rel, keyedAttestationsSubdir)
+	}
+	att.Path = path.Join(attDirRel, att.AttestationID+".json")
+	dir, err := ensureReviewArtifactDirIn(s.fsys(), s.Root, attDirRel, true)
 	if err != nil {
 		return ReviewAttestation{}, err
 	}
@@ -3316,12 +3437,53 @@ func (s Store) LoadReviewAttestation(id string) (ReviewAttestation, error) {
 	if !strings.HasPrefix(id, "rva-") || len(id) != 20 {
 		return ReviewAttestation{}, fmt.Errorf("pose: invalid review attestation id %q", id)
 	}
-	var att ReviewAttestation
 	dir, err := ensureReviewArtifactDirIn(s.fsys(), s.Root, filepath.ToSlash(filepath.Join(".pose", "review-attestations")), false)
-	if err != nil {
+	if err == nil {
+		if _, statErr := s.fsys().Lstat(filepath.Join(dir, id+".json")); !os.IsNotExist(statErr) {
+			return s.loadReviewAttestationFile(id, filepath.Join(dir, id+".json"), filepath.ToSlash(filepath.Join(".pose", "review-attestations", id+".json")))
+		}
+	} else if !os.IsNotExist(err) {
 		return ReviewAttestation{}, err
 	}
-	path := filepath.Join(dir, id+".json")
+	// A keyed attestation is in the attestations directory of its bundle
+	// (spec pose-evidence-ledgers-keyed-by-scope R1).
+	if keyed, err := s.findKeyedAttestation(id); err != nil {
+		return ReviewAttestation{}, err
+	} else if keyed != nil {
+		return s.loadReviewAttestationFile(id, keyed.file, keyed.rel)
+	}
+	return ReviewAttestation{}, fmt.Errorf("pose: reading review attestation %s: %w", id, fs.ErrNotExist)
+}
+
+type keyedRecordPlace struct{ file, rel string }
+
+// findKeyedAttestation finds id among the keyed bundles' attestations.
+func (s Store) findKeyedAttestation(id string) (*keyedRecordPlace, error) {
+	index, err := s.keyedEvidence()
+	if err != nil {
+		return nil, err
+	}
+	rels := make([]string, 0, len(index.Bundles))
+	for _, b := range index.Bundles {
+		rels = append(rels, path.Join(b.Rel, keyedAttestationsSubdir, id+".json"))
+	}
+	sort.Strings(rels)
+	for _, rel := range rels {
+		file := filepath.Join(s.Root, filepath.FromSlash(rel))
+		if _, err := s.fsys().Lstat(file); err == nil {
+			return &keyedRecordPlace{file: file, rel: rel}, nil
+		} else if !os.IsNotExist(err) {
+			return nil, err
+		}
+	}
+	return nil, nil
+}
+
+// loadReviewAttestationFile reads and verifies attestation id at file,
+// recorded as rel.
+func (s Store) loadReviewAttestationFile(id, file, rel string) (ReviewAttestation, error) {
+	var att ReviewAttestation
+	path := file
 	if err := strictJSONFileIn(s.fsys(), path, &att); err != nil {
 		return ReviewAttestation{}, fmt.Errorf("pose: reading review attestation %s: %w", id, err)
 	}
@@ -3334,7 +3496,7 @@ func (s Store) LoadReviewAttestation(id string) (ReviewAttestation, error) {
 	if _, ok := reviewInstant(att.AttestedAt); !ok {
 		return ReviewAttestation{}, fmt.Errorf("pose: review attestation %s has no valid attested_at", id)
 	}
-	att.Path = filepath.ToSlash(filepath.Join(".pose", "review-attestations", id+".json"))
+	att.Path = rel
 	return att, nil
 }
 
@@ -3370,21 +3532,103 @@ func (s Store) ReadReviewAttestations(bundleID string) (ReviewAttestationsRead, 
 // bundleID when it is set, with the coverage of what could not be read.
 func (s Store) readReviewAttestations(bundleID string) (ReviewAttestationsRead, error) {
 	coverage := SourceCoverage{Losses: []SourceLoss{}}
+	result := []ReviewAttestation{}
+	if err := s.readLegacyReviewAttestations(bundleID, &result, &coverage); err != nil {
+		return ReviewAttestationsRead{}, err
+	}
+	if err := s.readKeyedReviewAttestations(bundleID, &result, &coverage); err != nil {
+		return ReviewAttestationsRead{}, err
+	}
+	sort.Slice(result, func(i, j int) bool {
+		// By instant: "04:02-08:00" is later than "12:01Z", whatever the text says.
+		return attestationLess(result[i], result[j])
+	})
+	coverage.Normalize()
+	return ReviewAttestationsRead{Attestations: result, Coverage: coverage}, nil
+}
+
+// readKeyedReviewAttestations adds the attestations kept with bundleID, or
+// with every keyed bundle when it is empty. A record that names another
+// bundle than the directory it is in is a loss (spec
+// pose-evidence-ledgers-keyed-by-scope R3).
+func (s Store) readKeyedReviewAttestations(bundleID string, result *[]ReviewAttestation, coverage *SourceCoverage) error {
+	var keyed []keyedBundle
+	if bundleID == "" {
+		index, err := s.keyedEvidence()
+		if err != nil {
+			return err
+		}
+		for _, b := range index.Bundles {
+			keyed = append(keyed, b)
+		}
+		sort.Slice(keyed, func(i, j int) bool { return keyed[i].Rel < keyed[j].Rel })
+	} else if b, ok, err := s.keyedBundleRel(bundleID); err != nil {
+		return err
+	} else if ok {
+		keyed = []keyedBundle{b}
+	}
+	for _, b := range keyed {
+		rel := path.Join(b.Rel, keyedAttestationsSubdir)
+		dir, err := ensureReviewArtifactDirIn(s.fsys(), s.Root, rel, false)
+		if os.IsNotExist(err) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		entries, err := s.fsys().ReadDir(dir)
+		if os.IsNotExist(err) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		for _, entry := range entries {
+			name := entry.Name()
+			if strings.HasPrefix(name, ".") {
+				continue
+			}
+			id := strings.TrimSuffix(name, ".json")
+			artifact := path.Join(rel, name)
+			if entry.IsDir() || !strings.HasSuffix(name, ".json") || !validReviewAttestationID(id) {
+				coverage.Add(SourceLoss{Producer: "review-attestations", Artifact: artifact, Kind: LossInvalid, Detail: "the entry is not an attestation record"})
+				continue
+			}
+			att, err := s.loadReviewAttestationFile(id, filepath.Join(dir, name), artifact)
+			if err != nil {
+				if bundleID != "" {
+					return err
+				}
+				coverage.Add(SourceLoss{Producer: "review-attestations", Artifact: artifact, Kind: LossParseError, Detail: err.Error()})
+				continue
+			}
+			if att.BundleID != b.ID {
+				coverage.Add(SourceLoss{Producer: "review-attestations", Artifact: artifact, Kind: LossInvalid, Detail: "the attestation names bundle " + att.BundleID + ", not the bundle it is kept with"})
+				continue
+			}
+			*result = append(*result, att)
+		}
+	}
+	return nil
+}
+
+// readLegacyReviewAttestations adds the attestations of the ledger
+// directory of before, as every reader did before the keyed layout.
+func (s Store) readLegacyReviewAttestations(bundleID string, result *[]ReviewAttestation, coverage *SourceCoverage) error {
 	dir, err := ensureReviewArtifactDirIn(s.fsys(), s.Root, filepath.ToSlash(filepath.Join(".pose", "review-attestations")), false)
 	if os.IsNotExist(err) {
-		return ReviewAttestationsRead{Attestations: []ReviewAttestation{}, Coverage: coverage}, nil
+		return nil
 	}
 	if err != nil {
-		return ReviewAttestationsRead{}, err
+		return err
 	}
 	entries, err := s.fsys().ReadDir(dir)
 	if os.IsNotExist(err) {
-		return ReviewAttestationsRead{Attestations: []ReviewAttestation{}, Coverage: coverage}, nil
+		return nil
 	}
 	if err != nil {
-		return ReviewAttestationsRead{}, err
+		return err
 	}
-	result := []ReviewAttestation{}
 	for _, entry := range entries {
 		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".json") {
 			continue
@@ -3422,7 +3666,7 @@ func (s Store) readReviewAttestations(bundleID string) (ReviewAttestationsRead, 
 		att, loadErr := s.LoadReviewAttestation(id)
 		if loadErr != nil {
 			if bundleID != "" {
-				return ReviewAttestationsRead{}, loadErr
+				return loadErr
 			}
 			loss := SourceLoss{Producer: "review-attestations", Artifact: rel, Kind: LossParseError, Detail: loadErr.Error()}
 			if raw, readErr := s.fsys().ReadFile(filepath.Join(dir, entry.Name())); readErr == nil {
@@ -3437,15 +3681,10 @@ func (s Store) readReviewAttestations(bundleID string) (ReviewAttestationsRead, 
 			continue
 		}
 		if bundleID == "" || att.BundleID == bundleID {
-			result = append(result, att)
+			*result = append(*result, att)
 		}
 	}
-	sort.Slice(result, func(i, j int) bool {
-		// By instant: "04:02-08:00" is later than "12:01Z", whatever the text says.
-		return attestationLess(result[i], result[j])
-	})
-	coverage.Normalize()
-	return ReviewAttestationsRead{Attestations: result, Coverage: coverage}, nil
+	return nil
 }
 
 // withRunReviewerLevel states, in a run-backed attestation that does not
@@ -5600,15 +5839,17 @@ func (s Store) approvalAnchorPrecedesRecord(git func(...string) ([]byte, error),
 	if !strings.HasPrefix(bundleID, "rvb-") || len(bundleID) != 20 || strings.ContainsAny(bundleID, "/\\.") {
 		return false
 	}
-	dir, err := ensureReviewArtifactDirIn(s.fsys(), s.Root, filepath.ToSlash(InstanceRel(s.Root, "review-bundles")), false)
-	if err != nil {
+	// The record was added once, then moved: by the layout migration and
+	// by the keyed migration. Its first addition is the oldest under any
+	// spelling it has had, never the commit of a move (spec
+	// pose-evidence-ledgers-keyed-by-scope R5).
+	spellings := InstanceSpellings("review-bundles/" + bundleID + ".json")
+	if keyed, ok, err := s.keyedBundleRel(bundleID); err != nil {
 		return false
+	} else if ok {
+		spellings = append(spellings, path.Join(keyed.Rel, keyedBundleFile))
 	}
-	rel, err := filepath.Rel(s.Root, filepath.Join(dir, bundleID+".json"))
-	if err != nil || strings.HasPrefix(rel, "..") {
-		return false
-	}
-	out, err := git("--literal-pathspecs", "log", "--full-history", "--diff-filter=A", "--format=%H", "HEAD", "--", filepath.ToSlash(rel))
+	out, err := git(append([]string{"--literal-pathspecs", "log", "--full-history", "--diff-filter=A", "--format=%H", "HEAD", "--"}, spellings...)...)
 	if err != nil {
 		return false
 	}

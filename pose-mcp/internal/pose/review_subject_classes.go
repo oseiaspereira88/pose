@@ -35,6 +35,12 @@ func reviewBundlePathClass(layout int, path string, scope ScopeRef, components [
 	if path == "." || path == "" {
 		return "", false
 	}
+	// Review evidence keyed by scope and bundle has no layout-1 spelling:
+	// it is evidence about work, like the ledgers it replaces (spec
+	// pose-evidence-ledgers-keyed-by-scope R1).
+	if path == KeyedEvidenceRoot || strings.HasPrefix(path, KeyedEvidenceRoot+"/") {
+		return "derived-evidence", false
+	}
 	if scope.Kind == "spec" && (path == ".pose/specs/"+scope.Slug+"/spec.md" || path == ".pose/specs/"+scope.Slug+".md" || strings.HasPrefix(path, ".pose/specs/"+scope.Slug+"/")) {
 		return "semantic-scope", false
 	}

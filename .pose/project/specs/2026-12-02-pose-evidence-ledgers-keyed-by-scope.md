@@ -34,7 +34,7 @@ O índice derivado em memória de `pose-governance-ledgers-indexed-by-scope` (fi
 
 ## 2. Requirements
 
-- R1: Numa instância do layout 2, os escritores gravam cada registro de revisão sob `.pose/evidence/<kind>/<slug>/<bundle-id>/`, onde `<kind>:<slug>` é o escopo do bundle (o slug escapado num único segmento): `bundle.json`, `attestations/<id>.json`, `conclusions/<run-id>.json` e `runs/<run-id>/` com `record.json`, `transcript`, `events.ndjson`, `witness.json` e `proofs/`.
+- R1: Numa instância do layout 2, os escritores gravam cada registro de revisão sob `.pose/evidence/<kind>/<slug>/<bundle-id>/`, onde `<kind>:<slug>` é o escopo do bundle (o de milestone ocupa dois segmentos, roadmap e milestone, cada um um slug validado): `bundle.json`, `attestations/<id>.json`, `conclusions/<run-id>.json` e `runs/<run-id>/` com `record.json`, `transcript`, `events.ndjson`, `witness.json` e `proofs/`.
 - R2: A leitura de um escopo abre só o diretório do escopo; a de um bundle, só o diretório do bundle, achado por listagem de diretórios sem ler arquivos; uma leitura global continua cobrindo todos os registros.
 - R3: Enquanto existirem, os diretórios antigos continuam lidos e verificados como hoje; um registro cujo cabeçalho não confere com o diretório em que está é perda de cobertura, nunca registro de outro escopo.
 - R4: `pose migrate evidence --dry-run [--json] | --apply --plan-digest <digest>` move os registros antigos para o caminho por bundle, com uma entrada de journal por bundle (o arquivo do bundle, com digest); um registro cujo bundle não existe aparece no plano e fica onde está; uma aplicação interrompida é retomada com o mesmo digest; `pose migrate layout` de uma instância do layout 1 inclui esses movimentos.
@@ -43,7 +43,7 @@ O índice derivado em memória de `pose-governance-ledgers-indexed-by-scope` (fi
 
 ## 3. Technical Plan
 
-`evidence_keyed.go` tem a regra de caminho (escopo → diretório, com `url.PathEscape` no slug) e o índice por operação (listagem de `evidence/<kind>/<slug>/<bundle-id>/`, memorizada como os ledgers). Os leitores de bundles, atestações, conclusões, runs, witnesses e provas leem o diretório por bundle e os diretórios antigos que existirem; os escritores gravam no diretório por bundle quando a instância declara o layout 2. `evidence_migration.go` planeja e aplica a migração, com checkpoint e journal, no molde de `layout_migration.go`; `resolveRelocated` ganha o passo da regra para caminhos antigos de evidência. `pose migrate evidence` fica em `cli/migrate_evidence.go`.
+`evidence_keyed.go` tem a regra de caminho (escopo → diretório; milestone em dois segmentos) e o índice por operação (listagem de `evidence/<kind>/<slug>/<bundle-id>/`, memorizada como os ledgers). Os leitores de bundles, atestações, conclusões, runs, witnesses e provas leem o diretório por bundle e os diretórios antigos que existirem; os escritores gravam no diretório por bundle quando a instância declara o layout 2. `evidence_migration.go` planeja e aplica a migração, com checkpoint e journal, no molde de `layout_migration.go`; `resolveRelocated` ganha o passo da regra para caminhos antigos de evidência. `pose migrate evidence` fica em `cli/migrate_evidence.go`.
 
 ### Artifacts
 - created: pose-mcp/internal/pose/evidence_keyed.go
@@ -64,6 +64,9 @@ O índice derivado em memória de `pose-governance-ledgers-indexed-by-scope` (fi
 - modified: locales/pt-BR/POSE.md
 - modified: docs-site/docs/cli.md
 - created: .pose/execution/starts/pose-evidence-ledgers-keyed-by-scope.json
+- modified: pose-mcp/internal/pose/instance_layout.go
+- modified: pose-mcp/internal/pose/review_subject_classes.go
+- modified: pose-mcp/internal/pose/testdata/pose_path_literals.json
 
 ## 4. Tasks
 
@@ -88,3 +91,4 @@ Rascunho: nada entregue ainda.
 
 ### Execution log
 - 2026-12-16: started — baseline check --strict on pose-dist 462 s (8 workers); read-view audit 25% of CPU, bundle headers 15%, runs 12%, attestations 11%, all proportional to the whole ledger. User decision: existing records migrate by rule, one journal entry per bundle directory.
+- 2026-12-16: R1-R3 for bundles and attestations — readers take .pose/evidence/<kind>/<slug>/<bundle-id>/ beside the ledger directories of before (a scope read lists its own directory; a read by id uses an index built per operation from directory listings); a record kept under another scope or bundle, a stray entry and a bundle under two scopes are losses; a new bundle starts its keyed directory behind keyedEvidenceWrites (off until every path consumer knows the layout) and an attestation goes where its bundle is; keyed evidence is classified derived-evidence. Fixed on the way: approvalAnchorPrecedesRecord found the record's addition only under its current path, so after the layout migration it read the migration commit (07ebcf7d8) as every old bundle's addition; it now takes the oldest addition under every spelling. go test pose, cli, mcpserver green; mutants 10/10 killed.
