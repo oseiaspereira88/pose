@@ -1,6 +1,6 @@
 ---
 slug: pose-evidence-ledgers-keyed-by-scope
-status: draft
+status: in-progress
 created_at: 2026-12-02
 completed_at:
 supersedes:
@@ -9,6 +9,7 @@ remediates:
 priority: 17
 components: pose-mcp
 task_type: feature
+surface: minimal
 ---
 
 # Spec: Evidências de revisão agrupadas por escopo e bundle
@@ -25,34 +26,65 @@ Hoje cada operação de escopo abre as 1.782 atestações e os 1.890 bundles do 
 
 ### Constraints
 
-Os leitores aceitam os dois layouts durante a transição; registros selados não são reescritos; o registro de run separa o registro (consultado sempre) do transcript e dos eventos (consultados para verificar integridade).
+Os leitores aceitam os dois layouts durante a transição; registros selados não são reescritos; o registro de run separa o registro (consultado sempre) do transcript e dos eventos (consultados para verificar integridade). Decisão do usuário de 2026-12-16: os registros existentes migram por regra (id → bundle → diretório), com uma entrada de journal por diretório de bundle, não por arquivo. Medido em 2026-12-16 no pose-dist (`check --strict`, 8 workers): 462 s; a auditoria da read view leva 25% da CPU, os cabeçalhos de bundles 15%, os runs 12% e as atestações 11%, todos proporcionais ao total de registros e não aos do escopo. O layout 2 ainda não saiu em release (v7.4.1 é anterior), então a evidência por bundle entra nele sem barreira nova.
 
 ### Non-goals
 
-O que não está nos requisitos abaixo.
+O índice derivado em memória de `pose-governance-ledgers-indexed-by-scope` (fica para depois, se a medição pós-migração ainda justificar); `reviews/`, `review-triage/`, `parity/` e os demais registros sem bundle, que ficam em `evidence/<nome>/`.
 
 ## 2. Requirements
 
-- R1: Os escritores gravam bundle, atestações, conclusões e runs sob `evidence/<kind>/<slug>/<bundle-id>/` (ou o caminho que a ADR fixar).
-- R2: Uma leitura de escopo abre só os registros do escopo; uma leitura global continua cobrindo todos.
-- R3: Registros no layout antigo continuam lidos e verificados até a migração.
-- R4: A medição no pose-dist mostra o ganho no `check --strict` e numa rodada de revisão.
+- R1: Numa instância do layout 2, os escritores gravam cada registro de revisão sob `.pose/evidence/<kind>/<slug>/<bundle-id>/`, onde `<kind>:<slug>` é o escopo do bundle (o slug escapado num único segmento): `bundle.json`, `attestations/<id>.json`, `conclusions/<run-id>.json` e `runs/<run-id>/` com `record.json`, `transcript`, `events.ndjson`, `witness.json` e `proofs/`.
+- R2: A leitura de um escopo abre só o diretório do escopo; a de um bundle, só o diretório do bundle, achado por listagem de diretórios sem ler arquivos; uma leitura global continua cobrindo todos os registros.
+- R3: Enquanto existirem, os diretórios antigos continuam lidos e verificados como hoje; um registro cujo cabeçalho não confere com o diretório em que está é perda de cobertura, nunca registro de outro escopo.
+- R4: `pose migrate evidence --dry-run [--json] | --apply --plan-digest <digest>` move os registros antigos para o caminho por bundle, com uma entrada de journal por bundle (o arquivo do bundle, com digest); um registro cujo bundle não existe aparece no plano e fica onde está; uma aplicação interrompida é retomada com o mesmo digest; `pose migrate layout` de uma instância do layout 1 inclui esses movimentos.
+- R5: Um caminho antigo gravado num registro selado (o `path` da atestação, o `transcript_path` do run) é resolvido pela regra: o id leva ao diretório do bundle, cujo movimento o journal registra; nenhum selo é reescrito.
+- R6: O pose-dist migra num commit próprio e, medido, os achados do `check --strict` são os mesmos e o tempo e a CPU caem.
 
 ## 3. Technical Plan
 
-Os artefatos e os alvos de entrega são fixados antes do start.
+`evidence_keyed.go` tem a regra de caminho (escopo → diretório, com `url.PathEscape` no slug) e o índice por operação (listagem de `evidence/<kind>/<slug>/<bundle-id>/`, memorizada como os ledgers). Os leitores de bundles, atestações, conclusões, runs, witnesses e provas leem o diretório por bundle e os diretórios antigos que existirem; os escritores gravam no diretório por bundle quando a instância declara o layout 2. `evidence_migration.go` planeja e aplica a migração, com checkpoint e journal, no molde de `layout_migration.go`; `resolveRelocated` ganha o passo da regra para caminhos antigos de evidência. `pose migrate evidence` fica em `cli/migrate_evidence.go`.
+
+### Artifacts
+- created: pose-mcp/internal/pose/evidence_keyed.go
+- created: pose-mcp/internal/pose/evidence_keyed_test.go
+- created: pose-mcp/internal/pose/evidence_migration.go
+- created: pose-mcp/internal/pose/evidence_migration_test.go
+- created: pose-mcp/internal/cli/migrate_evidence.go
+- created: pose-mcp/internal/cli/migrate_evidence_test.go
+- modified: pose-mcp/internal/pose/review_bundle.go
+- modified: pose-mcp/internal/pose/review_dispatch.go
+- modified: pose-mcp/internal/pose/review_attempt_ledger.go
+- modified: pose-mcp/internal/pose/review_operation_view.go
+- modified: pose-mcp/internal/pose/closeout_plan.go
+- modified: pose-mcp/internal/pose/relocation_journal.go
+- modified: pose-mcp/internal/pose/layout_migration.go
+- modified: pose-mcp/internal/cli/migrate_dryrun.go
+- modified: POSE.md
+- modified: locales/pt-BR/POSE.md
+- modified: docs-site/docs/cli.md
+- created: .pose/execution/starts/pose-evidence-ledgers-keyed-by-scope.json
 
 ## 4. Tasks
 
-- [ ] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
-- [ ] Implementar e testar
+- [ ] R1-R3: regra de caminho, índice, leitores e escritores
+- [ ] R4-R5: migração e resolução pela regra
+- [ ] R6: migrar o pose-dist e medir
 - [ ] Revisão e fechamento em lote
 
 ## 6. Validation
 
-A estratégia e o rastreio dos requisitos são escritos antes do start.
+### Strategy
+
+Cada requisito tem um teste que falha sem a mudança, e os mutantes da regra, do filtro por escopo, da perda de cobertura e da resolução morrem. R6 é medido no pose-dist, com o mesmo motor antes e depois da migração e o mesmo número de workers.
+
+### Requirement trace
 
 ## 7. Final Report
 
+
 ### Delivered scope
 Rascunho: nada entregue ainda.
+
+### Execution log
+- 2026-12-16: started — baseline check --strict on pose-dist 462 s (8 workers); read-view audit 25% of CPU, bundle headers 15%, runs 12%, attestations 11%, all proportional to the whole ledger. User decision: existing records migrate by rule, one journal entry per bundle directory.
