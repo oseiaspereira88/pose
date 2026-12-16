@@ -2,6 +2,7 @@ package pose
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -273,8 +274,27 @@ func TestMilestoneSubjectRemovalHoldsForEveryMember(t *testing.T) {
 			}
 		}
 	}
+	// Each variant builds its own repository: they run as parallel
+	// subtests, which run only among themselves, never beside another test
+	// of the package (spec pose-validation-and-review-cost-less, R5).
 	for _, c := range variants {
-		both := c.both
+		c := c
+		t.Run(fmt.Sprintf("%s-%s-both=%v-subsumed=%v-remover=%v-backendOnly=%v", c.action, c.id, c.both, c.subsumed, c.remover, c.backendOnly), func(t *testing.T) {
+			t.Parallel()
+			milestoneSubjectRemovalVariant(t, c.both, c.id, c.subsumed, c.action, c.remover, c.backendOnly)
+		})
+	}
+}
+
+func milestoneSubjectRemovalVariant(t *testing.T, both bool, id string, subsumed bool, action string, remover, backendOnly bool) {
+	c := struct {
+		id          string
+		subsumed    bool
+		action      string
+		remover     bool
+		backendOnly bool
+	}{id, subsumed, action, remover, backendOnly}
+	{
 		root, store, _, _ := federatedTestMilestoneConsumer(t)
 		writeReviewFixture(t, root, ".pose/specs/peer/spec.md", "---\nslug: peer\nstatus: done\ncreated_at: 2026-08-13\ncomponents: api\n---\n\n# Spec: peer\n\n## 3. Technical Plan\n\n### Artifacts\n- modified: api/server.go\n")
 		members := "backend, peer"
