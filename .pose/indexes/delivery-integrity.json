@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "input_digest": "sha256:928aaaccff6a76fb5417d788199bbf343749b10112cd3e3fa80af2b86005d3fc",
-  "provenance_digest": "sha256:f0fd30be64128ff7749f77ea288b85e8746b722fe181d5609801943891509b3d",
+  "input_digest": "sha256:c599b945cadf62c6e1a82221fc421d86439b76384f4cbabc85d5926bed3877e3",
+  "provenance_digest": "sha256:52a14746ad8cf191b1c83fa75eb879be2e68409f591356e71cd3942e06dc768d",
   "implied_edges": [
     "changes"
   ],
@@ -124901,14 +124901,6 @@
       }
     },
     {
-      "id": "change-set:cs-24e03adc0d87",
-      "type": "change-set",
-      "attributes": {
-        "diff_digest": "sha256:0b0ebf0c08f3c766dd763526db26a1a978ae31fbc9c1dd2a54bbad0ec8a8ea7e",
-        "selector": "trailers:pose-operator-flow-gaps-of-2026-12-15"
-      }
-    },
-    {
       "id": "change-set:cs-261ec1f4daf4",
       "type": "change-set",
       "attributes": {
@@ -127914,6 +127906,14 @@
       "attributes": {
         "diff_digest": "sha256:ffe477bc418d238bce9b0f779ff43bcb112460c66aab3dc908521f984d4efb13",
         "selector": "trailers:pose-spec-transfer-completion-and-references"
+      }
+    },
+    {
+      "id": "change-set:cs-b12d290d4010",
+      "type": "change-set",
+      "attributes": {
+        "diff_digest": "sha256:ccaee6046a8ff89b69a287cf7b9eabd4c0810ee6829e9a5d3f4a5b5032003c14",
+        "selector": "trailers:pose-operator-flow-gaps-of-2026-12-15"
       }
     },
     {
@@ -223883,7 +223883,17 @@
     },
     {
       "from": "spec:pose-operator-flow-gaps-of-2026-12-15",
+      "to": "artifact:pose-mcp/internal/cli/publish_test.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-operator-flow-gaps-of-2026-12-15",
       "to": "artifact:pose-mcp/internal/cli/validate.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-operator-flow-gaps-of-2026-12-15",
+      "to": "artifact:pose-mcp/internal/cli/validate_carry_test.go",
       "type": "declares"
     },
     {
@@ -223893,7 +223903,7 @@
     },
     {
       "from": "spec:pose-operator-flow-gaps-of-2026-12-15",
-      "to": "change-set:cs-24e03adc0d87",
+      "to": "change-set:cs-b12d290d4010",
       "type": "observed-by"
     },
     {
@@ -272039,7 +272049,17 @@
     {
       "spec": "pose-operator-flow-gaps-of-2026-12-15",
       "action": "modified",
+      "path": "pose-mcp/internal/cli/publish_test.go"
+    },
+    {
+      "spec": "pose-operator-flow-gaps-of-2026-12-15",
+      "action": "modified",
       "path": "pose-mcp/internal/cli/validate.go"
+    },
+    {
+      "spec": "pose-operator-flow-gaps-of-2026-12-15",
+      "action": "modified",
+      "path": "pose-mcp/internal/cli/validate_carry_test.go"
     },
     {
       "spec": "pose-operator-flow-gaps-of-2026-12-15",
@@ -312070,7 +312090,7 @@
         "pose-mcp/internal/scaffold/dist/POSE.md",
         "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md"
       ],
-      "material_digest": "sha256:934102fc3dd2c4fd2fb308433a678edb93c45d925c9ee9bb1a8417c26c768ec1",
+      "material_digest": "sha256:6600cd34c7e780258ee08fd4f197ac076224321bb94fbb0ed3aaea2b3e4d447b",
       "material_inputs": {
         "names": [
           ".pose/assessments/README.md",
@@ -313987,108 +314007,6 @@
         }
       ],
       "diff_digest": "sha256:fc3af2318b2891fb3935636a3a64d733c636c70cf40eac0f69b737b5995b1d09"
-    },
-    {
-      "id": "cs-24e03adc0d87",
-      "spec": "pose-operator-flow-gaps-of-2026-12-15",
-      "selector": "trailers:pose-operator-flow-gaps-of-2026-12-15",
-      "base": "ae2542753ef942b6b04fa8d18ac8884628856a96^",
-      "head": "1a24f6117b605f00ab23aaaca698887e79fd23af",
-      "resolved_base": "9b848927b0a0e7a195236a431f44f2a90a739194",
-      "resolved_head": "1a24f6117b605f00ab23aaaca698887e79fd23af",
-      "commits": [
-        "ae2542753ef942b6b04fa8d18ac8884628856a96",
-        "bc9afb8f3fc116c2e927c68f6f6d7c5612a3b16e",
-        "4e9acc8610d70c502f34c0e67f647165537e7219",
-        "b082c25def58199653e11aba0b5006c798c1af0b",
-        "9ae7043a754ccac741295b5b25df18d647f3d912",
-        "1a24f6117b605f00ab23aaaca698887e79fd23af"
-      ],
-      "paths": [
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-12-15-pose-operator-flow-gaps-of-2026-12-15.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/starts/pose-operator-flow-gaps-of-2026-12-15.json"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/commit_staged_removal_test.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/publish_signal_unix_test.go"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/delivery-integrity.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/generation.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/spec-graph.json"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/batch_child_gate_round32_test.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/cliout/catalog.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/cliout/cliout_test.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/cliout/steps.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/commit.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/publish.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/validate.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/validation_cost_test.go"
-        }
-      ],
-      "diff_digest": "sha256:0b0ebf0c08f3c766dd763526db26a1a978ae31fbc9c1dd2a54bbad0ec8a8ea7e",
-      "diff_rendering": "show/3",
-      "material_digest": "sha256:2ae88176f4b3a1a3935c22d1ee688b046c05bb3e96f157b1f35132b2bc818d0d",
-      "material_inputs": {
-        "names": [
-          ".pose/indexes/delivery-integrity.json",
-          ".pose/indexes/generation.json",
-          ".pose/indexes/spec-graph.json",
-          ".pose/indexes/validation-matrix.json",
-          ".pose/specs/2026-12-15-pose-operator-flow-gaps-of-2026-12-15.md",
-          ".pose/starts/pose-operator-flow-gaps-of-2026-12-15.json",
-          "pose-mcp/internal/cli/batch_child_gate_round32_test.go",
-          "pose-mcp/internal/cli/cliout/catalog.go",
-          "pose-mcp/internal/cli/cliout/cliout_test.go",
-          "pose-mcp/internal/cli/cliout/steps.go",
-          "pose-mcp/internal/cli/commit.go",
-          "pose-mcp/internal/cli/commit_staged_removal_test.go",
-          "pose-mcp/internal/cli/publish.go",
-          "pose-mcp/internal/cli/publish_signal_unix_test.go",
-          "pose-mcp/internal/cli/validate.go",
-          "pose-mcp/internal/cli/validation_cost_test.go"
-        ]
-      }
     },
     {
       "id": "cs-261ec1f4daf4",
@@ -316589,7 +316507,7 @@
         "pose-mcp/internal/pose/discovery.go",
         "pose-mcp/internal/pose/discovery_test.go"
       ],
-      "material_digest": "sha256:619288225b3abac66415b59bc4dad909d485a8dbdf21affe1572f567d56cf381",
+      "material_digest": "sha256:c60522135b3d788623024e594c34af26bc905349970da0deea2a53bd740aac75",
       "material_inputs": {
         "names": [
           ".pose/changelogs/unreleased/pose-engine-stability-and-diagnostics-convergence.md",
@@ -317086,7 +317004,7 @@
         "pose-mcp/internal/version/version.go",
         "pose-mcp/server.json"
       ],
-      "material_digest": "sha256:a9e1611d4af92414f4b92e3a67719fecfa4d9ccf3d47efa97271722fa74550ca",
+      "material_digest": "sha256:5f91f4fe3b9b2d76177e82b2160a6877fe92e58834f9c5c846177ec19cb6c657",
       "material_inputs": {
         "names": [
           ".pose/adr/2026-09-11-the-cli-has-one-rendering-layer-and-its-printed-lines-are-a-contract.md",
@@ -326309,7 +326227,7 @@
       ],
       "diff_digest": "sha256:5baea547e755343370a8c6e8e5526a8d855ba9c3d4986987d0712731010823b9",
       "diff_rendering": "show/3",
-      "material_digest": "sha256:6a0b1733ddcde2bb32a15f004fab35315e295a4e52b2798f9e1113908fbed188",
+      "material_digest": "sha256:d1843ea77a4378b0e9daff414ed307b20d31a19e3133b8be88e3ffae70091098",
       "material_inputs": {
         "names": [
           ".pose/indexes/delivery-integrity.json",
@@ -341164,7 +341082,7 @@
       ],
       "diff_digest": "sha256:a94de72ecb4ca1fd6fa192bec6d5e83792e33510eeec80d745c9ed97d2441f75",
       "diff_rendering": "show/3",
-      "material_digest": "sha256:d62fee648a750320487027ccd80f4f2373ac3042a91c94164efd9b83b76a9f4e",
+      "material_digest": "sha256:f0021022c036529a401b14234f87591cbf88a03f6a9ada13ba02f60a0204f51b",
       "material_inputs": {
         "names": [
           ".pose/indexes/delivery-integrity.json",
@@ -344506,7 +344424,7 @@
         "pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/templates/spec.md",
         "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md"
       ],
-      "material_digest": "sha256:3d8b9287ee791face2f67c50882267fb01125621f8e46a0a7bf12634d50b8c89",
+      "material_digest": "sha256:6e5e71f0b04475d547cc3ae8a3ab449ab595ad665dba78f35fad1ddf38c31100",
       "material_inputs": {
         "names": [
           ".agents/skills/pose-spec-closeout/SKILL.md",
@@ -410587,7 +410505,7 @@
         "pose-mcp/internal/usage/usage.go",
         "pose-mcp/internal/usage/usage_test.go"
       ],
-      "material_digest": "sha256:23b6f653883282e5e2f2b52a4e00cab40d5658902889b3ea8f04e14fd2b3e56e",
+      "material_digest": "sha256:b48d6a354ddc715af8f8978a24995412f0b6c7fe8f3ef4fbbf038fc2ae21107a",
       "material_inputs": {
         "names": [
           ".pose/adr/2026-08-10-local-usage-events-and-outcome-aware-aggregation.md",
@@ -412530,7 +412448,7 @@
       ],
       "diff_digest": "sha256:7b99b24210cc639c1478b72bc527c6c7f6fb2287c9d984474441d5379f9a5c16",
       "diff_rendering": "show/3",
-      "material_digest": "sha256:ac7a5519002fe6057e45ce19c52833c6d7227c4a3096dcf1220638c1f0aab029",
+      "material_digest": "sha256:eed9b5523e26fc8b75742de0232d0d0973d8b7b802fa82ddbb6e8bb907fc8b45",
       "material_inputs": {
         "names": [
           ".pose/indexes/delivery-integrity.json",
@@ -416476,7 +416394,7 @@
         "pose-mcp/internal/scaffold/dist/.pose/indexes/roadmaps.json",
         "pose-mcp/internal/scaffold/dist/.pose/indexes/spec-graph.json"
       ],
-      "material_digest": "sha256:3ad6ec4d22461fecd432ff8f9f0b85ef1aa46d535c1c3c29dcd0570a48b1e804",
+      "material_digest": "sha256:14a9f84ba26ef20253922a9b51f5bb069a44a00c240d689fba47a279d14d4d30",
       "material_inputs": {
         "names": [
           ".pose/changelogs/unreleased/pose-monorepo-validation-advisory.md",
@@ -426354,7 +426272,7 @@
         "pose-mcp/internal/scaffold/dist/POSE.md",
         "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md"
       ],
-      "material_digest": "sha256:7c9c9f61f1e03e9b17ca0cc49ae48475c846f3f424324445aa31f1b67fd20059",
+      "material_digest": "sha256:a91280c10d859eac9b37203e918ccd0ef968d0d7fb64ec5b15b9639498785909",
       "material_inputs": {
         "names": [
           ".pose/adr/2026-11-07-validation-evidence-binds-to-validated-material.md",
@@ -428074,7 +427992,7 @@
         "pose-mcp/internal/scaffold/dist/.pose/indexes/validation-matrix.json",
         "pose-mcp/internal/scaffold/distpolicy/distpolicy.go"
       ],
-      "material_digest": "sha256:75b7be4c5ca5ad5ede66819ec4cb025d184ecd2ced3857400bda1e5eca1229db",
+      "material_digest": "sha256:c720889583b0efb111be3f70fab4364026a7b88055dc24d4f2d1fddfb65dfec2",
       "material_inputs": {
         "names": [
           ".pose/indexes/validation-matrix.json",
@@ -430413,7 +430331,7 @@
       ],
       "diff_digest": "sha256:f4b76d8755c631910a1d86c6e469eea9b82b516a3475039f53a8edd7802046eb",
       "diff_rendering": "show/3",
-      "material_digest": "sha256:32fac85976c01d6116addd6209187bef8e31e0cda2eec9b664fbe7623e3b9cc8",
+      "material_digest": "sha256:cd5822acc174fecde3463ca3abc9e490544523c7e83773da4b9a9ee821a75a93",
       "material_inputs": {
         "names": [
           ".pose/indexes/delivery-integrity.json",
@@ -434464,7 +434382,7 @@
         "pose-mcp/internal/scaffold/distpolicy/distpolicy_test.go",
         "tests/journeys/install-and-upgrade.sh"
       ],
-      "material_digest": "sha256:c5ac23de1c5e353820a48d34a7b2d8c1df49164704f8a63eb0f6326bef171a90",
+      "material_digest": "sha256:036eed93605981cc61ad33de54c40c42c826867a4e90bc8aa486fb3f879b05dc",
       "material_inputs": {
         "names": [
           ".pose/adr/2026-11-03-governance-reads-use-bounded-operation-scoped-views.md",
@@ -436262,7 +436180,7 @@
         "pose-mcp/internal/cli/validate_root_and_nodemodules_test.go",
         "pose-mcp/internal/pose/discovery.go"
       ],
-      "material_digest": "sha256:050b5b5eeaf2b3cbd538c022f597bae94d0f60d9e4b0d6727c1305fa78068d0d",
+      "material_digest": "sha256:f9c8b38abc3c7565031a5fa0b982c0428348f05fa8050db3c301c59163badb01",
       "material_inputs": {
         "names": [
           ".pose/indexes/validation-matrix.json",
@@ -438203,7 +438121,7 @@
       ],
       "diff_digest": "sha256:d3d958d2c9f5d9a5694c446e6e814a0fc81b519a1fd4a65cc514404b58dc8942",
       "diff_rendering": "show/3",
-      "material_digest": "sha256:f4548e9872d69886aae9774f5b59e3b4e6687fa60242473b6e7d020b2c086666",
+      "material_digest": "sha256:bfabf696b886f6af50c40be1b80bb735a9463fdfbf6488f3f7a0483fc7250e64",
       "material_inputs": {
         "names": [
           ".pose/adr/2026-11-22-validate-carries-unchanged-checks.md",
@@ -443480,7 +443398,7 @@
         "pose-mcp/internal/usage/verdict.go",
         "pose-mcp/internal/usage/verdict_test.go"
       ],
-      "material_digest": "sha256:7da21ea7e7ba3ad3c4a5c7a3726e32387609c0621c36f685a9896fca456f7743",
+      "material_digest": "sha256:1025abdd985d0b1b579cfb7adfa90774630ba0bf7b589bd92da0e6e9736fe818",
       "material_inputs": {
         "names": [
           ".pose/adr/2026-10-01-reviewable-usage-verdict-journal.md",
@@ -445791,7 +445709,7 @@
         "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md",
         "tests/e2e/review-bundle/run.sh"
       ],
-      "material_digest": "sha256:4c9e19301e92856b47e73f64ac9c256010352f972280932c98e4a265097b4c49",
+      "material_digest": "sha256:c776720103f843137412c37ab2bb896651abea0e8730f28c32c6ecc5dd40ce1c",
       "material_inputs": {
         "names": [
           ".agents/skills/pose-spec-closeout/SKILL.md",
@@ -446598,7 +446516,7 @@
         "pose-mcp/internal/pose/update_preview_confinement_test.go",
         "pose-mcp/internal/pose/update_preview_facts_test.go"
       ],
-      "material_digest": "sha256:a62b9cc5cca062f176e75cef4521d5d6537d3f5382231354502338aa91842e3b",
+      "material_digest": "sha256:df627d23b9f09fb78ef7c8e298dbc51bd689a6205af2184cd2df8635f82cc993",
       "material_inputs": {
         "names": [
           ".pose/adr/2026-10-22-update-preview-records-the-shared-execution-in-an-operation-scoped-view.md",
@@ -448602,7 +448520,7 @@
         "pose-mcp/internal/pose/discovery.go",
         "pose-mcp/internal/pose/discovery_test.go"
       ],
-      "material_digest": "sha256:c26981bb4302bb843c41f150580ea2b6bd4fae4ce30223c4149b56286fb839b8",
+      "material_digest": "sha256:188cf2f60570e914ca69172ce91be004c551e6673eb8833accb39f6ee4e3a3ce",
       "material_inputs": {
         "names": [
           ".pose/indexes/validation-matrix.json",
@@ -448723,6 +448641,119 @@
           "pose-mcp/internal/cli/lintspec.go",
           "pose-mcp/internal/pose/spec_transfer.go",
           "pose-mcp/internal/pose/spec_transfer_reconcile_test.go"
+        ]
+      }
+    },
+    {
+      "id": "cs-b12d290d4010",
+      "spec": "pose-operator-flow-gaps-of-2026-12-15",
+      "selector": "trailers:pose-operator-flow-gaps-of-2026-12-15",
+      "base": "ae2542753ef942b6b04fa8d18ac8884628856a96^",
+      "head": "34cca1cdb9a3d5b00917cefe95eccaf11780ed15",
+      "resolved_base": "9b848927b0a0e7a195236a431f44f2a90a739194",
+      "resolved_head": "34cca1cdb9a3d5b00917cefe95eccaf11780ed15",
+      "commits": [
+        "ae2542753ef942b6b04fa8d18ac8884628856a96",
+        "bc9afb8f3fc116c2e927c68f6f6d7c5612a3b16e",
+        "4e9acc8610d70c502f34c0e67f647165537e7219",
+        "b082c25def58199653e11aba0b5006c798c1af0b",
+        "9ae7043a754ccac741295b5b25df18d647f3d912",
+        "1a24f6117b605f00ab23aaaca698887e79fd23af",
+        "34cca1cdb9a3d5b00917cefe95eccaf11780ed15"
+      ],
+      "paths": [
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-12-15-pose-operator-flow-gaps-of-2026-12-15.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/starts/pose-operator-flow-gaps-of-2026-12-15.json"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/commit_staged_removal_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/publish_signal_unix_test.go"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/delivery-integrity.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/generation.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/spec-graph.json"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/batch_child_gate_round32_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/cliout/catalog.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/cliout/cliout_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/cliout/steps.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/commit.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/publish.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/publish_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/validate.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/validate_carry_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/validation_cost_test.go"
+        }
+      ],
+      "diff_digest": "sha256:ccaee6046a8ff89b69a287cf7b9eabd4c0810ee6829e9a5d3f4a5b5032003c14",
+      "diff_rendering": "show/3",
+      "material_digest": "sha256:3ea52dee9a63eabd7f6ef71be349e44210a42d60827f50b9765ad91cb166b049",
+      "material_inputs": {
+        "names": [
+          ".pose/indexes/delivery-integrity.json",
+          ".pose/indexes/generation.json",
+          ".pose/indexes/spec-graph.json",
+          ".pose/indexes/validation-matrix.json",
+          ".pose/specs/2026-12-15-pose-operator-flow-gaps-of-2026-12-15.md",
+          ".pose/starts/pose-operator-flow-gaps-of-2026-12-15.json",
+          "pose-mcp/internal/cli/batch_child_gate_round32_test.go",
+          "pose-mcp/internal/cli/cliout/catalog.go",
+          "pose-mcp/internal/cli/cliout/cliout_test.go",
+          "pose-mcp/internal/cli/cliout/steps.go",
+          "pose-mcp/internal/cli/commit.go",
+          "pose-mcp/internal/cli/commit_staged_removal_test.go",
+          "pose-mcp/internal/cli/publish.go",
+          "pose-mcp/internal/cli/publish_signal_unix_test.go",
+          "pose-mcp/internal/cli/publish_test.go",
+          "pose-mcp/internal/cli/validate.go",
+          "pose-mcp/internal/cli/validate_carry_test.go",
+          "pose-mcp/internal/cli/validation_cost_test.go"
         ]
       }
     },
@@ -449272,7 +449303,7 @@
         "pose-mcp/internal/pose/discovery.go",
         "pose-mcp/internal/version/lint_spec_all_gate_test.go"
       ],
-      "material_digest": "sha256:85fedc2e88a7b477b7a1b78483be8a460c7a2ae6ba7ee381f1623db0bc68d45d",
+      "material_digest": "sha256:ca0c04fa36583da1f8a875eef11e3105637739e7b6ee505698a07136f2ed5159",
       "material_inputs": {
         "names": [
           ".github/workflows/ci.yml",
@@ -451085,7 +451116,7 @@
         "pose-mcp/internal/pose/project_file.go",
         "pose-mcp/internal/pose/project_label_test.go"
       ],
-      "material_digest": "sha256:3395ac49063eed752e90e7ad5abe73d5d5c23bcee052c77a336bca30db88e999",
+      "material_digest": "sha256:a22dee1e971ffffcce40f6519ef2e2c82421f9ff70d61b60ce6dfeaa8d784a55",
       "material_inputs": {
         "names": [
           ".pose/assessments/README.md",
@@ -453855,7 +453886,7 @@
         "pose-mcp/internal/mcpserver/server.go",
         "pose-mcp/internal/pose/discovery.go"
       ],
-      "material_digest": "sha256:aa83821ca74aaea3d3db4378885544441d3aee38380d450bc797dddab8f796c9",
+      "material_digest": "sha256:a08a5b39017842f1b5ee5886d1077437346ac3d48e1f7c0e301bf9d70edfa7fe",
       "material_inputs": {
         "names": [
           ".pose/capabilities/assessment.md",
@@ -457523,7 +457554,7 @@
         "pose-mcp/schemas/v1/review-bundle.schema.json",
         "tests/e2e/review-bundle/run.sh"
       ],
-      "material_digest": "sha256:9a170d7a21c2b62e77cabad991d47d81cc5f759a81794a2cf9745a33202fdafb",
+      "material_digest": "sha256:24788cd452206fc643a5e317552ce175a6f2db4d06928f1ceb7d3c6611c9d313",
       "material_inputs": {
         "names": [
           ".agents/skills/pose-feature/SKILL.md",
@@ -458237,7 +458268,7 @@
         "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md",
         "pose-mcp/internal/scaffold/scaffold.go"
       ],
-      "material_digest": "sha256:cfd5a0f1bcd2c3e5916007ff9f411acf0d66d60444c2ec6e9c50d9828ba3b446",
+      "material_digest": "sha256:ef30dc60300fad23fc05aee6696d76a87eba7815af54e896835360e174cfc65c",
       "material_inputs": {
         "names": [
           ".agents/skills/README.md",
@@ -464663,7 +464694,7 @@
         "pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/templates/spec.md",
         "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md"
       ],
-      "material_digest": "sha256:3d8b9287ee791face2f67c50882267fb01125621f8e46a0a7bf12634d50b8c89",
+      "material_digest": "sha256:6e5e71f0b04475d547cc3ae8a3ab449ab595ad665dba78f35fad1ddf38c31100",
       "material_inputs": {
         "names": [
           ".agents/skills/pose-spec-closeout/SKILL.md",
@@ -467983,7 +468014,7 @@
       ],
       "diff_digest": "sha256:3bdd31e284c37825ddd5aab1e444ef86e83997be018152e881d59e1837d73b76",
       "diff_rendering": "show/3",
-      "material_digest": "sha256:a62966871c6f71d1d40f4301012e8cab4bd3049ef16854b2af3ba3e19d7160c8",
+      "material_digest": "sha256:660b94f7fce84504c1101fd164013abc5b29c7e6524c659a1e0c03d76ba98ea3",
       "material_inputs": {
         "names": [
           ".pose/indexes/delivery-integrity.json",
@@ -473059,7 +473090,7 @@
       ],
       "diff_digest": "sha256:d6538cd71ff049ba91957061a9dc9e1be2e5a91a88ae1218dd8e2a45e3096d50",
       "diff_rendering": "show/3",
-      "material_digest": "sha256:a98d56fd3def837a388ac77fecbff836ad8c8edecaba7b58467f0b94b6b61a08",
+      "material_digest": "sha256:49ac6b6d81fd57d9a9e692d8140d7f26f5737becce23dadadf4c82cdfaa83832",
       "material_inputs": {
         "names": [
           ".pose/adr/2026-12-12-engine-reclaims-leftovers-within-the-flow.md",
@@ -473264,7 +473295,7 @@
       ],
       "diff_digest": "sha256:c66de24ce732ad8e7bcf3bd77d7249134912528b1a4d38e9b907059fdbd9f83a",
       "diff_rendering": "show/3",
-      "material_digest": "sha256:de3c89ec8e57be43878d8f74fa7e43b7c6d35347c93b7600facd524546e3b77f",
+      "material_digest": "sha256:99cc9e96f515f96b80b56830269da50b5169c23f1c4fde5a9f1cbd2c248859a8",
       "material_inputs": {
         "names": [
           ".pose/indexes/delivery-integrity.json",
@@ -482514,7 +482545,7 @@
         "pose-mcp/internal/pose/state.go",
         "pose-mcp/internal/pose/test_catalog.go"
       ],
-      "material_digest": "sha256:1c01ad6e3bd2570cc6c553135b6841a00ef6fc76011694fb3be4acd38ee1d3e4",
+      "material_digest": "sha256:fb7f2983dc4030a37988623e648427ce2d3016ca68f9fa55a33f63ef022f8a42",
       "material_inputs": {
         "names": [
           ".pose/assessments/README.md",
@@ -488229,7 +488260,7 @@
         "pose-mcp/internal/mcpserver/server.go",
         "pose-mcp/internal/pose/discovery.go"
       ],
-      "material_digest": "sha256:aa83821ca74aaea3d3db4378885544441d3aee38380d450bc797dddab8f796c9",
+      "material_digest": "sha256:a08a5b39017842f1b5ee5886d1077437346ac3d48e1f7c0e301bf9d70edfa7fe",
       "material_inputs": {
         "names": [
           ".pose/capabilities/assessment.md",
@@ -490854,7 +490885,7 @@
         "pose-mcp/internal/mcpserver/server.go",
         "pose-mcp/internal/pose/discovery.go"
       ],
-      "material_digest": "sha256:aa83821ca74aaea3d3db4378885544441d3aee38380d450bc797dddab8f796c9",
+      "material_digest": "sha256:a08a5b39017842f1b5ee5886d1077437346ac3d48e1f7c0e301bf9d70edfa7fe",
       "material_inputs": {
         "names": [
           ".pose/capabilities/assessment.md",
@@ -491183,7 +491214,7 @@
       ],
       "diff_digest": "sha256:36b5b9638f4f504c6062867d395b6dbd1dd33d1b1f37d7e80775cbc5367fb92c",
       "diff_rendering": "show/3",
-      "material_digest": "sha256:46f82dac3d99f2271d50e5166feb17c1eab697b78fabe3541d701ae5da18fa3d",
+      "material_digest": "sha256:ad928150c5122c8bf768c62e8ede7a0a1d707bd2afbefc1e2dd3286a1e7f59eb",
       "material_inputs": {
         "names": [
           ".pose/indexes/delivery-integrity.json",
@@ -496150,7 +496181,7 @@
         "pose-mcp/internal/scaffold/dist/POSE.md",
         "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md"
       ],
-      "material_digest": "sha256:18d60015c3060f13fcc2f479b8011ec61a238f643beff707198d50aa6831c11b",
+      "material_digest": "sha256:97690568a10898482b849f3b32fa94d247d914b3b80f01e283370358ae57b888",
       "material_inputs": {
         "names": [
           ".pose/assessments/README.md",
@@ -496571,7 +496602,7 @@
       ],
       "diff_digest": "sha256:d4019ccb27e58950f20a4830a8106640a54c40e665cdbdfc7f61df1f2aee4790",
       "diff_rendering": "show/3",
-      "material_digest": "sha256:c420bbff8323d2ea1b62fb15b9f8165eb22027ef48a7d0b0fab2cd8357070aa3",
+      "material_digest": "sha256:48eaf88d8feed1121ddd2317264782f2b3d1b4830afe76e1469c89f1166812ac",
       "material_inputs": {
         "names": [
           ".pose/adr/2026-12-15-an-index-commit-carries-pose-index-not-a-spec.md",
@@ -513432,6 +513463,7 @@
     ],
     "pose-mcp/internal/cli/publish_test.go": [
       "pose-index-commits-carry-pose-index",
+      "pose-operator-flow-gaps-of-2026-12-15",
       "pose-operator-scripts-become-verbs",
       "pose-validation-and-review-cost-less"
     ],
@@ -514653,6 +514685,7 @@
     ],
     "pose-mcp/internal/cli/validate_carry_test.go": [
       "pose-instance-path-resolver",
+      "pose-operator-flow-gaps-of-2026-12-15",
       "pose-validate-carries-unchanged-checks",
       "pose-validate-carry-report-and-closeout-coverage",
       "pose-validation-and-review-cost-less"
@@ -520314,6 +520347,26 @@
       "remediation": "register a check for pose-mcp/internal/cli, or accept that a run of the containing module is what this target is gated on"
     },
     {
+      "id": "dif-0d4a1f4ec581",
+      "code": "undeclared-delivery",
+      "severity": "error",
+      "spec": "pose-operator-flow-gaps-of-2026-12-15",
+      "path": "pose-mcp/internal/cli/publish_signal_unix_test.go",
+      "change_set": "cs-b12d290d4010",
+      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
+      "remediation": "declare a typed delivery target or narrow the attributed change set"
+    },
+    {
+      "id": "dif-0d8545d2527a",
+      "code": "undeclared-delivery",
+      "severity": "error",
+      "spec": "pose-operator-flow-gaps-of-2026-12-15",
+      "path": "pose-mcp/internal/cli/cliout/steps.go",
+      "change_set": "cs-b12d290d4010",
+      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
+      "remediation": "declare a typed delivery target or narrow the attributed change set"
+    },
+    {
       "id": "dif-0de142eca639",
       "code": "legacy-narrative",
       "severity": "info",
@@ -520721,6 +520774,16 @@
       "remediation": "declare and reconcile exact artifacts before asserting delivery"
     },
     {
+      "id": "dif-23687d0f5c63",
+      "code": "undeclared-delivery",
+      "severity": "error",
+      "spec": "pose-operator-flow-gaps-of-2026-12-15",
+      "path": "pose-mcp/internal/cli/publish_test.go",
+      "change_set": "cs-b12d290d4010",
+      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
+      "remediation": "declare a typed delivery target or narrow the attributed change set"
+    },
+    {
       "id": "dif-236d8ac552a6",
       "code": "orphan",
       "severity": "warning",
@@ -520804,6 +520867,16 @@
       "spec": "pose-flow-automated-dispatch",
       "message": "spec has no structured Artifacts section",
       "remediation": "add a machine-parseable ### Artifacts section"
+    },
+    {
+      "id": "dif-26afec7467e6",
+      "code": "undeclared-delivery",
+      "severity": "error",
+      "spec": "pose-operator-flow-gaps-of-2026-12-15",
+      "path": "pose-mcp/internal/cli/publish.go",
+      "change_set": "cs-b12d290d4010",
+      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
+      "remediation": "declare a typed delivery target or narrow the attributed change set"
     },
     {
       "id": "dif-276cb76c31e3",
@@ -520896,16 +520969,6 @@
       "remediation": "backfill an explicit claim or add an exact reviewed exclusion"
     },
     {
-      "id": "dif-2aff468680fb",
-      "code": "undeclared-delivery",
-      "severity": "error",
-      "spec": "pose-operator-flow-gaps-of-2026-12-15",
-      "path": "pose-mcp/internal/cli/commit_staged_removal_test.go",
-      "change_set": "cs-24e03adc0d87",
-      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
-      "remediation": "declare a typed delivery target or narrow the attributed change set"
-    },
-    {
       "id": "dif-2b3cd6cb1091",
       "code": "orphan",
       "severity": "warning",
@@ -520921,16 +520984,6 @@
       "path": ".pose/reports/2026-08-03-pose-debt-marker-lexical-precision-review.md",
       "message": "declared artifact action is absent from the attributed Git change sets",
       "remediation": "no Git change sets are attributed to spec pose-debt-marker-lexical-precision (ensure commits carry 'POSE-Spec: pose-debt-marker-lexical-precision' trailer or generate report with pose report)"
-    },
-    {
-      "id": "dif-2c6623904645",
-      "code": "undeclared-delivery",
-      "severity": "error",
-      "spec": "pose-operator-flow-gaps-of-2026-12-15",
-      "path": "pose-mcp/internal/cli/commit.go",
-      "change_set": "cs-24e03adc0d87",
-      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
-      "remediation": "declare a typed delivery target or narrow the attributed change set"
     },
     {
       "id": "dif-2cadf652e9a8",
@@ -521228,6 +521281,16 @@
       "remediation": "add a machine-parseable ### Artifacts section"
     },
     {
+      "id": "dif-3d51c20ce4c9",
+      "code": "undeclared-delivery",
+      "severity": "error",
+      "spec": "pose-operator-flow-gaps-of-2026-12-15",
+      "path": "pose-mcp/internal/cli/batch_child_gate_round32_test.go",
+      "change_set": "cs-b12d290d4010",
+      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
+      "remediation": "declare a typed delivery target or narrow the attributed change set"
+    },
+    {
       "id": "dif-3f35fa3d31b7",
       "code": "action-mismatch",
       "severity": "error",
@@ -521509,16 +521572,6 @@
       "change_set": "pose-mcp/go/abm-atomic-start-integration",
       "message": "passed integration evidence is bound to a different scoped provenance digest",
       "remediation": "rerun the registered validation check for this delivery scope"
-    },
-    {
-      "id": "dif-4d0901da02c4",
-      "code": "undeclared-delivery",
-      "severity": "error",
-      "spec": "pose-operator-flow-gaps-of-2026-12-15",
-      "path": "pose-mcp/internal/cli/cliout/cliout_test.go",
-      "change_set": "cs-24e03adc0d87",
-      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
-      "remediation": "declare a typed delivery target or narrow the attributed change set"
     },
     {
       "id": "dif-4e00cd523c99",
@@ -522853,16 +522906,6 @@
       "remediation": "correct the exact path or commit the artifact before closeout"
     },
     {
-      "id": "dif-8fbd4d8efa0e",
-      "code": "undeclared-delivery",
-      "severity": "error",
-      "spec": "pose-operator-flow-gaps-of-2026-12-15",
-      "path": "pose-mcp/internal/cli/publish.go",
-      "change_set": "cs-24e03adc0d87",
-      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
-      "remediation": "declare a typed delivery target or narrow the attributed change set"
-    },
-    {
       "id": "dif-8fc456d4df46",
       "code": "orphan",
       "severity": "warning",
@@ -522886,6 +522929,16 @@
       "spec": "pose-capability-mechanism",
       "message": "spec has no structured Artifacts section",
       "remediation": "add a machine-parseable ### Artifacts section"
+    },
+    {
+      "id": "dif-922dbdf9dc16",
+      "code": "undeclared-delivery",
+      "severity": "error",
+      "spec": "pose-operator-flow-gaps-of-2026-12-15",
+      "path": "pose-mcp/internal/cli/validate_carry_test.go",
+      "change_set": "cs-b12d290d4010",
+      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
+      "remediation": "declare a typed delivery target or narrow the attributed change set"
     },
     {
       "id": "dif-925c304bd04e",
@@ -523572,16 +523625,6 @@
       "remediation": "correct the action or record the exact attributed revisions"
     },
     {
-      "id": "dif-ada92233fe75",
-      "code": "undeclared-delivery",
-      "severity": "error",
-      "spec": "pose-operator-flow-gaps-of-2026-12-15",
-      "path": "pose-mcp/internal/cli/validation_cost_test.go",
-      "change_set": "cs-24e03adc0d87",
-      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
-      "remediation": "declare a typed delivery target or narrow the attributed change set"
-    },
-    {
       "id": "dif-adcf55856fb2",
       "code": "existence",
       "severity": "error",
@@ -523626,6 +523669,16 @@
       "path": "pose-mcp/internal/pose/review_shim_linux.go",
       "change_set": "cs-8c910abd8e61",
       "message": "changed delivery root pose-mcp/internal/pose has no delivery declaration",
+      "remediation": "declare a typed delivery target or narrow the attributed change set"
+    },
+    {
+      "id": "dif-af3143de5121",
+      "code": "undeclared-delivery",
+      "severity": "error",
+      "spec": "pose-operator-flow-gaps-of-2026-12-15",
+      "path": "pose-mcp/internal/cli/commit.go",
+      "change_set": "cs-b12d290d4010",
+      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
       "remediation": "declare a typed delivery target or narrow the attributed change set"
     },
     {
@@ -523941,6 +523994,16 @@
       "remediation": "no Git change sets are attributed to spec pose-followup-metadata-and-routing-integrity (ensure commits carry 'POSE-Spec: pose-followup-metadata-and-routing-integrity' trailer or generate report with pose report)"
     },
     {
+      "id": "dif-be1b52784832",
+      "code": "undeclared-delivery",
+      "severity": "error",
+      "spec": "pose-operator-flow-gaps-of-2026-12-15",
+      "path": "pose-mcp/internal/cli/cliout/catalog.go",
+      "change_set": "cs-b12d290d4010",
+      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
+      "remediation": "declare a typed delivery target or narrow the attributed change set"
+    },
+    {
       "id": "dif-be23299615b4",
       "code": "existence",
       "severity": "error",
@@ -523948,6 +524011,16 @@
       "path": "pose-mcp/internal/pose/residual_triage_test.go",
       "message": "declared current artifact is not tracked at the selected head",
       "remediation": "correct the exact path or commit the artifact before closeout"
+    },
+    {
+      "id": "dif-be2a77bd6c66",
+      "code": "undeclared-delivery",
+      "severity": "error",
+      "spec": "pose-operator-flow-gaps-of-2026-12-15",
+      "path": "pose-mcp/internal/cli/validation_cost_test.go",
+      "change_set": "cs-b12d290d4010",
+      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
+      "remediation": "declare a typed delivery target or narrow the attributed change set"
     },
     {
       "id": "dif-be2f54774144",
@@ -523967,16 +524040,6 @@
       "path": "pose-mcp/internal/pose/residual_triage.go",
       "message": "declared current artifact is not tracked at the selected head",
       "remediation": "correct the exact path or commit the artifact before closeout"
-    },
-    {
-      "id": "dif-bf02d22cda85",
-      "code": "undeclared-delivery",
-      "severity": "error",
-      "spec": "pose-operator-flow-gaps-of-2026-12-15",
-      "path": "pose-mcp/internal/cli/validate.go",
-      "change_set": "cs-24e03adc0d87",
-      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
-      "remediation": "declare a typed delivery target or narrow the attributed change set"
     },
     {
       "id": "dif-bf1f0d739503",
@@ -524069,16 +524132,6 @@
       "path": ".gitignore",
       "message": "declared artifact action is absent from the attributed Git change sets",
       "remediation": "correct the action or record the exact attributed revisions"
-    },
-    {
-      "id": "dif-c48ef7abce51",
-      "code": "undeclared-delivery",
-      "severity": "error",
-      "spec": "pose-operator-flow-gaps-of-2026-12-15",
-      "path": "pose-mcp/internal/cli/batch_child_gate_round32_test.go",
-      "change_set": "cs-24e03adc0d87",
-      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
-      "remediation": "declare a typed delivery target or narrow the attributed change set"
     },
     {
       "id": "dif-c4a9e4a98289",
@@ -524343,16 +524396,6 @@
       "remediation": "no Git change sets are attributed to spec pose-followup-metadata-and-routing-integrity (ensure commits carry 'POSE-Spec: pose-followup-metadata-and-routing-integrity' trailer or generate report with pose report)"
     },
     {
-      "id": "dif-ce0d059c0dd9",
-      "code": "undeclared-delivery",
-      "severity": "error",
-      "spec": "pose-operator-flow-gaps-of-2026-12-15",
-      "path": "pose-mcp/internal/cli/cliout/catalog.go",
-      "change_set": "cs-24e03adc0d87",
-      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
-      "remediation": "declare a typed delivery target or narrow the attributed change set"
-    },
-    {
       "id": "dif-cf72ba3fafcd",
       "code": "stale-evidence",
       "severity": "error",
@@ -524396,16 +524439,6 @@
       "path": "pose-mcp/internal/mcpserver/condition_work_metrics_test.go",
       "message": "declared current artifact is not tracked at the selected head",
       "remediation": "correct the exact path or commit the artifact before closeout"
-    },
-    {
-      "id": "dif-d216081e00dc",
-      "code": "undeclared-delivery",
-      "severity": "error",
-      "spec": "pose-operator-flow-gaps-of-2026-12-15",
-      "path": "pose-mcp/internal/cli/publish_signal_unix_test.go",
-      "change_set": "cs-24e03adc0d87",
-      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
-      "remediation": "declare a typed delivery target or narrow the attributed change set"
     },
     {
       "id": "dif-d21a8351fff1",
@@ -524749,12 +524782,12 @@
       "remediation": "correct the action or record the exact attributed revisions"
     },
     {
-      "id": "dif-e2ceeb771af6",
+      "id": "dif-e42e91fb6daa",
       "code": "undeclared-delivery",
       "severity": "error",
       "spec": "pose-operator-flow-gaps-of-2026-12-15",
-      "path": "pose-mcp/internal/cli/cliout/steps.go",
-      "change_set": "cs-24e03adc0d87",
+      "path": "pose-mcp/internal/cli/cliout/cliout_test.go",
+      "change_set": "cs-b12d290d4010",
       "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
       "remediation": "declare a typed delivery target or narrow the attributed change set"
     },
@@ -524792,6 +524825,16 @@
       "path": "capability:followup-metadata-and-routing-integrity",
       "message": "required current evidence is missing: integration",
       "remediation": "run registered checks with the required evidenceClass against the current provenance digest"
+    },
+    {
+      "id": "dif-e64249ebed4c",
+      "code": "undeclared-delivery",
+      "severity": "error",
+      "spec": "pose-operator-flow-gaps-of-2026-12-15",
+      "path": "pose-mcp/internal/cli/validate.go",
+      "change_set": "cs-b12d290d4010",
+      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
+      "remediation": "declare a typed delivery target or narrow the attributed change set"
     },
     {
       "id": "dif-e65bb29b3cb2",
@@ -525246,6 +525289,16 @@
       "path": "pose-mcp/internal/mcpserver/server_test.go",
       "change_set": "cs-3cdf716fb989",
       "message": "changed delivery root pose-mcp/internal/mcpserver has no delivery declaration",
+      "remediation": "declare a typed delivery target or narrow the attributed change set"
+    },
+    {
+      "id": "dif-f785d4734298",
+      "code": "undeclared-delivery",
+      "severity": "error",
+      "spec": "pose-operator-flow-gaps-of-2026-12-15",
+      "path": "pose-mcp/internal/cli/commit_staged_removal_test.go",
+      "change_set": "cs-b12d290d4010",
+      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
       "remediation": "declare a typed delivery target or narrow the attributed change set"
     },
     {
