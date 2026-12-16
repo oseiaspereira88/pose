@@ -177,3 +177,35 @@ func TestAFailedCheckShowsItsFailuresNotItsLastLines(t *testing.T) {
 		t.Fatalf("R5: the excerpt is not bounded: %d lines", len(got))
 	}
 }
+
+// TestAPackageThatFailedWithNoTestIsNamed covers spec
+// pose-a-failed-package-is-named R1: a package whose test binary exited
+// with no failure named in it (os.Exit, log.Fatal, a detected race) is named
+// in the summary, and the excerpt shows the lines that preceded its result;
+// a package whose tests failed is named by its tests only.
+func TestAPackageThatFailedWithNoTestIsNamed(t *testing.T) {
+	output := strings.Join([]string{
+		"ok  \tgithub.com/x/a\t0.1s",
+		"some setup noise",
+		"TestMain: the fixture server did not start",
+		"FAIL\tgithub.com/x/b\t0.2s",
+		"--- FAIL: TestC (0.00s)",
+		"    c_test.go:9: wrong",
+		"FAIL",
+		"FAIL\tgithub.com/x/c\t0.3s",
+		"ok  \tgithub.com/x/d\t0.1s",
+		"FAIL",
+	}, "\n")
+	if got := failedTestsIn(output); got != "github.com/x/b, TestC" {
+		t.Fatalf("R1: the summary names %q", got)
+	}
+	excerpt := failureExcerpt(output)
+	for _, want := range []string{"the fixture server did not start", "FAIL\tgithub.com/x/b\t0.2s", "c_test.go:9: wrong"} {
+		if !strings.Contains(excerpt, want) {
+			t.Fatalf("R1: the excerpt misses %q:\n%s", want, excerpt)
+		}
+	}
+	if strings.Contains(excerpt, "github.com/x/a") || strings.Contains(excerpt, "FAIL\tgithub.com/x/c") {
+		t.Fatalf("R1: the excerpt shows what did not fail on its own:\n%s", excerpt)
+	}
+}

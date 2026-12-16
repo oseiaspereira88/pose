@@ -1859,7 +1859,19 @@ var goTestFailure = regexp.MustCompile(`^\s*--- FAIL: (\S+)|^FAIL\s+(\S+)\s+\[(b
 func failedTestsIn(output string) string {
 	seen := map[string]bool{}
 	names := []string{}
+	named := false
 	for _, line := range strings.Split(output, "\n") {
+		// A package that failed with no failure named in it exited on its
+		// own (os.Exit, log.Fatal, a detected race): the package is what
+		// failed (spec pose-a-failed-package-is-named).
+		if pkg := goTestPackageFailure.FindStringSubmatch(line); pkg != nil {
+			if !named && !seen[pkg[1]] {
+				seen[pkg[1]] = true
+				names = append(names, pkg[1])
+			}
+			named = false
+			continue
+		}
 		m := goTestFailure.FindStringSubmatch(line)
 		name := ""
 		switch {
@@ -1872,6 +1884,7 @@ func failedTestsIn(output string) string {
 		default:
 			name = m[4]
 		}
+		named = true
 		if !seen[name] {
 			seen[name] = true
 			names = append(names, name)
@@ -1882,6 +1895,17 @@ func failedTestsIn(output string) string {
 	}
 	return strings.Join(names, ", ")
 }
+
+// goTestPackageFailure is a package's failed result line, with its time;
+// goTestPackageResult is any package's result line.
+var (
+	goTestPackageFailure = regexp.MustCompile(`^FAIL\s+(\S+)\s+[0-9.]+s$`)
+	goTestPackageResult  = regexp.MustCompile(`^(ok|FAIL|\?)\s+\S+`)
+)
+
+// goTestPackageLeadLines bounds the lines an excerpt shows before a package
+// that failed with no failure named in it.
+const goTestPackageLeadLines = 15
 
 // goTestBoundary ends the excerpt of one failure: the next test's start or
 // result, or the package's.
@@ -1897,11 +1921,31 @@ const failureExcerptLines = 40
 func failureExcerpt(output string) string {
 	lines := strings.Split(strings.TrimRight(output, "\n"), "\n")
 	out := []string{}
+	named := false
 	for i := 0; i < len(lines) && len(out) < failureExcerptLines; i++ {
+		if goTestPackageFailure.MatchString(lines[i]) {
+			// What made the package fail precedes its result line: the
+			// lines since the previous package's result, at most
+			// goTestPackageLeadLines.
+			if !named {
+				start := i
+				for start > 0 && i-start < goTestPackageLeadLines && !goTestPackageResult.MatchString(lines[start-1]) {
+					start--
+				}
+				for _, line := range lines[start : i+1] {
+					if len(out) < failureExcerptLines {
+						out = append(out, line)
+					}
+				}
+			}
+			named = false
+			continue
+		}
 		m := goTestFailure.FindStringSubmatch(lines[i])
 		if m == nil || m[2] != "" {
 			continue
 		}
+		named = true
 		out = append(out, lines[i])
 		for j := i + 1; j < len(lines) && len(out) < failureExcerptLines; j++ {
 			if m[4] == "" && goTestBoundary.MatchString(lines[j]) || m[4] != "" && j-i > 10 {
