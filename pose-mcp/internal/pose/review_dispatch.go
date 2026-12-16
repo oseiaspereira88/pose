@@ -342,10 +342,11 @@ func (s Store) ReadReviewRunsOfScope(scope string) ([]ReviewRun, []string, error
 	if err != nil {
 		return nil, nil, err
 	}
+	// Only the scope's runs are copied (R2).
 	out := []ReviewRun{}
-	for _, run := range copyReviewRuns(all.runs) {
+	for _, run := range all.runs {
 		if run.Scope == scope {
-			out = append(out, run)
+			out = append(out, copyReviewRuns([]ReviewRun{run})[0])
 		}
 	}
 	lost, err := s.reviewRunTranscriptLosses(all, func(run ReviewRun) bool { return run.Scope == scope })
@@ -481,15 +482,18 @@ func (s Store) readAllReviewRunsWitnessed(witnessed *[]ReviewRun) ([]ReviewRun, 
 			}
 			continue
 		}
-		var run ReviewRun
-		if json.Unmarshal(raw, &run) != nil || run.RunID == "" {
+		// Decoded once per process for the same bytes (spec
+		// pose-review-runs-are-decoded-once-per-process R1).
+		decoded := decodeReviewRunRecord(e.Name(), raw, "")
+		if decoded.laxErr != nil || decoded.lax.RunID == "" {
 			lost = append(lost, e.Name()+" (not a review run)")
 			continue
 		}
-		if verr := validateReviewRunRecord(e.Name(), run); verr != nil {
+		if verr := decoded.validateErr; verr != nil {
 			lost = append(lost, e.Name()+" ("+verr.Error()+")")
 			continue
 		}
+		run := decoded.laxRun()
 		run.Path = filepath.ToSlash(filepath.Join(reviewRunsDir, e.Name()))
 		out = append(out, run)
 	}

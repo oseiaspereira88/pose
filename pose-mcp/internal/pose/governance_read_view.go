@@ -1821,11 +1821,53 @@ func readLimited(reader io.Reader, limit int64) ([]byte, error) {
 	if limit < 0 {
 		return nil, errGovernanceReadViewBudget
 	}
-	raw, err := io.ReadAll(io.LimitReader(reader, limit+1))
+	raw, err := readAllSized(io.LimitReader(reader, limit+1), statSize(reader), limit+1)
 	if int64(len(raw)) > limit {
 		return nil, errGovernanceReadViewBudget
 	}
 	return raw, err
+}
+
+// statSize is the size a file reports, or -1: a hint for the buffer, never a
+// bound, since the file may change while it is read.
+func statSize(reader io.Reader) int64 {
+	if file, ok := reader.(interface{ Stat() (fs.FileInfo, error) }); ok {
+		if info, err := file.Stat(); err == nil && info.Mode().IsRegular() {
+			return info.Size()
+		}
+	}
+	return -1
+}
+
+// readAllSized reads reader to its end as io.ReadAll does, starting from a
+// buffer of the hinted size, at most max, so a large file is allocated and
+// zeroed once instead of at every doubling (spec
+// pose-review-runs-are-decoded-once-per-process R3).
+func readAllSized(reader io.Reader, hint, max int64) ([]byte, error) {
+	size := int64(512)
+	if hint >= 0 {
+		size = hint + 1
+	}
+	if size > max {
+		size = max
+	}
+	if size < 1 {
+		size = 1
+	}
+	buf := make([]byte, 0, size)
+	for {
+		n, err := reader.Read(buf[len(buf):cap(buf)])
+		buf = buf[:len(buf)+n]
+		if err != nil {
+			if err == io.EOF {
+				err = nil
+			}
+			return buf, err
+		}
+		if len(buf) == cap(buf) {
+			buf = append(buf, 0)[:len(buf)]
+		}
+	}
 }
 
 // readDirGovernanceBounded reads at most max entries from a directory. Native

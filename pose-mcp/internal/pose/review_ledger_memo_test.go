@@ -203,6 +203,23 @@ func TestReviewLedgerMemoGivesIsolatedCopies(t *testing.T) {
 			}
 		}
 	}
+	// A scope's runs are copies too, though only the scope's are copied
+	// (spec pose-review-runs-are-decoded-once-per-process R2).
+	freshScope, _, _ := f.store.ReadReviewRunsOfScope(run.Scope)
+	if len(freshScope) == 0 {
+		t.Fatal("the fixture's scope has no run")
+	}
+	for i := 0; i < 2; i++ {
+		got, _, _ := scoped.ReadReviewRunsOfScope(run.Scope)
+		if !reflect.DeepEqual(got, freshScope) {
+			t.Fatalf("scope read %d: runs differ from a fresh read", i)
+		}
+		got[0].Status = "changed by the caller"
+		got[0].Argv = append(got[0].Argv, "changed by the caller")
+		if got[0].Provenance != nil {
+			got[0].Provenance.Project = "changed by the caller"
+		}
+	}
 }
 
 // copyReviewRuns copies ReviewRun's unexported fields by name; a field added

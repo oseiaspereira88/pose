@@ -513,7 +513,6 @@ func (s Store) reviewRunLedgerFindingsMatching(match func(ReviewRun) bool, trans
 			findings = append(findings, "invalid run witness "+e.Name())
 			continue
 		}
-		var run ReviewRun
 		raw, readErr := readLedgerRawBudgetIn(s.fsys(), filepath.Join(InstancePath(s.Root, reviewRunsDir), w.RunID+".json"), budget)
 		if readErr != nil {
 			findings = append(findings, "witnessed run "+w.RunID+": "+readErr.Error())
@@ -522,11 +521,16 @@ func (s Store) reviewRunLedgerFindingsMatching(match func(ReviewRun) bool, trans
 			}
 			continue
 		}
-		if err := strictJSONBytes(raw, &run); err != nil {
+		// Decoded once per process for the same bytes (spec
+		// pose-review-runs-are-decoded-once-per-process R1).
+		recordDigest := digestBytes(raw)
+		decoded := decodeReviewRunRecord(w.RunID+".json", raw, recordDigest)
+		run, strictErr := decoded.strictRun(raw)
+		if strictErr != nil {
 			findings = append(findings, "unreadable witnessed run "+w.RunID)
 			continue
 		}
-		if validateReviewRunRecord(w.RunID+".json", run) != nil || digestBytes(raw) != w.RecordDigest || run.TranscriptDigest != w.TranscriptDigest || run.BundleID != w.BundleID || run.Scope != w.Scope {
+		if decoded.validateErr != nil || recordDigest != w.RecordDigest || run.TranscriptDigest != w.TranscriptDigest || run.BundleID != w.BundleID || run.Scope != w.Scope {
 			findings = append(findings, "rewritten witnessed run "+w.RunID)
 			continue
 		}
