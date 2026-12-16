@@ -265,6 +265,10 @@ R7 e R9 ficam em `internal/pose/layout_barrier.go`: `EnsureLayoutBarrier` grava 
 - created: pose-mcp/internal/pose/docs_pose_path_test.go
 - modified: pose-mcp/internal/cli/managed_docs.go
 - created: pose-mcp/internal/cli/manual_respell_test.go
+- modified: pose-mcp/internal/cli/migrate_dryrun.go
+- created: pose-mcp/internal/cli/migrate_layout_stage_test.go
+- created: pose-mcp/internal/pose/layout_stage.go
+- created: pose-mcp/internal/pose/layout_stage_test.go
 
 ## 4. Tasks
 
@@ -311,3 +315,4 @@ Rascunho: nada entregue ainda.
 - 2026-12-16: follow-up from R6 fixed — after applying the layout migration, pose update says to regenerate the index and commit it with the migration (TestUpdateMigratesTheInstanceLayoutWhenThePlanIsUnambiguous; mutant killed).
 - 2026-12-16: R10 — the pose-dist consumers outside the engine (CI, release and security workflows, bench_governance.py, the clean-environment measurement) changed with R3 (e684d08a9). The Harne8 consumers changed in Harne8 under its spec harne8-pose-layout-consumers (09d9c079, index 2cc24845, pushed to Harne8 main): the Conductor resolves every instance path it reads or writes through the declared layout (internal/poselayout), the scripts and test journeys read through scripts/pose_layout.py with the same map (a test compares it with the Conductor's, and the Conductor's with this engine's layoutV2Map: equal), the ABM reconciliation passes in both layouts, the playwright and sonarqube extensions 0.2.0 write reports in the instance's layout, and CI, the desktop release and .gitignore cover both spellings. Harne8's gitlink stays at dec2e64c by the maintainer's decision: the mirror sync, the migration of the Harne8 instance and the respelling of its docs come with its adoption of this engine.
 - 2026-12-16: R10 recorded: pose-dist consumers in R3, Harne8 consumers under harne8-pose-layout-consumers (09d9c079)
+- 2026-12-16: follow-up from R6 fixed — pose migrate layout --apply and pose update stage each moved tracked file at its new path with the blob Git has (StageLayoutMoves), so a later git add keeps a file committed with CRLF under core.autocrlf=input (reproduced, then TestTheMigrationStagesItsRenamesWithTheCommittedContent, TestStagingFollowsAnInstanceInASubdirectoryAndSkipsOutsideGit, TestMigrateLayoutApplyStagesTheRenames, TestUpdateMigratesTheInstanceLayoutWhenThePlanIsUnambiguous). Staging is best-effort: a failure is a warning, the migration stays applied. Mutants: 6 killed; the staging after an interrupted migration is resumed by pose update has no test of its own.

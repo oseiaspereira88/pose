@@ -51,11 +51,13 @@ func updateInstanceLayoutIn(files posemodel.Files, root string, stdout, stderr i
 			preview.Incomplete("the layout migration is not staged in the preview; the steps after it are evaluated in the current layout")
 			return 0
 		}
-		if _, err := store.ApplyLayoutMigration(pending); err != nil {
+		resumed, err := store.ApplyLayoutMigration(pending)
+		if err != nil {
 			render(stdout, stderr).Failure(fmt.Sprintf(text("pose update: resuming the interrupted layout migration: %v; resume with `pose migrate layout --apply --plan-digest %s`", "pose update: retomando a migração de layout interrompida: %v; retome com `pose migrate layout --apply --plan-digest %s`"), err, pending))
 			return 1
 		}
 		render(stdout, stderr).ContractLine(fmt.Sprintf(text("[INFO] layout migration: the interrupted migration (plan %s) was resumed and applied", "[INFO] migração de layout: a migração interrompida (plano %s) foi retomada e aplicada"), pending))
+		reportLayoutStaging(root, resumed.Moves, stdout, stderr, text)
 		return 0
 	}
 	plan, err := store.PlanLayoutMigration()
@@ -102,6 +104,7 @@ func updateInstanceLayoutIn(files posemodel.Files, root string, stdout, stderr i
 		return 1
 	}
 	render(stdout, stderr).ContractLine(fmt.Sprintf(text("[INFO] layout migration: v%d -> v%d applied, %d move(s) recorded in the relocation journal", "[INFO] migração de layout: v%d -> v%d aplicada, %d movimento(s) registrados no journal de realocação"), plan.FromVersion, plan.ToVersion, len(plan.Moves)))
+	reportLayoutStaging(root, plan.Moves, stdout, stderr, text)
 	// The published index was generated over the layout-1 paths; every
 	// review closeout reads it as unknown until it is regenerated (measured
 	// on a Harne8 copy, spec pose-instance-layout-switch R6).
@@ -142,4 +145,18 @@ func onlyTheWriterLock(root, status string) bool {
 		return false
 	}
 	return true
+}
+
+// reportLayoutStaging stages the applied moves in the Git index with the
+// content Git already has, so a later `git add` does not encode them again
+// (R6 follow-up of pose-instance-layout-switch), and says what it did. The
+// migration is applied either way: a staging failure is a warning.
+func reportLayoutStaging(root string, moves []posemodel.LayoutMove, stdout, stderr io.Writer, text func(string, string) string) {
+	staged, err := posemodel.StageLayoutMoves(root, moves)
+	switch {
+	case err != nil:
+		render(stdout, stderr).ContractLine(fmt.Sprintf(text("[WARNING] layout migration: the moves were applied but not staged (%v); a later git add may change line endings of the moved files", "[WARNING] migração de layout: os movimentos foram aplicados mas não preparados no índice (%v); um git add posterior pode mudar os fins de linha dos arquivos movidos"), err))
+	case staged > 0:
+		render(stdout, stderr).ContractLine(fmt.Sprintf(text("[INFO] layout migration: %d tracked file(s) staged at their new paths with their committed content", "[INFO] migração de layout: %d arquivo(s) rastreado(s) preparados no índice nos caminhos novos, com o conteúdo comitado"), staged))
+	}
 }

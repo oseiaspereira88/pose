@@ -88,6 +88,13 @@ func TestUpdateMigratesTheInstanceLayoutWhenThePlanIsUnambiguous(t *testing.T) {
 	if !strings.Contains(out, "layout migration: regenerate the index (pose index)") {
 		t.Errorf("the update did not say the index is regenerated after the migration:\n%s", out)
 	}
+	// The renames are staged with the committed content (R6 follow-up).
+	if !strings.Contains(out, "tracked file(s) staged at their new paths") {
+		t.Errorf("the update did not stage the moved files:\n%s", out)
+	}
+	if staged, err := run(repo, "git", "diff", "--cached", "--name-only", "--", ".pose/project/specs"); err != nil || strings.TrimSpace(staged) == "" {
+		t.Errorf("no moved spec is staged: %v %q", err, staged)
+	}
 	raw, err := os.ReadFile(filepath.Join(repo, ".pose", "project.json"))
 	if err != nil || !strings.Contains(string(raw), `"layout_version": 2`) {
 		t.Fatalf("the instance does not declare layout 2: %v\n%s\n%s", err, raw, out)

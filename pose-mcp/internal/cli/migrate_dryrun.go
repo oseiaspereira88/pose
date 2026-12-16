@@ -112,6 +112,7 @@ func cmdMigrateLayout(root string, args []string, stdout, stderr io.Writer, usag
 			return 1
 		}
 		out.ContractLine(fmt.Sprintf("migrated to layout %d: %d move(s); run pose index and pose check --strict", plan.ToVersion, len(plan.Moves)))
+		reportLayoutStaging(root, plan.Moves, stdout, stderr, func(en, _ string) string { return en })
 		return 0
 	}
 	if !dryRun {
