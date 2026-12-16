@@ -102,6 +102,10 @@ func updateInstanceLayoutIn(files posemodel.Files, root string, stdout, stderr i
 		return 1
 	}
 	render(stdout, stderr).ContractLine(fmt.Sprintf(text("[INFO] layout migration: v%d -> v%d applied, %d move(s) recorded in the relocation journal", "[INFO] migração de layout: v%d -> v%d aplicada, %d movimento(s) registrados no journal de realocação"), plan.FromVersion, plan.ToVersion, len(plan.Moves)))
+	// The published index was generated over the layout-1 paths; every
+	// review closeout reads it as unknown until it is regenerated (measured
+	// on a Harne8 copy, spec pose-instance-layout-switch R6).
+	render(stdout, stderr).ContractLine(text("[INFO] layout migration: regenerate the index (pose index) and commit it with the migration", "[INFO] migração de layout: regenere o índice (pose index) e comite-o com a migração"))
 	return 0
 }
 

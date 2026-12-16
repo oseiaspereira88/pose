@@ -85,6 +85,9 @@ func TestUpdateMigratesTheInstanceLayoutWhenThePlanIsUnambiguous(t *testing.T) {
 	if err != nil {
 		t.Fatalf("update: %v\n%s", err, out)
 	}
+	if !strings.Contains(out, "layout migration: regenerate the index (pose index)") {
+		t.Errorf("the update did not say the index is regenerated after the migration:\n%s", out)
+	}
 	raw, err := os.ReadFile(filepath.Join(repo, ".pose", "project.json"))
 	if err != nil || !strings.Contains(string(raw), `"layout_version": 2`) {
 		t.Fatalf("the instance does not declare layout 2: %v\n%s\n%s", err, raw, out)
