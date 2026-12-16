@@ -1113,6 +1113,14 @@ func commitCloseout(root, ref string, dirtyBefore map[string]string, pending boo
 			result.StepsRun = append(result.StepsRun, posemodel.OperationStep{ID: "commit", Result: "failed"})
 		}
 	}
+	// A spec that closed owes its changelog fragment, which goes in the
+	// close's commit; one written before the close is kept (spec
+	// pose-check-warnings-are-real R1).
+	if done && transitioned {
+		if _, err := writeClosedSpecFragment(root, strings.TrimPrefix(ref, "spec:")); err != nil {
+			result.Unconfirmed = append(result.Unconfirmed, posemodel.OperationUncertain{Step: "changelog", Reason: "the spec's changelog fragment was not written: " + err.Error() + "; run `pose changelog-fill --apply`"})
+		}
+	}
 	changed, err := worktreeChanges(root)
 	if err != nil {
 		result.Unconfirmed = append(result.Unconfirmed, posemodel.OperationUncertain{Step: "commit", Reason: err.Error()})

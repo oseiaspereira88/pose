@@ -1418,38 +1418,19 @@ func (checker *nativeChecker) checkChangelogs() {
 			}
 		}
 	}
-	policyPath := pose.InstancePath(checker.root, "policy/changelog.json")
-	policyRaw, err := checker.fsys().ReadFile(policyPath)
-	if err != nil {
+	missing, err := specsOwingAFragment(checker.fsys(), checker.root, covered)
+	switch {
+	case errors.Is(err, errChangelogPolicyMissing):
 		if _, releaseErr := checker.fsys().Stat(pose.InstancePath(checker.root, "release-policy.json")); releaseErr == nil {
 			checker.failOrWarn("changelog: adopted repository is missing .pose/policy/changelog.json")
 		}
 		return
-	}
-	var policy struct {
-		AdoptedAt string `json:"adopted_at"`
-	}
-	if json.Unmarshal(policyRaw, &policy) != nil {
+	case err != nil:
 		checker.failOrWarn("changelog: invalid policy")
 		return
 	}
-	// An empty date is a decision, not a malformed file: the contract is not
-	// adopted, and no spec is held to it. `pose install` and `pose update` stamp
-	// the day this instance received the policy, so this is reached only where
-	// someone deliberately cleared it (spec pose-changelog-adoption-is-the-instances).
-	if strings.TrimSpace(policy.AdoptedAt) == "" {
-		return
-	}
-	specPaths := findSpecFilesIn(checker.fsys(), checker.root)
-	for _, path := range specPaths {
-		fields := simpleFrontmatterIn(checker.fsys(), path)
-		slug := fields["slug"]
-		if slug == "" {
-			slug = filepath.Base(filepath.Dir(path))
-		}
-		if fields["status"] == "done" && fields["changelog"] != "none" && fields["completed_at"] >= policy.AdoptedAt && !covered[slug] {
-			checker.issue(cliout.StateWarning, checker.message("changelog: done spec without a changelog fragment: ", "changelog: spec done sem changelog fragment: ")+slug)
-		}
+	for _, spec := range missing {
+		checker.issue(cliout.StateWarning, checker.message("changelog: done spec without a changelog fragment: ", "changelog: spec done sem changelog fragment: ")+spec.slug+checker.message(" (run `pose changelog-fill --apply`)", " (rode `pose changelog-fill --apply`)"))
 	}
 }
 

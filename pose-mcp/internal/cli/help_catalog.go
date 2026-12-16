@@ -65,6 +65,21 @@ var commandHelpCatalog = map[string]CommandHelp{
 			"pose init --wizard --yes",
 		},
 	},
+	"changelog-fill": {
+		Name:            "changelog-fill",
+		SummaryEN:       "Write the changelog fragments done specs owe",
+		SummaryPtBR:     "Grava os fragmentos de changelog que specs done devem",
+		Usage:           "pose changelog-fill [--apply]",
+		DescriptionEN:   "Lists the done specs, completed on or after the changelog policy's adoption and not marked `changelog: none`, that no pending fragment or released changelog covers: the specs `pose check` warns about. With --apply, writes .pose/changelogs/unreleased/<slug>.md for each, with the category from the spec's task_type and the spec's title as the entry; an existing file is never overwritten. `pose close` writes the same fragment for the spec it closes.",
+		DescriptionPtBR: "Lista as specs done, concluídas a partir da adoção da política de changelog e sem `changelog: none`, que nenhum fragmento pendente nem changelog publicado cobre: as specs de que o `pose check` avisa. Com --apply, grava .pose/changelogs/unreleased/<slug>.md para cada uma, com a categoria vinda do task_type e o título da spec como entrada; um arquivo existente nunca é sobrescrito. O `pose close` grava o mesmo fragmento para a spec que fecha.",
+		Flags: []FlagHelp{
+			{"--apply", "Write the fragments; without it, only list them", "Grava os fragmentos; sem ela, só os lista"},
+		},
+		Examples: []string{
+			"pose changelog-fill",
+			"pose changelog-fill --apply",
+		},
+	},
 	"version": {
 		Name:            "version",
 		SummaryEN:       "Display POSE binary version and schema compatibility",
@@ -614,7 +629,7 @@ var commandHelpCatalog = map[string]CommandHelp{
 		Name:            "release",
 		SummaryEN:       "Governed release planning, freezing, verification, and publication",
 		SummaryPtBR:     "Planejamento, congelamento, verificação e publicação governada de releases",
-		Usage:           "pose release <plan|prepare|check|notes|record|status|open-next|backfill> --version vX.Y.Z",
+		Usage:           "pose release <plan|prepare|check|notes|record|status|open-next|backfill|withdraw> --version vX.Y.Z",
 		DescriptionEN:   "Orchestrates immutable release cycles, compiling changelog fragments, generating release notes, and validating delivery assurance.",
 		DescriptionPtBR: "Orquestra ciclos imutáveis de release, compilando fragmentos de changelog, gerando notas de release e validando garantias de entrega.",
 		Subcommands: []SubcommandHelp{
@@ -624,6 +639,7 @@ var commandHelpCatalog = map[string]CommandHelp{
 			{"notes", "pose release notes --version vX.Y.Z", "Display the immutable release notes for the specified version", "Exibe as notas imutáveis de release da versão especificada"},
 			{"record", "pose release record --version vX.Y.Z --event tagged|published|verified|failed|yanked --evidence <file>", "Import provider or verification evidence as an append-only release event", "Importa evidência do provedor ou da verificação como evento de release append-only"},
 			{"status", "pose release status", "Display the current release lifecycle pipeline state", "Exibe o estado atual do pipeline de release"},
+			{"withdraw", "pose release withdraw --version vX.Y.Z --reason <text>", "Record that a prepared cut the project's version passed will never be tagged; pose check stops judging it", "Registra que um corte preparado que a versão do projeto ultrapassou nunca terá tag; o pose check deixa de julgá-lo"},
 		},
 		Examples: []string{
 			"pose release plan --version v1.5.0",

@@ -194,7 +194,7 @@ func isKnownCLICommand(tool string) bool {
 		"update", "index", "knowledge-check", "knowledge-housekeeping", "knowledge-usage", "knowledge-suggest", "reports-housekeeping",
 		"recurrence-check", "recurrence-effect", "hooks", "suggest", "stats", "stacks", "skills-check", "record-deployment",
 		"record-incident", "dora-metrics", "adoption-metrics", "events-housekeeping", "semantic-suggest", "suggest-feedback",
-		"portfolio-projection", "reconcile-evidence", "release-notes", "release", "release-package-manifests", "install", "doctor", "cleanup",
+		"portfolio-projection", "reconcile-evidence", "changelog-fill", "release-notes", "release", "release-package-manifests", "install", "doctor", "cleanup",
 		"import", "extension", "lint-spec", "history-check", "review.bundle.prepare", "review.bundle.seal", "review.bundle.verify", "review.attest", "review.record":
 		return true
 	default:

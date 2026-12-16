@@ -173,3 +173,48 @@ func TestSurfaceGlobs(t *testing.T) {
 		t.Fatal(globs, err)
 	}
 }
+
+// TestAMergeAnswersOnlyForWhatItChangesItself covers spec
+// pose-check-warnings-are-real R3: a merge with no trailer that only brings
+// trailed commits is no untrailed commit; the commits it brings are judged
+// one by one, so one without a trailer is still named, and a merge that
+// changes a surface itself, as a conflict's resolution, is named too.
+func TestAMergeAnswersOnlyForWhatItChangesItself(t *testing.T) {
+	root, git := specNeedRepo(t)
+	s := Store{Root: root}
+	git("tag", "v1.0.0")
+	git("checkout", "-q", "-b", "topic")
+	os.WriteFile(filepath.Join(root, "cli/help.go"), []byte("package lib // topic\n"), 0o644)
+	git("commit", "-qam", "topic change", "-m", "POSE-Spec: alpha")
+	git("checkout", "-q", "main")
+	os.WriteFile(filepath.Join(root, "lib/a.go"), []byte("package lib // main\n"), 0o644)
+	git("commit", "-qam", "main change", "-m", "POSE-Spec: alpha")
+	git("merge", "-q", "--no-ff", "-m", "Merge branch 'topic'", "topic")
+	if u, _, _, err := s.SpecTrailerAudit(); err != nil || len(u) != 0 {
+		t.Fatalf("R3: a merge of trailed commits was named: %+v %v", u, err)
+	}
+	git("checkout", "-q", "-b", "bare")
+	os.WriteFile(filepath.Join(root, "cli/help.go"), []byte("package lib // bare\n"), 0o644)
+	git("commit", "-qam", "bare change")
+	git("checkout", "-q", "main")
+	git("merge", "-q", "--no-ff", "-m", "Merge branch 'bare'", "bare")
+	u, _, _, err := s.SpecTrailerAudit()
+	if err != nil || len(u) != 1 || u[0].Subject != "bare change" {
+		t.Fatalf("R3: the untrailed commit a merge brought is not named alone: %+v %v", u, err)
+	}
+	// A conflict resolved in the merge is the merge's own change.
+	git("checkout", "-q", "-b", "left")
+	os.WriteFile(filepath.Join(root, "cli/help.go"), []byte("package lib // left\n"), 0o644)
+	git("commit", "-qam", "left", "-m", "POSE-Spec: alpha")
+	git("checkout", "-q", "main")
+	os.WriteFile(filepath.Join(root, "cli/help.go"), []byte("package lib // right\n"), 0o644)
+	git("commit", "-qam", "right", "-m", "POSE-Spec: alpha")
+	cmd := exec.Command("git", "-C", root, "merge", "-q", "left")
+	cmd.Run()
+	os.WriteFile(filepath.Join(root, "cli/help.go"), []byte("package lib // resolved\n"), 0o644)
+	git("commit", "-qam", "Merge branch 'left' with a resolution")
+	u, _, _, err = s.SpecTrailerAudit()
+	if err != nil || len(u) != 2 || u[0].Subject != "Merge branch 'left' with a resolution" || strings.Join(u[0].Paths, ",") != "cli/help.go" {
+		t.Fatalf("R3: the merge's own resolution is not named: %+v %v", u, err)
+	}
+}

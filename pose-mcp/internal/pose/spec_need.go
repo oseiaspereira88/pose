@@ -656,7 +656,7 @@ func (s Store) trailerAudit() (untrailed, closed, index []TrailerAuditCommit, ba
 	// Paths are NUL records, kept byte for byte; a merge is read against its
 	// first parent and a rename names both endpoints (batch round 28,
 	// audit-path-quoting, merge-commits-omitted, rename-source-omitted).
-	out, err := git("log", "-z", "--no-renames", "--diff-merges=first-parent", "--format=%x1e%H%x1f%cI%x1f%s%x1f%B%x1f", "--name-only", base+"..HEAD", "--")
+	out, err := git("log", "-z", "--no-renames", "--diff-merges=first-parent", "--format=%x1e%H%x1f%cI%x1f%s%x1f%P%x1f%B%x1f", "--name-only", base+"..HEAD", "--")
 	if err != nil {
 		return nil, nil, nil, base, fmt.Errorf("pose: commits since %s: %w", base, gitStderr(err))
 	}
@@ -667,10 +667,12 @@ func (s Store) trailerAudit() (untrailed, closed, index []TrailerAuditCommit, ba
 	}
 	var commits []commit
 	for _, rec := range strings.Split(string(out), "\x1e") {
-		parts := strings.SplitN(rec, "\x1f", 5)
-		if len(parts) < 5 {
+		parts := strings.SplitN(rec, "\x1f", 6)
+		if len(parts) < 6 {
 			continue
 		}
+		merge := len(strings.Fields(parts[3])) > 1
+		parts = append(parts[:3], parts[4:]...)
 		c := commit{TrailerAuditCommit: TrailerAuditCommit{Commit: parts[0], Date: parts[1], Subject: parts[2]}, body: parts[3]}
 		for _, line := range strings.Split(parts[3], "\n") {
 			if slug, ok := strings.CutPrefix(strings.TrimSpace(line), "POSE-Spec:"); ok && strings.TrimSpace(slug) != "" {
@@ -678,6 +680,16 @@ func (s Store) trailerAudit() (untrailed, closed, index []TrailerAuditCommit, ba
 			}
 		}
 		names := strings.TrimPrefix(strings.TrimPrefix(parts[4], "\x00"), "\n")
+		// A merge brings commits the walk reads one by one; what the merge
+		// itself changes is only what differs from every parent, such as a
+		// conflict's resolution (spec pose-check-warnings-are-real R3).
+		if merge {
+			own, derr := git("diff-tree", "-z", "--no-commit-id", "--name-only", "--cc", "--no-renames", c.Commit)
+			if derr != nil {
+				return nil, nil, nil, base, fmt.Errorf("pose: what merge %s changes itself cannot be read: %w", c.Commit, gitStderr(derr))
+			}
+			names = string(own)
+		}
 		for _, p := range strings.Split(names, "\x00") {
 			if p != "" {
 				c.Paths = append(c.Paths, p)

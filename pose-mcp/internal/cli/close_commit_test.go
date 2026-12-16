@@ -79,6 +79,11 @@ func TestCloseCommitsTheReviewRecordsThenTheCloseout(t *testing.T) {
 	if body := gitLogLine(t, root, "HEAD", "%s%n%b"); !strings.Contains(body, "chore(pose): close bundle") || !strings.Contains(body, "POSE-Spec: bundle") {
 		t.Fatalf("R3: the closeout commit is %q", body)
 	}
+	// The spec's changelog fragment, which the close owes, is in the close's
+	// commit (spec pose-check-warnings-are-real R1).
+	if head, _ := exec.Command("git", "-C", root, "show", "--name-only", "--format=", "HEAD").Output(); !strings.Contains(string(head), ".pose/changelogs/unreleased/bundle.md") {
+		t.Fatalf("R1: the close's commit lacks the spec's fragment: %s", head)
+	}
 	// Only the transfer lock is left: dirty before the close and unchanged by
 	// it, so not the closeout's (real instances ignore it).
 	if status, _ := exec.Command("git", "-C", root, "status", "--porcelain", "--untracked-files=all").Output(); strings.TrimSpace(string(status)) != "?? .pose/transfers/.authority-transfer.lock" {

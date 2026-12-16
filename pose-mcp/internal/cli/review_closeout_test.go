@@ -232,6 +232,9 @@ func TestRequiredDeliveryToolMayBeDeferredWithoutDeliveryTarget(t *testing.T) {
 func reviewBundleCLIFixture(t *testing.T) string {
 	t.Helper()
 	root := t.TempDir()
+	// A closed spec owes its changelog fragment (spec
+	// pose-check-warnings-are-real R1).
+	writeCloseoutCLIFile(t, root, ".pose/policy/changelog.json", `{"schema_version":1,"adopted_at":"2026-08-13","categories":["added","changed","fixed","removed","deprecated","security"]}`+"\n")
 	writeCloseoutCLIFile(t, root, ".pose/policy/review.json", `{
   "schema_version":2,"enabled":true,"adopted_at":"2026-08-13",
   "profiles":{"spec":"spec-closeout@2"},

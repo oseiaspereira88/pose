@@ -23,7 +23,7 @@ var assetDigestRE = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
 
 func cmdRelease(root string, args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
-		return usageError(stderr, "Usage: pose release <plan|prepare|check|notes|record|status|open-next|backfill> [options]")
+		return usageError(stderr, "Usage: pose release <plan|prepare|check|notes|record|status|open-next|backfill|withdraw> [options]")
 	}
 	action := args[0]
 	args = args[1:]
@@ -44,8 +44,10 @@ func cmdRelease(root string, args []string, stdout, stderr io.Writer) int {
 		return cmdReleaseOpenNext(root, args, stdout, stderr)
 	case "backfill":
 		return cmdReleaseBackfill(root, args, stdout, stderr)
+	case "withdraw":
+		return cmdReleaseWithdraw(root, args, stdout, stderr)
 	default:
-		return usageError(stderr, "Usage: pose release <plan|prepare|check|notes|record|status|open-next|backfill> [options]")
+		return usageError(stderr, "Usage: pose release <plan|prepare|check|notes|record|status|open-next|backfill|withdraw> [options]")
 	}
 }
 
@@ -935,6 +937,15 @@ func appendReleasePolicyChecks(checker *nativeChecker) {
 			continue
 		}
 		judged[release.Name()] = true
+		// A withdrawn cut will never be tagged, and its maintainer said why:
+		// it is not judged as a candidate (spec pose-check-warnings-are-real
+		// R5); a withdrawal that is not sound is an error.
+		if skip, issue := withdrawnReleaseIssue(checker.fsys(), checker.root, release.Name()); skip {
+			if issue != "" {
+				checker.issue(cliout.StateError, issue)
+			}
+			continue
+		}
 		gaps, manifest := checkRelease(checker.root, release.Name(), checker.fsys())
 		if manifest == nil || len(gaps) > 0 {
 			if manifest != nil {

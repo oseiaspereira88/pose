@@ -402,6 +402,13 @@ func mainCommand(args []string, stdout, stderr io.Writer) int {
 		default:
 			return cmdStats(root, args, stdout, stderr)
 		}
+	case "changelog-fill":
+		root, err := projectRoot()
+		if err != nil {
+			render(stdout, stderr).Failure("pose changelog-fill: " + err.Error())
+			return 1
+		}
+		return cmdChangelogFill(root, args, stdout, stderr)
 	case "release-notes":
 		root, err := projectRoot()
 		if err != nil {
@@ -580,6 +587,7 @@ Governed closeout:
 
 Release lifecycle:
   release <plan|prepare|check|notes|record|status|open-next|backfill>
+  changelog-fill [--apply]              Write the changelog fragments done specs owe
   release-notes --version vX.Y.Z        Compatibility alias for immutable notes
   release-package-manifests --version X.Y.Z --checksums <file> --out <dir>
                                         Package-manager manifests of a release
@@ -669,6 +677,7 @@ Fechamento governado:
 
 Ciclo de release:
   release <plan|prepare|check|notes|record|status|open-next|backfill>
+  changelog-fill [--apply]              Grava os fragmentos de changelog que specs done devem
   release-notes --version vX.Y.Z        Alias para notas imutáveis
   release-package-manifests --version X.Y.Z --checksums <arquivo> --out <dir>
                                         Manifestos de gerenciadores de pacote de uma release
