@@ -273,6 +273,10 @@ func (u instanceUpdate) apply(files posemodel.Files, stdout, stderr io.Writer) (
 			p.Incomplete("configuration review: " + err.Error())
 		}
 	} else if len(opened) > 0 {
+		// Named where the instance's layout keeps it, not in the layout-1
+		// vocabulary it was written through (spec pose-instance-layout-switch
+		// R1).
+		rel = posemodel.ResolveInstanceRef(root, rel)
 		if policy, err := posemodel.LoadActionPolicyIn(files, root); err == nil && len(policy.Roles["maintainer"]) == 0 {
 			render(stdout, stderr).ContractLine("[WARN] " + text(
 				"nobody holds the maintainer role these requests are addressed to; name its holder with `pose setup` before answering them",

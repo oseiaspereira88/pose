@@ -272,6 +272,21 @@ var commandHelpCatalog = map[string]CommandHelp{
 			"pose spec-format migrate --all",
 		},
 	},
+	"path": {
+		Name:            "path",
+		SummaryEN:       "Print where the instance's layout keeps each .pose/ path",
+		SummaryPtBR:     "Mostra onde o layout da instância guarda cada caminho de .pose/",
+		Usage:           "pose path <.pose/ path>... [--absolute]",
+		DescriptionEN:   "Resolves each .pose/ path, written in either layout's vocabulary, to where this instance keeps it, one per line, relative to the project root (or absolute with --absolute). A script or CI step reads through it instead of spelling one layout; a path outside .pose/ is printed as given.",
+		DescriptionPtBR: "Resolve cada caminho de .pose/, escrito no vocabulário de qualquer layout, para onde esta instância o guarda, um por linha, relativo à raiz do projeto (ou absoluto com --absolute). Um script ou passo de CI lê por ele em vez de fixar um layout; um caminho fora de .pose/ sai como foi dado.",
+		Flags: []FlagHelp{
+			{"--absolute", "Print absolute paths", "Mostra caminhos absolutos"},
+		},
+		Examples: []string{
+			"pose path .pose/specs",
+			"pose path .pose/policy/review.json .pose/reports",
+		},
+	},
 	"spec-transfer": {
 		Name:            "spec-transfer",
 		SummaryEN:       "Preview and perform an authorized cross-project specification transfer",

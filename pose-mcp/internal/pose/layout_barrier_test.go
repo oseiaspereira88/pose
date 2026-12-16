@@ -17,8 +17,8 @@ import (
 func TestTheMigrationLeavesTheBarrierForOlderEngines(t *testing.T) {
 	root := layoutFixture(t)
 	store := Store{Root: root}
+	defer func(was bool) { layoutV2ReadersReady = was }(layoutV2ReadersReady)
 	layoutV2ReadersReady = true
-	defer func() { layoutV2ReadersReady = false }()
 	plan, err := store.PlanLayoutMigration()
 	if err != nil {
 		t.Fatal(err)
@@ -84,8 +84,8 @@ func TestTheMigrationLeavesTheBarrierForOlderEngines(t *testing.T) {
 // in layout 2, which never had layout-1 directories, owes no barrier.
 func TestTheBarrierIsCompletedAndLeavesContentAlone(t *testing.T) {
 	root := layoutFixture(t)
+	defer func(was bool) { layoutV2ReadersReady = was }(layoutV2ReadersReady)
 	layoutV2ReadersReady = true
-	defer func() { layoutV2ReadersReady = false }()
 	plan, err := Store{Root: root}.PlanLayoutMigration()
 	if err != nil {
 		t.Fatal(err)

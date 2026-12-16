@@ -22,7 +22,12 @@ git config user.email "pose-review-bundle@example.invalid"
 git add .
 git commit -qm "test: initialize POSE fixture"
 
-mkdir -p app .pose/specs/review-bundle-e2e
+# Where the installed layout keeps each path (pose path reads the resolver);
+# the spec's artifact list keeps the layout-1 vocabulary the engine resolves.
+spec_dir="$("$pose_bin" path .pose/specs)/review-bundle-e2e"
+validation_json="$("$pose_bin" path .pose/results/delivery-validation.json)"
+review_policy="$("$pose_bin" path .pose/policy/review.json)"
+mkdir -p app "$spec_dir"
 cat > app/go.mod <<'EOF'
 module example.invalid/review-bundle-e2e
 
@@ -42,7 +47,7 @@ func TestReady(t *testing.T) {
 	if !Ready() { t.Fatal("not ready") }
 }
 EOF
-cat > .pose/specs/review-bundle-e2e/spec.md <<'EOF'
+cat > "$spec_dir/spec.md" <<'EOF'
 ---
 slug: review-bundle-e2e
 status: in-progress
@@ -95,7 +100,7 @@ Pending closeout.
 EOF
 
 base_commit="$(git rev-parse HEAD)"
-git add app .pose/specs/review-bundle-e2e/spec.md
+git add app "$spec_dir/spec.md"
 git commit -qm $'test: add review bundle fixture\n\nPOSE-Spec: review-bundle-e2e'
 head_commit="$(git rev-parse HEAD)"
 "$pose_bin" report \
@@ -105,12 +110,12 @@ head_commit="$(git rev-parse HEAD)"
   --change-from "$base_commit" \
   --change-to "$head_commit" >/dev/null
 "$pose_bin" index >/dev/null
-"$pose_bin" validate --strict --module app --json-out .pose/results/delivery-validation.json >/dev/null
+"$pose_bin" validate --strict --module app --json-out "$validation_json" >/dev/null
 "$pose_bin" index >/dev/null
 
 policy_tmp="$work_root/review-policy.json"
-jq '.review_bundles = true | .review_bundles_adopted_at = "2026-08-13"' .pose/policy/review.json >"$policy_tmp"
-mv "$policy_tmp" .pose/policy/review.json
+jq '.review_bundles = true | .review_bundles_adopted_at = "2026-08-13"' "$review_policy" >"$policy_tmp"
+mv "$policy_tmp" "$review_policy"
 
 bundle_json="$work_root/bundle.json"
 "$pose_bin" review bundle spec:review-bundle-e2e --seal --json >"$bundle_json"
@@ -132,8 +137,8 @@ bundle_digest="$(jq -r .bundle_digest "$bundle_json")"
 "$pose_bin" review verify spec:review-bundle-e2e --json >"$work_root/verified.json"
 jq -e '.state == "ready-to-close" and .approved == true' "$work_root/verified.json" >/dev/null
 
-sed -i '0,/status: in-progress/s//status: done\ncompleted_at: 2026-08-13/' .pose/specs/review-bundle-e2e/spec.md
-sed -i '0,/Pending closeout\./s//Delivered and verified./' .pose/specs/review-bundle-e2e/spec.md
+sed -i '0,/status: in-progress/s//status: done\ncompleted_at: 2026-08-13/' "$spec_dir/spec.md"
+sed -i '0,/Pending closeout\./s//Delivered and verified./' "$spec_dir/spec.md"
 
 "$pose_bin" review verify spec:review-bundle-e2e --json >"$work_root/closed.json"
 jq -e --arg digest "$bundle_digest" '.state == "closed" and .approved == true and .bundle.bundle_digest == $digest' "$work_root/closed.json" >/dev/null

@@ -33,20 +33,21 @@ func layoutNow() string { return time.Now().UTC().Format(time.RFC3339) }
 // resumed checkpoint is validated against the plan it names before anything
 // moves (batch review F1-F6, F15).
 
-// layoutV2ReadersReady is false while engine readers still spell layout-1
-// paths outside the resolver (the literal ratchet of
-// pose-instance-path-resolver): applying the migration then would leave
-// them reading paths that no longer exist. The preview works regardless.
+// layoutV2ReadersReady says the engine's readers resolve every .pose/ path
+// through the instance layout, so the migration is applied and new
+// instances are installed in layout 2 (spec pose-instance-layout-switch R1).
+// While it was false the preview alone worked.
 var layoutV2ReadersReady = layoutV2ReadinessOverride == "ready"
 
 // LayoutV2ReadersReady reports whether this build applies the layout
 // migration.
 func LayoutV2ReadersReady() bool { return layoutV2ReadersReady }
 
-// layoutV2ReadinessOverride lets a build made for the readiness dogfood
-// (go build -ldflags "-X .../internal/pose.layoutV2ReadinessOverride=ready")
-// apply the migration to a disposable copy before the readers are ready.
-var layoutV2ReadinessOverride = ""
+// layoutV2ReadinessOverride is "ready" by default since R1; a build made
+// with -ldflags "-X .../internal/pose.layoutV2ReadinessOverride=not-ready"
+// keeps the preview-only engine of before the switch, for a rehearsal that
+// needs it.
+var layoutV2ReadinessOverride = "ready"
 
 // LayoutMove is one rename of the plan.
 type LayoutMove struct {

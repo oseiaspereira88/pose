@@ -127,6 +127,20 @@ R7 e R9 ficam em `internal/pose/layout_barrier.go`: `EnsureLayoutBarrier` grava 
 - modified: pose-mcp/internal/cli/localization_docs_test.go
 - modified: pose-mcp/internal/cli/update_dryrun.go
 - modified: pose-mcp/internal/pose/review_subject_classes.go
+- created: pose-mcp/internal/cli/path_cmd.go
+- created: pose-mcp/internal/cli/path_cmd_test.go
+- modified: pose-mcp/internal/cli/cli.go
+- modified: pose-mcp/internal/cli/help_catalog.go
+- modified: pose-mcp/internal/pose/closeout_plan.go
+- modified: pose-mcp/internal/pose/git_snapshot_integrity.go
+- modified: pose-mcp/internal/pose/layout_migration_test.go
+- modified: examples/demo/record.sh
+- modified: tests/e2e/review-bundle/run.sh
+- modified: tests/import/migration-guides.sh
+- modified: tests/install/run.sh
+- modified: tests/journeys/install-and-upgrade.sh
+- modified: tests/quickstart/first-governed-loop.sh
+- modified: tests/release/compat.sh
 
 ## 4. Tasks
 
@@ -141,6 +155,7 @@ R7 e R9 ficam em `internal/pose/layout_barrier.go`: `EnsureLayoutBarrier` grava 
 Cada requisito de código tem um teste que falha sem a mudança e mutantes mortos. R7 se mede também com o motor v7.4.1 numa cópia migrada do pose-dist: `check --strict`, `index`, `new-spec` e `update` param.
 
 ### Requirement trace
+- R1 [satisfied] test:TestAReadyEngineInstallsLayoutTwo test:TestUpdateMigratesTheInstanceLayoutWhenThePlanIsUnambiguous test:TestQuickstartScriptRunsEveryChapter test:TestPathPrintsWhereTheLayoutKeepsAPath
 - R7 [satisfied] test:TestTheMigrationLeavesTheBarrierForOlderEngines test:TestTheProjectFileReadsSchemaTwo test:TestUpdateMigratesTheInstanceLayoutWhenThePlanIsUnambiguous test:TestDoctorExpectsTheSchemaOfTheLayout test:TestAReadyEngineInstallsLayoutTwo
 - R8 [satisfied] test:TestTheMigrationLeavesTheBarrierForOlderEngines
 - R9 [satisfied] test:TestTheMigrationLeavesTheBarrierForOlderEngines test:TestTheBarrierIsCompletedAndLeavesContentAlone
@@ -154,3 +169,4 @@ Rascunho: nada entregue ainda.
 - 2026-12-16: R7, R9: EnsureLayoutBarrier after the migration publishes layout 2; check, doctor, update and install expect the schema of the layout; update completes a partial barrier. Measured with v7.4.1 on a migrated copy: check, index, new-spec, update, state init, new-adr and new-roadmap stop.
 - 2026-12-16: R1, R10 (in progress): direct filesystem readers and writers (import, contribute, report-limitation, DORA events, harness evidence, recurrence, semantic suggest, knowledge usage, doctor bundles, delegation activation, ledger history) and extension targets resolve through the layout; consumer inventory regenerated with pose-dist and Harne8 consumers; cli tests resolve fixture paths. Layout 2 is not yet the default.
 - 2026-12-16: barrier for fresh layout-2 installs (ADR §5 amended); update migration keeps project_id and ignores its own writer lock; barrier files classified; index descriptor and dry-run requests named in root's layout; FIFO-safe barrier read; one barrier line in preview and apply. cli/pose/mcpserver pass in default and ready modes; mutants 5/5 killed.
+- 2026-12-16: R1 on — layoutV2ReadersReady true by default (override not-ready keeps the old engine); new verb pose path; fresh-install scripts and compat/journeys read through it; close on a fresh layout-2 instance fixed (missing evidence dirs not passed to git, barrier files read physically in the tree snapshot); update names the configuration review in the instance's layout. go test ./... green; install, migration-guides, quickstart, demo and journeys scripts pass; mutants 5/6 killed, the survivor was redundant code, removed. tests/e2e/review-bundle/run.sh fails before this change too (no gate runs it).

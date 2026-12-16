@@ -60,7 +60,7 @@ ok "chapter 1: installed, maintainer registered with a key, commit gate on, doct
 # Chapter 2 — the entry gate.
 out="$("$BIN" new-spec customer-export 2>&1)" || fail "new-spec failed"
 grep -q "status: draft" <<<"$out" || fail "new-spec no longer reports 'status: draft' as the page shows"
-SPEC="$(find .pose/specs -name '*customer-export*' -type f | head -1)"
+SPEC="$(find "$("$BIN" path .pose/specs)" -name '*customer-export*' -type f | head -1)"
 [ -n "$SPEC" ] || fail "scaffolded spec not found"
 if out="$("$BIN" lint-spec customer-export --ready-check 2>&1)"; then :; fi
 grep -q "spec.ready=false" <<<"$out" \

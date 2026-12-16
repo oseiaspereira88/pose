@@ -129,6 +129,13 @@ func mainCommand(args []string, stdout, stderr io.Writer) int {
 			return 1
 		}
 		return cmdSpecs(root, args, stdout, stderr)
+	case "path":
+		root, err := projectRoot()
+		if err != nil {
+			render(io.Discard, stderr).Failure("pose path: " + err.Error())
+			return 1
+		}
+		return cmdPath(root, args, stdout, stderr)
 	case "spec-format":
 		root, err := projectRoot()
 		if err != nil {
@@ -562,6 +569,7 @@ Scaffolds:
   spec-transfer <preview|apply|resume|status> Transfer specification authority across projects
   specs [--recent N] [--status S]     List and discover specifications
   spec-format <migrate|status>        Inspect and migrate specs to the chronological layout
+  path <.pose/ path>... [--absolute]  Print where the instance's layout keeps each path
   start spec:<slug> [--apply]         Preview or apply the atomic start of a draft spec
 
 Deterministic gates:
@@ -652,6 +660,7 @@ Scaffold:
   spec-transfer <preview|apply|resume|status> Transfere autoridade de spec entre projetos
   specs [--recent N] [--status S]     Lista e descobre specs
   spec-format <migrate|status>        Inspeciona e migra specs para o layout cronológico
+  path <caminho de .pose/>... [--absolute] Mostra onde o layout da instância guarda cada caminho
   start spec:<slug> [--apply]         Pré-visualiza ou aplica o início atômico de uma spec em rascunho
 
 Gates determinísticos:

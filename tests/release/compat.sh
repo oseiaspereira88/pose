@@ -116,6 +116,13 @@ for path in (pathlib.Path(sys.argv[1]) / ".pose/specs").rglob("*.md"):
 PY
     local marker
     marker="upgrade-lab: user customization preserved across upgrade"
+    # The candidate's update migrates a layout-1 instance to layout 2, and the
+    # migration moves only a committed instance (spec
+    # pose-instance-layout-switch R1): commit the populated fixture as its
+    # owner would before upgrading.
+    git -C "$fixture" add -A >/dev/null || return 1
+    git -C "$fixture" -c user.name="POSE upgrade lab" -c user.email="upgrade-lab@example.invalid" \
+      commit -qm "upgrade-lab fixture" --no-verify >/dev/null || return 1
     # --no-self is mandatory here: a bare `update` self-updates to the latest
     # *published* release, which would overwrite the candidate binary mid-gate
     # and leave every later pair validating the previous release instead of the
@@ -147,7 +154,10 @@ PY
     # date-prefixed specs. Resolve the slug through the candidate rather than
     # mistaking one supported storage layout for lost user data.
     (cd "$fixture" && "$candidate" specs --json | jq -e 'any(.[]; .slug == "upgrade-lab-fixture")' >/dev/null) || return 1
-    compgen -G "$fixture/.pose/knowledge/*upgrade-lab-fixture*.md" >/dev/null || return 1
+    # Where the upgraded layout keeps knowledge (pose path reads the resolver).
+    local knowledge
+    knowledge="$(cd "$fixture" && "$candidate" path --absolute .pose/knowledge)" || return 1
+    compgen -G "$knowledge/*upgrade-lab-fixture*.md" >/dev/null || return 1
   }
 
   for i in $(seq 0 $((count - 1))); do

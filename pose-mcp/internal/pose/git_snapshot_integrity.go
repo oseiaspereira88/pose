@@ -348,7 +348,11 @@ func gitMaterializedChangesForInContext(ctx context.Context, files Files, root, 
 		}
 		var info os.FileInfo
 		var e error
-		if producer != "" {
+		// A Git path is physical. In a layout-2 tree the barrier files are
+		// the tracked paths spelled in layout 1, which Files would send to
+		// their layout-2 directories: they are read where they are (spec
+		// pose-instance-layout-switch R9).
+		if producer != "" && !isLayoutMarkerPath(path) {
 			info, e = files.Lstat(full)
 		} else {
 			info, e = os.Lstat(full)

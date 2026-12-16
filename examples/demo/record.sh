@@ -63,7 +63,7 @@ commit() { git add -A && git commit -qm "$1" -m "POSE-Spec: ${2:-customer-export
 "$BIN" install "$WORK" >/dev/null 2>&1 || fail "pose install failed"
 commit "Adopt POSE" pose-onboarding
 "$BIN" new-spec customer-export >/dev/null 2>&1 || fail "new-spec failed"
-SPEC="$(find .pose/specs -name '*customer-export*' -type f | head -1)"
+SPEC="$(find "$("$BIN" path .pose/specs)" -name '*customer-export*' -type f | head -1)"
 [ -n "$SPEC" ] || fail "spec not scaffolded"
 
 python3 - "$SPEC" <<'PY'

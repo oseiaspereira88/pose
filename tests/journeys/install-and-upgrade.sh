@@ -79,8 +79,8 @@ commit "$REPO" "Start onboarding" && git commit -q --amend -m "Start onboarding"
 "$BIN" identity add --key "$KEYS/id_ed25519.pub" --role maintainer --apply >/dev/null 2>&1 || fail "identity add failed"
 "$BIN" hooks install >/dev/null 2>&1 || fail "hooks install failed"
 git add -A && git commit -qm "Register the maintainer" -m "POSE-Spec: pose-onboarding" --no-verify
-# Specs live in .pose/specs (layout 1) or .pose/project/specs (layout 2).
-ONBOARDING="$( (find .pose/specs .pose/project/specs -name '*-pose-onboarding.md' 2>/dev/null || true) | head -1)"
+# Where the installed layout keeps specs (pose path reads the resolver).
+ONBOARDING="$( (find "$("$BIN" path .pose/specs)" -name '*-pose-onboarding.md' 2>/dev/null || true) | head -1)"
 python3 - "$ONBOARDING" <<'PY'
 import sys
 p = sys.argv[1]
@@ -103,7 +103,7 @@ ATTEST="$(sed -E 's/<decision that reaches a requirement, e.g. D1>/D2/g; s/<why 
 ATTEST="${ATTEST/#pose /\"$BIN\" }"
 eval "$ATTEST" >/dev/null 2>&1 || fail "the printed attest command for the onboarding spec was refused: $ATTEST"
 # The attestation is an approval input: it is in history before the close.
-git add .pose/review-attestations && git commit -qm "Record the onboarding review" -m "POSE-Spec: pose-onboarding" --no-verify
+git add "$("$BIN" path .pose/review-attestations)" && git commit -qm "Record the onboarding review" -m "POSE-Spec: pose-onboarding" --no-verify
 out="$("$BIN" close spec:pose-onboarding --resume 2>&1)" || fail "closing the onboarding spec failed: $out"
 grep -q "^status: done" "$ONBOARDING" || fail "the onboarding spec is not done"
 "$BIN" index >/dev/null 2>&1 || fail "index refresh after onboarding failed"
@@ -174,7 +174,10 @@ cd "$REPO"
 "$OLD/pose" install . >/dev/null 2>&1 || fail "pose $PREVIOUS install failed"
 commit "$REPO" "POSE $PREVIOUS"
 out="$("$BIN" update --no-self 2>&1)" || fail "update from $PREVIOUS failed: $out"
-grep -q "configuration review: .pose/specs/" <<<"$out" || fail "the update did not open a configuration review"
+# The update migrates the instance's layout; its paths are read after it.
+SPECS="$("$BIN" path .pose/specs)"
+ACTIONS="$("$BIN" path .pose/actions)"
+grep -qF "configuration review: $SPECS/" <<<"$out" || fail "the update did not open a configuration review"
 commit "$REPO" "Update POSE"
 "$BIN" check --strict >/dev/null 2>&1 || fail "the updated instance fails the strict check"
 out="$("$BIN" doctor 2>&1)" || fail "doctor errors after the update"
@@ -195,8 +198,8 @@ PY
 )"
 [ -n "${CAP:-}" ] || fail "setup after the update"
 out="$("$BIN" update --no-self 2>&1)" || fail "second update failed"
-grep -q "configuration review: .pose/specs/" <<<"$out" && fail "a second update asked again"
-[ -z "$(git status --porcelain -- .pose/specs .pose/actions)" ] || fail "a second update wrote review files"
+grep -qF "configuration review: $SPECS/" <<<"$out" && fail "a second update asked again"
+[ -z "$(git status --porcelain -- "$SPECS" "$ACTIONS")" ] || fail "a second update wrote review files"
 ok "journey 2a: $PREVIOUS → current — strict check, clean doctor, one request per new capability, asked once"
 
 "$BIN" identity add --key "$KEYS/id_ed25519.pub" --role maintainer --apply >/dev/null 2>&1 || fail "identity add failed"

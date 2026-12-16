@@ -27,7 +27,8 @@ func TestUpdateMigratesTheInstanceLayoutWhenThePlanIsUnambiguous(t *testing.T) {
 		}
 		return out
 	}
-	current := build("pose-current")
+	// The engine of before the switch installs layout 1 (R1).
+	current := build("pose-current", "-ldflags", "-X github.com/harne8/pose-mcp/internal/pose.layoutV2ReadinessOverride=not-ready")
 	ready := build("pose-ready", "-ldflags", "-X github.com/harne8/pose-mcp/internal/pose.layoutV2ReadinessOverride=ready")
 
 	repo := t.TempDir()

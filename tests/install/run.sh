@@ -19,10 +19,12 @@ test -f "$target/AGENTS.md"
 test ! -e "$target/.pose/scripts"
 test ! -e "$target/pose"
 
-mkdir -p "$target/.pose/specs/user-spec"
-printf 'user content\n' > "$target/.pose/specs/user-spec/spec.md"
+# Where the installed layout keeps specs (pose path reads the resolver).
+specs="$(cd "$target" && "$binary" path --absolute .pose/specs)"
+mkdir -p "$specs/user-spec"
+printf 'user content\n' > "$specs/user-spec/spec.md"
 "$binary" install "$target" --skip-mcp >/dev/null
-grep -q 'user content' "$target/.pose/specs/user-spec/spec.md"
+grep -q 'user content' "$specs/user-spec/spec.md"
 
 non_git="$work/non-git"
 mkdir -p "$non_git"

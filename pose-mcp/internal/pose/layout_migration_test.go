@@ -65,11 +65,12 @@ func TestLayoutMigrationPreviewAndRefusals(t *testing.T) {
 	if strings.Join(plan.Stays, ",") != "project.json,schema-version" {
 		t.Fatalf("stays %v", plan.Stays)
 	}
+	defer func(was bool) { layoutV2ReadersReady = was }(layoutV2ReadersReady)
+	layoutV2ReadersReady = false
 	if _, err := store.ApplyLayoutMigration(plan.Digest); !errors.Is(err, ErrLayoutReadersNotReady) {
 		t.Fatalf("applied while readers are not ready: %v", err)
 	}
 	layoutV2ReadersReady = true
-	defer func() { layoutV2ReadersReady = false }()
 	if _, err := store.ApplyLayoutMigration("sha256:other"); err == nil {
 		t.Fatal("applied another plan")
 	}
@@ -88,8 +89,8 @@ func TestLayoutMigrationPreviewAndRefusals(t *testing.T) {
 func TestLayoutMigrationResumesAndResolvesSealedPaths(t *testing.T) {
 	root := layoutFixture(t)
 	store := Store{Root: root}
+	defer func(was bool) { layoutV2ReadersReady = was }(layoutV2ReadersReady)
 	layoutV2ReadersReady = true
-	defer func() { layoutV2ReadersReady = false }()
 	plan, err := store.PlanLayoutMigration()
 	if err != nil {
 		t.Fatal(err)
@@ -204,8 +205,8 @@ func TestLayoutMigrationRefusesWhatThePreviewDidNotApprove(t *testing.T) {
 // resume after that works (F2); the project's ignore rules follow the moves
 // (F4).
 func TestLayoutMigrationKeepsTheGuardLockAndItsIgnoreRules(t *testing.T) {
+	defer func(was bool) { layoutV2ReadersReady = was }(layoutV2ReadersReady)
 	layoutV2ReadersReady = true
-	defer func() { layoutV2ReadersReady = false }()
 
 	root := layoutFixture(t)
 	os.WriteFile(filepath.Join(root, ".gitignore"), []byte(".pose/indexes/generations/\n.pose/transfers/.authority-transfer.lock\n"), 0o644)
@@ -277,8 +278,8 @@ func TestLayoutMigrationKeepsTheGuardLockAndItsIgnoreRules(t *testing.T) {
 // members keep their bytes (F13), the checkpoint directory is never a link
 // (F4) and a preview store cannot apply (F14).
 func TestLayoutMigrationVerifiesBeforePublishing(t *testing.T) {
+	defer func(was bool) { layoutV2ReadersReady = was }(layoutV2ReadersReady)
 	layoutV2ReadersReady = true
-	defer func() { layoutV2ReadersReady = false }()
 	interrupted := func(t *testing.T) (string, LayoutPlan) {
 		root := layoutFixture(t)
 		plan, err := Store{Root: root}.PlanLayoutMigration()
@@ -384,8 +385,8 @@ func TestLayoutMigrationVerifiesBeforePublishing(t *testing.T) {
 // the writer locks live outside the cache, so deleting it never unlinks a
 // held lock (N3).
 func TestTheCacheCanGoAtAnyTime(t *testing.T) {
+	defer func(was bool) { layoutV2ReadersReady = was }(layoutV2ReadersReady)
 	layoutV2ReadersReady = true
-	defer func() { layoutV2ReadersReady = false }()
 	root := layoutFixture(t)
 	os.MkdirAll(filepath.Join(root, ".pose", "bin"), 0o755)
 	os.WriteFile(filepath.Join(root, ".pose", "bin", "pose"), []byte("binary"), 0o755)
@@ -430,8 +431,8 @@ func TestTheCacheCanGoAtAnyTime(t *testing.T) {
 // journal's earlier records, and refuses a record that sends a moved source
 // elsewhere.
 func TestLayoutMigrationVerifiesContentAndTheJournal(t *testing.T) {
+	defer func(was bool) { layoutV2ReadersReady = was }(layoutV2ReadersReady)
 	layoutV2ReadersReady = true
-	defer func() { layoutV2ReadersReady = false }()
 	moved := func(t *testing.T) (string, LayoutPlan, string) {
 		root := layoutFixture(t)
 		plan, err := Store{Root: root}.PlanLayoutMigration()
@@ -612,8 +613,8 @@ func TestTheIgnoreRewriteKeepsOrderAndIsIdempotent(t *testing.T) {
 // changes before anything moved, the advice to preview again works: the new
 // preview's digest applies.
 func TestAnUntouchedPlanCanBePreviewedAgain(t *testing.T) {
+	defer func(was bool) { layoutV2ReadersReady = was }(layoutV2ReadersReady)
 	layoutV2ReadersReady = true
-	defer func() { layoutV2ReadersReady = false }()
 	root := layoutFixture(t)
 	store := Store{Root: root}
 	plan, err := store.PlanLayoutMigration()
@@ -658,8 +659,8 @@ func TestAnUntouchedPlanCanBePreviewedAgain(t *testing.T) {
 // file left by an interrupted write is residue, not an input that blocks
 // the resume.
 func TestJournalStagingResidueDoesNotBlockTheMigration(t *testing.T) {
+	defer func(was bool) { layoutV2ReadersReady = was }(layoutV2ReadersReady)
 	layoutV2ReadersReady = true
-	defer func() { layoutV2ReadersReady = false }()
 	root := layoutFixture(t)
 	store := Store{Root: root}
 	plan, err := store.PlanLayoutMigration()
@@ -694,8 +695,8 @@ func TestAnUnknownLateEntryStopsThePublication(t *testing.T) {
 	}
 	// A resume from a checkpoint made before the entry appeared refuses to
 	// publish without it.
+	defer func(was bool) { layoutV2ReadersReady = was }(layoutV2ReadersReady)
 	layoutV2ReadersReady = true
-	defer func() { layoutV2ReadersReady = false }()
 	os.Remove(filepath.Join(root, ".pose", "stray.json"))
 	store := Store{Root: root}
 	plan, err := store.PlanLayoutMigration()
@@ -717,8 +718,8 @@ func TestAnUnknownLateEntryStopsThePublication(t *testing.T) {
 // Batch round 16 of pose-instance-layout-migrator, N5: the precondition is
 // checked under the writer lease, and a failing one moves nothing.
 func TestALayoutPreconditionUnderTheLeaseStopsTheMigration(t *testing.T) {
+	defer func(was bool) { layoutV2ReadersReady = was }(layoutV2ReadersReady)
 	layoutV2ReadersReady = true
-	defer func() { layoutV2ReadersReady = false }()
 	root := layoutFixture(t)
 	store := Store{Root: root}
 	plan, err := store.PlanLayoutMigration()
@@ -741,8 +742,8 @@ func TestALayoutPreconditionUnderTheLeaseStopsTheMigration(t *testing.T) {
 // Batch round 16 of pose-instance-layout-migrator, N6: when layout 2 is
 // published, its writer lock is already held by the migration.
 func TestTheLayout2WriterLockIsHeldAcrossPublication(t *testing.T) {
+	defer func(was bool) { layoutV2ReadersReady = was }(layoutV2ReadersReady)
 	layoutV2ReadersReady = true
-	defer func() { layoutV2ReadersReady = false }()
 	root := layoutFixture(t)
 	store := Store{Root: root}
 	plan, err := store.PlanLayoutMigration()
@@ -775,8 +776,8 @@ func TestTheLayout2WriterLockIsHeldAcrossPublication(t *testing.T) {
 // conflicts with a move of the plan stops the migration before anything
 // moves.
 func TestAConflictingJournalRecordStopsTheMigrationFirst(t *testing.T) {
+	defer func(was bool) { layoutV2ReadersReady = was }(layoutV2ReadersReady)
 	layoutV2ReadersReady = true
-	defer func() { layoutV2ReadersReady = false }()
 	root := layoutFixture(t)
 	store := Store{Root: root}
 	plan, err := store.PlanLayoutMigration()

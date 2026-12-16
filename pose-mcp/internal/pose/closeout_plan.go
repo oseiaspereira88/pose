@@ -3,7 +3,9 @@ package pose
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -324,9 +326,23 @@ func (s Store) ungeneratedChanges(slug, head string) ([]string, error) {
 	// untracked one, and status does not list it: it is inventoried too, so
 	// an approval never counts before it is committed (spec
 	// pose-close-orders-the-batch-records R1; batch round 30, C11Gate).
-	ignored, err := captureGovernanceGit(files, s.Root, producer, "ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--", InstanceRel(s.Root, "review-bundles/"), InstanceRel(s.Root, "review-attestations/"))
-	if err != nil {
-		return nil, err
+	// Only a directory that exists is named: Git warns on stderr about a
+	// missing one, as a fresh layout-2 instance has before its first bundle,
+	// and a warning is a failed capture (spec pose-instance-layout-switch R1).
+	pathspecs := []string{}
+	for _, dir := range []string{"review-bundles", "review-attestations"} {
+		if info, err := files.Lstat(InstancePath(s.Root, dir)); err == nil && info.IsDir() {
+			pathspecs = append(pathspecs, InstanceRel(s.Root, dir)+"/")
+		} else if err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return nil, err
+		}
+	}
+	var ignored []byte
+	if len(pathspecs) > 0 {
+		ignored, err = captureGovernanceGit(files, s.Root, producer, append([]string{"ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--"}, pathspecs...)...)
+		if err != nil {
+			return nil, err
+		}
 	}
 	for _, path := range strings.Split(string(ignored), "\x00") {
 		if path != "" {

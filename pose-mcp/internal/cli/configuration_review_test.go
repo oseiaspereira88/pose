@@ -34,7 +34,7 @@ func reviewedInstance(t *testing.T) (string, []reviewRequest) {
 	repo := olderInstance(t)
 	mustWrite(t, instPath(repo, "policy/actions.json"), `{"schema_version":1,"roles":{"maintainer":["human:ada"]},"identity_assurance":"declared"}`)
 	out := updateOnce(t, repo)
-	if !strings.Contains(out, "configuration review: .pose/specs/") || !strings.Contains(out, "nothing is adopted until they are answered") {
+	if !strings.Contains(out, "configuration review: "+instRel(repo, "specs")+"/") || !strings.Contains(out, "nothing is adopted until they are answered") {
 		t.Fatalf("update does not announce the review:\n%s", out)
 	}
 	requests, err := configurationReviewRequests(repo)
@@ -97,7 +97,7 @@ func TestConfigurationReviewAsksOncePerCapabilityAndChangesNothing(t *testing.T)
 		t.Fatalf("the review spec does not lint: %s", out)
 	}
 	// A second update asks nothing new.
-	if out := updateOnce(t, repo); strings.Contains(out, "configuration review: .pose/specs/") {
+	if out := updateOnce(t, repo); strings.Contains(out, "configuration review: "+instRel(repo, "specs")+"/") {
 		t.Fatalf("a second update asked again:\n%s", out)
 	}
 	again, _ := configurationReviewRequests(repo)
