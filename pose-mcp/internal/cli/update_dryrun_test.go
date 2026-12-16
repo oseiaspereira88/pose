@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"github.com/harne8/pose-mcp/internal/version"
 	"os"
+	"path"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -86,7 +87,7 @@ func TestUpdateDryRunListsWhatTheUpdateChanges(t *testing.T) {
 	actual := []string{}
 	for _, change := range diffTrees(before, afterReal) {
 		if change.verb == "create" && isActionRequestFile(change.path) {
-			change.path = ".pose/actions/act-<id>.jsonl"
+			change.path = path.Dir(change.path) + "/act-<id>.jsonl"
 		}
 		actual = append(actual, change.verb+" "+change.path)
 	}
@@ -222,7 +223,13 @@ func TestUpdateDryRunCopiesADirectoryAfterALinkIntoIt(t *testing.T) {
 	if err := os.Rename(instPath(repo, "policy"), filepath.Join(config, "policy")); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Symlink("../config/policy", instPath(repo, "policy")); err != nil {
+	// Relative to where the layout keeps the policy, which may sit deeper
+	// than .pose/ (spec pose-instance-layout-switch R1).
+	link, err := filepath.Rel(filepath.Dir(instPath(repo, "policy")), filepath.Join(config, "policy"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(link, instPath(repo, "policy")); err != nil {
 		t.Skipf("symlinks unavailable: %v", err)
 	}
 	entries, _ := os.ReadDir(filepath.Join(config, "policy"))

@@ -178,6 +178,8 @@ func (p *previewLines) emit(line string) {
 }
 
 func isActionRequestFile(path string) bool {
+	// Either layout's spelling (spec pose-instance-layout-switch R1).
+	path = posemodel.LayoutV1Path(path)
 	return strings.HasPrefix(path, ".pose/actions/act-") && strings.HasSuffix(path, ".jsonl") && !strings.Contains(strings.TrimPrefix(path, ".pose/actions/"), "/")
 }
 

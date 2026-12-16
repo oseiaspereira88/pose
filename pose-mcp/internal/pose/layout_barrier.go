@@ -186,36 +186,23 @@ func emptyDir(dir string) bool {
 	return err == nil && len(entries) == 0
 }
 
-// migratedFromLayout1 reports whether the instance's relocation journal
-// records the layout migration: only a migrated instance had layout-1
-// directories an older engine could write into again.
-func migratedFromLayout1(root string) bool {
-	entries, err := readRelocationsIn(NativeFiles(), layoutJournalDir(root))
-	if err != nil {
-		return false
-	}
-	for _, entry := range entries {
-		if entry.Operation == "layout-migration" {
-			return true
-		}
-	}
-	return false
-}
-
-// MissingLayoutBarrier names what a layout-2 instance migrated from layout 1
-// lacks of its barrier: a schema-version other than 2, and each layout-1
-// directory path that holds no barrier file. Empty for a layout-1 instance
-// and for one installed in layout 2, which never had layout-1 directories:
-// its schema 2 is its barrier (ADR instance-layout-by-purpose, section 5).
+// MissingLayoutBarrier names what a layout-2 instance lacks of its barrier:
+// a schema other than 2, and each layout-1 directory path that holds no
+// barrier file. Empty for a layout-1 instance. An instance installed in
+// layout 2 owes it too: an older engine's state init ignores the schema and
+// writes .pose/state (measured with v7.4.1 on 2026-12-16; ADR
+// instance-layout-by-purpose, section 5, amended).
 func MissingLayoutBarrier(root string) []string {
-	if InstanceLayoutVersion(root) < LayoutVersion2 || !migratedFromLayout1(root) {
+	if InstanceLayoutVersion(root) < LayoutVersion2 {
 		return nil
 	}
 	missing := []string{}
 	if declared, err := declaredProjectSchema(root); err != nil || declared != SchemaVersionOfLayout(LayoutVersion2) {
 		missing = append(missing, InstanceRel(root, "project.json")+" schema_version")
 	}
-	raw, err := os.ReadFile(InstancePath(root, "schema-version"))
+	// Only a regular file is read: a special file there would block the
+	// reader (batch round 29, schema FIFO).
+	raw, err := readLayoutDeclaration(InstancePath(root, "schema-version"))
 	if err != nil || strings.TrimSpace(string(raw)) != strconv.Itoa(SchemaVersionOfLayout(LayoutVersion2)) {
 		missing = append(missing, InstanceRel(root, "schema-version"))
 	}
@@ -242,4 +229,18 @@ func RepairLayoutBarrier(root string) ([]string, error) {
 		return err
 	})
 	return left, err
+}
+
+// isLayoutMarkerPath reports a project-relative path that names where a
+// layout-2 instance keeps a barrier file: .pose/<name> for a layout-1
+// directory the layout moves.
+func isLayoutMarkerPath(rel string) bool {
+	// Spelled as layout1Rel spells a barrier path, from the instance
+	// directory's own name.
+	for _, marker := range LayoutMarkerNames() {
+		if rel == layout1Rel("", marker) {
+			return true
+		}
+	}
+	return false
 }

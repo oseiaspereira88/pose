@@ -2083,21 +2083,22 @@ func publishedChangeSetsChecked(files posemodel.Files, root string) ([]posemodel
 		// A descriptor HEAD tracks was published: missing from the worktree,
 		// it is a publication that cannot be read, not none (batch round 15
 		// of pose-patch-rendering-full-index, N2).
-		descriptor := filepath.ToSlash(posemodel.InstancePath(".", "indexes/generation.json"))
+		// Named in root's layout, not the working directory's.
+		descriptor := posemodel.InstanceRel(root, "indexes/generation.json")
 		// Absence is established, not inferred from a failed probe: a read
 		// budget or Git I/O failure is not evidence that nothing was
 		// published (batch round 24, N3).
-		tracked, perr := descriptorTrackedAtHead(files, root, strings.TrimPrefix(descriptor, "./"))
+		tracked, perr := descriptorTrackedAtHead(files, root, descriptor)
 		if perr != nil {
 			return nil, fmt.Errorf("whether the index descriptor %s was published cannot be established (%v), so the identity of the change sets is unknown; run again", descriptor, perr)
 		}
 		if tracked {
-			return nil, fmt.Errorf("the published index descriptor %s is tracked at HEAD and cannot be read (%v); restore it from Git (git restore -- %s) and run again", descriptor, err, posemodel.InstancePath(".", "indexes"))
+			return nil, fmt.Errorf("the published index descriptor %s is tracked at HEAD and cannot be read (%v); restore it from Git (git restore -- %s) and run again", descriptor, err, posemodel.InstanceRel(root, "indexes"))
 		}
 		return nil, nil
 	}
 	if err != nil {
-		return nil, fmt.Errorf("the published index cannot be read, so the identity of its change sets is unknown (%v); restore the published index from Git (git restore -- %s) and run again", err, posemodel.InstancePath(".", "indexes"))
+		return nil, fmt.Errorf("the published index cannot be read, so the identity of its change sets is unknown (%v); restore the published index from Git (git restore -- %s) and run again", err, posemodel.InstanceRel(root, "indexes"))
 	}
 	var graph posemodel.DeliveryIntegrityGraph
 	if err := json.Unmarshal(raw, &graph); err != nil {

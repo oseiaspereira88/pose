@@ -74,7 +74,7 @@ func TestConfigurationReviewAsksOncePerCapabilityAndChangesNothing(t *testing.T)
 		t.Fatalf("%d requests for %d pending capabilities", len(requests), len(pending))
 	}
 	slug := configurationReviewSlug(version.ReleaseBase())
-	matches, _ := filepath.Glob(filepath.Join(repo, ".pose/specs/*-"+slug+".md"))
+	matches, _ := filepath.Glob(filepath.Join(instPath(repo, "specs"), "*-"+slug+".md"))
 	if len(matches) != 1 {
 		t.Fatalf("review spec: %v", matches)
 	}

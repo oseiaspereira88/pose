@@ -156,7 +156,7 @@ func TestInitNativeCreatesStructure(t *testing.T) {
 			t.Fatalf("init exit=%d stderr=%s", code, errB.String())
 		}
 		for _, rel := range instanceDirs {
-			if _, err := os.Stat(filepath.Join(repo, rel)); err != nil {
+			if _, err := os.Stat(instRef(repo, rel)); err != nil {
 				t.Errorf("missing dir after init: %s", rel)
 			}
 		}

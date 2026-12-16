@@ -300,6 +300,15 @@ func cmdInstallIn(files posemodel.Files, args []string, stdout, stderr io.Writer
 		if declared {
 			log("project identity: %s → .pose/project.json", "identidade do projeto: %s → .pose/project.json", projectID)
 		}
+		// A fresh layout-2 instance gets the barrier a migrated one gets: an
+		// older engine that ignores the schema meets a file at each layout-1
+		// directory path (spec pose-instance-layout-switch R7, R9).
+		if files.Preview() == nil {
+			if _, err := posemodel.RepairLayoutBarrier(target); err != nil {
+				render(stdout, stderr).Failure(fmt.Sprintf(text("pose install: the layout barrier for older engines: %v", "pose install: a barreira de layout para motores anteriores: %v"), err))
+				return 1
+			}
+		}
 	}
 
 	// 1. Native machinery: this binary is the runtime. Delivery is shared with

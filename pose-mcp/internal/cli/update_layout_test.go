@@ -112,7 +112,7 @@ func TestUpdateMigratesTheInstanceLayoutWhenThePlanIsUnambiguous(t *testing.T) {
 	if out, err := run(repo, ready, "check", "--strict"); err == nil || !strings.Contains(out, "barrier") || !strings.Contains(out, ".pose/adr") {
 		t.Fatalf("R7: check passed a partial barrier: %v\n%s", err, out)
 	}
-	if out, err := run(repo, ready, "update"); err != nil || !strings.Contains(out, "layout barrier: completed") {
+	if out, err := run(repo, ready, "update"); err != nil || !strings.Contains(out, "layout barrier (completed)") {
 		t.Fatalf("R7: update did not complete the barrier: %v\n%s", err, out)
 	}
 	if !posemodel.IsLayoutMarker(filepath.Join(repo, ".pose", "adr")) {

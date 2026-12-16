@@ -31,7 +31,7 @@ func TestSetupRefusesConflictingProjectBindingsBeforePrompting(t *testing.T) {
 
 func TestSetupReportsAnEnvironmentOnlyDeclaredIdentity(t *testing.T) {
 	repo := freshInstall(t)
-	if err := os.Remove(instPath(repo, "project.json")); err != nil {
+	if err := dropProjectIdentity(instPath(repo, "project.json")); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("POSE_DEFAULT_PROJECT_ID", "proj.environment")

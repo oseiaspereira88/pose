@@ -177,7 +177,14 @@ deixar de ler o layout 1, com o mesmo migrador da segunda.
   ignora esses arquivos e os recusa como conteúdo. A implementação é da spec
   `pose-instance-layout-switch` (R7), antes de a migração automática ser
   ligada.
-- **Instalações novas** nascem na versão 2.
+- **Instalações novas** nascem na versão 2, com `schema_version: 2` e os
+  mesmos arquivos-barreira da migração. **Decisão (mantenedor,
+  2026-12-16):** o schema 2 sozinho não basta numa instalação nova. Medido
+  com o v7.4.1 numa instalação nova no layout 2 sem barreira, `new-spec`,
+  `index` e `check` recusam, mas `state init` grava `.pose/state`. Com os
+  arquivos-barreira, ele falha (`mkdir .pose/state: not a directory`). O
+  `pose check` e o `pose update` exigem a barreira em toda instância no
+  layout 2, migrada ou nova.
 
 ### 6. Compatibilidade
 

@@ -19,7 +19,7 @@ func TestUpdatePreviewForceStagesInstructionsBeforeFinalGate(t *testing.T) {
 	root := staleInstance(t)
 	refs := []string{".pose/rules/security.md", ".pose/workflows/feature.md", ".agents/skills/pose-feature/SKILL.md"}
 	for _, ref := range refs {
-		if err := os.Remove(filepath.Join(root, filepath.FromSlash(ref))); err != nil {
+		if err := os.Remove(instRef(root, ref)); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -34,10 +34,10 @@ func TestUpdatePreviewForceStagesInstructionsBeforeFinalGate(t *testing.T) {
 	}
 	sameEffects(t, "preview writes", nil, appliedEffects(before, instanceState(t, root)))
 	for _, ref := range refs {
-		if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(ref))); !os.IsNotExist(err) {
+		if _, err := os.Stat(instRef(root, ref)); !os.IsNotExist(err) {
 			t.Fatalf("physical reference was created: %s: %v", ref, err)
 		}
-		if _, err := p.ReadFile(filepath.Join(root, filepath.FromSlash(ref))); err != nil {
+		if _, err := p.ReadFile(instRef(root, ref)); err != nil {
 			t.Fatal(err)
 		}
 	}

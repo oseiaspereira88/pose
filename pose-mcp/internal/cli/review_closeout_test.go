@@ -600,6 +600,12 @@ func TestUpdateMigratesReviewPolicySchemaV1ToV2(t *testing.T) {
 	root := t.TempDir()
 	writeCloseoutCLIFile(t, root, "pose-mcp/z_fixture_test.go", "package main\nimport \"testing\"\nfunc TestFixture(t *testing.T) {}\n")
 	artifactGit(t, root, "init", "-q")
+	// The fixture is in the layout this engine installs, so the update's
+	// own steps, not a layout migration, are what the preview shows (spec
+	// pose-instance-layout-switch R1).
+	if posemodel.NewInstanceLayoutVersion() >= posemodel.LayoutVersion2 {
+		writeCloseoutCLIFile(t, root, ".pose/project.json", `{"schema_version":2,"layout_version":2}`)
+	}
 	writeCloseoutCLIFile(t, root, ".pose/schema-version", "1\n")
 	writeCloseoutCLIFile(t, root, ".pose/policy/review.json", `{"schema_version":1,"enabled":true,"adopted_at":"2026-08-02","profiles":{"spec":"spec-closeout@1"}}`)
 	writeCloseoutCLIFile(t, root, ".pose/review-profiles/spec-closeout.json", `{"schema_version":1,"id":"spec-closeout","version":1,"scope":"spec","criteria":[{"id":"correctness","description":"reviewed"}]}`)

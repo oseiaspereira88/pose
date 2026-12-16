@@ -123,13 +123,24 @@ func TestTheBarrierIsCompletedAndLeavesContentAlone(t *testing.T) {
 	if got := MissingLayoutBarrier(root); len(got) != 1 || got[0] != ".pose/adr" {
 		t.Fatalf("R7: what the barrier still lacks: %v", got)
 	}
-	// An instance installed in layout 2 owes none.
+	// An instance installed in layout 2 owes the barrier too: an older
+	// engine's state init ignores schema 2 (ADR section 5, amended
+	// 2026-12-16); completing it leaves nothing owed.
 	fresh := t.TempDir()
 	if _, err := DeclareNewInstanceLayoutIn(NativeFiles(), fresh, "proj.p", "p", LayoutVersion2); err != nil {
 		t.Fatal(err)
 	}
+	if got := MissingLayoutBarrier(fresh); len(got) == 0 {
+		t.Fatal("R9: a fresh layout-2 instance owes no barrier")
+	}
+	if left, err := RepairLayoutBarrier(fresh); err != nil || len(left) != 0 {
+		t.Fatalf("R9: completing a fresh instance's barrier: %v %v", left, err)
+	}
 	if got := MissingLayoutBarrier(fresh); len(got) != 0 {
-		t.Fatalf("R7: a fresh layout-2 instance owes a barrier: %v", got)
+		t.Fatalf("R9: the completed barrier still lacks %v", got)
+	}
+	if !isLayoutMarkerPath(".pose/specs") || isLayoutMarkerPath(".pose/project/specs") || isLayoutMarkerPath(".pose/project.json") {
+		t.Fatal("R9: a barrier path was misread")
 	}
 	// A large file or one without the prefix is no barrier.
 	os.WriteFile(filepath.Join(root, "big"), []byte(layoutMarkerPrefix+strings.Repeat("x", layoutMarkerMaxBytes)), 0o644)

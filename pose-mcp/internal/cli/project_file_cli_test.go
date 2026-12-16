@@ -3,6 +3,7 @@ package cli
 import (
 	"bytes"
 	"encoding/json"
+	posemodel "github.com/harne8/pose-mcp/internal/pose"
 	"os"
 	"strings"
 	"testing"
@@ -41,7 +42,10 @@ func TestProjectFileIsWrittenByInstallAndSeededByUpdate(t *testing.T) {
 
 	// An instance installed before the file existed keeps the identity it
 	// declared in .mcp.json: update recovers it instead of the directory name.
-	if err := os.Remove(instPath(repo, "project.json")); err != nil {
+	// In a layout-2 instance the file also declares the layout, so it stays
+	// and loses only its identity, as a migrated instance's declaration
+	// first has none (spec pose-instance-layout-switch R1).
+	if err := dropProjectIdentity(instPath(repo, "project.json")); err != nil {
 		t.Fatal(err)
 	}
 	out.Reset()
@@ -57,7 +61,11 @@ func TestProjectFileIsWrittenByInstallAndSeededByUpdate(t *testing.T) {
 	}
 
 	// Never overwritten.
-	if err := os.WriteFile(instPath(repo, "project.json"), []byte(`{"schema_version":1,"project_id":"proj.kept"}`+"\n"), 0o644); err != nil {
+	kept := `{"schema_version":1,"project_id":"proj.kept"}`
+	if posemodel.InstanceLayoutVersion(repo) >= posemodel.LayoutVersion2 {
+		kept = `{"schema_version":2,"layout_version":2,"project_id":"proj.kept"}`
+	}
+	if err := os.WriteFile(instPath(repo, "project.json"), []byte(kept+"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if code := cmdUpdate(repo, []string{"--no-self"}, &out, &errB); code != 0 {
@@ -85,4 +93,27 @@ func TestProjectFileIsReportedByDoctor(t *testing.T) {
 	if finding.Level != "warn" || !strings.Contains(finding.Message, "proj.elsewhere") {
 		t.Fatalf("doctor does not name a disagreeing binding: %+v", finding)
 	}
+}
+
+// dropProjectIdentity removes the identity from a project file: the whole
+// file in layout 1, the project_id and name fields when it declares a layout.
+func dropProjectIdentity(path string) error {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &fields); err != nil {
+		return err
+	}
+	if _, declared := fields["layout_version"]; !declared {
+		return os.Remove(path)
+	}
+	delete(fields, "project_id")
+	delete(fields, "name")
+	out, err := json.Marshal(fields)
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(path, out, 0o644)
 }

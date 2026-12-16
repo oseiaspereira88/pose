@@ -30,6 +30,7 @@ import (
 	"strings"
 	"testing"
 
+	posemodel "github.com/harne8/pose-mcp/internal/pose"
 	"github.com/harne8/pose-mcp/internal/version"
 )
 
@@ -43,6 +44,17 @@ func TestPreviousReleaseReadsThisEnginesReviewPolicy(t *testing.T) {
 
 	prev := buildReleaseFromTag(t, root, tag)
 	instance := instanceWrittenByThisEngine(t)
+	// A layout-2 instance is closed to a release from before layout 2: the
+	// barrier stops it before any policy is read (spec
+	// pose-instance-layout-switch R7), so the probe asserts the refusal.
+	if posemodel.InstanceLayoutVersion(instance) >= posemodel.LayoutVersion2 {
+		out := runRelease(t, prev, instance)
+		// Either the schema check or a barrier file stops it.
+		if !strings.Contains(out, "not a directory") && !(strings.Contains(out, "schema") && strings.Contains(out, "not supported")) {
+			t.Fatalf("%s read a layout-2 instance instead of refusing it:\n%s", tag, out)
+		}
+		return
+	}
 	policy := instPath(instance, "policy/review.json")
 
 	// The control comes first. If the probe did not reach the policy loader,

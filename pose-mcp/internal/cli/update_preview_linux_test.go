@@ -200,7 +200,7 @@ func TestUpdatePreviewHasNoPhysicalMutationEvents(t *testing.T) {
 					if err != nil {
 						t.Fatal(err)
 					}
-					mustWrite(t, filepath.Join(root, filepath.FromSlash(rel)), string(raw))
+					mustWrite(t, instRef(root, rel), string(raw))
 				}
 				policy := instPath(root, "policy/release.json")
 				raw, err := os.ReadFile(policy)

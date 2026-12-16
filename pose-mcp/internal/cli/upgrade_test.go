@@ -126,7 +126,7 @@ func TestUpgradeDryRunIsAccurateAndNonMutating(t *testing.T) {
 		if code := Main([]string{"update", "--dry-run"}, &out, &errB); code != 0 {
 			t.Fatalf("dry-run exit=%d out=%s err=%s", code, out.String(), errB.String())
 		}
-		if !strings.Contains(out.String(), "v0 -> v1") || !strings.Contains(out.String(), "001-baseline") || !strings.Contains(out.String(), "DRY-RUN") {
+		if !strings.Contains(out.String(), "v0 -> v"+layoutSchema(fixture)) || !strings.Contains(out.String(), "001-baseline") || !strings.Contains(out.String(), "DRY-RUN") {
 			t.Errorf("dry-run output missing plan details: %s", out.String())
 		}
 	})
@@ -146,13 +146,13 @@ func TestUpgradeApplyIsIdempotentAndPreservesInstanceContent(t *testing.T) {
 		if code := Main([]string{"update"}, &out, &errB); code != 0 {
 			t.Fatalf("apply exit=%d out=%s err=%s", code, out.String(), errB.String())
 		}
-		if !strings.Contains(out.String(), "Result: SUCCESS") || !strings.Contains(out.String(), "schema v1") {
+		if !strings.Contains(out.String(), "Result: SUCCESS") || !strings.Contains(out.String(), "schema v"+layoutSchema(fixture)) {
 			t.Errorf("apply output missing success marker: %s", out.String())
 		}
 	})
 
 	sv, err := os.ReadFile(instPath(fixture, "schema-version"))
-	if err != nil || strings.TrimSpace(string(sv)) != "1" {
+	if err != nil || strings.TrimSpace(string(sv)) != layoutSchema(fixture) {
 		t.Fatalf("schema-version not bumped to 1: content=%q err=%v", sv, err)
 	}
 
@@ -239,7 +239,7 @@ func TestUpgradeBlocksManagedDirSymlinkEscape(t *testing.T) {
 		var out, errB bytes.Buffer
 		if code := Main([]string{"update"}, &out, &errB); code == 0 {
 			t.Fatalf("expected non-zero exit when a managed directory is a symlink, out=%s", out.String())
-		} else if !strings.Contains(errB.String(), "refusing to follow symlink") {
+		} else if !strings.Contains(errB.String(), "refusing to follow symlink") && !strings.Contains(errB.String(), "(a link; move it by hand)") {
 			t.Errorf("expected a symlink-refusal diagnostic, got: %s", errB.String())
 		}
 	})

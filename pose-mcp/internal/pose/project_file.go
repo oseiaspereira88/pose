@@ -50,10 +50,27 @@ func ReadProjectFileIn(files Files, root string) (string, bool, error) {
 	if doc.SchemaVersion < ProjectFileSchemaVersion || doc.SchemaVersion > MaxInstanceSchemaVersion {
 		return "", true, fmt.Errorf("invalid-project-id: .pose/project.json schema_version %d is not supported (engine reads %d to %d)", doc.SchemaVersion, ProjectFileSchemaVersion, MaxInstanceSchemaVersion)
 	}
+	// A declaration the layout migration wrote for an instance that had no
+	// identity file names no project_id: the identity is undeclared there,
+	// as with no file (spec pose-instance-layout-switch R1).
+	if !declaresProjectID(raw) {
+		return "", false, nil
+	}
 	if ValidateSlug(doc.ProjectID) != nil {
 		return "", true, fmt.Errorf("invalid-project-id: .pose/project.json declares %q, which is not a valid project id", doc.ProjectID)
 	}
 	return doc.ProjectID, true, nil
+}
+
+// declaresProjectID reports a project file whose object has a project_id
+// field.
+func declaresProjectID(raw []byte) bool {
+	var fields map[string]json.RawMessage
+	if json.Unmarshal(raw, &fields) != nil {
+		return true
+	}
+	_, ok := fields["project_id"]
+	return ok
 }
 
 // declaredProjectName is the name a valid .pose/project.json gives the project, else
@@ -170,13 +187,25 @@ func writeProjectFileIn(files Files, root, id, name string) (bool, error) {
 	if ValidateSlug(id) != nil {
 		return false, fmt.Errorf("pose: %q is not a valid project id", id)
 	}
-	if _, err := files.Stat(projectFilePath(root)); err == nil {
-		return false, nil
+	var raw []byte
+	if existing, err := files.ReadFile(projectFilePath(root)); err == nil {
+		// A declaration without an identity, as the layout migration writes
+		// for an instance that had none, gets the identity added and keeps
+		// every other field (spec pose-instance-layout-switch R1).
+		var fields map[string]json.RawMessage
+		if declaresProjectID(existing) || json.Unmarshal(existing, &fields) != nil || fields == nil {
+			return false, nil
+		}
+		fields["project_id"], _ = json.Marshal(id)
+		if name != "" {
+			fields["name"], _ = json.Marshal(name)
+		}
+		if raw, err = json.MarshalIndent(fields, "", "  "); err != nil {
+			return false, err
+		}
 	} else if !errors.Is(err, os.ErrNotExist) {
 		return false, err
-	}
-	raw, err := json.MarshalIndent(ProjectFile{SchemaVersion: ProjectFileSchemaVersion, ProjectID: id, Name: name}, "", "  ")
-	if err != nil {
+	} else if raw, err = json.MarshalIndent(ProjectFile{SchemaVersion: ProjectFileSchemaVersion, ProjectID: id, Name: name}, "", "  "); err != nil {
 		return false, err
 	}
 	if err := files.MkdirAll(filepath.Dir(projectFilePath(root)), 0o755); err != nil {

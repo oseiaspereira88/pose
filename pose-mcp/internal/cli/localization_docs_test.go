@@ -200,7 +200,7 @@ func TestInstallFallsBackToEnglishWhenLocaleUnsupported(t *testing.T) {
 		filepath.Join(".pose", "templates", "knowledge.md"),
 		filepath.Join(".agents", "skills", "pose-feature", "SKILL.md"),
 	} {
-		b, err := os.ReadFile(filepath.Join(repo, rel))
+		b, err := os.ReadFile(instRef(repo, rel))
 		if err != nil {
 			t.Fatalf("reading %s: %v", rel, err)
 		}

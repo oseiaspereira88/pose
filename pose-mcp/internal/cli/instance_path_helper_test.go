@@ -3,6 +3,7 @@ package cli
 import (
 	"path"
 	"path/filepath"
+	"strconv"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
@@ -22,4 +23,18 @@ func instPath(root string, parts ...string) string {
 func instRef(root, rel string) string {
 	posemodel.ForgetInstanceLayoutVersion(root)
 	return filepath.Join(root, filepath.FromSlash(posemodel.ResolveInstanceRef(root, filepath.ToSlash(rel))))
+}
+
+// instRel is instPath relative to root, with forward slashes, as a report
+// names it.
+func instRel(root string, parts ...string) string {
+	posemodel.ForgetInstanceLayoutVersion(root)
+	return posemodel.InstanceRel(root, path.Join(parts...))
+}
+
+// layoutSchema is the schema version root's layout carries: 1 in layout 1,
+// 2 in layout 2 (spec pose-instance-layout-switch R7).
+func layoutSchema(root string) string {
+	posemodel.ForgetInstanceLayoutVersion(root)
+	return strconv.Itoa(posemodel.SchemaVersionOfLayout(posemodel.InstanceLayoutVersion(root)))
 }

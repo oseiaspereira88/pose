@@ -53,7 +53,7 @@ func TestAClosedSpecGetsItsFragmentOnce(t *testing.T) {
 	today := time.Now().UTC().Format(time.DateOnly)
 	writeCloseoutCLIFile(t, root, ".pose/specs/new.md", "---\nslug: new\nstatus: done\ntask_type: feature\ncreated_at: 2026-09-01\ncompleted_at: "+today+"\n---\n# Spec: A new verb\n")
 	rel, err := writeClosedSpecFragment(root, "new")
-	if err != nil || rel != ".pose/changelogs/unreleased/new.md" {
+	if err != nil || rel != instRel(root, "changelogs/unreleased/new.md") {
 		t.Fatalf("R1: %q %v", rel, err)
 	}
 	if raw, _ := os.ReadFile(filepath.Join(root, rel)); !strings.Contains(string(raw), "category: added\n") || !strings.HasSuffix(string(raw), "A new verb\n") {

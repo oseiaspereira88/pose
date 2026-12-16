@@ -41,12 +41,12 @@ O que não está nos requisitos abaixo.
 - R6: Uma cópia do Harne8 migra pelo `pose update` e passa nos gates.
 - R7: A migração publica, com `layout_version: 2`, `schema_version: 2` no `project.json` e `2` em `.pose/schema-version`, e deixa no caminho antigo de cada diretório movido um arquivo regular com o destino; o motor novo lê os dois esquemas e ignora esses arquivos, e um motor anterior não grava caminhos do layout 1 numa instância migrada: `state init`, `new-adr`, `new-roadmap`, `new-spec`, `index` e `check` param, medido com o motor da base (barreira da ADR `instance-layout-by-purpose`, seção 5, decidida em 2026-12-04).
 - R8: `review-private/` e `private-evidence/` ficam onde estão: o plano do migrador os lista como entradas que ficam, e não os recusa como desconhecidos.
-- R9: A barreira para motores anteriores cobre também um diretório do layout 1 que não existia na instância: a migração deixa o marcador no caminho antigo mesmo quando nada foi movido dali, e um motor anterior não recria `.pose/adr`, `.pose/roadmaps` nem outro diretório movido (de `pose-instance-layout-decision`, rodadas 10, 14, 20 e 27).
+- R9: A barreira para motores anteriores cobre também um diretório do layout 1 que não existia na instância: a migração deixa o marcador no caminho antigo mesmo quando nada foi movido dali, e um motor anterior não recria `.pose/adr`, `.pose/roadmaps` nem outro diretório movido; uma instalação nova no layout 2 recebe a mesma barreira, porque o `state init` do v7.4.1 ignora o schema 2 (de `pose-instance-layout-decision`, rodadas 10, 14, 20 e 27; ADR seção 5, emendada em 2026-12-16).
 - R10: Antes de ativar a migração, o inventário de consumidores é regenerado com os consumidores de fora do motor (CI em `.github/workflows/ci.yml`, `scripts/bench_governance.py`, scripts e o Conductor do Harne8) e com cada instância, o Harne8 incluído; um consumidor de caminho do layout 1 que não lê pelo resolvedor muda junto (de `pose-instance-layout-decision`, rodadas 10, 14, 20 e 27).
 
 ## 3. Technical Plan
 
-R7 e R9 ficam em `internal/pose/layout_barrier.go`: `EnsureLayoutBarrier` grava `schema_version` 2 e `.pose/schema-version`, e põe um arquivo-barreira em cada diretório do layout 1 que o mapa move, sob a trava de escrita, depois que a migração publica o layout 2; é idempotente, e o `pose update` a completa. `MissingLayoutBarrier` só cobra de uma instância migrada (o journal registra a migração): uma instalação nova no layout 2 nunca teve diretórios do layout 1, e seu `schema_version` 2 já é a barreira. `check`, `doctor`, `update` e `install` esperam o esquema do layout. R8 já é do migrador (`layoutRootFixed`). Os demais requisitos vêm depois, na ordem R1, R2, R3–R5, R6, R10.
+R7 e R9 ficam em `internal/pose/layout_barrier.go`: `EnsureLayoutBarrier` grava `schema_version` 2 e `.pose/schema-version`, e põe um arquivo-barreira em cada diretório do layout 1 que o mapa move, sob a trava de escrita, depois que a migração publica o layout 2; é idempotente, e o `pose update` a completa. `MissingLayoutBarrier` cobra de toda instância no layout 2, e a instalação nova a recebe ao declarar o layout (decisão de 2026-12-16: o `state init` do v7.4.1 grava `.pose/state` numa instalação nova sem barreira). `check`, `doctor`, `update` e `install` esperam o esquema do layout. R8 já é do migrador (`layoutRootFixed`). Os demais requisitos vêm depois, na ordem R1, R2, R3–R5, R6, R10.
 
 ### Artifacts
 - created: pose-mcp/internal/pose/layout_barrier.go
@@ -121,6 +121,12 @@ R7 e R9 ficam em `internal/pose/layout_barrier.go`: `EnsureLayoutBarrier` grava 
 - created: .pose/reports/2026-12-16-instance-layout-inventory.md
 - created: pose-mcp/internal/cli/instance_path_helper_test.go
 - created: pose-mcp/internal/cli/instance_paths.go
+- modified: .pose/adr/2026-12-02-instance-layout-by-purpose.md
+- modified: pose-mcp/internal/cli/artifact_integrity.go
+- modified: pose-mcp/internal/cli/install_layout_ready_test.go
+- modified: pose-mcp/internal/cli/localization_docs_test.go
+- modified: pose-mcp/internal/cli/update_dryrun.go
+- modified: pose-mcp/internal/pose/review_subject_classes.go
 
 ## 4. Tasks
 
@@ -147,3 +153,4 @@ Rascunho: nada entregue ainda.
 ### Execution log
 - 2026-12-16: R7, R9: EnsureLayoutBarrier after the migration publishes layout 2; check, doctor, update and install expect the schema of the layout; update completes a partial barrier. Measured with v7.4.1 on a migrated copy: check, index, new-spec, update, state init, new-adr and new-roadmap stop.
 - 2026-12-16: R1, R10 (in progress): direct filesystem readers and writers (import, contribute, report-limitation, DORA events, harness evidence, recurrence, semantic suggest, knowledge usage, doctor bundles, delegation activation, ledger history) and extension targets resolve through the layout; consumer inventory regenerated with pose-dist and Harne8 consumers; cli tests resolve fixture paths. Layout 2 is not yet the default.
+- 2026-12-16: barrier for fresh layout-2 installs (ADR §5 amended); update migration keeps project_id and ignores its own writer lock; barrier files classified; index descriptor and dry-run requests named in root's layout; FIFO-safe barrier read; one barrier line in preview and apply. cli/pose/mcpserver pass in default and ready modes; mutants 5/5 killed.

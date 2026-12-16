@@ -21,8 +21,10 @@ func updateInstanceLayoutIn(files posemodel.Files, root string, stdout, stderr i
 		// as an interrupted migration or one from before the barrier left
 		// it, gets it completed (spec pose-instance-layout-switch R7, R9).
 		if missing := posemodel.MissingLayoutBarrier(root); len(missing) > 0 {
+			// One line in both modes: the preview's prefix says it is a
+			// prediction, as for every other step (batch round 29, parity).
+			render(stdout, stderr).ContractLine(text("[INFO] layout barrier (completed): ", "[INFO] barreira de layout (completada): ") + strings.Join(missing, ", ") + text("; commit them", "; comite-os"))
 			if preview := files.Preview(); preview != nil {
-				render(stdout, stderr).ContractLine(text("[INFO] layout barrier: would complete ", "[INFO] barreira de layout: completaria ") + strings.Join(missing, ", "))
 				return 0
 			}
 			left, err := posemodel.RepairLayoutBarrier(root)
@@ -30,7 +32,6 @@ func updateInstanceLayoutIn(files posemodel.Files, root string, stdout, stderr i
 				render(stdout, stderr).Failure(text("pose update: the layout barrier for older engines: ", "pose update: a barreira de layout para motores anteriores: ") + err.Error())
 				return 1
 			}
-			render(stdout, stderr).ContractLine(text("[INFO] layout barrier: completed; commit .pose/schema-version and the barrier files", "[INFO] barreira de layout: completada; comite .pose/schema-version e os arquivos-barreira"))
 			if len(left) > 0 {
 				render(stdout, stderr).Failure(text("pose update: these layout-1 paths still hold content and got no barrier: ", "pose update: estes caminhos do layout 1 ainda têm conteúdo e ficaram sem barreira: ") + strings.Join(left, ", "))
 				return 1
@@ -107,11 +108,11 @@ func updateInstanceLayoutIn(files posemodel.Files, root string, stdout, stderr i
 // layoutPathsClean refuses uncommitted changes in what the migration
 // rewrites: the instance directory and the root .gitignore (N5).
 func layoutPathsClean(files posemodel.Files, root string, text func(string, string) string) error {
-	out, err := gitOutputBoundedIn(files, root, 1024*1024, "status", "--porcelain", "--", instanceDirRel(root), ".gitignore")
+	out, err := gitOutputBoundedIn(files, root, 1024*1024, "status", "--porcelain", "--untracked-files=all", "--", instanceDirRel(root), ".gitignore")
 	if err != nil {
 		return fmt.Errorf("%s%v", text("the Git status of the instance directory could not be read: ", "o status Git do diretório da instância não pôde ser lido: "), err)
 	}
-	if strings.TrimSpace(string(out)) != "" {
+	if !onlyTheWriterLock(root, string(out)) {
 		return fmt.Errorf("%s", text("the instance directory or .gitignore has uncommitted changes; commit them first", "o diretório da instância ou o .gitignore tem mudanças não commitadas; commite-as antes"))
 	}
 	return nil
@@ -121,4 +122,20 @@ func layoutPathsClean(files posemodel.Files, root string, text func(string, stri
 // of the project file, which stays at its root in every layout.
 func instanceDirRel(root string) string {
 	return path.Dir(posemodel.InstanceRel(root, "project.json"))
+}
+
+// onlyTheWriterLock reports a status with nothing in it but the untracked
+// lock file the migration's own write guard creates: an instance whose
+// .gitignore does not name it is still clean (spec pose-instance-layout-switch
+// R1).
+func onlyTheWriterLock(root, status string) bool {
+	lock := posemodel.InstanceRel(root, "transfers/.authority-transfer.lock")
+	for _, line := range strings.Split(status, "\n") {
+		line = strings.TrimSuffix(line, "\r")
+		if line == "" || line == "?? "+lock || line == "?? .pose/transfers/.authority-transfer.lock" {
+			continue
+		}
+		return false
+	}
+	return true
 }

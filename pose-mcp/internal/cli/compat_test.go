@@ -9,9 +9,11 @@ package cli
 import (
 	"bytes"
 	"encoding/json"
+	posemodel "github.com/harne8/pose-mcp/internal/pose"
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -103,8 +105,9 @@ func TestCompatibilityUpgradeFromLegacyInstance(t *testing.T) {
 			t.Fatalf("update exit=%d stderr=%s", code, errB.String())
 		}
 		b, err := os.ReadFile(instPath(dir, "schema-version"))
-		if err != nil || strings.TrimSpace(string(b)) != "1" {
-			t.Fatalf("schema-version after update = %q (err=%v), want 1", b, err)
+		want := strconv.Itoa(posemodel.InstanceSchemaVersion(dir))
+		if err != nil || strings.TrimSpace(string(b)) != want {
+			t.Fatalf("schema-version after update = %q (err=%v), want %s", b, err, want)
 		}
 		out.Reset()
 		if code := Main([]string{"update"}, &out, &errB); code != 0 {

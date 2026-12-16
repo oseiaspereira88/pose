@@ -24,6 +24,11 @@ func reviewBundlePathClass(layout int, path string, scope ScopeRef, components [
 	// own spelling (spec pose-instance-path-resolver R4; batch round 24,
 	// N3).
 	path = filepath.ToSlash(filepath.Clean(path))
+	// A barrier file at a layout-1 directory path is the engine's, never an
+	// authority record (spec pose-instance-layout-switch R7, R9).
+	if layout >= 2 && isLayoutMarkerPath(path) {
+		return "derived-evidence", false
+	}
 	if layout >= 2 {
 		path = LayoutV1Path(path)
 	}

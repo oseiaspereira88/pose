@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"os/exec"
+	"path"
 	"strings"
 	"testing"
 
@@ -99,6 +100,9 @@ func TestFreshInstallHealthAttentionCoverageIsComplete(t *testing.T) {
 	// A project that uses a source keeps complete coverage, because the source
 	// is read; an open docs review mark becomes an obligation.
 	if err := os.WriteFile(instPath(repo, "docs.json"), []byte(`{"schema_version":1,"docs":[]}`+"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(path.Dir(instPath(repo, "docs-review.jsonl")), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(instPath(repo, "docs-review.jsonl"), []byte(`{"at":"2026-10-09T00:00:00Z","doc":"docs/guide.md","kind":"marked","trigger":"spec:demo"}`+"\n"), 0o644); err != nil {

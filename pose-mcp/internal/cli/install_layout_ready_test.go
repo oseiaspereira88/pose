@@ -102,8 +102,16 @@ func TestAReadyEngineInstallsLayoutTwo(t *testing.T) {
 		// Every layout-1 entry layout 2 keeps elsewhere, not a sample
 		// (batch round 27, Scaffold10Inventory).
 		for _, name := range posemodel.LayoutV1Names() {
-			if _, err := os.Lstat(filepath.Join(repo, ".pose", filepath.FromSlash(name))); err == nil {
-				t.Fatalf("%s: the layout-1 path .pose/%s was created", mode, name)
+			// A nested layout-1 entry under a barrier file cannot exist.
+			if parent, _, nested := strings.Cut(name, "/"); nested && posemodel.IsLayoutMarker(filepath.Join(repo, ".pose", parent)) {
+				continue
+			}
+			// The path holds the barrier file for older engines and nothing
+			// else (spec pose-instance-layout-switch R9).
+			if info, err := os.Lstat(filepath.Join(repo, ".pose", filepath.FromSlash(name))); err == nil {
+				if !info.Mode().IsRegular() || !posemodel.IsLayoutMarker(filepath.Join(repo, ".pose", filepath.FromSlash(name))) {
+					t.Fatalf("%s: the layout-1 path .pose/%s was created", mode, name)
+				}
 			} else if !os.IsNotExist(err) {
 				// Only absence is absence (batch round 28, Scaffold11FixtureErrors).
 				t.Fatalf("%s: .pose/%s cannot be inspected: %v", mode, name, err)

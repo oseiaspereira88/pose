@@ -242,7 +242,7 @@ func TestUpdatePreviewReadsAnExecuteOnlyDirectoryByName(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = os.Chmod(rules, 0o755) })
-	probes := []string{".pose/rules/security.md", ".pose/rules/security.md.pose-backup"}
+	probes := []string{instRel(repo, "rules/security.md"), instRel(repo, "rules/security.md.pose-backup")}
 	before := instanceState(t, repo, probes...)
 	dryCode, dryOut := runPose(t, repo, "update", "--dry-run")
 	if after := instanceState(t, repo, probes...); len(appliedEffects(before, after)) != 0 {
@@ -253,7 +253,7 @@ func TestUpdatePreviewReadsAnExecuteOnlyDirectoryByName(t *testing.T) {
 		t.Fatalf("preview %d and update %d disagree:\n%s\n---\n%s", dryCode, realCode, dryOut, realOut)
 	}
 	applied := normalizedEffects(before, instanceState(t, repo, probes...))
-	if !strings.Contains(strings.Join(applied, "\n"), "modify: .pose/rules/security.md") {
+	if !strings.Contains(strings.Join(applied, "\n"), "modify: "+instRel(repo, "rules/security.md")) {
 		t.Fatalf("fixture: the update did not rewrite the drifted rule: %v", applied)
 	}
 	sameEffects(t, "execute-only .pose/rules", predictedEffects(dryOut), applied)
@@ -447,6 +447,11 @@ func TestUpdatePreviewParityAcrossUpdateBranches(t *testing.T) {
 			// mode and link target to the actual result, including requests and indexes.
 			for path := range instanceState(t, root) {
 				physical := filepath.Join(root, filepath.FromSlash(path))
+				// A barrier file names a layout-1 directory the engine's
+				// files resolve to its layout-2 place.
+				if posemodel.IsLayoutMarker(physical) {
+					continue
+				}
 				want, err := os.Lstat(physical)
 				if err != nil {
 					t.Fatal(err)
@@ -630,9 +635,9 @@ func TestUpdatePreviewPreservesPartialDeliveryAtFailureBoundaries(t *testing.T) 
 		{"manual-publish", "publish", "/AGENTS.md", false},
 		{"machinery-backup", "write", "templates/spec.md.pose-backup", false},
 		{"request-exclusive", "exclusive", "/actions/act-", false},
-		{"generation-file", "publish", "/indexes/generations/", true},
-		{"generation-commit", "publish", "/indexes/generation.json", true},
-		{"generation-retention", "remove-all", "/indexes/generations/", true},
+		{"generation-file", "publish", "/generations/", true},
+		{"generation-commit", "publish", "/generation.json", true},
+		{"generation-retention", "remove-all", "/generations/", true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			root := staleInstance(t)
@@ -645,7 +650,7 @@ func TestUpdatePreviewPreservesPartialDeliveryAtFailureBoundaries(t *testing.T) 
 			mustWrite(t, path, strings.Replace(string(raw), "## Verification", "local edit\n\n## Verification", 1))
 			if tc.name == "generation-retention" {
 				for _, id := range []string{"0000000000000001", "0000000000000002", "0000000000000003", "0000000000000004", "0000000000000005"} {
-					dir := filepath.Join(root, ".pose/indexes/generations/gen-"+id)
+					dir := instRef(root, ".pose/indexes/generations/gen-"+id)
 					mustWrite(t, filepath.Join(dir, "sentinel"), "old\n")
 					old := time.Now().Add(-24 * time.Hour)
 					if err := os.Chtimes(dir, old, old); err != nil {

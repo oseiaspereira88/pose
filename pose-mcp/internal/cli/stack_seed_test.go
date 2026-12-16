@@ -118,7 +118,7 @@ func TestUpdateSeedsComputedIndexesWithTargetOwnStateNotPoseDists(t *testing.T) 
 		filepath.Join(".pose", "indexes", "spec-graph.json"),
 		filepath.Join(".pose", "indexes", "delivery-integrity.json"),
 	} {
-		if err := os.Remove(filepath.Join(repo, rel)); err != nil {
+		if err := os.Remove(instRef(repo, rel)); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -131,7 +131,7 @@ func TestUpdateSeedsComputedIndexesWithTargetOwnStateNotPoseDists(t *testing.T) 
 	// An old instance has no onboarding spec: a new install's own first spec
 	// is the target's state, not a leak (spec pose-onboarding-spec).
 	if rel := findOnboardingSpec(repo); rel != "" {
-		if err := os.Remove(filepath.Join(repo, filepath.FromSlash(rel))); err != nil {
+		if err := os.Remove(instRef(repo, rel)); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -187,7 +187,7 @@ func TestUpdateSeedsEveryInstanceDirectoryNotOnlyAHandpickedFour(t *testing.T) {
 		t.Fatalf("update exit=%d err=%s out=%s", code, errB.String(), out.String())
 	}
 	for _, rel := range []string{".pose/assessments", ".pose/adr"} {
-		if fi, err := os.Stat(filepath.Join(repo, filepath.FromSlash(rel))); err != nil || !fi.IsDir() {
+		if fi, err := os.Stat(instRef(repo, rel)); err != nil || !fi.IsDir() {
 			t.Errorf("%s not recreated by a plain update: %v", rel, err)
 		}
 	}
