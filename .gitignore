@@ -24,18 +24,22 @@ pose-rule-kubernetes.sigstore.json
 
 # Immutable copies of past index generations (retention keeps a few); the
 # descriptor .pose/indexes/generation.json is the committed record.
-.pose/indexes/generations/
+.pose/index/generations/
 # Runtime of an index publication: its lock, the pending marker of a first
 # generation and the lock staging.
 .pose/indexes/.generation.lock
+.pose/index/.generation.lock
 .pose/indexes/.generation-pending
+.pose/index/.generation-pending
 .pose/indexes/.lock-*.tmp
+.pose/index/.lock-*.tmp
 
 # Runtime lock of spec-transfer; never an authority record.
 .pose/transfers/.authority-transfer.lock
+.pose/execution/transfers/.authority-transfer.lock
 # Runtime locks of atomic start; they name the call that holds them.
-.pose/starts/.*.lock
-.pose/starts/.lock-*.tmp
+.pose/execution/starts/.*.lock
+.pose/execution/starts/.lock-*.tmp
 # Staging files a crashed publication can leave (".<name>.<digits>.tmp");
 # they never hold published content.
 .pose/**/.*.[0-9]*.tmp
