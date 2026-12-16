@@ -1,8 +1,8 @@
 ---
 schema_version: 1
-assessed_at: 2026-08-17
-baseline_commit: dbf5b77
-method: v1.4.3 published-release source inspection, delivered-spec Final Reports, four real cut/published/independently-verified releases (v1.4.0-v1.4.3), pose doctor --json, pose assess, MCP tools/list golden fixture and repository checks
+assessed_at: 2026-12-15
+baseline_commit: 34cca1c
+method: 2026-12-15 re-verification at v7.4.1 (agent-run, spec pose-check-warnings-are-real): each mechanism's named gaps re-checked against the source tree with git grep (no winget, Scoop or Nix channel, SPIFFE identity, rate limits, audit export or embedding retrieval exists), so no gap closed and every score and target is kept; the 2026-08-17 inspection (v1.4.3 source, delivered-spec Final Reports, four verified releases v1.4.0-v1.4.3, pose doctor --json, pose assess, MCP tools/list golden fixture) remains the basis of the scores
 ---
 
 # Capability assessment
@@ -113,10 +113,6 @@ Usage traceability and explainable semantic-advisory retrieval delivered.
 - evidence: spec:pose-mcp-catalog-conformance, spec:pose-mcp-project-scope-contract, spec:pose-mcp-protocol-completeness, spec:pose-capability-mechanism, spec:pose-component-aware-review-plans, spec:pose-review-bundle-convergence, spec:pose-specs-ergonomics-and-discovery, spec:pose-mcp-server-survives-self-update, spec:pose-stdio-server-honours-sigterm
 - gaps:
 - paths: pose-mcp/internal/mcpserver/*.go
-- stale: since=2026-10-24T22:56:41Z;trigger=spec:pose-action-request-recovery-and-preflight;hits=pose-mcp/internal/mcpserver/action_presence_parity_test.go,pose-mcp/internal/mcpserver/action_recovery_preflight_test.go,pose-mcp/internal/mcpserver/server.go
-- stale: since=2026-10-25T03:05:16Z;trigger=spec:pose-closeout-terminal-verification;hits=pose-mcp/internal/mcpserver/closeout_terminal_verification_test.go
-- stale: since=2026-10-25T13:32:17Z;trigger=spec:pose-delegated-review-attempt-ledger;hits=pose-mcp/internal/mcpserver/review_attempt_ledger_test.go
-- stale: since=2026-10-25T14:51:49Z;trigger=spec:pose-delegated-review-run-continuity;hits=pose-mcp/internal/mcpserver/review_run_continuity_test.go
 
 Golden-fixture catalog conformance, uniform project scoping, pagination and 50 tools.
 
