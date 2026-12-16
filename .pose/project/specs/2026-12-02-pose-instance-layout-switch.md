@@ -284,6 +284,7 @@ Cada requisito de código tem um teste que falha sem a mudança e mutantes morto
 
 ### Requirement trace
 - R6 [deferred-integration: Harne8 migrates when it adopts this engine (follow-up of Harne8's harne8-pose-layout-consumers); its docs that cite layout-1 paths are respelled then, measured on a copy on 2026-12-16]
+- R2 [satisfied] commit:07ebcf7d8
 - R5 [satisfied] test:TestCheckDocsFlagsAPosePathThatDoesNotExist test:TestCheckFlagsALayoutOneReferenceInALayoutTwoManual test:TestTheManualMergeRespellsTheInstanceSectionsInTheLayout test:TestUpdateAndReinstallRespellTheInstanceSections
 - R4 [satisfied] test:TestTheInstanceReadmeTeachesTheFamiliesAndRoutes test:TestEmbeddedDistMatchesPoseDist
 - R3 [satisfied] test:TestSkillsCheckDiscoveryAndBoundedWorkflowFixture test:TestEmbeddedDistMatchesPoseDist test:TestThePreflightComesAtTheSpecCreationDecision
