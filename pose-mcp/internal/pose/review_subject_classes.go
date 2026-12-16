@@ -66,6 +66,10 @@ func reviewBundlePathClass(layout int, path string, scope ScopeRef, components [
 		// The distribution's license terms, copied by install; classified
 		// like the repository's own LICENSE and NOTICE (found in review).
 		return "documentation", true
+	case InstanceReadmeRel:
+		// The instance README the engine delivers is documentation too
+		// (spec pose-instance-layout-switch R4).
+		return "documentation", true
 	}
 	for _, prefix := range []string{".pose/state/", ".pose/assessments/", ".pose/reports/", ".pose/results/", ".pose/reviews/", ".pose/review-bundles/", ".pose/review-attestations/", ".pose/review-attribution-supplements/", ".pose/closeout-plans/", ".pose/contributions/", ".pose/feedback/", ".pose/review-runs/", ".pose/review-attempts/", ".pose/review-run-ledger/", ".pose/review-continuations/", ".pose/review-private/", ".pose/review-run-proofs/", ".pose/delegate-runs/", ".pose/review-conclusions/", ".pose/review-closeouts/", ".pose/review-triage/", ".pose/adjudications/", ".pose/events/", ".pose/investigations/", ".pose/cache/", ".pose/migrations/"} {
 		if strings.HasPrefix(path, prefix) {

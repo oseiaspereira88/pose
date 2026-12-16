@@ -257,6 +257,7 @@ R7 e R9 ficam em `internal/pose/layout_barrier.go`: `EnsureLayoutBarrier` grava 
 - created: pose-mcp/internal/cli/instance_readme_test.go
 - created: pose-mcp/internal/scaffold/dist/.pose/README.md
 - created: pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/README.md
+- modified: pose-mcp/internal/scaffold/locale_coverage_test.go
 
 ## 4. Tasks
 
@@ -293,3 +294,4 @@ Rascunho: nada entregue ainda.
 - 2026-12-16: references in manuals are checked where the instance's layout keeps them, either spelling; gitleaks finds nothing in the new range (61 findings on origin/main predate this: spec-archive-study digests); go test ./... green; mutants 4/4 killed.
 - 2026-12-16: the structural commit 07ebcf7d8 carries the index of its own trailerless history (20.6 MB); hygiene pin of measure-clean-environment renewed (only its report path changed).
 - 2026-12-16: R4 — .pose/README.md (EN, pt-BR) is delivered as machinery, so install and update write it in the instance's locale and back up a local edit; mutants 2/2 killed.
+- 2026-12-16: publish of R4 failed in validate (TestLocaleCoverage, the review-subject classification tests); .pose/README.md is classified documentation and compared structurally across locales.

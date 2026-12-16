@@ -46,6 +46,8 @@ var localeComparisons = map[string]comparison{
 	"POSE.md":                  structural,
 	"AGENTS.md":                structural,
 	".agents/skills/README.md": presenceOnly,
+	// The instance README (spec pose-instance-layout-switch R4).
+	".pose/README.md": structural,
 }
 
 func init() {
