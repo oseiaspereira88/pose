@@ -279,7 +279,7 @@ R7 e R9 ficam em `internal/pose/layout_barrier.go`: `EnsureLayoutBarrier` grava 
 Cada requisito de código tem um teste que falha sem a mudança e mutantes mortos. R7 se mede também com o motor v7.4.1 numa cópia migrada do pose-dist: `check --strict`, `index`, `new-spec` e `update` param.
 
 ### Requirement trace
-- R6 [deferred-integration: Harne8's docs cite layout-1 paths; its gates pass after R10 changes them, measured on a copy on 2026-12-16]
+- R6 [deferred-integration: Harne8 migrates when it adopts this engine (follow-up of Harne8's harne8-pose-layout-consumers); its docs that cite layout-1 paths are respelled then, measured on a copy on 2026-12-16]
 - R5 [satisfied] test:TestCheckDocsFlagsAPosePathThatDoesNotExist test:TestCheckFlagsALayoutOneReferenceInALayoutTwoManual test:TestTheManualMergeRespellsTheInstanceSectionsInTheLayout test:TestUpdateAndReinstallRespellTheInstanceSections
 - R4 [satisfied] test:TestTheInstanceReadmeTeachesTheFamiliesAndRoutes test:TestEmbeddedDistMatchesPoseDist
 - R3 [satisfied] test:TestSkillsCheckDiscoveryAndBoundedWorkflowFixture test:TestEmbeddedDistMatchesPoseDist test:TestThePreflightComesAtTheSpecCreationDecision
@@ -287,6 +287,7 @@ Cada requisito de código tem um teste que falha sem a mudança e mutantes morto
 - R7 [satisfied] test:TestTheMigrationLeavesTheBarrierForOlderEngines test:TestTheProjectFileReadsSchemaTwo test:TestUpdateMigratesTheInstanceLayoutWhenThePlanIsUnambiguous test:TestDoctorExpectsTheSchemaOfTheLayout test:TestAReadyEngineInstallsLayoutTwo
 - R8 [satisfied] test:TestTheMigrationLeavesTheBarrierForOlderEngines
 - R9 [satisfied] test:TestTheMigrationLeavesTheBarrierForOlderEngines test:TestTheBarrierIsCompletedAndLeavesContentAlone
+- R10 [satisfied] report:.pose/knowledge/reports/2026-12-16-instance-layout-inventory.md commit:e684d08a9
 
 ## 7. Final Report
 
@@ -308,3 +309,5 @@ Rascunho: nada entregue ainda.
 - 2026-12-16: publish of R5 failed in the upgrade journey (an updated v7.4.1 instance kept layout-1 paths in its instance-owned POSE.md sections, which R5 now flags). Decision of 2026-12-16 (user): pose update and an install over the instance respell, in a layout-2 instance, only the .pose/ paths of the merged manual, which leaves the canonical text unchanged and changes only the instance's sections; they report the count. Mutants 4/4 killed.
 - 2026-12-16: R6 on a disposable clone of Harne8 0f1ccfb9 (pose-dist pinned at dec2e64c): pose update migrated it (55 moves, unambiguous plan; AGENTS.md 2 and POSE.md 8 paths respelled). check --strict before and after, same engine and environment: 119 → 134 errors; review closeout 64/64, spec deps 51/51 (no POSE_PROJECT_ROOTS in the copy), delivery contract 1/1 (surface harne8-abm-insights missing in the clone; pose index fails before and after), command reference 1/0, docs broken_pose_path 2/18 — the 16 new are Harne8 docs citing layout-1 paths, which R10 changes. Follow-ups found: git add after the migration renormalized a CRLF report (the migrator could stage renames with the original blobs); pose update does not say the index must be regenerated after the layout migration.
 - 2026-12-16: follow-up from R6 fixed — after applying the layout migration, pose update says to regenerate the index and commit it with the migration (TestUpdateMigratesTheInstanceLayoutWhenThePlanIsUnambiguous; mutant killed).
+- 2026-12-16: R10 — the pose-dist consumers outside the engine (CI, release and security workflows, bench_governance.py, the clean-environment measurement) changed with R3 (e684d08a9). The Harne8 consumers changed in Harne8 under its spec harne8-pose-layout-consumers (09d9c079, index 2cc24845, pushed to Harne8 main): the Conductor resolves every instance path it reads or writes through the declared layout (internal/poselayout), the scripts and test journeys read through scripts/pose_layout.py with the same map (a test compares it with the Conductor's, and the Conductor's with this engine's layoutV2Map: equal), the ABM reconciliation passes in both layouts, the playwright and sonarqube extensions 0.2.0 write reports in the instance's layout, and CI, the desktop release and .gitignore cover both spellings. Harne8's gitlink stays at dec2e64c by the maintainer's decision: the mirror sync, the migration of the Harne8 instance and the respelling of its docs come with its adoption of this engine.
+- 2026-12-16: R10 recorded: pose-dist consumers in R3, Harne8 consumers under harne8-pose-layout-consumers (09d9c079)
