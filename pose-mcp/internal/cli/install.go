@@ -494,8 +494,9 @@ func cmdInstallIn(files posemodel.Files, args []string, stdout, stderr io.Writer
 	// 6. Schema stamp + instance dirs + final gate.
 	svPath := posemodel.InstancePath(target, "schema-version")
 	if _, err := files.Stat(svPath); err != nil {
-		_ = files.WriteFile(svPath, []byte(fmt.Sprintf("%d\n", nativeSchemaVersion)), 0o644)
-		log("schema-version stamped: v%d", "schema-version gravado: v%d", nativeSchemaVersion)
+		schema := posemodel.InstanceSchemaVersion(target)
+		_ = files.WriteFile(svPath, []byte(fmt.Sprintf("%d\n", schema)), 0o644)
+		log("schema-version stamped: v%d", "schema-version gravado: v%d", schema)
 	}
 	if rc := cmdInitIn(files, target, io.Discard, stderr); rc != 0 {
 		return rc

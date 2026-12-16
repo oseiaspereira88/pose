@@ -646,6 +646,20 @@ func (s Store) ApplyLayoutMigrationUnder(planDigest string, precondition func() 
 		plan, err = stores[0].applyLayoutMigration(planDigest)
 		return err
 	})
+	if err != nil {
+		return plan, err
+	}
+	// With layout 2 published, its writer lock is the one to take: the
+	// barrier replaces the layout-1 directory paths, the layout-1 lock's
+	// included, with barrier files (spec pose-instance-layout-switch R7,
+	// R9). A barrier left partial is completed by `pose update`.
+	err = WithGovernanceWriteGuard("layout.barrier", []Store{s}, func([]Store) error {
+		left, err := EnsureLayoutBarrier(s.Root)
+		if err == nil && len(left) > 0 {
+			err = fmt.Errorf("pose: layout 2 is published, and %s still hold content at layout-1 paths, so no barrier was put there; move it into its layout-2 place and run pose update", strings.Join(left, ", "))
+		}
+		return err
+	})
 	return plan, err
 }
 
@@ -1170,6 +1184,9 @@ func layoutDeclarationCandidate(project map[string]json.RawMessage) ([]byte, err
 		next[k] = v
 	}
 	next["layout_version"] = json.RawMessage(strconv.Itoa(LayoutVersion2))
+	// Schema 2 goes with layout 2, in the same write: an engine from before
+	// layout 2 refuses it (spec pose-instance-layout-switch R7).
+	next["schema_version"] = json.RawMessage(strconv.Itoa(SchemaVersionOfLayout(LayoutVersion2)))
 	raw, err := json.MarshalIndent(next, "", "  ")
 	if err != nil {
 		return nil, err

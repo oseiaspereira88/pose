@@ -1,6 +1,6 @@
 ---
 slug: pose-instance-layout-switch
-status: draft
+status: in-progress
 created_at: 2026-12-02
 completed_at:
 supersedes:
@@ -46,7 +46,27 @@ O que não está nos requisitos abaixo.
 
 ## 3. Technical Plan
 
-Os artefatos e os alvos de entrega são fixados antes do start.
+R7 e R9 ficam em `internal/pose/layout_barrier.go`: `EnsureLayoutBarrier` grava `schema_version` 2 e `.pose/schema-version`, e põe um arquivo-barreira em cada diretório do layout 1 que o mapa move, sob a trava de escrita, depois que a migração publica o layout 2; é idempotente, e o `pose update` a completa. `MissingLayoutBarrier` só cobra de uma instância migrada (o journal registra a migração): uma instalação nova no layout 2 nunca teve diretórios do layout 1, e seu `schema_version` 2 já é a barreira. `check`, `doctor`, `update` e `install` esperam o esquema do layout. R8 já é do migrador (`layoutRootFixed`). Os demais requisitos vêm depois, na ordem R1, R2, R3–R5, R6, R10.
+
+### Artifacts
+- created: pose-mcp/internal/pose/layout_barrier.go
+- created: pose-mcp/internal/pose/layout_barrier_test.go
+- created: pose-mcp/internal/cli/schema_of_layout_test.go
+- modified: pose-mcp/internal/pose/project_file.go
+- modified: pose-mcp/internal/pose/project_file_test.go
+- modified: pose-mcp/internal/pose/layout_migration.go
+- modified: pose-mcp/internal/cli/check.go
+- modified: pose-mcp/internal/cli/doctor.go
+- modified: pose-mcp/internal/cli/install.go
+- modified: pose-mcp/internal/cli/maintenance.go
+- modified: pose-mcp/internal/cli/update_layout.go
+- modified: pose-mcp/internal/cli/update_layout_test.go
+- modified: pose-mcp/internal/cli/skills_check.go
+- modified: pose-mcp/internal/scaffold/dist/POSE.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md
+- modified: POSE.md
+- modified: locales/pt-BR/POSE.md
+- created: .pose/starts/pose-instance-layout-switch.json
 
 ## 4. Tasks
 
@@ -56,9 +76,19 @@ Os artefatos e os alvos de entrega são fixados antes do start.
 
 ## 6. Validation
 
-A estratégia e o rastreio dos requisitos são escritos antes do start.
+### Strategy
+
+Cada requisito de código tem um teste que falha sem a mudança e mutantes mortos. R7 se mede também com o motor v7.4.1 numa cópia migrada do pose-dist: `check --strict`, `index`, `new-spec` e `update` param.
+
+### Requirement trace
+- R7 [satisfied] test:TestTheMigrationLeavesTheBarrierForOlderEngines test:TestTheProjectFileReadsSchemaTwo test:TestUpdateMigratesTheInstanceLayoutWhenThePlanIsUnambiguous test:TestDoctorExpectsTheSchemaOfTheLayout test:TestAReadyEngineInstallsLayoutTwo
+- R8 [satisfied] test:TestTheMigrationLeavesTheBarrierForOlderEngines
+- R9 [satisfied] test:TestTheMigrationLeavesTheBarrierForOlderEngines test:TestTheBarrierIsCompletedAndLeavesContentAlone
 
 ## 7. Final Report
 
 ### Delivered scope
 Rascunho: nada entregue ainda.
+
+### Execution log
+- 2026-12-16: R7, R9: EnsureLayoutBarrier after the migration publishes layout 2; check, doctor, update and install expect the schema of the layout; update completes a partial barrier. Measured with v7.4.1 on a migrated copy: check, index, new-spec, update, state init, new-adr and new-roadmap stop.

@@ -81,7 +81,7 @@ func TestProjectFileRefusesAConflictingBindingAndAMalformedFile(t *testing.T) {
 		t.Fatalf("a disagreeing roots binding was not refused: %v", err)
 	}
 
-	for _, malformed := range []string{`{"schema_version":1,"project_id":"Not A Slug"}`, `{not json`, `{"schema_version":2,"project_id":"proj.real"}`} {
+	for _, malformed := range []string{`{"schema_version":1,"project_id":"Not A Slug"}`, `{not json`, `{"schema_version":3,"project_id":"proj.real"}`} {
 		bad := projectFileRoot(t, malformed)
 		if _, _, err := EnvironmentArtifactResolver(bad, ""); err == nil || !strings.Contains(err.Error(), "invalid-project-id") {
 			t.Fatalf("malformed %s was accepted: %v", malformed, err)

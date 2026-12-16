@@ -1409,8 +1409,10 @@ func diagnoseProjectState(root string, add func(string, string, string, string),
 	}
 }
 
+// engineSchemaVersion is the schema the instance's layout carries (spec
+// pose-instance-layout-switch R7).
 func engineSchemaVersion(root string) int {
-	return nativeSchemaVersion
+	return posemodel.InstanceSchemaVersion(root)
 }
 
 // countNext counts the recommended steps that are not problems: they are

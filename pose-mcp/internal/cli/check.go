@@ -711,11 +711,19 @@ func (checker *nativeChecker) checkSchemaVersion() {
 		checker.issue(cliout.StateError, fmt.Sprintf(checker.message("schema: invalid .pose/schema-version (%q)", "schema: .pose/schema-version inválido (%q)"), strings.TrimSpace(string(content))))
 		return
 	}
-	if version > nativeSchemaVersion {
-		checker.issue(cliout.StateError, fmt.Sprintf(checker.message("schema: instance v%d is newer than engine v%d", "schema: instância v%d é mais nova que o motor v%d"), version, nativeSchemaVersion))
+	// The schema an instance carries follows its layout: layout 2 carries
+	// schema 2 (spec pose-instance-layout-switch R7).
+	expected := pose.InstanceSchemaVersion(checker.root)
+	if version > expected {
+		checker.issue(cliout.StateError, fmt.Sprintf(checker.message("schema: instance v%d is newer than engine v%d", "schema: instância v%d é mais nova que o motor v%d"), version, expected))
 	}
-	if version < nativeSchemaVersion {
-		checker.failOrWarn(fmt.Sprintf(checker.message("schema: instance v%d is behind engine v%d — run 'pose update'", "schema: instância v%d atrás do motor v%d — rode 'pose update'"), version, nativeSchemaVersion))
+	if version < expected {
+		checker.failOrWarn(fmt.Sprintf(checker.message("schema: instance v%d is behind engine v%d — run 'pose update'", "schema: instância v%d atrás do motor v%d — rode 'pose update'"), version, expected))
+	}
+	// A layout-2 instance holds the barrier that stops engines from before
+	// layout 2 (R7, R9).
+	if missing := pose.MissingLayoutBarrier(checker.root); len(missing) > 0 {
+		checker.failOrWarn(checker.message("layout: the barrier for engines before layout 2 is incomplete (", "layout: a barreira para motores anteriores ao layout 2 está incompleta (") + strings.Join(missing, ", ") + checker.message(") — run 'pose update'", ") — rode 'pose update'"))
 	}
 }
 

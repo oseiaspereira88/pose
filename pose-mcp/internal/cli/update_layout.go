@@ -17,6 +17,25 @@ import (
 func updateInstanceLayoutIn(files posemodel.Files, root string, stdout, stderr io.Writer, text func(string, string) string) int {
 	target := posemodel.NewInstanceLayoutVersion()
 	if posemodel.InstanceLayoutVersion(root) >= target {
+		// A layout-2 instance whose barrier for older engines is partial,
+		// as an interrupted migration or one from before the barrier left
+		// it, gets it completed (spec pose-instance-layout-switch R7, R9).
+		if missing := posemodel.MissingLayoutBarrier(root); len(missing) > 0 {
+			if preview := files.Preview(); preview != nil {
+				render(stdout, stderr).ContractLine(text("[INFO] layout barrier: would complete ", "[INFO] barreira de layout: completaria ") + strings.Join(missing, ", "))
+				return 0
+			}
+			left, err := posemodel.RepairLayoutBarrier(root)
+			if err != nil {
+				render(stdout, stderr).Failure(text("pose update: the layout barrier for older engines: ", "pose update: a barreira de layout para motores anteriores: ") + err.Error())
+				return 1
+			}
+			render(stdout, stderr).ContractLine(text("[INFO] layout barrier: completed; commit .pose/schema-version and the barrier files", "[INFO] barreira de layout: completada; comite .pose/schema-version e os arquivos-barreira"))
+			if len(left) > 0 {
+				render(stdout, stderr).Failure(text("pose update: these layout-1 paths still hold content and got no barrier: ", "pose update: estes caminhos do layout 1 ainda têm conteúdo e ficaram sem barreira: ") + strings.Join(left, ", "))
+				return 1
+			}
+		}
 		return 0
 	}
 	store := posemodel.Store{Root: root}

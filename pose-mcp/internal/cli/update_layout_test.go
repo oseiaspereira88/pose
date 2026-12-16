@@ -93,13 +93,30 @@ func TestUpdateMigratesTheInstanceLayoutWhenThePlanIsUnambiguous(t *testing.T) {
 			t.Errorf("%s is missing after the update: %v", rel, err)
 		}
 	}
-	if _, err := os.Stat(filepath.Join(repo, ".pose", "specs")); err == nil {
-		t.Error(".pose/specs survived the migration")
+	// The layout-1 path holds the barrier file, never the specs (spec
+	// pose-instance-layout-switch R7).
+	if !posemodel.IsLayoutMarker(filepath.Join(repo, ".pose", "specs")) {
+		t.Error(".pose/specs is not the barrier after the migration")
+	}
+	if sv, _ := os.ReadFile(filepath.Join(repo, ".pose", "schema-version")); string(sv) != "2\n" {
+		t.Errorf("the update left schema-version %q", sv)
 	}
 	git("add", "-A")
 	git("commit", "-q", "-m", "migrate", "--no-verify")
 	if out, err := run(repo, ready, "check", "--strict"); err != nil {
 		t.Fatalf("the migrated instance fails check --strict: %v\n%s", err, out)
+	}
+	// A barrier made partial is named by check and completed by update
+	// (spec pose-instance-layout-switch R7).
+	os.Remove(filepath.Join(repo, ".pose", "adr"))
+	if out, err := run(repo, ready, "check", "--strict"); err == nil || !strings.Contains(out, "barrier") || !strings.Contains(out, ".pose/adr") {
+		t.Fatalf("R7: check passed a partial barrier: %v\n%s", err, out)
+	}
+	if out, err := run(repo, ready, "update"); err != nil || !strings.Contains(out, "layout barrier: completed") {
+		t.Fatalf("R7: update did not complete the barrier: %v\n%s", err, out)
+	}
+	if !posemodel.IsLayoutMarker(filepath.Join(repo, ".pose", "adr")) {
+		t.Fatal("R7: .pose/adr is not the barrier after the update")
 	}
 }
 

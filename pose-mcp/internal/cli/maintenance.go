@@ -168,14 +168,9 @@ func (u instanceUpdate) apply(files posemodel.Files, stdout, stderr io.Writer) (
 			return 1
 		}
 	}
-	if current > nativeSchemaVersion {
-		fmt.Fprintf(stderr, text("pose update: instance v%d is newer than engine v%d; downgrade is unsupported\n", "pose update: instância v%d é mais recente que engine v%d; downgrade não é suportado\n"), current, nativeSchemaVersion)
+	if current > posemodel.MaxInstanceSchemaVersion {
+		fmt.Fprintf(stderr, text("pose update: instance v%d is newer than engine v%d; downgrade is unsupported\n", "pose update: instância v%d é mais recente que engine v%d; downgrade não é suportado\n"), current, posemodel.MaxInstanceSchemaVersion)
 		return 1
-	}
-	if current < nativeSchemaVersion {
-		// Said by the update itself, so a preview shows the migration in the
-		// update's words instead of describing it separately.
-		render(stdout, stderr).ContractLine(fmt.Sprintf(text("[INFO] schema update: v%d -> v%d (001-baseline)", "[INFO] atualização de schema: v%d -> v%d (001-baseline)"), current, nativeSchemaVersion))
 	}
 
 	// A layout-1 instance moves to the layout this engine writes when the
@@ -183,6 +178,14 @@ func (u instanceUpdate) apply(files posemodel.Files, stdout, stderr io.Writer) (
 	// resolve (spec pose-instance-layout-migrator R3).
 	if code := updateInstanceLayoutIn(files, root, stdout, stderr, text); code != 0 {
 		return code
+	}
+	// The schema follows the layout the instance has after the migration:
+	// layout 2 carries schema 2 (spec pose-instance-layout-switch R7).
+	target := posemodel.InstanceSchemaVersion(root)
+	if current < target {
+		// Said by the update itself, so a preview shows the migration in the
+		// update's words instead of describing it separately.
+		render(stdout, stderr).ContractLine(fmt.Sprintf(text("[INFO] schema update: v%d -> v%d (001-baseline)", "[INFO] atualização de schema: v%d -> v%d (001-baseline)"), current, target))
 	}
 
 	// instanceDirs (init.go) is the same canonical directory contract
@@ -200,7 +203,7 @@ func (u instanceUpdate) apply(files posemodel.Files, stdout, stderr io.Writer) (
 			return 1
 		}
 	}
-	if e := writeAtomicIn(files, filepath.Join(poseDir, "schema-version"), []byte(fmt.Sprintf("%d\n", nativeSchemaVersion)), 0o644); e != nil {
+	if e := writeAtomicIn(files, filepath.Join(poseDir, "schema-version"), []byte(fmt.Sprintf("%d\n", target)), 0o644); e != nil {
 		fmt.Fprintln(stderr, e)
 		return 1
 	}
@@ -303,14 +306,14 @@ func (u instanceUpdate) apply(files posemodel.Files, stdout, stderr io.Writer) (
 			strconv.Itoa(len(pending))+" capability decision(s) pending since the last configuration review: "+strings.Join(ids, ", ")+" — `pose setup` shows each and asks",
 			strconv.Itoa(len(pending))+" decisão(ões) de capacidade pendente(s) desde a última revisão de configuração: "+strings.Join(ids, ", ")+" — `pose setup` mostra cada uma e pergunta"))
 	}
-	if current == nativeSchemaVersion && !force {
+	if current == target && !force {
 		if len(pending) == 0 && pendingErr == nil {
 			fmt.Fprintf(stdout, text("[INFO] instance at schema v%d; manuals and machinery are current for engine %s.\n", "[INFO] instância no schema v%d; manuais e maquinário em dia para o motor %s.\n"), current, version.ReleaseBase())
 		}
 		return 0
 	}
 
-	fmt.Fprintf(stdout, text("Result: SUCCESS — POSE updated to engine v%s (schema v%d).\n", "Resultado: SUCESSO — POSE atualizado para engine v%s (schema v%d).\n"), version.Version, nativeSchemaVersion)
+	fmt.Fprintf(stdout, text("Result: SUCCESS — POSE updated to engine v%s (schema v%d).\n", "Resultado: SUCESSO — POSE atualizado para engine v%s (schema v%d).\n"), version.Version, target)
 	return 0
 }
 

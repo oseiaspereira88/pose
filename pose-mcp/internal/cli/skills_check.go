@@ -301,7 +301,11 @@ func layoutLinkResolves(root, rel string) string {
 		if candidate == slash {
 			continue
 		}
-		if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(candidate))); err == nil {
+		// A layout-1 directory's barrier file is no artifact (spec
+		// pose-instance-layout-switch R7).
+		if full := filepath.Join(root, filepath.FromSlash(candidate)); posemodel.IsLayoutMarker(full) {
+			continue
+		} else if _, err := os.Stat(full); err == nil {
 			return candidate
 		}
 	}

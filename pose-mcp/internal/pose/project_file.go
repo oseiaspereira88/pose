@@ -46,8 +46,9 @@ func ReadProjectFileIn(files Files, root string) (string, bool, error) {
 	if err := json.Unmarshal(raw, &doc); err != nil {
 		return "", true, fmt.Errorf("invalid-project-id: .pose/project.json is not valid JSON: %v", err)
 	}
-	if doc.SchemaVersion != ProjectFileSchemaVersion {
-		return "", true, fmt.Errorf("invalid-project-id: .pose/project.json schema_version %d is not supported (engine reads %d)", doc.SchemaVersion, ProjectFileSchemaVersion)
+	// Layout 2 declares schema 2 (spec pose-instance-layout-switch R7).
+	if doc.SchemaVersion < ProjectFileSchemaVersion || doc.SchemaVersion > MaxInstanceSchemaVersion {
+		return "", true, fmt.Errorf("invalid-project-id: .pose/project.json schema_version %d is not supported (engine reads %d to %d)", doc.SchemaVersion, ProjectFileSchemaVersion, MaxInstanceSchemaVersion)
 	}
 	if ValidateSlug(doc.ProjectID) != nil {
 		return "", true, fmt.Errorf("invalid-project-id: .pose/project.json declares %q, which is not a valid project id", doc.ProjectID)
@@ -139,7 +140,7 @@ func DeclareNewInstanceLayoutIn(files Files, root, id, name string, layout int) 
 	} else if !errors.Is(err, os.ErrNotExist) {
 		return false, err
 	}
-	doc := ProjectFile{SchemaVersion: ProjectFileSchemaVersion, ProjectID: id, Name: name}
+	doc := ProjectFile{SchemaVersion: SchemaVersionOfLayout(layout), ProjectID: id, Name: name}
 	if layout > LayoutVersion1 {
 		doc.LayoutVersion = layout
 	}
