@@ -141,6 +141,7 @@ R7 e R9 ficam em `internal/pose/layout_barrier.go`: `EnsureLayoutBarrier` grava 
 - modified: tests/journeys/install-and-upgrade.sh
 - modified: tests/quickstart/first-governed-loop.sh
 - modified: tests/release/compat.sh
+- modified: tests/hygiene/temp-cleanup.pins
 
 ## 4. Tasks
 
@@ -170,3 +171,4 @@ Rascunho: nada entregue ainda.
 - 2026-12-16: R1, R10 (in progress): direct filesystem readers and writers (import, contribute, report-limitation, DORA events, harness evidence, recurrence, semantic suggest, knowledge usage, doctor bundles, delegation activation, ledger history) and extension targets resolve through the layout; consumer inventory regenerated with pose-dist and Harne8 consumers; cli tests resolve fixture paths. Layout 2 is not yet the default.
 - 2026-12-16: barrier for fresh layout-2 installs (ADR §5 amended); update migration keeps project_id and ignores its own writer lock; barrier files classified; index descriptor and dry-run requests named in root's layout; FIFO-safe barrier read; one barrier line in preview and apply. cli/pose/mcpserver pass in default and ready modes; mutants 5/5 killed.
 - 2026-12-16: R1 on — layoutV2ReadersReady true by default (override not-ready keeps the old engine); new verb pose path; fresh-install scripts and compat/journeys read through it; close on a fresh layout-2 instance fixed (missing evidence dirs not passed to git, barrier files read physically in the tree snapshot); update names the configuration review in the instance's layout. go test ./... green; install, migration-guides, quickstart, demo and journeys scripts pass; mutants 5/6 killed, the survivor was redundant code, removed. tests/e2e/review-bundle/run.sh fails before this change too (no gate runs it).
+- 2026-12-16: temp-cleanup pins refreshed for record.sh, review-bundle e2e, install and compat (no mktemp or EXIT trap changed; gate passes).
