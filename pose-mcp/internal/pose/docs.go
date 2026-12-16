@@ -65,7 +65,8 @@ type DocsManifest struct {
 	DefaultReviewDays int `json:"default_review_days,omitempty"`
 	// Severities overrides the default severity ("error"|"warning"|"off")
 	// per rule name (missing, undeclared, missing_frontmatter, broken_link,
-	// broken_reference, stale, security). Unset rules use the default.
+	// broken_reference, broken_pose_path, stale, security). Unset rules use
+	// the default.
 	Severities map[string]string `json:"severities,omitempty"`
 	Entries    []DocsEntry       `json:"entries"`
 	Path       string            `json:"-"`
@@ -130,6 +131,7 @@ var docsDefaultSeverities = map[string]string{
 	"missing_frontmatter": "warning",
 	"broken_link":         "error",
 	"broken_reference":    "error",
+	"broken_pose_path":    "error",
 	"stale":               "warning",
 	"security":            "error",
 }
@@ -243,6 +245,27 @@ func (s Store) CheckDocs(ctx context.Context, manifest *DocsManifest) DocsCheckR
 		for _, m := range docsTypedRefRE.FindAllString(string(raw), -1) {
 			if ok, reason := s.ResolvePointer(m); !ok {
 				add("broken_reference", entry.Path, reason)
+			}
+		}
+
+		// A .pose/ path the doc cites exists where this instance's layout
+		// keeps it; a layout-1 spelling in a layout-2 instance names a
+		// barrier file (spec pose-instance-layout-switch R5).
+		citedPose := map[string]bool{}
+		for _, m := range CitedPosePathRE.FindAllStringSubmatch(string(raw), -1) {
+			ref := strings.TrimRight(m[1], "./")
+			// A placeholder (`.pose/project/specs/YYYY-MM-DD-<slug>.md`) names
+			// no file.
+			if !strings.Contains(ref, "/") || citedPose[ref] || strings.HasSuffix(ref, "-") {
+				continue
+			}
+			citedPose[ref] = true
+			if want, stale := CitedPosePathInLayout(s.Root, ref); stale {
+				add("broken_pose_path", entry.Path, fmt.Sprintf("cites %q, a layout-1 path this instance keeps at %q", ref, want))
+				continue
+			}
+			if !localArtifactExists(s.fsys(), s.Root, ".", ref) {
+				add("broken_pose_path", entry.Path, fmt.Sprintf("cites %q, which does not exist in this instance", ref))
 			}
 		}
 

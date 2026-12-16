@@ -745,6 +745,12 @@ func (checker *nativeChecker) checkReferences() {
 				checker.failOrWarn(fmt.Sprintf(checker.message("Reference escapes the project root: %q (source: %s)", "Referência escapa da raiz do projeto: %q (origem: %s)"), ref, rel))
 				continue
 			}
+			// In a layout-2 instance a layout-1 spelling names a barrier
+			// file, not the record (spec pose-instance-layout-switch R5).
+			if want, stale := pose.CitedPosePathInLayout(checker.root, ref); stale {
+				checker.failOrWarn(fmt.Sprintf(checker.message("Reference in the layout-1 spelling: %q is at %q in this instance's layout (source: %s)", "Referência na grafia do layout 1: %q fica em %q no layout desta instância (origem: %s)"), ref, want, rel))
+				continue
+			}
 			if isRuntimeReference(ref) {
 				if _, err := checker.fsys().Stat(filepath.Join(checker.root, ".pose")); err != nil {
 					checker.failOrWarn(fmt.Sprintf(checker.message("Broken reference: %q (source: %s)", "Referência quebrada: %q (origem: %s)"), ref, rel))

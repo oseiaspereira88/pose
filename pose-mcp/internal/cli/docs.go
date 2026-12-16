@@ -75,6 +75,7 @@ var docsRuleExplanations = map[string]string{
 	"missing_frontmatter": "A declared doc has no YAML frontmatter block with both title and doc_type.",
 	"broken_link":         "A relative markdown link inside a declared doc does not resolve to a real file under the project root.",
 	"broken_reference":    "A typed reference (spec:/adr:/knowledge:/doc:/...) inside a declared doc does not resolve locally.",
+	"broken_pose_path":    "A path under .pose/ that a declared doc cites does not exist in this instance, or spells a layout-1 path a layout-2 instance keeps elsewhere.",
 	"stale":               "A declared doc is past its review_after date, or past default_review_days since the commit that last touched it.",
 	"security":            "A declared doc matches an unsafe-instruction or secret-shaped pattern — defense in depth, not a substitute for gitleaks.",
 }

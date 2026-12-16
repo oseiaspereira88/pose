@@ -11,6 +11,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -312,6 +313,26 @@ func layoutVersionSupported(v int) error {
 		return fmt.Errorf("%w: this instance uses layout version %d and this engine knows up to %d; update the engine (pose update)", ErrInstanceLayoutNewer, v, LatestLayoutVersion)
 	}
 	return nil
+}
+
+// CitedPosePathRE finds a path under .pose/ that a document cites, at the
+// start of a line or after a space, quote, backtick or bracket (spec
+// pose-instance-layout-switch R5).
+var CitedPosePathRE = regexp.MustCompile(`(?:^|[\s\x60"'(<])(\.pose/[A-Za-z0-9_./-]*)`)
+
+// CitedPosePathInLayout judges a .pose/ path a document cites against
+// root's layout (spec pose-instance-layout-switch R5). want is the spelling
+// root's layout keeps it at; stale is true when the citation spells it in
+// layout 1 in a layout-2 instance, where that path holds only a barrier
+// file. A path outside .pose/, or any path of a layout-1 instance, is
+// returned as cited.
+func CitedPosePathInLayout(root, ref string) (want string, stale bool) {
+	ref = strings.TrimRight(filepath.ToSlash(ref), "/")
+	if !strings.HasPrefix(ref, ".pose/") || InstanceLayoutVersion(root) < LayoutVersion2 {
+		return ref, false
+	}
+	want = SpellInLayout(ref, LayoutVersion2)
+	return want, want != ref
 }
 
 // InstanceReadmeRel is the instance's README, at the root of .pose/ in

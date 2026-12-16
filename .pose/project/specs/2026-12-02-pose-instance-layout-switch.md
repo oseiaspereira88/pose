@@ -258,6 +258,11 @@ R7 e R9 ficam em `internal/pose/layout_barrier.go`: `EnsureLayoutBarrier` grava 
 - created: pose-mcp/internal/scaffold/dist/.pose/README.md
 - created: pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/README.md
 - modified: pose-mcp/internal/scaffold/locale_coverage_test.go
+- modified: docs-site/docs/cli.md
+- modified: pose-mcp/internal/cli/docs.go
+- modified: pose-mcp/internal/pose/docs.go
+- created: pose-mcp/internal/cli/manual_layout_reference_test.go
+- created: pose-mcp/internal/pose/docs_pose_path_test.go
 
 ## 4. Tasks
 
@@ -272,6 +277,7 @@ R7 e R9 ficam em `internal/pose/layout_barrier.go`: `EnsureLayoutBarrier` grava 
 Cada requisito de código tem um teste que falha sem a mudança e mutantes mortos. R7 se mede também com o motor v7.4.1 numa cópia migrada do pose-dist: `check --strict`, `index`, `new-spec` e `update` param.
 
 ### Requirement trace
+- R5 [satisfied] test:TestCheckDocsFlagsAPosePathThatDoesNotExist test:TestCheckFlagsALayoutOneReferenceInALayoutTwoManual
 - R4 [satisfied] test:TestTheInstanceReadmeTeachesTheFamiliesAndRoutes test:TestEmbeddedDistMatchesPoseDist
 - R3 [satisfied] test:TestSkillsCheckDiscoveryAndBoundedWorkflowFixture test:TestEmbeddedDistMatchesPoseDist test:TestThePreflightComesAtTheSpecCreationDecision
 - R1 [satisfied] test:TestAReadyEngineInstallsLayoutTwo test:TestUpdateMigratesTheInstanceLayoutWhenThePlanIsUnambiguous test:TestQuickstartScriptRunsEveryChapter test:TestPathPrintsWhereTheLayoutKeepsAPath
@@ -295,3 +301,4 @@ Rascunho: nada entregue ainda.
 - 2026-12-16: the structural commit 07ebcf7d8 carries the index of its own trailerless history (20.6 MB); hygiene pin of measure-clean-environment renewed (only its report path changed).
 - 2026-12-16: R4 — .pose/README.md (EN, pt-BR) is delivered as machinery, so install and update write it in the instance's locale and back up a local edit; mutants 2/2 killed.
 - 2026-12-16: publish of R4 failed in validate (TestLocaleCoverage, the review-subject classification tests); .pose/README.md is classified documentation and compared structurally across locales.
+- 2026-12-16: R5 — pose docs-check has the rule broken_pose_path (error by default) for a cited .pose/ path that does not exist or is a layout-1 spelling in a layout-2 instance; pose check reports a layout-1 reference in a layout-2 manual with the path the layout keeps it at; mutants 5/6 killed, the surviving one (a redundant YYYY placeholder test) removed.

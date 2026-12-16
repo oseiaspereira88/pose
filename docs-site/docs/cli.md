@@ -292,9 +292,11 @@ The manifest declares `roots` (governed doc directories) and `entries`
 (one per doc: `path`, `doc_type` — Diátaxis `tutorial`/`howto`/`reference`/
 `explanation`, or a custom value — `topics`, `owns`, `applies_to`,
 optional `review_after`). Each declared doc needs a YAML frontmatter block
-with at least `title` and `doc_type`. Seven deterministic, offline rules —
+with at least `title` and `doc_type`. Eight deterministic, offline rules —
 `missing`, `undeclared`, `missing_frontmatter`, `broken_link`,
-`broken_reference`, `stale`, `security` — each with a configurable
+`broken_reference`, `broken_pose_path` (a cited `.pose/` path that does not
+exist, or a layout-1 spelling in a layout-2 instance), `stale`, `security`
+— each with a configurable
 severity (`error`/`warning`/`off`) in the manifest's `severities` field;
 `pose docs-check --explain <rule>` documents the rationale. Staleness
 compares an entry's own `review_after` (an absolute date) or, when unset,
