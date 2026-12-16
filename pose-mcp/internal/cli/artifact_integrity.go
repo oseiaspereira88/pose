@@ -2213,8 +2213,13 @@ func preBaselinePathsOf(files posemodel.Files, root string, gitOutput func(int, 
 		return nil
 	}
 	after := map[string]bool{}
+	ancestors := baselineAncestorsOf(root, policy.HistoryBaseline, gitOutput)
 	for i, sha := range commits {
-		if _, err := gitOutput(4096, "merge-base", "--is-ancestor", sha, policy.HistoryBaseline); err == nil {
+		if ancestors != nil && fullCommitID.MatchString(sha) {
+			if ancestors[sha] {
+				continue
+			}
+		} else if _, err := gitOutput(4096, "merge-base", "--is-ancestor", sha, policy.HistoryBaseline); err == nil {
 			continue
 		}
 		for _, p := range perCommit[i] {
@@ -2240,6 +2245,47 @@ func preBaselinePathsOf(files posemodel.Files, root string, gitOutput func(int, 
 		return nil
 	}
 	return out
+}
+
+// fullCommitID is a commit named by its full object id.
+var fullCommitID = regexp.MustCompile(`^[0-9a-f]{40}$`)
+
+// baselineAncestorsMaxBytes bounds the listing of a baseline's ancestors.
+const baselineAncestorsMaxBytes = 64 << 20
+
+var baselineAncestors = struct {
+	sync.Mutex
+	sets map[string]map[string]bool
+}{sets: map[string]map[string]bool{}}
+
+// baselineAncestorsOf is the set of commits at or before baseline, listed
+// once per process: the ancestors of a commit named by its full id never
+// change, so one git rev-list answers what a merge-base per commit answered
+// (spec pose-delivery-graph-asks-git-once). Nil when the baseline is not a
+// full id or cannot be listed: the caller then asks per commit.
+func baselineAncestorsOf(root, baseline string, gitOutput func(int, ...string) ([]byte, error)) map[string]bool {
+	if !fullCommitID.MatchString(baseline) {
+		return nil
+	}
+	key := filepath.Clean(root) + "\x00" + baseline
+	baselineAncestors.Lock()
+	defer baselineAncestors.Unlock()
+	if set, ok := baselineAncestors.sets[key]; ok {
+		return set
+	}
+	raw, err := gitOutput(baselineAncestorsMaxBytes, "rev-list", baseline, "--")
+	if err != nil {
+		return nil
+	}
+	set := map[string]bool{}
+	for _, sha := range splitNonEmpty(string(raw), "\n") {
+		set[sha] = true
+	}
+	if !set[baseline] {
+		return nil
+	}
+	baselineAncestors.sets[key] = set
+	return set
 }
 
 // patchReuseIsSafe reports that a digest recorded for a commit list still
