@@ -53,6 +53,8 @@ var IncludedPoseSubtrees = []string{
 	"indexes",
 	"policy",
 	"review-profiles",
+	// The instance README, delivered as machinery (pose-instance-layout-switch R4).
+	"README.md",
 	"schema-version",
 	"release-policy.json",
 	"LICENSE",

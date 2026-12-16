@@ -314,6 +314,11 @@ func layoutVersionSupported(v int) error {
 	return nil
 }
 
+// InstanceReadmeRel is the instance's README, at the root of .pose/ in
+// every layout: it teaches the families and the common routes (spec
+// pose-instance-layout-switch R4).
+const InstanceReadmeRel = ".pose/README.md"
+
 // InstanceRel returns the project-relative path of a layout-1 artifact path
 // under .pose/ in root's layout, with forward slashes.
 func InstanceRel(root, v1 string) string {

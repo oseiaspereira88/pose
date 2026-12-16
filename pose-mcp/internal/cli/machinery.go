@@ -36,7 +36,9 @@ import (
 )
 
 // machineryRoots are the trees the engine owns and delivers.
-var machineryRoots = []string{".pose/workflows", ".pose/rules", ".pose/templates", ".agents/skills"}
+// The instance README is one file the engine owns the same way (spec
+// pose-instance-layout-switch R4).
+var machineryRoots = []string{".pose/workflows", ".pose/rules", ".pose/templates", ".agents/skills", posemodel.InstanceReadmeRel}
 
 // machineryManifestPath records which machinery paths this engine has already
 // delivered to the instance.

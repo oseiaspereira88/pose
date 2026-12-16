@@ -249,6 +249,14 @@ R7 e R9 ficam em `internal/pose/layout_barrier.go`: `EnsureLayoutBarrier` grava 
 - modified: pose-mcp/internal/version/engine_suite_cover_test.go
 - modified: pose-mcp/internal/version/release_snapshot_test.go
 - created: pose-mcp/internal/scaffold/distsource/distsource.go
+- modified: pose-mcp/internal/cli/machinery.go
+- modified: pose-mcp/internal/pose/instance_layout.go
+- modified: pose-mcp/internal/scaffold/distpolicy/distpolicy.go
+- created: .pose/README.md
+- created: locales/pt-BR/.pose/README.md
+- created: pose-mcp/internal/cli/instance_readme_test.go
+- created: pose-mcp/internal/scaffold/dist/.pose/README.md
+- created: pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/README.md
 
 ## 4. Tasks
 
@@ -263,6 +271,7 @@ R7 e R9 ficam em `internal/pose/layout_barrier.go`: `EnsureLayoutBarrier` grava 
 Cada requisito de código tem um teste que falha sem a mudança e mutantes mortos. R7 se mede também com o motor v7.4.1 numa cópia migrada do pose-dist: `check --strict`, `index`, `new-spec` e `update` param.
 
 ### Requirement trace
+- R4 [satisfied] test:TestTheInstanceReadmeTeachesTheFamiliesAndRoutes test:TestEmbeddedDistMatchesPoseDist
 - R3 [satisfied] test:TestSkillsCheckDiscoveryAndBoundedWorkflowFixture test:TestEmbeddedDistMatchesPoseDist test:TestThePreflightComesAtTheSpecCreationDecision
 - R1 [satisfied] test:TestAReadyEngineInstallsLayoutTwo test:TestUpdateMigratesTheInstanceLayoutWhenThePlanIsUnambiguous test:TestQuickstartScriptRunsEveryChapter test:TestPathPrintsWhereTheLayoutKeepsAPath
 - R7 [satisfied] test:TestTheMigrationLeavesTheBarrierForOlderEngines test:TestTheProjectFileReadsSchemaTwo test:TestUpdateMigratesTheInstanceLayoutWhenThePlanIsUnambiguous test:TestDoctorExpectsTheSchemaOfTheLayout test:TestAReadyEngineInstallsLayoutTwo
@@ -283,3 +292,4 @@ Rascunho: nada entregue ainda.
 - 2026-12-16: R2 — pose-dist migrated with pose migrate layout --apply (plan sha256:6c271c316fbb…, 58 moves recorded in the relocation journal, barrier files left) in commit 07ebcf7d8, which carries no POSE-Spec trailer by decision of 2026-12-16 (with the trailer the change set listed 19k renamed paths: delivery-integrity.json 20.6 MB → 29.9 MB, past the graph cache); CI, security and release workflows, measure-clean-environment, the gitleaks allowlist and bench_governance read the layout-2 paths. R3: POSE.md, AGENTS.md, skills, templates, workflows and rules (EN and pt-BR) cite layout-2 paths, rewritten with the engine's own map; the scaffold generator maps the layout-2 checkout to the layout-1 dist (internal/scaffold/distsource).
 - 2026-12-16: references in manuals are checked where the instance's layout keeps them, either spelling; gitleaks finds nothing in the new range (61 findings on origin/main predate this: spec-archive-study digests); go test ./... green; mutants 4/4 killed.
 - 2026-12-16: the structural commit 07ebcf7d8 carries the index of its own trailerless history (20.6 MB); hygiene pin of measure-clean-environment renewed (only its report path changed).
+- 2026-12-16: R4 — .pose/README.md (EN, pt-BR) is delivered as machinery, so install and update write it in the instance's locale and back up a local edit; mutants 2/2 killed.
