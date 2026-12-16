@@ -40,9 +40,7 @@ func loadReleaseWithdrawal(files posemodel.Files, root, version string) (release
 		return releaseWithdrawal{}, false, err
 	}
 	var w releaseWithdrawal
-	dec := json.NewDecoder(strings.NewReader(string(raw)))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(&w); err != nil {
+	if err := posemodel.DecodeStrictJSON(raw, &w); err != nil {
 		return releaseWithdrawal{}, true, fmt.Errorf("%s is not a withdrawal record: %w", releaseWithdrawalName, err)
 	}
 	if w.SchemaVersion != 1 || w.Version != version || strings.TrimSpace(w.Reason) == "" || w.WithdrawnAt == "" {

@@ -137,6 +137,11 @@ if [ -z "$PREVIOUS" ]; then
   # (spec pose-ci-avoids-anonymous-rate-limits).
   AUTH=()
   TOKEN="${GITHUB_TOKEN:-${GH_TOKEN:-}}"
+  # A local run has no CI token, but often a signed-in gh: its token is used,
+  # never printed (spec pose-check-warnings-are-real R6).
+  if [ -z "$TOKEN" ] && command -v gh >/dev/null 2>&1; then
+    TOKEN="$(gh auth token 2>/dev/null || true)"
+  fi
   [ -n "$TOKEN" ] && AUTH=(-H "Authorization: Bearer $TOKEN")
   curl -fsSL "${AUTH[@]}" -o "$RELEASES" "https://api.github.com/repos/oseiaspereira88/pose/releases?per_page=50" || fail "listing the published releases"
   PREVIOUS="$(python3 - "$CURRENT" "$RELEASES" <<'PY'

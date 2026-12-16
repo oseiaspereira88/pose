@@ -61,3 +61,20 @@ func TestAPassedCutCanBeWithdrawnOnce(t *testing.T) {
 		t.Fatalf("R5: a withdrawal with no reason: %v %q", skip, issue)
 	}
 }
+
+// TestAWithdrawalIsReadToItsEnd covers R5: a record with trailing data or an
+// unknown field is no withdrawal.
+func TestAWithdrawalIsReadToItsEnd(t *testing.T) {
+	root := t.TempDir()
+	good := `{"schema_version":1,"version":"v0.2.0","withdrawn_at":"2026-12-16T00:00:00Z","reason":"passed"}`
+	for name, body := range map[string]string{"trailing": good + "{}", "unknown": strings.Replace(good, `"reason"`, `"other":1,"reason"`, 1)} {
+		writeReleaseFixture(t, root, ".pose/releases/v0.2.0/withdrawn.json", body)
+		if _, ok, err := loadReleaseWithdrawal(posemodel.NativeFiles(), root, "v0.2.0"); !ok || err == nil {
+			t.Errorf("R5 %s: the record was taken: %v %v", name, ok, err)
+		}
+	}
+	writeReleaseFixture(t, root, ".pose/releases/v0.2.0/withdrawn.json", good)
+	if _, ok, err := loadReleaseWithdrawal(posemodel.NativeFiles(), root, "v0.2.0"); !ok || err != nil {
+		t.Fatalf("R5: a sound record: %v %v", ok, err)
+	}
+}

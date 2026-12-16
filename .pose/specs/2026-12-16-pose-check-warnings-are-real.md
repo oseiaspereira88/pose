@@ -44,6 +44,7 @@ Mudar as notas das capacidades: a reavaliação conferiu as lacunas, e nenhuma f
 - R3: A auditoria de trailers atribui a um merge só os caminhos que diferem de todos os pais; os commits que ele traz são julgados um a um, e um merge que resolve um conflito numa superfície continua apontado.
 - R4: A avaliação de capacidades é refeita: cada lacuna é conferida no código, a data e o commit de base são renovados e um snapshot é gravado no histórico.
 - R5: `pose release withdraw --version vX.Y.Z --reason <texto>` registra, ao lado do manifest, que um corte preparado sem tag e sem evento, que a versão do projeto ultrapassou, nunca terá tag; o `pose check` deixa de julgá-lo, e acusa como erro uma retirada sem motivo ou de um corte que depois recebeu tag. O v6.3.0 do pose-dist é retirado.
+- R6: A jornada de instalação e atualização, rodada localmente sem `GITHUB_TOKEN` nem `GH_TOKEN`, lista os releases com o token do `gh` autenticado quando há um, sem imprimi-lo; o primeiro publish desta spec parou num `403` do limite anônimo da API.
 
 ## 3. Technical Plan
 
@@ -54,6 +55,7 @@ R1 e R2 ficam em `changelog_fill.go`: `specsOwingAFragment` é a regra que o che
 - created: pose-mcp/internal/cli/changelog_fill_test.go
 - created: pose-mcp/internal/cli/release_withdraw.go
 - created: pose-mcp/internal/cli/release_withdraw_test.go
+- modified: tests/journeys/install-and-upgrade.sh
 - modified: pose-mcp/internal/cli/check.go
 - modified: pose-mcp/internal/cli/closeout_plan.go
 - modified: pose-mcp/internal/cli/close_commit_test.go
@@ -227,7 +229,8 @@ Cada requisito de código tem um teste que falha sem a mudança e mutantes morto
 - R2 [satisfied] test:TestChangelogFillWritesWhatTheCheckWarnsAbout test:TestChangelogFillNeverOverwritesAFile
 - R3 [satisfied] test:TestAMergeAnswersOnlyForWhatItChangesItself test:TestSpecTrailerAudit
 - R4 [satisfied] test:TestAssessStalenessWarnsByPolicy test:TestAssessEndToEnd
-- R5 [satisfied] test:TestAPassedCutCanBeWithdrawnOnce
+- R5 [satisfied] test:TestAPassedCutCanBeWithdrawnOnce test:TestAWithdrawalIsReadToItsEnd test:TestStrictJSONReadersRequireTheEnd
+- R6 [satisfied] test:TestJourneysInstallAndUpgradeFromThePublishedRelease
 
 ## 7. Final Report
 
@@ -236,5 +239,6 @@ Cada requisito de código tem um teste que falha sem a mudança e mutantes morto
 - 2026-12-16: R4: lacunas conferidas com git grep, nenhuma fechada; notas mantidas; o snapshot também limpou a marca de desatualizado de mcp-agent-interop
 - 2026-12-16: código de R1, R2, R3 e R5 comitado
 - 2026-12-16: R4 e a retirada do v6.3.0 aplicadas; 143 fragmentos gravados por pose changelog-fill --apply
+- 2026-12-16: o primeiro publish nomeou as falhas e guardou a saída em validation.log: o leitor da retirada fugia do DecodeStrictJSON, e a jornada caiu no limite anônimo da API (403); corrigidos sem rodar os pacotes de novo
 
 ### Follow-ups
