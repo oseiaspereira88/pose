@@ -30,6 +30,30 @@ unset GOFLAGS
 # 6).
 export GOENV=off
 
+# pose validate names a file here for the tests a slice ran (spec
+# pose-validate-derives-integration-checks R1); the tests themselves never
+# see it.
+record="${POSE_VALIDATE_TEST_RECORD:-}"
+unset POSE_VALIDATE_TEST_RECORD
+record_whole=no
+
+# record_listing writes what go test -list selects with the arguments given,
+# after the shard the slice is ("" for whole packages). It never fails the
+# slice: without a record, validate runs the checks it would have answered.
+record_listing() {
+  local shard="$1" listing
+  shift
+  [ -n "$record" ] || return 0
+  listing="$(go test -list "$@" 2>/dev/null)" || return 0
+  {
+    printf '%s\n' 'pose-validate-test-record 1'
+    if [ -n "$shard" ]; then
+      printf 'shard %s\n' "$shard"
+    fi
+    printf '%s\n' "$listing"
+  } > "$record" 2>/dev/null || rm -f "$record"
+}
+
 # run_selected runs go test and fails when the selection ran no test.
 run_selected() {
   local out status=0
@@ -122,7 +146,10 @@ run_packages_except() {
     printf '%s\n' 'test-engine-go: the Go package inventory did not contain the expected package split' >&2
     return 1
   fi
-  go test -timeout 10m -count=1 "${kept[@]}"
+  go test -timeout 10m -count=1 "${kept[@]}" || return
+  if [ "$record_whole" = yes ]; then
+    record_listing "" '.*' "${kept[@]}"
+  fi
 }
 
 list_names() {
@@ -195,6 +222,7 @@ case "$mode" in
     exit 0
     ;;
   rest)
+    record_whole=yes
     run_packages_except ./internal/pose ./internal/cli
     exit 0
     ;;
@@ -203,6 +231,7 @@ if [ -n "$shard_package" ]; then
   pattern="$(slice_pattern "./internal/$shard_package" "$shard_k" "$shard_n")" || exit 1
   # The per-process bound of the other lanes (batch review F4).
   run_selected -timeout 10m -count=1 -run "$pattern" "./internal/$shard_package"
+  record_listing "$shard_k $shard_n" "$pattern" "./internal/$shard_package"
   exit 0
 fi
 

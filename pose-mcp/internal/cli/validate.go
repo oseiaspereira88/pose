@@ -72,6 +72,11 @@ type validationEntry struct {
 	carried bool
 	result  checkResult
 	done    chan struct{}
+	// recordPath is where a check that runs Go test slices may list what it
+	// ran, and record what it listed (spec
+	// pose-validate-derives-integration-checks R1).
+	recordPath string
+	record     *testRecord
 }
 
 // resolveWhen evaluates the check's condition at the moment it would start,
@@ -128,6 +133,9 @@ func (e *validationEntry) execute(parent context.Context, matrix validationMatri
 	// reads their output would otherwise fail under another locale (spec
 	// pose-engine-diagnoses-operating-pitfalls R3). A check's own env wins.
 	cmd.Env = append(os.Environ(), "LC_ALL=C", "LANGUAGE=C")
+	if e.recordPath != "" && check.Program != "go" {
+		cmd.Env = append(cmd.Env, validateTestRecordEnv+"="+e.recordPath)
+	}
 	for key, value := range check.Env {
 		cmd.Env = append(cmd.Env, key+"="+value)
 	}
@@ -151,6 +159,11 @@ func (e *validationEntry) execute(parent context.Context, matrix validationMatri
 		e.markCancelled()
 	case err == nil:
 		result.Outcome = "pass"
+		if e.recordPath != "" {
+			if record, ok := readTestRecord(e.recordPath); ok {
+				e.record = &record
+			}
+		}
 		// go test exits 0 when a pattern selects nothing: a check that ran
 		// no test has no evidence (spec pose-validate-refuses-empty-go-checks).
 		if flag, pattern, judged := goTestSelection(check); judged && packages.ranNone() {
@@ -330,6 +343,15 @@ func (e *validationEntry) markCancelled() {
 func dispatchValidationEntries(ctx context.Context, entries []*validationEntry, jobs int, matrix validationMatrix) {
 	slots := make(chan struct{}, jobs)
 	var running sync.WaitGroup
+	// A plain go test check waits for the slices and is answered by them
+	// when they ran its packages whole and passed; otherwise it runs then
+	// (spec pose-validate-derives-integration-checks R4).
+	records, _ := os.MkdirTemp("", "pose-validate-records-")
+	if records != "" {
+		defer os.RemoveAll(records)
+	}
+	deferred := []*validationEntry{}
+	recordSeq := 0
 	cancelled := func(entry *validationEntry) bool {
 		if ctx.Err() == nil {
 			return false
@@ -341,6 +363,14 @@ func dispatchValidationEntries(ctx context.Context, entries []*validationEntry, 
 	for _, entry := range entries {
 		if entry.note != "" || entry.silent || entry.isolated {
 			continue
+		}
+		if records != "" {
+			if _, _, plain := plainGoTestSelection(entry.check, os.Getenv); plain {
+				deferred = append(deferred, entry)
+				continue
+			}
+			recordSeq++
+			entry.recordPath = filepath.Join(records, fmt.Sprintf("record-%d", recordSeq))
 		}
 		if entry.check.Exclusive {
 			running.Wait()
@@ -373,6 +403,35 @@ func dispatchValidationEntries(ctx context.Context, entries []*validationEntry, 
 			close(entry.done)
 		}(entry)
 	}
+	if len(deferred) == 0 {
+		running.Wait()
+		return
+	}
+	running.Wait()
+	coverage := coverageOf(entries)
+	for _, entry := range deferred {
+		if cancelled(entry) {
+			continue
+		}
+		if entry.resolveWhen(); entry.skip != "" || deriveFromSlices(entry, coverage, os.Getenv) {
+			close(entry.done)
+			continue
+		}
+		select {
+		case slots <- struct{}{}:
+		case <-ctx.Done():
+			cancelled(entry)
+			continue
+		}
+		running.Add(1)
+		go func(entry *validationEntry) {
+			defer running.Done()
+			defer func() { <-slots }()
+			entry.execute(ctx, matrix, false, nil, nil, nil)
+			close(entry.done)
+		}(entry)
+	}
+	running.Wait()
 }
 
 // validationResources is what a run may use. memoryKnown separates an empty

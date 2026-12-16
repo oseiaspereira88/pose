@@ -47,6 +47,10 @@ type checkResult struct {
 	// pose-validate-carries-unchanged-checks R4).
 	CarriedFrom        string `json:"carried_from,omitempty"`
 	CarriedGeneratedAt string `json:"carried_generated_at,omitempty"`
+	// A derived result is the slices' of the same run, named here: they ran
+	// and passed every test the check selects (spec
+	// pose-validate-derives-integration-checks R4).
+	DerivedFrom []string `json:"derived_from,omitempty"`
 }
 
 // outputLimiter cancels the check when total output exceeds the limit —
