@@ -276,6 +276,10 @@ func refreshManagedDocsIn(files posemodel.Files, root, locale string, stdout io.
 			merged, preserved = MergeManagedDoc(content, string(existing))
 		}
 		dropsContent = manualDropsLocalEdits(string(existing), merged, delivered)
+		merged, respelled := respellManualInLayout(root, merged)
+		if respelled > 0 {
+			render(stdout, stdout).ContractLine(fmt.Sprintf(cliText(localeText, "[INFO] %s: %d .pose/ path(s) in the instance's sections now spelled in layout 2", "[INFO] %s: %d caminho(s) .pose/ nas seções da instância agora na grafia do layout 2"), doc, respelled))
+		}
 		if merged == string(existing) {
 			// Nothing to write. A manual with no record gets one now — this is
 			// what POSE would deliver, and the next release's merge needs it;
@@ -327,6 +331,28 @@ func refreshManagedDocsIn(files posemodel.Files, root, locale string, stdout io.
 		}
 	}
 	return nil
+}
+
+// respellManualInLayout spells, in a layout-2 instance, every .pose/ path a
+// merged manual cites in layout 1 the way the layout keeps it: the canonical
+// text already cites layout 2, so only the instance's own sections change, and
+// only their paths (decision of 2026-12-16, spec pose-instance-layout-switch
+// R5). It returns the manual and how many paths it respelled.
+func respellManualInLayout(root, manual string) (string, int) {
+	n := 0
+	out := posemodel.CitedPosePathRE.ReplaceAllStringFunc(manual, func(m string) string {
+		// The match keeps the delimiter before the path; the path starts at
+		// its first dot.
+		i := strings.IndexByte(m, '.')
+		core := strings.TrimRight(m[i:], "./")
+		want, stale := posemodel.CitedPosePathInLayout(root, core)
+		if !stale {
+			return m
+		}
+		n++
+		return m[:i] + want + m[i+len(core):]
+	})
+	return out, n
 }
 
 // refreshManagedDocs reads and writes the filesystem directly; refreshManagedDocsIn takes the

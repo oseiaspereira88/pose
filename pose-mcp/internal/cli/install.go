@@ -440,6 +440,12 @@ func cmdInstallIn(files posemodel.Files, args []string, stdout, stderr io.Writer
 			// release's text; only the rest counts as the instance's (spec
 			// pose-manual-merge-backs-up-only-local-edits).
 			dropsContent = manualDropsLocalEdits(string(existing), merged, delivered)
+			// The instance's sections cite the layout the instance is in
+			// (decision of 2026-12-16, spec pose-instance-layout-switch R5).
+			merged, respelled := respellManualInLayout(target, merged)
+			if respelled > 0 {
+				log("%s: %d .pose/ path(s) in the instance's sections now spelled in layout 2", "%s: %d caminho(s) .pose/ nas seções da instância agora na grafia do layout 2", doc, respelled)
+			}
 			content = merged
 			if string(existing) == content {
 				if delivered == nil {
