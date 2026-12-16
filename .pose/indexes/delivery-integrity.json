@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "input_digest": "sha256:0fb72b343903340323ddeb91524fd53a733a9127575ea993098cc47bb796af80",
-  "provenance_digest": "sha256:a478e7573e3d881d0b737180e17c01efad4a3c318358b1399c5a008cbe999c53",
+  "input_digest": "sha256:ab94fd78a79fe319ffe58ae6a4ed2f03d72fdacda19bc44f73730c9085707e5e",
+  "provenance_digest": "sha256:a024d97768696ff5da84853987335df1b1a2c0402c1df8a04664ea74b92631fb",
   "implied_edges": [
     "changes"
   ],
@@ -107233,6 +107233,13 @@
       }
     },
     {
+      "id": "artifact:.pose/specs/2026-12-16-pose-slow-test-variants-run-in-parallel.md",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/specs/2026-12-16-pose-slow-test-variants-run-in-parallel.md"
+      }
+    },
+    {
       "id": "artifact:.pose/specs/pose-action-runtime-currency-gate/spec.md",
       "type": "artifact",
       "attributes": {
@@ -109232,6 +109239,13 @@
       "type": "artifact",
       "attributes": {
         "path": ".pose/starts/pose-signed-legacy-attestation-ledger.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/starts/pose-slow-test-variants-run-in-parallel.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/starts/pose-slow-test-variants-run-in-parallel.json"
       }
     },
     {
@@ -126835,6 +126849,14 @@
       }
     },
     {
+      "id": "change-set:cs-4f7db3e87104",
+      "type": "change-set",
+      "attributes": {
+        "diff_digest": "sha256:bd587b9b69cf7a7afd50c691801923b1a733b654ac9f6c4817917d423d9cb3c6",
+        "selector": "trailers:pose-slow-test-variants-run-in-parallel"
+      }
+    },
+    {
       "id": "change-set:cs-4fb27fe1d231",
       "type": "change-set",
       "attributes": {
@@ -140552,6 +140574,13 @@
       "type": "spec",
       "attributes": {
         "status": "done"
+      }
+    },
+    {
+      "id": "spec:pose-slow-test-variants-run-in-parallel",
+      "type": "spec",
+      "attributes": {
+        "status": "in-progress"
       }
     },
     {
@@ -239080,6 +239109,21 @@
       "type": "observed-by"
     },
     {
+      "from": "spec:pose-slow-test-variants-run-in-parallel",
+      "to": "artifact:.pose/starts/pose-slow-test-variants-run-in-parallel.json",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-slow-test-variants-run-in-parallel",
+      "to": "artifact:pose-mcp/internal/pose/review_subject_later_removal_test.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-slow-test-variants-run-in-parallel",
+      "to": "change-set:cs-4f7db3e87104",
+      "type": "observed-by"
+    },
+    {
       "from": "spec:pose-source-coverage-integrity",
       "to": "artifact:.pose/adr/2026-10-17-a-source-that-lost-something-is-incomplete-for-what-depends-on-it.md",
       "type": "declares"
@@ -286119,6 +286163,16 @@
       "spec": "pose-skills-harmonization",
       "action": "modified",
       "path": "pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-spec-closeout/SKILL.md"
+    },
+    {
+      "spec": "pose-slow-test-variants-run-in-parallel",
+      "action": "created",
+      "path": ".pose/starts/pose-slow-test-variants-run-in-parallel.json"
+    },
+    {
+      "spec": "pose-slow-test-variants-run-in-parallel",
+      "action": "modified",
+      "path": "pose-mcp/internal/pose/review_subject_later_removal_test.go"
     },
     {
       "spec": "pose-source-coverage-integrity",
@@ -343424,6 +343478,43 @@
           ".pose/changelogs/v7.0.0/pose-update-configuration-review.md",
           ".pose/changelogs/v7.0.0/pose-v7-legacy-cleanup-plan.md",
           ".pose/changelogs/v7.0.0/pose-validation-check-additions-are-not-material.md"
+        ]
+      }
+    },
+    {
+      "id": "cs-4f7db3e87104",
+      "spec": "pose-slow-test-variants-run-in-parallel",
+      "selector": "trailers:pose-slow-test-variants-run-in-parallel",
+      "base": "f12be8a8f5838916f06be23a6c24022e8b10d05b^",
+      "head": "f12be8a8f5838916f06be23a6c24022e8b10d05b",
+      "resolved_base": "c080716bb2010213c7570cbde0b5bdad5d5d73fc",
+      "resolved_head": "f12be8a8f5838916f06be23a6c24022e8b10d05b",
+      "commits": [
+        "f12be8a8f5838916f06be23a6c24022e8b10d05b"
+      ],
+      "paths": [
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-12-16-pose-slow-test-variants-run-in-parallel.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/starts/pose-slow-test-variants-run-in-parallel.json"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/review_subject_later_removal_test.go"
+        }
+      ],
+      "diff_digest": "sha256:bd587b9b69cf7a7afd50c691801923b1a733b654ac9f6c4817917d423d9cb3c6",
+      "diff_rendering": "show/3",
+      "material_digest": "sha256:0839a516a2e6f10c3ca60f3b63fcd9fbe6a8a551a527f5789fddfc9b6eca6833",
+      "material_inputs": {
+        "names": [
+          ".pose/indexes/validation-matrix.json",
+          ".pose/specs/2026-12-16-pose-slow-test-variants-run-in-parallel.md",
+          ".pose/starts/pose-slow-test-variants-run-in-parallel.json",
+          "pose-mcp/internal/pose/review_subject_later_removal_test.go"
         ]
       }
     },
@@ -458064,7 +458155,7 @@
         "pose-mcp/internal/scaffold/dist/POSE.md",
         "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md"
       ],
-      "material_digest": "sha256:26de4a78762569cc1d4744cbb38a84dadfc667d2f2b3870b0f74a1554bdc33ba",
+      "material_digest": "sha256:3ea2bc5fb0213c93112461ffdd23bc937d09451742e9f180a3c4f34966a7dfd6",
       "material_inputs": {
         "names": [
           ".pose/assessments/README.md",
@@ -503928,7 +504019,7 @@
         "pose-mcp/internal/pose/review_bundle.go",
         "pose-mcp/internal/pose/review_subject_later_removal_test.go"
       ],
-      "material_digest": "sha256:b73185cae54b203543ec6cbb4138c9215b42e04759e5e68d45751c3e6e40eab9",
+      "material_digest": "sha256:1fa9c59bae80e1da566cd38bfd0d48b83d1cd1f8b240aacdd516cb57569bcb84",
       "material_inputs": {
         "names": [
           ".pose/assessments/README.md",
@@ -514536,6 +514627,9 @@
     ".pose/starts/pose-signed-legacy-attestation-ledger.json": [
       "pose-signed-legacy-attestation-ledger"
     ],
+    ".pose/starts/pose-slow-test-variants-run-in-parallel.json": [
+      "pose-slow-test-variants-run-in-parallel"
+    ],
     ".pose/starts/pose-source-coverage-integrity.json": [
       "pose-source-coverage-integrity"
     ],
@@ -522734,7 +522828,8 @@
     ],
     "pose-mcp/internal/pose/review_subject_later_removal_test.go": [
       "pose-removal-witness-freshness",
-      "pose-review-subject-later-removal"
+      "pose-review-subject-later-removal",
+      "pose-slow-test-variants-run-in-parallel"
     ],
     "pose-mcp/internal/pose/review_transcript_object_test.go": [
       "pose-inventory-reads-share-one-allowance"
@@ -528709,6 +528804,16 @@
       "path": "pose-mcp/internal/cli/index.go",
       "change_set": "cs-2704cc240ca4",
       "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
+      "remediation": "declare a typed delivery target or narrow the attributed change set"
+    },
+    {
+      "id": "dif-c4ed2fae4626",
+      "code": "undeclared-delivery",
+      "severity": "error",
+      "spec": "pose-slow-test-variants-run-in-parallel",
+      "path": "pose-mcp/internal/pose/review_subject_later_removal_test.go",
+      "change_set": "cs-4f7db3e87104",
+      "message": "changed delivery root pose-mcp/internal/pose has no delivery declaration",
       "remediation": "declare a typed delivery target or narrow the attributed change set"
     },
     {
