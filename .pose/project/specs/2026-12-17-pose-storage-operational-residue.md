@@ -22,7 +22,7 @@ Identificar checkpoints terminais e resíduos privados elegíveis e impedir que 
 Dois checkpoints continuam presentes depois do fechamento. A máquina também preserva logs e sessões cuja propriedade precisa ser demonstrada.
 
 ### Constraints
-Preserve as instâncias sem adoção e os contratos selados. Siga as condições do [roadmap](../roadmaps/pose-storage-sustainability.md) e da [ADR em proposta](../adr/2026-12-17-storage-lifecycle-and-historical-verification.md). A prioridade ordena trabalho disponível, sem substituir dependências.
+Preserve as instâncias sem adoção e os contratos selados. Siga as condições do [roadmap](../roadmaps/pose-storage-sustainability.md) e da [ADR do contrato base](../adr/2026-12-17-storage-lifecycle-and-historical-verification.md). A prioridade ordena trabalho disponível, sem substituir dependências.
 
 ### Non-goals
 Não remover uma sessão retomável, roubar locks pela idade, purgar tentativas ou incluir material privado em relatório compartilhado.

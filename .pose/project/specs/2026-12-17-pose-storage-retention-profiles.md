@@ -22,7 +22,7 @@ Permitir comparar políticas de retenção e prever seus efeitos sem autorizar e
 Idade de arquivo é enganosa após migração. Equipes distintas têm exigências de auditoria diferentes.
 
 ### Constraints
-Preserve as instâncias sem adoção e os contratos selados. Siga as condições do [roadmap](../roadmaps/pose-storage-sustainability.md) e da [ADR em proposta](../adr/2026-12-17-storage-lifecycle-and-historical-verification.md). A prioridade ordena trabalho disponível, sem substituir dependências.
+Preserve as instâncias sem adoção e os contratos selados. Siga as condições do [roadmap](../roadmaps/pose-storage-sustainability.md) e da [ADR do contrato base](../adr/2026-12-17-storage-lifecycle-and-historical-verification.md). A prioridade ordena trabalho disponível, sem substituir dependências.
 
 ### Non-goals
 Não alterar retroativamente o contrato de um run nem ligar expiração via retention_ttl_seconds.

@@ -22,7 +22,7 @@ Classificar as saídas do motor pela função, inclusive arquivos de naturezas d
 Um checkpoint e uma reserva de tentativa moram em execution, mas só a reserva explica o consumo de quota.
 
 ### Constraints
-Preserve as instâncias sem adoção e os contratos selados. Siga as condições do [roadmap](../roadmaps/pose-storage-sustainability.md) e da [ADR em proposta](../adr/2026-12-17-storage-lifecycle-and-historical-verification.md). A prioridade ordena trabalho disponível, sem substituir dependências.
+Preserve as instâncias sem adoção e os contratos selados. Siga as condições do [roadmap](../roadmaps/pose-storage-sustainability.md) e da [ADR do contrato base](../adr/2026-12-17-storage-lifecycle-and-historical-verification.md). A prioridade ordena trabalho disponível, sem substituir dependências.
 
 ### Non-goals
 Não inferir descartabilidade pelo diretório, por tamanho zero ou por extensão.

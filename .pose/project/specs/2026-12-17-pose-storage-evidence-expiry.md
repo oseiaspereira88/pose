@@ -22,7 +22,7 @@ Qualificar em laboratório se um contrato prospectivo permite expirar originais 
 Excluir um transcript recusado hoje invalida history-check. Mudar esse comportamento é uma decisão de produto e confiança distinta da compactação.
 
 ### Constraints
-Preserve as instâncias sem adoção e os contratos selados. Siga as condições do [roadmap](../roadmaps/pose-storage-sustainability.md) e da [ADR em proposta](../adr/2026-12-17-storage-lifecycle-and-historical-verification.md). A prioridade ordena trabalho disponível, sem substituir dependências.
+Preserve as instâncias sem adoção e os contratos selados. Siga as condições do [roadmap](../roadmaps/pose-storage-sustainability.md) e da [ADR do contrato base](../adr/2026-12-17-storage-lifecycle-and-historical-verification.md). A prioridade ordena trabalho disponível, sem substituir dependências.
 
 ### Non-goals
 Não converter runs anteriores, desligar a checagem de violações nem expirar dados em produção nesta spec.

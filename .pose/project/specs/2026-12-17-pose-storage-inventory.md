@@ -22,7 +22,7 @@ Responder quanto a instância ocupa, por que cresceu e quem mantém cada conjunt
 O levantamento manual precisou separar 43 arquivos locais do material versionado e distinguiu duplicação física de representações exigidas.
 
 ### Constraints
-Preserve as instâncias sem adoção e os contratos selados. Siga as condições do [roadmap](../roadmaps/pose-storage-sustainability.md) e da [ADR em proposta](../adr/2026-12-17-storage-lifecycle-and-historical-verification.md). A prioridade ordena trabalho disponível, sem substituir dependências.
+Preserve as instâncias sem adoção e os contratos selados. Siga as condições do [roadmap](../roadmaps/pose-storage-sustainability.md) e da [ADR do contrato base](../adr/2026-12-17-storage-lifecycle-and-historical-verification.md). A prioridade ordena trabalho disponível, sem substituir dependências.
 
 ### Non-goals
 Não executar manutenção, publicar índices ou expor nomes e conteúdo de sessões privadas.

@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed — 17/12/2026. Vinculada ao [roadmap de sustentabilidade](../roadmaps/pose-storage-sustainability.md). A proposta não ativa expiração, migração ou coleta. As decisões em vigor sobre imutabilidade e compatibilidade permanecem aplicáveis.
+Accepted — contrato base aprovado em 17/12/2026 pela resposta `base` à [ação de decisão](../../execution/actions/act-bb2c742770d8a132.jsonl), revisão 2, identidade declarada. O aceite cobre as cinco classes, a medição e as três garantias de verificação. A substituição de originais, a expiração de provas e os perfis padrão exigem decisões futuras. Vinculada ao [roadmap de sustentabilidade](../roadmaps/pose-storage-sustainability.md). A decisão não ativa expiração, migração ou coleta. As decisões em vigor sobre imutabilidade e compatibilidade permanecem aplicáveis.
 
 ## Context
 
@@ -12,7 +12,7 @@ A [decisão de layout](2026-12-02-instance-layout-by-purpose.md) agrupa pela fin
 
 ## Decision
 
-Proponho separar quatro operações. O arquivamento muda a localização. A compactação muda a representação e preserva os bytes. A consolidação acrescenta uma declaração verificável sobre a entrega. O expurgo retira material e pode reduzir o que é possível demonstrar. Nenhuma autorização implica a seguinte.
+Separe quatro operações. O arquivamento muda a localização. A compactação muda a representação e preserva os bytes. A consolidação acrescenta uma declaração verificável sobre a entrega. O expurgo retira material e pode reduzir o que é possível demonstrar. Nenhuma autorização implica a seguinte.
 
 ### Contrato do produtor
 
@@ -61,10 +61,9 @@ Qualificar publicação em fases. Inventariar fontes e consumidores, calcular pl
 
 ### Escolhas ainda abertas
 
-1. **Contrato base.** Aprovar ou revisar classes, métricas e garantias antes do desenvolvimento. O censo e os casos sintéticos servem de referência. A meta é limitar o custo por trabalho ativo e por entrega durável.
-2. **Substituição reversível.** Decidir separadamente depois de medir custo de leitura, pico de migração e recuperação em máquina limpa. Se houver veto, manter originais e deixar a função restrita à cópia.
-3. **Expiração com perda de capacidade.** Decidir por contrato prospectivo e projeto. A alternativa conservadora preserva todos os bytes. Uma aceitação exige declaração anterior à produção, leitores qualificados, prazo, confirmação específica, liberação de retenções, quarentena e recibo. Um veto é um resultado admissível. Em nenhum caso aplicar a contratos legados.
-4. **Perfis.** Simular Essential, Balanced e Audit antes de escolher um padrão para instalações novas. Não mudar contratos via upgrade. Uma organização pode exigir retenção mais longa. Ausência de regra mantém o comportamento atual.
+1. **Substituição reversível.** Decidir separadamente depois de medir custo de leitura, pico de migração e recuperação em máquina limpa. Se houver veto, manter originais e deixar a função restrita à cópia.
+2. **Expiração com perda de capacidade.** Decidir por contrato prospectivo e projeto. A alternativa conservadora preserva todos os bytes. Uma aceitação exige declaração anterior à produção, leitores qualificados, prazo, confirmação específica, liberação de retenções, quarentena e recibo. Um veto é um resultado admissível. Em nenhum caso aplicar a contratos legados.
+3. **Perfis.** Simular Essential, Balanced e Audit antes de escolher um padrão para instalações novas. Não mudar contratos via upgrade. Uma organização pode exigir retenção mais longa. Ausência de regra mantém o comportamento atual.
 
 ### Alternativas consideradas
 
@@ -78,4 +77,4 @@ Qualificar publicação em fases. Inventariar fontes e consumidores, calcular pl
 
 Haverá mais código de resolução, medição e recuperação. A primeira cópia pode aumentar o uso de disco. O histórico de engenharia continuará crescendo. O produto deverá mostrar separadamente os bytes no checkout, no armazenamento de provas e no histórico Git. Consultas de escopo não devem varrer a história completa. Uma auditoria global deve declarar o custo e a cobertura.
 
-Reavaliar a proposta se o custo líquido piorar, se uma revisão histórica mudar de veredito, se uma recusa desaparecer, se o clone depender de credenciais não declaradas ou se uma falha de cobertura permitir expurgo. Bloquear a capacidade afetada até reproduzir e corrigir a divergência.
+Reavaliar o contrato se o custo líquido piorar, se uma revisão histórica mudar de veredito, se uma recusa desaparecer, se o clone depender de credenciais não declaradas ou se uma falha de cobertura permitir expurgo. Bloquear a capacidade afetada até reproduzir e corrigir a divergência.

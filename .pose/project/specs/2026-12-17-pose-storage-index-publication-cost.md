@@ -22,7 +22,7 @@ Reduzir mudanças de índice sem alteração semântica e quantificar o custo re
 O estudo de delivery-integrity encontrou 2.050 blobs na seleção pelos dois caminhos. Pacote de transporte, working tree e objetos locais têm perfis muito diferentes.
 
 ### Constraints
-Preserve as instâncias sem adoção e os contratos selados. Siga as condições do [roadmap](../roadmaps/pose-storage-sustainability.md) e da [ADR em proposta](../adr/2026-12-17-storage-lifecycle-and-historical-verification.md). A prioridade ordena trabalho disponível, sem substituir dependências.
+Preserve as instâncias sem adoção e os contratos selados. Siga as condições do [roadmap](../roadmaps/pose-storage-sustainability.md) e da [ADR do contrato base](../adr/2026-12-17-storage-lifecycle-and-historical-verification.md). A prioridade ordena trabalho disponível, sem substituir dependências.
 
 ### Non-goals
 Não remover task-map.json, o descritor atual ou snapshots de realocação. Não reescrever história nem executar manutenção global do Git.

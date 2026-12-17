@@ -22,7 +22,7 @@ Executar manutenção de baixo risco nos pontos em que o motor conhece o fim do 
 Uma instalação de longa duração não deve depender de lembretes manuais para limitar caches e temporários.
 
 ### Constraints
-Preserve as instâncias sem adoção e os contratos selados. Siga as condições do [roadmap](../roadmaps/pose-storage-sustainability.md) e da [ADR em proposta](../adr/2026-12-17-storage-lifecycle-and-historical-verification.md). A prioridade ordena trabalho disponível, sem substituir dependências.
+Preserve as instâncias sem adoção e os contratos selados. Siga as condições do [roadmap](../roadmaps/pose-storage-sustainability.md) e da [ADR do contrato base](../adr/2026-12-17-storage-lifecycle-and-historical-verification.md). A prioridade ordena trabalho disponível, sem substituir dependências.
 
 ### Non-goals
 Não agendar expurgo de evidência, submeter mudanças ao Git, fazer rede implícita ou atrasar comandos de leitura.

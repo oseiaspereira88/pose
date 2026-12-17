@@ -22,7 +22,7 @@ Permitir que uma pessoa identifique a causa do crescimento, consulte a garantia 
 Diagnosticar o armazenamento exigiu scripts, leitura do código e inspeção do journal. Um projeto adotante deve conseguir responder às mesmas perguntas pela ferramenta.
 
 ### Constraints
-Preserve as instâncias sem adoção e os contratos selados. Siga as condições do [roadmap](../roadmaps/pose-storage-sustainability.md) e da [ADR em proposta](../adr/2026-12-17-storage-lifecycle-and-historical-verification.md). A prioridade ordena trabalho disponível, sem substituir dependências.
+Preserve as instâncias sem adoção e os contratos selados. Siga as condições do [roadmap](../roadmaps/pose-storage-sustainability.md) e da [ADR do contrato base](../adr/2026-12-17-storage-lifecycle-and-historical-verification.md). A prioridade ordena trabalho disponível, sem substituir dependências.
 
 ### Non-goals
 Não habilitar escrita via MCP sem contrato próprio nem anunciar como disponível um nível de verificação ainda não qualificado.

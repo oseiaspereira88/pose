@@ -22,7 +22,7 @@ Entregar a matriz de adoção e os mecanismos para entrar, pausar ou voltar de c
 Uma instalação pode alternar CLI, processos MCP residentes, hooks e versões de CI. O êxito do operador local não qualifica todo o ecossistema.
 
 ### Constraints
-Preserve as instâncias sem adoção e os contratos selados. Siga as condições do [roadmap](../roadmaps/pose-storage-sustainability.md) e da [ADR em proposta](../adr/2026-12-17-storage-lifecycle-and-historical-verification.md). A prioridade ordena trabalho disponível, sem substituir dependências.
+Preserve as instâncias sem adoção e os contratos selados. Siga as condições do [roadmap](../roadmaps/pose-storage-sustainability.md) e da [ADR do contrato base](../adr/2026-12-17-storage-lifecycle-and-historical-verification.md). A prioridade ordena trabalho disponível, sem substituir dependências.
 
 ### Non-goals
 Não amarrar a entrega à v8, publicar release, alterar outro projeto ou autorizar apagar provas como consequência de update.

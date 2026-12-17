@@ -22,7 +22,7 @@ Explicar os motivos que impedem remover cada objeto, inclusive dependências ind
 Foram observados 853 follow-ups abertos em 215 specs done. Há duas perdas de cobertura mesmo com saída zero.
 
 ### Constraints
-Preserve as instâncias sem adoção e os contratos selados. Siga as condições do [roadmap](../roadmaps/pose-storage-sustainability.md) e da [ADR em proposta](../adr/2026-12-17-storage-lifecycle-and-historical-verification.md). A prioridade ordena trabalho disponível, sem substituir dependências.
+Preserve as instâncias sem adoção e os contratos selados. Siga as condições do [roadmap](../roadmaps/pose-storage-sustainability.md) e da [ADR do contrato base](../adr/2026-12-17-storage-lifecycle-and-historical-verification.md). A prioridade ordena trabalho disponível, sem substituir dependências.
 
 ### Non-goals
 Não interpretar uma coincidência textual como autoridade nem uma busca vazia como autorização.

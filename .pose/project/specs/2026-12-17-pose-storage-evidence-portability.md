@@ -22,7 +22,7 @@ Resolver bytes por identidade e digest com um provedor local completo e uma inte
 Uma prova precisa sobreviver a máquinas diferentes, CI e perda de cache sem impor serviço externo à adoção open source.
 
 ### Constraints
-Preserve as instâncias sem adoção e os contratos selados. Siga as condições do [roadmap](../roadmaps/pose-storage-sustainability.md) e da [ADR em proposta](../adr/2026-12-17-storage-lifecycle-and-historical-verification.md). A prioridade ordena trabalho disponível, sem substituir dependências.
+Preserve as instâncias sem adoção e os contratos selados. Siga as condições do [roadmap](../roadmaps/pose-storage-sustainability.md) e da [ADR do contrato base](../adr/2026-12-17-storage-lifecycle-and-historical-verification.md). A prioridade ordena trabalho disponível, sem substituir dependências.
 
 ### Non-goals
 Não introduzir dependência obrigatória de nuvem, credenciais versionadas ou ativação remota automática.

@@ -22,7 +22,7 @@ Emitir um comprovante verificável do julgamento da entrega vinculado à transi�
 O evento de localização do arquivo prova o movimento. A decisão de engenharia precisa preservar o compromisso avaliado e as condições de aprovação.
 
 ### Constraints
-Preserve as instâncias sem adoção e os contratos selados. Siga as condições do [roadmap](../roadmaps/pose-storage-sustainability.md) e da [ADR em proposta](../adr/2026-12-17-storage-lifecycle-and-historical-verification.md). A prioridade ordena trabalho disponível, sem substituir dependências.
+Preserve as instâncias sem adoção e os contratos selados. Siga as condições do [roadmap](../roadmaps/pose-storage-sustainability.md) e da [ADR do contrato base](../adr/2026-12-17-storage-lifecycle-and-historical-verification.md). A prioridade ordena trabalho disponível, sem substituir dependências.
 
 ### Non-goals
 Não assinar retroativamente uma spec antiga, alterar quotas, apagar runs ou aceitar prova resumida como auditoria detalhada.

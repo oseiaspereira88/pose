@@ -22,7 +22,7 @@ Medir o custo de anos de uso com cargas reproduzíveis antes de mudar o formato 
 O salto de 273,5 MB para 1.217 MB em trinta dias ocorreu durante uma mudança de uso. Uma extrapolação linear não qualifica o produto.
 
 ### Constraints
-Preserve as instâncias sem adoção e os contratos selados. Siga as condições do [roadmap](../roadmaps/pose-storage-sustainability.md) e da [ADR em proposta](../adr/2026-12-17-storage-lifecycle-and-historical-verification.md). A prioridade ordena trabalho disponível, sem substituir dependências.
+Preserve as instâncias sem adoção e os contratos selados. Siga as condições do [roadmap](../roadmaps/pose-storage-sustainability.md) e da [ADR do contrato base](../adr/2026-12-17-storage-lifecycle-and-historical-verification.md). A prioridade ordena trabalho disponível, sem substituir dependências.
 
 ### Non-goals
 Não depender de um fornecedor, dados privados, rede ou de armazenar os corpora gerados no repositório.

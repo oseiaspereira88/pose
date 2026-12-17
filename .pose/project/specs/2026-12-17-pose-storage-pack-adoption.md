@@ -22,7 +22,7 @@ Permitir liberar espaço de representações redundantes depois de uma migraçã
 Criar um pacote mantendo todos os originais aumenta o consumo. A troca física exige uma autorização própria.
 
 ### Constraints
-Preserve as instâncias sem adoção e os contratos selados. Siga as condições do [roadmap](../roadmaps/pose-storage-sustainability.md) e da [ADR em proposta](../adr/2026-12-17-storage-lifecycle-and-historical-verification.md). A prioridade ordena trabalho disponível, sem substituir dependências.
+Preserve as instâncias sem adoção e os contratos selados. Siga as condições do [roadmap](../roadmaps/pose-storage-sustainability.md) e da [ADR do contrato base](../adr/2026-12-17-storage-lifecycle-and-historical-verification.md). A prioridade ordena trabalho disponível, sem substituir dependências.
 
 ### Non-goals
 Não expirar evidência, remover histórico Git ou conceder uma exceção genérica a exclusões de arquivos.

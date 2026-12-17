@@ -22,7 +22,7 @@ Listar o destino de cada candidato e aplicar somente a seleção operacional pre
 As regras de relatórios, conhecimento, eventos e temporários têm relógios e comportamentos diferentes. A seleção por data não basta.
 
 ### Constraints
-Preserve as instâncias sem adoção e os contratos selados. Siga as condições do [roadmap](../roadmaps/pose-storage-sustainability.md) e da [ADR em proposta](../adr/2026-12-17-storage-lifecycle-and-historical-verification.md). A prioridade ordena trabalho disponível, sem substituir dependências.
+Preserve as instâncias sem adoção e os contratos selados. Siga as condições do [roadmap](../roadmaps/pose-storage-sustainability.md) e da [ADR do contrato base](../adr/2026-12-17-storage-lifecycle-and-historical-verification.md). A prioridade ordena trabalho disponível, sem substituir dependências.
 
 ### Non-goals
 Excluir deste fluxo substituição de pacotes, evidência imutável, poda do Git e operações em outro projeto sem autoridade própria.

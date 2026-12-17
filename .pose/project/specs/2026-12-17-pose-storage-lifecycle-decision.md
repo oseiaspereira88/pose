@@ -21,7 +21,7 @@ Submeter à decisão do mantenedor um contrato de armazenamento que explicite qu
 O [inventário de 17/12/2026](../../knowledge/reports/pose-storage-retention/2026-12-17/levantamento-retencao-pose.md) mede 1.157,28 MB em evidência e 6,48 MB em specs. O handoff knowledge:pose-instance-layout-and-migration explica as famílias e o tratamento dos registros selados.
 
 ### Constraints
-Preserve as instâncias sem adoção e os contratos selados. Siga as condições do [roadmap](../roadmaps/pose-storage-sustainability.md) e da [ADR em proposta](../adr/2026-12-17-storage-lifecycle-and-historical-verification.md). A prioridade ordena trabalho disponível, sem substituir dependências.
+Preserve as instâncias sem adoção e os contratos selados. Siga as condições do [roadmap](../roadmaps/pose-storage-sustainability.md) e da [ADR do contrato base](../adr/2026-12-17-storage-lifecycle-and-historical-verification.md). A prioridade ordena trabalho disponível, sem substituir dependências.
 
 ### Non-goals
 Não ativar prazo, mover uma instância, aceitar uma ADR em nome do mantenedor nem prometer uma versão.
@@ -40,6 +40,7 @@ Não ativar prazo, mover uma instância, aceitar uma ADR em nome do mantenedor n
 Compare a ADR de layout, a proposta de catálogo e os contratos de history-check. Verifique com consumidores de CLI, MCP, CI e projetos federados qual garantia é necessária por operação. Registre dissensos na ADR.
 
 ### Artifacts
+- created: .pose/knowledge/2026-12-17-decision-log-adr-storage-lifecycle-review.md
 - created: .pose/knowledge/reports/pose-storage-retention/2026-12-17/verify_baseline.py
 - created: .pose/execution/starts/pose-storage-lifecycle-decision.json
 - created: .pose/execution/actions/act-bb2c742770d8a132.jsonl
@@ -78,7 +79,7 @@ Compare a ADR de layout, a proposta de catálogo e os contratos de history-check
 
 - [x] Registrar o levantamento, os anexos e as alternativas.
 - [ ] Revisar a matriz de garantias e os custos com o mantenedor.
-- [ ] Registrar o resultado e reconciliar dependências antes da ativação.
+- [x] Registrar o resultado e reconciliar dependências antes da ativação.
 
 ## 5. Decisions
 
@@ -94,6 +95,8 @@ Execute `pose lint-spec pose-storage-lifecycle-decision --strict --ready-check`.
 
 ### Execution log
 
+- 2026-12-17 — O mantenedor aprovou a opção `base` na [ação de R4](../../execution/actions/act-bb2c742770d8a132.jsonl). O aceite cobre classificação, métricas e garantias. Antes da decisão foram executadas medições e identificação de produtores, sem aplicar classes de retenção. Permanecem abertas a substituição dos originais, a expiração das provas e a escolha de perfis padrão.
+
 - 2026-12-17 — Início atômico no modo de revisão adiada. Consulte a solicitação `act-bb2c742770d8a132` para a decisão do mantenedor sobre R4. A matriz de consumidores foi acrescentada à ADR. Nenhuma autorização de perda de capacidade é inferida da implementação.
 - 2026-12-17 — `python3 .pose/knowledge/reports/pose-storage-retention/2026-12-17/verify_baseline.py` comparou o inventário de Git com e049d2984 (19.181 arquivos, 1.217.000.746 bytes), conferiu as somas locais dos três CSVs e verificou o grafo conjunto dos dois roadmaps. O plano de pacotes não depende da expiração.
 
@@ -102,4 +105,4 @@ Execute `pose lint-spec pose-storage-lifecycle-decision --strict --ready-check`.
 ## 7. Final Report
 
 ### Delivered scope
-Censo reproduzível e matriz de custódia disponíveis para revisão. O aceite do contrato base e o fechamento ainda dependem de decisão e revisão.
+Censo reproduzível e matriz de custódia disponíveis para revisão. Contrato base aceito. A revisão dos custos e o fechamento continuam pendentes.
