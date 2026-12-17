@@ -5,7 +5,10 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
+
+	posepkg "github.com/harne8/pose-mcp/internal/pose"
 )
 
 func TestStorageLintInputsStayLocal(t *testing.T) {
@@ -58,5 +61,83 @@ func TestStorageScale(t *testing.T) {
 	check := exec.CommandContext(t.Context(), "python3", "-B", script, "storage", "--binary", bin)
 	if out, err := check.CombinedOutput(); err != nil {
 		t.Fatalf("%v: %s", err, out)
+	}
+	publication := exec.CommandContext(t.Context(), "python3", "-B",
+		filepath.Join(filepath.Dir(script), "bench_index_publication.py"), "--binary", bin, "--require-reuse")
+	if out, err := publication.CombinedOutput(); err != nil {
+		t.Fatalf("index publication: %v: %s", err, out)
+	}
+}
+
+func TestStorageIndexEmptyPublicationKeepsHead(t *testing.T) {
+	root := commitFixtureRepo(t)
+	head := gitOut(t, root, "rev-parse", "HEAD")
+	hash, err := commitIndexPaths(root, nil, "chore(pose): index")
+	if err != nil || hash != "" || gitOut(t, root, "rev-parse", "HEAD") != head {
+		t.Fatalf("empty index publication made a commit or failed: %q %v", hash, err)
+	}
+}
+
+func TestStorageIndexPublicationPreservesOnlyVerifiedSource(t *testing.T) {
+	for _, kind := range []string{"pure", "mixed", "wrong-generation", "no-trailer", "other-path"} {
+		t.Run(kind, func(t *testing.T) {
+			root := indexBuildFixtureRoot(t, "proj.cost")
+			indexBuildWriteFixture(t, root, ".pose/specs/a.md", "---\nslug: a\nstatus: done\n---\n# A\n")
+			indexBuildWriteFixture(t, root, ".pose/specs/b.md", "---\nslug: b\nstatus: draft\ndepends_on: spec:a\n---\n# B\n")
+			fixtureGit(t, root, "init", "-q")
+			withCommitIdentity(t, root)
+			fixtureGit(t, root, "add", ".")
+			fixtureGit(t, root, "commit", "-qm", "base")
+			base := fixtureGit(t, root, "rev-parse", "HEAD")
+			publish := func() string {
+				t.Helper()
+				if code, _, detail := runIndex(t, root); code != 0 {
+					t.Fatalf("index: %s", detail)
+				}
+				generation, err := posepkg.CurrentIndexGenerationID(root)
+				if err != nil {
+					t.Fatal(err)
+				}
+				return generation
+			}
+			first := publish()
+			body := posepkg.IndexCommitMessage("index", first)
+			switch kind {
+			case "mixed":
+				body += "POSE-Spec: a\n"
+			case "wrong-generation":
+				body = posepkg.IndexCommitMessage("index", "gen-0000000000000000")
+			case "no-trailer":
+				body = "index"
+			case "other-path":
+				indexBuildWriteFixture(t, root, "other.txt", "other")
+				fixtureGit(t, root, "add", "other.txt")
+			}
+			for _, name := range append([]string{"generation.json"}, posepkg.IndexGenerationFiles...) {
+				fixtureGit(t, root, "add", ".pose/indexes/"+name)
+			}
+			fixtureGit(t, root, "commit", "-qm", body)
+			head := fixtureGit(t, root, "rev-parse", "HEAD")
+			assertSource := func(want string) {
+				t.Helper()
+				if !strings.Contains(string(indexBytes(t, root, "spec-graph.json")), `"source_revision": "`+want+`"`) {
+					t.Fatalf("missing source revision %s", want)
+				}
+			}
+			second := publish()
+			if kind != "pure" {
+				assertSource(head)
+				return
+			}
+			if first != second {
+				t.Fatalf("index-only commit caused another generation: %s -> %s", first, second)
+			}
+			assertSource(base)
+			indexBuildWriteFixture(t, root, ".pose/specs/a.md", "---\nslug: a\nstatus: done\n---\n# Updated\n")
+			if third := publish(); third == first {
+				t.Fatal("changed inputs reused a previous generation")
+			}
+			assertSource(head)
+		})
 	}
 }

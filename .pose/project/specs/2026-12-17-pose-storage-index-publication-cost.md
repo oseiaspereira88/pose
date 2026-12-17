@@ -1,6 +1,6 @@
 ---
 slug: pose-storage-index-publication-cost
-status: draft
+status: in-progress
 created_at: 2026-12-17
 completed_at:
 depends_on: pose-storage-scale-benchmarks, pose-index-commits-carry-pose-index
@@ -43,22 +43,28 @@ Instrumentar o gerador antes de otimizar. Distinguir entradas governadas, conjun
 - created: pose-mcp/internal/pose/storage_index_cost.go
 - created: pose-mcp/internal/pose/storage_index_cost_test.go
 - modified: pose-mcp/internal/pose/index_generation.go
-- modified: pose-mcp/internal/cli/index_generation_build.go
 - modified: pose-mcp/internal/pose/index_commit.go
-- modified: pose-mcp/internal/pose/delivery_integrity.go
+- modified: pose-mcp/internal/cli/index_generation_build.go
+- created: scripts/bench_index_publication.py
+- modified: pose-mcp/internal/cli/storage_scale_test.go
+- created: .pose/knowledge/reports/pose-storage-retention/2026-12-17/index-cost.md
+- created: .pose/execution/starts/pose-storage-index-publication-cost.json
 
 ### Delivery targets
 - capability:storage-index-publication-cost module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
 
 ## 4. Tasks
 
-- [ ] Medir a linha de base e propor opção compatível.
-- [ ] Suprimir publicações redundantes comprovadas.
-- [ ] Exercitar leitores antigos e clones novos.
+- [x] Medir a linha de base e propor opção compatível.
+- [x] Suprimir publicações redundantes comprovadas.
+- [x] Exercitar leitores antigos e clones novos.
 
 ## 5. Decisions
 
 Usar o custo do cenário real de distribuição para julgar a mudança. Não inferir economia de rede pelo tamanho aparente.
+
+- Preservar a geração e o vínculo da revisão local somente quando a reconstrução prova equivalência com o descritor completo de um commit exclusivo de índice. Conservar a publicação de cópias imutáveis e a troca do descritor ao final.
+- Conforme `knowledge:adr-storage-lifecycle-review` e `knowledge:pose-instance-layout-and-migration`, preservar os originais, os registros de realocação e a compatibilidade do layout. Nenhum formato de armazenamento ou perfil foi adotado.
 
 ## 6. Validation
 
@@ -71,4 +77,4 @@ Execute `pose lint-spec pose-storage-index-publication-cost --strict --ready-che
 ## 7. Final Report
 
 ### Delivered scope
-Proposta de trabalho. A aceitação depende dos critérios e ensaios acima.
+Implementação em revisão adiada. O [ensaio de publicação](../../knowledge/reports/pose-storage-retention/2026-12-17/index-cost.md) registra os custos, o teste com leitor anterior, os controles de falha e os limites das alternativas. O encerramento depende das revisões e das dependências declaradas.

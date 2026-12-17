@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"reflect"
 	"sort"
 	"strings"
 
@@ -256,6 +257,7 @@ func buildIndexGenerationIn(store posepkg.Store) (indexGenerationBuild, error) {
 			return indexGenerationBuild{}, &indexGenerationBuildFailure{Code: "index-input-unknown", Message: "required index input has no binding: " + name}
 		}
 	}
+	retainPublishedIndexSource(store, material.SpecDependencyResolutions, outputs["spec-graph.json"], encoded, inputs)
 	return indexGenerationBuild{
 		Encoded: encoded, Inputs: inputs, Projects: material.Projects, ReferencedProjects: material.ReferencedProjects,
 		RequiresPrimaryRevision: material.RequiresPrimaryRevision, Specs: len(specMap), Roadmaps: len(roadmapMap),
@@ -298,4 +300,47 @@ func uniqueSortedStrings(values []string) []string {
 		}
 	}
 	return unique
+}
+
+// A commit publishing only the index moves HEAD. Keep the source revision it
+// recorded if rebuilding at that revision would reproduce every file and input.
+// The normal output is already encoded. Only the temporary graph shares these
+// resolution slices, and no foreign or redirected observation is rewritten.
+func retainPublishedIndexSource(store posepkg.Store, resolutions map[string][]posepkg.ArtifactResolution, graph any, encoded map[string][]byte, inputs map[string]string) {
+	var local []*posepkg.ArtifactResolution
+	var head string
+	for _, deps := range resolutions {
+		for i := range deps {
+			dep := &deps[i]
+			if !dep.Resolved || dep.Identity.Project != store.FederatedProjectID || dep.Redirected || dep.CanonicalIdentity != nil || dep.Revision == "" {
+				continue
+			}
+			if head != "" && dep.Revision != head {
+				return
+			}
+			head = dep.Revision
+			local = append(local, dep)
+		}
+	}
+	parent, published := posepkg.IndexPublicationSourceIn(store.FS, store.Root, head)
+	if parent == "" {
+		return
+	}
+	for _, dep := range local {
+		dep.Revision = parent
+	}
+	candidate, err := json.MarshalIndent(graph, "", "  ")
+	for _, dep := range local {
+		dep.Revision = head
+	}
+	if err != nil {
+		return
+	}
+	const name = "spec-graph.json"
+	observed := encoded[name]
+	encoded[name] = append(candidate, '\n')
+	desc, err := posepkg.NewIndexGenerationDescriptor(encoded, inputs)
+	if err != nil || !reflect.DeepEqual(desc, published) {
+		encoded[name] = observed
+	}
 }

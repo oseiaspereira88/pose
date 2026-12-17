@@ -94,3 +94,46 @@ func CurrentIndexGenerationID(root string) (string, error) {
 	}
 	return view.Descriptor.GenerationID, nil
 }
+
+// IndexPublicationSourceIn returns the single parent and published descriptor
+// of a pure index commit. A caller may retain this earlier source revision
+// only if its freshly generated set reproduces that entire descriptor.
+func IndexPublicationSourceIn(files Files, root, revision string) (string, IndexGenerationDescriptor) {
+	var none IndexGenerationDescriptor
+	if !isGitRevision(revision) {
+		return "", none
+	}
+	producer := governanceProducerFromFiles(files, "index.generate")
+	raw, err := CaptureGovernanceRawHistoryGitIn(files, root, producer, 1<<20,
+		"show", "-s", "--no-show-signature", "--format=%P%x00%B", revision)
+	parent, body, ok := strings.Cut(string(raw), "\x00")
+	if err != nil || !ok || !isGitRevision(parent) {
+		return "", none
+	}
+	if ids, mixed := IndexCommitTrailers(body); mixed || len(ids) != 1 {
+		return "", none
+	}
+	changed, known := commitChangedPathsGovernedIn(files, root, producer, revision)
+	if !known {
+		return "", none
+	}
+	paths := make([]string, 0, len(changed))
+	for path := range changed {
+		if !IndexGeneratedPath(root, path) {
+			return "", none
+		}
+		paths = append(paths, path)
+	}
+	var desc IndexGenerationDescriptor
+	why := IndexCommitInadmissible(root, paths, body, func(path string) ([]byte, error) {
+		data, err := CaptureGovernanceRawHistoryGitIn(files, root, producer, 1<<20, "show", revision+":"+path)
+		if err == nil {
+			err = json.Unmarshal(data, &desc)
+		}
+		return data, err
+	})
+	if why != "" || desc.validate() != nil {
+		return "", none
+	}
+	return parent, desc
+}

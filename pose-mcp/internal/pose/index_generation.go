@@ -614,8 +614,15 @@ func (s Store) publishGenerationLocked(desc IndexGenerationDescriptor, outputs m
 	if err := indexFault("before-legacy"); err != nil {
 		return receipt, err
 	}
+	// Only reuse tracked projections that belong to both descriptors. A
+	// divergent, missing or untrusted projection is published as before.
+	var reused []IndexGenerationFile
 	for _, f := range desc.Files {
-		if err := s.fsys().Publish(filepath.Join(indexDir(s.Root), f.Name), outputs[f.Name], 0o644, PublishDerived, PublishExpectation{Mode: ExpectAny}); err != nil {
+		path := filepath.Join(indexDir(s.Root), f.Name)
+		old, ok := prev.file(f.Name)
+		if prevExists && prevErr == nil && ok && old == f && reusableIndexProjection(s.fsys(), path, f) {
+			reused = append(reused, f)
+		} else if err := s.fsys().Publish(path, outputs[f.Name], 0o644, PublishDerived, PublishExpectation{Mode: ExpectAny}); err != nil {
 			return receipt, fmt.Errorf("pose: publishing %s: %w", f.Name, err)
 		}
 		if err := indexFault("after-legacy-file:" + f.Name); err != nil {
@@ -624,6 +631,13 @@ func (s Store) publishGenerationLocked(desc IndexGenerationDescriptor, outputs m
 	}
 	if err := indexFault("before-commit"); err != nil {
 		return receipt, err
+	}
+	// A writer outside the lock may have changed a skipped file. Refuse
+	// the commit so a retry can repair it under the previous descriptor.
+	for _, f := range reused {
+		if !reusableIndexProjection(s.fsys(), filepath.Join(indexDir(s.Root), f.Name), f) {
+			return receipt, &PublishConflictError{Path: f.Name, Expected: f.SHA256, Found: "projection changed or unavailable"}
+		}
 	}
 	commitErr := s.fsys().Publish(filepath.Join(indexDir(s.Root), indexDescriptorName), descBytes, 0o644, PublishAuthoritative, expect)
 	if commitErr != nil {
