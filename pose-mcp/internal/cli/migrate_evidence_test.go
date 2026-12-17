@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
 
 // Spec pose-evidence-ledgers-keyed-by-scope R4: `pose migrate evidence`
@@ -133,5 +135,26 @@ func TestMigrateEvidencePreviewsAppliesAndLeavesTheUnplaced(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(root, ".pose/evidence/review-attestations/rva-00000000000000ff.json")); err != nil {
 		t.Fatalf("the unplaced record moved: %v", err)
+	}
+}
+
+// R4: the evidence moves in a second step, with its own plan: once the
+// layout is applied, the apply names that step when there are records to
+// move.
+func TestTheLayoutApplyNamesTheEvidenceStep(t *testing.T) {
+	root := reviewBundleCLIFixture(t)
+	sealCLIBundle(t, root)
+	for _, args := range [][]string{{"add", "-A"}, {"-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "sealed"}} {
+		if out, err := exec.Command("git", append([]string{"-C", root}, args...)...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+	}
+	plan, err := (posemodel.Store{Root: root}).PlanLayoutMigration()
+	if err != nil {
+		t.Fatal(err)
+	}
+	code, stdout, stderr := runPoseSplit(t, root, "migrate", "layout", "--apply", "--plan-digest", plan.Digest)
+	if code != 0 || !strings.Contains(stdout, "next: 1 review record(s) move into the directory of their bundle: pose migrate evidence --dry-run") {
+		t.Fatalf("the layout apply did not name the evidence step: %d %s %s", code, stdout, stderr)
 	}
 }

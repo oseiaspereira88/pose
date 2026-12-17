@@ -10,6 +10,7 @@ priority: 17
 components: pose-mcp
 task_type: feature
 surface: minimal
+delivers: capability:review-evidence-kept-by-scope
 ---
 
 # Spec: Evidências de revisão agrupadas por escopo e bundle
@@ -37,7 +38,7 @@ O índice derivado em memória de `pose-governance-ledgers-indexed-by-scope` (fi
 - R1: Numa instância do layout 2, os escritores gravam cada registro de revisão sob `.pose/evidence/<kind>/<slug>/<bundle-id>/`, onde `<kind>:<slug>` é o escopo do bundle (o de milestone ocupa dois segmentos, roadmap e milestone, cada um um slug validado): `bundle.json`, `attestations/<id>.json`, `conclusions/<run-id>.json` e `runs/<run-id>/` com `record.json`, `transcript`, `events.ndjson`, `witness.json` e `proofs/`.
 - R2: A leitura de um escopo abre só o diretório do escopo; a de um bundle, só o diretório do bundle, achado por listagem de diretórios sem ler arquivos; uma leitura global continua cobrindo todos os registros.
 - R3: Enquanto existirem, os diretórios antigos continuam lidos e verificados como hoje; um registro cujo cabeçalho não confere com o diretório em que está é perda de cobertura, nunca registro de outro escopo.
-- R4: `pose migrate evidence --dry-run [--json] | --apply --plan-digest <digest>` move os registros antigos para o caminho por bundle, com uma entrada de journal por bundle (o arquivo do bundle, com digest); um registro cujo bundle não existe aparece no plano e fica onde está; uma aplicação interrompida é retomada com o mesmo digest; `pose migrate layout` de uma instância do layout 1 inclui esses movimentos.
+- R4: `pose migrate evidence --dry-run [--json] | --apply --plan-digest <digest> [--commit --spec <slug>]` move os registros antigos para o caminho por bundle, com uma entrada de journal por diretório de ledger (tipo `keyed`; decisão do usuário em 2026-12-16); um registro cujo bundle não existe aparece no plano e fica onde está; uma aplicação interrompida é retomada com o mesmo digest; com `--commit` o próprio verbo faz o commit estrutural, sem trailer de spec, e o registra no log da spec. Uma instância do layout 1 migra em dois passos, cada um com seu plano: `pose migrate layout`, que ao terminar aponta o próximo, e `pose migrate evidence` (emenda de 2026-12-17, decisão do usuário).
 - R5: Um caminho antigo gravado num registro selado (o `path` da atestação, o `transcript_path` do run) é resolvido pela regra: o id leva ao diretório do bundle, cujo movimento o journal registra; nenhum selo é reescrito.
 - R6: O pose-dist migra num commit próprio e, medido, os achados do `check --strict` são os mesmos e o tempo e a CPU caem.
 
@@ -96,12 +97,20 @@ O índice derivado em memória de `pose-governance-ledgers-indexed-by-scope` (fi
 - modified: pose-mcp/internal/pose/review_run_continuity.go
 - modified: pose-mcp/internal/pose/spec.go
 
+### Delivery targets
+- capability:review-evidence-kept-by-scope module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/migrate_dryrun.go
+
 ## 4. Tasks
 
-- [ ] R1-R3: regra de caminho, índice, leitores e escritores
-- [ ] R4-R5: migração e resolução pela regra
-- [ ] R6: migrar o pose-dist e medir
+- [x] R1-R3: regra de caminho, índice, leitores e escritores
+- [x] R4-R5: migração e resolução pela regra
+- [x] R6: migrar o pose-dist e medir
 - [ ] Revisão e fechamento em lote
+
+## 5. Decisions
+- D1: Os registros de antes migram pela regra (o id leva ao diretório do bundle), com uma entrada de journal por diretório de ledger, e nenhum selo é reescrito. Decidido pelo usuário em 2026-12-16.
+- D2: Uma migração estrutural é commitada pelo próprio verbo (`--commit --spec`), sem trailer de spec, e registrada no log da spec. Decidido pelo usuário em 2026-12-16.
+- D3: Uma instância do layout 1 migra em dois passos, layout e depois evidência, cada um com seu plano e digest. Decidido pelo usuário em 2026-12-17.
 
 ## 6. Validation
 
@@ -110,6 +119,13 @@ O índice derivado em memória de `pose-governance-ledgers-indexed-by-scope` (fi
 Cada requisito tem um teste que falha sem a mudança, e os mutantes da regra, do filtro por escopo, da perda de cobertura e da resolução morrem. R6 é medido no pose-dist, com o mesmo motor antes e depois da migração e o mesmo número de workers.
 
 ### Requirement trace
+
+- R1 [satisfied] layout-2 writers keep every review record under its bundle's directory, published in d81a20fb2 and d637b355f; check:test (TestEvidenceRecordOfNamesEveryRecordAndNothingElse, TestTheReadersOfEveryRecordReadThoseKeptByScope)
+- R2 [satisfied] a scope read lists only its own directory, a read by id uses an index built per operation from listings, and a scope judges only its own continuations (3f8db9563); check:test (TestTheReadersOfEveryRecordReadThoseKeptByScope, TestAScopeJudgesOnlyItsOwnContinuations)
+- R3 [satisfied] the ledger directories of before are still read and verified; a record under another scope or bundle is a coverage loss; check:test (TestTheReadersOfEveryRecordReadThoseKeptByScope)
+- R4 [satisfied] pose migrate evidence previews, applies by digest, resumes, lists and leaves an unplaced record, journals once per ledger, commits itself with --commit, and the layout apply names this second step; check:test (TestTheKeyedMigrationMovesResumesAndKeepsTheApproval, TestAnUnplacedRecordStaysAndIsListed, TestTheKeyedMigrationNeedsLayoutTwo, TestMigrateEvidencePreviewsAppliesAndLeavesTheUnplaced, TestTheLayoutApplyNamesTheEvidenceStep)
+- R5 [satisfied] a path a sealed record recorded resolves by the rule once the journal holds its ledger's move, also in the delivery graph; no seal is rewritten; check:test (TestTheRuleWaitsForTheJournalAndAResumeRecordsOnce, TestAKeyedEntryLeadsOnlyIntoTheKeyedTree, TestTheKeyedMigrationMovesResumesAndKeepsTheApproval)
+- R6 [satisfied] pose-dist migrated in 7744a35f0 (12782 records, 1 left, 6 journal entries), logged in d8343cb68; check --strict --no-reuse with 8 workers and the same engine: 1382 s and 2717 s CPU before, 997 s and 1198 s CPU after, both SUCCESS with the same single warning; history-check SUCCESS in 9.9 s; check:measure (pose check --strict --no-reuse --cpu-profile)
 
 ## 7. Final Report
 
@@ -126,3 +142,4 @@ Rascunho: nada entregue ainda.
 - 2026-12-16: Publish validation of d637b355f failed once on TestReadOnlyIndexToleratesAnAtomicallyReplacedIndex: TempDir cleanup found .git not empty because the goroutine replacing the index was signalled to stop but not waited for, and could write its swap file while the directory was removed. The test now waits for it. It passed 30 runs before the change and 10 after; the failure is a race in the test, unrelated to the evidence layout.
 - 2026-12-16: pose migrate evidence committed 7744a35f0d45 (plan sha256:80cb64148b160476580d4e6c6fe88e36f740c410862f93356d6b4797b21b46cc): 12782 record(s) moved, 1 left where they are, 6 journal entr(ies)
 - 2026-12-17: slice 4: keyed scan cache (deadlock-free), migrate evidence --commit; a scope judges only its own continuations; the delivery graph follows the keyed rule; pose-dist check --strict --no-reuse 1382s -> 997s, both SUCCESS
+- 2026-12-17: R4 amended by user decision: a layout-1 instance migrates in two steps, and the layout apply names pose migrate evidence; requirement trace R1-R6, decisions D1-D3 and delivery target recorded

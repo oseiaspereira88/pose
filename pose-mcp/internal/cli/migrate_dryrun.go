@@ -117,6 +117,12 @@ func cmdMigrateLayout(root string, args []string, stdout, stderr io.Writer, usag
 		}
 		out.ContractLine(fmt.Sprintf("migrated to layout %d: %d move(s); run pose index and pose check --strict", plan.ToVersion, len(plan.Moves)))
 		reportLayoutStaging(root, plan.Moves, stdout, stderr, func(en, _ string) string { return en })
+		// The records of review evidence move in a second step, with their
+		// own plan: they move by the bundle each names, which only the new
+		// layout keeps (spec pose-evidence-ledgers-keyed-by-scope R4).
+		if evidence, err := store.PlanEvidenceMigration(); err == nil && len(evidence.Moves) > 0 {
+			out.ContractLine(fmt.Sprintf("next: %d review record(s) move into the directory of their bundle: pose migrate evidence --dry-run", len(evidence.Moves)))
+		}
 		return 0
 	}
 	if !dryRun {
