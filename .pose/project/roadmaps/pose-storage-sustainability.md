@@ -197,12 +197,15 @@ O [roadmap de layout](pose-instance-layout.md) continua responsável por [pose-s
 
 ## Evidência exigida para o corte
 
-Os identificadores abaixo são checks a registrar pelos incrementos de escala, pacotes, verificação, limpeza e adoção. Cada um precisa de resultado estruturado atual. O comando de fechamento deve continuar bloqueado durante o planejamento. A decisão sobre expiração pode ser negativa, desde que a matriz prove a recusa.
+Os seis critérios agrupam as entregas por medição, descoberta, proteção, armazenamento, verificação e operação. As referências tipadas identificam os alvos. O fechamento exige também que os membros estejam terminais e que os resultados tenham proveniência atual. Exija integração para capacidades e contratos, além de alcance e integração ou teste ponta a ponta para superfícies.
+
+Durante a implementação, registre na matriz os ensaios de escala, recuperação de pacotes, níveis de verificação, segurança da limpeza e adoção indicados nas specs correspondentes. Inclua seus identificadores nos critérios depois do registro. A matriz deve demonstrar a recusa se a decisão sobre expiração for negativa.
 
 ## Cut criteria
 
-- C1: check:storage-scale
-- C2: check:storage-pack-roundtrip
-- C3: check:storage-verification-levels
-- C4: check:storage-cleanup-safety
-- C5: check:storage-adoption-matrix
+- C1: capability:storage-artifact-classes surface:storage-inventory capability:storage-scale-benchmarks capability:storage-index-publication-cost
+- C2: capability:spec-catalogue-indexed-by-identity surface:spec-discovery-selects-active-work contract:spec-discovery-selects-active-work capability:governance-ledgers-indexed-by-scope
+- C3: capability:storage-reference-closure surface:storage-retention-profiles capability:storage-operational-residue capability:storage-producer-lifetimes
+- C4: capability:storage-evidence-portability surface:review-evidence-packs-preserve-witnesses surface:storage-pack-adoption
+- C5: capability:storage-closure-record surface:storage-historical-verdicts capability:storage-evidence-expiry
+- C6: surface:storage-cleanup-plans capability:storage-housekeeping surface:storage-operator-experience contract:storage-operator-experience surface:storage-rollout
