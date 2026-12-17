@@ -103,7 +103,13 @@ ATTEST="$(sed -E 's/<decision that reaches a requirement, e.g. D1>/D2/g; s/<why 
 ATTEST="${ATTEST/#pose /\"$BIN\" }"
 eval "$ATTEST" >/dev/null 2>&1 || fail "the printed attest command for the onboarding spec was refused: $ATTEST"
 # The attestation is an approval input: it is in history before the close.
-git add "$("$BIN" path .pose/review-attestations)" && git commit -qm "Record the onboarding review" -m "POSE-Spec: pose-onboarding" --no-verify
+# A layout-2 instance keeps the attestation with its bundle, under
+# .pose/evidence (spec pose-evidence-ledgers-keyed-by-scope); an older one in
+# the attestations ledger.
+for records in "$("$BIN" path .pose/review-attestations)" .pose/evidence; do
+  if [ -e "$records" ]; then git add -- "$records"; fi
+done
+git commit -qm "Record the onboarding review" -m "POSE-Spec: pose-onboarding" --no-verify
 out="$("$BIN" close spec:pose-onboarding --resume 2>&1)" || fail "closing the onboarding spec failed: $out"
 grep -q "^status: done" "$ONBOARDING" || fail "the onboarding spec is not done"
 "$BIN" index >/dev/null 2>&1 || fail "index refresh after onboarding failed"
