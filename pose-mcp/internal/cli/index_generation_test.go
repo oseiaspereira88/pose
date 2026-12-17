@@ -118,14 +118,14 @@ func TestIndexWithABlockedOutputKeepsThePreviousGenerationInForce(t *testing.T) 
 	writeCloseoutCLIFile(t, root, ".pose/specs/changes-the-graph.md", "---\nslug: changes-the-graph\nstatus: draft\ncreated_at: 2026-10-17\n---\n# Spec\n")
 	defer func() { posemodel.PublishFault = nil }()
 	posemodel.PublishFault = func(path string) error {
-		if filepath.Base(path) == "packages.json" && filepath.Base(filepath.Dir(path)) == "indexes" {
-			return errors.New("packages.json is blocked")
+		if filepath.Base(path) == "spec-graph.json" && filepath.Base(filepath.Dir(path)) == "indexes" {
+			return errors.New("spec-graph.json is blocked")
 		}
 		return nil
 	}
 	code, _, errOut := runIndex(t, root)
 	posemodel.PublishFault = nil
-	if code == 0 || !strings.Contains(errOut, "previous generation stays in force") {
+	if code == 0 || !strings.Contains(errOut, "spec-graph.json is blocked") || !strings.Contains(errOut, "previous generation stays in force") {
 		t.Fatalf("a blocked output: code=%d err=%s", code, errOut)
 	}
 	if string(indexBytes(t, root, "generation.json")) != previous {

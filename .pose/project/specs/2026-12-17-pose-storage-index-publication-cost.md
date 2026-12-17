@@ -45,6 +45,7 @@ Instrumentar o gerador antes de otimizar. Distinguir entradas governadas, conjun
 - modified: pose-mcp/internal/pose/index_generation.go
 - modified: pose-mcp/internal/pose/index_commit.go
 - modified: pose-mcp/internal/cli/index_generation_build.go
+- modified: pose-mcp/internal/cli/index_generation_test.go
 - created: scripts/bench_index_publication.py
 - modified: pose-mcp/internal/cli/storage_scale_test.go
 - created: .pose/knowledge/reports/pose-storage-retention/2026-12-17/index-cost.md
