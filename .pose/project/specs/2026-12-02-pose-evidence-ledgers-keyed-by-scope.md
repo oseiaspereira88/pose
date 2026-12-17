@@ -67,6 +67,12 @@ O índice derivado em memória de `pose-governance-ledgers-indexed-by-scope` (fi
 - modified: pose-mcp/internal/pose/instance_layout.go
 - modified: pose-mcp/internal/pose/review_subject_classes.go
 - modified: pose-mcp/internal/pose/testdata/pose_path_literals.json
+- modified: pose-mcp/internal/pose/delegation_events.go
+- modified: pose-mcp/internal/pose/delegation_hook.go
+- modified: pose-mcp/internal/pose/review_conclusions.go
+- modified: pose-mcp/internal/pose/review_run_provenance.go
+- modified: pose-mcp/internal/pose/review_run_provenance_test.go
+- created: pose-mcp/internal/pose/evidence_keyed_runs_test.go
 
 ## 4. Tasks
 
@@ -92,3 +98,4 @@ Rascunho: nada entregue ainda.
 ### Execution log
 - 2026-12-16: started — baseline check --strict on pose-dist 462 s (8 workers); read-view audit 25% of CPU, bundle headers 15%, runs 12%, attestations 11%, all proportional to the whole ledger. User decision: existing records migrate by rule, one journal entry per bundle directory.
 - 2026-12-16: R1-R3 for bundles and attestations — readers take .pose/evidence/<kind>/<slug>/<bundle-id>/ beside the ledger directories of before (a scope read lists its own directory; a read by id uses an index built per operation from directory listings); a record kept under another scope or bundle, a stray entry and a bundle under two scopes are losses; a new bundle starts its keyed directory behind keyedEvidenceWrites (off until every path consumer knows the layout) and an attestation goes where its bundle is; keyed evidence is classified derived-evidence. Fixed on the way: approvalAnchorPrecedesRecord found the record's addition only under its current path, so after the layout migration it read the migration commit (07ebcf7d8) as every old bundle's addition; it now takes the oldest addition under every spelling. go test pose, cli, mcpserver green; mutants 10/10 killed.
+- 2026-12-16: Runs (record, transcript, events, witness, proofs) and conclusions are kept in the directory of their bundle; a scope reads only its own runs, and the provenance of a run no longer reads every run. pose history-check takes recorded moves and the keyed spelling: on pose-dist it went from 8824 false violations to 0. The keyed migration (PlanEvidenceMigration/ApplyEvidenceMigration) moves every record by its id into its bundle's directory, with a checkpoint that resumes, leaves and lists records whose bundle is unknown, and records one keyed journal entry per ledger directory; a path a sealed record recorded resolves by the rule once the journal holds its ledger's move. Keyed writes stay off until every path consumer knows the layout. Mutants: 17 killed; 2 removed as redundant (a destination Lstat the resolution already does, a journal check the idempotent publication already does).

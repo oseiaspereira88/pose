@@ -217,7 +217,7 @@ func TestRunProvenanceTamperingRevocationAndExpiry(t *testing.T) {
 	t.Run("proof", func(t *testing.T) {
 		f := provenanceFixture(t, "different-vendor", "implementation-model")
 		att := f.attestation(t)
-		rel, _ := runProofPath(f.run.RunID, f.proof.ProofID)
+		rel, _ := runProofPath(f.run, f.proof.ProofID)
 		raw, e := os.ReadFile(filepath.Join(f.store.Root, rel))
 		if e != nil {
 			t.Fatal(e)
@@ -425,7 +425,7 @@ func TestRunProvenanceProjectConfigAndImmutablePublication(t *testing.T) {
 	})
 	t.Run("publication", func(t *testing.T) {
 		f := provenanceFixture(t, "different-vendor", "implementation-model")
-		rel, _ := runProofPath(f.run.RunID, f.proof.ProofID)
+		rel, _ := runProofPath(f.run, f.proof.ProofID)
 		if e := publishLedgerJSON(f.store.Root, rel, f.proof); e != nil {
 			t.Fatal(e)
 		}

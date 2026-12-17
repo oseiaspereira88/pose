@@ -679,3 +679,9 @@ func LayoutV1Names() []string {
 	sort.Strings(names)
 	return names
 }
+
+// LayoutV1Name is LayoutV1Path without the instance prefix: the name a
+// layout-1 instance gives the path inside .pose/.
+func LayoutV1Name(p string) string {
+	return strings.TrimPrefix(LayoutV1Path(p), ".pose/")
+}

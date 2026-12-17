@@ -329,7 +329,11 @@ func (s Store) readAttemptReceipt(a DelegatedReviewAttempt, budgets ...*reviewIn
 		return r, fmt.Errorf("invalid attempt receipt %s", a.AttemptID)
 	}
 	var run ReviewRun
-	if err := readLedgerJSONBudgetIn(s.fsys(), filepath.Join(InstancePath(s.Root, reviewRunsDir), r.RunID+".json"), &run, budget); err != nil {
+	place, err := s.reviewRunPlaceFor(a.BundleID, r.RunID)
+	if err != nil {
+		return r, err
+	}
+	if err := readLedgerJSONBudgetIn(s.fsys(), InstancePath(s.Root, place.Record), &run, budget); err != nil {
 		return r, err
 	}
 	raw, _ := json.Marshal(run)
@@ -623,12 +627,23 @@ func (s Store) ReviewRunHistoryFindings() ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	roots := []string{reviewRunsDir, reviewRunLedgerDir, reviewAttemptDir, reviewContinuationsDir, reviewRunProofDir}
+	// Every spelling the ledgers have had, and the runs kept with their
+	// bundle: an edit under the layout-2 spelling or in a keyed run is as
+	// much a rewrite as one under the layout-1 spelling (spec
+	// pose-evidence-ledgers-keyed-by-scope R5).
+	roots := []string{}
+	for _, v1 := range []string{reviewRunsDir, reviewRunLedgerDir, reviewAttemptDir, reviewContinuationsDir, reviewRunProofDir} {
+		roots = append(roots, InstanceSpellings(v1)...)
+	}
+	roots = append(roots, keyedRunsPathspec)
 	if _, headErr := snapshotGit(s.Root, "rev-parse", "--verify", "HEAD"); headErr != nil {
 		// An unborn repository without delegated data has no delegated history
 		// contract to verify. Preserve the report-history gate's existing behavior.
 		present := false
 		for _, root := range roots {
+			if root == keyedRunsPathspec {
+				continue
+			}
 			if _, err := os.Lstat(InstancePath(s.Root, root)); !os.IsNotExist(err) {
 				present = true
 				break
@@ -652,9 +667,16 @@ func (s Store) ReviewRunHistoryFindings() ([]string, error) {
 		return nil, err
 	}
 	for _, line := range strings.Split(string(append(pending, committed...)), "\n") {
-		if strings.TrimSpace(line) != "" {
-			findings = append(findings, "immutable review evidence changed: "+line)
+		if strings.TrimSpace(line) == "" {
+			continue
 		}
+		// A deletion the relocation journal records as a move, whose
+		// destination is there, is the move of a migration, not a loss
+		// (spec pose-evidence-ledgers-keyed-by-scope R5).
+		if status, deleted, ok := strings.Cut(line, "\t"); ok && status == "D" && s.recordedEvidenceMove(deleted) {
+			continue
+		}
+		findings = append(findings, "immutable review evidence changed: "+line)
 	}
 	runs, lost, err := s.ReadReviewRuns("")
 	if err != nil {

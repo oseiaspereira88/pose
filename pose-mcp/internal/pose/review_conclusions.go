@@ -18,6 +18,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -61,6 +62,34 @@ func reviewConclusionPath(root, runID string) string {
 	return filepath.Join(InstancePath(root, ReviewConclusionsDir), runID+".json")
 }
 
+// reviewConclusionRel is where the conclusion of run is kept: with the
+// run's bundle when it is keyed, in the conclusions ledger of before
+// otherwise; with no bundle given, the run is found by its id (spec
+// pose-evidence-ledgers-keyed-by-scope R1).
+func (s Store) reviewConclusionRel(runID, bundleID string) (string, error) {
+	if bundleID != "" {
+		place, err := s.reviewRunPlaceFor(bundleID, runID)
+		if err != nil {
+			return "", err
+		}
+		return place.Conclusion, nil
+	}
+	place, _, err := s.reviewRunPlaceByID(runID)
+	if err != nil {
+		return "", err
+	}
+	return place.Conclusion, nil
+}
+
+// reviewConclusionFile is reviewConclusionRel joined to the root.
+func (s Store) reviewConclusionFile(runID, bundleID string) (string, error) {
+	rel, err := s.reviewConclusionRel(runID, bundleID)
+	if err != nil {
+		return "", err
+	}
+	return InstancePath(s.Root, rel), nil
+}
+
 // ReadReviewConclusion is the conclusion record of run, if any.
 func (s Store) ReadReviewConclusion(runID string) (*ReviewConclusion, error) {
 	if !validAttemptFileName(runID) {
@@ -74,7 +103,11 @@ func (s Store) ReadReviewConclusion(runID string) (*ReviewConclusion, error) {
 // was parsed from: one read, so what is judged is what a write expects
 // (review round 2, B4).
 func (s Store) readReviewConclusionRaw(runID string) (*ReviewConclusion, []byte, error) {
-	raw, err := readBoundedRegular(reviewConclusionPath(s.Root, runID), 1<<20)
+	file, err := s.reviewConclusionFile(runID, "")
+	if err != nil {
+		return nil, nil, err
+	}
+	raw, err := readBoundedRegular(file, 1<<20)
 	if errors.Is(err, os.ErrNotExist) {
 		return nil, nil, nil
 	}
@@ -708,16 +741,21 @@ func (s Store) concludeReviewRun(id, issuer string, apply bool, now time.Time, t
 // writeReviewConclusion writes result where nothing is, or in place of the
 // bytes over when over is set, and returns what it wrote.
 func (s Store) writeReviewConclusion(result ReviewConclusion, over []byte) ([]byte, error) {
-	if _, err := ensureReviewArtifactDirIn(s.fsys(), s.Root, ReviewConclusionsDir, true); err != nil {
+	rel, err := s.reviewConclusionRel(result.RunID, result.BundleID)
+	if err != nil {
 		return nil, err
 	}
+	if _, err := ensureReviewArtifactDirIn(s.fsys(), s.Root, path.Dir(rel), true); err != nil {
+		return nil, err
+	}
+	file := InstancePath(s.Root, rel)
 	raw, _ := json.MarshalIndent(result, "", "  ")
 	raw = append(raw, '\n')
 	expect := PublishExpectation{Mode: ExpectAbsent}
 	if over != nil {
 		expect = ExpectBytes(over, true)
 	}
-	return raw, s.fsys().Publish(reviewConclusionPath(s.Root, result.RunID), raw, 0o644, PublishAuthoritative, expect)
+	return raw, s.fsys().Publish(file, raw, 0o644, PublishAuthoritative, expect)
 }
 
 // publishReviewConclusion writes result once, or in place of the
@@ -732,7 +770,9 @@ func (s Store) publishReviewConclusion(result ReviewConclusion, apply bool, over
 		// concurrent writer's: the failure is returned, not hidden as a
 		// replay (batch round 14, ledger F3).
 		if over != nil {
-			if current, rerr := s.fsys().ReadFile(reviewConclusionPath(s.Root, result.RunID)); rerr == nil && bytes.Equal(current, over) {
+			if file, ferr := s.reviewConclusionFile(result.RunID, result.BundleID); ferr != nil {
+				return ReviewConclusion{}, ferr
+			} else if current, rerr := s.fsys().ReadFile(file); rerr == nil && bytes.Equal(current, over) {
 				return result, err
 			}
 		}

@@ -11,6 +11,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -285,15 +286,25 @@ func (s Store) LoadProvenanceReviewRun(id string) (ReviewRun, error) {
 	// The run is found among every record, then read with its own scope's
 	// runs, whose transcripts answer for its lineage (spec
 	// pose-governance-ledgers-indexed-by-scope D1).
-	all, recordLost, e := s.reviewRunRecords()
-	if e != nil {
-		return ReviewRun{}, e
-	}
+	// A keyed run's scope is the directory it is kept in: no record is read
+	// to find it (spec pose-evidence-ledgers-keyed-by-scope R2).
 	scope, found := "", false
-	for _, run := range all {
-		if run.RunID == id {
-			scope, found = run.Scope, true
-			break
+	var recordLost []string
+	if keyed, ok, e := s.keyedRunByID(id); e != nil {
+		return ReviewRun{}, e
+	} else if ok {
+		scope, found = keyed.Bundle.Scope, true
+	} else {
+		all, lost, e := s.reviewRunRecords()
+		if e != nil {
+			return ReviewRun{}, e
+		}
+		recordLost = lost
+		for _, run := range all {
+			if run.RunID == id {
+				scope, found = run.Scope, true
+				break
+			}
 		}
 	}
 	if !found {
@@ -330,11 +341,14 @@ func runProofIdentity(proof ReviewRunProof) string {
 	raw, _ := json.Marshal(proof)
 	return "rrp-" + strings.TrimPrefix(digestBytes(raw), "sha256:")
 }
-func runProofPath(id, proof string) (string, error) {
-	if !regexp.MustCompile(`^rrn-[0-9a-f]{16}$`).MatchString(id) || !regexp.MustCompile(`^rrp-[0-9a-f]{64}$`).MatchString(proof) {
+
+// runProofPath is where a proof of run is kept: beside the run, keyed or
+// in the proofs ledger of before (spec pose-evidence-ledgers-keyed-by-scope R1).
+func runProofPath(run ReviewRun, proof string) (string, error) {
+	if !regexp.MustCompile(`^rrn-[0-9a-f]{16}$`).MatchString(run.RunID) || !regexp.MustCompile(`^rrp-[0-9a-f]{64}$`).MatchString(proof) {
 		return "", fmt.Errorf("invalid run proof reference")
 	}
-	return filepath.ToSlash(filepath.Join(reviewRunProofDir, id, proof+".json")), nil
+	return path.Join(reviewRunPlaceOf(run).Proofs, proof+".json"), nil
 }
 
 // SignReviewRunProof reuses a loaded native issuer; no key or run is rewritten.
@@ -375,7 +389,7 @@ func (s Store) SignReviewRunProof(id string, key IssuerKey, ttl time.Duration, n
 		return ReviewRunProof{}, e
 	}
 	if apply {
-		rel, e := runProofPath(run.RunID, proof.ProofID)
+		rel, e := runProofPath(run, proof.ProofID)
 		if e != nil {
 			return ReviewRunProof{}, e
 		}
@@ -392,7 +406,7 @@ func (s Store) VerifyReviewRunProof(id, proofID string) (ReviewRunAssurance, err
 	if e != nil {
 		return ReviewRunAssurance{}, e
 	}
-	rel, e := runProofPath(id, proofID)
+	rel, e := runProofPath(run, proofID)
 	if e != nil {
 		return ReviewRunAssurance{}, e
 	}
@@ -421,7 +435,7 @@ func (s Store) VerifyReviewRunProofRecord(id, proofID string) (string, error) {
 	if e != nil {
 		return "", e
 	}
-	rel, e := runProofPath(id, proofID)
+	rel, e := runProofPath(run, proofID)
 	if e != nil {
 		return "", e
 	}
@@ -637,7 +651,7 @@ func (s Store) VerifyReviewRunProofAsSealed(id, proofID string) (ReviewRunAssura
 	if e != nil {
 		return ReviewRunAssurance{}, e
 	}
-	rel, e := runProofPath(id, proofID)
+	rel, e := runProofPath(run, proofID)
 	if e != nil {
 		return ReviewRunAssurance{}, e
 	}

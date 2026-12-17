@@ -673,7 +673,7 @@ func (s Store) ReadDelegationEvents(run ReviewRun) ([]DelegationEvent, error) {
 	if run.EventsDigest == "" {
 		return nil, nil
 	}
-	path := filepath.Join(s.Root, filepath.FromSlash(delegationEventsPath(run.RunID)))
+	path := InstancePath(s.Root, reviewRunPlaceOf(run).Events)
 	if run.eventsDir != "" {
 		path = filepath.Join(run.eventsDir, run.RunID+".events.ndjson")
 	}
@@ -699,10 +699,15 @@ func (s Store) ReadDelegationEvents(run ReviewRun) ([]DelegationEvent, error) {
 }
 
 func publishDelegationEvents(dir, runID string, events []byte) error {
+	return publishDelegationEventsAt(filepath.Join(dir, runID+".events.ndjson"), events)
+}
+
+// publishDelegationEventsAt publishes the normalized events at file.
+func publishDelegationEventsAt(file string, events []byte) error {
 	if len(events) > delegationEventsMaxBytes {
 		return fmt.Errorf("normalized events exceed %d-byte bound; nothing published", delegationEventsMaxBytes)
 	}
-	return PublishFile(filepath.Join(dir, runID+".events.ndjson"), events, 0600, PublishAuthoritative, PublishExpectation{Mode: ExpectAbsent})
+	return PublishFile(file, events, 0600, PublishAuthoritative, PublishExpectation{Mode: ExpectAbsent})
 }
 
 // DelegationStreamFinal is the final message an agent's stream carries, for

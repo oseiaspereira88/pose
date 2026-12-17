@@ -71,6 +71,14 @@ type RelocationEntry struct {
 // is not hashed, each record in it carries its own digest.
 const RelocationDirectoryDigest = "directory"
 
+// RelocationKeyedKind and RelocationKeyedDigest mark the move of a ledger
+// directory's records into the keyed evidence tree, each found by its id
+// (spec pose-evidence-ledgers-keyed-by-scope R4, R5).
+const (
+	RelocationKeyedKind   = "keyed"
+	RelocationKeyedDigest = "keyed"
+)
+
 // relocationEntrySchema is the schema new entries are written with.
 const relocationEntrySchema = 2
 
@@ -168,6 +176,12 @@ func validateRelocationEntry(entry RelocationEntry) error {
 	case "directory":
 		if entry.Digest != RelocationDirectoryDigest {
 			return errors.New("a directory entry carries a content digest")
+		}
+	case RelocationKeyedKind:
+		// The records of a ledger directory moved, each by the keyed rule,
+		// into the keyed evidence tree (spec pose-evidence-ledgers-keyed-by-scope R4).
+		if entry.Digest != RelocationKeyedDigest || entry.To != KeyedEvidenceRoot {
+			return errors.New("a keyed entry moves a ledger directory into the keyed evidence tree, without a content digest")
 		}
 	default:
 		return fmt.Errorf("unknown kind %q", entry.Kind)
@@ -785,6 +799,13 @@ func (s Store) RecordRelocationUndoable(from, to, operation string, directory bo
 // caller took from the moved object itself, held open through the move: the
 // journal never hashes what the destination's name holds by then, which
 // another writer may have replaced (batch round 35, knowledge Identity5).
+// recordKeyedRelocation records that the records of the ledger directory
+// from moved into the keyed evidence tree.
+func (s Store) recordKeyedRelocation(from, operation string) (RelocationEntry, error) {
+	entry, _, err := s.recordRelocationUndoable(from, KeyedEvidenceRoot, operation, false, RelocationKeyedDigest)
+	return entry, err
+}
+
 func (s Store) RecordRelocationOfDigest(from, to, operation, digest string) (RelocationEntry, func() error, error) {
 	if !strings.HasPrefix(digest, "sha256:") {
 		return RelocationEntry{}, nil, fmt.Errorf("pose: a relocation digest must be sha256, got %q", digest)
@@ -804,7 +825,9 @@ func (s Store) recordRelocationUndoable(from, to, operation string, directory bo
 		return RelocationEntry{}, nil, fmt.Errorf("pose: a relocation from %s to itself", from)
 	}
 	entry := RelocationEntry{SchemaVersion: relocationEntrySchema, From: from, To: to, Operation: operation}
-	if directory {
+	if digest == RelocationKeyedDigest {
+		entry.Digest, entry.Kind = RelocationKeyedDigest, RelocationKeyedKind
+	} else if directory {
 		entry.Digest, entry.Kind = RelocationDirectoryDigest, "directory"
 	} else if digest != "" {
 		entry.Digest = digest
@@ -1017,6 +1040,15 @@ func (s Store) resolveRelocated(recorded string, contentBound bool) (string, err
 		} else if !errors.Is(err, fs.ErrNotExist) {
 			return "", fmt.Errorf("pose: %s cannot be inspected: %w", p, err)
 		}
+	}
+	// A review record the keyed migration moved is found by its id, in the
+	// directory of its bundle, whose move the journal records; its content
+	// answers to the seal that cites it (spec
+	// pose-evidence-ledgers-keyed-by-scope R5).
+	if keyed, ok, err := s.resolveByKeyedRule(p); err != nil {
+		return "", err
+	} else if ok {
+		return keyed, nil
 	}
 	resolved, jerr := s.resolveThroughJournal(p, contentBound)
 	var inheritedMissing *InheritedDestinationMissing
