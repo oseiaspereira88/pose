@@ -31,7 +31,7 @@ def fixture(root, count, seed):
     active = set()
     totals = {"files": 0, "bytes": 0, "closed_files": 0, "closed_bytes": 0}
 
-    def emit(folder, name, text):
+    def write_fixture_file(folder, name, text):
         data = text.encode()
         (base / folder / name).write_bytes(data)
         totals["files"] += 1
@@ -47,7 +47,7 @@ def fixture(root, count, seed):
             active.add(slug)
         digest = hashlib.sha256(f"{seed}-{i}".encode()).hexdigest()
         proof = i // 8
-        emit("specs", slug + ".md", f"""---
+        write_fixture_file("specs", slug + ".md", f"""---
 slug: {slug}
 status: {'done' if closed else 'in-progress'}
 created_at: 2020-01-01
@@ -77,16 +77,16 @@ Synthetic fixture.
 """)
         if closed:
             if i == BUDGET["active"] or i % 8 == 0:
-                emit("review-run-proofs", f"{proof}.json", json.dumps({"proof": proof}))
+                write_fixture_file("review-run-proofs", f"{proof}.json", json.dumps({"proof": proof}))
             attempts = 1 + int((i + seed) % 3 == 0)
             for attempt in range(attempts):
-                emit("review-runs", f"{slug}-{attempt}.transcript",
+                write_fixture_file("review-runs", f"{slug}-{attempt}.transcript",
                      json.dumps({"proof": proof, "verdict": "rejected" if attempt + 1 < attempts else "accepted",
                                  "sample": digest * 32}))
             if (i + seed) % 5 == 0:
-                emit("reports", slug + ".json", json.dumps({"amendment": slug, "at": BUDGET["clock"]}))
+                write_fixture_file("reports", slug + ".json", json.dumps({"amendment": slug, "at": BUDGET["clock"]}))
             if i % 50 == 0:
-                emit("releases", slug + ".json", json.dumps({"release": slug}))
+                write_fixture_file("releases", slug + ".json", json.dumps({"release": slug}))
     return active, totals
 
 
