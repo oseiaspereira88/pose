@@ -4,10 +4,11 @@ status: draft
 created_at: 2026-11-17
 completed_at:
 supersedes:
-depends_on: pose-spec-catalogue-indexed-by-identity, pose-review-ledger-is-read-once-per-operation, pose-index-generation-integrity
+depends_on: pose-spec-catalogue-indexed-by-identity, pose-review-ledger-is-read-once-per-operation, pose-index-generation-integrity, pose-evidence-ledgers-keyed-by-scope
 priority: 1
 components: pose-mcp
 task_type: feature
+delivers: capability:governance-ledgers-indexed-by-scope
 ---
 
 # Spec: Ledgers de governança consultados por escopo e identidade
@@ -18,8 +19,8 @@ task_type: feature
 Encontrar bundles, atestações e runs por escopo/ID sem reparsear todos os registros em cada verificação.
 
 ### Business value
-O corpus pose-dist tem 1.752 arquivos de bundles, 1.671 de atestações e 402 de runs, somando cerca de 218 MiB. CurrentReviewBundle prepara o escopo e busca no ledger inteiro; arquivar apenas specs não elimina esse custo.
-Consulte a [investigação de escalabilidade](../reports/2026-11-17-spec-archive-and-input-scaling.md) para medições, limitações e inventário.
+Na medição de novembro de 2026, o corpus pose-dist tinha 1.752 arquivos de bundles, 1.671 de atestações e 402 de runs, somando cerca de 218 MiB. CurrentReviewBundle prepara o escopo e busca no ledger inteiro; arquivar apenas specs não elimina esse custo.
+Consulte a [investigação de escalabilidade](../../knowledge/reports/2026-11-17-spec-archive-and-input-scaling.md) para medições, limitações e inventário.
 
 ### Constraints
 Medição de 2026-12-02 (`check --strict` no pose-dist, perfil de CPU): o custo dominante não era decodificar cabeçalhos entre filtros, e sim cada operação de escopo ler e auditar os transcripts de todos os runs. Isso foi entregue à parte, por decisão do mantenedor, em `pose-review-scope-reads-its-own-transcripts` (280 s para 229 s). O que sobra deste plano: atestações e bundles, cujos nomes de arquivo não dizem o bundle, ainda são lidos por inteiro em cada operação (cerca de um quarto da CPU do check).
@@ -40,7 +41,13 @@ Não reduza o rigor dos verifiers, não use status done como prova, não conceda
 - R7: Before functional start, the baseline shall use the current engine with its operation-scoped ledger memo and record distinct-filter header decodes, copies, source reads and end-to-end verdicts for N at least 8 and 32 and K=1,8,32; the candidate shall bound each record header decode to one per operation capture plus selected payload verification, without hiding capture or audit cost.
 - R8: When any optional persistent ledger index is reused across operations, the engine shall replay the complete existing source closure before accepting cached parses and shall treat a new operation as new authorization and freshness evaluation.
 
+- R9: Medir o custo residual sobre o layout 2 já agrupado por escopo antes de adicionar índice. Reutilizar a seleção nativa se cumprir as garantias e o orçamento. Exigir equivalência de perdas, ordem e identidade para a leitura de escopo e a auditoria global.
+
 ## 3. Technical Plan
+
+### Integração com retenção
+
+Consulte a [ADR de ciclo de vida](../adr/2026-12-17-storage-lifecycle-and-historical-verification.md) e o [levantamento de dezembro](../../knowledge/reports/pose-storage-retention/2026-12-17/levantamento-retencao-pose.md). Comparar operações frias e quentes com e sem índice adicional. Manter a cobertura de registros sem bundle, nomes antigos e objetos realocados. O novo índice persistente permanece opcional.
 
 ### Affected areas
 ReadReviewBundles, headers, CurrentReviewBundle, ReadReviewAttestations e ReadReviewRuns; replay/outcomes/doctor que têm scans próprios devem usar a seleção qualificada ou declarar a razão para o scan global.
@@ -49,7 +56,7 @@ ReadReviewBundles, headers, CurrentReviewBundle, ReadReviewAttestations e ReadRe
 Construa projeções scope→bundles e bundle→attestations/runs com ordenação e critérios de latest idênticos aos atuais. Não armazene só a aprovação mais recente. Conserve a auditoria de inventário que demonstra completude; não faça o índice dizer que não há rejeições sem prova. Só inclua persistência se o baseline justificar; nesse caso, estenda a geração de forma versionada e publique com descriptor/CAS após replay do closure. Separe índice de seleção, payload imutável e verificação criptográfica; lookup rápido não é aprovação.
 
 ### Proposed contract: ledger-selection/v1
-A entrega principal é um índice reverso em memória por operação, não um segundo store autoritativo persistente. Preserve os contratos done pose-review-ledger-is-read-once-per-operation (memo por produtor/raiz/filtro), pose-federated-source-proof-is-computed-once-per-operation (prova por identidade/pin) e pose-index-material-is-kept-per-repository-state (replay de closure entre operações). Esta spec acrescenta seleção entre filtros diferentes e redução de decodificação/cópia; não promete reduzir releitura obrigatória de bytes para provar frescor.
+A entrega principal é seleção limitada por escopo. Use o mapa de diretórios do layout 2 como índice natural e complemente com índice reverso por operação apenas onde a medição justificar. Preserve os contratos done pose-review-ledger-is-read-once-per-operation (memo por produtor/raiz/filtro), pose-federated-source-proof-is-computed-once-per-operation (prova por identidade/pin) e pose-index-material-is-kept-per-repository-state (replay de closure entre operações). Esta spec acrescenta seleção entre filtros diferentes e redução de decodificação/cópia; não promete reduzir releitura obrigatória de bytes para provar frescor.
 
 Limites: use no máximo 10.000 entradas por coleção e os limites de input/retido da operação pai, sem elevar tetos dos readers atuais. Guarde IDs, ordenação, owners atribuídos e perdas não atribuídas; o payload canônico e as assinaturas são sempre verificados. Enumeração parcial, índice desconhecido e orçamento esgotado são coverage loss/unavailable existentes, nunca coleção vazia. Persistência, se incluída, usa geração verificada e replay completo de bytes e diretórios antes do reuso; mtime/HEAD não substituem replay. Sem prova de benefício adicional no baseline com memo, entregue apenas o índice por operação.
 
@@ -63,13 +70,16 @@ Para N registros e K filtros distintos, decodifique os N cabeçalhos no máximo 
 - modified: pose-mcp/internal/pose/review_dispatch.go
 - modified: pose-mcp/internal/pose/review_operation_view.go
 - modified: pose-mcp/internal/pose/index_generation.go
-- modified: .pose/indexes/validation-matrix.json
+- modified: .pose/governance/validation-matrix.json
 
 ### API/contract changes
 Adote o contrato versionado da ADR proposta antes da implementação. Fixe schemas, erros, limites e comportamento legado antes do start funcional, usando os contratos propostos nesta spec; atualize help, catálogo MCP, goldens e scaffolds que a implementação efetivamente afetar antes de selar o sujeito.
 
 ### Technical risks
 A auditoria de completude pode continuar O(N) em metadados por operação. O ganho pretendido é parar o parse/cópia O(Q×N); não prometer ausência de toda varredura.
+
+### Delivery targets
+- capability:governance-ledgers-indexed-by-scope module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
 
 ## 4. Tasks
 

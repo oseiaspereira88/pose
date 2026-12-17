@@ -4,10 +4,11 @@ status: draft
 created_at: 2026-11-17
 completed_at:
 supersedes:
-depends_on: pose-governance-ledgers-indexed-by-scope
+depends_on: pose-governance-ledgers-indexed-by-scope, pose-storage-evidence-portability, pose-storage-scale-benchmarks
 priority: 2
 components: pose-mcp
 task_type: feature
+delivers: surface:review-evidence-packs-preserve-witnesses
 ---
 
 # Spec: Pacotes de evidência histórica preservam witnesses e rejeições
@@ -19,7 +20,7 @@ Permitir compactação reversível e verificável de registros históricos sem e
 
 ### Business value
 A maior parte dos bytes acumulados está em registros de revisão, não nos aproximadamente 4,9 MB de specs. Uma política de armazenamento merece contrato separado do catálogo ativo; esconder evidência antiga não equivale a preservá-la.
-Consulte a [investigação de escalabilidade](../reports/2026-11-17-spec-archive-and-input-scaling.md) para medições, limitações e inventário.
+Consulte a [investigação de escalabilidade](../../knowledge/reports/2026-11-17-spec-archive-and-input-scaling.md) para medições, limitações e inventário.
 
 ### Constraints
 Preserve os gates e os registros imutáveis existentes. Esta spec planeja funcionalidade futura; não há implementação nem aprovação de entrega implícita no draft. Submeta a [ADR proposta](../adr/2026-11-17-separate-active-spec-discovery-from-historical-artifact-resolution.md) e os contratos da spec à revisão antes do start funcional.
@@ -36,7 +37,13 @@ Não reduza o rigor dos verifiers, não use status done como prova, não conceda
 - R5: When any supported reader or consuming project cannot resolve packs, migration shall remain disabled and the engine shall retain the original storage layout.
 - R6: When evidence is packed, retention shall remain without automatic expiry and the engine shall neither prune Git history nor treat scope terminality as permission to discard records.
 
+- R7: Publicar somente cópias verificáveis nesta etapa. Medir custo por busca, pico de disco, bytes de checkout e deltas do Git em pacotes imutáveis com tamanho limitado. Preservar cada falha, testemunho, reserva, continuação e recusa.
+
 ## 3. Technical Plan
+
+### Integração com retenção
+
+Consulte a [ADR de ciclo de vida](../adr/2026-12-17-storage-lifecycle-and-historical-verification.md) e o [levantamento de dezembro](../../knowledge/reports/pose-storage-retention/2026-12-17/levantamento-retencao-pose.md). Usar como controle o ensaio de 13.500 arquivos do relatório. Comparar zlib por arquivo com o formato escolhido e incluir manifesto e índices na conta. A substituição física é exclusiva de pose-storage-pack-adoption.
 
 ### Affected areas
 Resolução de payloads/witnesses/transcripts loose e packed, history-check e a nova manutenção de packs; não depende da movimentação de specs.
@@ -57,13 +64,16 @@ Meça bytes loose, pack e histórico Git separadamente; a leitura de uma prova n
 - modified: pose-mcp/internal/pose/review_bundle.go
 - modified: pose-mcp/internal/cli/historycheck.go
 - created: pose-mcp/internal/cli/review_evidence_pack.go
-- modified: .pose/indexes/validation-matrix.json
+- modified: .pose/governance/validation-matrix.json
 
 ### API/contract changes
 Adote o contrato versionado da ADR proposta antes da implementação. Fixe schemas, erros, limites e comportamento legado antes do start funcional, usando os contratos propostos nesta spec; atualize help, catálogo MCP, goldens e scaffolds que a implementação efetivamente afetar antes de selar o sujeito.
 
 ### Technical risks
 Este é planejamento condicionado à decisão do maintainer sobre armazenamento. Não altera retention_ttl_seconds:0, não autoriza deleção e não está no caminho crítico da primeira correção do doctor.
+
+### Delivery targets
+- surface:review-evidence-packs-preserve-witnesses module:pose-mcp profile:cli-surface entrypoint:pose-mcp/cmd/pose/main.go
 
 ## 4. Tasks
 

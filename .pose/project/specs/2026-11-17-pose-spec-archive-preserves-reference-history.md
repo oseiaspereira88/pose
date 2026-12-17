@@ -4,10 +4,11 @@ status: draft
 created_at: 2026-11-17
 completed_at:
 supersedes:
-depends_on: pose-spec-catalogue-indexed-by-identity, pose-spec-discovery-selects-active-work, pose-instance-layout-decision, pose-instance-layout-migrator
+depends_on: pose-spec-catalogue-indexed-by-identity, pose-spec-discovery-selects-active-work, pose-instance-layout-decision, pose-instance-layout-migrator, pose-instance-layout-switch
 priority: 1
 components: pose-mcp
 task_type: feature
+delivers: surface:spec-archive-preserves-reference-history
 ---
 
 # Spec: Arquivo físico de specs preserva identidade e prova histórica
@@ -19,10 +20,10 @@ Arquivar automaticamente a spec done após fechamento governado, com migração 
 
 ### Business value
 Mover uma spec done para fora da árvore reconhecida hoje torna GetSpec incapaz de resolvê-la e faz follow-ups sumirem sem perda de cobertura explícita. A prova federada compara revisões usando o caminho atual; a migração precisa preservar a localização em cada revisão.
-Consulte a [investigação de escalabilidade](../reports/2026-11-17-spec-archive-and-input-scaling.md) para medições, limitações e inventário.
+Consulte a [investigação de escalabilidade](../../knowledge/reports/2026-11-17-spec-archive-and-input-scaling.md) para medições, limitações e inventário.
 
 ### Constraints
-Decisão do mantenedor (2026-12-02): o arquivamento é o comportamento padrão. Reancorado no layout: o destino e o journal de realocação são os da ADR `pose-instance-layout-decision`, e as instâncias existentes passam a arquivar pelo mesmo migrador (`pose-instance-layout-migrator`), para que nenhuma spec migre duas vezes. A R1 ("quando a instância adotou explicitamente") vale até o layout novo; a partir dele, a adoção é o padrão.
+Decisão do mantenedor (2026-12-02): o arquivamento é o comportamento padrão. Reancorado no layout: o destino e o journal de realocação são os da ADR `pose-instance-layout-decision`, e as instâncias existentes passam a arquivar pelo mesmo migrador (`pose-instance-layout-migrator`), para que nenhuma spec migre duas vezes. O layout 2 terá arquivamento por padrão após a qualificação dos leitores e da migração. A adoção de retenção de evidências continua separada.
 Preserve os gates e os registros imutáveis existentes. Esta spec planeja funcionalidade futura; não há implementação nem aprovação de entrega implícita no draft. Submeta a [ADR proposta](../adr/2026-11-17-separate-active-spec-discovery-from-historical-artifact-resolution.md) e os contratos da spec à revisão antes do start funcional.
 
 ### Non-goals
@@ -30,7 +31,7 @@ Não reduza o rigor dos verifiers, não use status done como prova, não conceda
 
 ## 2. Requirements
 
-- R1: When an instance has explicitly adopted the archive contract and a spec passes the existing close gate, close shall publish its done transition and recoverable archive operation into .pose/archive/specs without requiring an additional user command.
+- R1: When the archive contract is qualified and enabled (by default on layout 2 after the compatibility gate) and a spec passes the existing close gate, close shall publish its done transition and recoverable archive operation into .pose/project/specs/archive without requiring an additional user command.
 - R2: When a read resolves an archived spec by identity or pinned revision, the engine shall find its canonical content and original historical location without modifying sealed bundles, attestations, receipts or Git history.
 - R3: When archive publication is interrupted or races with another writer, the engine shall expose an explicit pending or unavailable state, prevent duplicate executable identities and resume idempotently from a journal bound to expected inputs.
 - R4: When migrating existing done specs, preview shall enumerate identities, source and destination digests, links, proof compatibility and engine consumers; apply shall require the preview digest and current project authority, and shall refuse changed inputs.
@@ -56,24 +57,30 @@ Não reduza o rigor dos verifiers, não use status done como prova, não conceda
 - R21: After A5 publishes a verified v2 generation containing the complete journal digest, the engine shall retain its immutable publication snapshot outside generation inputs and normal generation pruning; later unrelated index staleness shall not reopen the resolved archive operation.
 - R22: When journals from branches/worktrees are merged, location selection shall be reconstructed deterministically from their causal chains; independent identities shall commute, divergent histories of one identity shall conflict, and a hand-merged derived manifest shall never override authoritative journals.
 
+- R23: Mover apenas specs done para `.pose/project/specs/archive/` e preservar o ramo como coleção disjunta da descoberta ativa. Separar o evento spec-close-record/v1 do futuro spec-closure/v1. A realocação não inicia por si só um relógio de expiração de evidência.
+
 ## 3. Technical Plan
+
+### Integração com retenção
+
+Consulte a [ADR de ciclo de vida](../adr/2026-12-17-storage-lifecycle-and-historical-verification.md) e o [levantamento de dezembro](../../knowledge/reports/pose-storage-retention/2026-12-17/levantamento-retencao-pose.md). Testar colisão entre arquivo e árvore ativa, emendas, follow-ups abertos, pins antigos e restore sem reabertura. Os comandos propostos continuam condicionados à qualificação de todos os consumidores.
 
 ### Affected areas
 Transição real de close (CLI e domínio), journal de archive, leitores de ambas as árvores, binding de geração, cursores, normalização de claims e caminhos, follow-ups, criação/restauração e compatibilidade federada.
 
 ### Approach
-Use .pose/archive/specs com o mesmo layout relativo da spec e um registro de relocação por identidade/revisão/digests. Preserve bytes da spec concluída ao mover. Aplique C0/A1–A5 e a atribuição qualificada da ADR: nenhum rename de vários arquivos é anunciado como transação atômica. Proponha spec-archive preview/apply/resume/status/restore com dry-run e seleção de projeto; nomes são parte desta spec, não comandos já entregues. Resolva caminhos antigos no commit selado; aliases são referências, nunca uma segunda spec executável. Migre links de Markdown e do site ou forneça resolução de links preservada. Qualifique writer/reader em todos os comandos que o inventário identifica; mantenha instâncias antigas no layout antigo até qualificação.
+Use .pose/project/specs/archive com o mesmo layout relativo da spec e um registro de relocação por identidade/revisão/digests. Preserve bytes da spec concluída ao mover. Aplique C0/A1–A5 e a atribuição qualificada da ADR: nenhum rename de vários arquivos é anunciado como transação atômica. Proponha spec-archive preview/apply/resume/status/restore com dry-run e seleção de projeto; nomes são parte desta spec, não comandos já entregues. Resolva caminhos antigos no commit selado; aliases são referências, nunca uma segunda spec executável. Migre links de Markdown e do site ou forneça resolução de links preservada. Qualifique writer/reader em todos os comandos que o inventário identifica; mantenha instâncias antigas no layout antigo até qualificação.
 
 ### Proposed contract: spec-relocation/v1
-O close atual de spec não tem recibo: closeout_receipt.go só cobre milestone/roadmap, e o checkpoint de spec é removido no fim. Esta feature adiciona spec-close-record/v1 como evento no próprio .pose/relocations/operations/<id>.jsonl; não cria nem depende de um recibo antigo inexistente. O novo evento é governance, incluído no binding do journal e na exceção estrita de produtor/commit. Grave close-prepared antes da transição e spec-closed somente depois da publicação durável e verificada do lifecycle. A ausência de evento spec-closed após crash é pending, não done legado seguro.
+O close atual de spec não tem recibo: closeout_receipt.go só cobre milestone/roadmap, e o checkpoint de spec é removido no fim. Esta feature adiciona spec-close-record/v1 como evento no próprio .pose/project/relocations/operations/<id>.jsonl; não cria nem depende de um recibo antigo inexistente. O novo evento é governance, incluído no binding do journal e na exceção estrita de produtor/commit. Grave close-prepared antes da transição e spec-closed somente depois da publicação durável e verificada do lifecycle. A ausência de evento spec-closed após crash é pending, não done legado seguro.
 
 O plano de operação contém kind (auto-close|legacy-migration|restore), operation_id, contexto/base_revision e items ordenados por identidade, com arquivos/layout, blobs pre/post, hashes e predecessor de localização. Auto-close tem um item; migração em lote tem M itens e um plano/digest, com A2–A4 idempotentes por item e um único A5 global. Commit obrigatório vale entre operações independentes, não entre itens do lote. Limites propostos: 10.000 identidades, 100.000 arquivos e 128 MiB de metadados observados, sempre subordinados a limites menores do pai; mova payloads em stream com orçamento, sem reter a árvore toda. Nenhum limite autoriza truncar o plano.
 
 Para done legacy, use observação do commit/blob que já contém done e as evidências de review aplicáveis ao contrato histórico, sem inventar recibo v1 ou data antiga de close. A migração não cria spec-close-record de fechamento retrospectivo: seu evento é migration-source-observed. Compare o veredito original e preserve seus blockers/limitações; ausência de prova que o contrato exige continua bloqueio. Teste expressamente done legacy sem qualquer recibo/checkpoint de close. Registre fonte e data da observação atual, não uma aprovação nova.
 
-A3 publica location-committed no journal por append/CAS de sequência; ele é a autoridade de localização. O mapa .pose/indexes/spec-locations.json é derivado dos journals, oitavo arquivo da geração v2, publicado por A5 com o descriptor por último. Não digira esse mapa como input specs-input/v2: isso seria ciclo. Binding cobre árvores de specs e journals canônicos; o mapa é output verificado contra eles. Catalogue usa o provider archive desta feature para resolver identidade/revisão, sem exigir a feature no gate anterior do catalogue.
+A3 publica location-committed no journal por append/CAS de sequência; ele é a autoridade de localização. O mapa .pose/index/spec-locations.json é derivado dos journals, oitavo arquivo da geração v2, publicado por A5 com o descriptor por último. Não digira esse mapa como input specs-input/v2: isso seria ciclo. Binding cobre árvores de specs e journals canônicos; o mapa é output verificado contra eles. Catalogue usa o provider archive desta feature para resolver identidade/revisão, sem exigir a feature no gate anterior do catalogue.
 
-A5 inclui no descriptor v2 archive_completions com operation_id e digest do journal complete, e retém uma cópia imutável desse descriptor verificado em .pose/indexes/relocation-publications/<generation-id>.json depois da publicação live confirmada. Essa cópia é output, não input de geração/journal/federated-material, e não segue a poda normal de generations. O histórico imutável verifica missing/rewritten. Estado resolved deriva dessa publicação histórica e do digest do journal, não de a geração corrente continuar fresh para sempre. Edição posterior de uma spec pode tornar o projeto stale sem reabrir a operação antiga. Não alegue que a snapshot histórica torna o índice atual current.
+A5 inclui no descriptor v2 archive_completions com operation_id e digest do journal complete, e retém uma cópia imutável desse descriptor verificado em .pose/index/relocation-publications/<generation-id>.json depois da publicação live confirmada. Essa cópia é output, não input de geração/journal/federated-material, e não segue a poda normal de generations. O histórico imutável verifica missing/rewritten. Estado resolved deriva dessa publicação histórica e do digest do journal, não de a geração corrente continuar fresh para sempre. Edição posterior de uma spec pode tornar o projeto stale sem reabrir a operação antiga. Não alegue que a snapshot histórica torna o índice atual current.
 
 Se a publicação live ocorreu e a retenção da snapshot falhou, A5 continua pendente sob a barreira; resume confirma o descriptor live e retém a cópia ou publica nova geração verificada se a evidência antiga não estiver disponível. Nunca fabrique prova de publicação passada. O resultado só anuncia resolved depois da cópia durável/read-back; o journal complete continua imutável e não incorpora o futuro generation_id.
 
@@ -87,7 +94,7 @@ Obrigatórios no commit POSE-Relocation e verificados por conteúdo: fontes/dest
 Cada item referencia o evento de localização predecessor por operation_id+digest; ordene por causalidade, não por relógio. Journals de identidades independentes comutam e recompõem spec-locations.json mesmo se o merge textual desse arquivo falhar. Duas pontas divergentes para a mesma identidade são relocation-identity-conflict, não last-writer-wins. Manifesto divergente dos journals é coverage loss/unavailable até reconstrução; não autoriza alias por ser JSON bem formado. Reconcile deve ter preview/digest/contexto e manter todos os journals; uma decisão material não é tomada pelo agente em nome do owner. Restore cria novo evento/operação, sem reescrever o journal completo anterior. Teste dois branches/worktrees com identidades distintas e, separadamente, dois moves concorrentes da mesma identidade.
 
 ### Paths, writer barrier e composição com executores
-Use .pose/relocations/operations/<operation-id>.jsonl para os eventos autoritativos de classe governance. O manifesto .pose/indexes/spec-locations.json é derived-index reconstruível, não autoridade CAS paralela; A3 comita o evento no journal. Snapshots relocation-publications também são outputs derived-index, mas sua retenção é imutável e verificada pelo histórico. Journals e snapshots devem ser tracked no Git; staging e .project.lock devem ser ignorados. A adoção verifica com git check-ignore que journals e snapshots não são ignorados e lock/staging são; falha recusa adoção. O motor atual não gera .gitignore; qualifique as regras da própria instância e teste clone limpo do commit POSE-Relocation. O lock .pose/relocations/.project.lock é runtime derived-evidence, excluído explicitamente do binding. O specs-input/v2 digere os arquivos canônicos e ausência, recusando entradas desconhecidas/ilegíveis fora das classes de staging/lock reconhecidas.
+Use .pose/project/relocations/operations/<operation-id>.jsonl para os eventos autoritativos de classe governance. O manifesto .pose/index/spec-locations.json é derived-index reconstruível, não autoridade CAS paralela; A3 comita o evento no journal. Snapshots relocation-publications também são outputs derived-index, mas sua retenção é imutável e verificada pelo histórico. Journals e snapshots devem ser tracked no Git; staging e .project.lock devem ser ignorados. A adoção verifica com git check-ignore que journals e snapshots não são ignorados e lock/staging são; falha recusa adoção. O motor atual não gera .gitignore; qualifique as regras da própria instância e teste clone limpo do commit POSE-Relocation. O lock .pose/project/relocations/.project.lock é runtime derived-evidence, excluído explicitamente do binding. O specs-input/v2 digere os arquivos canônicos e ausência, recusando entradas desconhecidas/ilegíveis fora das classes de staging/lock reconhecidas.
 
 A adoção qualifica geração v2 antes de criar qualquer prepare de close/arquivo. Os eventos close-prepared e spec-closed definidos na tabela da ADR registram archive_required, operation_id, committed_source_revision/path/blob, pre_close_digest, post_close_digest e delta lifecycle exato. A precondição de archive automático exige que cada arquivo pre-C0 corresponda ao blob commitado; se houver alteração operacional não commitada além do delta do próprio close, oriente commit antes do close, sem inventar prova. O verificador aceita parent blob igual ao post-close (rename puro), ou parent igual ao pre-close com o delta C0 exato; qualquer outro parent/blob/campo recusa a exceção.
 
@@ -119,7 +126,7 @@ Inventarie uma vez por operação e mova O(M) arquivos/bytes do plano, mais a au
 - modified: pose-mcp/internal/cli/help_catalog.go
 - modified: POSE.md
 - modified: locales/pt-BR/POSE.md
-- modified: .pose/indexes/validation-matrix.json
+- modified: .pose/governance/validation-matrix.json
 
 - modified: pose-mcp/internal/pose/delivery_integrity.go
 - modified: pose-mcp/internal/pose/index_generation.go
@@ -147,6 +154,9 @@ Adote o contrato versionado da ADR proposta antes da implementação. Fixe schem
 
 ### Technical risks
 A elegibilidade inicial é apenas done. Não mova superseded/abandoned automaticamente nesta entrega. O resultado do close e o estado de arquivamento precisam distinguir terminalidade de falha operacional posterior; não faça rollback do lifecycle/novo close record já duráveis para ocultar falha de movimentação.
+
+### Delivery targets
+- surface:spec-archive-preserves-reference-history module:pose-mcp profile:cli-surface entrypoint:pose-mcp/cmd/pose/main.go
 
 ## 4. Tasks
 

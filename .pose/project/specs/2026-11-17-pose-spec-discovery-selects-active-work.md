@@ -8,6 +8,7 @@ depends_on: pose-spec-catalogue-indexed-by-identity
 priority: 1
 components: pose-mcp
 task_type: feature
+delivers: surface:spec-discovery-selects-active-work, contract:spec-discovery-selects-active-work
 ---
 
 # Spec: Descoberta mostra trabalho ativo e oferece histórico explícito
@@ -19,7 +20,7 @@ Mostrar trabalho pendente como visão padrão de descoberta CLI/MCP sem apagar s
 
 ### Business value
 No corpus observado, pose-dist tem 507 specs done e 22 draft; a apresentação padrão mistura trabalho e histórico. Filtrar por status depois de ler todos os corpos não elimina o custo de descoberta.
-Consulte a [investigação de escalabilidade](../reports/2026-11-17-spec-archive-and-input-scaling.md) para medições, limitações e inventário.
+Consulte a [investigação de escalabilidade](../../knowledge/reports/2026-11-17-spec-archive-and-input-scaling.md) para medições, limitações e inventário.
 
 ### Constraints
 Preserve os gates e os registros imutáveis existentes. Esta spec planeja funcionalidade futura; não há implementação nem aprovação de entrega implícita no draft. Submeta a [ADR proposta](../adr/2026-11-17-separate-active-spec-discovery-from-historical-artifact-resolution.md) e os contratos da spec à revisão antes do start funcional.
@@ -39,7 +40,13 @@ Não reduza o rigor dos verifiers, não use status done como prova, não conceda
 
 - R8: When an MCP client omits discovery_contract or declares the legacy contract, the server shall preserve the existing complete listing and status-filter semantics and response shape on complete coverage; incomplete coverage shall return a tool error rather than a partial success, including legacy Conductor error fixtures; the v2 active default shall require an explicit acknowledged contract or a qualified client migration gate, including Conductor retrospective, gantt and metrics fixtures.
 
+- R9: A projeção ativa mostra como consultar pendências de specs terminais sem promover essas specs a trabalho ativo. O acesso por identidade mantém o mesmo resultado antes e depois de uma movimentação comprovada.
+
 ## 3. Technical Plan
+
+### Integração com retenção
+
+Consulte a [ADR de ciclo de vida](../adr/2026-12-17-storage-lifecycle-and-historical-verification.md) e o [levantamento de dezembro](../../knowledge/reports/pose-storage-retention/2026-12-17/levantamento-retencao-pose.md). Comparar listagem, follow-ups, contagens e paginação em ambos os modos de revisão com uma spec encerrada e uma obrigação ainda aberta.
 
 ### Affected areas
 Entry points specs/pose_list_specs, paginação e cursor, help e clientes Harne8; mantenha as consultas internas de roadmaps, dívida e prova com universo completo explícito.
@@ -84,7 +91,7 @@ Depois da captura completa, materializar uma página ativa não lê corpos de H 
 - modified: pose-mcp/internal/pose/roadmaps.go
 - modified: POSE.md
 - modified: locales/pt-BR/POSE.md
-- modified: .pose/indexes/validation-matrix.json
+- modified: .pose/governance/validation-matrix.json
 
 - modified: pose-mcp/internal/scaffold/dist/POSE.md
 - modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md
@@ -96,6 +103,10 @@ Adote o contrato versionado da ADR proposta antes da implementação. Fixe schem
 
 ### Technical risks
 A mudança do default é contrato público. Conclua o inventário de consumidores externos e atualize catálogo/goldens MCP e documentação antes do start.
+
+### Delivery targets
+- surface:spec-discovery-selects-active-work module:pose-mcp profile:cli-surface entrypoint:pose-mcp/cmd/pose/main.go
+- contract:spec-discovery-selects-active-work module:pose-mcp profile:api-contract entrypoint:pose-mcp/cmd/pose/main.go
 
 ## 4. Tasks
 

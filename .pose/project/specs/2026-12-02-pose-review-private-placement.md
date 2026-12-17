@@ -9,6 +9,7 @@ remediates:
 priority: 27
 components: pose-mcp
 task_type: adr
+delivers: capability:review-private-placement
 ---
 
 # Spec: Destino e sigilo de review-private no layout novo
@@ -37,19 +38,33 @@ O que não está nos requisitos abaixo.
 - R2: A regra escolhida é verificada por um teste (nada privado num caminho versionado quando a regra diz fora).
 - R3: O mapa de migração usa a decisão.
 
+- R4: Excluir sessões, credenciais, logs privados e locks do Git, de pacotes exportáveis, de relatórios públicos e do inventário nominal. Publicar somente contagens permitidas. Proteger sessão ativa, retomável ou de dono desconhecido.
+
 ## 3. Technical Plan
 
-Os artefatos e os alvos de entrega são fixados antes do start.
+### Integração com retenção
+
+Consulte a [ADR de ciclo de vida](../adr/2026-12-17-storage-lifecycle-and-historical-verification.md) e o [levantamento de dezembro](../../knowledge/reports/pose-storage-retention/2026-12-17/levantamento-retencao-pose.md). Testar diretório já existente, clone sem material privado, permissões incorretas, troca por symlink e processo concorrente. Confirmar ausência dos bytes em logs, pacotes e git ls-files.
+
+### Artifacts
+- created: .pose/project/adr/2026-12-17-review-private-access-and-placement.md
+- modified: pose-mcp/internal/pose/layout_migration.go
+- modified: pose-mcp/internal/pose/review_run_continuity.go
+- created: pose-mcp/internal/pose/review_private_placement_test.go
+- modified: .gitignore
+
+### Delivery targets
+- capability:review-private-placement module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
 
 ## 4. Tasks
 
-- [ ] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
+- [ ] Definir permissões, propriedade, migração e compatibilidade em ADR
 - [ ] Implementar e testar
 - [ ] Revisão e fechamento em lote
 
 ## 6. Validation
 
-A estratégia e o rastreio dos requisitos são escritos antes do start.
+Compare instalação, atualização e retomada em duas worktrees. Exercite permissões e recusa de exposição em cada caminho de exportação. Execute `pose lint-spec pose-review-private-placement --strict --ready-check` e, na implementação, a validação estrita de pose-mcp.
 
 ## 7. Final Report
 

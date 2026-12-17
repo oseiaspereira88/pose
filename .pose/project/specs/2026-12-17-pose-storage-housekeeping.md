@@ -1,0 +1,73 @@
+---
+slug: pose-storage-housekeeping
+status: draft
+created_at: 2026-12-17
+completed_at:
+depends_on: pose-storage-cleanup-plans, pose-storage-scale-benchmarks
+priority: 16
+components: pose-mcp
+task_type: feature
+delivers: capability:storage-housekeeping
+surface: standard
+---
+
+# Spec: Manutenção automática limitada e observável
+
+## 1. Intent
+
+### Goal
+Executar manutenção de baixo risco nos pontos em que o motor conhece o fim do trabalho, sem exigir um serviço residente.
+
+### Business value
+Uma instalação de longa duração não deve depender de lembretes manuais para limitar caches e temporários.
+
+### Constraints
+Preserve as instâncias sem adoção e os contratos selados. Siga as condições do [roadmap](../roadmaps/pose-storage-sustainability.md) e da [ADR em proposta](../adr/2026-12-17-storage-lifecycle-and-historical-verification.md). A prioridade ordena trabalho disponível, sem substituir dependências.
+
+### Non-goals
+Não agendar expurgo de evidência, submeter mudanças ao Git, fazer rede implícita ou atrasar comandos de leitura.
+
+## 2. Requirements
+
+- R1: Usar o planejador comum apenas para temporários e caches locais comprovadamente descartáveis. Respeitar modos off, proven e retention do mecanismo existente e permitir execução manual independente.
+- R2: Executar após fronteiras de término comprovadas. Impor tetos configuráveis de tempo, bytes, entradas e frequência. Retomar com cursor validado e impedir dois coletores simultâneos.
+- R3: Isolar falhas da manutenção do resultado da tarefa. Reportar execução parcial, causa, custo, bytes efetivamente recuperados e próxima ação no doctor. Degradar para nenhuma escrita se a política não puder ser resolvida.
+- R4: Conservar trilha operacional limitada por rotação sem ciclos de geração de relatórios. Permitir desligar imediatamente novas rodadas sem abandonar uma operação já iniciada.
+
+## 3. Technical Plan
+
+### Affected areas
+Integrar os pontos de término já usados pelo cleanup de lotes e a gestão de cache. Sob pressão de espaço, respeitar os mesmos limites de segurança. Usar travas do produtor e controle de cadência por instância.
+
+### Artifacts
+- created: pose-mcp/internal/pose/storage_maintenance.go
+- created: pose-mcp/internal/pose/storage_maintenance_test.go
+- modified: pose-mcp/internal/pose/housekeeping.go
+- modified: pose-mcp/internal/cli/review_batch.go
+- modified: pose-mcp/internal/cli/doctor.go
+
+### Delivery targets
+- capability:storage-housekeeping module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
+
+## 4. Tasks
+
+- [ ] Medir custo e fixar orçamentos de varredura.
+- [ ] Conectar fronteiras de término e rotação.
+- [ ] Exercitar modo desligado e falhas recuperáveis.
+
+## 5. Decisions
+
+Automação restrita aos itens de menor risco. A manutenção de dados compartilhados continua uma operação governada.
+
+## 6. Validation
+
+### Strategy
+Rodar dois lotes concorrentes, modo off, relógio deslocado, falha após retomada e leitor lento. Verificar tempo máximo, parada, veredito original e crescimento limitado do log.
+
+### Deterministic checks
+Execute `pose lint-spec pose-storage-housekeeping --strict --ready-check`. Antes de implementar, rode `pose assess discover --if-stale --component pose-mcp`. Valide o módulo com `pose validate --strict --module pose-mcp` e os casos acima.
+
+## 7. Final Report
+
+### Delivered scope
+Proposta de trabalho. A aceitação depende dos critérios e ensaios acima.

@@ -1,0 +1,74 @@
+---
+slug: pose-storage-index-publication-cost
+status: draft
+created_at: 2026-12-17
+completed_at:
+depends_on: pose-storage-scale-benchmarks, pose-index-commits-carry-pose-index
+priority: 9
+components: pose-mcp
+task_type: feature
+delivers: capability:storage-index-publication-cost
+surface: standard
+---
+
+# Spec: Custo das gerações de índice e do histórico Git
+
+## 1. Intent
+
+### Goal
+Reduzir mudanças de índice sem alteração semântica e quantificar o custo real no Git.
+
+### Business value
+O estudo de delivery-integrity encontrou 2.050 blobs na seleção pelos dois caminhos. Pacote de transporte, working tree e objetos locais têm perfis muito diferentes.
+
+### Constraints
+Preserve as instâncias sem adoção e os contratos selados. Siga as condições do [roadmap](../roadmaps/pose-storage-sustainability.md) e da [ADR em proposta](../adr/2026-12-17-storage-lifecycle-and-historical-verification.md). A prioridade ordena trabalho disponível, sem substituir dependências.
+
+### Non-goals
+Não remover task-map.json, o descritor atual ou snapshots de realocação. Não reescrever história nem executar manutenção global do Git.
+
+## 2. Requirements
+
+- R1: Medir checkout, objetos novos, pacote de transferência reproduzível e linhas alteradas com entradas idênticas, uma spec nova, versão publicada, lote e merge.
+- R2: Garantir bytes e identidade estáveis para a mesma entrada. Evitar republicações idênticas e commits vazios respeitando travas, descritor, POSE-Index, revisão fixada e frescor.
+- R3: Comparar a publicação atual com projeções locais reconstruíveis e particionamento determinístico. Adotar mudança de formato somente com orçamento aprovado, leitor de transição, compatibilidade de CI e restauração demonstrada.
+- R4: Demonstrar leitura sem cache e sem rede em clone limpo e worktree de revisão. Uma projeção ausente não pode significar um conjunto vazio de obrigações.
+
+## 3. Technical Plan
+
+### Affected areas
+Instrumentar o gerador antes de otimizar. Distinguir entradas governadas, conjunto publicado, gerações ignoradas e snapshots permanentes. Medir a frequência dos produtores de commits de índice após a adoção de POSE-Index.
+
+### Artifacts
+- created: pose-mcp/internal/pose/storage_index_cost.go
+- created: pose-mcp/internal/pose/storage_index_cost_test.go
+- modified: pose-mcp/internal/pose/index_generation.go
+- modified: pose-mcp/internal/cli/index_generation_build.go
+- modified: pose-mcp/internal/pose/index_commit.go
+- modified: pose-mcp/internal/pose/delivery_integrity.go
+
+### Delivery targets
+- capability:storage-index-publication-cost module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
+
+## 4. Tasks
+
+- [ ] Medir a linha de base e propor opção compatível.
+- [ ] Suprimir publicações redundantes comprovadas.
+- [ ] Exercitar leitores antigos e clones novos.
+
+## 5. Decisions
+
+Usar o custo do cenário real de distribuição para julgar a mudança. Não inferir economia de rede pelo tamanho aparente.
+
+## 6. Validation
+
+### Strategy
+Gerar duas vezes a mesma árvore, alterar apenas um insumo, corromper o descritor e interromper publicação. Comparar claims, arestas, selos, atribuições, histórico, bytes e contagem de commits.
+
+### Deterministic checks
+Execute `pose lint-spec pose-storage-index-publication-cost --strict --ready-check`. Antes de implementar, rode `pose assess discover --if-stale --component pose-mcp`. Valide o módulo com `pose validate --strict --module pose-mcp` e os casos acima.
+
+## 7. Final Report
+
+### Delivered scope
+Proposta de trabalho. A aceitação depende dos critérios e ensaios acima.

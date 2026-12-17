@@ -1,0 +1,85 @@
+---
+slug: pose-storage-cleanup-plans
+status: draft
+created_at: 2026-12-17
+completed_at:
+depends_on: pose-storage-retention-profiles, pose-storage-operational-residue, pose-storage-producer-lifetimes
+priority: 14
+components: pose-mcp
+task_type: feature
+delivers: surface:storage-cleanup-plans
+surface: standard
+---
+
+# Spec: Prévia e aplicação segura da limpeza operacional
+
+## 1. Intent
+
+### Goal
+Listar o destino de cada candidato e aplicar somente a seleção operacional previamente verificada.
+
+### Business value
+As regras de relatórios, conhecimento, eventos e temporários têm relógios e comportamentos diferentes. A seleção por data não basta.
+
+### Constraints
+Preserve as instâncias sem adoção e os contratos selados. Siga as condições do [roadmap](../roadmaps/pose-storage-sustainability.md) e da [ADR em proposta](../adr/2026-12-17-storage-lifecycle-and-historical-verification.md). A prioridade ordena trabalho disponível, sem substituir dependências.
+
+### Non-goals
+Excluir deste fluxo substituição de pacotes, evidência imutável, poda do Git e operações em outro projeto sem autoridade própria.
+
+## 2. Requirements
+
+- R1: Oferecer `pose storage cleanup --dry-run` por padrão sem escrita, nem mkdir. Exibir manter, arquivar, consolidar, remover ou bloquear com razão, cobertura, classe e bytes líquidos. Não somar arquivo movido como espaço liberado.
+- R2: Exigir `--apply --expect-plan <digest>` vinculado à seleção, autoridade, revisão, relógio, política e objetos. Sob trava, conferir novamente identidade, proprietário, digest, dependentes e retenção explícita.
+- R3: Usar journal recuperável com estado por item e quarentena limitada para conteúdo recuperável. Falhas e concorrência não removem conteúdo novo nem ocultam remoção parcial. Recusar links e caminhos fora da instância.
+- R4: Respeitar as salvaguardas dos comandos existentes e o histórico JSONL. Tornar listagens e simulações livres de efeitos, inclusive quando archive não existe. Compatibilizar a documentação de events-housekeeping com seu parser real.
+- R5: Registrar motivo, versão de política, intervalo, itens, erros e resultado sem copiar conteúdo sensível. Limitar a retenção do próprio log operacional e preservar recibos necessários.
+
+## 3. Technical Plan
+
+### Affected areas
+Compor os provedores de manutenção em um planejador por classe. Separar simulação, preparação, confirmação, quarentena, restauração e liberação. A falta de suporte a uma fase bloqueia aquela ação.
+
+### Artifacts
+- modified: .pose/governance/validation-matrix.json
+- modified: pose-mcp/internal/cli/storage.go
+- created: pose-mcp/internal/pose/storage_cleanup.go
+- created: pose-mcp/internal/pose/storage_cleanup_test.go
+- created: pose-mcp/internal/cli/storage_cleanup.go
+- created: pose-mcp/internal/cli/storage_cleanup_test.go
+- modified: pose-mcp/internal/cli/maintenance.go
+- modified: pose-mcp/internal/cli/dora_events.go
+- modified: pose-mcp/internal/pose/housekeeping.go
+- modified: pose-mcp/internal/cli/help_catalog.go
+- modified: POSE.md
+- modified: locales/pt-BR/POSE.md
+- modified: pose-mcp/internal/scaffold/dist/POSE.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md
+
+### Delivery targets
+- surface:storage-cleanup-plans module:pose-mcp profile:cli-surface entrypoint:pose-mcp/cmd/pose/main.go
+
+## 4. Tasks
+
+- [ ] Especificar seleção, quarentena e erro por item.
+- [ ] Integrar os provedores com testes de simulação sem escrita.
+- [ ] Ensaiar restauração e reconciliação.
+
+- [ ] Registrar o check `storage-cleanup-safety` na matriz e produzir resultado estruturado com proveniência da revisão candidata.
+
+## 5. Decisions
+
+O relatório de uma simulação não é credencial. Cada escrita revalida a autoridade e a seleção.
+
+## 6. Validation
+
+### Strategy
+Testar diretório ausente, simulação repetida, arquivo trocado, processo vivo, falta de espaço, digest vencido e crash após cada efeito. Repetir cada aplicação e provar que uma segunda execução não duplica remoções.
+
+### Deterministic checks
+Execute `pose lint-spec pose-storage-cleanup-plans --strict --ready-check`. Antes de implementar, rode `pose assess discover --if-stale --component pose-mcp`. Valide o módulo com `pose validate --strict --module pose-mcp` e os casos acima.
+
+## 7. Final Report
+
+### Delivered scope
+Proposta de trabalho. A aceitação depende dos critérios e ensaios acima.

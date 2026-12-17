@@ -10,7 +10,7 @@ O POSE acumula specs e registros de revisão. A pasta de trabalho mistura demand
 ativas com histórico, e consultas pontuais podem reler o catálogo completo.
 No teste sintético de 32 specs, 32 GetSpec diretos fizeram 1.056 leituras; uma
 captura compartilhada fez 64. Um filtro de status ainda leu os 32 cabeçalhos.
-O [relatório](../reports/2026-11-17-spec-archive-and-input-scaling.md) separa
+O [relatório](../../knowledge/reports/2026-11-17-spec-archive-and-input-scaling.md) separa
 essas medidas das capturas históricas de CPU e dos experimentos em clones.
 
 A proposta do maintainer é arquivar specs done no fechamento, deixar o insumo
@@ -30,6 +30,12 @@ uma pasta de archive não permite expirar provas ou alterar bundles selados.
 
 ## Decision
 
+### Coordenação com o layout 2 em 17/12/2026
+
+A [ADR de layout](2026-12-02-instance-layout-by-purpose.md) fixa a localização física do arquivo de specs em `.pose/project/specs/archive/`. O catálogo distingue esse ramo da árvore ativa mesmo sendo seu descendente. A raiz `.pose/project/archive/` serve outra coleção. Verifique o caminho original na revisão registrada antes de seguir uma realocação. Os caminhos de publicação abaixo são os do layout 2.
+
+O [contrato de retenção proposto](2026-12-17-storage-lifecycle-and-historical-verification.md) separa o evento de fechamento no journal, a prova consolidada da decisão e a retenção dos bytes da revisão. O arquivo físico não depende do comprovante novo e não autoriza expurgo. As snapshots imutáveis de publicação continuam protegidas.
+
 Proponha quatro contratos separados, a serem qualificados pelas specs:
 
 1. **Identidade e catálogo.** Resolva a spec pela identidade do projeto e slug,
@@ -44,7 +50,7 @@ Proponha quatro contratos separados, a serem qualificados pelas specs:
    specs terminais, sem exigir que cada chamador do gate passe uma flag de UX.
    Não mude silenciosamente ListSpecs("", "") para significar apenas ativas.
 3. **Arquivo físico.** Após adoção explícita do contrato na instância, faça close
-   arquivar automaticamente a spec done em `.pose/archive/specs`, preservando os
+   arquivar automaticamente a spec done em `.pose/project/specs/archive`, preservando os
    bytes e o layout relativo. Mantenha um journal de relocação com identidade,
    revisões, caminhos e digests; não invente atomicidade entre arquivos. Uma
    falha após lifecycle e novo close record duráveis mantém o fechamento e expõe o archive pendente para
@@ -145,7 +151,7 @@ eixos normalizados e geração, sem reinterpretar o default de uma chamada legad
 Fato atual: closeout_receipt.go só define recibos para milestone/roadmap. O close
 de spec reescreve lifecycle e remove seu checkpoint, sem recibo durável por spec.
 Esta proposta acrescenta spec-close-record/v1 como evento dentro do journal
-.pose/relocations/operations/<operation-id>.jsonl. Esse novo registro é governance,
+.pose/project/relocations/operations/<operation-id>.jsonl. Esse novo registro é governance,
 incluído no binding e nos outputs exatos do produtor. Não há arquivo oculto de
 recibo, nem conversão retroativa de 507 done em portadoras de recibo v1.
 
@@ -186,7 +192,7 @@ Git commit é retenção posterior e nunca automático. Use as fronteiras:
 | A3 | Por item, acrescente location-committed por CAS de sequência ao journal. Esse evento escolhe o novo path; o futuro mapa de localização é projeção derivada. Alias físico temporário só é tolerado com evento/digests verificados. |
 | A4 | Por item, remova fontes exatas do plano depois de revalidar identidade/digests e sincronize. Depois de todos os itens, registre complete no journal e congele seus bytes. Falha de limpeza não desfaz C0/A3. |
 | A5a | Com nenhum intent alheio pendente e todos os itens completos, reconstrua o mapa derivado e publique uma geração v2 verificada, descriptor por último, incluindo archive_completions (operation_id e digest do journal complete). Não grave o futuro generation_id nos inputs. |
-| A5b | Ainda sob a barreira, retenha os bytes do descriptor publicado/verificado em .pose/indexes/relocation-publications/<generation-id>.json por publicação imutável e read-back. Só então anuncie resolved e libere a operação. Falha conserva generation-refresh-pending; resume retém a cópia live verificável ou publica uma nova geração validada, sem fabricar prova de publicação passada. |
+| A5b | Ainda sob a barreira, retenha os bytes do descriptor publicado/verificado em .pose/index/relocation-publications/<generation-id>.json por publicação imutável e read-back. Só então anuncie resolved e libere a operação. Falha conserva generation-refresh-pending; resume retém a cópia live verificável ou publica uma nova geração validada, sem fabricar prova de publicação passada. |
 
 Resolved significa existir uma publicação v2 histórica retida e verificada que
 inclui o digest exato do journal complete. Não exige que a geração atual continue
@@ -223,9 +229,9 @@ somente sob a prova de delta acima; o caso legacy é rename puro, sem recibo v1.
 
 Antes de qualquer prepare, adote e verifique geração v2 com os inputs reais
 vazios/ausentes. Specs-input/v2 cobre árvore ativa, árvore archive e journals
-canônicos .pose/relocations/operations/*.jsonl, incluindo nomes/bytes/ausência.
+canônicos .pose/project/relocations/operations/*.jsonl, incluindo nomes/bytes/ausência.
 Não cobre outputs de índice, descriptor ou snapshots de publicação. O lock
-.pose/relocations/.project.lock é runtime derived-evidence excluído explicitamente;
+.pose/project/relocations/.project.lock é runtime derived-evidence excluído explicitamente;
 staging é só o reconhecido pelo publisher, e entrada desconhecida não desaparece.
 A primeira escrita C0/prepare (ou A1 legacy) já torna a geração stale. Somente o
 produtor admitido pode prosseguir sobre seus outputs exatos sob a barreira; outro
@@ -237,11 +243,11 @@ construir material de index; estado de publicação/acknowledgement é operacion
 não entra no payload ou input federated-material. A visão de construção do owner
 não é autorização para readers/writers públicos ignorarem pending.
 
-O mapa .pose/indexes/spec-locations.json é derived-index, oitavo arquivo da geração
+O mapa .pose/index/spec-locations.json é derived-index, oitavo arquivo da geração
 v2; archive_completions é derivado deterministicamente dos journals complete
 validados (a snapshot não é lida como input para construí-lo), sem autorizar
 reexecução de moves ou revalidar paths históricos como se ainda fossem atuais.
-Não há manifesto autoritativo CAS paralelo em .pose/relocations/locations.json.
+Não há manifesto autoritativo CAS paralelo em .pose/project/relocations/locations.json.
 A autoridade são os journals por operation_id e seus encadeamentos causais por
 identidade. Cada item referencia o predecessor por id+digest. Rebuild é determinista:
 duas branches que movem identidades diferentes comutam, mesmo com conflito textual

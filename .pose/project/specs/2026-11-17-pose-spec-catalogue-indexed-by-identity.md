@@ -8,6 +8,7 @@ depends_on: pose-governance-operation-performance, pose-index-generation-integri
 priority: 1
 components: pose-mcp
 task_type: feature
+delivers: capability:spec-catalogue-indexed-by-identity
 ---
 
 # Spec: Catálogo de specs por identidade e revisão
@@ -19,7 +20,7 @@ Resolver uma spec por identidade sem reabrir todas as specs a cada consulta e co
 
 ### Business value
 O teste sintético da investigação fez 1.056 leituras em 32 consultas diretas e 64 com snapshot compartilhado. O perfil histórico do doctor com a operação compartilhada ainda atribuiu cerca de 209 s cumulativos a ListSpecs em 300 s de captura. O resolver federado precisa participar da mesma operação, sem conceder autoridade por cache.
-Consulte a [investigação de escalabilidade](../reports/2026-11-17-spec-archive-and-input-scaling.md) para medições, limitações e inventário.
+Consulte a [investigação de escalabilidade](../../knowledge/reports/2026-11-17-spec-archive-and-input-scaling.md) para medições, limitações e inventário.
 
 ### Constraints
 Preserve os gates e os registros imutáveis existentes. Esta spec planeja funcionalidade futura; não há implementação nem aprovação de entrega implícita no draft. Submeta a [ADR proposta](../adr/2026-11-17-separate-active-spec-discovery-from-historical-artifact-resolution.md) e os contratos da spec à revisão antes do start funcional.
@@ -42,7 +43,13 @@ Não reduza o rigor dos verifiers, não use status done como prova, não conceda
 
 - R10: When inventory entries are auxiliary rather than canonical specs, the catalogue shall apply the explicit classification below; unsafe or unrecognized candidates shall remain coverage losses, and only a verified location-committed journal event with matching digests, projected into the derived map, may deduplicate physical aliases.
 
+- R11: O provider de árvore identifica o prefixo reservado `project/specs/archive/` sem incorporá-lo como spec ativa. Sem provider qualificado, reporta a presença de material ali como perda de cobertura.
+
 ## 3. Technical Plan
+
+### Integração com retenção
+
+Consulte a [ADR de ciclo de vida](../adr/2026-12-17-storage-lifecycle-and-historical-verification.md) e o [levantamento de dezembro](../../knowledge/reports/pose-storage-retention/2026-12-17/levantamento-retencao-pose.md). Testar a mesma identidade nos dois ramos, journals de emendas nos dois formatos, custo com 50 mil specs e lookup em revisão anterior ao layout 2.
 
 ### Affected areas
 GetSpec/ListSpecs/VisitSpecs, ArtifactResolver e as capturas de review/closeout/doctor; o catálogo de metadados não substitui os verifiers de ledger ou o motor de índices.
@@ -72,13 +79,16 @@ Symlink de candidato que sai do root é perda path-escape, sem seguir o alvo. Li
 - modified: pose-mcp/internal/pose/federated_acceptance.go
 - modified: pose-mcp/internal/pose/closeout_review_policy.go
 - modified: pose-mcp/internal/pose/index_generation.go
-- modified: .pose/indexes/validation-matrix.json
+- modified: .pose/governance/validation-matrix.json
 
 ### API/contract changes
 Adote o contrato versionado da ADR proposta antes da implementação. Fixe schemas, erros, limites e comportamento legado antes do start funcional, usando os contratos propostos nesta spec; atualize help, catálogo MCP, goldens e scaffolds que a implementação efetivamente afetar antes de selar o sujeito.
 
 ### Technical risks
 Não prometa O(1) para toda a auditoria: provar o inventário atual ainda pode custar O(N). A meta é uma passagem por operação e leitura pontual do corpo, preservando a cobertura.
+
+### Delivery targets
+- capability:spec-catalogue-indexed-by-identity module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
 
 ## 4. Tasks
 

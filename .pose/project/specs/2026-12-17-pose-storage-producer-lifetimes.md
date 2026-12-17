@@ -1,0 +1,74 @@
+---
+slug: pose-storage-producer-lifetimes
+status: draft
+created_at: 2026-12-17
+completed_at:
+depends_on: pose-storage-reference-closure, pose-knowledge-archive-records-its-moves
+priority: 8
+components: pose-mcp
+task_type: feature
+delivers: capability:storage-producer-lifetimes
+surface: standard
+---
+
+# Spec: Produção, promoção e destino de resultados e investigações
+
+## 1. Intent
+
+### Goal
+Evitar que saídas incidentais de testes, investigação e validação nasçam como arquivos permanentes.
+
+### Business value
+O censo identificou 260 resultados heterogêneos e dois findings com obrigações distintas. Mesmo um relatório antigo pode sustentar uma decisão.
+
+### Constraints
+Preserve as instâncias sem adoção e os contratos selados. Siga as condições do [roadmap](../roadmaps/pose-storage-sustainability.md) e da [ADR em proposta](../adr/2026-12-17-storage-lifecycle-and-historical-verification.md). A prioridade ordena trabalho disponível, sem substituir dependências.
+
+### Non-goals
+Não mover automaticamente resultados antigos nem retirar a proteção de history, releases ou journal.
+
+## 2. Requirements
+
+- R1: Classificar na criação saída efêmera, diagnóstico compartilhável e prova. Usar área local confinada para material transitório e explicitar tamanho, dono, conclusão e recuperação.
+- R2: Antes de criar uma claim, selo ou referência externa, promover o objeto com verificação de digest e durabilidade. Uma falha impede publicar referências quebradas e preserva o original.
+- R3: Oferecer ao encerrar investigação as disposições manter, consolidar com referência ao destino ou encaminhar à triagem. Proteger o findings original quando houver claim que exija os bytes.
+- R4: Inventariar resultados legados por contrato e manter todos os indeterminados. Proteger results_path, arquivos auxiliares de reprodução e dados históricos de recorrência. Impedir a entrada de logs temporários em staging automático.
+
+## 3. Technical Plan
+
+### Affected areas
+Conectar a produção de resultados ao escritor de evidência, ao journal e à manutenção de relatórios. Consolidar uma conclusão em spec, regra ou ADR com vínculo explícito antes de propor descarte.
+
+### Artifacts
+- created: pose-mcp/internal/pose/storage_promotion.go
+- created: pose-mcp/internal/pose/storage_promotion_test.go
+- modified: pose-mcp/internal/pose/delivery_validation_run.go
+- modified: pose-mcp/internal/pose/review_bundle.go
+- modified: pose-mcp/internal/cli/maintenance.go
+- modified: pose-mcp/internal/pose/spec_facts.go
+
+### Delivery targets
+- capability:storage-producer-lifetimes module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
+
+## 4. Tasks
+
+- [ ] Especificar a transição de temporário para prova.
+- [ ] Integrar produtores e inventário retroativo.
+- [ ] Testar promoção concorrente, limpeza e rollback.
+
+## 5. Decisions
+
+Promover antes da referência evita que uma política de cache decida a disponibilidade de uma prova.
+
+## 6. Validation
+
+### Strategy
+Reproduzir um resultado citado apenas por release, outro por digest, uma investigação sem backlink, falha entre gravação e publicação e dois produtores com o mesmo nome. Ler a prova em clone sem cache.
+
+### Deterministic checks
+Execute `pose lint-spec pose-storage-producer-lifetimes --strict --ready-check`. Antes de implementar, rode `pose assess discover --if-stale --component pose-mcp`. Valide o módulo com `pose validate --strict --module pose-mcp` e os casos acima.
+
+## 7. Final Report
+
+### Delivered scope
+Proposta de trabalho. A aceitação depende dos critérios e ensaios acima.

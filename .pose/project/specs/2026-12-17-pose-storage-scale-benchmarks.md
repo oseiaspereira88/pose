@@ -1,0 +1,74 @@
+---
+slug: pose-storage-scale-benchmarks
+status: draft
+created_at: 2026-12-17
+completed_at:
+depends_on: pose-storage-inventory
+priority: 4
+components: pose-mcp
+task_type: feature
+delivers: capability:storage-scale-benchmarks
+surface: standard
+---
+
+# Spec: Orçamento de crescimento e simulação longitudinal
+
+## 1. Intent
+
+### Goal
+Medir o custo de anos de uso com cargas reproduzíveis antes de mudar o formato dos registros.
+
+### Business value
+O salto de 273,5 MB para 1.217 MB em trinta dias ocorreu durante uma mudança de uso. Uma extrapolação linear não qualifica o produto.
+
+### Constraints
+Preserve as instâncias sem adoção e os contratos selados. Siga as condições do [roadmap](../roadmaps/pose-storage-sustainability.md) e da [ADR em proposta](../adr/2026-12-17-storage-lifecycle-and-historical-verification.md). A prioridade ordena trabalho disponível, sem substituir dependências.
+
+### Non-goals
+Não depender de um fornecedor, dados privados, rede ou de armazenar os corpora gerados no repositório.
+
+## 2. Requirements
+
+- R1: Gerar histórias determinísticas com 100, 1.000, 10.000 e 50.000 specs, sementes e relógio fixos. Variar proporção ativa, rodadas recusadas, emendas, releases e provas compartilhadas.
+- R2: Medir bytes e arquivos incrementais por fechamento, tamanho do pacote Git, memória máxima, leituras, p50/p95 de descoberta ativa, verificação individual, check global, espaço transitório e tempo de restauração.
+- R3: Publicar o protocolo, máquina de referência, repetições, dispersão, folgas e tetos numéricos versionados antes de comparar formatos. CI curta usa as duas menores escalas e a qualificação completa exige as quatro.
+- R4: Com trabalho ativo fixo e histórico multiplicado por dez, impedir varredura global de transcripts na consulta de um escopo. Reprovar divergência de vereditos, orçamento excedido ou amostra incompleta.
+
+## 3. Technical Plan
+
+### Affected areas
+Integrar o cenário de armazenamento ao harness existente em `scripts/bench_governance.py`. Separar custo de preparação, operação fria, operação quente e auditoria global. Contar bytes efetivamente lidos e identidades observadas. Guardar apenas sementes, resumo agregado e limites aprovados. Usar fixtures efêmeras com falhas e cleanup confinado.
+
+### Artifacts
+- created: pose-mcp/internal/pose/storage_scale.go
+- created: pose-mcp/internal/pose/storage_scale_test.go
+- modified: scripts/bench_governance.py
+- created: scripts/bench_pose_storage.py
+- created: scripts/pose-storage-budgets.json
+- modified: .pose/governance/validation-matrix.json
+
+### Delivery targets
+- capability:storage-scale-benchmarks module:pose-mcp profile:composed-capability entrypoint:scripts/bench_governance.py
+
+## 4. Tasks
+
+- [ ] Construir gerador e oráculo de resultados.
+- [ ] Medir baseline e aprovar orçamentos.
+- [ ] Separar a regressão curta da qualificação de escala. Registrar o check `storage-scale` na matriz e publicar a medição completa para o corte do roadmap.
+
+## 5. Decisions
+
+Congelar a referência antes do ensaio. Alterar tetos em revisão separada, com custo e motivo explícitos.
+
+## 6. Validation
+
+### Strategy
+Executar duas sementes equivalentes e comparar contagens. Injetar uma leitura extra de todo o histórico, um caso acima do teto e uma amostra censurada por timeout. Cada regressão deve ser visível mesmo quando o tempo médio melhora.
+
+### Deterministic checks
+Execute `pose lint-spec pose-storage-scale-benchmarks --strict --ready-check`. Antes de implementar, rode `pose assess discover --if-stale --component pose-mcp`. Valide o módulo com `pose validate --strict --module pose-mcp` e os casos acima.
+
+## 7. Final Report
+
+### Delivered scope
+Proposta de trabalho. A aceitação depende dos critérios e ensaios acima.
