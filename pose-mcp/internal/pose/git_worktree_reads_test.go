@@ -255,8 +255,9 @@ func TestReadOnlyIndexToleratesAnAtomicallyReplacedIndex(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	stop := make(chan struct{})
+	stop, done := make(chan struct{}), make(chan struct{})
 	go func() {
+		defer close(done)
 		for i := 0; ; i++ {
 			select {
 			case <-stop:
@@ -269,7 +270,10 @@ func TestReadOnlyIndexToleratesAnAtomicallyReplacedIndex(t *testing.T) {
 			}
 		}
 	}()
-	defer close(stop)
+	// The replacer is stopped and waited for before the temporary directory
+	// is removed: a swap file written after the removal began left it not
+	// empty (a publish validation failed on it).
+	defer func() { close(stop); <-done }()
 	for i := 0; i < 300; i++ {
 		if _, err := RawGitDiffReadOnly(top, "-C", top, "diff", "--name-only", "--"); err != nil {
 			t.Fatalf("read %d refused a replaced index: %v", i, err)
