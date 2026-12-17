@@ -1,6 +1,6 @@
 ---
 slug: pose-storage-artifact-classes
-status: draft
+status: in-progress
 created_at: 2026-12-17
 completed_at:
 depends_on: pose-storage-lifecycle-decision, pose-instance-layout-decision
@@ -42,8 +42,8 @@ Criar um catálogo tipado no domínio e um teste de cobertura para os pontos de 
 ### Artifacts
 - created: pose-mcp/internal/pose/storage_classes.go
 - created: pose-mcp/internal/pose/storage_classes_test.go
-- modified: pose-mcp/internal/pose/instance_layout.go
-- modified: pose-mcp/internal/pose/review_subject_classes.go
+- modified: pose-mcp/internal/cli/install_review_subject_test.go
+- created: .pose/execution/starts/pose-storage-artifact-classes.json
 - modified: .pose/governance/validation-matrix.json
 
 ### Delivery targets
@@ -52,8 +52,8 @@ Criar um catálogo tipado no domínio e um teste de cobertura para os pontos de 
 ## 4. Tasks
 
 - [ ] Mapear tipos e transições do inventário.
-- [ ] Implementar resolução com precedência explícita.
-- [ ] Integrar o teste de cobertura à matriz.
+- [x] Implementar resolução com precedência explícita.
+- [x] Integrar o teste de cobertura à matriz.
 
 ## 5. Decisions
 
@@ -70,4 +70,4 @@ Execute `pose lint-spec pose-storage-artifact-classes --strict --ready-check`. A
 ## 7. Final Report
 
 ### Delivered scope
-Proposta de trabalho. A aceitação depende dos critérios e ensaios acima.
+O catálogo descritivo identifica produtores e tipos nos dois layouts. O teste de instalação e atualização verifica a cobertura junto à classificação de insumos de revisão. Reutilizamos o resolvedor sem mudar sua semântica. O vínculo com as classes de ciclo de vida e as condições de saída aguarda a decisão R4. Todos os tipos permanecem protegidos.
