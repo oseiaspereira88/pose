@@ -5,6 +5,10 @@
 Use this guide after the [quickstart](quickstart.md). It answers three daily
 questions: what policy is actually in force, what is waiting, and who must act.
 
+Using the development branch? Check [delivery modes](review-and-trust.md#delivery-modes)
+before scheduling reviews. Deferring adoption of a capability and deferring
+the review of implemented specs are separate decisions.
+
 ## Inspect before adopting
 
 ```bash

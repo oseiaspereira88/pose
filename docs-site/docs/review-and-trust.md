@@ -7,6 +7,101 @@ append-only attestation records the reviewer's conclusions. The review plan
 says which evidence, judgments and reviewer separation are owed. Signing
 proves a binding to a trusted key; the reviewer still answers for the conclusion.
 
+## Delivery modes
+
+**Development branch · reviewed 2026-12-17.** On [v7.4.1](command-compatibility.md),
+follow the [individual closeout lab](quickstart.md). For an existing development
+instance, start with a read-only inspection.
+
+```bash
+pose version
+pose settings
+pose state --attention
+pose specs --status in-progress
+```
+
+`gates.mode` determines **when** to review. `review.deferred_mode` determines
+**which revision** to review when work has accumulated. A maintainer can
+preview `pose settings set gates.mode deferred`, check the affected file,
+then repeat with `--apply` and commit the change. Use the same sequence for
+`review.deferred_mode`. These settings are shared project policy.
+
+| Project setting | When the implementation is ready | When the reviewer returns |
+|---|---|---|
+| `full` (default) | Validate, inspect `pose close spec:<slug> --plan` and start the individual closeout. | Check the verdict and resume a stopped plan after the required records are committed. |
+| `deferred` with `per-spec` | Keep the commit and trace on the open spec. At review time, validate and seal each scope separately. | Review at each scope's sealed commit and close it individually. |
+| `deferred` with `batch` | Collect changes on one branch. Validate the combined revision and seal each eligible scope in a batch worktree. | Inspect the result for each member, triage follow-ups and integrate the batch. |
+| `deferred` with `auto` (default while deferred) | Read `pose settings`. Confirm the proposal before dispatch. One waiting spec suggests `per-spec`, two or more suggest `batch`. | Follow the confirmed procedure and check the individual outcomes. |
+
+For example, take an export and a download that depends on it. With `full`,
+close the export, then start the download. With `deferred`, you can start the
+download while the export awaits review. Once both are implemented, `per-spec`
+gives each a separate review at its own sealed commit. A batch checks the
+two changes together and still records a verdict for each. Under `auto`,
+confirm the proposed approach **before** running either procedure.
+
+**What counts as waiting?** Every `in-progress` spec counts, including work
+still being implemented. Check the execution logs and requirement traces
+before preparing a batch. Above `gates.batch_ceiling` (default 5), `pose check`
+warns that closeout is due. You can review earlier. There is no automatic
+dispatch when the count changes.
+
+**What can start?** In `full`, finish prerequisite specs first. In `deferred`,
+`pose start` may proceed when only `in-progress` spec dependencies are outstanding.
+Other readiness checks and blocking action requests still apply. An approved
+spec in either mode can close ahead of a prerequisite. `pose check` tracks it
+with a warning until it is done and reports an error if it ends abandoned or
+superseded. Check the recorded dependencies before declaring a larger delivery
+complete.
+
+### Individual closeout
+
+1. Validate the current scope. Resolve the blockers reported by
+   `pose close spec:<slug> --plan`. If changed index inputs prevent a current
+   read, [refresh the index](troubleshooting.md#stale-index-before-closeout)
+   and inspect the plan again. Run `pose close spec:<slug> --apply --reviewer <id>`.
+   Follow the returned next action. If the plan already sealed a bundle, use
+   its ID for review. [Prepare a subject manually](#prepare-the-subject) only
+   when you need to seal outside the plan.
+2. At a judgment pause, let an eligible person inspect and attest the evidence
+   or [delegate](#delegate-a-review) the current bundle. Check
+   `pose review verify spec:<slug>`. A rejection requires a correction and
+   renewed review of the changed subject.
+3. Record the approved review in Git before completing the transition. For a
+   paused plan with uncommitted review records, one option is
+   `pose close spec:<slug> --resume --commit-records <review-slug>`. Use a
+   separate open scope authorized for the review. Reusing the implementation
+   trailer would extend the change set being judged. With records already
+   committed, follow the plan's resume command.
+4. Check `closeout_plan.result` and the spec status. Commit any outstanding
+   closeout files as directed. In `per-spec`, repeat for the next scope.
+
+### Batch closeout
+
+Before dispatch, [configure delegation](#adopt-delegated-review) and inspect
+reviewer independence. Commit the work and traces on the branch that will
+receive the batch. Keep another open scope for the batch commits.
+
+| Step | Command | Inspect before continuing |
+|---|---|---|
+| Prepare | `pose review batch prepare --trailer <batch-slug> --lead <vendor/model>` | Identify the implementer with `--lead`. The trailer scope is skipped. Check sealed, skipped and failed members. |
+| Review | `pose review batch run` | Resume interrupted work first. Read each verdict, including requests for changes. |
+| Recover | `pose review batch status` | Follow `review_batch.next_action`. If it says to wait, respect the reset or live run. Resume with `run` when eligible. |
+| Triage | `pose review batch triage <slug> <follow-up> fix --reason "<why>"` | Use `fix` for a correction or substitute `wait` with a concrete reason specific to that item. Decide every follow-up, including those on rejected changes. |
+| Integrate | `pose review batch finish` | Use a clean origin checkout when status permits. Inspect remaining open specs after the merge. |
+
+An approval with no outstanding follow-ups or only justified waits can close
+during the batch. A `fix` keeps the spec open for a correction under its own
+trailer and a new review. A missing requirement trace can fail sealing for one
+member. Commit its trace and include it in the next batch. Finishing merges
+the batch records and removes its worktree. Check each outcome separately.
+
+[Grouping and dispatch](review-reference.md#delegated-review) describe the
+lower-level commands. `pose review groups` previews affinities. The managed
+`prepare` step groups the members it actually seals, even when
+`review.batch_grouping` changes the proposal in `pose settings`. See
+[settings](settings.md) for group sizes and worker limits.
+
 ## Prepare the subject
 
 ```bash

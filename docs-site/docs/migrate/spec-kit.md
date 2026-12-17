@@ -6,14 +6,11 @@ If you already write specs with Spec Kit, you do not have to abandon them to
 try POSE. `pose import spec-kit` reads your existing feature specs and produces
 POSE specs from them.
 
-Before the steps, one thing worth being explicit about, because it changes how
-you should read the rest of this page.
-
 ## POSE becomes the lifecycle authority
 
-POSE is itself a Spec-Driven Development framework. Once adopted in a
-repository, it owns the authoritative lifecycle for specifications:
-requirement IDs, status, dependencies, readiness, the definition of done,
+You can continue practicing Spec-Driven Development (SDD) after migration.
+Once you adopt the imported specs, POSE governs their delivery lifecycle,
+including requirement IDs, status, dependencies, readiness, the definition of done,
 closeout and the knowledge that outlives a session.
 
 Running Spec Kit and POSE over the same lifecycle produces competing

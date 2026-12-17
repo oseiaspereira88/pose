@@ -61,8 +61,10 @@ stays recorded and reported. A run that answered nothing, or whose events
 hold any other provider error or a usage limit, is a failure and is not
 retried.
 
-In the deferred gate mode, specs that waited are reviewed as a batch at the
-batch head: `pose delegate review <scope> --batch-head` (or
+In the [deferred workflow](review-and-trust.md#delivery-modes), `per-spec`
+keeps each review at its own sealed commit. For a shared batch revision,
+use the batch workflow or explicitly select the batch head for a dispatch.
+`pose delegate review <scope> --batch-head` (or
 `--group <name> --batch-head <scope>...`) makes the worktree at the
 repository's HEAD instead of the sealed commit, when HEAD descends from it.
 That is where the batch's one validation and index live, so each scope's

@@ -1,7 +1,8 @@
 # AGENTS.md — {{PROJECT_NAME}}
 
-Este repositório usa o **POSE** (Project Operating Standard for Engineering) para orientar
-trabalho de agentes. Este arquivo é o contrato curto. Para o manual operacional (estrutura,
+Este repositório usa o **POSE** (Project Operating Standard for Engineering) para governar
+a entrega de software por pessoas, agentes de IA e CI. Este é o contrato curto para
+agentes. Para o manual operacional (estrutura,
 CLI, fluxos por tipo de tarefa, política de CI), consulte [`POSE.md`](POSE.md).
 
 ## Contexto do projeto

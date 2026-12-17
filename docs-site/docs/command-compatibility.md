@@ -9,6 +9,8 @@ can share its version prefix with the tag. Short help lists only selected forms.
 
 | Task | [v7.4.1 manual](https://github.com/oseiaspereira88/pose/blob/v7.4.1/POSE.md) | [Development CLI](cli.md) |
 |---|---|---|
+| Schedule reviews | Use the individual closeout plan. The tag has no `gates.mode` setting. | [Choose `full` or `deferred`](review-and-trust.md#delivery-modes). Deferred review can use `per-spec`, `batch` or `auto`. |
+| Commit and close | Use Git with `POSE-Spec: <slug>`. Resume a paused plan with `pose close spec:<slug> --resume` after approval. | `pose commit --spec` attributes paths. Review records must enter history before closing. Use `--commit-records` with a separate authorized scope when needed. |
 | Delegate a review | The `review` subcommand `dispatch` previews `<bundle-id-or-scope> --via <adapter>` on this tag only | `pose delegate review <scope> --agent <id>` uses the agent registry. Recheck access and independence before execution. |
 | Locate specs | `.pose/specs/`, schema 1 | `pose path .pose/specs` resolves `.pose/project/specs` in layout 2 |
 | Upgrade | Stay on a compatible schema | [Preview layout and evidence separately](upgrade.md) |
@@ -17,8 +19,9 @@ can share its version prefix with the tag. Short help lists only selected forms.
 The following command families are **absent from the tag**, even if the
 site links to them. Use a matching development build for `activity`,
 `changelog-fill`, `cleanup`, `commit`, `delegate`, `fixes`, `insights`,
-`path`, `publish`, `runtime` and `settings`. Avoid porting scripts by
-substituting verb names. Inspect inputs, effects and output on the target build.
+`path`, `publish`, `runtime` and `settings`. The tag also lacks `pose review batch`,
+`pose specs parallel-plan`, `pose specs worktree` and `pose suggest --changes`.
+Check more than the verb name when porting scripts. Inspect inputs, effects and output on the target build.
 
 ## Deprecated, supported and refused
 

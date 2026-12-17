@@ -6,6 +6,10 @@ Try a first refusal in chapter 2 or complete the lab to see a reviewer close
 the loop. Already have `.pose/`? [Inspect before upgrading](upgrade.md).
 Connecting an editor? [Start with stdio](mcp.md).
 
+This lab closes a single spec. On the development branch that is the default
+`full` workflow. For a project that queues implemented specs, follow
+[deferred review](review-and-trust.md#delivery-modes) after the lab.
+
 ## Install
 
 ### Verified install

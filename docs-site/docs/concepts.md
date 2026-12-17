@@ -4,28 +4,26 @@
 
 ## The closed loop
 
-POSE's central idea: **work that leaves no machine-checkable trace didn't
-finish.** The lifecycle is the same everywhere POSE is described:
+Engineering governance in POSE means keeping decisions, checks and evidence
+connected across handoffs. **Spec-Driven Development (SDD)** supplies the
+requirements when the project calls for a spec. Project policy defines how
+the work proceeds and who can accept it.
 
 ```text
-discover → specify → route → execute → prove → close → learn
+discover → specify → start → execute → prove → review → close → learn
 ```
 
-Each part of it leaves an artifact the next one consumes:
-
-1. **Spec** — a living document with flat frontmatter (status, dates,
-   dependencies, priority) and seven sections (Intent → Final Report).
-2. **Execution** — governed by workflows per task type (feature, bugfix,
-   review, refactor, docs, recurrence escalation) and skills per recurring
-   task.
-3. **Evidence** — `pose validate` runs the deterministic matrix; `pose report`
-   persists versionable reports plus append-only JSONL history.
-4. **Follow-ups** — everything discovered but not done is recorded with a
-   disposition; `pose followups --open` is the live backlog.
-5. **Recurrence** — `pose recurrence-check` flags task slugs that keep
-   failing; the escalation workflow turns them into new rules/workflows.
-6. **Knowledge** — handoffs and decision logs with TTL governance carry
-   context to the next execution — then the loop feeds planning again.
+1. **Define the change.** Inspect the existing project. For spec work, record
+   intent, acceptance criteria, requirement IDs and dependencies.
+2. **Start and execute.** Check readiness and select the task workflow, rules
+   and skills. Use `pose state --attention` to find outstanding actions.
+3. **Gather evidence.** `pose validate` runs the configured checks. Link the
+   results to requirements and use `pose report` to preserve the record.
+4. **Review and close.** Inspect the closeout plan. Resolve blocking decisions,
+   record a disposition for follow-ups and obtain any [required review](review-and-trust.md).
+5. **Learn.** `pose followups --open` surfaces residual work. Use
+   `pose recurrence-check` to spot repeated failures and record reusable
+   decisions and handoffs with an expiry date for the next contributor.
 
 The loop separates deterministic enforcement from judgment. The engine can
 prove that a requirement has a current check, that a surface is reachable or

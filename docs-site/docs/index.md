@@ -2,24 +2,21 @@
 
 **Doc type:** Explanation &nbsp;·&nbsp; **Applies to:** POSE development branch · [compare with v7.4.1](command-compatibility.md)
 
-**Spec-Driven Development for governed agentic software delivery.**
+**From intent to evidence.**
 
-POSE (Project Operating Standard for Engineering) is an open-source
-Spec-Driven Development framework for governed agentic software delivery,
-built around an executable repository contract. It is the local
-operating contract around humans, coding agents and CI, and it turns intent,
-policy, execution, evidence and learning into versioned artifacts and
-deterministic gates:
+POSE (Project Operating Standard for Engineering) is an **open-source engineering
+governance framework**. People, AI coding agents and CI use the same rules in
+Git to decide when work can start, which checks apply and what evidence is
+needed to close a change.
+
+Start with **Spec-Driven Development (SDD)** to turn a request into testable
+requirements. The [CSV export walkthrough](quickstart.md) shows what happens
+when a test passes but a product decision is pending. Follow the decision,
+link the test to the requirement and inspect the review needed for closeout.
 
 ```text
-discover → specify → route → execute → prove → close → learn
-    ▲                                              │
-    └──────────── repository-owned context ────────┘
+discover → specify → start → execute → prove → review → close → learn
 ```
-
-It is not another coding agent and does not replace your language toolchain.
-Agents propose and execute changes; POSE defines the conditions under which
-those changes are ready, valid, reachable and complete.
 
 ## Choose your next step
 
@@ -29,6 +26,7 @@ those changes are ready, valid, reachable and complete.
 | Unblock a delivery | [Find a symptom](troubleshooting.md) |
 | Try a first governed delivery | [Quickstart](quickstart.md) |
 | Understand active policy and who is waiting | [Operate an instance](operate.md) |
+| Choose immediate or deferred review on the development branch | [Delivery modes](review-and-trust.md#delivery-modes) |
 | Review with sealed evidence, signed identity or another agent | [Review and trust](review-and-trust.md) |
 | Coordinate authority across repositories | [Multiple projects](multiple-projects.md) |
 | Check deprecated spellings and compatibility aliases | [Command compatibility](command-compatibility.md) |
@@ -82,7 +80,7 @@ If the project already has `.pose/`, [inspect the upgrade path](upgrade.md) firs
 
 ## License and boundary
 
-POSE core is Apache-2.0 and runs entirely in your repository without a Harne8
-account or mandatory telemetry. The optional Harne8 Platform composes durable
-multi-team orchestration, visual operation and centralized policy distribution;
-it is not an artificial gate inside the local engine.
+POSE is Apache-2.0 and runs locally without a Harne8 account. Each project
+retains its own authority even when [working across projects](multiple-projects.md).
+Harne8 is an optional platform for shared orchestration, managed execution
+and operations across teams.

@@ -1,7 +1,8 @@
 # AGENTS.md — {{PROJECT_NAME}}
 
 This repository uses **POSE** (Project Operating Standard for Engineering) to
-govern agent work. This file is the short contract. For the operating manual
+govern software delivery across people, AI agents and CI. This file is the
+short agent contract. For the operating manual
 (structure, CLI, per-task-type flows, CI policy), see [`POSE.md`](POSE.md).
 
 ## Project context

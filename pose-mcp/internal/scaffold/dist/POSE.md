@@ -4,22 +4,21 @@
 
 - **Resume.** Check `pose version`, `pose setup --no-input` and `pose state --attention`. Restore missing sources before interpreting an incomplete view as an empty queue.
 - **Start.** Consult `pose suggest feature`, review the spec and run `pose lint-spec <slug> --ready-check`. Inspect `pose start spec:<slug>` before applying.
-- **Close.** Inspect `pose close spec:<slug> --plan`. If judgment is pending, wait for the reviewer and resume after valid attestation.
+- **Review.** Read `pose settings`. With `gates.mode=full`, inspect `pose close spec:<slug> --plan` for each spec. With `deferred`, keep the work committed and `in-progress` until review. See [delivery modes](https://docs.harne8.com/POSE/review-and-trust/#delivery-modes).
+- **Close.** For a paused individual plan, resume after any required attestation and review record commit. For a batch, follow `pose review batch status` and verify the outcome of each spec after `finish`.
 - **Upgrade.** Inspect Git status, keep a recoverable snapshot and read `pose update --no-self --dry-run`. Investigate incomplete previews. Never force a reinstall to work around a refused migration.
 
 ## 1) What it is
 
-POSE is the operating standard for agent work in **{{PROJECT_NAME}}**.
+POSE is the engineering governance framework for **{{PROJECT_NAME}}**. People,
+AI agents and CI share a versioned contract for starting, checking and
+closing work. The project's architecture decisions and security policies apply
+throughout.
 
-Primary goals:
-
-- reduce ambiguity in tasks
-- improve execution predictability
-- make validation and reporting consistent
-- scale collaboration in a heterogeneous repository
-
-POSE does **not** replace product architecture or existing security policies;
-it organizes how agents execute technical work.
+For work that requires a spec, use Spec-Driven Development (SDD) to define
+requirements and acceptance criteria. Follow the workflow for the task, run
+the applicable checks and link results to requirements. Record pending
+decisions and obtain any review required by project policy before closing.
 
 The short agent contract lives in [`AGENTS.md`](AGENTS.md); this document is
 the operating manual (structure, CLI, per-type flows, CI, governance).

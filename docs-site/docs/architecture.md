@@ -8,10 +8,11 @@ mechanism descriptions; the recent architecture section records the additions
 and clearly separates development work. This is a mechanism map, not a renewed
 maturity score or deployment benchmark.
 
-POSE is a repository-local governance system for human and AI-assisted software
-delivery. It combines a versioned operating contract, a native deterministic
-engine and an MCP adapter. It does not implement an IDE, an agent runtime or a
-hosted control plane; it governs how those systems may work inside a repository.
+POSE is an open-source engineering governance framework. Its versioned
+repository contract defines how people, agents and CI work together. A native
+engine evaluates the contract through the CLI and MCP adapter, using the
+project's own toolchains for validation. The optional Harne8 platform uses
+the same governance engine for work it orchestrates.
 
 ## System context
 

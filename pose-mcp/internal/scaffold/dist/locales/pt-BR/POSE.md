@@ -4,22 +4,21 @@
 
 - **Retomar.** Confira `pose version`, `pose setup --no-input` e `pose state --attention`. Se a cobertura estiver incompleta, restaure as fontes antes de concluir que não há pendências.
 - **Iniciar.** Consulte `pose suggest feature`, revise a spec e rode `pose lint-spec <slug> --ready-check`. Inspecione `pose start spec:<slug>` antes da aplicação.
-- **Fechar.** Examine `pose close spec:<slug> --plan`. Aguarde o revisor se o plano pedir julgamento. Retome apenas após a atestação válida.
+- **Revisar.** Consulte `pose settings`. Com `gates.mode=full`, examine `pose close spec:<slug> --plan` para cada spec. Com `deferred`, faça o commit e mantenha a spec em `in-progress` até a revisão. Veja os [modos de entrega](https://docs.harne8.com/POSE/review-and-trust/#delivery-modes).
+- **Fechar.** Retome um plano individual pausado após a atestação e o commit dos registros de revisão exigidos. Em lote, siga `pose review batch status` e confira o resultado de cada spec após `finish`.
 - **Atualizar.** Confira o estado Git, preserve uma cópia recuperável e leia `pose update --no-self --dry-run`. Uma prévia incompleta exige inspeção. Nunca force a reinstalação para resolver uma migração recusada.
 
 ## 1) O que é
 
-POSE é o padrão operacional de trabalho com agentes em **{{PROJECT_NAME}}**.
+O POSE é o framework de governança de engenharia de software de **{{PROJECT_NAME}}**.
+Pessoas, agentes de IA e CI seguem o mesmo contrato versionado para iniciar,
+verificar e encerrar o trabalho. As decisões de arquitetura e as políticas
+de segurança do projeto valem em todas as etapas.
 
-Objetivo principal:
-
-- reduzir ambiguidade em tarefas
-- melhorar previsibilidade de execução
-- tornar validação e reporte mais consistentes
-- escalar colaboração em um repositório heterogêneo
-
-POSE **não** substitui arquitetura de produto nem políticas de segurança
-existentes; ele organiza como agentes executam trabalho técnico.
+Quando a tarefa exigir uma spec, use Spec-Driven Development (SDD) para definir
+requisitos e critérios de aceite. Siga o fluxo da tarefa, execute as verificações
+aplicáveis e vincule os resultados aos requisitos. Registre decisões pendentes
+e obtenha a revisão exigida pela política do projeto antes do fechamento.
 
 O contrato curto para agentes está em [`AGENTS.md`](AGENTS.md); este documento é
 o manual operacional (estrutura, CLI, fluxos por tipo, CI, governança).
