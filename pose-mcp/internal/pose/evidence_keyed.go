@@ -23,6 +23,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
 )
 
 // keyedEvidenceWrites places new bundles of a layout-2 instance in their
@@ -109,7 +110,7 @@ type keyedEvidenceIndex struct {
 // keyedEvidence lists the keyed tree once per operation. The index is shared
 // by the operation's readers: none of them changes it.
 func (s Store) keyedEvidence() (keyedEvidenceIndex, error) {
-	index, _, err := memoizedLedgerRead(s.fsys(), "keyed-evidence\x00"+filepath.Clean(s.Root), s.listKeyedEvidence)
+	index, _, err := keyedMemo(s, "keyed-evidence\x00"+filepath.Clean(s.Root), s.listKeyedEvidence)
 	return index, err
 }
 
@@ -357,7 +358,7 @@ type keyedRunIndex struct {
 }
 
 func (s Store) keyedRuns() (keyedRunIndex, error) {
-	index, _, err := memoizedLedgerRead(s.fsys(), "keyed-evidence-runs\x00"+filepath.Clean(s.Root), func() (keyedRunIndex, error) {
+	index, _, err := keyedMemo(s, "keyed-evidence-runs\x00"+filepath.Clean(s.Root), func() (keyedRunIndex, error) {
 		bundles, err := s.keyedEvidence()
 		if err != nil {
 			return keyedRunIndex{}, err
@@ -644,7 +645,7 @@ func (s Store) resolveByKeyedRule(p string) (string, bool, error) {
 // keyedLedgerMoveRecorded: the relocation journal records that the records
 // of the ledger directory v1 (a layout-1 name) moved by the keyed rule.
 func (s Store) keyedLedgerMoveRecorded(v1 string) bool {
-	entries, _, err := memoizedLedgerRead(s.fsys(), "relocations\x00"+filepath.Clean(s.Root), s.ReadRelocations)
+	entries, _, err := keyedMemo(s, "relocations\x00"+filepath.Clean(s.Root), s.ReadRelocations)
 	if err != nil {
 		return false
 	}
@@ -872,3 +873,42 @@ func (s Store) keyedAttestationIDs() ([]string, error) {
 // WritesKeyedEvidence reports whether new review records of the instance are
 // kept by scope.
 func (s Store) WritesKeyedEvidence() bool { return s.writesKeyedEvidence() }
+
+// keyedScanCache keeps, for one scan, what keyedMemo computed.
+type keyedScanCache struct {
+	mu     sync.Mutex
+	values map[string]any
+}
+
+// withKeyedScan returns s keeping the keyed evidence indexes and the
+// relocation journal it reads until the scan ends: a scan that resolves
+// every review record's path outside an operation (the history check over a
+// migration's thousands of moves) reads them once, not once per path.
+func (s Store) withKeyedScan() Store {
+	if s.keyedScan == nil {
+		s.keyedScan = &keyedScanCache{values: map[string]any{}}
+	}
+	return s
+}
+
+// keyedMemo is memoizedLedgerRead, kept for the scan when s is one.
+func keyedMemo[V any](s Store, key string, compute func() (V, error)) (V, bool, error) {
+	if s.keyedScan == nil {
+		return memoizedLedgerRead(s.fsys(), key, compute)
+	}
+	// Computed outside the lock: one index is computed from another
+	// (the runs from the bundles), and the lock is not reentrant.
+	s.keyedScan.mu.Lock()
+	kept, ok := s.keyedScan.values[key]
+	s.keyedScan.mu.Unlock()
+	if ok {
+		return kept.(V), true, nil
+	}
+	v, err := compute()
+	if err == nil {
+		s.keyedScan.mu.Lock()
+		s.keyedScan.values[key] = v
+		s.keyedScan.mu.Unlock()
+	}
+	return v, false, err
+}

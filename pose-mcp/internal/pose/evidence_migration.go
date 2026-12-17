@@ -53,6 +53,7 @@ func (s Store) evidenceCheckpointRel() string {
 
 // PlanEvidenceMigration previews the keyed migration of a layout-2 instance.
 func (s Store) PlanEvidenceMigration() (EvidencePlan, error) {
+	s = s.withKeyedScan()
 	if InstanceLayoutVersion(s.Root) != LayoutVersion2 {
 		return EvidencePlan{}, fmt.Errorf("pose: review evidence is kept by bundle in layout 2; migrate the layout first (pose migrate layout)")
 	}
@@ -379,4 +380,29 @@ func (s Store) applyEvidenceMove(move EvidenceMove) error {
 		return err
 	}
 	return os.Rename(from, to)
+}
+
+// EvidenceMigrationJournalFiles lists the project-relative paths of the
+// keyed journal entries that record plan's ledgers: the files a structural
+// commit of the migration carries beside its moves.
+func (s Store) EvidenceMigrationJournalFiles(plan EvidencePlan) ([]string, error) {
+	entries, err := s.ReadRelocations()
+	if err != nil {
+		return nil, err
+	}
+	ledgers := map[string]bool{}
+	for _, v1 := range plan.Ledgers {
+		for _, spelling := range InstanceSpellings(v1) {
+			ledgers[spelling] = true
+		}
+	}
+	dir := strings.TrimSuffix(InstanceRel(s.Root, "relocations"), "/")
+	out := []string{}
+	for _, entry := range entries {
+		if entry.Kind == RelocationKeyedKind && ledgers[entry.From] {
+			out = append(out, dir+"/"+relocationEntryName(entry))
+		}
+	}
+	sort.Strings(out)
+	return out, nil
 }

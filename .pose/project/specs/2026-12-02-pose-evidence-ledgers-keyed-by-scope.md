@@ -91,6 +91,10 @@ O índice derivado em memória de `pose-governance-ledgers-indexed-by-scope` (fi
 - modified: pose-mcp/internal/scaffold/dist/POSE.md
 - modified: tests/journeys/install-and-upgrade.sh
 - modified: pose-mcp/internal/pose/git_worktree_reads_test.go
+- modified: pose-mcp/internal/cli/commit.go
+- modified: pose-mcp/internal/pose/delivery_integrity.go
+- modified: pose-mcp/internal/pose/review_run_continuity.go
+- modified: pose-mcp/internal/pose/spec.go
 
 ## 4. Tasks
 
@@ -121,3 +125,4 @@ Rascunho: nada entregue ainda.
 - 2026-12-16: The publish validation of d81a20fb2 failed twice: the embedded dist had drifted from POSE.md, and the install journey committed the onboarding attestation from the attestations ledger while a layout-2 instance now keeps it with its bundle. The journey adds whichever exists; POSE.md names the evidence tree without a literal path a fresh install does not have yet, and its witness and proof passages name where a run's records are kept now; the scaffold is regenerated. POSE_JOURNEYS=1 journey and the embedded-dist test pass.
 - 2026-12-16: Publish validation of d637b355f failed once on TestReadOnlyIndexToleratesAnAtomicallyReplacedIndex: TempDir cleanup found .git not empty because the goroutine replacing the index was signalled to stop but not waited for, and could write its swap file while the directory was removed. The test now waits for it. It passed 30 runs before the change and 10 after; the failure is a race in the test, unrelated to the evidence layout.
 - 2026-12-16: pose migrate evidence committed 7744a35f0d45 (plan sha256:80cb64148b160476580d4e6c6fe88e36f740c410862f93356d6b4797b21b46cc): 12782 record(s) moved, 1 left where they are, 6 journal entr(ies)
+- 2026-12-17: slice 4: keyed scan cache (deadlock-free), migrate evidence --commit; a scope judges only its own continuations; the delivery graph follows the keyed rule; pose-dist check --strict --no-reuse 1382s -> 997s, both SUCCESS

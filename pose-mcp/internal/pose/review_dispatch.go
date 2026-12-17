@@ -598,7 +598,7 @@ func (s Store) readReviewRunsWitnessed(scope string, witnessed *[]ReviewRun) ([]
 		}
 		lost = append(lost, findings...)
 	}
-	lost = append(lost, s.reviewContinuationFindings(out)...)
+	lost = append(lost, s.reviewContinuationFindings(out, scope)...)
 	return out, uniqueSorted(lost), nil
 }
 

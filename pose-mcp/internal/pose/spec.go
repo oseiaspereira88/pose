@@ -79,6 +79,11 @@ type Store struct {
 	// batchHead makes review dispatch plans check out at the batch head
 	// (spec pose-batch-review-checks-out-the-batch-head); see WithBatchHead.
 	batchHead *batchHeadSelection
+	// keyedScan, when set, keeps the keyed evidence indexes and the
+	// relocation journal for a scan that resolves many paths outside an
+	// operation (spec pose-evidence-ledgers-keyed-by-scope); see
+	// withKeyedScan.
+	keyedScan *keyedScanCache
 	// FS is the filesystem of the operation this store serves (spec
 	// pose-update-dry-run-reports-the-whole-update D2): nil reads and writes
 	// the disk, a preview reads its staged view. A store built from this one

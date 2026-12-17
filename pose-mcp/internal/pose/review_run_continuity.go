@@ -711,8 +711,19 @@ func ReviewResumeDelay(r ReviewRun, now time.Time, max time.Duration, jitter tim
 
 // Continuation inventories use the same bounds as the attempt ledger. Pending
 // claims are observable operations, not proof of a completed review.
-func (s Store) reviewContinuationFindings(runs []ReviewRun) []string {
+//
+// A read of one scope judges the continuations of its own runs: one whose
+// run is kept with another scope's bundle is that scope's, and is judged
+// where every run is read (spec pose-evidence-ledgers-keyed-by-scope R2).
+func (s Store) reviewContinuationFindings(runs []ReviewRun, scope string) []string {
 	files := s.fsys()
+	otherScope := func(id string) bool {
+		if scope == "" {
+			return false
+		}
+		keyed, ok, err := s.keyedRunByID(id)
+		return err == nil && ok && keyed.Bundle.Scope != scope
+	}
 	entries, e := ledgerEntriesIn(files, s.Root, reviewContinuationsDir)
 	if e != nil {
 		return []string{e.Error()}
@@ -730,6 +741,9 @@ func (s Store) reviewContinuationFindings(runs []ReviewRun) []string {
 			continue
 		}
 		full := filepath.Join(InstancePath(s.Root, reviewContinuationsDir), entry.Name())
+		if id, _, _ := strings.Cut(entry.Name(), "."); otherScope(id) {
+			continue
+		}
 		if strings.HasSuffix(entry.Name(), ".result.json") {
 			var receipt reviewAttemptReceipt
 			if e := readLedgerJSONBudgetIn(files, full, &receipt, budget); e != nil {

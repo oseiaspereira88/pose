@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	pathpkg "path"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -671,13 +672,31 @@ type relocationIndex struct {
 	// through because of its destination's content, where it went and why
 	// (batch round 31, J13Reason).
 	destinationProblem map[string]string
+	// keyed are the ledger directories whose records the keyed migration
+	// moved, each by its id into its bundle's directory, and keyedResolve
+	// is that rule (spec pose-evidence-ledgers-keyed-by-scope R5).
+	keyed        map[string]bool
+	keyedResolve func(path string) (string, bool)
 }
 
 func newRelocationIndex(relocations []RelocationEntry, normalize func(string) string) relocationIndex {
-	idx := relocationIndex{bySource: map[string]string{}, digest: map[string]string{}, ambiguous: map[string]bool{}, blocked: map[string]bool{}, destinationProblem: map[string]string{}}
+	idx := relocationIndex{bySource: map[string]string{}, digest: map[string]string{}, ambiguous: map[string]bool{}, blocked: map[string]bool{}, destinationProblem: map[string]string{}, keyed: map[string]bool{}}
 	every := map[string]string{}
 	for _, e := range relocations {
 		if e.SchemaVersion == relocationJournalUnreadable {
+			continue
+		}
+		// A keyed entry moves no one path: each record of its ledger went
+		// where the rule finds it by its id.
+		if e.Kind == RelocationKeyedKind {
+			idx.keyed[normalize(e.From)] = true
+			if e.origin != nil && idx.keyedResolve == nil {
+				store := Store{Root: e.origin.root, FS: e.origin.files}
+				idx.keyedResolve = func(path string) (string, bool) {
+					to, ok, err := store.resolveByKeyedRule(path)
+					return to, err == nil && ok
+				}
+			}
 			continue
 		}
 		from, to := normalize(e.From), normalize(e.To)
@@ -722,6 +741,12 @@ func (idx relocationIndex) next(path string) (string, bool) {
 	}
 	if to, ok := idx.bySource[path]; ok {
 		return to, true
+	}
+	if idx.keyedResolve != nil {
+		dir := pathpkg.Dir(path)
+		if idx.keyed[dir] || idx.keyed[pathpkg.Dir(dir)] {
+			return idx.keyedResolve(path)
+		}
 	}
 	best := RelocationEntry{}
 	for _, d := range idx.dirs {

@@ -133,6 +133,25 @@ func TestTheKeyedMigrationMovesResumesAndKeepsTheApproval(t *testing.T) {
 	if again, err := store.PlanEvidenceMigration(); err != nil || len(again.Moves) != 0 {
 		t.Fatalf("a second plan: %+v %v", again, err)
 	}
+	// A spec that declared the attestation where it was before still finds
+	// it: the delivery graph follows the keyed rule (found migrating
+	// pose-dist).
+	relocations := LoadRelocationsIn(NativeFiles(), root)
+	tracked := strings.Fields(snapshotTestGit(t, root, "ls-files"))
+	claims := []ArtifactClaim{{Spec: "backend", Action: "created", Path: ".pose/review-attestations/" + conclusion.Attestation + ".json"}}
+	graph := BuildDeliveryIntegrityWithJournalIn(NativeFiles(), nil, claims, nil, tracked, ArtifactPolicy{LayoutVersion: LayoutVersion2}, nil, nil, relocations)
+	for _, finding := range graph.Findings {
+		if strings.Contains(finding.Message, "not tracked at the selected head") {
+			t.Fatalf("the declared attestation of before is lost: %+v", finding)
+		}
+	}
+	relocated := false
+	for _, edge := range graph.Edges {
+		relocated = relocated || (edge.Type == "relocated-to" && edge.To == "artifact:"+bundleDir+"/attestations/"+conclusion.Attestation+".json")
+	}
+	if !relocated {
+		t.Fatalf("no relocated-to edge to the keyed attestation: %+v", graph.Edges)
+	}
 }
 
 // R4: a record whose bundle is not known stays where it is, and is listed.

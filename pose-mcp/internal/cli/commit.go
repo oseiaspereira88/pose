@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -110,7 +111,13 @@ func commitUnderSpec(root, slug, message, logText string, trailers, rels []strin
 	// would commit files the claims do not name (F05).
 	for _, rel := range rels {
 		if info, err := os.Lstat(filepath.Join(root, filepath.FromSlash(rel))); err == nil && info.IsDir() {
-			return fail(rel + " is a directory: name each file to commit")
+			hint := ""
+			if strings.HasPrefix(rel, path.Dir(posemodel.InstanceReadmeRel)+"/") {
+				// A migration moves thousands of records: its own verb
+				// commits them (spec pose-evidence-ledgers-keyed-by-scope).
+				hint = "; the moves of a migration are committed by its verb, `pose migrate evidence --apply --plan-digest <digest> --commit --spec <slug>`"
+			}
+			return fail(rel + " is a directory: name each file to commit" + hint)
 		}
 		if out, err := posemodel.RawGit("-C", root, "cat-file", "-t", "HEAD:./"+rel).Output(); err == nil && strings.TrimSpace(string(out)) == "tree" {
 			return fail(rel + " is a directory in HEAD: name each file to commit")

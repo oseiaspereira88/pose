@@ -3,6 +3,7 @@ package cli
 import (
 	"fmt"
 	"io"
+	"os"
 	"strings"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
@@ -13,7 +14,7 @@ import (
 // keep or refuse, measured on this repository. No apply is implemented, and none is promised
 // here: a later apply would be announced when it exists.
 func cmdMigrate(root string, args []string, stdout, stderr io.Writer) int {
-	const usage = "Usage: pose migrate v7 --dry-run [--json] | pose migrate layout --dry-run [--json] | pose migrate layout --apply --plan-digest <digest> | pose migrate evidence --dry-run [--json] | pose migrate evidence --apply --plan-digest <digest>"
+	const usage = "Usage: pose migrate v7 --dry-run [--json] | pose migrate layout --dry-run [--json] | pose migrate layout --apply --plan-digest <digest> | pose migrate evidence --dry-run [--json] | pose migrate evidence --apply --plan-digest <digest> [--commit --spec <slug> [--trailer <Key: value>]...]"
 	if len(args) > 0 && args[0] == "layout" {
 		return cmdMigrateLayout(root, args[1:], stdout, stderr, usage)
 	}
@@ -169,8 +170,9 @@ func layoutPreviewNext(plan posemodel.LayoutPlan) string {
 // instance move into the directory of their bundle.
 func cmdMigrateEvidence(root string, args []string, stdout, stderr io.Writer, usage string) int {
 	out := render(stdout, stderr)
-	dryRun, apply, asJSON := false, false, false
-	digest, digestGiven := "", false
+	dryRun, apply, asJSON, commit := false, false, false, false
+	digest, digestGiven, slug := "", false, ""
+	trailers := []string{}
 	for i := 0; i < len(args); i++ {
 		switch args[i] {
 		case "--dry-run":
@@ -179,11 +181,26 @@ func cmdMigrateEvidence(root string, args []string, stdout, stderr io.Writer, us
 			apply = true
 		case "--json":
 			asJSON = true
-		case "--plan-digest":
-			if i+1 >= len(args) || digestGiven || strings.TrimSpace(args[i+1]) == "" || strings.HasPrefix(args[i+1], "-") {
+		case "--commit":
+			commit = true
+		case "--plan-digest", "--spec", "--trailer":
+			if i+1 >= len(args) || strings.TrimSpace(args[i+1]) == "" || strings.HasPrefix(args[i+1], "-") {
 				return usageError(stderr, usage)
 			}
-			digest, digestGiven = args[i+1], true
+			switch args[i] {
+			case "--plan-digest":
+				if digestGiven {
+					return usageError(stderr, usage)
+				}
+				digest, digestGiven = args[i+1], true
+			case "--spec":
+				if slug != "" {
+					return usageError(stderr, usage)
+				}
+				slug = args[i+1]
+			default:
+				trailers = append(trailers, args[i+1])
+			}
 			i++
 		default:
 			return usageError(stderr, usage)
@@ -192,8 +209,19 @@ func cmdMigrateEvidence(root string, args []string, stdout, stderr io.Writer, us
 	if (digest != "" && !apply) || (apply && asJSON) || (apply && dryRun) || (!apply && !dryRun) || (apply && digest == "") {
 		return usageError(stderr, usage)
 	}
+	// The structural commit is the apply's, and it names the spec whose
+	// execution log records it (spec pose-evidence-ledgers-keyed-by-scope).
+	if commit != (slug != "") || (commit && !apply) || (len(trailers) > 0 && !commit) {
+		return usageError(stderr, usage)
+	}
 	store := posemodel.Store{Root: root}
 	if apply {
+		if commit {
+			if err := structuralCommitReady(root, slug, trailers); err != nil {
+				out.Failure("pose migrate evidence: " + err.Error() + "; nothing was moved")
+				return 1
+			}
+		}
 		plan, err := store.ApplyEvidenceMigration(digest)
 		if err != nil {
 			out.Failure("pose migrate evidence: " + err.Error())
@@ -204,8 +232,11 @@ func cmdMigrateEvidence(root string, args []string, stdout, stderr io.Writer, us
 		for _, move := range plan.Moves {
 			moves = append(moves, posemodel.LayoutMove{From: move.From, To: move.To})
 		}
-		reportLayoutStaging(root, moves, stdout, stderr, func(en, _ string) string { return en })
-		return 0
+		if !commit {
+			reportLayoutStaging(root, moves, stdout, stderr, func(en, _ string) string { return en })
+			return 0
+		}
+		return commitEvidenceMigration(store, plan, moves, slug, trailers, out)
 	}
 	if pending, err := store.PendingEvidenceMigration(); err != nil {
 		out.Failure("pose migrate evidence: " + err.Error())
@@ -237,4 +268,105 @@ func cmdMigrateEvidence(root string, args []string, stdout, stderr io.Writer, us
 	}
 	out.ContractLine(fmt.Sprintf("plan %s: %d move(s), %d unplaced, %d conflict(s), %d ledger(s) journaled; %s", plan.Digest, len(plan.Moves), len(plan.Unplaced), len(plan.Conflicts), len(plan.Ledgers), next))
 	return 0
+}
+
+// structuralCommitReady refuses, before anything moves, a structural commit
+// that could not be made or logged: a spec that is not open, a trailer that
+// is not a trailer line, or paths already staged that the commit would not
+// carry.
+func structuralCommitReady(root, slug string, trailers []string) error {
+	if posemodel.ValidateSlug(slug) != nil {
+		return fmt.Errorf("%q is not a spec slug", slug)
+	}
+	spec, err := posemodel.Store{Root: root}.GetSpec(slug)
+	if err != nil || spec == nil {
+		return fmt.Errorf("spec %s not found: %v", slug, err)
+	}
+	if spec.Status == "done" {
+		return fmt.Errorf("spec %s is closed: its execution log takes no later entry", slug)
+	}
+	for _, t := range trailers {
+		key, value, ok := strings.Cut(t, ":")
+		if !ok || strings.TrimSpace(value) == "" || strings.ContainsAny(t, "\r\n") || !commitTrailerKey.MatchString(key) || strings.EqualFold(key, "POSE-Spec") {
+			return fmt.Errorf("%q is not a trailer line (Key: value, not POSE-Spec)", t)
+		}
+	}
+	if staged, err := posemodel.RawGit("-C", root, "diff", "--cached", "--name-only").Output(); err != nil {
+		return fmt.Errorf("the index cannot be read: %v", err)
+	} else if len(strings.TrimSpace(string(staged))) > 0 {
+		return fmt.Errorf("the index already holds staged changes; commit or unstage them first, so the structural commit carries only the migration")
+	}
+	return nil
+}
+
+// commitEvidenceMigration stages the moves with their committed content and
+// the keyed journal entries, commits them in one structural commit with no
+// POSE-Spec trailer (the change set of the spec does not list thousands of
+// moved records; precedent 07ebcf7d8), and records that commit in the
+// spec's execution log under its trailer.
+func commitEvidenceMigration(store posemodel.Store, plan posemodel.EvidencePlan, moves []posemodel.LayoutMove, slug string, trailers []string, out interface {
+	ContractLine(string)
+	Failure(string)
+	Hint(string)
+}) int {
+	root := store.Root
+	fail := func(text string) int {
+		out.Failure("pose migrate evidence: " + text)
+		return 1
+	}
+	if _, err := posemodel.StageLayoutMoves(root, moves); err != nil {
+		return fail("the moves were applied but not staged: " + err.Error() + "; stage and commit them by hand")
+	}
+	journal, err := store.EvidenceMigrationJournalFiles(plan)
+	if err != nil {
+		return fail("the journal entries cannot be listed: " + err.Error())
+	}
+	if len(journal) > 0 {
+		if msg, err := posemodel.RawGit(append([]string{"-C", root, "--literal-pathspecs", "add", "--"}, journal...)...).CombinedOutput(); err != nil {
+			return fail("git add: " + sanitizeGitDiagnostic(strings.TrimSpace(string(msg))))
+		}
+	}
+	if posemodel.RawGit("-C", root, "diff", "--cached", "--quiet").Run() == nil {
+		out.ContractLine("structural commit: nothing to commit")
+		return 0
+	}
+	body := fmt.Sprintf("chore(pose): review evidence is kept with each bundle\n\nStructural commit of `pose migrate evidence --apply` (plan\n%s):\n%d review record(s) moved into the directory of their bundle, staged\nwith their committed content, and %d keyed relocation journal entr(ies),\none per ledger directory; seals untouched. %d record(s) whose bundle is\nnot known stay where they are. It carries no POSE-Spec trailer, so the\nchange set of %s does not list the moved paths; its execution log\nnames this commit.\n", plan.Digest, len(plan.Moves), len(journal), len(plan.Unplaced), slug)
+	if len(trailers) > 0 {
+		body += "\n"
+		for _, t := range trailers {
+			body += strings.TrimSpace(t) + "\n"
+		}
+	}
+	msgFile, err := os.CreateTemp("", "pose-structural-commit-*.txt")
+	if err != nil {
+		return fail(err.Error())
+	}
+	defer os.Remove(msgFile.Name())
+	if _, err := msgFile.WriteString(body); err != nil {
+		msgFile.Close()
+		return fail(err.Error())
+	}
+	msgFile.Close()
+	// The index holds the migration alone: it was empty before the apply
+	// (structuralCommitReady), and the apply staged only its moves and
+	// journal entries.
+	if msg, err := posemodel.RawGit("-C", root, "commit", "-q", "--cleanup=verbatim", "-F", msgFile.Name()).CombinedOutput(); err != nil {
+		return fail("git commit: " + sanitizeGitDiagnostic(strings.TrimSpace(string(msg))) + "; the moves stay applied and staged")
+	}
+	head, err := posemodel.RawGit("-C", root, "rev-parse", "HEAD").Output()
+	if err != nil {
+		return fail("git rev-parse: " + err.Error() + "; the structural commit was made, check it with `git show -s HEAD`")
+	}
+	sha := strings.TrimSpace(string(head))
+	out.ContractLine("structural-commit=" + sha)
+	spec, err := store.GetSpec(slug)
+	if err != nil || spec == nil {
+		return fail(fmt.Sprintf("spec %s not found after the structural commit %s: %v; log it by hand", slug, sha, err))
+	}
+	specRel, err := repoRelative(root, spec.Path)
+	if err != nil {
+		return fail(err.Error())
+	}
+	logText := fmt.Sprintf("pose migrate evidence committed %s (plan %s): %d record(s) moved, %d left where they are, %d journal entr(ies)", sha[:12], plan.Digest, len(plan.Moves), len(plan.Unplaced), len(journal))
+	return commitUnderSpec(root, slug, "docs(pose): record the evidence migration commit", logText, trailers, []string{specRel}, false, out, "pose migrate evidence")
 }

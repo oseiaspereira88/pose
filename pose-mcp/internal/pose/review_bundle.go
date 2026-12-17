@@ -3476,7 +3476,7 @@ func (s Store) findKeyedAttestation(id string) (*keyedRecordPlace, error) {
 // by two bundles maps to the first path in order, as a reader by bundle
 // reports the other.
 func (s Store) keyedAttestations() (map[string]string, error) {
-	index, _, err := memoizedLedgerRead(s.fsys(), "keyed-evidence-attestations\x00"+filepath.Clean(s.Root), func() (map[string]string, error) {
+	index, _, err := keyedMemo(s, "keyed-evidence-attestations\x00"+filepath.Clean(s.Root), func() (map[string]string, error) {
 		bundles, err := s.keyedEvidence()
 		if err != nil {
 			return nil, err

@@ -621,9 +621,9 @@ func reviewHistoryGit(root string, args ...string) ([]byte, error) {
 // immutable evidence are violations even when staged or committed.
 func (s Store) ReviewRunHistoryFindings() ([]string, error) {
 	// One allowance for the whole operation (batch round 20, ledger-read-budget N1/N2).
-	s = s.WithReviewInventory()
+	s = s.WithReviewInventory().withKeyedScan()
 	runs, losses, err := s.ReadReviewRuns("")
-	findings := append(losses, s.reviewContinuationFindings(runs)...)
+	findings := append(losses, s.reviewContinuationFindings(runs, "")...)
 	if err != nil {
 		return nil, err
 	}

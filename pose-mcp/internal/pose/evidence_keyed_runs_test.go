@@ -188,3 +188,29 @@ func TestAScopeReadsOnlyItsOwnKeyedRuns(t *testing.T) {
 		t.Fatalf("a run under another bundle: %d %v %v", len(runs), lost, err)
 	}
 }
+
+// R2: a scope's read judges the continuations of its own runs; another
+// scope's continuation is judged where every run is read. A closed spec lost
+// its retained approval over another scope's continuations once runs were
+// read by scope (found migrating pose-dist).
+func TestAScopeJudgesOnlyItsOwnContinuations(t *testing.T) {
+	withKeyedEvidence(t)
+	f, _ := conclusionFixture(t)
+	run := dispatchConclusion(t, f, "the typed conclusion")
+	claim := filepath.Join(InstancePath(f.store.Root, reviewContinuationsDir), run.RunID+".json")
+	if err := os.MkdirAll(filepath.Dir(claim), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(claim, []byte(`{"schema_version":1}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, lost, err := f.store.ReadReviewRunsOfScope("spec:other"); err != nil || len(lost) != 0 {
+		t.Fatalf("another scope's continuation was judged by this scope: %v %v", lost, err)
+	}
+	if _, lost, err := f.store.ReadReviewRunsOfScope("spec:backend"); err != nil || !strings.Contains(strings.Join(lost, "\n"), "continuation predecessor "+run.RunID) {
+		t.Fatalf("the scope's own broken continuation was not judged: %v %v", lost, err)
+	}
+	if _, lost, err := f.store.ReadReviewRuns(""); err != nil || !strings.Contains(strings.Join(lost, "\n"), "continuation predecessor "+run.RunID) {
+		t.Fatalf("every run's read did not judge it: %v %v", lost, err)
+	}
+}
