@@ -1,6 +1,6 @@
 ---
 slug: pose-spec-catalogue-indexed-by-identity
-status: draft
+status: in-progress
 created_at: 2026-11-17
 completed_at:
 supersedes:
@@ -23,7 +23,7 @@ O teste sintético da investigação fez 1.056 leituras em 32 consultas diretas 
 Consulte a [investigação de escalabilidade](../../knowledge/reports/2026-11-17-spec-archive-and-input-scaling.md) para medições, limitações e inventário.
 
 ### Constraints
-Preserve os gates e os registros imutáveis existentes. Esta spec planeja funcionalidade futura; não há implementação nem aprovação de entrega implícita no draft. Submeta a [ADR proposta](../adr/2026-11-17-separate-active-spec-discovery-from-historical-artifact-resolution.md) e os contratos da spec à revisão antes do start funcional.
+Preserve os gates e os registros imutáveis existentes. A [ADR do catálogo](../adr/2026-12-17-scope-the-spec-catalogue-to-one-authorized-operation.md) qualifica somente o leitor de árvore e o fallback limitado. Demais contratos de descoberta e arquivo continuam em proposta.
 
 ### Non-goals
 Não reduza o rigor dos verifiers, não use status done como prova, não conceda autoridade por descoberta e não apague evidência. Não altere a policy de outro projeto nem o experimento anterior sem o tratar explicitamente no change set.
@@ -57,7 +57,7 @@ GetSpec/ListSpecs/VisitSpecs, ArtifactResolver e as capturas de review/closeout/
 ### Approach
 Introduza um catálogo de metadados com projeções explícitas (todas/ativas/arquivadas) e mapa de identidade para localização; mantenha leitura pontual do corpo. Preserve a identidade composta por projeto, kind e slug e o binding da captura à revisão do projeto; o provider de archive virá na spec de archive. Ligue o resolver à captura da operação; não use um singleton global. Separe o inventário que prova completude do payload dos corpos. Valide duplicatas antes de qualquer filtro de visibilidade. Use os limites desta spec e preserve as gerações existentes; a extensão para archive é requisito explícito da spec de archive. O experimento anterior em closeout_review_policy.go é insumo preservado, não implementação aprovada desta spec.
 
-### Proposed contract: catalogue/v1
+### Contrato aprovado catalogue/v1
 Use identidade (project_id, kind=spec, slug), root autorizado e revisão/captura como chave. Retorne entries, by_identity, coverage.losses e complete. Limites: 10.000 entradas, 128 MiB de bytes brutos observados e 8 MiB de metadados retidos, sempre subordinados ao limite menor da operação pai; não cacheie corpos fora dos limites existentes. Use catalogue-incomplete, identity-conflict, inputs-changed e unsupported-catalogue-contract como razões tipadas no envelope existente; não altere seus códigos de execução incidentalmente. Discovery pode mostrar resultados parciais com complete=false e contagem inferior, nunca total certificada. Gates rejeitam perdas não atribuíveis que poderiam ocultar uma duplicata. A mudança em relação ao continue silencioso de listSpecs é correção explícita de cobertura: equivalência exata vale para entradas válidas; cenários antes engolidos recebem perdas/unknown esperados.
 
 A entrega principal é captura em memória por operação, reutilizando reviewOperationView e o specSnapshot do resolver. As specs done pose-index-material-is-kept-per-repository-state, pose-review-ledger-is-read-once-per-operation e pose-federated-source-proof-is-computed-once-per-operation permanecem autoridades dos mecanismos existentes. Não reproponha memo de prova nem lifetime global. Persistência é opcional e só economiza parse depois de replay de todas as leituras relevantes, incluindo dirty edits e nomes novos; HEAD/mtime/tamanho não certificam frescor. Não é pré-requisito para entregar a captura por operação.
@@ -71,18 +71,19 @@ README.md conhecido é documentação, não identidade de spec. Sidecars *.amend
 Symlink de candidato que sai do root é perda path-escape, sem seguir o alvo. Link dentro do root mantém a checagem de unicidade: duas identidades físicas não são deduplicadas só por bytes iguais. Somente um alias previsto em evento autoritativo do journal e projetado no mapa derivado verificado pode apontar ao mesmo destino committed; arquivo divergente ou duplicata sem journal é conflito. Em C0/prepare–A2, não certifique currentness/ausência para a operação pendente; após A3, a localização lógica é o destino registrado. Arquivo fisicamente arquivado com status não-done editado manualmente é archive-status-conflict e não pode entrar como trabalho ativo.
 
 ### Artifacts
+- created: .pose/project/adr/2026-12-17-scope-the-spec-catalogue-to-one-authorized-operation.md
+- created: .pose/execution/starts/pose-spec-catalogue-indexed-by-identity.json
 - created: pose-mcp/internal/pose/spec_catalogue.go
 - created: pose-mcp/internal/pose/spec_catalogue_test.go
 - modified: pose-mcp/internal/pose/spec.go
+- modified: pose-mcp/internal/pose/index_federated_material.go
+- modified: pose-mcp/internal/pose/governance_operation_performance_test.go
 - modified: pose-mcp/internal/pose/artifact_ref.go
 - modified: pose-mcp/internal/pose/review_operation_view.go
-- modified: pose-mcp/internal/pose/federated_acceptance.go
-- modified: pose-mcp/internal/pose/closeout_review_policy.go
-- modified: pose-mcp/internal/pose/index_generation.go
 - modified: .pose/governance/validation-matrix.json
 
 ### API/contract changes
-Adote o contrato versionado da ADR proposta antes da implementação. Fixe schemas, erros, limites e comportamento legado antes do start funcional, usando os contratos propostos nesta spec; atualize help, catálogo MCP, goldens e scaffolds que a implementação efetivamente afetar antes de selar o sujeito.
+A adoção de catalogue/v1 é interna. Preserve a seleção padrão e o envelope existente. Para mudanças de contrato público, atualize help, catálogo MCP, goldens e scaffolds que a implementação efetivamente afetar antes de selar o sujeito.
 
 ### Technical risks
 Não prometa O(1) para toda a auditoria: provar o inventário atual ainda pode custar O(N). A meta é uma passagem por operação e leitura pontual do corpo, preservando a cobertura.
@@ -93,9 +94,9 @@ Não prometa O(1) para toda a auditoria: provar o inventário atual ainda pode c
 ## 4. Tasks
 
 - [x] Investigar problema e produzir proposta inicial.
-- [ ] Revisar a ADR proposta e completar contratos de implementação.
-- [ ] Executar assessment do módulo e ready-check antes do start.
-- [ ] Implementar com teste de regressão que falha no comportamento anterior.
+- [x] Revisar a ADR proposta e completar contratos de implementação.
+- [x] Executar assessment do módulo e ready-check antes do start.
+- [x] Implementar com teste de regressão que falha no comportamento anterior.
 - [ ] Executar matriz aplicável, equivalência semântica e verificação de segurança.
 - [ ] Selar o sujeito e obter revisão independente Opus 5.5 via pose delegate.
 - [ ] Fechar pelo gate POSE e registrar fragmento de changelog.
@@ -109,6 +110,13 @@ Não prometa O(1) para toda a auditoria: provar o inventário atual ainda pode c
 - Rationale: uma captura compartilhada remove redescoberta repetida sem prometer eliminar o replay de frescor nem cachear autoridade.
 - Consequences: não migrar nem ocultar artefatos nos projetos reais nesta fase.
 
+### Decision D2
+- Date: 2026-12-17
+- Context: a captura de 50 mil specs excede o teto de retenção.
+- Decision: o mantenedor aprovou o [catálogo por operação e a leitura completa com memória limitada](../adr/2026-12-17-scope-the-spec-catalogue-to-one-authorized-operation.md). A revisão do contrato identificou o descarte silencioso de entradas no leitor atual. Acima de 10 mil identidades ou 8 MiB de metadados, não use prefixos como inventário completo.
+- Rationale: preservar a resposta e as recusas sob os limites de memória. Consulte `knowledge:pose-instance-layout-and-migration` e `knowledge:adr-storage-lifecycle-review`.
+- Consequences: listagem padrão, arquivo e exclusão não foram aprovados. O teste de tempo e saída da dependência já passou. A revisão independente continua devida pelo modo adiado.
+
 ## 6. Validation
 
 ### Strategy
@@ -118,16 +126,17 @@ Compare o leitor antigo e o catálogo para cada layout, slug ausente e duplicado
 Execute `pose lint-spec pose-spec-catalogue-indexed-by-identity --strict --ready-check` para o planejamento. Antes de modificar código, execute `pose assess discover --if-stale --component pose-mcp`. Na implementação, execute `pose validate --strict --module pose-mcp --jobs 1`, `pose assess integrate`, `pose artifact-check --spec pose-spec-catalogue-indexed-by-identity --strict` e os casos de equivalência acima. A revisão de entrega exige preflight verde e bundle selado; uma task editorial de Opus não substitui esse gate.
 
 ### Known gaps
-O ready-check atesta estrutura documental, não aprovação da ADR, cumprimento das dependências nem prontidão funcional. Não execute start enquanto os contratos propostos e os gates explícitos não tiverem sido qualificados.
-Os testes de implementação são critérios futuros e ainda não foram executados. O relatório registra as medidas exploratórias e as falhas preexistentes; não as confunda com qualificação da feature.
+O ready-check atesta estrutura documental. A decisão D2 e a ADR registram o recorte autorizado. O modo adiado mantém a revisão independente e a dependência de performance no gate de encerramento.
 
 ## 7. Final Report
 
 ### Delivered scope
-Planejamento inicial; implementação pendente.
+O leitor de árvore compartilha metadados e posições por identidade dentro da captura. O resolvedor usa a mesma leitura para obter o corpo e calcular o digest. Repetir oito consultas sobre 32 specs copiava 256 registros. O teste de regressão passou sem percorrer o snapshot nessas consultas. A auditoria final confere os corpos consumidos e o inventário completo. A saída JSON das 705 specs válidas da instância permaneceu idêntica no comparativo local.
+
+Para qualificar a carga maior, execute `POSE_CATALOGUE_SCALE=1 go -C pose-mcp test ./internal/pose -run '^TestSpecCatalogueFiftyThousand$' -count=1`. O ensaio encontrou a última spec entre 50 mil e recusou a primeira identidade quando uma duplicata foi acrescentada no fim. O teste de cobertura recusa link externo, provider desconhecido, arquivo sem qualificação e frontmatter sem fechamento.
 
 ### Residual risks
-A implementação e a qualificação permanecem pendentes; os riscos específicos estão em Technical risks.
+Uma resposta completa ainda materializa a lista pedida. Acima do orçamento de retenção a resolução pontual percorre o inventário completo, possivelmente mais de uma vez. A captura pai continua impondo seus limites. O mecanismo não implementa armazenamento persistente, movimentação de specs nem leitura de arquivo histórico por journal.
 
 ### Follow-ups
 Nenhum follow-up adicional nesta fase; o trabalho pendente está nos requisitos e tarefas desta spec.

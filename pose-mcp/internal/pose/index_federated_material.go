@@ -97,6 +97,7 @@ func BuildIndexFederatedMaterialIn(store Store) (IndexFederatedMaterial, error) 
 
 	// Fresh for this build, never inherited from an earlier advisory operation.
 	resolver = resolver.WithSpecSnapshots()
+	store = resolver.withSpecSnapshot(project, store)
 	specs, err := store.ListSpecs("", "")
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return IndexFederatedMaterial{}, fmt.Errorf("pose: listing specs for index material: %w", err)

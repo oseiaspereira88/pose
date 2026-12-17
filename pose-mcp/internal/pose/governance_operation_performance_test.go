@@ -96,6 +96,13 @@ func TestGovernanceOperationPerformanceLayoutsAndConflicts(t *testing.T) {
 			var got []Spec
 			_, err := store.VisitSpecs(func(sp Spec) error { got = append(got, sp); return nil })
 			legacy, oldErr := store.GetSpec("sample")
+			if layout == "foreign" {
+				// A formerly skipped entry can hide the selected identity.
+				if err == nil || oldErr == nil || len(got) != 0 || !strings.Contains(err.Error(), "path-escape") || !strings.Contains(oldErr.Error(), "path-escape") {
+					t.Fatalf("unqualified selection despite an escape: %v %v %v", got, err, oldErr)
+				}
+				return
+			}
 			if layout == "duplicate" {
 				if err == nil || oldErr == nil || !strings.Contains(err.Error(), "conflicting") || len(got) != 0 {
 					t.Fatalf("duplicate selected: %v %v %v", got, err, oldErr)

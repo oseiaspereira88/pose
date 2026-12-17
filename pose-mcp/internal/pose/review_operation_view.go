@@ -115,6 +115,7 @@ type reviewOperationView struct {
 	specUsed        bool
 	specErr         error
 	specFallback    bool
+	specDigest      [32]byte
 	specEntries     []Spec
 	specBySlug      map[string]int
 	specBodyMu      sync.Mutex
@@ -164,7 +165,7 @@ func (s Store) WithReviewOperationView(run func(Store)) error {
 	}
 	view := &reviewOperationView{root: filepath.Clean(shared.Root), files: shared.fsys(),
 		project: shared.FederatedProjectID, resolver: shared.FederatedResolver,
-		maxRecords: 10000, maxInputBytes: 128 * 1024 * 1024, maxRetainedText: 8 * 1024 * 1024}
+		maxRecords: catalogueRecords, maxInputBytes: catalogueInput, maxRetainedText: catalogueMetadata}
 	var operationErr error
 	if !keyable {
 		// Unknown identity cannot safely key the bounded optimization. The
@@ -340,46 +341,27 @@ func (s Store) refuseReviewOperationContext(readView *governanceReadView, viewFi
 func (v *reviewOperationView) captureSpecs(s Store) {
 	v.specOnce.Do(func() {
 		v.specUsed = true
-		entries, err := s.listSpecs("", "")
-		v.specErr = err
-		if err != nil {
+		c := s.captureSpecCatalogue(v.maxRecords, v.maxRetainedText, int64(v.maxInputBytes))
+		v.specErr, v.specFallback, v.specDigest = c.err, c.fallback, c.digest
+		if c.err != nil || c.fallback {
 			return
 		}
-		if len(entries) > v.maxRecords {
-			v.specFallback = true
-			return
-		}
-		retained := 0
-		for _, sp := range entries {
-			raw, _ := json.Marshal(sp)
-			retained += len(raw)
-			if retained > v.maxRetainedText {
-				v.specFallback = true
-				return
-			}
-		}
-		v.specEntries = entries
-		v.specBySlug = make(map[string]int, len(entries))
-		for i, sp := range entries {
-			if _, exists := v.specBySlug[sp.Slug]; exists {
-				v.specBySlug[sp.Slug] = -1
-			} else {
-				v.specBySlug[sp.Slug] = i
-			}
-		}
+		entries := c.entries
+		v.specEntries, v.specBySlug = entries, c.bySlug
 		v.specBodySeen = make([]bool, len(entries))
 		v.specBodyDigests = make([][32]byte, len(entries))
 	})
 }
 
-func (s Store) reviewViewSpec(slug string) (*Spec, bool, error) {
+func (s Store) reviewViewSpec(slug string, source *string) (*Spec, bool, error) {
 	v := s.reviewView
 	if v == nil || !v.boundTo(s) {
 		return nil, false, nil
 	}
 	v.captureSpecs(s)
 	if v.specFallback {
-		return nil, false, nil
+		sp, err := s.lookupCatalogue(slug, &specCatalogue{fallback: true, digest: v.specDigest}, source)
+		return sp, true, err
 	}
 	if v.specErr != nil {
 		return nil, true, v.specErr
@@ -391,7 +373,7 @@ func (s Store) reviewViewSpec(slug string) (*Spec, bool, error) {
 	if index < 0 {
 		return nil, true, SpecIdentityConflictError{Slug: slug}
 	}
-	full, err := s.readListedSpec(cloneSpec(v.specEntries[index]))
+	full, err := s.readListedSpecSource(cloneSpec(v.specEntries[index]), source)
 	return full, true, err
 }
 
@@ -402,7 +384,8 @@ func (s Store) reviewViewSpecs(status, components string) ([]Spec, bool, error) 
 	}
 	v.captureSpecs(s)
 	if v.specFallback {
-		return nil, false, nil
+		list, err := s.listCapturedSpecs(status, components, &v.specDigest)
+		return list, true, err
 	}
 	if v.specErr != nil {
 		return nil, true, v.specErr
@@ -455,23 +438,13 @@ func (v *reviewOperationView) validateSpecs() error {
 		}
 		return nil
 	}
-	if !v.specUsed || v.specFallback {
+	if !v.specUsed {
 		return nil
 	}
 	store := Store{Root: v.root, FS: v.files}
-	current, err := store.listSpecs("", "")
-	if v.specErr != nil {
-		if err != nil && err.Error() == v.specErr.Error() {
-			return nil
-		}
-		return fmt.Errorf("pose: review inputs changed during operation: spec catalogue availability")
-	}
-	if err != nil {
-		return fmt.Errorf("pose: review inputs changed during operation: %w", err)
-	}
-	if !reflect.DeepEqual(current, v.specEntries) {
-		return fmt.Errorf("pose: review inputs changed during operation: spec catalogue")
-	}
+	// Audit the bodies actually consumed first, then replay the complete
+	// inventory once. A path-and-content digest also covers overflow scans
+	// without retaining a second copy of every spec or trusting a prefix.
 	v.specBodyMu.Lock()
 	conflict := v.specConflict
 	seen := append([]bool(nil), v.specBodySeen...)
@@ -480,7 +453,7 @@ func (v *reviewOperationView) validateSpecs() error {
 	if conflict {
 		return fmt.Errorf("pose: review inputs changed during operation: consumed spec body")
 	}
-	for i, listed := range current {
+	for i, listed := range v.specEntries {
 		if !seen[i] {
 			continue
 		}
@@ -494,9 +467,15 @@ func (v *reviewOperationView) validateSpecs() error {
 			return fmt.Errorf("pose: review inputs changed during operation: spec %s", listed.Slug)
 		}
 	}
-	current, err = store.listSpecs("", "")
-	if err != nil || !reflect.DeepEqual(current, v.specEntries) {
-		return fmt.Errorf("pose: review inputs changed during operation: spec catalogue after body audit")
+	digest, err := store.scanSpecLocations(treeSpecLocations{}, int64(v.maxInputBytes), func(Spec) {})
+	if v.specErr != nil {
+		if err != nil && err.Error() == v.specErr.Error() {
+			return nil
+		}
+		return fmt.Errorf("pose: review inputs changed during operation: spec catalogue availability")
+	}
+	if err != nil || digest != v.specDigest {
+		return fmt.Errorf("pose: review inputs changed during operation: spec catalogue after body audit: %w", ErrGovernanceReadViewChanged)
 	}
 	return nil
 }
@@ -710,7 +689,7 @@ func (s Store) WithReviewScopeOperationView(run func(Store) error) error {
 		return errors.Join(errGovernanceReadViewOutsideRoot, reviewOperationGovernanceAuditError(readView.audit(), readView, nil))
 	}
 	view := &reviewOperationView{root: filepath.Clean(shared.Root), files: shared.fsys(), project: shared.FederatedProjectID, resolver: shared.FederatedResolver,
-		coordinator: parent, specUsed: parent.specUsed, specErr: parent.specErr, specFallback: parent.specFallback, specEntries: parent.specEntries, specBySlug: parent.specBySlug,
+		coordinator: parent, specUsed: parent.specUsed, specErr: parent.specErr, specFallback: parent.specFallback, specDigest: parent.specDigest, specEntries: parent.specEntries, specBySlug: parent.specBySlug,
 		specBodySeen: make([]bool, len(parent.specEntries)), specBodyDigests: make([][32]byte, len(parent.specEntries)),
 		used: parent.used, directoryError: parent.directoryError, inventory: parent.inventory, headers: parent.headers, fallback: parent.fallback,
 		maxRecords: parent.maxRecords, maxInputBytes: parent.maxInputBytes, maxRetainedText: parent.maxRetainedText}

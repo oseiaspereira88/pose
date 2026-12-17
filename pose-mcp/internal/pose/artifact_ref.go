@@ -127,7 +127,18 @@ func (r ArtifactResolver) WithSpecSnapshots() ArtifactResolver {
 // resolver carries snapshots; without them the store is returned as it is.
 func (r ArtifactResolver) withSpecSnapshot(project string, s Store) Store {
 	if r.snapshots != nil {
-		snapshot, _ := r.snapshots.LoadOrStore(project, &specSnapshot{})
+		// A resolver copy can be rebound to another root or captured reader.
+		// Never use a project name alone as the operation key.
+		reader, ok := s.catalogueReaderKey()
+		if !ok {
+			return s.withSpecSnapshot()
+		}
+		key := struct {
+			project, root string
+			roots         *Roots
+			reader        any
+		}{project, filepath.Clean(s.Root), r.Roots, reader}
+		snapshot, _ := r.snapshots.LoadOrStore(key, &specSnapshot{})
 		s.specs = snapshot.(*specSnapshot)
 	}
 	return s
@@ -268,24 +279,23 @@ func (r ArtifactResolver) resolve(localProject, raw string, redirectPath map[str
 			out.redirectCrossings = 1 + target.redirectCrossings
 			return out
 		}
-		sp, err := s.GetSpec(ref.Slug)
+		sp, err := s.getSpec(ref.Slug, &body)
 		if err != nil {
 			out.State = "unknown-spec"
+			var loss *specCatalogueLoss
+			if errors.As(err, &loss) {
+				out.State = "catalogue-incomplete"
+			}
+			if errors.Is(err, ErrGovernanceReadViewChanged) {
+				out.State = "inputs-changed"
+			}
 			var duplicate SpecIdentityConflictError
 			if errors.As(err, &duplicate) {
 				out.State = "conflicting-artifact-identity"
 			}
 			return out
 		}
-		out.Status, body, deps = sp.Status, sp.Body, sp.DependsOn
-		if info, err := r.fsys().Stat(sp.Path); err == nil && !info.IsDir() {
-			raw, err := r.fsys().ReadFile(sp.Path)
-			if err != nil {
-				out.State = "unavailable-artifact"
-				return out
-			}
-			body = string(raw)
-		}
+		out.Status, deps = sp.Status, sp.DependsOn
 	case "roadmap", "milestone":
 		if err := validateProjectPathIn(r.fsys(), s.Root, filepath.Join(".pose", "roadmaps", ref.Slug+".md")); err != nil {
 			out.State = "unavailable-artifact"

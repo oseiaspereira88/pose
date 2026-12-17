@@ -102,9 +102,10 @@ func (s Store) fsys() Files { return FilesOrNative(s.FS) }
 // spec to find one, and the obligation producers call it per spec, so a
 // projection read every spec file once per spec per producer.
 type specSnapshot struct {
-	once  sync.Once
-	specs []Spec
-	err   error
+	once      sync.Once
+	catalogue specCatalogue
+	root      string
+	reader    any
 	// bundleScopes maps a review bundle file to the scope its payload names,
 	// read once per operation; ListReviewBundles otherwise decodes every
 	// bundle for every scoped call.
@@ -171,6 +172,12 @@ func (s Store) specsDir() string { return InstancePath(s.Root, "specs") }
 // flat legacy/dated files (.pose/specs/<slug>.md, .pose/specs/<YYYY-MM-DD>-<slug>.md)
 // and section-split directories are also supported.
 func (s Store) GetSpec(slug string) (*Spec, error) {
+	return s.getSpec(slug, nil)
+}
+
+// getSpec optionally returns exactly the source that supplied the body. A
+// resolver must digest that read, never a second read of the same path.
+func (s Store) getSpec(slug string, source *string) (*Spec, error) {
 	if err := ValidateSlug(slug); err != nil {
 		return nil, err
 	}
@@ -179,27 +186,13 @@ func (s Store) GetSpec(slug string) (*Spec, error) {
 	if err != nil {
 		return nil, err
 	}
-	if sp, handled, err := s.reviewViewSpec(slug); handled {
+	if sp, handled, err := s.reviewViewSpec(slug, source); handled {
 		return sp, err
 	}
-	specs, err := s.ListSpecs("", "")
-	if err != nil {
-		return nil, err
+	if s.specs != nil {
+		return s.lookupCatalogue(slug, s.snapshotCatalogue(), source)
 	}
-	var match *Spec
-	for i := range specs {
-		if specs[i].Slug != slug {
-			continue
-		}
-		if match != nil {
-			return nil, SpecIdentityConflictError{Slug: slug}
-		}
-		match = &specs[i]
-	}
-	if match == nil {
-		return nil, fmt.Errorf("pose: spec %q not found", slug)
-	}
-	return s.readListedSpec(*match)
+	return s.lookupCatalogue(slug, nil, source)
 }
 
 // SpecLookup is GetSpec for many slugs of one operation: the catalogue is
@@ -212,34 +205,20 @@ func (s Store) SpecLookup() (func(slug string) (*Spec, error), error) {
 	if err != nil {
 		return nil, err
 	}
-	specs, listErr := s.ListSpecs("", "")
-	bySlug := map[string][]Spec{}
-	for _, sp := range specs {
-		bySlug[sp.Slug] = append(bySlug[sp.Slug], sp)
+	if s.reviewView == nil && s.specs == nil {
+		s = s.withSpecSnapshot()
 	}
-	return func(slug string) (*Spec, error) {
-		if err := ValidateSlug(slug); err != nil {
-			return nil, err
-		}
-		if sp, handled, err := s.reviewViewSpec(slug); handled {
-			return sp, err
-		}
-		if listErr != nil {
-			return nil, listErr
-		}
-		matches := bySlug[slug]
-		switch len(matches) {
-		case 0:
-			return nil, fmt.Errorf("pose: spec %q not found", slug)
-		case 1:
-			return s.readListedSpec(matches[0])
-		default:
-			return nil, SpecIdentityConflictError{Slug: slug}
-		}
-	}, nil
+	if s.specs != nil && s.reviewView == nil {
+		s.snapshotCatalogue()
+	}
+	return s.GetSpec, nil
 }
 
 func (s Store) readListedSpec(match Spec) (*Spec, error) {
+	return s.readListedSpecSource(match, nil)
+}
+
+func (s Store) readListedSpecSource(match Spec, source *string) (*Spec, error) {
 	if within, err := artifactPathWithinObserved(s.fsys(), s.Root, match.Path); err != nil {
 		return nil, fmt.Errorf("pose: spec containment unavailable: %s: %w", match.Slug, err)
 	} else if !within {
@@ -257,8 +236,11 @@ func (s Store) readListedSpec(match Spec) (*Spec, error) {
 			}
 		}
 		full, err = parseSplitSpec(s.fsys(), match.Path, match.Slug, paths, true)
+		if err == nil && source != nil {
+			*source = full.Body
+		}
 	} else {
-		full, err = parseSpecFile(s.fsys(), match.Path, match.Slug, true)
+		full, err = parseSpecFileSource(s.fsys(), match.Path, match.Slug, true, source)
 	}
 	if err != nil {
 		return nil, err
@@ -355,15 +337,18 @@ func (s Store) ListSpecs(status, components string) ([]Spec, error) {
 	if s.specs == nil {
 		return s.listSpecs(status, components)
 	}
-	s.specs.once.Do(func() { s.specs.specs, s.specs.err = s.listSpecs("", "") })
-	if s.specs.err != nil {
-		return nil, s.specs.err
+	c := s.snapshotCatalogue()
+	if c.err != nil {
+		return nil, c.err
 	}
-	specSnapshotServed(len(s.specs.specs))
+	if c.fallback {
+		return s.listCapturedSpecs(status, components, &c.digest)
+	}
+	specSnapshotServed(len(c.entries))
 	wantedStatus := splitStatusFilter(status)
 	wantedComponents := splitCommaFilter(components)
 	specs := []Spec{}
-	for _, sp := range s.specs.specs {
+	for _, sp := range c.entries {
 		if len(wantedStatus) > 0 && !statusMatchesAny(sp.Status, wantedStatus) {
 			continue
 		}
@@ -384,67 +369,27 @@ var specSnapshotServed = func(n int) {}
 var specCatalogueListed = func(root string) {}
 
 func (s Store) listSpecs(status, components string) ([]Spec, error) {
-	specCatalogueListed(s.Root)
+	return s.listCapturedSpecs(status, components, nil)
+}
+
+func (s Store) listCapturedSpecs(status, components string, expected *[32]byte) ([]Spec, error) {
 	wantedStatus := splitStatusFilter(status)
 	wantedComponents := splitCommaFilter(components)
-	entries, err := s.fsys().ReadDir(s.specsDir())
-	if err != nil {
-		return nil, fmt.Errorf("pose: reading specs dir: %w", err)
-	}
 	specs := []Spec{}
-	if within, err := artifactPathWithinObserved(s.fsys(), s.Root, s.specsDir()); err != nil {
-		return nil, fmt.Errorf("pose: specs directory containment unavailable: %w", err)
-	} else if !within {
-		return nil, fmt.Errorf("pose: specs directory escapes project")
-	}
-	for _, e := range entries {
-		entryPath := filepath.Join(s.specsDir(), e.Name())
-		if e.Type()&os.ModeSymlink != 0 && !artifactPathWithin(s.fsys(), s.Root, entryPath) {
-			continue
-		}
-		var sp *Spec
-		var err error
-		switch {
-		case e.IsDir():
-			slug := specFilenameSlug(e.Name())
-			dir := filepath.Join(s.specsDir(), e.Name())
-			path := filepath.Join(dir, "spec.md")
-			if _, statErr := s.fsys().Stat(path); statErr == nil {
-				if info, err := s.fsys().Lstat(path); err != nil || (info.Mode()&os.ModeSymlink != 0 && !artifactPathWithin(s.fsys(), s.Root, path)) {
-					continue
-				}
-				sp, err = parseSpecFile(s.fsys(), path, slug, false)
-			} else if files := splitSpecFiles(s.fsys(), dir); len(files) > 0 {
-				safe := true
-				for _, file := range files {
-					if info, err := s.fsys().Lstat(file); err != nil || (info.Mode()&os.ModeSymlink != 0 && !artifactPathWithin(s.fsys(), s.Root, file)) {
-						safe = false
-					}
-				}
-				if !safe {
-					continue
-				}
-				sp, err = parseSplitSpec(s.fsys(), dir, slug, files, false)
-			} else {
-				continue // directory without a recognizable spec artifact
-			}
-		case strings.HasSuffix(e.Name(), ".md") && !strings.EqualFold(e.Name(), "README.md"):
-			slug := specFilenameSlug(strings.TrimSuffix(e.Name(), ".md"))
-			path := filepath.Join(s.specsDir(), e.Name())
-			sp, err = parseSpecFile(s.fsys(), path, slug, false)
-		default:
-			continue
-		}
-		if err != nil {
-			continue // one unparseable artifact must not break the listing
-		}
+	digest, err := s.scanSpecLocations(treeSpecLocations{}, catalogueInput, func(sp Spec) {
 		if len(wantedStatus) > 0 && !statusMatchesAny(sp.Status, wantedStatus) {
-			continue
+			return
 		}
 		if len(wantedComponents) > 0 && !componentsMatchAny(sp.Components, wantedComponents) {
-			continue
+			return
 		}
-		specs = append(specs, *sp)
+		specs = append(specs, sp)
+	})
+	if err != nil {
+		return nil, err
+	}
+	if expected != nil && digest != *expected {
+		return nil, fmt.Errorf("pose: inputs-changed: %w", ErrGovernanceReadViewChanged)
 	}
 	sort.Slice(specs, func(i, j int) bool { return specs[i].Slug < specs[j].Slug })
 	return specs, nil
@@ -545,14 +490,14 @@ func splitSpecFiles(fsys Files, dir string) []string {
 }
 
 func parseSplitSpec(fsys Files, dir, slug string, files []string, includeBody bool) (*Spec, error) {
-	body, err := readSplitSpecBody(fsys, files)
+	body, status, err := splitSpecContent(fsys, files)
 	if err != nil {
 		return nil, err
 	}
 	sp := &Spec{
 		Slug:   slug,
-		Status: splitSpecStatus(fsys, files),
-		Title:  firstHeading(body),
+		Status: status,
+		Title:  strings.Clone(firstHeading(body)),
 		Path:   dir,
 	}
 	if includeBody {
@@ -562,18 +507,27 @@ func parseSplitSpec(fsys Files, dir, slug string, files []string, includeBody bo
 }
 
 func readSplitSpecBody(fsys Files, files []string) (string, error) {
+	body, _, err := splitSpecContent(fsys, files)
+	return body, err
+}
+
+func splitSpecContent(fsys Files, files []string) (string, string, error) {
+	var status string
 	sections := make([]string, 0, len(files))
 	for _, path := range files {
 		raw, err := fsys.ReadFile(path)
 		if err != nil {
-			return "", fmt.Errorf("pose: reading split spec section: %w", err)
+			return "", "", fmt.Errorf("pose: reading split spec section: %w", err)
+		}
+		if strings.EqualFold(filepath.Base(path), "STATUS.md") {
+			status = splitStatusFromBytes(raw)
 		}
 		section := strings.TrimSpace(string(raw))
 		if section != "" {
 			sections = append(sections, section)
 		}
 	}
-	return strings.Join(sections, "\n\n"), nil
+	return strings.Join(sections, "\n\n"), status, nil
 }
 
 func splitSpecStatus(fsys Files, files []string) string {
@@ -585,24 +539,43 @@ func splitSpecStatus(fsys Files, files []string) string {
 		if err != nil {
 			return ""
 		}
-		content := strings.ToLower(string(raw))
-		for _, status := range []string{"done", "in-progress", "draft", "blocked"} {
-			if strings.Contains(content, status) {
-				return status
-			}
+		return splitStatusFromBytes(raw)
+	}
+	return ""
+}
+
+func splitStatusFromBytes(raw []byte) string {
+	content := strings.ToLower(string(raw))
+	for _, status := range []string{"done", "in-progress", "draft", "blocked"} {
+		if strings.Contains(content, status) {
+			return status
 		}
 	}
 	return ""
 }
 
 func parseSpecFile(files Files, path, slug string, includeBody bool) (*Spec, error) {
+	return parseSpecFileSource(files, path, slug, includeBody, nil)
+}
+
+func parseSpecFileSource(files Files, path, slug string, includeBody bool, source *string) (*Spec, error) {
 	raw, err := files.ReadFile(path)
 	if err != nil {
 		return nil, fmt.Errorf("pose: reading spec: %w", err)
 	}
-	fm, body := SplitFrontmatter(string(raw))
+	text := string(raw)
+	if source != nil {
+		*source = text
+	}
+	fm, body := SplitFrontmatter(text)
+	if _, checking := files.(*specCatalogueReader); checking && strings.TrimSpace(strings.SplitN(text, "\n", 2)[0]) == "---" && body == "" {
+		if !hasSpecFrontmatterEnd(text) {
+			return nil, fmt.Errorf("unterminated frontmatter")
+		}
+	}
 	sp := &Spec{Slug: slug, Path: path}
 	for key, value := range fm {
+		value = strings.Clone(value)
 		switch key {
 		case "slug":
 			if value != "" {
@@ -630,7 +603,7 @@ func parseSpecFile(files Files, path, slug string, includeBody bool) (*Spec, err
 			sp.Delivers = parseInlineList(value)
 		}
 	}
-	sp.Title = firstHeading(body)
+	sp.Title = strings.Clone(firstHeading(body))
 	if includeBody {
 		sp.Body = body
 	}
