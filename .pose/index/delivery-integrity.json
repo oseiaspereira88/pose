@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "input_digest": "sha256:3a98e192323e470ec00035fe4f571dda87bd3eddba7060ab890e953c0746f6a7",
-  "provenance_digest": "sha256:1a813fa68a532a307d1aeee69ebfdaa06dca0f32c76e38022d79e5ec88ea94b8",
+  "input_digest": "sha256:09b34c28b015d6c78702f359b0b8bf5340167536ace6a81049136f5bd44e44a6",
+  "provenance_digest": "sha256:bfd5034b910b0a1f4ad0804211f7128155aec30447bf7e95dab990e30a5e3c7f",
   "implied_edges": [
     "changes"
   ],
@@ -106162,6 +106162,13 @@
       }
     },
     {
+      "id": "artifact:.pose/specs/2026-11-10-pose-review-check-time-and-output-regression-test.md",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/specs/2026-11-10-pose-review-check-time-and-output-regression-test.md"
+      }
+    },
+    {
       "id": "artifact:.pose/specs/2026-11-10-pose-runtime-memo-hits-and-git-config-key.md",
       "type": "artifact",
       "attributes": {
@@ -109442,6 +109449,13 @@
       "type": "artifact",
       "attributes": {
         "path": ".pose/starts/pose-review-brief-templates-are-immutable.json"
+      }
+    },
+    {
+      "id": "artifact:.pose/starts/pose-review-check-time-and-output-regression-test.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/starts/pose-review-check-time-and-output-regression-test.json"
       }
     },
     {
@@ -114443,6 +114457,13 @@
       }
     },
     {
+      "id": "artifact:pose-mcp/internal/cli/review_check_history_test.go",
+      "type": "artifact",
+      "attributes": {
+        "path": "pose-mcp/internal/cli/review_check_history_test.go"
+      }
+    },
+    {
       "id": "artifact:pose-mcp/internal/cli/review_closeout.go",
       "type": "artifact",
       "attributes": {
@@ -115224,6 +115245,13 @@
       "type": "artifact",
       "attributes": {
         "path": "pose-mcp/internal/cli/testdata/direct-print-sites.json"
+      }
+    },
+    {
+      "id": "artifact:pose-mcp/internal/cli/testdata/review-check-history.golden",
+      "type": "artifact",
+      "attributes": {
+        "path": "pose-mcp/internal/cli/testdata/review-check-history.golden"
       }
     },
     {
@@ -130855,6 +130883,14 @@
       }
     },
     {
+      "id": "change-set:cs-c8c4062cca26",
+      "type": "change-set",
+      "attributes": {
+        "diff_digest": "sha256:ddbcea93cbfbc0ccf000f124147396d98786b06abfbd18d73aae57eecab21095",
+        "selector": "trailers:pose-review-check-time-and-output-regression-test"
+      }
+    },
+    {
       "id": "change-set:cs-c8d949dcb464",
       "type": "change-set",
       "attributes": {
@@ -136108,6 +136144,14 @@
       "attributes": {
         "module": "pose-mcp",
         "profile": "release-governance"
+      }
+    },
+    {
+      "id": "delivery:governance:review-check-regression",
+      "type": "governance",
+      "attributes": {
+        "module": "pose-mcp",
+        "profile": "backend-go"
       }
     },
     {
@@ -141462,7 +141506,7 @@
       "id": "spec:pose-review-check-time-and-output-regression-test",
       "type": "spec",
       "attributes": {
-        "status": "draft"
+        "status": "in-progress"
       }
     },
     {
@@ -156316,6 +156360,11 @@
       "type": "implemented-by"
     },
     {
+      "from": "artifact:.pose/starts/pose-review-check-time-and-output-regression-test.json",
+      "to": "delivery:governance:review-check-regression",
+      "type": "implemented-by"
+    },
+    {
       "from": "artifact:.pose/starts/pose-review-disclosure-requires-proof.json",
       "to": "delivery:capability:review-assurance-proof-verification",
       "type": "implemented-by"
@@ -170601,6 +170650,11 @@
       "type": "implemented-by"
     },
     {
+      "from": "artifact:pose-mcp/internal/cli/review_check_history_test.go",
+      "to": "delivery:governance:review-check-regression",
+      "type": "implemented-by"
+    },
+    {
       "from": "artifact:pose-mcp/internal/cli/review_closeout.go",
       "to": "delivery:capability:activity-journal",
       "type": "implemented-by"
@@ -172918,6 +172972,11 @@
     {
       "from": "artifact:pose-mcp/internal/cli/testdata/direct-print-sites.json",
       "to": "delivery:surface:usage-adjudication",
+      "type": "implemented-by"
+    },
+    {
+      "from": "artifact:pose-mcp/internal/cli/testdata/review-check-history.golden",
+      "to": "delivery:governance:review-check-regression",
       "type": "implemented-by"
     },
     {
@@ -195544,6 +195603,11 @@
       "from": "delivery:governance:release-workflow-hardening",
       "to": "validation-set:cf62b73b2f38838b",
       "type": "validated-by"
+    },
+    {
+      "from": "delivery:governance:review-check-regression",
+      "to": "entrypoint:pose-mcp/cmd/pose/main.go",
+      "type": "composes"
     },
     {
       "from": "delivery:governance:review-evidence-fixture-check",
@@ -237773,6 +237837,31 @@
     {
       "from": "spec:pose-review-bundle-seals-planned-component-evidence",
       "to": "change-set:cs-e491e0e03204",
+      "type": "observed-by"
+    },
+    {
+      "from": "spec:pose-review-check-time-and-output-regression-test",
+      "to": "artifact:.pose/starts/pose-review-check-time-and-output-regression-test.json",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-review-check-time-and-output-regression-test",
+      "to": "artifact:pose-mcp/internal/cli/review_check_history_test.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-review-check-time-and-output-regression-test",
+      "to": "artifact:pose-mcp/internal/cli/testdata/review-check-history.golden",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-review-check-time-and-output-regression-test",
+      "to": "delivery:governance:review-check-regression",
+      "type": "delivers"
+    },
+    {
+      "from": "spec:pose-review-check-time-and-output-regression-test",
+      "to": "change-set:cs-c8c4062cca26",
       "type": "observed-by"
     },
     {
@@ -288095,6 +288184,21 @@
       "spec": "pose-review-bundle-seals-planned-component-evidence",
       "action": "modified",
       "path": "pose-mcp/internal/pose/review_bundle_test.go"
+    },
+    {
+      "spec": "pose-review-check-time-and-output-regression-test",
+      "action": "created",
+      "path": ".pose/starts/pose-review-check-time-and-output-regression-test.json"
+    },
+    {
+      "spec": "pose-review-check-time-and-output-regression-test",
+      "action": "created",
+      "path": "pose-mcp/internal/cli/review_check_history_test.go"
+    },
+    {
+      "spec": "pose-review-check-time-and-output-regression-test",
+      "action": "created",
+      "path": "pose-mcp/internal/cli/testdata/review-check-history.golden"
     },
     {
       "spec": "pose-review-cleanup-removes-go-build-leftovers",
@@ -480065,6 +480169,48 @@
       }
     },
     {
+      "id": "cs-c8c4062cca26",
+      "spec": "pose-review-check-time-and-output-regression-test",
+      "selector": "trailers:pose-review-check-time-and-output-regression-test",
+      "base": "344d1c097b1afcfc9a18317da717b49a97b096cc^",
+      "head": "344d1c097b1afcfc9a18317da717b49a97b096cc",
+      "resolved_base": "2154b88a088ba80057855df59b81747da489a386",
+      "resolved_head": "344d1c097b1afcfc9a18317da717b49a97b096cc",
+      "commits": [
+        "344d1c097b1afcfc9a18317da717b49a97b096cc"
+      ],
+      "paths": [
+        {
+          "action": "created",
+          "path": ".pose/starts/pose-review-check-time-and-output-regression-test.json"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/review_check_history_test.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/testdata/review-check-history.golden"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/specs/2026-11-10-pose-review-check-time-and-output-regression-test.md"
+        }
+      ],
+      "diff_digest": "sha256:ddbcea93cbfbc0ccf000f124147396d98786b06abfbd18d73aae57eecab21095",
+      "diff_rendering": "show/3",
+      "material_digest": "sha256:33e228ffcbb3edc38d26213f1419a6992d63c0a4e3e0978c020e6ee34b6d5cbe",
+      "material_inputs": {
+        "names": [
+          ".pose/execution/starts/pose-review-check-time-and-output-regression-test.json",
+          ".pose/indexes/validation-matrix.json",
+          ".pose/project/specs/2026-11-10-pose-review-check-time-and-output-regression-test.md",
+          "pose-mcp/internal/cli/review_check_history_test.go",
+          "pose-mcp/internal/cli/testdata/review-check-history.golden"
+        ]
+      }
+    },
+    {
       "id": "cs-c8d949dcb464",
       "spec": "pose-worktree-runtime-resident-cache",
       "selector": "trailers:pose-worktree-runtime-resident-cache",
@@ -523738,6 +523884,9 @@
     ".pose/starts/pose-review-brief-templates-are-immutable.json": [
       "pose-review-brief-templates-are-immutable"
     ],
+    ".pose/starts/pose-review-check-time-and-output-regression-test.json": [
+      "pose-review-check-time-and-output-regression-test"
+    ],
     ".pose/starts/pose-review-disclosure-requires-proof.json": [
       "pose-review-disclosure-requires-proof"
     ],
@@ -527754,6 +527903,9 @@
       "pose-delegated-review-brief",
       "pose-review-convergence-is-policy"
     ],
+    "pose-mcp/internal/cli/review_check_history_test.go": [
+      "pose-review-check-time-and-output-regression-test"
+    ],
     "pose-mcp/internal/cli/review_closeout.go": [
       "pose-abm-causality-attestation",
       "pose-abm-progressive-review",
@@ -528410,6 +528562,9 @@
       "pose-roadmap-gate-scopes-milestones-and-external-members",
       "pose-update-dry-run-reports-the-whole-update",
       "pose-usage-findings-adjudication"
+    ],
+    "pose-mcp/internal/cli/testdata/review-check-history.golden": [
+      "pose-review-check-time-and-output-regression-test"
     ],
     "pose-mcp/internal/cli/trace_lint_test.go": [
       "pose-covered-followup-anchor-verification",
@@ -535413,6 +535568,15 @@
       "remediation": "correct the exact path or commit the artifact before closeout"
     },
     {
+      "id": "dif-202b9fa56c15",
+      "code": "unconsumed-capability",
+      "severity": "error",
+      "spec": "pose-review-check-time-and-output-regression-test",
+      "path": "governance:review-check-regression",
+      "message": "required current evidence is missing: integration",
+      "remediation": "run registered checks with the required evidenceClass against the current provenance digest"
+    },
+    {
       "id": "dif-20c2cd795281",
       "code": "action-mismatch",
       "severity": "error",
@@ -535917,14 +536081,6 @@
       "path": "pose-mcp/internal/cli/maintenance.go",
       "message": "declared artifact action is absent from the attributed Git change sets",
       "remediation": "no Git change sets are attributed to spec pose-storage-producer-lifetimes (ensure commits carry 'POSE-Spec: pose-storage-producer-lifetimes' trailer or generate report with pose report)"
-    },
-    {
-      "id": "dif-300d62ca2653",
-      "code": "legacy-narrative",
-      "severity": "info",
-      "spec": "pose-review-check-time-and-output-regression-test",
-      "message": "spec has no structured Artifacts section",
-      "remediation": "add a machine-parseable ### Artifacts section"
     },
     {
       "id": "dif-308625d47795",
@@ -538646,6 +538802,16 @@
       "path": "capability:residual-material-coverage-and-identity",
       "message": "required current evidence is missing: integration",
       "remediation": "run registered checks with the required evidenceClass against the current provenance digest"
+    },
+    {
+      "id": "dif-84b2821266e2",
+      "code": "stale-evidence",
+      "severity": "error",
+      "spec": "pose-review-check-time-and-output-regression-test",
+      "path": "governance:review-check-regression",
+      "change_set": "pose-mcp/go/abm-atomic-start-integration",
+      "message": "passed integration evidence is bound to a different scoped provenance digest",
+      "remediation": "rerun the registered validation check for this delivery scope"
     },
     {
       "id": "dif-84c2200589dd",
@@ -547480,7 +547646,7 @@
       "entrypoint": "scripts/release.sh"
     },
     {
-      "spec": "pose-debt-marker-lexical-precision",
+      "spec": "pose-project-agnostic-assessment-engines",
       "ref": "governance:project-assessment",
       "kind": "governance",
       "id": "project-assessment",
@@ -547489,7 +547655,7 @@
       "entrypoint": "pose-mcp/cmd/pose/main.go"
     },
     {
-      "spec": "pose-project-agnostic-assessment-engines",
+      "spec": "pose-debt-marker-lexical-precision",
       "ref": "governance:project-assessment",
       "kind": "governance",
       "id": "project-assessment",
@@ -547612,6 +547778,15 @@
       "id": "release-workflow-hardening",
       "module": "pose-mcp",
       "profile": "release-governance",
+      "entrypoint": "pose-mcp/cmd/pose/main.go"
+    },
+    {
+      "spec": "pose-review-check-time-and-output-regression-test",
+      "ref": "governance:review-check-regression",
+      "kind": "governance",
+      "id": "review-check-regression",
+      "module": "pose-mcp",
+      "profile": "backend-go",
       "entrypoint": "pose-mcp/cmd/pose/main.go"
     },
     {
@@ -548578,7 +548753,7 @@
       "entrypoint": "pose-mcp/cmd/pose/main.go"
     },
     {
-      "spec": "pose-attention-federated-parity",
+      "spec": "pose-state-attention",
       "ref": "surface:state-attention",
       "kind": "surface",
       "id": "state-attention",
@@ -548587,7 +548762,7 @@
       "entrypoint": "pose-mcp/cmd/pose/main.go"
     },
     {
-      "spec": "pose-state-attention",
+      "spec": "pose-attention-federated-parity",
       "ref": "surface:state-attention",
       "kind": "surface",
       "id": "state-attention",
@@ -562464,18 +562639,7 @@
       "validation-set:cf62b73b2f38838b"
     ],
     "governance:project-assessment": [
-      "spec:pose-project-agnostic-assessment-engines",
-      "artifact:.pose/changelogs/v0.16.2/pose-project-agnostic-assessment-engines.md",
-      "artifact:.pose/knowledge/2026-08-03-decision-log-project-agnostic-assessment-evidence.md",
-      "artifact:.pose/specs/pose-project-agnostic-assessment-engines/spec.md",
-      "artifact:pose-mcp/internal/cli/assessment_agnostic_test.go",
-      "artifact:pose-mcp/internal/pose/assessment_agnostic_test.go",
-      "artifact:pose-mcp/internal/pose/assessment_scan.go",
-      "artifact:pose-mcp/internal/cli/assess.go",
-      "artifact:pose-mcp/internal/mcpserver/server.go",
-      "artifact:pose-mcp/internal/pose/discovery.go",
-      "artifact:pose-mcp/internal/pose/integration.go",
-      "artifact:pose-mcp/internal/pose/techdebt.go",
+      "spec:pose-debt-marker-lexical-precision",
       "delivery:governance:project-assessment",
       "entrypoint:pose-mcp/cmd/pose/main.go",
       "validation-set:cf62b73b2f38838b"
@@ -562633,6 +562797,14 @@
       "delivery:governance:release-workflow-hardening",
       "entrypoint:pose-mcp/cmd/pose/main.go",
       "validation-set:cf62b73b2f38838b"
+    ],
+    "governance:review-check-regression": [
+      "spec:pose-review-check-time-and-output-regression-test",
+      "artifact:.pose/starts/pose-review-check-time-and-output-regression-test.json",
+      "artifact:pose-mcp/internal/cli/review_check_history_test.go",
+      "artifact:pose-mcp/internal/cli/testdata/review-check-history.golden",
+      "delivery:governance:review-check-regression",
+      "entrypoint:pose-mcp/cmd/pose/main.go"
     ],
     "governance:review-evidence-fixture-check": [
       "spec:pose-review-evidence-and-fixture-lifetimes",
@@ -564610,25 +564782,12 @@
       "entrypoint:pose-mcp/cmd/pose/main.go"
     ],
     "surface:state-attention": [
-      "spec:pose-state-attention",
-      "artifact:.pose/specs/2026-10-04-pose-state-attention.md",
+      "spec:pose-attention-federated-parity",
+      "artifact:.pose/specs/2026-10-05-pose-attention-federated-parity.md",
+      "artifact:.pose/indexes/validation-matrix.json",
       "artifact:pose-mcp/internal/cli/state_attention.go",
       "artifact:pose-mcp/internal/cli/state_attention_test.go",
-      "artifact:pose-mcp/internal/mcpserver/obligations_test.go",
-      "artifact:pose-mcp/internal/pose/attention.go",
-      "artifact:.pose/indexes/validation-matrix.json",
-      "artifact:POSE.md",
-      "artifact:docs-site/docs/mcp.md",
-      "artifact:docs-site/docs/obligations.md",
-      "artifact:locales/pt-BR/POSE.md",
-      "artifact:pose-mcp/internal/cli/state.go",
-      "artifact:pose-mcp/internal/mcpserver/catalog.go",
-      "artifact:pose-mcp/internal/mcpserver/server.go",
-      "artifact:pose-mcp/internal/mcpserver/server_test.go",
-      "artifact:pose-mcp/internal/mcpserver/testdata/tool-catalog.golden.json",
-      "artifact:pose-mcp/internal/scaffold/dist/POSE.md",
-      "artifact:pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md",
-      "artifact:.pose/changelogs/v7.0.0/pose-state-attention.md",
+      "artifact:.pose/changelogs/v7.0.0/pose-attention-federated-parity.md",
       "delivery:surface:state-attention",
       "entrypoint:pose-mcp/cmd/pose/main.go",
       "validation-set:973d31731542984c"
