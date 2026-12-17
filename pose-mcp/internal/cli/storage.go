@@ -6,8 +6,9 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"text/tabwriter"
+	"strconv"
 
+	"github.com/harne8/pose-mcp/internal/cli/cliout"
 	"github.com/harne8/pose-mcp/internal/pose"
 )
 
@@ -43,18 +44,24 @@ func cmdStorage(root string, args []string, stdout, stderr io.Writer) int {
 			return 1
 		}
 	} else {
-		fmt.Fprintf(stdout, "storage.revision=%s  UTC=%s  layout=%d  complete=%t\n", r.Revision, r.AsOf, r.Layout, r.Complete)
-		fmt.Fprintln(stdout, text("Read only. All artifacts remain protected. Sizes in bytes.", "Somente leitura. Todos os artefatos permanecem protegidos. Tamanhos em bytes."))
-		w := tabwriter.NewWriter(stdout, 0, 4, 2, ' ', 0)
-		row := func(name string, b pose.StorageBytes) { fmt.Fprintf(w, "%s\t%d\t%d\n", name, b.Files, b.Bytes) }
-		fmt.Fprintln(w, text("Source\tFiles\tBytes", "Origem\tArquivos\tBytes"))
+		out := render(stdout, stderr)
+		out.Field("storage.revision", r.Revision)
+		out.Field("UTC", r.AsOf)
+		out.Field("layout", strconv.Itoa(r.Layout))
+		out.Field("complete", strconv.FormatBool(r.Complete))
+		out.ContractLine(text("Read only. All artifacts remain protected. Sizes in bytes.", "Somente leitura. Todos os artefatos permanecem protegidos. Tamanhos em bytes."))
+		table := cliout.Table{Header: []string{text("Source", "Origem"), text("Files", "Arquivos"), "Bytes"}}
+		add := func(cells ...string) { table.Rows = append(table.Rows, cells) }
+		row := func(name string, b pose.StorageBytes) {
+			add(name, strconv.Itoa(b.Files), strconv.FormatInt(b.Bytes, 10))
+		}
 		row(text("Local paths", "Caminhos locais"), r.Logical)
 		row(text("Directly under instance root", "Diretamente na raiz da instância"), r.Direct)
 		if r.Unique != nil {
 			row(text("Unique (hardlinks once)", "Únicos (hardlinks uma vez)"), *r.Unique)
 		}
 		if r.Allocated != nil {
-			fmt.Fprintf(w, "%s\t-\t%d\n", text("Allocated", "Alocados"), *r.Allocated)
+			add(text("Allocated", "Alocados"), "-", strconv.FormatInt(*r.Allocated, 10))
 		}
 		if g := r.Git; g != nil {
 			row("HEAD "+g.Head.Commit, g.Head.StorageBytes)
@@ -63,27 +70,28 @@ func cmdStorage(root string, args []string, stdout, stderr io.Writer) int {
 			}
 			row(text("Changed or untracked", "Alterados ou não versionados"), g.Changed)
 			row(text("Ignored", "Ignorados"), g.Ignored)
-			fmt.Fprintf(w, "%s\t%d\t-\n", text("Deleted paths", "Caminhos removidos"), g.Deleted)
+			add(text("Deleted paths", "Caminhos removidos"), strconv.Itoa(g.Deleted), "-")
 		}
-		fmt.Fprintf(w, "%s\t%d\t-\n\n", text("Non-regular entries skipped", "Entradas não regulares ignoradas"), r.Skipped)
-		fmt.Fprintln(w, text("Family\tPaths\tLogical bytes", "Família\tCaminhos\tBytes lógicos"))
+		add(text("Non-regular entries skipped", "Entradas não regulares ignoradas"), strconv.Itoa(r.Skipped), "-")
+		out.Table(table)
+		family, paths := text("Family", "Família"), text("Paths", "Caminhos")
+		table = cliout.Table{Header: []string{family, paths, text("Logical bytes", "Bytes lógicos")}}
 		for _, f := range r.Families {
 			row(f.Family, f.Logical)
 		}
+		out.Table(table)
 		if opt.Analyze {
-			fmt.Fprintln(w, text("\nFamily\tPaths\tBytes\tType\tProducer\tScope\tDays since closure", "\nFamília\tCaminhos\tBytes\tTipo\tProdutor\tEscopo\tDias desde o fechamento"))
+			table = cliout.Table{Header: []string{family, paths, "Bytes", text("Type", "Tipo"), text("Producer", "Produtor"), text("Scope", "Escopo"), text("Days since closure", "Dias desde o fechamento")}}
 			for _, d := range r.Details {
-				fmt.Fprintf(w, "%s\t%d\t%d\t%s\t%s\t%s\t%s\n", d.Family, d.Logical.Files, d.Logical.Bytes, d.Type, d.Producer, d.Scope, d.Cohort)
+				add(d.Family, strconv.Itoa(d.Logical.Files), strconv.FormatInt(d.Logical.Bytes, 10), d.Type, d.Producer, d.Scope, d.Cohort)
 			}
-		}
-		if w.Flush() != nil {
-			return 1
+			out.Table(table)
 		}
 		if r.Next != "" {
-			fmt.Fprintf(stdout, "next_cursor=%s\n", r.Next)
+			out.Field("next_cursor", r.Next)
 		}
 		for _, issue := range r.Issues {
-			fmt.Fprintf(stderr, "storage.%s  %s\n", issue.Code, issue.Action)
+			out.Hint(fmt.Sprintf("storage.%s  %s", issue.Code, issue.Action))
 		}
 	}
 	if !r.Complete {
