@@ -20,6 +20,11 @@ pertencente ao repositório e verificável por máquina.**
 
 </div>
 
+**Primeiro uso?** [Instale em um laboratório Git](#quickstart) e veja uma spec
+vazia ser recusada. **Projeto existente?** [Confira a versão e a política](docs-site/docs/operate.md)
+antes de atualizar. [Conecte seu agente](docs-site/docs/mcp.md) ou
+[diagnostique uma entrega bloqueada](docs-site/docs/troubleshooting.md).
+
 **Spec-Driven Development para entrega de software agêntica governada.**
 
 O POSE é um framework open source de Spec-Driven Development para entrega de
@@ -104,96 +109,107 @@ do binário não adota automaticamente todas as capacidades opcionais.
 
 ## Quickstart
 
-Caminho rápido para Linux e macOS (execute a partir do repositório Git que
-deve receber o contrato do POSE):
-
-```bash
-curl -fsSLO https://github.com/oseiaspereira88/pose/releases/latest/download/install.sh && bash install.sh
-```
-
-Este caminho acompanha o release mais recente e instala o binário nativo em
-`~/.local/bin`. Ele depende de HTTPS, mas não verifica independentemente o
-checksum do arquivo nem a identidade Sigstore. Use o fluxo fixado abaixo
-quando reprodutibilidade ou verificação de cadeia de suprimentos for
-necessária.
+Use Git e um checkout descartável com um commit inicial. Se já existe
+`.pose/`, pare aqui e consulte o [guia de atualização](docs-site/docs/upgrade.md).
+A release fixada usa layout 1. A branch de desenvolvimento já instala layout 2.
+O script da release pode forçar uma reinstalação e substituir notas locais.
 
 <details>
-<summary><strong>Instalação verificada: arquivo fixado por checksum (Linux, macOS, Windows)</strong></summary>
+<summary><strong>Linux e macOS · binário com checksum</strong></summary>
 
-Baixe o arquivo do release para a sua plataforma, verifique o checksum,
-coloque o `pose` no `PATH` e então instale o POSE em um repositório Git. Os
-assets de release seguem o padrão `pose_<versão>_<os>_<arch>` — `tar.gz`
-para Linux e macOS, `zip` para Windows — em
-`linux`/`darwin`/`windows` × `amd64`/`arm64`.
-
-Linux e macOS (bash ou zsh; substitua `linux_amd64` pela sua plataforma):
+O bloco Bash baixa em uma pasta temporária e substitui `~/.local/bin/pose`
+após verificar a integridade. Para autenticar a origem antes da instalação,
+siga [SECURITY.md](SECURITY.md#verifying-a-release).
 
 ```bash
-V=7.4.1
-curl -fsSLO "https://github.com/oseiaspereira88/pose/releases/download/v${V}/pose_${V}_linux_amd64.tar.gz"
-curl -fsSLO "https://github.com/oseiaspereira88/pose/releases/download/v${V}/checksums.txt"
-sha256sum --check --ignore-missing checksums.txt   # macOS: shasum -a 256 -c
-tar -xzf "pose_${V}_linux_amd64.tar.gz" pose
-install -m 0755 pose ~/.local/bin/pose             # qualquer diretório no PATH
-pose install /caminho/do/seu/repo
+(
+  set -eu
+  tmp="$(mktemp -d)"
+  trap 'rm -rf "$tmp"' EXIT
+  cd "$tmp"
+  V=7.4.1
+  base="https://github.com/oseiaspereira88/pose/releases/download/v${V}"
+  case "$(uname -s)" in
+    Linux) os=linux ;;
+    Darwin) os=darwin ;;
+    *) exit 1 ;;
+  esac
+  case "$(uname -m)" in
+    x86_64) arch=amd64 ;;
+    arm64|aarch64) arch=arm64 ;;
+    *) exit 1 ;;
+  esac
+  asset="pose_${V}_${os}_${arch}.tar.gz"
+  curl -fsSLO "$base/$asset"
+  curl -fsSLO "$base/checksums.txt"
+  want="$(awk -v n="$asset" '$2 == n {print $1}' checksums.txt)"
+  if [ "$os" = darwin ]; then
+    got="$(shasum -a 256 "$asset")"
+  else
+    got="$(sha256sum "$asset")"
+  fi
+  [ "$want" = "${got%% *}" ] || exit 1
+  tar -xzf "$asset" pose
+  mkdir -p "$HOME/.local/bin"
+  install -m 0755 pose "$HOME/.local/bin/pose"
+)
 ```
-
-Windows (PowerShell):
-
-```powershell
-$V = "7.4.1"
-Invoke-WebRequest "https://github.com/oseiaspereira88/pose/releases/download/v$V/pose_${V}_windows_amd64.zip" -OutFile "pose_${V}_windows_amd64.zip"
-Invoke-WebRequest "https://github.com/oseiaspereira88/pose/releases/download/v$V/checksums.txt" -OutFile checksums.txt
-(Get-FileHash "pose_${V}_windows_amd64.zip" -Algorithm SHA256).Hash -eq ((Get-Content checksums.txt | Select-String "pose_${V}_windows_amd64.zip") -split '\s+')[0]
-Expand-Archive "pose_${V}_windows_amd64.zip" -DestinationPath .
-# mova pose.exe para um diretório no PATH e então:
-pose install C:\caminho\do\seu\repo
-```
-
-No caminho verificado, sempre confira o arquivo antes de executar o binário.
-O `install.sh` do bundle de release também pode ser baixado junto com esse
-binário verificado e executado localmente.
 
 </details>
 
-O instalador:
+<details>
+<summary><strong>Windows · PowerShell (amd64)</strong></summary>
 
-- embute workflows, regras, templates, skills e o locale selecionado;
-- deriva nome e ID do projeto, com flags explícitas de override;
-- configura o mesmo binário como servidor MCP;
-- preserva specs, ADRs, conhecimento, relatórios e roadmaps existentes;
-- termina com `init`, `index` e `check --strict` nativos;
-- reporta sucesso apenas quando o gate estrutural passa.
+```powershell
+$ErrorActionPreference = "Stop"
+$V = "7.4.1"
+$asset = "pose_${V}_windows_amd64.zip"
+$base = "https://github.com/oseiaspereira88/pose/releases/download/v$V"
+$tmp = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid().ToString()))
+$zip = Join-Path $tmp $asset
+$sums = Join-Path $tmp "checksums.txt"
+Invoke-WebRequest "$base/$asset" -OutFile $zip
+Invoke-WebRequest "$base/checksums.txt" -OutFile $sums
+$matchesForAsset = @(Get-Content $sums | Where-Object {
+  ($_ -split '\s+', 2)[1] -ceq $asset
+})
+if ($matchesForAsset.Count -ne 1) { throw "Expected one checksum" }
+$want = ($matchesForAsset[0] -split '\s+')[0]
+if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $want) {
+  throw "Checksum mismatch"
+}
+Expand-Archive $zip -DestinationPath $tmp
+Join-Path $tmp "pose.exe"
+```
 
-Requisitos: Git e o binário nativo `pose`. Bash é necessário apenas ao usar
-o `install.sh` opcional do bundle de release; o runtime em si não precisa de
-Bash, Python, Node.js ou serviço hospedado. Os alvos de release suportados
-são Linux, macOS e Windows em `amd64` e `arm64`.
+</details>
 
-Todo release publica `compatibility.json` (engine suportado, schema e pares
-de upgrade) e o `compatibility-report.md` gerado (a evidência do gate de
-release) como assets do release. SemVer do binário e compatibilidade do
-schema do repositório são eixos independentes: `pose update` migra uma
-instância para frente através de migrações idempotentes ordenadas; downgrade
-não é suportado por contrato.
-
-### Execute uma primeira entrega governada
+Após o sucesso, coloque o diretório do executável no `PATH`. No Windows
+ARM use `arm64` no nome do ZIP. Na raiz do laboratório novo, instale em
+português. Os guias técnicos do site estão em inglês.
 
 ```bash
-pose init --wizard --yes
+pose version
+pose install . --locale pt-BR
+pose setup
+```
+
+Siga o [tutorial](docs-site/docs/quickstart.md) para registrar identidade,
+hooks e o commit de adoção. Depois crie o rascunho.
+
+```bash
 pose new-spec customer-export
 pose suggest feature
-
-# Preencha Intent, requisitos R1/R2... e Technical Plan.
 pose lint-spec customer-export --ready-check
-
-# Implemente e então execute as verificações declaradas do repositório.
-pose validate --strict
-pose report --task "customer-export" --spec customer-export
-
-# Carimbe completed_at e dê disposição a cada follow-up antes do done.
-pose lint-spec customer-export --strict
 ```
+
+Espere `spec.ready=false`. Preencha Intent, R1 e Technical Plan no arquivo
+impresso. Repita o lint até obter `spec.ready=true`. Execute
+`pose start spec:customer-export` e revise a prévia antes de usar sua digest.
+Implemente, rode `pose validate --strict` e faça commits com o trailer
+`POSE-Spec: customer-export`. Ligue R1 ao teste. O [passo a passo de fechamento](docs-site/docs/quickstart.md#chapter-5-the-exit-gate-review-and-close)
+mostra como interpretar a espera, obter o julgamento, retomar `pose close`
+e conferir `done`. O lint sozinho não fecha a spec.
 
 ### Traga specs de outra ferramenta SDD
 
@@ -234,7 +250,7 @@ versionado.
 | **Governa a entrega, não apenas a geração**   | Conecta planejamento, execução, aceite e aprendizado                    | Specs + workflows + regras + evidência + histórico |
 | **Gates de entrada e de saída**               | Recusa execução sem readiness e recusa done sem closeout                | `pose lint-spec --ready-check` / `--strict`    |
 | **Usa verificações reais de engenharia**      | Executa os comandos nativos de test, lint, typecheck e build do repo    | `validation-matrix.json` + `pose validate`     |
-| **Transforma evidência em memória**           | Armazena relatórios versionáveis e histórico append-only                | `.pose/reports/` + `pose report`               |
+| **Transforma evidência em memória**           | Armazena relatórios versionáveis e histórico append-only                | `.pose/knowledge/reports/` + `pose report`               |
 | **Fecha o trabalho residual**                 | Exige uma disposição para cada follow-up                                | `pose followups` + vocabulário de closeout     |
 | **Escala falhas sistêmicas**                  | Detecta falhas recorrentes de tarefa e roteia a correção estrutural     | `pose recurrence-check` + workflow de escalonamento |
 | **Preserva o contexto operacional**           | Dá dono, sensibilidade e TTL a handoffs e decisões                      | `.pose/knowledge/` + `knowledge-check`         |
@@ -245,17 +261,19 @@ versionado.
 
 ## O que vem na caixa
 
+Caminhos do layout 2 em desenvolvimento. [Consulte o mapa por versão](docs-site/docs/upgrade.md).
+
 | Caminho ou componente | Propósito                                                                                        |
 |-----------------------|--------------------------------------------------------------------------------------------------|
 | binário `pose`        | CLI nativa, instalador, gates, relatórios, métricas, housekeeping e MCP                          |
-| `.pose/specs/`        | Contratos vivos de feature com ciclo de vida e dependências                                      |
-| `.pose/workflows/`    | Procedimentos para feature, bugfix, review, refactor, docs, recorrência, release e UI surfaces   |
-| `.pose/rules/`        | Regras cumulativas de segurança, backend, frontend, Kubernetes, evidência e conhecimento         |
+| `.pose/project/specs/`        | Contratos vivos de feature com ciclo de vida e dependências                                      |
+| `.pose/governance/workflows/`    | Procedimentos para feature, bugfix, review, refactor, docs, recorrência, release e UI surfaces   |
+| `.pose/governance/rules/`        | Regras de segurança, evidência e conhecimento e extensões instaladas por stack         |
 | `.agents/skills/`     | Agent Skills portáveis; links compatíveis com Claude são instalados                         |
-| `.pose/roadmaps/`     | Roadmaps governados com DAGs de milestones e readiness                                           |
+| `.pose/project/roadmaps/`     | Roadmaps governados com DAGs de milestones e readiness                                           |
 | `.pose/knowledge/`    | Handoffs, notas e decision logs governados por TTL                                               |
-| `.pose/reports/`      | Evidência versionável e histórico JSONL append-only                                              |
-| `.pose/indexes/`      | Projeções de repositório, módulo, tarefa, spec-graph e roadmap                                   |
+| `.pose/knowledge/reports/`      | Evidência versionável e histórico JSONL append-only                                              |
+| `.pose/index/`      | Projeções de repositório, módulo, tarefa, spec-graph e roadmap                                   |
 | `pose serve-mcp`      | Ferramentas de governança POSE e reporters opcionais do Conductor via stdio ou Streamable HTTP      |
 | `mcp-enforce/`        | Identidade opcional por projeto/execução, decisões OPA e auditoria                               |
 | `pose-action/`        | Adaptador de GitHub Action para gates determinísticos                                            |
@@ -266,14 +284,14 @@ componente e mecanismo. Leia a
 maturidade atual e lacunas frente ao estado da arte. Os
 [roadmaps de produto](docs-site/docs/product-roadmaps.md) governados
 convertem essas descobertas em roadmaps, specs de implementação e gates de
-release conscientes de dependências, acompanhados em `.pose/roadmaps/` e
-`.pose/specs/`.
+release conscientes de dependências, acompanhados em `.pose/project/roadmaps/` e
+`.pose/project/specs/`.
 
 ## Release mais recente
 
 Consulte a página de [Releases](https://github.com/oseiaspereira88/pose/releases)
 para as notas atuais e os artefatos verificados. As notas por ciclo ficam em
-[`.pose/changelogs/`](.pose/changelogs/).
+[`.pose/project/changelogs/`](.pose/project/changelogs/).
 
 ## Onde o POSE é mais forte
 
@@ -356,7 +374,7 @@ e `pose-history-check`. Veja o [guia de CI](docs-site/docs/ci.md), a
 
 ## Segurança e privacidade
 
-- Gates são offline por contrato.
+- Gates estruturais rodam localmente. Revise os comandos da matriz e as integrações configuradas, que podem acessar a rede.
 - Telemetria é desabilitada por padrão e não há endpoint de coleta embutido.
 - Caminhos de importação e de módulo são confinados à raiz do projeto.
 - Validação usa arrays estruturados de programa/argumentos; comandos shell

@@ -2,7 +2,7 @@
 name: pose-recurrence-escalation
 description: Use quando pose recurrence-check sinalizar task_slug recorrente acima do threshold — investigar causa sistêmica, propor rule/workflow novo, documentar decisão e fechar o loop. Trigger keywords - recurrence, recorrência, padrão recorrente, recurrence-escalation, escalation, sistêmico, dívida recorrente.
 when_to_use: Recurrence-check (manual ou em CI) flagueou ≥1 chave acima do threshold. Use ANTES de aceitar tag "intermitente" ou silenciar o sinal, para garantir tratamento sistêmico em vez de remediação localizada.
-pose_schema_range: "1-1"
+pose_schema_range: "2-2"
 clients: agents-skills, mcp, claude-code
 capabilities: read, workflow-write, rule-write
 ---
@@ -41,7 +41,7 @@ Fluxo POSE para escalonar padrões detectados pelo recurrence-check.
    pose new-knowledge decision-log escalation-<task-slug> --owner @<dono> --ttl-days 90
    ```
 6. Atualizar spec da rule/workflow alterado e abrir PR com referência ao decision-log.
-7. Se o Modo Contribuidor estiver ativo e a recorrência sistêmica decorrer de limitação ou defeito no próprio motor POSE, registre uma proposta de contribuição com `pose contribute stage --type bug --title "<resumo>"`.
+7. No Modo Contribuidor, explique a oportunidade e peça consentimento explícito antes de preparar uma proposta sanitizada com `pose contribute stage --type bug --title "<resumo>"`. Mostre o rascunho e exija autorização separada para enviar.
 
 ## Output requirements
 

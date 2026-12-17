@@ -1,12 +1,10 @@
 # Monorepo validation recipes
 
-**Doc type:** How-to &nbsp;·&nbsp; **Applies to:** POSE 7.x (current stable)
+**Doc type:** How-to &nbsp;·&nbsp; **Applies to:** POSE development branch · [compare with v7.4.1](command-compatibility.md)
 
 POSE does not implement a monorepo orchestrator. It composes with whatever
 build graph a repository already has — real Bazel, Nx, npm/yarn workspaces,
-or nothing at all — through two versioned inputs: `.pose/indexes/module-
-metadata.json` (dependency edges and criticality) and `.pose/indexes/
-validation-matrix.json` (per-stack checks). `pose index`, `pose validate`,
+or nothing at all — through two versioned inputs: `.pose/governance/module-metadata.json` (dependency edges and criticality) and `.pose/governance/validation-matrix.json` (per-stack checks). `pose index`, `pose validate`,
 `pose install` and `pose init` share one stack detector for module discovery
 (Node.js, Go, Rust, Java, Python, .NET and Cloudflare Workers), so a
 detection fix reaches every command that scans a monorepo. `pose validate
@@ -21,16 +19,18 @@ coupling POSE was never told about. Declare `dependsOn` edges for anything
 that must widen together; an undeclared edge is a gap in your metadata, not
 a POSE defect.
 
+For layout 1 the two input files live in `.pose/indexes/`. With a development binary, `pose path .pose/indexes/module-metadata.json` locates the input for the current instance.
+
 ## Recipe 1 — JavaScript/npm workspace
 
 ```text
 package.json                 # "workspaces": ["packages/*"]
 packages/core/package.json
 packages/app/package.json    # depends on core
-.pose/indexes/module-metadata.json
+.pose/governance/module-metadata.json
 ```
 
-```json title=".pose/indexes/module-metadata.json"
+```json title=".pose/governance/module-metadata.json"
 {
   "schemaVersion": 1,
   "modules": {
@@ -73,10 +73,10 @@ want POSE to delegate execution entirely.
 base/go.mod
 mid/go.mod                   # depends on base
 leaf/go.mod                  # depends on mid
-.pose/indexes/module-metadata.json
+.pose/governance/module-metadata.json
 ```
 
-```json title=".pose/indexes/module-metadata.json"
+```json title=".pose/governance/module-metadata.json"
 {
   "schemaVersion": 1,
   "modules": {
@@ -106,10 +106,10 @@ services/api/go.mod
 services/web/package.json
 services/worker/requirements.txt
 shared/go.mod                # criticality: high
-.pose/indexes/module-metadata.json
+.pose/governance/module-metadata.json
 ```
 
-```json title=".pose/indexes/module-metadata.json"
+```json title=".pose/governance/module-metadata.json"
 {
   "schemaVersion": 1,
   "modules": {
@@ -148,7 +148,7 @@ critical-criticality module with no change since the carried result keeps
 that result, which ran the same checks over the same files with the same
 engine, instead of running again; a change in it, or in what it depends on,
 still runs it, and so does a dependency on the instance's derived records
-(`.pose/indexes`, `.pose/results`, `.pose/state` or a directory that
+(`.pose/index`, `.pose/delivery/results`, `.pose/knowledge/state` or a directory that
 holds them), since an uncommitted edit of one is not seen by the carried
 result, along with every module that depends on such a module.
 
@@ -158,6 +158,17 @@ in a Python or Go module blocks the run the same way it would in a
 single-language repository, and an optional failure elsewhere never does.
 `services/api` and `services/worker` checks are recorded `skipped` in
 `result.json` with the changed-scope reason, never silently dropped.
+
+## Explain a missing or repeated check
+
+Run `pose validate --strict --module <exact-key> --explain` before executing
+the same scope with `--json-out validation.json`. A misspelled module or a
+filter excluding every check gives no useful evidence even when the command
+succeeds. Inspect `counts.executed`, skipped checks and selection diagnostics.
+After changing a shared library, inspect affected dependents as well.
+With a compatible development build, `--carry` can reuse eligible evidence
+only for matching inputs. Inspect the reuse decision after a dependency,
+program, matrix or environment change. Rerun when coverage is uncertain.
 
 ## What these recipes prove
 

@@ -1,16 +1,16 @@
 # Frontmatter contracts
 
-**Doc type:** Reference &nbsp;·&nbsp; **Applies to:** POSE 7.x (current stable)
+**Doc type:** Reference &nbsp;·&nbsp; **Applies to:** POSE development branch · [compare with v7.4.1](command-compatibility.md)
 
-POSE frontmatter is **flat by contract** — inline comma-separated lists, never
-multi-line YAML lists. This keeps every artifact parseable by simple
-deterministic tooling (and by agents) without a YAML edge-case zoo.
+Use the generated template for the selected artifact. Specs and roadmaps use
+flat fields with inline lists. Knowledge supports nested source references.
+Paths below describe layout 2. [Locate files in layout 1](upgrade.md#locate-files).
 
-## Spec (`.pose/specs/YYYY-MM-DD-<slug>.md`)
+## Spec (`.pose/project/specs/YYYY-MM-DD-<slug>.md`)
 
 `pose new-spec` writes the dated flat file by default; `--folder` writes
-`.pose/specs/YYYY-MM-DD-<slug>/spec.md`, and specs in the older
-`.pose/specs/<slug>/spec.md` layout stay readable.
+`.pose/project/specs/YYYY-MM-DD-<slug>/spec.md`, and specs in the older
+`.pose/project/specs/<slug>/spec.md` layout stay readable.
 
 ```yaml
 ---
@@ -20,10 +20,11 @@ surface: minimal     # optional: minimal | standard | full (default)
 created_at: 2026-01-15
 completed_at:        # stamped on the transition to done
 supersedes:          # slug of the superseded spec
+remediates:          # optional explicit remediation, e.g. spec:prior-work@defect-fix
 depends_on: other-spec, milestone:my-roadmap/m1, roadmap:other-roadmap
 priority: 1          # integer >= 0; lower = attack first; never blocks
 components:          # optional, inline comma-separated: affected modules/components
-task_type: feature   # optional; a key of taskTypes in .pose/policy/dor.json (default: defaultTaskType)
+task_type: feature   # optional; a key of taskTypes in .pose/governance/policy/dor.json (default: defaultTaskType)
 delivers:            # optional typed refs: surface:id, contract:id, capability:id, infrastructure:id, governance:id
 ---
 ```
@@ -40,7 +41,7 @@ Rules enforced by `pose check` / `pose lint-spec`:
   dates one day of difference is accepted as that skew; two days, or any
   regression between full timestamps, is an error.
 - Entering `in-progress` requires the Definition of Ready (`--ready-check`)
-  once the project sets `adopted_at` in `.pose/policy/dor.json`; `task_type`
+  from the cutoff stamped on fresh installation as `adopted_at` in `.pose/governance/policy/dor.json`; `task_type`
   selects which sections it requires.
 - A review bundle is sealed only for a spec with an attributed change set —
   commits carrying its `POSE-Spec:` trailer, or a range recorded with
@@ -54,6 +55,12 @@ Rules enforced by `pose check` / `pose lint-spec`:
   case-insensitive, matches if any tag is shared) without fragmenting specs
   into a separate `.pose/` per component. A cross-cutting spec lists every
   component it touches; a spec with no tag never matches a non-empty filter.
+
+Start with `pose new-spec`. Preserve the slug, status and creation date.
+Keep optional dependencies and remediations only when their targets exist.
+The engine records completion at closeout. Declare accepted limits in the
+body and trace stable requirement IDs to evidence. A `within-limit` finding
+needs the sealed limit ID and justification. Check `pose lint-spec <slug> --strict`.
 
 ## Design basis belongs in the spec body
 
@@ -75,12 +82,13 @@ Use the installed spec template and `pose amend <slug> --nodes --json` to
 inspect parsed nodes. Use [review and trust](review-and-trust.md) for mappings
 and [instance operation](operate.md) for effective adoption.
 
-## Roadmap (`.pose/roadmaps/<slug>.md`)
+## Roadmap (`.pose/project/roadmaps/<slug>.md`)
 
 ```yaml
 ---
 slug: my-roadmap
 status: draft        # draft | active | done | abandoned
+adrs: []             # optional, e.g. [adr:decision.md]
 created_at: 2026-01-15
 depends_on:          # other roadmaps, inline list
 ---
@@ -99,20 +107,36 @@ Milestones are sections, not frontmatter:
 Enforced: unique spec membership across active roadmaps, milestone/roadmap
 DAGs, date sanity, resolvable refs.
 
-## Knowledge (`.pose/knowledge/*.md`)
+## Knowledge (`.pose/knowledge/`)
+
+Generate current dates with `pose new-knowledge handoff example --owner @docs`.
+Keep its required slug, owner and lifecycle dates. The example illustrates
+a 30-day TTL. Preserve the generated dates when running the check today.
 
 ```yaml
 ---
-type: handoff        # handoff | decision-log | note
-owner: "@team-or-person"
-sensitivity: normal  # normal | restricted
+type: handoff
+slug: example
+owner: "@docs"
+sensitivity: public-internal
 created_at: 2026-01-15
 last_reviewed_at: 2026-01-15
-expires_at: 2026-02-14   # TTL <= 90 days, default 30
+expires_at: 2026-02-14
+source_refs:
+  spec: ""
+  workflow: ""
+  commands: []
+  external_sources: []
 ---
 ```
 
-## Changelog fragment (`.pose/changelogs/unreleased/<spec>.md`)
+Use `restricted` for limited circulation and check MCP visibility before
+adding content. Never include secrets. In a temporary copy, remove `slug`
+and use `sensitivity: normal` to see two schema errors from
+`pose knowledge-check --strict`. Restore the generated values and rerun.
+An expired note is a separate diagnostic.
+
+## Changelog fragment (`.pose/project/changelogs/unreleased/<spec>.md`)
 
 ```yaml
 ---

@@ -1,6 +1,6 @@
 # POSE
 
-**Doc type:** Explanation &nbsp;·&nbsp; **Applies to:** POSE 7.x (current stable)
+**Doc type:** Explanation &nbsp;·&nbsp; **Applies to:** POSE development branch · [compare with v7.4.1](command-compatibility.md)
 
 **Spec-Driven Development for governed agentic software delivery.**
 
@@ -25,17 +25,18 @@ those changes are ready, valid, reachable and complete.
 
 | Your goal | Guide |
 |---|---|
-| Close a first governed delivery | [Quickstart](quickstart.md) |
+| Connect a coding agent | [Start MCP over stdio](mcp.md) |
+| Unblock a delivery | [Find a symptom](troubleshooting.md) |
+| Try a first governed delivery | [Quickstart](quickstart.md) |
 | Understand active policy and who is waiting | [Operate an instance](operate.md) |
 | Review with sealed evidence, signed identity or another agent | [Review and trust](review-and-trust.md) |
 | Coordinate authority across repositories | [Multiple projects](multiple-projects.md) |
 | Check deprecated spellings and compatibility aliases | [Command compatibility](command-compatibility.md) |
 | Understand recent releases and pending changes | [Releases and development](evolution.md) |
 
-**Reviewed 2026-10-20:** the published baseline is **v7.4.1** (2026-10-10).
-Development-only changes and draft plans are labelled separately in the
-[evolution guide](evolution.md). Upgrade the engine and adopt optional
-capabilities as distinct decisions.
+The published baseline here is [v7.4.1](https://github.com/oseiaspereira88/pose/tree/v7.4.1).
+This site also covers the development branch. [Compare commands and layouts](command-compatibility.md)
+before using a feature from `main`. Installing an engine and adopting a policy are separate decisions.
 
 ## What makes POSE different
 
@@ -53,8 +54,8 @@ capabilities as distinct decisions.
 ## One engine, three interfaces
 
 - **CLI:** scaffold, assess, validate, report, close and maintain from one native
-  Go binary, offline by design.
-- **MCP:** 58 POSE governance tools plus 3 optional Conductor run reporters.
+  Go binary. Integrations and configured checks may need network access.
+- **MCP:** [Compare tool permissions](mcp.md#tools) by build.
   The catalog is versioned and frozen against a golden fixture; project scope,
   policy and safe validation orchestration are explicit.
 - **CI:** GitHub Action, pre-commit hooks and the same validation matrix promote
@@ -76,24 +77,8 @@ tool activity never masquerades as delivery performance. See
 
 ## Start here
 
-Install the latest Linux/macOS release from the root of your Git repository:
-
-```bash
-curl -fsSLO https://github.com/oseiaspereira88/pose/releases/latest/download/install.sh && bash install.sh
-```
-
-For a pinned, checksum- and Sigstore-verified installation, use the
-[Quickstart](quickstart.md#verified-install).
-
-1. Follow the [Quickstart](quickstart.md) to install the latest release and close a first loop.
-2. Read [Concepts](concepts.md) for lifecycle, evidence and knowledge semantics.
-3. Use the [CLI reference](cli.md) or [MCP reference](mcp.md) for exact surfaces.
-4. Review the [technical architecture](architecture.md) and the evidence-based
-   [capability assessment](capability-assessment.md) before extending policy.
-
-Existing GitHub Spec Kit and OpenSpec work can be imported natively and
-reviewed before it enters the POSE lifecycle. Extensions add skills, workflows,
-rules and import adapters without requiring a fork.
+[Verify a release archive](quickstart.md#install) before installing into a new repository.
+If the project already has `.pose/`, [inspect the upgrade path](upgrade.md) first.
 
 ## License and boundary
 

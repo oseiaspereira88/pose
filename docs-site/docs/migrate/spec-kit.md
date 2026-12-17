@@ -1,6 +1,6 @@
 # Migrating from GitHub Spec Kit
 
-**Doc type:** How-to &nbsp;·&nbsp; **Applies to:** POSE 7.x (current stable)
+**Doc type:** How-to &nbsp;·&nbsp; **Applies to:** POSE v7.4.1 · [layout differences](../upgrade.md#locate-files)
 
 If you already write specs with Spec Kit, you do not have to abandon them to
 try POSE. `pose import spec-kit` reads your existing feature specs and produces
@@ -61,6 +61,11 @@ generated a placeholder — better to learn that now than after writing.
 
 The full rendered spec, including its **Import Provenance** section, is
 written to disk on a real run (step 4), not printed here.
+
+Read the destination printed by the preview. On layout 2 expect
+`.pose/project/specs/<slug>/spec.md`. If a slug collides, compare intent
+and reuse the canonical spec or choose a distinct source slug before retrying.
+Review the generated diff and remove placeholders before starting.
 
 ## 2. What transfers
 
@@ -124,11 +129,16 @@ Pick the smallest imported spec and take it all the way through:
 ```bash
 pose lint-spec <slug> --ready-check   # is it ready to start?
 pose suggest feature                   # what applies to this work?
-pose validate --strict                 # does the repository agree it is done?
+pose start spec:<slug>                 # preview before applying
 ```
 
 Start with the smallest one. The point of the first loop is to see a gate
 block for a reason you understand, not to migrate everything.
+
+Inspect the preview digest before applying. Execute the work, attribute commits
+and run `pose validate --strict`. Validation
+provides evidence for [review](../review-and-trust.md). Check the approval
+and resume [closeout](../quickstart.md) until the spec reaches its terminal state.
 
 ## 6. Keep the source until you are sure
 

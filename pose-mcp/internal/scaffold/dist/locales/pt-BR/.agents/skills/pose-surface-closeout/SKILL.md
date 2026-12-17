@@ -2,7 +2,7 @@
 name: pose-surface-closeout
 description: Use para fechar spec ou roadmap POSE com surface, contract, capability, infrastructure ou governance somente após provar composição em produção, reachability, frescor de evidência e critérios do roadmap. Trigger keywords - fechamento de surface, reachability, entrega composta, delivery target, surface-check, roadmap-check, UI inalcançável, capability não composta.
 when_to_use: Uma spec com entrega passou nos testes comuns, mas ainda precisa provar que o alvo é alcançável ou composto a partir de um entrypoint de produção.
-pose_schema_range: "1-1"
+pose_schema_range: "2-2"
 clients: agents-skills, mcp, claude-code
 capabilities: read, validate, spec-write
 ---

@@ -47,3 +47,18 @@ body[data-md-color-primary] {
   --md-default-bg-color: #0b0d12;
   --md-code-bg-color: #12141c;
 }
+
+/* Keep examples readable in a narrow column. Copy still uses original text. */
+.md-typeset pre:not(.mermaid) > code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.md-typeset :is(td, th, p, li) code { overflow-wrap: anywhere; }
+.md-typeset :is(a, button, [tabindex]):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+@media (max-width: 44rem) {
+  .md-typeset table:not([class]) :is(td, th) { min-width: 7rem; }
+  .md-typeset .md-typeset__scrollwrap { overflow-x: auto; }
+}

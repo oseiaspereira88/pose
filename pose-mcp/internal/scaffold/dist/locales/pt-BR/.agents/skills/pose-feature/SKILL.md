@@ -2,7 +2,7 @@
 name: pose-feature
 description: Use ao implementar uma feature não-trivial sob POSE — escopo afeta pelo menos um módulo, exige spec, planejamento incremental, validação determinística e handoff entre execuções. Trigger keywords - feature, implementar, nova funcionalidade, scope change, spec nova, refactor (sem mudança funcional).
 when_to_use: A tarefa é adicionar/estender funcionalidade observável (não bug, não doc, não review). Use ANTES de codar para garantir spec, leitura de knowledge prévia, plano incremental e validação proporcional.
-pose_schema_range: "1-1"
+pose_schema_range: "2-2"
 clients: agents-skills, mcp, claude-code
 capabilities: read, spec-write, validate
 ---
@@ -20,6 +20,8 @@ validação), no lugar de varrer o repo do zero a cada sessão. Quando ausente o
 siga direto para a leitura abaixo — o artefato é aditivo, nunca bloqueante.
 
 ## Required reading (na ordem)
+
+Sem diff, siga a decisão de AGENTS.md. Com diff, use a prévia descrita abaixo. Requisito novo ou alterado, contrato público, arquitetura ou impacto de segurança exigem spec. Em ajustes simples, reutilize a spec aberta. Para spec fechada, cite-a só no corpo do commit. Sem vínculo, faça commit simples. Nestes dois últimos casos, pule os passos exclusivos de spec, inclusive trailer e fechamento, mantendo os checks.
 
 1. [AGENTS.md](../../../AGENTS.md) — precedência e obrigatoriedade.
 2. [`.pose/governance/workflows/feature.md`](../../../.pose/governance/workflows/feature.md) — checklist + modos planejador/implementador.
@@ -67,7 +69,7 @@ siga direto para a leitura abaixo — o artefato é aditivo, nunca bloqueante.
     ```bash
     pose assess discover --if-stale --update-state
     ```
-13. Se o Modo Contribuidor estiver ativo e o escopo revelar regras de stack ausentes ou capacidades reutilizáveis para o motor POSE, registre uma proposta de contribuição com `pose contribute stage --type enhancement --title "<resumo>"`.
+13. No Modo Contribuidor, explique a oportunidade e peça consentimento explícito antes de preparar uma proposta sanitizada com `pose contribute stage --type enhancement --title "<resumo>"`. Mostre o rascunho e exija autorização separada para enviar.
 
 ## Output requirements
 

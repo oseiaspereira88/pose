@@ -1,6 +1,6 @@
 # Review, judgment and trust
 
-**Doc type:** How-to & explanation · **Applies to:** POSE v7.4.1 · **Reviewed:** 2026-10-20
+**Doc type:** How-to & explanation · **Applies to:** POSE development · [compare with v7.4.1](command-compatibility.md)
 
 A sealed bundle fixes the subject and the contracts that judge it. An
 append-only attestation records the reviewer's conclusions. The review plan
@@ -43,7 +43,7 @@ never human authority. With no supported CLI, a refusal or a non-interactive
 init, delegation is explicitly off and no agent policy or key is created.
 An existing instance is preserved; `pose update` only suggests adoption.
 
-For an existing project, configure `.pose/policy/delegation.json`, including
+For an existing project, configure `.pose/governance/policy/delegation.json`, including
 review-capable agents with explicit executor principals, executor-attested
 provenance and `conclusions.issuer`. Pin that exact local issuer for
 attestations; bind the authority project to `.pose/project.json` and configure
@@ -94,7 +94,7 @@ pose delegate ls <name>
 
 The brief is generated from the bundle. Implementer notes are labelled
 separately. Dispatch runs a configured command in a disposable worktree at the
-sealed commit and retains its outcome under `.pose/review-runs/`. File changes,
+sealed commit and retains its outcome under `.pose/evidence/review-runs/`. File changes,
 timeouts, budget overruns and execution failures are failed runs. A completed
 run alone does not approve the spec. With delegation adopted and its issuer
 configured, the engine signs and records the completed run's verified typed
@@ -121,7 +121,7 @@ unknown and never counts as a difference.
 | session | The same model reviews in another session. | The run's session digest differs from the session that sealed the bundle; without either, it is not proved. | With one model only, at a floor of `session`; pair review across sessions is allowed. |
 
 Another vendor is preferred, not required. `reviewer_floor` in
-`.pose/policy/review.json` sets the weakest level that approves per scope
+`.pose/governance/policy/review.json` sets the weakest level that approves per scope
 kind; `review.independence_default` in `pose settings` is the level routing
 tries first, descending one level at a time to the floor; `--independence`
 raises it for one dispatch. `pose delegate agents --json --lead
@@ -168,30 +168,25 @@ asked again with `pose review request ... --supersedes <act-id>`, which retires 
 
 The proof of a run verifies in any checkout of the project: the worktree it
 ran in is recorded, not required of the reader — the project must be
-declared in `.pose/project.json`, so every checkout is the same project. A
-CI job therefore runs the
-requested review in its own checkout — with `delegated_review` and
-`conclusions.issuer` set and the issuer key on the runner, the engine
-concludes the run and fulfils the request there — and commits what it wrote
-under `.pose/`, the request's journal included:
+declared in `.pose/project.json`, so every checkout is the same project.
 
-```yaml
-# .github/workflows/delegated-review.yml (example)
-on:
-  workflow_dispatch:
-    inputs:
-      slug: {required: true}
-      request: {required: true}
-      agent: {required: true}
-jobs:
-  review:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: pose delegate review spec:${{ inputs.slug }} --request ${{ inputs.request }} --agent ${{ inputs.agent }}
-      - run: pose action show ${{ inputs.request }} | grep -q 'action.state=fulfilled'
-      - run: git add .pose && git commit -m "delegated review of ${{ inputs.slug }}" && git push
-```
+### External runner boundary
+
+1. In a trusted control job, validate a typed request, pinned project ID,
+   immutable revision, bundle digest and allowlisted agent against policy.
+   Reject stale inputs. Pass data as separate arguments, never interpolate
+   workflow expressions into a shell script.
+2. Run the reviewer on an isolated checkout with read-only access, no persisted
+   Git credentials and no signing or publication secrets. Treat repository
+   scripts and agent output as untrusted. Record the conclusion and evidence.
+3. A separate trusted verifier checks containment, witness, attempt ledger,
+   identity, independence and freshness against the sealed subject before
+   authorizing a signature. Keep the issuer key outside the reviewer environment.
+4. Inspect the exact journal and evidence diff. Publish only authorized records
+   through a protected process. Reject changed roots, unexpected paths or
+   stale revisions. Re-read the request **and** the review verdict before closeout.
+   If the agent is ineligible, choose another eligible reviewer and preserve
+   the first attempt. A changed subject needs a new bundle.
 
 A runner that concludes a run itself — `pose review conclude <run> --issuer
 <name> --apply` — submits it with `pose action fulfil`, from a file:
@@ -251,7 +246,7 @@ not provide an unsigned shortcut. See [MCP](mcp.md) for preview and apply.
 
 Preview `pose adopt signed-attestations` before applying it. From v7.3.0,
 adoption can seal existing unsigned attestations into a signed legacy ledger
-under `.pose/review-ledgers/`. Their bytes remain unchanged. New or altered
+under `.pose/evidence/review-ledgers/`. Their bytes remain unchanged. New or altered
 attestations must satisfy signing requirements. Use `--issuer <name>` when
 more than one local issuer is eligible. The ledger preserves attributable
 history; it does not retrospectively establish verified human authorship.

@@ -60,7 +60,11 @@ ok "chapter 1: installed, maintainer registered with a key, commit gate on, doct
 # Chapter 2 — the entry gate.
 out="$("$BIN" new-spec customer-export 2>&1)" || fail "new-spec failed"
 grep -q "status: draft" <<<"$out" || fail "new-spec no longer reports 'status: draft' as the page shows"
-SPEC="$(find "$("$BIN" path .pose/specs)" -name '*customer-export*' -type f | head -1)"
+# The release CLI predates the layout resolver. Choose the route by
+# installed layout so the clean-host measurement exercises both versions.
+spec_dir=.pose/specs
+if [ ! -d "$spec_dir" ]; then spec_dir="$("$BIN" path .pose/specs)"; fi
+SPEC="$(find "$spec_dir" -name '*customer-export*' -type f | head -1)"
 [ -n "$SPEC" ] || fail "scaffolded spec not found"
 if out="$("$BIN" lint-spec customer-export --ready-check 2>&1)"; then :; fi
 grep -q "spec.ready=false" <<<"$out" \
@@ -160,10 +164,15 @@ ATTEST="${ATTEST//<id>/agent:reviewer}"
 ATTEST="${ATTEST//<your conclusion>/reviewed against R1 and the CSV test}"
 ATTEST="${ATTEST/#pose /\"$BIN\" }"
 eval "$ATTEST" >/dev/null 2>&1 || fail "the printed attest command was refused: $ATTEST"
-out="$("$BIN" close spec:customer-export --resume --commit-records pose-onboarding 2>&1)" || fail "close --resume failed: $out"
+resume=(close spec:customer-export --resume)
+if [ "$spec_dir" != .pose/specs ]; then resume+=(--commit-records pose-onboarding); fi
+out="$("$BIN" "${resume[@]}" 2>&1)" || fail "close --resume failed: $out"
 grep -q "closeout_plan.result=closed spec:customer-export" <<<"$out" || fail "close did not report the spec closed"
 grep -q "^status: done" "$SPEC" || fail "the spec is not done"
 "$BIN" lint-spec customer-export --strict >/dev/null 2>&1 || fail "a spec closed by pose close fails lint"
+"$BIN" index >/dev/null 2>&1 || fail "cannot refresh the closed spec index"
+commit "Close customer-export"
+"$BIN" check --strict >/dev/null 2>&1 || fail "closed spec failed structural checks"
 ok "chapter 5: the exit gate refuses an untraced R1, the review uses the printed command, close lands"
 
 cd "$ROOT"

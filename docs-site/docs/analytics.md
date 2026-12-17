@@ -1,6 +1,6 @@
 # Analytics and delivery metrics
 
-**Doc type:** How-to &nbsp;·&nbsp; **Applies to:** POSE 7.x (current stable)
+**Doc type:** How-to &nbsp;·&nbsp; **Applies to:** POSE development branch · [compare with v7.4.1](command-compatibility.md)
 
 POSE exposes three measurement planes. They answer different questions and
 must remain separate:
@@ -105,12 +105,28 @@ from specs and history POSE already owns. It needs no deployment event and no
 remote telemetry. Use it to identify onboarding friction and whether governed
 work repeats after first value; do not interpret it as production reliability.
 
+## Inspect activity before delivery
+
+`pose activity ls --json` reads the development worktree journal. Inspect
+`pose activity status` and `activity.sinks` before enabling delivery or
+calling `pose activity flush`. Configured destinations can receive lifecycle
+events. Bind each sink token to its intended origin. Set
+`POSE_ACTIVITY_DELIVERY=off` to disable delivery. Local usage aggregates,
+versioned finding verdicts, adoption history and telemetry have distinct controls.
+
 ## Record delivery events for DORA
 
 DORA is explicit input only. POSE never guesses a production deployment from a
-commit and never treats usage as a deployment.
+commit and never treats usage as a deployment. Run this **only in a disposable
+instance**. The commands append synthetic events to history. Python 3 supplies
+UTC timestamps inside the rolling window.
 
 ```bash
+utc_ago() {
+  python3 -c 'import datetime as d,sys; print((d.datetime.now(d.timezone.utc)-d.timedelta(minutes=int(sys.argv[1]))).strftime("%Y-%m-%dT%H:%M:%SZ"))' "$1"
+}
+started="$(utc_ago 90)"
+resolved="$(utc_ago 45)"
 pose record-deployment \
   --application checkout \
   --environment production \
@@ -122,8 +138,8 @@ pose record-deployment \
 pose record-incident \
   --application checkout \
   --environment production \
-  --started-at 2026-08-11T12:00:00Z \
-  --resolved-at 2026-08-11T12:45:00Z \
+  --started-at "$started" \
+  --resolved-at "$resolved" \
   --severity major \
   --source webhook \
   --caused-by-deployment
@@ -135,7 +151,10 @@ pose dora-metrics \
   --json
 ```
 
-The five v1 metrics are:
+Expect `schema_version: 2` and `metric_set: dora-five-metrics-2026`.
+Check that the recovery sample contains one incident in an otherwise empty lab.
+Before recording events, `available=false` and `sample_size=0` mean no sample.
+The five metrics are
 
 1. deployment frequency;
 2. lead time for changes;

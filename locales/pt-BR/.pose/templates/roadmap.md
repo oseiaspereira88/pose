@@ -3,6 +3,7 @@ slug: <roadmap-slug>
 status: draft        # draft | active | done | abandoned
 created_at: <created_at>
 depends_on:          # roadmaps pré-requisito, lista inline: outro-roadmap-a, outro-roadmap-b
+adrs: []             # opcional, associações de ADR: [adr:arquivo.md]
 ---
 
 # Roadmap: <roadmap-slug>

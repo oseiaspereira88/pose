@@ -2,17 +2,20 @@
 
 # Settings
 
-**Doc type:** Reference &nbsp;·&nbsp; **Applies to:** POSE 7.x (current stable)
+**Doc type:** Reference &nbsp;·&nbsp; **Applies to:** POSE development · unavailable in v7.4.1
 
-Project settings live in `.pose/policy/settings.json` (`.pose/governance/policy/settings.json` in layout 2) and are validated against the engine's registry. Read and change them with `pose settings`:
+Project settings live in `.pose/governance/policy/settings.json` (`.pose/policy/settings.json` in layout 1) and are validated against the engine's registry. Read and change them with `pose settings`:
+
+Inspect the source of the current value and preview the change.
 
 ```bash
-pose settings                          # every key, its value and where it comes from
-pose settings get <key>
-pose settings set <key> <value>        # preview
-pose settings set <key> <value> --apply
-pose settings unset <key> --apply      # back to the default
+pose settings get machine.jobs
+pose settings set machine.jobs 2
 ```
+
+Only after reviewing the preview, run `pose settings set machine.jobs 2 --apply`. Restore any previous override or use `pose settings unset machine.jobs --apply` to return to the default. An unknown key such as `machine.example` fails validation.
+
+See [operations](operate.md) for adoption and [the CLI](cli.md) for overrides.
 
 An unknown key or an invalid value is reported by `pose check`. `pose settings` and `pose settings get` fail on an invalid value; most commands that read one fall back to the default, and each key below says whether its readers report it, or, for the keys whose readers stop on it instead, which commands fail.
 

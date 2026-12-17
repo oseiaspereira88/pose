@@ -108,10 +108,12 @@ func TestPublicInstallContract(t *testing.T) {
 	}
 	rd := string(readme)
 	for _, want := range []string{
-		"curl -fsSLO https://github.com/oseiaspereira88/pose/releases/latest/download/install.sh && bash install.sh",
+		`[ "$want" = "${got%% *}" ] || exit 1`,
 		"V=" + base + "\n",
 		`$V = "` + base + `"`,
-		"https://github.com/oseiaspereira88/pose/releases/download/v${V}/pose_${V}_linux_amd64.tar.gz",
+		`https://github.com/oseiaspereira88/pose/releases/download/v${V}`,
+		`pose_${V}_${os}_${arch}.tar.gz`,
+		`throw "Checksum mismatch"`,
 		"checksums.txt",
 	} {
 		if !strings.Contains(rd, want) {
@@ -123,7 +125,7 @@ func TestPublicInstallContract(t *testing.T) {
 		t.Fatalf("reading docs-site/docs/quickstart.md: %v", err)
 	}
 	for _, want := range []string{
-		"curl -fsSLO https://github.com/oseiaspereira88/pose/releases/latest/download/install.sh && bash install.sh",
+		`[ "$want" = "${got%% *}" ] || exit 1`,
 		"### Verified install",
 	} {
 		if !strings.Contains(string(quickstart), want) {

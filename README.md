@@ -17,6 +17,11 @@ delivery system.**
 
 </div>
 
+**New here?** [Start in a Git lab](#quickstart) and watch a gate explain why
+an empty spec cannot start. **Already installed?** [Check the version and policy](docs-site/docs/operate.md)
+before upgrading. [Connect an agent](docs-site/docs/mcp.md) or
+[diagnose a blocked delivery](docs-site/docs/troubleshooting.md).
+
 **Spec-Driven Development for governed agentic software delivery.**
 
 POSE is an open-source Spec-Driven Development framework for governed agentic
@@ -101,97 +106,106 @@ are separate decisions.
 
 ## Quickstart
 
-Fast path for Linux and macOS (run it from the Git repository that should
-receive the POSE contract):
-
-```bash
-curl -fsSLO https://github.com/oseiaspereira88/pose/releases/latest/download/install.sh && bash install.sh
-```
-
-This path follows the latest release and installs the native binary into
-`~/.local/bin`. It relies on HTTPS but does not independently verify the
-archive checksum or Sigstore identity. Use the pinned flow below when
-reproducibility or supply-chain verification is required.
+Use a disposable Git checkout with an initial commit. If `.pose/` exists,
+stop and read the [upgrade guide](docs-site/docs/upgrade.md). The pinned
+release uses layout 1. Development builds now install layout 2.
+The release bootstrap can force a reinstall and overwrite local notes.
 
 <details>
-<summary><strong>Verified install: checksum-pinned archive (Linux, macOS, Windows)</strong></summary>
+<summary><strong>Linux and macOS · checksum-verified binary</strong></summary>
 
-Download the released archive for your platform, verify its checksum, place
-`pose` on `PATH`, then install POSE into a Git repository. Release assets are
-named `pose_<version>_<os>_<arch>` — `tar.gz` for Linux and macOS, `zip` for
-Windows — on `linux`/`darwin`/`windows` × `amd64`/`arm64`.
-
-Linux and macOS (bash or zsh; replace `linux_amd64` with your platform):
+This Bash block downloads to a temporary directory and replaces
+`~/.local/bin/pose` after verifying integrity. To authenticate the publisher
+before installation, follow [SECURITY.md](SECURITY.md#verifying-a-release).
 
 ```bash
-V=7.4.1
-curl -fsSLO "https://github.com/oseiaspereira88/pose/releases/download/v${V}/pose_${V}_linux_amd64.tar.gz"
-curl -fsSLO "https://github.com/oseiaspereira88/pose/releases/download/v${V}/checksums.txt"
-sha256sum --check --ignore-missing checksums.txt   # macOS: shasum -a 256 -c
-tar -xzf "pose_${V}_linux_amd64.tar.gz" pose
-install -m 0755 pose ~/.local/bin/pose             # any directory on PATH
-pose install /path/to/your/repo
+(
+  set -eu
+  tmp="$(mktemp -d)"
+  trap 'rm -rf "$tmp"' EXIT
+  cd "$tmp"
+  V=7.4.1
+  base="https://github.com/oseiaspereira88/pose/releases/download/v${V}"
+  case "$(uname -s)" in
+    Linux) os=linux ;;
+    Darwin) os=darwin ;;
+    *) exit 1 ;;
+  esac
+  case "$(uname -m)" in
+    x86_64) arch=amd64 ;;
+    arm64|aarch64) arch=arm64 ;;
+    *) exit 1 ;;
+  esac
+  asset="pose_${V}_${os}_${arch}.tar.gz"
+  curl -fsSLO "$base/$asset"
+  curl -fsSLO "$base/checksums.txt"
+  want="$(awk -v n="$asset" '$2 == n {print $1}' checksums.txt)"
+  if [ "$os" = darwin ]; then
+    got="$(shasum -a 256 "$asset")"
+  else
+    got="$(sha256sum "$asset")"
+  fi
+  [ "$want" = "${got%% *}" ] || exit 1
+  tar -xzf "$asset" pose
+  mkdir -p "$HOME/.local/bin"
+  install -m 0755 pose "$HOME/.local/bin/pose"
+)
 ```
-
-Windows (PowerShell):
-
-```powershell
-$V = "7.4.1"
-Invoke-WebRequest "https://github.com/oseiaspereira88/pose/releases/download/v$V/pose_${V}_windows_amd64.zip" -OutFile "pose_${V}_windows_amd64.zip"
-Invoke-WebRequest "https://github.com/oseiaspereira88/pose/releases/download/v$V/checksums.txt" -OutFile checksums.txt
-(Get-FileHash "pose_${V}_windows_amd64.zip" -Algorithm SHA256).Hash -eq ((Get-Content checksums.txt | Select-String "pose_${V}_windows_amd64.zip") -split '\s+')[0]
-Expand-Archive "pose_${V}_windows_amd64.zip" -DestinationPath .
-# move pose.exe to a directory on PATH, then:
-pose install C:\path\to\your\repo
-```
-
-For the verified path, always check the archive before executing the binary.
-The release-bundle `install.sh` can also be downloaded next to that verified
-binary and run locally.
 
 </details>
 
-The installer:
+<details>
+<summary><strong>Windows · PowerShell (amd64)</strong></summary>
 
-- embeds workflows, rules, templates, skills and the selected locale;
-- derives project name and ID, with explicit override flags;
-- configures the same binary as the MCP server;
-- preserves existing specs, ADRs, knowledge, reports and roadmaps;
-- finishes with native `init`, `index` and `check --strict`;
-- reports success only when the structural gate passes.
-
-Requirements: Git and the native `pose` binary. Bash is needed only when using
-the optional release-bundle `install.sh`; the runtime itself needs no Bash,
-Python, Node.js or hosted service. Supported release targets are Linux, macOS
-and Windows on `amd64` and `arm64`.
-
-Every release publishes `compatibility.json` (supported engine, schema and
-upgrade pairs) and the generated `compatibility-report.md` (the release gate
-evidence) as release assets. Binary SemVer and repository schema compatibility
-are independent axes: `pose update` migrates an instance forward through
-ordered idempotent migrations; downgrade is unsupported by contract.
-
-### Run a first governed delivery
-
-```bash
-pose setup                                   # identity, commit gate, capability decisions — one confirmed step at a time
-pose new-spec customer-export
-pose suggest feature
-
-# Fill Intent, R1/R2... requirements and Technical Plan.
-pose lint-spec customer-export --ready-check
-pose start spec:customer-export --apply --digest <start.digest>
-
-# Implement, run the repository's declared checks, commit with POSE-Spec: customer-export.
-pose validate --strict
-
-# Trace every requirement to its evidence, then close through review.
-pose close spec:customer-export --apply --reviewer agent:<id>
+```powershell
+$ErrorActionPreference = "Stop"
+$V = "7.4.1"
+$asset = "pose_${V}_windows_amd64.zip"
+$base = "https://github.com/oseiaspereira88/pose/releases/download/v$V"
+$tmp = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid().ToString()))
+$zip = Join-Path $tmp $asset
+$sums = Join-Path $tmp "checksums.txt"
+Invoke-WebRequest "$base/$asset" -OutFile $zip
+Invoke-WebRequest "$base/checksums.txt" -OutFile $sums
+$matchesForAsset = @(Get-Content $sums | Where-Object {
+  ($_ -split '\s+', 2)[1] -ceq $asset
+})
+if ($matchesForAsset.Count -ne 1) { throw "Expected one checksum" }
+$want = ($matchesForAsset[0] -split '\s+')[0]
+if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $want) {
+  throw "Checksum mismatch"
+}
+Expand-Archive $zip -DestinationPath $tmp
+Join-Path $tmp "pose.exe"
 ```
 
-The [quickstart](docs-site/docs/quickstart.md) walks the same delivery chapter
-by chapter, including a decision the maintainer answers with a signed key; CI
-runs it as written.
+</details>
+
+After success, put the executable directory on `PATH`. On Windows ARM use
+`arm64` in the ZIP name. From the root of the new lab, install the contract.
+
+```bash
+pose version
+pose install .
+pose setup
+```
+
+Follow the [tutorial](docs-site/docs/quickstart.md) for identity, hooks and
+the adoption commit. Then create the draft.
+
+```bash
+pose new-spec customer-export
+pose suggest feature
+pose lint-spec customer-export --ready-check
+```
+
+Expect `spec.ready=false`. Fill Intent, R1 and Technical Plan in the printed
+file. Repeat the lint until `spec.ready=true`. Run `pose start spec:customer-export`
+and inspect the preview before using its digest. Implement, run
+`pose validate --strict` and commit with the `POSE-Spec: customer-export`
+trailer. Trace R1 to the test. [Finish the delivery](docs-site/docs/quickstart.md#chapter-5-the-exit-gate-review-and-close)
+by handling the review pause, obtaining judgment, resuming `pose close`
+and checking `done`. Lint alone does not close a spec.
 
 ### Bring specs from another SDD tool
 
@@ -236,7 +250,7 @@ POSE makes each of those concerns an explicit, versioned mechanism.
 | **Governs delivery, not only generation** | Connects planning, execution, acceptance and learning                 | Specs + workflows + rules + evidence + history |
 | **Gates both entry and exit**             | Refuses execution without readiness and refuses done without closeout | `pose lint-spec --ready-check` / `--strict`    |
 | **Uses real engineering checks**          | Runs repository-native test, lint, typecheck and build commands       | `validation-matrix.json` + `pose validate`     |
-| **Turns evidence into memory**            | Stores versionable reports and append-only history                    | `.pose/reports/` + `pose report`               |
+| **Turns evidence into memory**            | Stores versionable reports and append-only history                    | `.pose/knowledge/reports/` + `pose report`               |
 | **Closes residual work**                  | Requires a disposition for every follow-up                            | `pose followups` + closeout vocabulary         |
 | **Escalates systemic failure**            | Detects recurring task failures and routes structural correction      | `pose recurrence-check` + escalation workflow  |
 | **Preserves operational context**         | Gives handoffs and decisions an owner, sensitivity and TTL            | `.pose/knowledge/` + `knowledge-check`         |
@@ -247,17 +261,19 @@ POSE makes each of those concerns an explicit, versioned mechanism.
 
 ## What is in the box
 
+Development layout 2 paths. [Compare layouts by version](docs-site/docs/upgrade.md).
+
 | Path or component   | Purpose                                                                                        |
 |---------------------|------------------------------------------------------------------------------------------------|
 | `pose` binary       | Native CLI, installer, gates, reports, metrics, housekeeping and MCP                           |
-| `.pose/specs/`      | Living feature contracts with lifecycle and dependencies                                       |
-| `.pose/workflows/`  | Procedures for feature, bugfix, review, refactor, docs, recurrence, release and UI surfaces    |
-| `.pose/rules/`      | Cumulative security, backend, frontend, Kubernetes, evidence and knowledge rules               |
+| `.pose/project/specs/`      | Living feature contracts with lifecycle and dependencies                                       |
+| `.pose/governance/workflows/`  | Procedures for feature, bugfix, review, refactor, docs, recurrence, release and UI surfaces    |
+| `.pose/governance/rules/`      | Built-in security, evidence and knowledge rules plus installed stack extensions               |
 | `.agents/skills/`   | Portable Agent Skills; Claude-compatible links are installed                            |
-| `.pose/roadmaps/`   | Governed roadmaps with milestone DAGs and readiness                                            |
+| `.pose/project/roadmaps/`   | Governed roadmaps with milestone DAGs and readiness                                            |
 | `.pose/knowledge/`  | TTL-governed handoffs, notes and decision logs                                                 |
-| `.pose/reports/`    | Versionable evidence and append-only JSONL history                                             |
-| `.pose/indexes/`    | Repository, module, task, spec-graph and roadmap projections                                   |
+| `.pose/knowledge/reports/`    | Versionable evidence and append-only JSONL history                                             |
+| `.pose/index/`    | Repository, module, task, spec-graph and roadmap projections                                   |
 | `pose serve-mcp`    | POSE governance tools and optional Conductor run reporters over stdio or Streamable HTTP       |
 | `mcp-enforce/`      | Optional project/run-scoped identity, OPA decisions and audit                                  |
 | `pose-action/`      | GitHub Action adapter for deterministic gates                                                  |
@@ -269,13 +285,13 @@ maturity and best-of-breed gaps. The governed
 [product roadmaps](docs-site/docs/product-roadmaps.md) convert those findings
 into roadmaps, implementation specs and dependency-aware release gates.
 POSE itself is developed under POSE-governed roadmaps and specifications,
-tracked under `.pose/roadmaps/` and `.pose/specs/`.
+tracked under `.pose/project/roadmaps/` and `.pose/project/specs/`.
 
 ## Latest release
 
 See the [Releases](https://github.com/oseiaspereira88/pose/releases) page
 for current release notes and verified artifacts. Per-cycle notes live in
-[`.pose/changelogs/`](.pose/changelogs/).
+[`.pose/project/changelogs/`](.pose/project/changelogs/).
 
 ## Where POSE is strongest
 
@@ -384,7 +400,7 @@ Teams using pre-commit.com can enable `pose-check`, `pose-lint-spec` and
 
 ## Security and privacy
 
-- Gates are offline by contract.
+- Structural gates run locally. Matrix commands and configured integrations can use the network. Review them before execution.
 - Telemetry is disabled by default and has no built-in collection endpoint.
 - Import and module paths are confined to the project root.
 - Validation uses structured program/argument arrays; legacy shell commands are

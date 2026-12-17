@@ -2,7 +2,7 @@
 name: pose-release-closeout
 description: Use to prepare, publish, reconcile and independently verify a POSE release without mutable notes, tag overwrite or fabricated provider state. Trigger keywords - release, publish, tag, changelog cut, release closeout, version cut.
 when_to_use: Reviewed specs and roadmap are terminal and a new immutable POSE version must be cut and published.
-pose_schema_range: "1-1"
+pose_schema_range: "2-2"
 clients: agents-skills, mcp, claude-code
 capabilities: read, release-write
 ---

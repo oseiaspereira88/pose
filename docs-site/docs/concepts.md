@@ -1,6 +1,6 @@
 # Concepts
 
-**Doc type:** Explanation &nbsp;·&nbsp; **Applies to:** POSE 7.x (current stable)
+**Doc type:** Explanation &nbsp;·&nbsp; **Applies to:** POSE development branch · [compare with v7.4.1](command-compatibility.md)
 
 ## The closed loop
 
@@ -43,10 +43,10 @@ blocked ⇄ in-progress   (operational condition, never an outcome)
 ```
 
 - **Entry (Definition of Ready):** Intent/Requirements/Technical Plan filled,
-  acceptance criteria with stable IDs (`- R<N>:`). The gate is opt-in: it
-  applies to specs created on or after `adopted_at` in `.pose/policy/dor.json`,
-  which ships empty. Once set, `pose check` enforces it on the `→ in-progress`
-  transition, and `taskTypes` names the sections each kind of spec must fill.
+  acceptance criteria with stable IDs (`- R<N>:`). A fresh installation stamps `adopted_at` in
+  `.pose/governance/policy/dor.json`. The source template starts blank.
+  Check `pose state --governance` on existing instances. The cutoff applies
+  to specs created on or after adoption, and `taskTypes` names the sections each kind of spec must fill.
 - **Exit (closeout):** `completed_at` stamped and every follow-up
   dispositioned — `[open]`, `[spawned: slug]`, `[covered: slug]`,
   `[duplicate: slug]`, `[done]`, `[wont-do: reason]`. For
@@ -86,7 +86,7 @@ exclusively (one active roadmap per spec).
 
 ## Validation matrix
 
-`.pose/indexes/validation-matrix.json` declares checks per stack (Node.js, Go,
+`.pose/governance/validation-matrix.json` declares checks per stack (Node.js, Go,
 Rust, Java, Python and .NET) with per-module overrides and two severities:
 `required` failures block; `optional` failures inform. Modes `strict`/`tolerant`
 decide whether structural warnings block. Each check declares the
@@ -150,9 +150,18 @@ always an error — upgrade the engine, never downgrade the instance.
 
 ## Open-Source Contributor Protocol
 
-When developers enable POSE Contributor Mode (`pose contribute enable`), agents identify workflow friction and engine limitations, then ask the developer before staging feedback, bug reports, or stack extension proposals under `.pose/contributions/`.
+When developers enable POSE Contributor Mode (`pose contribute enable`), agents identify workflow friction and engine limitations, then ask the developer before staging feedback, bug reports, or stack extension proposals under `.pose/knowledge/contributions/`.
 
 The protocol enforces three core principles:
 1. **Explicit Local Staging**: Agents ask for developer confirmation before recording a local draft.
 2. **Strict Privacy Invariant**: Staged reports isolate POSE mechanics using generic, synthetic reproductions. Proprietary business logic, company hostnames, customer data, and secrets are strictly excluded.
 3. **Developer Sovereignty**: Agents ask for a separate confirmation before submitting feedback or filing upstream issues (`oseiaspereira88/pose`).
+
+## Words you meet in the lab
+
+- **DoR** (Definition of Ready) sets the entry conditions for customer export.
+- An **ADR** records an architectural decision and its consequences.
+- **R/A/D** identifies requirements, assumptions and decisions so reviewers can trace changes.
+- **ABM** review profiles describe the criteria and evidence expected for a subject.
+- A **bundle** freezes the subject for review. An **attestation** records a reviewer's conclusion.
+- Waiting for that conclusion is an operational pause. Check terminal state after resuming.

@@ -2,7 +2,7 @@
 name: pose-feature
 description: Use to implement a non-trivial feature under POSE when scope affects at least one module and requires a spec, incremental planning, deterministic validation, and cross-execution handoff. Trigger keywords - feature, implement, new functionality, scope change, new spec, behavior-preserving refactor.
 when_to_use: The task adds or extends observable functionality rather than fixing a bug, editing docs, or reviewing. Use before coding to establish the spec, consult knowledge, plan increments, and select proportional validation.
-pose_schema_range: "1-1"
+pose_schema_range: "2-2"
 clients: agents-skills, mcp, claude-code
 capabilities: read, spec-write, validate
 ---
@@ -18,6 +18,8 @@ evidence) instead of scanning the repo from scratch every session. When absent o
 stale, go straight to the reading below — the artifact is additive, never blocking.
 
 ## Required reading
+
+Before a diff exists, use AGENTS.md. With changes, use the preflight below. New or changed requirements, public contracts, architecture or security impact require a spec. For small adjustments, reuse an open spec. Mention a closed spec only in the commit body. For unrelated adjustments use a plain commit. In the last two cases skip spec-only steps including trailers and closeout. Still run applicable checks.
 
 1. [AGENTS.md](../../../AGENTS.md).
 2. [`.pose/governance/workflows/feature.md`](../../../.pose/governance/workflows/feature.md).
@@ -37,7 +39,7 @@ stale, go straight to the reading below — the artifact is additive, never bloc
 9. Complete the Final Report with delivered scope and residual risk.
 10. Use [pose-spec-closeout](../pose-spec-closeout/SKILL.md). When review bundles are enabled, seal the validated subject (`pose review bundle spec:<slug> --seal`), attach the independent attestation (`pose review auto-attest <bundle-id> --reviewer agent:<id>` to collect the mechanical half, then `pose review attest spec:<slug> ... --apply` to answer what it reports as pending) and require `pose review verify spec:<slug>` before closeout. Disposition follow-ups from `pose followups --all` and pass `pose lint-spec <slug> --strict`.
 11. Run `pose assess discover --if-stale --update-state` upon delivery completion to refresh the metrics of the components the delivery changed.
-12. When Contributor Mode is active and scope reveals missing POSE stack rules or reusable engine capabilities, stage a contribution proposal with `pose contribute stage --type enhancement --title "<summary>"`.
+12. In Contributor Mode, explain the opportunity and ask for explicit consent before staging a sanitized proposal with `pose contribute stage --type enhancement --title "<summary>"`. Show the draft and require separate authorization to submit.
 
 ## Output requirements
 

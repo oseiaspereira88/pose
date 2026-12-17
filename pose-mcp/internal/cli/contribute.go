@@ -151,8 +151,8 @@ func cmdContributeEnable(target string, flags []string, stdout, stderr io.Writer
 	}
 
 	fmt.Fprintln(stdout, text(
-		"POSE Contributor Mode is now ENABLED.\nAgents must ask for user confirmation before staging sanitized feedback under .pose/contributions/ or submitting it upstream.",
-		"Modo Contribuidor POSE agora está ATIVO.\nAgentes devem solicitar confirmação do usuário antes de registrar feedback sanitizado sob .pose/contributions/ ou submetê-lo upstream.",
+		"POSE Contributor Mode is now ENABLED.\nAgents must ask for user confirmation before staging sanitized feedback and again before submitting it upstream.",
+		"Modo Contribuidor POSE agora está ATIVO.\nAgentes devem solicitar confirmação do usuário antes de registrar feedback sanitizado e novamente antes de enviá-lo.",
 	))
 	return 0
 }
@@ -338,7 +338,7 @@ func cmdContributeList(target string, flags []string, stdout, stderr io.Writer, 
 	}
 
 	if len(filtered) == 0 {
-		fmt.Fprintln(stdout, text("No contributions found matching criteria in .pose/contributions/", "Nenhuma contribuição encontrada com os critérios em .pose/contributions/"))
+		fmt.Fprintln(stdout, text("No contributions found matching criteria in this instance", "Nenhuma contribuição encontrada com os critérios nesta instância"))
 		return 0
 	}
 
@@ -620,6 +620,7 @@ func injectContributorDocs(target, loc string) error {
 	agentsPath := filepath.Join(target, "AGENTS.md")
 	posePath := filepath.Join(target, "POSE.md")
 
+	dir := filepath.ToSlash(instanceRel(target, "contributions")) + "/"
 	enAgentsSection := `## Open-Source POSE Contributor Mode
 
 <!-- pose:contributor-mode -->
@@ -627,7 +628,7 @@ func injectContributorDocs(target, loc string) error {
 **Contributor Mode is ACTIVE.** When executing tasks, if you encounter POSE engine defects, tool frictions, missing stack rules, diagnostic false-positives, or clear improvement opportunities:
 
 1. **Continuous Opportunity Scouting**: On every issue resolution or task execution, proactively scout for related improvements, edge cases, root-level parity gaps, or complementary corrections across adjacent tools and commands.
-2. **User Consent & Explicit Adjudication**: The decision to create/stage feedback or submit contributions upstream MUST ALWAYS be made by the user. When observing a friction or opportunity, inform the user and ask the user for confirmation before staging a draft under ` + "`.pose/contributions/<timestamp>-<slug>.md`" + `. Separately, ask the user for confirmation before submitting an upstream GitHub issue.
+2. **User Consent & Explicit Adjudication**: The decision to create/stage feedback or submit contributions upstream MUST ALWAYS be made by the user. When observing a friction or opportunity, inform the user and ask the user for confirmation before staging a draft under ` + "`" + dir + "<timestamp>-<slug>.md`" + `. Separately, ask the user for confirmation before submitting an upstream GitHub issue.
 3. **Strict Privacy Invariant**: NEVER include proprietary business logic, internal hostnames/domains, customer data, API keys, credentials, or private source code in staged contributions. All examples must use generic, synthetic reproductions.
 4. **Lifecycle & Status Integrity**: Contribution and feedback artifacts maintain an explicit status lifecycle (` + "`staged`" + ` -> ` + "`submitted`" + ` / ` + "`dismissed`" + `) with tracking metadata (` + "`submitted_at`" + `, ` + "`upstream_issue`" + `). Always check artifact status so subsequent sessions never mix up submitted vs pending drafts or re-submit already handled items.`
 
@@ -638,7 +639,7 @@ func injectContributorDocs(target, loc string) error {
 **Modo Contribuidor está ATIVO.** Ao executar tarefas, se você encontrar defeitos no motor POSE, atritos de ferramentas, regras de stack ausentes, falsos positivos de diagnóstico ou oportunidades de melhoria:
 
 1. **Prospecção Contínua de Oportunidades**: A cada resolução de issue ou execução de tarefa, faça prospecção proativa de melhorias relacionadas, casos de borda, lacunas de paridade na raiz ou correções complementares em ferramentas e comandos adjacentes.
-2. **Decisão do Usuário e Adjudicação Interativa**: A decisão de registrar rascunhos de feedback ou submeter contribuições upstream DEVE SEMPRE ser do usuário. Ao observar um atrito ou oportunidade, informe o usuário e solicite confirmação do usuário antes de registrar rascunhos sob ` + "`.pose/contributions/<timestamp>-<slug>.md`" + `. Separadamente, solicite confirmação do usuário antes de submeter uma issue upstream no GitHub.
+2. **Decisão do Usuário e Adjudicação Interativa**: A decisão de registrar rascunhos de feedback ou submeter contribuições upstream DEVE SEMPRE ser do usuário. Ao observar um atrito ou oportunidade, informe o usuário e solicite confirmação do usuário antes de registrar rascunhos sob ` + "`" + dir + "<timestamp>-<slug>.md`" + `. Separadamente, solicite confirmação do usuário antes de submeter uma issue upstream no GitHub.
 3. **Invariante Rígida de Privacidade**: NUNCA inclua regras de negócio proprietárias, hostnames/domínios internos, dados de clientes, chaves de API, credenciais ou código-fonte privado nas contribuições. Todos os exemplos devem utilizar código sintético e genérico.
 4. **Integridade de Ciclo de Vida e Status**: Artefatos de contribuição e feedback mantêm um ciclo de vida explícito de status (` + "`staged`" + ` -> ` + "`submitted`" + ` / ` + "`dismissed`" + `) com metadados de rastreio (` + "`submitted_at`" + `, ` + "`upstream_issue`" + `). Consulte sempre o status dos artefatos para evitar reenvio ou confusão entre itens pendentes e submetidos.`
 
@@ -646,25 +647,25 @@ func injectContributorDocs(target, loc string) error {
 
 <!-- pose:contributor-mode -->
 
-This repository has enabled POSE Contributor Mode. When encountering workflow friction, agents must ask the user for confirmation before staging feedback, bug reports, or stack extension proposals under ` + "`.pose/contributions/`" + `. Agents must also ask the user for confirmation before submitting an upstream GitHub issue.
+This repository has enabled POSE Contributor Mode. When encountering workflow friction, agents must ask the user for confirmation before staging feedback, bug reports, or stack extension proposals under ` + "`" + dir + "`" + `. Agents must also ask the user for confirmation before submitting an upstream GitHub issue.
 
 - Check staged contributions: ` + "`pose contribute list`" + `
 - Check contributor status: ` + "`pose contribute status`" + `
 - Stage a contribution manually: ` + "`pose contribute stage --type <bug|enhancement> --title <title>`" + `
 - Disable contributor mode: ` + "`pose contribute disable`" + `
-- Privacy guarantee: staged reports strictly isolate POSE engine mechanics and never leak proprietary code.`
+- Review every field for sensitive data and use a synthetic example.`
 
 	ptPoseSection := `## Modo Contribuidor Open-Source do POSE
 
 <!-- pose:contributor-mode -->
 
-Este repositório habilitou o Modo Contribuidor POSE. Ao encontrar atritos de execução, agentes devem solicitar confirmação do usuário antes de registrar feedback, bugs ou propostas de extensões sob ` + "`.pose/contributions/`" + `. Agentes também devem solicitar confirmação do usuário antes de submeter uma issue upstream no GitHub.
+Este repositório habilitou o Modo Contribuidor POSE. Ao encontrar atritos de execução, agentes devem solicitar confirmação do usuário antes de registrar feedback, bugs ou propostas de extensões sob ` + "`" + dir + "`" + `. Agentes também devem solicitar confirmação do usuário antes de submeter uma issue upstream no GitHub.
 
 - Ver contribuições em rascunho: ` + "`pose contribute list`" + `
 - Ver status de contribuidor: ` + "`pose contribute status`" + `
 - Registrar contribuição manualmente: ` + "`pose contribute stage --type <bug|enhancement> --title <título>`" + `
 - Desativar modo contribuidor: ` + "`pose contribute disable`" + `
-- Garantia de privacidade: relatórios em rascunho isolam a mecânica do POSE e nunca vazam código proprietário.`
+- Revise todos os campos para remover dados sensíveis e use um exemplo sintético.`
 
 	agentsSec := enAgentsSection
 	poseSec := enPoseSection
@@ -753,8 +754,8 @@ func PrintContributorFailureHintIn(files posepkg.Files, root string, w io.Writer
 	}
 	text := func(en, pt string) string { return cliText(loc, en, pt) }
 	fmt.Fprintf(w, "\n%s\n   %s\n",
-		text("💡 [Contributor Mode ACTIVE] If this failure stems from a POSE engine defect, false-positive, or missing stack rule, stage a synthetic reproduction locally with:",
-			"💡 [Modo Contribuidor ATIVO] Se esta falha for causada por defeito no motor POSE, falso-positivo ou regra de stack ausente, registre uma reprodução sintética local com:"),
+		text("💡 [Contributor Mode ACTIVE] If this failure stems from a POSE engine defect, false-positive, or missing stack rule, ask before staging a synthetic example. Show it and ask separately before submitting.",
+			"💡 [Modo Contribuidor ATIVO] Se esta falha for causada por defeito no motor POSE, falso-positivo ou regra de stack ausente, peça autorização antes de criar o rascunho sintético. Mostre o texto e peça autorização separada para enviar."),
 		"pose contribute stage --type bug --title \"<brief-summary>\"",
 	)
 }
@@ -772,7 +773,7 @@ func PrintContributorDoctorHint(root string, w io.Writer, loc cliLocale) {
 	}
 	text := func(en, pt string) string { return cliText(loc, en, pt) }
 	fmt.Fprintln(w, text(
-		"[INFO] Contributor Mode: ACTIVE (.pose/contributions/) — Encountered engine or tooling friction? Stage feedback with 'pose contribute stage'.",
-		"[INFO] Modo Contribuidor: ATIVO (.pose/contributions/) — Encontrou atrito de ambiente ou motor? Registre feedback com 'pose contribute stage'.",
+		"[INFO] Contributor Mode: ACTIVE — Ask before staging and separately before submitting. Draft command 'pose contribute stage'.",
+		"[INFO] Modo Contribuidor: ATIVO — Peça autorizações separadas para registrar e enviar. Comando de rascunho 'pose contribute stage'.",
 	))
 }

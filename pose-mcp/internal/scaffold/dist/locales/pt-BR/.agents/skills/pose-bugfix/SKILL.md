@@ -2,7 +2,7 @@
 name: pose-bugfix
 description: Use ao corrigir um bug/defeito sob POSE — reproduzir falha, isolar causa raiz, aplicar fix mínimo coeso, cobrir regressão e registrar decision-log se houver dívida sistêmica. Trigger keywords - bugfix, bug, defeito, regression, hotfix, correção, root cause, causa raiz, fix.
 when_to_use: A tarefa atual é corrigir um defeito observável (não introduzir feature). Use ANTES de tocar código para garantir reprodução, isolamento de causa raiz e cobertura de regressão.
-pose_schema_range: "1-1"
+pose_schema_range: "2-2"
 clients: agents-skills, mcp, claude-code
 capabilities: read, spec-write, validate
 ---
@@ -37,7 +37,7 @@ Fluxo POSE para correção cirúrgica de defeito.
    ```bash
    pose new-knowledge decision-log <slug-do-tema> --owner @<squad>
    ```
-9. Se o Modo Contribuidor estiver ativo e a causa raiz indicar defeito, atrito de ferramentas ou regra de stack ausente no motor POSE, registre um rascunho de contribuição sintético com `pose contribute stage --type bug --title "<resumo>"`.
+9. No Modo Contribuidor, explique a oportunidade e peça consentimento explícito antes de preparar uma proposta sanitizada com `pose contribute stage --type bug --title "<resumo>"`. Mostre o rascunho e exija autorização separada para enviar.
 
 ## Output requirements
 

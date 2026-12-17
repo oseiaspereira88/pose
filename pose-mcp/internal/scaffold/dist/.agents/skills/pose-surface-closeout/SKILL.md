@@ -2,7 +2,7 @@
 name: pose-surface-closeout
 description: Use to close a POSE spec or roadmap that delivers a UI surface, contract, capability, infrastructure or governance target only after production composition, reachability, evidence freshness and roadmap criteria are proven. Trigger keywords - surface closeout, reachability, composed delivery, delivery target, surface-check, roadmap-check, unreachable UI, uncomposed capability.
 when_to_use: A delivery-bearing spec has passed ordinary tests but must prove that its target is reachable or composed from a production entrypoint before closeout.
-pose_schema_range: "1-1"
+pose_schema_range: "2-2"
 clients: agents-skills, mcp, claude-code
 capabilities: read, validate, spec-write
 ---

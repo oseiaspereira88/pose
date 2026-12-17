@@ -1,22 +1,41 @@
 # MCP server
 
-**Doc type:** Reference &nbsp;·&nbsp; **Applies to:** POSE 7.x (current stable)
+**Doc type:** Reference &nbsp;·&nbsp; **Applies to:** POSE development branch · [compare with v7.4.1](command-compatibility.md)
 
-`pose serve-mcp` exposes a read-heavy governance view of a POSE instance to
-MCP-capable agents. Transports: stdio
-(`--stdio`, ideal for agent runtimes) and Streamable HTTP (`POSE_MCP_ADDR`,
-default `:8790`).
+## Connect locally
 
-The golden catalog contains **61 tools**: 58 project-scoped POSE
-governance tools and 3 optional Conductor run reporters. The count is a
-release contract, not a hand-maintained marketing number.
+Let your client launch `pose serve-mcp --stdio` with the project root set
+to your checkout. Inspect `.mcp.json` first. In a raw stdio session send
+one JSON object per line. Wait for the initialization response and check the
+negotiated protocol before sending the remaining frames.
+
+```json
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"local-check","version":"1"}}}
+```
+
+```text
+{"jsonrpc":"2.0","method":"notifications/initialized"}
+{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}
+{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"pose_mcp_context","arguments":{"project_id":"project_acme"}}}
+```
+
+Replace `project_acme` with the declared ID. Confirm resolution and the
+server identity before calling a project tool. Restart and repeat after a
+workspace or binary change. `pose doctor` alone cannot test the connection.
+
+!!! warning "Before switching to Streamable HTTP"
+    `POSE_MCP_ADDR` defaults to `:8790`. Bind explicitly to loopback for
+    local tests. An empty token disables bearer authentication and absent OPA
+    leaves policy open. Configure protected transport, authentication, policy
+    and explicit roots before sharing. An authenticated caller still needs the
+    required execution identity and project authority.
 
 ## Configuration
 
 | Env var | Purpose |
 |---|---|
 | `POSE_PROJECT_ROOT` | Repository root of the default project (must contain `.pose/`) |
-| `POSE_DEFAULT_PROJECT_ID` | Default project id (derived from the root dir name if empty) |
+| `POSE_DEFAULT_PROJECT_ID` | Check the binding against `.pose/project.json`. Invalid declarations can stop startup. Directory fallback applies only to eligible undeclared projects. |
 | `POSE_PROJECT_ROOTS` | JSON map of additional `project_id → root` entries |
 | `POSE_MCP_TOKEN` | Bearer token for HTTP transport (empty = dev, auth off) |
 | `POSE_MCP_OPA_URL` / `POSE_MCP_OPA_PATH` | OPA policy endpoint (empty = allow-all dev mode; failures deny) |
@@ -101,6 +120,95 @@ are logged and swallowed, bounded by the shutdown timeout.
 
 ## Tools
 
+<!-- generated:risks -->
+
+**67 tools** · 7 external-side-effect · 6 gate · 4 governance-write · 50 read
+
+| Tool | Risk | Activation |
+|---|---|---|
+| `conductor_run_close` | `external-side-effect` | Conductor reporter configured (CONDUCTOR_URL, CONDUCTOR_RUN_TOKEN, CONDUCTOR_PROJECT_ID) |
+| `conductor_run_event` | `external-side-effect` | Conductor reporter configured (CONDUCTOR_URL, CONDUCTOR_RUN_TOKEN, CONDUCTOR_PROJECT_ID) |
+| `conductor_run_open` | `external-side-effect` | Conductor reporter configured (CONDUCTOR_URL, CONDUCTOR_RUN_TOKEN, CONDUCTOR_PROJECT_ID) |
+| `pose_delegate_handoff` | `external-side-effect` | Standard |
+| `pose_delegate_resume` | `external-side-effect` | Standard |
+| `pose_delegate_start` | `external-side-effect` | Standard |
+| `pose_validate_submit` | `external-side-effect` | Harness executor configured via WithHarnessExecutor |
+| `pose_check` | `gate` | Standard |
+| `pose_lint_spec` | `gate` | Standard |
+| `pose_skills_check` | `gate` | Standard |
+| `pose_validate_approve` | `gate` | Standard |
+| `pose_validate_cancel` | `gate` | Standard |
+| `pose_validate_request` | `gate` | Standard |
+| `pose_action_fulfil` | `governance-write` | Standard |
+| `pose_action_open` | `governance-write` | Standard |
+| `pose_action_resolve` | `governance-write` | Standard |
+| `pose_review_attest` | `governance-write` | Standard |
+| `pose_action_requests` | `read` | Standard |
+| `pose_capability_history` | `read` | Standard |
+| `pose_capability_stale` | `read` | Standard |
+| `pose_capability_state` | `read` | Standard |
+| `pose_closeout_state` | `read` | Standard |
+| `pose_component_discover` | `read` | Standard |
+| `pose_delegate_status` | `read` | Standard |
+| `pose_delegate_wait` | `read` | Standard |
+| `pose_delivery_integrity` | `read` | Standard |
+| `pose_design_delta` | `read` | Standard |
+| `pose_docs_state` | `read` | Standard |
+| `pose_extension_list` | `read` | Standard |
+| `pose_federated_roadmap_acceptance` | `read` | Standard |
+| `pose_get_assessment` | `read` | Standard |
+| `pose_get_changelog` | `read` | Standard |
+| `pose_get_followups` | `read` | Standard |
+| `pose_get_integration_matrix` | `read` | Standard |
+| `pose_get_knowledge` | `read` | Standard |
+| `pose_get_report` | `read` | Standard |
+| `pose_get_roadmap` | `read` | Standard |
+| `pose_get_rules` | `read` | Standard |
+| `pose_get_skill` | `read` | Standard |
+| `pose_get_spec` | `read` | Standard |
+| `pose_get_tech_debt_report` | `read` | Standard |
+| `pose_get_workflow` | `read` | Standard |
+| `pose_governance_stats` | `read` | Standard |
+| `pose_insights` | `read` | Standard |
+| `pose_integration_check` | `read` | Standard |
+| `pose_list_assessments` | `read` | Standard |
+| `pose_list_knowledge` | `read` | Standard |
+| `pose_list_reports` | `read` | Standard |
+| `pose_list_roadmaps` | `read` | Standard |
+| `pose_list_specs` | `read` | Standard |
+| `pose_mcp_context` | `read` | Standard |
+| `pose_obligations` | `read` | Standard |
+| `pose_project_state` | `read` | Standard |
+| `pose_release_status` | `read` | Standard |
+| `pose_requirement_trace` | `read` | Standard |
+| `pose_review_bundle` | `read` | Standard |
+| `pose_review_plan` | `read` | Standard |
+| `pose_review_prepare` | `read` | Standard |
+| `pose_spec_amendments` | `read` | Standard |
+| `pose_spec_readiness` | `read` | Standard |
+| `pose_spec_transfer_status` | `read` | Standard |
+| `pose_start_status` | `read` | Standard |
+| `pose_suggest` | `read` | Standard |
+| `pose_surface_assurance` | `read` | Standard |
+| `pose_tech_debt_check` | `read` | Standard |
+| `pose_usage` | `read` | Standard |
+| `pose_validate_status` | `read` | Standard |
+
+<!-- end:risks -->
+
+For v7.4.1 use the [tagged catalog](https://github.com/oseiaspereira88/pose/blob/v7.4.1/pose-mcp/internal/mcpserver/testdata/tool-catalog.golden.json)
+with 61 tools (48 read, 6 gate, 3 governance writes, 4 external effects).
+Development adds `pose_action_fulfil` and five delegation operations.
+
+Select the project explicitly. Use `tools/list` for required input, identity
+and preview fields. Read operations can expose governed data. A gate can change
+validation request state. For writes verify scope and signer, preview where
+offered and inspect the resulting record. Before external effects confirm the
+destination and authorization. Check run status before retrying. Optional
+reporters stay advertised even without credentials.
+
+### Operations by task
+
 | Tool | Returns |
 |---|---|
 | `pose_list_specs` / `pose_get_spec` | Spec inventory (lifecycle frontmatter) / full spec |
@@ -112,7 +220,7 @@ are logged and swallowed, bounded by the shutdown timeout.
 | `pose_spec_amendments` | Append-only amendment history of one spec plus unacknowledged changes, the versioned R/A/D contract-node projection and whether `contract_nodes_version` is adopted |
 | `pose_spec_readiness` | Is a spec eligible? Resolves local and authorized qualified `depends_on` refs (specs, milestones, roadmaps); `phases: true` adds per-phase clear/restricted/partially-restricted/unknown beside the legacy `ready` |
 | `pose_mcp_context` | Active server identity, transport, selection mode, policy-filtered logical project IDs and an optional project-resolution probe; never host paths |
-| `pose_action_open` | Open a material request (the MCP equivalent of `pose action open`): preview unless `apply` is true; risk class `governance-write` — it appends to the request journal under `.pose/actions/`, never touches the network, and cannot resolve (use `pose_action_resolve`) |
+| `pose_action_open` | Open a material request (the MCP equivalent of `pose action open`): preview unless `apply` is true; risk class `governance-write` — it appends to the request journal under `.pose/execution/actions/`, never touches the network, and cannot resolve (use `pose_action_resolve`) |
 | `pose_action_resolve` | Record a principal's answer or operation-bound `waived`/`cancelled` lifecycle event only with the principal's proof — an SSH signature by a key registered to it (`pose identity add`) or a trusted issuer's claim; without `apply` it returns the exact statement to sign and the `ssh-keygen -Y sign -n pose-action-answer` command; a call without a proof is refused under any identity assurance; risk class `governance-write` |
 | `pose_action_fulfil` | Fulfil a delegated-review request with a completed run — the same envelope as `pose action fulfil`, a CI job and the Harne8 Conductor: the engine verifies the run of the request's brief and bundle, the accepted agent, the signed proof, the attempt ledger, the containment and the conclusion it recorded at the destination the request names, and records nothing it cannot verify; a rejecting run fulfils without approving; without `apply` it previews; risk class `governance-write` |
 | `pose_action_requests` | Material requests to a person or external system with question, options, consequences, recipient, targets, per-phase effects, request digest, journal and derived state; read-only — `pose_action_open` or `pose action open` opens them, `pose_action_resolve` (signed answers) or `pose action resolve` resolves them |
@@ -143,7 +251,7 @@ are logged and swallowed, bounded by the shutdown timeout.
 | `pose_list_knowledge` / `pose_get_knowledge` | Operational memory |
 | `pose_list_reports` / `pose_get_report` | Validation evidence |
 | `pose_component_discover` | Deep discovery audit of a component: LOC count (prod vs test), debt markers (TODO/FIXME/stub/panic), languages and submodules |
-| `pose_list_assessments` / `pose_get_assessment` | Component assessment markdown inventory (.pose/assessments/) / full assessment markdown content |
+| `pose_list_assessments` / `pose_get_assessment` | Component assessment markdown inventory (.pose/project/assessments/) / full assessment markdown content |
 | `pose_integration_check` / `pose_get_integration_matrix` | Cross-component integration assessment (Protobuf, Kafka, REST, MCP) and provider vs consumer matrix |
 | `pose_tech_debt_check` / `pose_get_tech_debt_report` | Codebase technical debt audit (TODO, FIXME, stub, panic) with file links and recommended POSE backlog actions |
 | `pose_insights` | Deterministic outcome aggregates by workflow, task or context |
@@ -157,12 +265,8 @@ are logged and swallowed, bounded by the shutdown timeout.
 | `pose_validate_status` | Read a validation request's current state and plan |
 | `pose_validate_cancel` | Cancel a non-terminal validation request |
 
-Every tool above is classified `read` (repository-owned governance state only)
-except `pose_check` and `pose_lint_spec`, classified `gate` (deterministic
-local gates — no writes, no network). The advertised catalog is a release-gated
-public contract frozen by a golden fixture
-(`pose-mcp/internal/mcpserver/testdata/tool-catalog.golden.json`); removals or
-incompatible schema changes require an ADR and a release note.
+The catalog is frozen by `pose-mcp/internal/mcpserver/testdata/tool-catalog.golden.json`.
+An incompatible change requires an ADR and release note.
 
 `pose_usage` reads the same project-local aggregate as `pose usage --json` and
 does not count its own query. Collection occurs automatically for project-backed
@@ -252,15 +356,18 @@ grows; it is expected to become the default in a future release.
 
 ## Pagination and catalog stability
 
-`pose_list_specs`, `pose_list_roadmaps`, `pose_list_knowledge` and
-`pose_list_reports` accept optional `cursor`/`limit` arguments and return an
-additive `next_cursor` field (empty when exhausted). Cursors are opaque,
-versioned position tokens over each list's fixed deterministic order (spec
-slug, roadmap slug, knowledge slug, or `generated_at` descending) — never
-parse or construct one client-side; a malformed or wrong-version cursor is a
-tool error, not silently coerced to page 1. Omitting both arguments returns
-every item in a single page — the exact response shape from before
-pagination existed.
+Use `limit` (maximum 500 per paginated request) on `pose_list_specs`,
+`pose_list_roadmaps`, `pose_list_knowledge`, `pose_list_reports` and
+`pose_capability_history`. For example, start with
+`{"project_id":"project_acme","limit":25}`. Follow `next_cursor` as
+`cursor` with the same tool, project and filters until empty. Inspect total,
+generation and warnings where provided. Omitting both arguments preserves
+the full response for the four legacy list calls. A small page can still
+require recomputing the collection.
+
+Signed opaque cursors expire after 15 minutes. On `cursor-stale`,
+`cursor-expired` or a server restart discard accumulated results and restart
+from page one. For `cursor-binding` first correct the tool, project and filters.
 
 The tool catalog itself never changes within one server process: `tools/list`
 is a pure function of the binary and is byte-identical across calls in the
@@ -278,7 +385,7 @@ policy-gated tools. A generic MCP `resources` primitive would let a client
 address arbitrary repository content by URI, which is exactly "expose
 repository files wholesale" — explicitly out of scope. A generic `prompts`
 primitive risks encoding procedure outside the reviewable
-`.pose/workflows/*.md` files it is meant to expose, which is "turn prompts
+`.pose/governance/workflows/*.md` files it is meant to expose, which is "turn prompts
 into hidden policy" — also out of scope. `capabilities` therefore advertises
 only `tools`; a tools-only client sees no unimplemented primitive to
 misconfigure.
@@ -337,7 +444,7 @@ pose_validate_submit  → submitted (idempotent; requires a Harness executor)
 - Multi-replica deployments need the Redis cursor store (enterprise hardening
   track); single-node dev needs nothing beyond the binary.
 
-## Qualified artifact references (6.x development contract)
+## Qualified artifact references
 
 Use one identity per artifact: project ID, kind and local slug. Bind stable IDs
 with `POSE_PROJECT_ROOTS`; use `POSE_DEFAULT_PROJECT_ID` to select the current

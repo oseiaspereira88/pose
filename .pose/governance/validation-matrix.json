@@ -3151,7 +3151,14 @@
     "docs-site": {
       "stack": "python",
       "replaceDefaultChecks": true,
-      "checks": []
+      "checks": [
+        {
+          "name": "documentation-reference",
+          "program": "python3",
+          "args": ["reference.py"],
+          "severity": "required"
+        }
+      ]
     },
     "scripts": {
       "replaceDefaultChecks": true,

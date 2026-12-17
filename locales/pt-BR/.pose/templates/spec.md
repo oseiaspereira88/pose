@@ -1,10 +1,11 @@
 ---
 slug: <feature-slug>
-status: draft        # draft | in-progress | done | blocked | superseded | abandoned
+status: draft        # draft | in-progress | done | superseded | abandoned. blocked indica espera operacional
 created_at: <created_at>
 completed_at:        # carimbado na transição para status: done
 supersedes:          # slug da spec substituída (quando aplicável)
 depends_on:          # pré-requisitos, lista inline: outra-spec, milestone:<roadmap>/<id>, roadmap:<slug>
+remediates:          # opcional, vínculos explícitos: spec:slug@defect-fix, finding:rva-<16hex>/F1@revert
 priority:            # inteiro >= 0 (menor = mais prioritário); preferência de ordem, não pré-requisito
 components:          # opcional, lista inline separada por vírgula: módulos/componentes afetados (ex: mcp-server, cli) — usado pelo filtro `components` do `pose_list_specs`
 task_type:           # opcional: feature | bugfix | refactor — chave de taskTypes em .pose/governance/policy/dor.json; escolhe as seções que a Definition of Ready exige (padrão: defaultTaskType)

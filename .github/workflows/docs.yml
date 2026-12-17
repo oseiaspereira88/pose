@@ -5,9 +5,39 @@ name: POSE docs
 on:
   push:
     branches: [main]
-    paths: ["docs-site/**"]
+    paths:
+      - "docs-site/**"
+      - "README*.md"
+      - "AGENTS.md"
+      - "POSE.md"
+      - "install.sh"
+      - "locales/**"
+      - ".pose/project/roadmaps/**"
+      - ".pose/governance/templates/**"
+      - "pose-mcp/internal/cli/**"
+      - "pose-mcp/internal/pose/**"
+      - "pose-mcp/internal/mcpserver/**"
+      - "tests/quickstart/**"
+      - ".github/workflows/docs.yml"
+      - ".agents/skills/**"
+      - ".pose/governance/workflows/**"
   pull_request:
-    paths: ["docs-site/**"]
+    paths:
+      - "docs-site/**"
+      - "README*.md"
+      - "AGENTS.md"
+      - "POSE.md"
+      - "install.sh"
+      - "locales/**"
+      - ".pose/project/roadmaps/**"
+      - ".pose/governance/templates/**"
+      - "pose-mcp/internal/cli/**"
+      - "pose-mcp/internal/pose/**"
+      - "pose-mcp/internal/mcpserver/**"
+      - "tests/quickstart/**"
+      - ".github/workflows/docs.yml"
+      - ".agents/skills/**"
+      - ".pose/governance/workflows/**"
   workflow_dispatch:
 
 permissions:
@@ -27,6 +57,7 @@ jobs:
         # (spec pose-dependency-digest-pinning). Regenerate the lock with the
         # command recorded at the top of requirements.txt.
       - run: pip install --require-hashes -r docs-site/requirements.txt
+      - run: python3 docs-site/reference.py
       - run: mkdocs build --strict -f docs-site/mkdocs.yml
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         if: github.ref == 'refs/heads/main'

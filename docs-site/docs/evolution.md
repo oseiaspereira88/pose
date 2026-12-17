@@ -2,7 +2,7 @@
 
 **Doc type:** Explanation · **Applies to:** POSE 7.x and unreleased development
 
-**Reviewed:** 2026-10-20
+**Release history reviewed:** 2026-10-20 · **Development snapshot:** 2026-12-17
 **Published baseline:** [POSE v7.4.1](https://github.com/oseiaspereira88/pose/releases/tag/v7.4.1), published 2026-10-10.
 
 Use this page to distinguish what you can install today, what is present on the
@@ -29,8 +29,15 @@ your project has adopted.
 
 ## On the development branch, not in v7.4.1
 
+At revision `e9e31759e` layout 2 moves governed paths. [Migrate readers and
+evidence](upgrade.md) before switching. The optional per-worktree runtime is
+available with `pose runtime start`. Standalone operation remains available.
+[Compare delegation, settings and other commands](command-compatibility.md).
+
+### October 20 planning snapshot
+
 These changes have pending fragments under
-[`.pose/changelogs/unreleased/`](https://github.com/oseiaspereira88/pose/tree/main/.pose/changelogs/unreleased).
+[`.pose/project/changelogs/unreleased/`](https://github.com/oseiaspereira88/pose/tree/main/.pose/project/changelogs/unreleased).
 No future version number or publication date is promised. The status below is
 an editorial snapshot of the canonical specs on 2026-10-20, not a fresh
 execution of their delivery gates.
@@ -65,7 +72,7 @@ an authored spec, a roadmap milestone or the presence of a fragment.
 
 1. Read the target release's compatibility section and download its verified assets.
 2. Update every CLI and MCP reader that must understand the adopted contracts.
-3. Run `pose update`, then inspect `pose setup --json`, `pose adopt --list` and `pose doctor`.
+3. Follow the [pinned update and recovery procedure](upgrade.md), then inspect `pose setup --json`, `pose adopt --list` and `pose doctor`.
 4. Review capability decisions and the effective policy before enabling additional obligations.
 5. Run the repository's structural and validation gates before resuming governed work.
 

@@ -27,6 +27,22 @@ Discovery grants visibility, not write authority. With MCP, pass `project_id`
 on each call and read `pose_mcp_context` after changing workspace or configuration.
 Review [MCP project selection](mcp.md) before exposing multiple roots.
 
+### Example with two explicit roots
+
+Assume that `shop` coordinates work owned by `billing`, with those IDs
+declared in both checkouts. Run from the coordinator.
+
+```bash
+export POSE_PROJECT_ROOTS='{"shop":"/work/shop","billing":"/work/billing"}'
+pose context --project-id shop --task xref:billing/spec:invoice --json
+```
+
+Read the resolved authority and copy `context_revision` into `--expect-context`
+only for an authorized creation. If `invoice` already resolves, work on it.
+If a binding or the context changes before a write, expect refusal. Refresh
+context, confirm authority again and verify no local draft was created.
+Directory discovery alone grants no external write authorization.
+
 ## Consume another project's outcome
 
 A federated roadmap can accept a reviewed source outcome while retaining its

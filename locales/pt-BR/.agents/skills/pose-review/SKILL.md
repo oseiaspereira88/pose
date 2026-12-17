@@ -2,7 +2,7 @@
 name: pose-review
 description: Use para PR ou code review sob POSE — verifica escopo controlado, contratos preservados, impacto de segurança/observabilidade, validação proporcional ao risco, e propõe escalação quando aplicável. Trigger keywords - review, code review, PR review, parecer, revisar PR, code-review, ultrareview.
 when_to_use: Avaliando um diff/PR (próprio ou de outro autor) sob POSE. Use ANTES de comentar/aprovar para garantir cobertura uniforme: rules aplicáveis, evidência de validate, consulta a decision-logs prévios, decisão acionável.
-pose_schema_range: "1-1"
+pose_schema_range: "2-2"
 clients: agents-skills, mcp, claude-code
 capabilities: read
 ---
@@ -47,11 +47,11 @@ Resolva a tarefa selecionada com `pose context --task <referência-tipificada-ou
    ```
 11. Avaliar todos os critérios obrigatórios, inclusive fronteiras entre componentes.
 12. Selar com `pose review bundle <escopo> --seal`.
-13. Preparar a parte mecânica com `pose review auto-attest <bundle-id> --reviewer agent:<id>`, sem `--apply`, e ler `review_attestation.pending`. Registrar cada julgamento pendente com uma conclusão explícita usando `pose review attest`; `auto-attest --apply` recusa julgamentos sem resposta. Uma attestation explícita registra `--criterion ID|passed|evidence` (ou `not-applicable` com rationale, ou `finding` nomeando um finding registrado) e `--finding ID|severity|disposition|action|evidence[|owner|rationale|review-by]`; todo finding precisa de severidade e ação, e um finding `accepted-risk` ou `wont-fix` também precisa de dono, rationale e data de revisão. Um critério `passed` só pode citar evidência que o bundle selado contém, de uma classe que o critério aceita.
+13. Preparar a parte mecânica com `pose review auto-attest <bundle-id> --reviewer agent:<id>`, sem `--apply`, e ler `review_attestation.pending`. Registrar cada julgamento pendente com uma conclusão explícita usando `pose review attest`; `auto-attest --apply` recusa julgamentos sem resposta. Uma attestation explícita registra `--criterion ID|passed|evidence` (ou `not-applicable` com rationale, ou `finding` nomeando um finding registrado) e `--finding ID|severity|disposition|action|evidence[|owner|rationale|review-by|limit]`; todo finding precisa de severidade e ação, e um finding `accepted-risk` ou `wont-fix` também precisa de dono, rationale e data de revisão. Um critério `passed` só pode citar evidência que o bundle selado contém, de uma classe que o critério aceita.
     Para atestar um escopo de outro projeto, use o `xref:` qualificado como alvo de `pose review attest`, passe `--expect-context <digest>` junto com `--apply` e mantenha o vínculo explícito; o ID do bundle sozinho não seleciona a autoridade.
 14. Rodar `pose review verify <escopo>` e `pose review-check <escopo>`; fechar somente quando ambos confirmarem uma atestação válida e aprovada.
 15. Emitir decisão final: **aprovado | aprovado com ressalvas | mudanças solicitadas | reprovado**.
-16. Se o Modo Contribuidor estiver ativo e o review apontar falsos-positivos de linters, atritos de diagnóstico ou lacunas nas regras do POSE, registre uma proposta de melhoria com `pose contribute stage --type enhancement --title "<resumo>"`.
+16. No Modo Contribuidor, explique a oportunidade e peça consentimento explícito antes de preparar uma proposta sanitizada com `pose contribute stage --type enhancement --title "<resumo>"`. Mostre o rascunho e exija autorização separada para enviar.
 
 ## Output requirements
 
@@ -60,3 +60,5 @@ Resolva a tarefa selecionada com `pose context --task <referência-tipificada-ou
 - Findings por severidade com ação esperada.
 - Decisão final clara e acionável.
 - Handoff opcional quando há risco residual aceito.
+
+A disposição `within-limit` exige justificativa e o ID do limite aceito selado no bundle.

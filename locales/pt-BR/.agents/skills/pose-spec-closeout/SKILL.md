@@ -2,7 +2,7 @@
 name: pose-spec-closeout
 description: Use ao concluir uma spec POSE — marcar status done com data de conclusão e dar disposição a cada follow-up (reaproveitado, coberto por outra spec, duplicado, descartado) para que o backlog não apodreça. Trigger keywords - closeout, fechar spec, concluir spec, marcar done, follow-up, triagem, aproveitamento, spec lifecycle, completed_at.
 when_to_use: A implementação de uma feature/bugfix/refactor terminou e a spec precisa ser fechada formalmente. Use DEPOIS da validação determinística, como passo final de feature.md/bugfix.md/refactor.md, antes de considerar a tarefa entregue.
-pose_schema_range: "1-1"
+pose_schema_range: "2-2"
 clients: agents-skills, mcp, claude-code
 capabilities: read, spec-write
 ---
@@ -188,7 +188,7 @@ Antes de revisar ou fechar tarefa entre projetos, rode `pose context --task <xre
     ```bash
     pose followups --open --json  # quantos [open] sobraram nesta e nas demais
     ```
-13. Se o Modo Contribuidor estiver ativo e o ciclo de entrega revelar atritos no motor POSE, falsos-positivos de linters ou lacunas de ferramentas, registre um rascunho de contribuição com `pose contribute stage --type enhancement --title "<resumo>"`.
+13. No Modo Contribuidor, explique a oportunidade e peça consentimento explícito antes de preparar uma proposta sanitizada com `pose contribute stage --type enhancement --title "<resumo>"`. Mostre o rascunho e exija autorização separada para enviar.
 
 ## Output requirements
 

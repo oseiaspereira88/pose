@@ -1,6 +1,6 @@
 # Migrating from OpenSpec
 
-**Doc type:** How-to &nbsp;·&nbsp; **Applies to:** POSE 7.x (current stable)
+**Doc type:** How-to &nbsp;·&nbsp; **Applies to:** POSE v7.4.1 · [layout differences](../upgrade.md#locate-files)
 
 `pose import openspec` reads OpenSpec capability specs and change folders and
 produces POSE specs from them, so existing work comes with you.
@@ -19,6 +19,13 @@ pose import openspec openspec/changes/add-2fa --dry-run
 
 Point it at a change folder or at a capability spec. Nothing is written on a
 dry run.
+
+A single capability can also be previewed with `pose import openspec openspec/specs/auth --dry-run`.
+
+Read the destination printed by the preview. On layout 2 expect
+`.pose/project/specs/<slug>/spec.md`. If a slug collides, compare intent
+and reuse the canonical spec or choose a distinct source slug before retrying.
+Review the generated diff and remove placeholders before starting.
 
 ## 2. What transfers
 
@@ -75,11 +82,16 @@ dropped silently.
 ```bash
 pose lint-spec <slug> --ready-check
 pose suggest feature
-pose validate --strict
+pose start spec:<slug>
 ```
 
 `--ready-check` is the entry gate. An uncurated import is expected to fail it;
 that is the gate doing its job, not a migration defect.
+
+Inspect the preview digest before applying. Execute the work, attribute commits
+and run `pose validate --strict`. Validation
+provides evidence for [review](../review-and-trust.md). Check the approval
+and resume [closeout](../quickstart.md) until the spec reaches its terminal state.
 
 ## 6. A note on multiple changes
 

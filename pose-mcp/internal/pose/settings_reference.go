@@ -15,9 +15,9 @@ func SettingsReferencePage() string {
 	var b strings.Builder
 	b.WriteString("<!-- Generated from the engine's settings registry by `go generate ./internal/pose`; edit pose-mcp/internal/pose/settings.go, not this page. -->\n\n")
 	b.WriteString("# Settings\n\n")
-	b.WriteString("**Doc type:** Reference &nbsp;·&nbsp; **Applies to:** POSE 7.x (current stable)\n\n")
-	b.WriteString("Project settings live in `.pose/policy/settings.json` (`.pose/governance/policy/settings.json` in layout 2) and are validated against the engine's registry. Read and change them with `pose settings`:\n\n")
-	b.WriteString("```bash\npose settings                          # every key, its value and where it comes from\npose settings get <key>\npose settings set <key> <value>        # preview\npose settings set <key> <value> --apply\npose settings unset <key> --apply      # back to the default\n```\n\n")
+	b.WriteString("**Doc type:** Reference &nbsp;·&nbsp; **Applies to:** POSE development · unavailable in v7.4.1\n\n")
+	b.WriteString("Project settings live in `.pose/governance/policy/settings.json` (`.pose/policy/settings.json` in layout 1) and are validated against the engine's registry. Read and change them with `pose settings`:\n\n")
+	b.WriteString("Inspect the source of the current value and preview the change.\n\n```bash\npose settings get machine.jobs\npose settings set machine.jobs 2\n```\n\nOnly after reviewing the preview, run `pose settings set machine.jobs 2 --apply`. Restore any previous override or use `pose settings unset machine.jobs --apply` to return to the default. An unknown key such as `machine.example` fails validation.\n\nSee [operations](operate.md) for adoption and [the CLI](cli.md) for overrides.\n\n")
 	b.WriteString("An unknown key or an invalid value is reported by `pose check`. `pose settings` and `pose settings get` fail on an invalid value; most commands that read one fall back to the default, and each key below says whether its readers report it, or, for the keys whose readers stop on it instead, which commands fail.\n\n")
 	b.WriteString("| Key | Default | Summary |\n|---|---|---|\n")
 	defs := SettingDefinitions()

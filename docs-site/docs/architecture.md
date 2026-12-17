@@ -1,6 +1,6 @@
 # Technical architecture
 
-**Doc type:** Explanation &nbsp;·&nbsp; **Applies to:** POSE 7.x (current stable)
+**Doc type:** Explanation &nbsp;·&nbsp; **Applies to:** POSE development branch · [compare with v7.4.1](command-compatibility.md)
 
 **Editorial review:** 2026-10-20, against the v7.4.1 release notes, pending
 changelog and current contracts. The foundation below retains the v1.4.3/v5.0.2
@@ -97,29 +97,25 @@ diagnosable findings into confined, reversible, idempotent repairs.
 
 ## Installed contract
 
+Layout 2 keeps identity at `.pose/project.json`. Use [the path map](upgrade.md#locate-files)
+for older instances and tooling. Logical paths in examples can differ from physical paths.
+
 ```text
-AGENTS.md                 short instruction and precedence contract
-POSE.md                   operating manual
-.agents/skills/           portable Agent Skills
-.claude/skills/           Claude-compatible skill links
 .pose/
-  workflows/              task procedures
-  rules/                  cumulative domain constraints
-  templates/              governed artifact templates
-  specs/                  living feature contracts
-  roadmaps/               milestone dependency graphs
-  adr/                    implementation decisions
-  knowledge/              handoffs, notes and decision logs
-  changelogs/             unreleased fragments and release notes
-  indexes/                machine-readable projections and configuration
-  reports/                evidence, history and retention archive
-  policy/                 local policy data
-  schema-version          instance/engine compatibility contract
+  project/      specs, roadmaps, ADRs, changelogs, capabilities
+  governance/   policy, templates, workflows, rules, validation matrix
+  execution/    requests, starts, closeout plans
+  evidence/     bundles, attestations and review runs
+  delivery/     results, releases and public claims
+  knowledge/    reports, state and operational memory
+  index/        generated projections
+  cache/        rebuildable data
+.agents/skills/ task instructions
 ```
 
-Authoritative documents and generated projections are deliberately separated.
-Specs and roadmaps are authoritative; `spec-graph.json` and `roadmaps.json` are
-rebuildable indexes.
+The optional per-worktree runtime (`pose runtime start`, `status`, `stop`)
+can reuse local context. Standalone commands remain available. Check the
+selected checkout, generation and policy before relying on cached observations.
 
 ## Mechanism 1: task routing
 
@@ -149,9 +145,9 @@ stateDiagram-v2
 ```
 
 - `lint-spec --ready-check` requires intent, requirements with stable `R<N>`
-  identifiers and a technical plan before execution. The Definition of Ready is
-  opt-in: `.pose/policy/dor.json` ships with an empty `adopted_at`, and the gate
-  applies to specs created on or after the date a project sets there.
+  identifiers and a technical plan before execution. A fresh install stamps the
+  Definition of Ready cutoff in `.pose/governance/policy/dor.json`. The
+  template leaves it empty. Inspect effective policy for older projects.
 - `lint-spec --strict` requires `completed_at` and a disposition for every
   follow-up before `done`.
 - `check` validates status transitions and references at repository scope.
@@ -190,7 +186,9 @@ outdated view.
 - **Skills** package recurring agent behavior using the portable `SKILL.md`
   structure defined by the [Agent Skills specification](https://agentskills.io/specification),
   continuously validated in CI (`pose skills-check`) with compatibility
-  frontmatter (`pose_schema_range`, `clients`, `capabilities`).
+  frontmatter (`pose_schema_range`, `clients`, `capabilities`). The range
+  describes compatible instance schemas. The installed skills use layout 2.
+  Validate paths and capabilities separately from range syntax.
 - **AGENTS.md** keeps precedence and mandatory obligations short enough for
   routine agent loading.
 - **Extensions** — skills, workflows, rules and import adapters not shipped
@@ -371,11 +369,9 @@ results on every PR, push to `main` and weekly schedule.
 full POSE governance surface — specs, readiness, roadmaps, changelogs,
 follow-ups, structural gates, task routing, workflows, rules, skills,
 knowledge, reports, insights and safe validation orchestration — frozen by a
-golden catalog fixture with an explicit risk class per tool. The catalog
-contains 58 POSE tools plus 3 optional Conductor reporters. Optional
-`pose_validate_submit` and `conductor_run_*` tools report external runs or
-submit to a Harness only when the corresponding Harne8 endpoints are
-configured.
+golden catalog fixture with an explicit risk class per tool. See [the generated permission table](mcp.md#tools).
+Submission and reporting require configured external services. Writes and
+delegated execution require separate authorization.
 
 MCP tools use JSON schemas and project-scoped root resolution. The server
 supports a default project plus explicit or directory-discovered roots. The
@@ -622,7 +618,7 @@ repository engine.
   the catalog is stable within a process lifetime, but resources and prompts
   are not implemented — a generic resources primitive would expose
   repository files wholesale, and prompts risk becoming policy outside
-  `.pose/workflows/`, both explicitly out of scope (see [MCP server](mcp.md)).
+  `.pose/governance/workflows/`, both explicitly out of scope (see [MCP server](mcp.md)).
 - The baseline validation matrix covers six stack families (Node.js, Go,
   Rust, Java, Python, .NET) and relies on repository overrides for other
   ecosystems.

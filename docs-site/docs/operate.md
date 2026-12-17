@@ -33,7 +33,15 @@ configuration-review requests for undecided capabilities; the maintainer's
 answer and `pose adopt --request <act-id> --apply` govern their application.
 Record a reason when declining or deferring a capability.
 
+For a different engine revision [preview the upgrade](upgrade.md) before
+adopting policies. [Diagnose a refusal](troubleshooting.md) by scope and actor.
+
 ## See what is owed
+
+Example interpretation for `spec:storage`, with a closeout-blocking decision
+under the active actions policy. The maintainer owes an answer. The implementer
+can continue validation when execution is unrestricted. Read the request with
+`pose action show <id>` and check the journal before retrying closeout.
 
 ```bash
 pose state --attention --json

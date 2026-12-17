@@ -22,7 +22,8 @@ container="$(docker create \
     python3 - <<"PY"
 import datetime,json,os,pathlib,subprocess,time
 commands=[
- ["bash","-c","curl -fsSLO https://github.com/oseiaspereira88/pose/releases/latest/download/install.sh && bash install.sh"],
+ ["bash","/measure/install.sh"],
+ ["/root/.local/bin/pose","install","."],
  ["/root/.local/bin/pose","doctor"],
  ["bash","/measure/quickstart/first-governed-loop.sh","--binary","/root/.local/bin/pose"],
 ]
@@ -41,6 +42,8 @@ PY
 # pose-test-scripts-remove-their-temp-files); no host bind mounts or source
 # checkout are needed.
 mkdir -p "$work/stage/quickstart" "$work/stage/lib"
+awk '/^```bash$/ {block=1; next} /^```$/ && block {exit} block' "$root/docs-site/docs/quickstart.md" > "$work/stage/install.sh"
+test -s "$work/stage/install.sh"
 cp "$root/tests/quickstart/first-governed-loop.sh" "$work/stage/quickstart/"
 cp "$root/tests/lib/tempdir.sh" "$work/stage/lib/"
 docker cp "$work/stage" "$container:/measure"

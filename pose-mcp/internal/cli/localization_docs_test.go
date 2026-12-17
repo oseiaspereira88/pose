@@ -28,7 +28,8 @@ func dispatchedCommands(t *testing.T) map[string]bool {
 	}
 	caseRE := regexp.MustCompile(`(?m)^\tcase ((?:"[a-zA-Z0-9_-]+", *)*"[a-zA-Z0-9_-]+"):`)
 	literalRE := regexp.MustCompile(`"([a-zA-Z0-9_-]+)"`)
-	commands := map[string]bool{}
+	// Help is handled before the dispatch switch.
+	commands := map[string]bool{"help": bytes.Contains(src, []byte(`if cmd == "help"`))}
 	for _, m := range caseRE.FindAllStringSubmatch(string(src), -1) {
 		for _, lit := range literalRE.FindAllStringSubmatch(m[1], -1) {
 			commands[lit[1]] = true
@@ -71,15 +72,18 @@ func TestDocumentedCommandsAreRecognizedByTheCLI(t *testing.T) {
 	// subcommand (product references, not invocations); not real drift.
 	allow := map[string]bool{"cli": true, "mcp": true, "binary": true, "distribution": true, "installs": true, "config": true, "native": true}
 
-	docs := []string{filepath.Join(repoRoot, "README.md")}
-	entries, err := os.ReadDir(filepath.Join(repoRoot, "docs-site", "docs"))
+	docs := []string{filepath.Join(repoRoot, "README.md"), filepath.Join(repoRoot, "README.pt-BR.md")}
+	err = filepath.WalkDir(filepath.Join(repoRoot, "docs-site", "docs"), func(path string, e os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if !e.IsDir() && strings.HasSuffix(path, ".md") {
+			docs = append(docs, path)
+		}
+		return nil
+	})
 	if err != nil {
 		t.Fatal(err)
-	}
-	for _, e := range entries {
-		if !e.IsDir() && strings.HasSuffix(e.Name(), ".md") {
-			docs = append(docs, filepath.Join(repoRoot, "docs-site", "docs", e.Name()))
-		}
 	}
 
 	checked := 0

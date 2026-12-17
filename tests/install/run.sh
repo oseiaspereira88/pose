@@ -55,6 +55,33 @@ PATH="$offline_env" bash "$bundle/install.sh" "$bundle_target" --skip-mcp >/dev/
 # manual-parity gate, which is what a provider-downloaded (older) engine failed.
 (cd "$bundle_target" && PATH="$offline_env" "$bundle/pose" check --strict >/dev/null)
 
+# Upgrading preserves both locally owned manual sections, including across
+# locale switches. A failed migration must stop before install can run.
+printf '\nLOCAL_AGENT_NOTE\n' >> "$bundle_target/AGENTS.md"
+printf '\n## Team conventions\nLOCAL_MANUAL_NOTE\n' >> "$bundle_target/POSE.md"
+PATH="$offline_env" bash "$bundle/install.sh" "$bundle_target" --skip-mcp --locale pt-BR >/dev/null
+grep -qx LOCAL_AGENT_NOTE "$bundle_target/AGENTS.md"
+grep -qx LOCAL_MANUAL_NOTE "$bundle_target/POSE.md"
+test ! -e "$bundle_target/.mcp.json"
+refused="$work/refused"
+mkdir "$refused"
+cp "$bundle/install.sh" "$refused/"
+cat > "$refused/pose" <<'REFUSE'
+#!/usr/bin/env bash
+case "$1" in
+  version) echo "pose 1.0.0" ;;
+  update) exit 1 ;;
+  install) touch "$2/unexpected-install" ;;
+esac
+REFUSE
+chmod +x "$refused/pose"
+if bash "$refused/install.sh" "$bundle_target" >/dev/null 2>&1; then exit 1; fi
+test ! -e "$bundle_target/unexpected-install"
+git -C "$bundle_target" -c user.email=fixture@example.invalid -c user.name=Fixture commit --allow-empty -qm init
+git -C "$bundle_target" worktree add --detach -q "$work/linked"
+PATH="$offline_env" bash "$bundle/install.sh" "$work/linked" --skip-mcp >/dev/null
+test -f "$work/linked/.pose/schema-version"
+
 # Verified-download contract (spec pose-public-install-contract): archive named
 # per the goreleaser template, checksum verified before the binary reaches
 # PATH (R2), then doctor --json + check --strict on a clean host (R3).
@@ -88,6 +115,7 @@ mkdir -p "$origin"
 printf '{"tag_name": "v9.9.9"}\n' > "$origin/latest.json"
 tar -C "$(dirname "$binary")" -czf "$origin/pose_9.9.9_$(go env GOOS)_$(go env GOARCH).tar.gz" pose
 
+(cd "$origin" && $sha_cmd pose_*.tar.gz > checksums.txt)
 stub_dir="$work/stub"
 mkdir -p "$stub_dir"
 cat > "$stub_dir/curl" <<'STUB'
@@ -124,6 +152,27 @@ POSE_TEST_ORIGIN="$origin" HOME="$download_home" PATH="$stub_dir:$PATH" \
 test -x "$download_home/.local/bin/pose"
 test -f "$download_target/.pose/schema-version"
 
+# Never fall back to the previous PATH binary or extract without one exact hash.
+asset_name="pose_9.9.9_$(go env GOOS)_$(go env GOARCH).tar.gz"
+for failure in missing duplicate mismatch no-release no-archive; do
+  broken="$work/$failure"
+  mkdir "$broken"
+  cp "$origin"/* "$broken/"
+  case "$failure" in
+    missing) : > "$broken/checksums.txt" ;;
+    duplicate) cat "$origin/checksums.txt" >> "$broken/checksums.txt" ;;
+    mismatch) printf 'corruption' >> "$broken/$asset_name" ;;
+    no-release) echo '{}' > "$broken/latest.json" ;;
+    no-archive) mv "$broken/$asset_name" "$broken/unavailable" ;;
+  esac
+  if POSE_TEST_ORIGIN="$broken" HOME="$broken" PATH="$stub_dir:$download_home/.local/bin:$PATH" \
+    bash "$solo/install.sh" "$download_target" >/dev/null 2>&1; then
+    echo "bootstrap succeeded with $failure" >&2
+    exit 1
+  fi
+  test ! -e "$broken/.local/bin/pose"
+done
+
 # A malformed asset must fail the install rather than leave a broken binary on
 # PATH: truncating the archive is the closest thing to a corrupted download.
 bad_origin="$work/bad-origin"
@@ -131,6 +180,7 @@ mkdir -p "$bad_origin"
 cp "$origin/latest.json" "$bad_origin/latest.json"
 head -c 64 "$origin/pose_9.9.9_$(go env GOOS)_$(go env GOARCH).tar.gz" \
   > "$bad_origin/pose_9.9.9_$(go env GOOS)_$(go env GOARCH).tar.gz"
+(cd "$bad_origin" && $sha_cmd pose_*.tar.gz > checksums.txt)
 bad_target="$work/bad-project"
 mkdir -p "$bad_target"
 git -C "$bad_target" init -q

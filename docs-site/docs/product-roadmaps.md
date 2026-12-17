@@ -2,7 +2,48 @@
 
 **Doc type:** Explanation &nbsp;·&nbsp; **Applies to:** POSE (historical portfolio and current planning snapshot)
 
-## Current program — reviewed 2026-10-20
+## Current planning status
+
+[Browse the governed files](https://github.com/oseiaspereira88/pose/tree/main/.pose/project/roadmaps)
+and check member evidence before drawing conclusions about shipping.
+
+<!-- generated:roadmaps -->
+
+| Roadmap | Recorded status |
+|---|---|
+| [adaptive-instance-provisioning](https://github.com/oseiaspereira88/pose/blob/main/.pose/project/roadmaps/adaptive-instance-provisioning.md) | `done` |
+| [adoption-developer-experience](https://github.com/oseiaspereira88/pose/blob/main/.pose/project/roadmaps/adoption-developer-experience.md) | `done` |
+| [agency-readiness](https://github.com/oseiaspereira88/pose/blob/main/.pose/project/roadmaps/agency-readiness.md) | `done` |
+| [agent-interop-ecosystem](https://github.com/oseiaspereira88/pose/blob/main/.pose/project/roadmaps/agent-interop-ecosystem.md) | `done` |
+| [agentic-onboarding](https://github.com/oseiaspereira88/pose/blob/main/.pose/project/roadmaps/agentic-onboarding.md) | `done` |
+| [community-launch](https://github.com/oseiaspereira88/pose/blob/main/.pose/project/roadmaps/community-launch.md) | `active` |
+| [delegated-review](https://github.com/oseiaspereira88/pose/blob/main/.pose/project/roadmaps/delegated-review.md) | `done` |
+| [delegation](https://github.com/oseiaspereira88/pose/blob/main/.pose/project/roadmaps/delegation.md) | `done` |
+| [delivery-integrity](https://github.com/oseiaspereira88/pose/blob/main/.pose/project/roadmaps/delivery-integrity.md) | `done` |
+| [epistemic-lifecycle](https://github.com/oseiaspereira88/pose/blob/main/.pose/project/roadmaps/epistemic-lifecycle.md) | `done` |
+| [governance-efficiency](https://github.com/oseiaspereira88/pose/blob/main/.pose/project/roadmaps/governance-efficiency.md) | `draft` |
+| [governance-traceability](https://github.com/oseiaspereira88/pose/blob/main/.pose/project/roadmaps/governance-traceability.md) | `done` |
+| [insights-enterprise-scale](https://github.com/oseiaspereira88/pose/blob/main/.pose/project/roadmaps/insights-enterprise-scale.md) | `done` |
+| [pose-consolidation-program](https://github.com/oseiaspereira88/pose/blob/main/.pose/project/roadmaps/pose-consolidation-program.md) | `active` |
+| [pose-delivery-forecast-and-flow](https://github.com/oseiaspereira88/pose/blob/main/.pose/project/roadmaps/pose-delivery-forecast-and-flow.md) | `draft` |
+| [pose-engine-capabilities](https://github.com/oseiaspereira88/pose/blob/main/.pose/project/roadmaps/pose-engine-capabilities.md) | `draft` |
+| [pose-instance-layout](https://github.com/oseiaspereira88/pose/blob/main/.pose/project/roadmaps/pose-instance-layout.md) | `draft` |
+| [pose-multirepo-foundation](https://github.com/oseiaspereira88/pose/blob/main/.pose/project/roadmaps/pose-multirepo-foundation.md) | `done` |
+| [pose-operating-knowledge](https://github.com/oseiaspereira88/pose/blob/main/.pose/project/roadmaps/pose-operating-knowledge.md) | `draft` |
+| [pose-release-sufficiency-and-recovery](https://github.com/oseiaspereira88/pose/blob/main/.pose/project/roadmaps/pose-release-sufficiency-and-recovery.md) | `draft` |
+| [pose-shared-runtime](https://github.com/oseiaspereira88/pose/blob/main/.pose/project/roadmaps/pose-shared-runtime.md) | `done` |
+| [pose-state-consistency-and-recovery](https://github.com/oseiaspereira88/pose/blob/main/.pose/project/roadmaps/pose-state-consistency-and-recovery.md) | `draft` |
+| [pose-v7-onboarding-and-consolidation](https://github.com/oseiaspereira88/pose/blob/main/.pose/project/roadmaps/pose-v7-onboarding-and-consolidation.md) | `done` |
+| [product-integrity](https://github.com/oseiaspereira88/pose/blob/main/.pose/project/roadmaps/product-integrity.md) | `done` |
+| [record-truthfulness](https://github.com/oseiaspereira88/pose/blob/main/.pose/project/roadmaps/record-truthfulness.md) | `active` |
+| [supply-chain-trust](https://github.com/oseiaspereira88/pose/blob/main/.pose/project/roadmaps/supply-chain-trust.md) | `done` |
+| [validation-platform](https://github.com/oseiaspereira88/pose/blob/main/.pose/project/roadmaps/validation-platform.md) | `done` |
+
+<!-- end:roadmaps -->
+
+## Historical program — 2026-10-20
+
+[Original snapshot](https://github.com/oseiaspereira88/pose/blob/8152477f9/docs-site/docs/product-roadmaps.md)
 
 Read [Releases and development](evolution.md) for published availability. Roadmap
 status describes a governed plan, not whether a capability is in a release.
@@ -16,7 +57,7 @@ status describes a governed plan, not whether a capability is in a release.
 | Consistency, release recovery and optional runtime | `pose-state-consistency-and-recovery.md`, `pose-release-sufficiency-and-recovery.md`, `pose-shared-runtime.md` | `draft` |
 | Multi-project foundation | `pose-multirepo-foundation.md` | `done`; see its own closeout evidence |
 
-Inspect the [canonical roadmap directory](https://github.com/oseiaspereira88/pose/tree/main/.pose/roadmaps)
+Inspect the [canonical roadmap directory](https://github.com/oseiaspereira88/pose/tree/8152477f9/.pose/roadmaps)
 and member specs for dependencies and gates. Several pending changelog entries
 formalize consolidation batches; they explicitly do not claim runtime, cache,
 IPC or pilot delivery. A draft roadmap can also include previously delivered

@@ -69,7 +69,10 @@ jobs:
       # the real one, and two of the steps depend on a gate *failing*
       # (spec pose-first-governed-loop-quickstart).
       - name: Quickstart loop behaves as documented (specs pose-first-governed-loop-quickstart, pose-quickstart-real-lifecycle)
-        run: bash tests/quickstart/first-governed-loop.sh
+        run: |
+          bash tests/quickstart/first-governed-loop.sh
+          go -C pose-mcp build -o "$RUNNER_TEMP/pose" ./cmd/pose
+          python3 tests/quickstart/replay.py "$RUNNER_TEMP/pose"
       # A fresh install and an instance installed by the latest published
       # release, then updated, are the two ways a project meets this engine;
       # each must read clean and ask before adopting anything

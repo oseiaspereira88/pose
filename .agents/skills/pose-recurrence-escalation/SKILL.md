@@ -2,7 +2,7 @@
 name: pose-recurrence-escalation
 description: Use when recurrence-check flags a recurring task above threshold to investigate systemic cause, propose a rule or workflow change, document the decision, and close the loop. Trigger keywords - recurrence, recurring pattern, recurrence-escalation, escalation, systemic debt.
 when_to_use: Manual or CI recurrence-check flags at least one key above threshold. Use before labeling the problem intermittent or suppressing the signal.
-pose_schema_range: "1-1"
+pose_schema_range: "2-2"
 clients: agents-skills, mcp, claude-code
 capabilities: read, workflow-write, rule-write
 ---
@@ -23,7 +23,7 @@ capabilities: read, workflow-write, rule-write
 4. Add or adjust the cheapest effective rule or workflow; promote an optional check only with at least 95 percent success over four weeks.
 5. Record the decision with `pose new-knowledge decision-log escalation-<task-slug> --owner @<owner> --ttl-days 90`.
 6. Update the related spec and link the decision log.
-7. When Contributor Mode is active and systemic recurrence stems from a limitation or defect in the POSE engine itself, stage a sanitized contribution proposal with `pose contribute stage --type bug --title "<summary>"`.
+7. In Contributor Mode, explain the opportunity and ask for explicit consent before staging a sanitized proposal with `pose contribute stage --type bug --title "<summary>"`. Show the draft and require separate authorization to submit.
 
 ## Output requirements
 

@@ -2,7 +2,7 @@
 name: pose-delegate
 description: Delegue review, adjudicação, smoke ou task pela superfície nativa do POSE; acompanhe roteamento, conclusões e próximas ações.
 when_to_use: Entregar trabalho delimitado a outro agente ou continuar uma execução delegada registrada. Use propósito de review para evidência governada e task para trabalho geral.
-pose_schema_range: "1-1"
+pose_schema_range: "2-2"
 clients: agents-skills, mcp, claude-code
 capabilities: read, execute
 ---

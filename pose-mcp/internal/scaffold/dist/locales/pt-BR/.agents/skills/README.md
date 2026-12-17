@@ -46,3 +46,5 @@ necessários para os caminhos afetados. Não leia o catálogo inteiro por padrã
 [`.claude/skills/`](../../.claude/skills/) contém symlinks para cada skill
 deste diretório. Claude Code descobre as skills nativamente via esse path
 (`description` + `when_to_use` no frontmatter são usados para roteamento).
+
+`pose_schema_range` indica o intervalo inclusivo de schemas da instância. As skills desta árvore usam o layout 2. Use o pacote da versão instalada para layout 1. `pose skills-check` valida o formato da faixa. Confira também as capacidades e caminhos da instância.

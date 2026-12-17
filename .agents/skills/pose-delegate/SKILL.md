@@ -2,7 +2,7 @@
 name: pose-delegate
 description: Delegate a POSE review, adjudication, smoke run or implementation task through the native execution surface; follow its routing, conclusions and next actions.
 when_to_use: Handing bounded work to another agent or continuing a recorded delegated execution. Use a review purpose for governance evidence and task for general work.
-pose_schema_range: "1-1"
+pose_schema_range: "2-2"
 clients: agents-skills, mcp, claude-code
 capabilities: read, execute
 ---

@@ -10,8 +10,12 @@
     v7.4.1 and the pending changelog. Use [Review and trust](review-and-trust.md)
     for native issuers, signed legacy adoption and delegated review, and
     [Multiple projects](multiple-projects.md) for qualified authority and federation.
-    The current MCP reference documents 58 POSE tools plus 3 optional reporters;
-    older counts below belong to their historical baselines.
+    Older counts belong to their dated baselines. [Check current permissions](mcp.md#tools).
+
+**Later evidence.** The [December 15 re-verification](https://github.com/oseiaspereira88/pose/blob/main/.pose/project/capabilities/assessment.md)
+checked the named gaps against source baseline `34cca1c` and retained scores
+and targets. It did not rerun every original live integration or certify
+production suitability. Evaluate the controls needed for your own deployment.
 
 **Assessment date:** 2026-08-17
 **Scope:** POSE open-source distribution  

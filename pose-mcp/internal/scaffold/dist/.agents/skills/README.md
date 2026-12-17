@@ -37,3 +37,5 @@ The source of truth is [`.pose/index/task-map.json`](../../.pose/index/task-map.
 
 Load only the skill for the current task type and the `AGENTS.md` files needed
 for affected paths. Do not read the entire catalog by default.
+
+`pose_schema_range` gives the inclusive range of instance schemas. Skills here reference layout 2. Use the matching release bundle on layout 1. `pose skills-check` validates range syntax. Check instance capabilities and paths separately.

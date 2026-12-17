@@ -8,10 +8,11 @@ Deliver a production feature with clear scope, incremental implementation, and d
 
 - Make the business requirement and acceptance criteria explicit.
 - Identify the affected directories.
-- Create or update the related spec under `.pose/project/specs/`.
 - Map technical dependencies and initial risks.
 
 ## Execution checklist
+
+Before a diff exists, use AGENTS.md. With changes, use the preflight below. New or changed requirements, public contracts, architecture or security impact require a spec. For small adjustments, reuse an open spec. Mention a closed spec only in the commit body. For unrelated adjustments use a plain commit. In the last two cases skip spec-only steps including trailers and closeout. Still run applicable checks.
 
 1. Resolve the selected project and task with `pose context --task <typed-or-qualified-artifact-ref> --json`; reuse its canonical authority and stop on ambiguity, unsupported metadata, stale binding or `transfer-in-progress`. Never infer an external task from a bare slug or checkout ancestry. For a new qualified authority, use `pose new-spec-qualified <slug> --task <xref> --expect-context <digest>`; older engines must reject this distinct verb before any write.
 2. Map affected modules and read relevant local instructions.
@@ -32,7 +33,7 @@ Deliver a production feature with clear scope, incremental implementation, and d
 17. Run a separate review pass against the canonical authority. Use its local scope or qualified `xref:`; cross-project writes require an explicit `POSE_PROJECT_ROOTS` binding and the current `context_revision` as `--expect-context`.
 18. Require `pose review verify <spec-ref>` (bundle mode) and `pose closeout-check <spec-ref>` before applying `pose close <spec-ref> [--expect-context <digest>]`; remediation that changes semantic or source inputs creates a superseding bundle.
 19. Complete follow-up and changelog disposition (`pose followups --all` shows the cross-spec backlog and its collisions), run `pose assess discover --if-stale --update-state` to recalculate platform completeness; then pass `pose lint-spec <slug> --strict`.
-20. When Contributor Mode is active and scope reveals missing POSE stack rules or reusable engine capabilities, stage a contribution proposal via `pose contribute stage --type enhancement`.
+20. In Contributor Mode, explain the opportunity and ask for explicit consent before staging a sanitized proposal with `pose contribute stage --type enhancement --title "<summary>"`. Show the draft and require separate authorization to submit.
 
 ## Required outputs
 

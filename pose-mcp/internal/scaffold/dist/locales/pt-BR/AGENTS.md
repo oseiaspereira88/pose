@@ -46,22 +46,10 @@ profundo no diretório afetado); (3) `AGENTS.md` mais abrangente (raiz). Leia ap
   Sem esse trailer, o `pose artifact-check` e o `pose close` não conseguem atribuir
   os change sets do Git à seção `### Artifacts` da spec.
 
-  O POSE encontra essa linha varrendo a mensagem do commit pelo prefixo
-  `POSE-Spec:` (`allCommitsWithSpecTrailers`). Ele **não** usa o parser de
-  trailers do Git, e nada na distribuição chama `%(trailers` ou
-  `interpret-trailers`. Uma linha `POSE-Spec:` separada do resto do bloco por
-  uma linha em branco é, portanto, invisível para `git log
-  --format=%(trailers:...)` e para revisores que medem com ele — um deles
-  reportou "sem trailer `POSE-Spec:`" em três commits seguidos que o continham —
-  enquanto o POSE atribui corretamente. Mantenha o bloco contíguo por causa de
-  ferramenta git-native e legibilidade; não conclua que a atribuição quebrou a
-  partir de uma leitura feita com o parser do Git. Confirme com
-  `pose artifact-check --spec <slug>` e compare `claims` com `observed`.
-
-  Quando a atribuição está de fato errada, a causa costuma ser o slug, não o
-  formato: um change set resolve como um **intervalo** de commits, então todos
-  carregando o mesmo slug fazem ele abranger o branch inteiro — comportamento
-  correto para aquela entrada.
+  Mantenha os trailers contíguos. Confira o slug, o intervalo e a relação
+  entre `claims` e `observed` com `pose artifact-check --spec <slug>`.
+  Antes do diff, decida pelo requisito. Com alterações, use `pose suggest --changes`.
+  Veja o diagnóstico de atribuição em [POSE.md](POSE.md).
 
 ## Paths ativos no fluxo
 
@@ -90,6 +78,10 @@ Agentes de IA devem utilizar as ferramentas de assessment em momentos específic
 
 Aplique cumulativamente as rules relevantes ao escopo:
 
+Confira `pose extension list` antes de instalar. O catálogo usa a rede.
+Só instale pacotes verificados com autorização do projeto. Sem rede,
+consulte um pacote local confiável e a referência no manual.
+
 - Backend Go: distribuída como a extensão `pose-rule-backend-go` — instale com `pose extension install pose-rule-backend-go`.
 - Backend Python: distribuída como a extensão `pose-rule-backend-python` — instale com `pose extension install pose-rule-backend-python`.
 - Backend Rust: distribuída como a extensão `pose-rule-backend-rust` — instale com `pose extension install pose-rule-backend-rust`.
@@ -117,8 +109,8 @@ Use a skill correspondente ao tipo de tarefa (não carregue todas). Catálogo em
 [`.agents/skills/README.md`](.agents/skills/README.md); descoberta machine-readable:
 `pose suggest <tipo> [--path <dir>]`.
 
-- `pose-feature` · `pose-bugfix` · `pose-review` · `pose-adr` · `pose-test-plan`
-- `pose-doc-update` · `pose-knowledge` · `pose-spec-closeout` · `pose-recurrence-escalation`
+Leia apenas a skill selecionada. Consulte também o catálogo para delegação,
+review de superfícies e fechamento de releases.
 
 ## Verificação
 
@@ -132,6 +124,11 @@ outro vendor, outro modelo ou outra sessão do mesmo modelo, provada contra a
 sessão que selou; outro vendor é preferido, não obrigatório
 (`pose delegate agents --json` mostra o piso, o padrão e o nível de cada
 agente).
+
+Antes de qualquer escrita qualificada, confirme a autoridade com `pose context`.
+Pare se o vínculo ou a revisão divergir. No modo contribuidor, peça autorização
+para preparar um rascunho sanitizado e outra para enviar. Evite `--force` em
+atualizações, pois ele pode apagar as notas locais.
 
 ## Não fazer
 

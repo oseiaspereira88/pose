@@ -46,22 +46,10 @@ On conflict: (1) direct instruction of the current task; (2) the most specific
   Without this trailer, `pose artifact-check` and `pose close` cannot attribute
   Git change sets to the spec's `### Artifacts` section.
 
-  POSE finds this line by scanning the commit message for the `POSE-Spec:`
-  prefix (`allCommitsWithSpecTrailers`). It does not use Git's trailer parser,
-  and nothing in the distribution calls `%(trailers` or `interpret-trailers`.
-  So a `POSE-Spec:` line separated from the rest of the trailer block by a blank
-  line is invisible to `git log --format=%(trailers:...)` and to reviewers that
-  measure with it — one has reported "no `POSE-Spec:` trailer" on three
-  consecutive commits that carried it — while POSE attributes it correctly.
-  Keep the block contiguous for git-native tooling and readability; do not
-  conclude that attribution is broken from a reading taken with Git's parser.
-  Confirm with `pose artifact-check --spec <slug>` and compare `claims` against
-  `observed`.
-
-  When attribution really is wrong, the usual cause is the slug rather than the
-  format: a change set resolves as a commit **range**, so every commit carrying
-  the same slug makes it span the whole branch, which is correct behaviour for
-  that input.
+  Keep trailers contiguous. Check the slug, range, `claims` and `observed`
+  with `pose artifact-check --spec <slug>`. Before a diff, decide from the
+  requirement. With changes, use `pose suggest --changes`. See [POSE.md](POSE.md)
+  for attribution diagnostics.
 
 ## Active paths in the flow
 
@@ -90,6 +78,10 @@ AI agents must use assessment tools at specific points in the flow:
 
 Apply the rules relevant to the scope, cumulatively:
 
+Check `pose extension list` first. Catalog resolution needs a network.
+Install only verified packages with project authorization. Offline,
+consult the manual and use a trusted local package.
+
 - Go backend: shipped as the extension `pose-rule-backend-go` — install with `pose extension install pose-rule-backend-go`.
 - Python backend: shipped as the extension `pose-rule-backend-python` — install with `pose extension install pose-rule-backend-python`.
 - Rust backend: shipped as the extension `pose-rule-backend-rust` — install with `pose extension install pose-rule-backend-rust`.
@@ -117,8 +109,8 @@ Use the skill matching the task type (do not load all of them). Catalog in
 [`.agents/skills/README.md`](.agents/skills/README.md); machine-readable
 discovery: `pose suggest <type> [--path <dir>]`.
 
-- `pose-feature` · `pose-bugfix` · `pose-review` · `pose-adr` · `pose-test-plan`
-- `pose-doc-update` · `pose-knowledge` · `pose-spec-closeout` · `pose-recurrence-escalation`
+Load only the selected skill. The catalog also covers delegation, surface
+verification and release closeout.
 
 ## Verification
 
@@ -132,6 +124,11 @@ another vendor, another model, or another session of the same model, proved
 against the sealing session; another vendor is preferred, not required
 (`pose delegate agents --json` shows the floor, the default and each agent's
 level).
+
+Before a qualified write, confirm authority with `pose context`.
+Stop on a mismatched binding or revision. In contributor mode, obtain consent
+to stage a sanitized draft and separate consent to submit. Avoid `--force` on
+updates because it can erase local notes.
 
 ## Do not
 

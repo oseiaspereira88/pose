@@ -1,6 +1,6 @@
 # Obligations, agency and readiness
 
-**Doc type:** Explanation &nbsp;·&nbsp; **Applies to:** POSE 7.x (current stable)
+**Doc type:** Explanation &nbsp;·&nbsp; **Applies to:** POSE development branch · [compare with v7.4.1](command-compatibility.md)
 
 POSE answers one operational question for a delivery: **what is still owed,
 by whom, from which source, restricting which phase of which scope, and what
@@ -69,8 +69,14 @@ pose action open --origin spec:storage --kind decision \
   --option preserve-v1="Keep the v1 reader" --option break-v1="Consumers migrate" \
   --recommend preserve-v1 --recipient-role maintainer --requested-by agent:impl \
   --target requirement:R4 --effect execution:block --effect closeout:block \
-  --subject requirement:R4 --apply
+  --subject requirement:R4
 ```
+
+Inspect the preview and add `--apply` only after checking scope, recipients and effects.
+In this example Attention shows the maintainer's decision for R4. The same
+unresolved decision restricts execution and closeout at their gates. Inspect
+coverage before treating an empty queue as clear. An unreadable source leaves
+coverage incomplete. Restore access and recheck the same scope.
 
 Open one only when a different answer would materially change execution,
 scope, authority, risk acceptance, closeout or publication, and no authorization
@@ -82,7 +88,7 @@ A resolution is bound and guarded:
   or effect is a new request, and a changed subject invalidates an earlier answer;
 - it names the revision it read and carries an idempotency key — a retry is a
   no-op, a second answer against the same revision is refused;
-- it comes from an actor holding the recipient role in `.pose/policy/actions.json`;
+- it comes from an actor holding the recipient role in `.pose/governance/policy/actions.json`;
   under `identity_assurance: verified` it also carries a signed claim from a
   trusted issuer bound to project, audience, digest, principal and answer.
 

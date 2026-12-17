@@ -8,10 +8,11 @@ Entregar uma feature em produção com escopo claro, implementação incremental
 
 - Requisito de negócio e critérios de aceite estão explícitos.
 - Diretórios impactados foram identificados.
-- Existe spec relacionada em `.pose/project/specs/` ou foi aberta/atualizada.
 - Dependências técnicas e riscos iniciais foram mapeados.
 
 ## Checklist de execução
+
+Sem diff, siga a decisão de AGENTS.md. Com diff, use a prévia descrita abaixo. Requisito novo ou alterado, contrato público, arquitetura ou impacto de segurança exigem spec. Em ajustes simples, reutilize a spec aberta. Para spec fechada, cite-a só no corpo do commit. Sem vínculo, faça commit simples. Nestes dois últimos casos, pule os passos exclusivos de spec, inclusive trailer e fechamento, mantendo os checks.
 
 1. Resolver projeto e tarefa com `pose context --task <referência-tipificada-ou-qualificada> --json`; reutilizar a autoridade canônica e parar diante de ambiguidade, metadado não suportado, vínculo obsoleto ou `transfer-in-progress`. Não inferir tarefa externa por slug simples nem ancestralidade do checkout. Para criar autoridade qualificada, usar `pose new-spec-qualified <slug> --task <xref> --expect-context <digest>`; motores antigos precisam recusar esse verbo antes de qualquer escrita.
 2. Mapear módulos impactados e rodar `pose assess discover --if-stale [--component <dir>]` para inspecionar métricas, LOCs e dívidas do módulo antes da edição.
@@ -29,8 +30,8 @@ Entregar uma feature em produção com escopo claro, implementação incremental
 14. Consolidar resultado final com riscos residuais e próximos passos.
 15. Rodar uma revisão separada contra a autoridade canônica. Para escopos externos, usar `xref:`; toda escrita entre projetos exige vínculo explícito em `POSE_PROJECT_ROOTS` e o `context_revision` atual via `--expect-context`.
 16. Exigir `pose review verify <referência-da-spec>` (modo bundle) e `pose closeout-check <referência-da-spec>` antes de aplicar `pose close <referência-da-spec> [--expect-context <digest>]`; remediação que muda entradas semânticas ou fontes exige novo bundle.
-17. **Fechar a spec** (skill `pose-spec-closeout`): definir `status: done` e `completed_at` no frontmatter; rodar `pose assess discover --if-stale --update-state` para recalcular a completude da plataforma; dar disposição a cada follow-up (`pose followups --all` mostra o backlog cruzado e colisões); passar o gate `pose lint-spec <slug> --strict`.
-18. Se o Modo Contribuidor estiver ativo e o escopo revelar regras de stack ausentes ou capacidades reutilizáveis para o motor POSE, registre uma proposta de contribuição via `pose contribute stage --type enhancement`.
+17. **Fechar a spec** (skill `pose-spec-closeout`): executar `pose close spec:<slug>` após aprovação e confirmar `status: done` e `completed_at`; rodar `pose assess discover --if-stale --update-state` para recalcular a completude da plataforma; dar disposição a cada follow-up (`pose followups --all` mostra o backlog cruzado e colisões); passar o gate `pose lint-spec <slug> --strict`.
+18. No Modo Contribuidor, explique a oportunidade e peça consentimento explícito antes de preparar uma proposta sanitizada com `pose contribute stage --type enhancement --title "<resumo>"`. Mostre o rascunho e exija autorização separada para enviar.
 
 ## Saídas obrigatórias
 

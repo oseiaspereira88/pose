@@ -12,26 +12,18 @@ gate, the security gate and artifact-identity verification have all passed
 
 ## Channels and support tiers
 
-Linux and macOS have a one-line fast path through the release `install.sh`; the
-reproducible path on every platform remains the verified download: fetch the
-archive and `checksums.txt`, verify and extract — see
-[Quickstart](quickstart.md#install). The package-manager channels below are
-additive; Homebrew is not currently an end-user install channel.
+For Linux, macOS and Windows start with a [verified archive](quickstart.md#install).
+A generated manifest alone does not establish availability in a registry.
 
 | Channel | Format | Publication mechanism | Publication lag | Support tier |
 |---|---|---|---|---|
 | Homebrew | `pose.rb` formula | Attached to the GitHub release as an asset. **No install channel:** Homebrew requires a formula to be in a tap, and installing one from a path or URL is rejected — so the published formula is consumable only by a tap that does not exist yet | n/a | Generated per release; native install verification deferred to a manual clean-host round through a throwaway tap; not consumable by an end user |
 | WinGet | 3-file manifest set (`version`/`installer`/`locale.en-US`) | Generated in CI and attached to the release; a maintainer submits it as a PR to `microsoft/winget-pkgs` | Days, gated by upstream Microsoft review — tracked per release in the closing spec's follow-ups until publication is automated | Manifest generation maintained; native local-install verification deferred to a manual round; upstream publication is a manual, tracked step |
 
-Install commands:
+**Windows only.** First check `winget show --id Harne8.Pose --exact` for the intended
+publisher and version. Use the following only after upstream publication.
 
-```bash
-# Linux/macOS fast path
-curl -fsSLO https://github.com/oseiaspereira88/pose/releases/latest/download/install.sh && bash install.sh
-
-# Every platform verified path: see the install contract
-
-# WinGet (Windows), once published to winget-pkgs
+```powershell
 winget install Harne8.Pose
 ```
 
@@ -73,13 +65,9 @@ not a maintained public tap.
 
 ## Rollback
 
-Every channel installs a specific pinned version. To roll back:
+Read [recovery](upgrade.md#recovery) first. A previous binary requires a compatible instance.
 
 - **Homebrew:** not applicable — there is no install channel to roll back.
   Re-run the verified download against the prior tag.
 - **WinGet:** `winget install Harne8.Pose --version <prior-version>`, or
   uninstall and reinstall from the prior release's manifest artifact.
-
-`pose update` handles the repository contract/schema side of moving
-between versions once the new binary is on `PATH`; channel rollback only
-changes which binary is installed.

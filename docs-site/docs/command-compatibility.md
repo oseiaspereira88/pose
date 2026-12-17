@@ -2,10 +2,23 @@
 
 **Doc type:** Reference · **Applies to:** POSE 7.x (published baseline v7.4.1)
 
-**Reviewed:** 2026-10-20. This page distinguishes deprecated syntax from supported
-compatibility entrypoints. It was checked against the CLI parsers and the
-published v7.4.1 binary's help. A command missing from the short top-level help
-is not by itself evidence that the command was removed.
+Start with `pose version` and the binary's provenance. A development build
+can share its version prefix with the tag. Short help lists only selected forms.
+
+## Pick the right reference
+
+| Task | [v7.4.1 manual](https://github.com/oseiaspereira88/pose/blob/v7.4.1/POSE.md) | [Development CLI](cli.md) |
+|---|---|---|
+| Delegate a review | The `review` subcommand `dispatch` previews `<bundle-id-or-scope> --via <adapter>` on this tag only | `pose delegate review <scope> --agent <id>` uses the agent registry. Recheck access and independence before execution. |
+| Locate specs | `.pose/specs/`, schema 1 | `pose path .pose/specs` resolves `.pose/project/specs` in layout 2 |
+| Upgrade | Stay on a compatible schema | [Preview layout and evidence separately](upgrade.md) |
+| Connect MCP | [Tagged catalog](https://github.com/oseiaspereira88/pose/blob/v7.4.1/pose-mcp/internal/mcpserver/testdata/tool-catalog.golden.json) | [Current permissions](mcp.md#tools) |
+
+The following command families are **absent from the tag**, even if the
+site links to them. Use a matching development build for `activity`,
+`changelog-fill`, `cleanup`, `commit`, `delegate`, `fixes`, `insights`,
+`path`, `publish`, `runtime` and `settings`. Avoid porting scripts by
+substituting verb names. Inspect inputs, effects and output on the target build.
 
 ## Deprecated, supported and refused
 

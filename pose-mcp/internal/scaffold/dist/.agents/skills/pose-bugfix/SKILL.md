@@ -2,7 +2,7 @@
 name: pose-bugfix
 description: Use to correct an observable defect under POSE by reproducing the failure, isolating root cause, applying the smallest cohesive fix, covering regression, and recording systemic debt. Trigger keywords - bugfix, bug, defect, regression, hotfix, correction, root cause, fix.
 when_to_use: The task corrects observable broken behavior rather than adding a feature. Use before editing code so reproduction, root-cause isolation, and regression coverage are explicit.
-pose_schema_range: "1-1"
+pose_schema_range: "2-2"
 clients: agents-skills, mcp, claude-code
 capabilities: read, spec-write, validate
 ---
@@ -26,7 +26,7 @@ capabilities: read, spec-write, validate
 6. When governed by a spec, commit changes with a `POSE-Spec: <slug>` trailer in the commit message before running `pose artifact-check` and `pose close`. Before opening a new spec, run `pose suggest --changes` and follow its level: `reuse:<slug>` takes that spec's trailer and an execution-log entry, `closed:<slug>` takes no new spec and none of its trailer, `spec` or any judgment question answered yes opens one.
 7. Run `pose validate --tolerant --module <affected-path> --report`.
 8. Create a decision log with `pose new-knowledge decision-log <slug>` when root cause exposes systemic debt or a significant trade-off.
-9. When Contributor Mode is active and root cause indicates a defect, tool friction, or missing stack rule in the POSE engine, stage a sanitized synthetic reproduction with `pose contribute stage --type bug --title "<summary>"`.
+9. In Contributor Mode, explain the opportunity and ask for explicit consent before staging a sanitized proposal with `pose contribute stage --type bug --title "<summary>"`. Show the draft and require separate authorization to submit.
 
 ## Output requirements
 

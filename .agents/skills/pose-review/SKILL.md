@@ -2,7 +2,7 @@
 name: pose-review
 description: Use for POSE pull-request or code review to verify controlled scope, preserved contracts, security and observability impact, risk-proportional validation, and escalation where applicable. Trigger keywords - review, code review, PR review, review opinion, ultrareview.
 when_to_use: Evaluating your own or another author's diff or PR under POSE. Use before commenting or approving to select rules, inspect validation evidence and prior decisions, and issue an actionable decision.
-pose_schema_range: "1-1"
+pose_schema_range: "2-2"
 clients: agents-skills, mcp, claude-code
 capabilities: read
 ---
@@ -31,10 +31,10 @@ Resolve the selected task with `pose context --task <typed-or-qualified-artifact
 10. Run `pose recurrence-check --tolerant --window-days 14`; use recurrence escalation for a matching systemic signal.
 11. Create a handoff with `pose new-knowledge handoff <slug>` for accepted residual risk, monitoring, or deferred action.
 12. Seal the review subject with `pose review bundle <scope> --seal`.
-13. Prepare the mechanical half with `pose review auto-attest <bundle-id> --reviewer agent:<id>` — without `--apply` — and read `review_attestation.pending`: those are the criteria no registered check answers, and they are yours to answer. Then record the attestation with `pose review attest`, giving every judgment criterion a conclusion. `--apply` on auto-attest records only when nothing is pending; it refuses otherwise, and never answers a judgment criterion for you. An explicit attestation records `--criterion ID|passed|evidence` (or `not-applicable` with a rationale, or `finding` naming a recorded finding) and `--finding ID|severity|disposition|action|evidence[|owner|rationale|review-by]`; every finding needs a severity and an action, and an `accepted-risk` or `wont-fix` finding also needs an owner, a rationale and a review date. A `passed` criterion may cite only evidence the sealed bundle contains, of a class the criterion accepts. For a cross-project attestation, use the qualified `xref:` as the target argument to `pose review attest`, include `--expect-context <digest>` with `--apply`, and keep the explicit project binding; a bundle ID alone does not select an authority project.
+13. Prepare the mechanical half with `pose review auto-attest <bundle-id> --reviewer agent:<id>` — without `--apply` — and read `review_attestation.pending`: those are the criteria no registered check answers, and they are yours to answer. Then record the attestation with `pose review attest`, giving every judgment criterion a conclusion. `--apply` on auto-attest records only when nothing is pending; it refuses otherwise, and never answers a judgment criterion for you. An explicit attestation records `--criterion ID|passed|evidence` (or `not-applicable` with a rationale, or `finding` naming a recorded finding) and `--finding ID|severity|disposition|action|evidence[|owner|rationale|review-by|limit]`; every finding needs a severity and an action, and an `accepted-risk` or `wont-fix` finding also needs an owner, a rationale and a review date. A `passed` criterion may cite only evidence the sealed bundle contains, of a class the criterion accepts. For a cross-project attestation, use the qualified `xref:` as the target argument to `pose review attest`, include `--expect-context <digest>` with `--apply`, and keep the explicit project binding; a bundle ID alone does not select an authority project.
 14. Run `pose review verify <scope>` and `pose review-check <scope>`; close only when both confirm a valid, approved attestation.
 15. Decide: approved, approved with reservations, changes requested, or rejected.
-16. When Contributor Mode is active, if review uncovers POSE linter false-positives, diagnostic frictions, or rule gaps, stage an improvement proposal with `pose contribute stage --type enhancement --title "<summary>"`.
+16. In Contributor Mode, explain the opportunity and ask for explicit consent before staging a sanitized proposal with `pose contribute stage --type enhancement --title "<summary>"`. Show the draft and require separate authorization to submit.
 
 ## Output requirements
 
@@ -43,3 +43,5 @@ Resolve the selected task with `pose context --task <typed-or-qualified-artifact
 - Severity-classified findings with expected actions.
 - Clear and actionable final decision.
 - Handoff when residual risk is accepted.
+
+For `within-limit`, give the rationale and the ID of the accepted limit sealed in the bundle.

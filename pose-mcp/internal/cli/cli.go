@@ -558,6 +558,7 @@ Native binary:
   identity <add|list|remove> [...]    Register the SSH keys a principal proves its answers with
   issuer <init|pin|list|...>          Create and pin native issuers that sign review attestations
   adopt <capability> | --list         Turn a governed capability on or off in this instance
+  migrate <layout|evidence> --dry-run Preview layout or evidence relocation
   migrate v7 --dry-run [--json]       Dry-run the legacy inventory a future major would convert
 
 Scaffolds:
@@ -594,7 +595,7 @@ Governed closeout:
   artifact-backfill --from-git          Propose explicit historical provenance
 
 Release lifecycle:
-  release <plan|prepare|check|notes|record|status|open-next|backfill>
+  release <plan|prepare|check|notes|record|status|open-next|backfill|withdraw>
   changelog-fill [--apply]              Write the changelog fragments done specs owe
   release-notes --version vX.Y.Z        Compatibility alias for immutable notes
   release-package-manifests --version X.Y.Z --checksums <file> --out <dir>
@@ -615,7 +616,7 @@ Extensions:
   extension list [--json] | extension remove <id> [...] | extension verify <dir>
 
 Contributions:
-  contribute <enable|disable|status|stage|list> [--target <dir>] [--json]
+  contribute <enable|disable|status|stage|list|submit|mark-submitted|dismiss> [--target <dir>] [--json]
 
 Commits and publication:
   commit --spec <slug> -m <message> <path>...  Commit paths under a spec, trailer block contiguous
@@ -649,6 +650,7 @@ Nativos (binário):
   identity <add|list|remove> [...]    Registra as chaves SSH com que um principal prova suas respostas
   issuer <init|pin|list|...>          Cria e fixa issuers nativos que assinam atestações de review
   adopt <capacidade> | --list         Liga ou desliga uma capacidade governada nesta instância
+  migrate <layout|evidence> --dry-run Prévia do layout ou da realocação de evidências
   migrate v7 --dry-run [--json]       Simula o inventário legado que um major futuro converteria
 
 Scaffold:
@@ -685,7 +687,7 @@ Fechamento governado:
   artifact-backfill --from-git          Propõe proveniência histórica explícita
 
 Ciclo de release:
-  release <plan|prepare|check|notes|record|status|open-next|backfill>
+  release <plan|prepare|check|notes|record|status|open-next|backfill|withdraw>
   changelog-fill [--apply]              Grava os fragmentos de changelog que specs done devem
   release-notes --version vX.Y.Z        Alias para notas imutáveis
   release-package-manifests --version X.Y.Z --checksums <arquivo> --out <dir>
@@ -706,7 +708,7 @@ Extensões:
   extension list [--json] | extension remove <id> [...] | extension verify <dir>
 
 Contribuições:
-  contribute <enable|disable|status|stage|list> [--target <dir>] [--json]
+  contribute <enable|disable|status|stage|list|submit|mark-submitted|dismiss> [--target <dir>] [--json]
 
 Geração de artefatos:
   index | report

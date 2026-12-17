@@ -62,13 +62,13 @@ The standalone repository is itself a governed POSE instance. The minimum
 ownership and review rules are:
 
 - **One spec, one roadmap.** Every non-trivial product change has exactly one
-  owned spec in `.pose/specs/` and at most one active roadmap membership in
-  `.pose/roadmaps/` (`pose check --strict` enforces exclusivity).
-- **Owned modules.** `.pose/indexes/module-metadata.json` names an owner for
+  owned spec in `.pose/project/specs/` and at most one active roadmap membership in
+  `.pose/project/roadmaps/` (`pose check --strict` enforces exclusivity).
+- **Owned modules.** `.pose/governance/module-metadata.json` names an owner for
   every module; changes to a module follow its validation profile via
   `pose validate --strict --module <path> --report`.
 - **Evidence is append-only.** Validation reports and JSONL history under
-  `.pose/reports/` start at adoption time and are never backfilled or edited.
+  `.pose/knowledge/reports/` start at adoption time and are never backfilled or edited.
   CI re-runs the structural gate and retains the evidence produced by the
   build as workflow artifacts.
 - **Identified builds only.** Gates run either a released `pose` binary or a
@@ -117,7 +117,32 @@ the author's own approval never closes the loop.
 - Go: stdlib-first, `gofmt`/`go vet` clean, no network calls in gates.
 - Documentation: imperative, concrete, no aspirational claims — a statement of
   delivery requires verifiable gate evidence (see
-  `.pose/rules/delivery-evidence.md`).
+  `.pose/governance/rules/delivery-evidence.md`).
+
+## Follow a historical link
+
+Use the [historical link index](docs-site/historical-links.md) to open relocated
+evidence from older specs, roadmaps and ADRs. Keep the original sealed bytes.
+
+## Refresh user-facing contracts
+
+Edit the source manual, workflow, template or skill and its Portuguese overlay.
+The overlay and embedded package may use legacy logical paths. Verify the
+installed files in each language. The schema range on extension manifests
+describes compatible instance schemas, independent of the manifest format.
+Verify installation on each claimed layout. Manifest parsing checks syntax only.
+
+```bash
+go -C pose-mcp generate ./internal/scaffold ./internal/pose
+python3 docs-site/reference.py --write
+python3 docs-site/reference.py
+mkdocs build --strict -f docs-site/mkdocs.yml
+go -C pose-mcp test ./internal/cli ./internal/scaffold ./internal/mcpserver ./internal/version
+```
+
+Check generated diffs, public claims, translated templates, installation and
+the first governed loop before opening a pull request. Use the pinned
+`docs-site/requirements.txt`. Keep sealed evidence and dated assessments intact.
 
 ## Code of conduct
 

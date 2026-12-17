@@ -2,7 +2,7 @@
 name: pose-spec-closeout
 description: Use to close a completed POSE spec by setting status done, recording completion date, and dispositioning every follow-up so the backlog remains live and deduplicated. Trigger keywords - closeout, close spec, complete spec, mark done, follow-up, triage, spec lifecycle, completed_at.
 when_to_use: Feature, bugfix, or refactor implementation has passed deterministic validation and its spec needs formal closure. Use as the final workflow step before claiming delivery.
-pose_schema_range: "1-1"
+pose_schema_range: "2-2"
 clients: agents-skills, mcp, claude-code
 capabilities: read, spec-write
 ---
@@ -118,7 +118,7 @@ Before reviewing or closing a cross-project task, run `pose context --task <xref
 11. Create any confirmed successor spec with `pose new-spec <slug>` (defaults to dated flat `.pose/project/specs/YYYY-MM-DD-<slug>.md`) and revalidate its intent instead of copying follow-up text verbatim.
 12. Run `pose assess discover --if-stale --update-state` upon spec closure; unchanged components are reused, changed ones refreshed.
 13. Inspect residual live backlog with `pose followups --open --json`.
-14. When Contributor Mode is active, if the delivery cycle revealed POSE engine friction, false-positive linters, or tooling gaps, stage a sanitized feedback report with `pose contribute stage --type enhancement --title "<summary>"`.
+14. In Contributor Mode, explain the opportunity and ask for explicit consent before staging a sanitized proposal with `pose contribute stage --type enhancement --title "<summary>"`. Show the draft and require separate authorization to submit.
 
 ## Output requirements
 
