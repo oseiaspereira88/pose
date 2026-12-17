@@ -26,6 +26,21 @@ Proponho separar quatro operações. O arquivamento muda a localização. A comp
 
 A classe segue o tipo e sua história. Um resultado pode ser promovido, uma entrada no journal pode proteger um relatório vencido e uma tentativa em execution pode ser probatória. Tipos desconhecidos, retenções explícitas, conflitos e lacunas de autoridade ficam protegidos. Uma nova espécie de arquivo exige regra, dono, leitores, sensibilidade, fonte, política Git e teste de cobertura.
 
+### Matriz de consumo e custódia
+
+Toda leitura precisa identificar o projeto e a revisão. As garantias mínimas abaixo limitam a decisão de retenção, inclusive quando os arquivos saem da vista de trabalho ativo.
+
+| Operação | Fonte de autoridade e material exigido | Se a cobertura estiver incompleta |
+|---|---|---|
+| Descoberta por CLI e MCP | Catálogo de identidades e referências, com política de visibilidade explícita | Informar a lacuna e manter acesso direto às identidades conhecidas. Não autorizar descarte. |
+| Revisão e fechamento | Bundle, testemunhos, histórico ordenado de recusas, política selada e bytes vinculados | Recusar o fechamento afetado. Uma decisão de outro escopo não supre a ausência. |
+| CI e publicação | Revisão Git fixada, geração, resultados consumidos, manifestos e arquivos duráveis necessários | Interromper a publicação se não for possível reconstruir em clone limpo. |
+| Consulta federada | Projeto proprietário, revisão do consumidor e resolução no pin, inclusive após realocação | Conservar a origem até o consumidor ser qualificado. Descoberta não transfere direito de escrita. |
+| Retomada local | Estado da operação, proprietário e baseline, sem exportar sessões privadas | Bloquear coleta até comprovar término e ausência de continuação. |
+| Suporte e auditoria | Autoridade do emissor, histórico de revogações, compromisso selado e nível solicitado | Registrar o que permanece verificável e recusar o nível que perdeu um pré-requisito. |
+
+**Como medir.** Conte arquivos diretos e agregue os descendentes uma vez. Separe nomes lógicos de objetos únicos, árvore no disco, blobs do commit, estimativa histórica e transferência medida. A duração de um diagnóstico não define a idade de uma prova. Uma consulta incompleta nunca certifica bytes recuperáveis.
+
 ### Limites de confiança
 
 | Pergunta | Material mínimo a qualificar | Se faltar |

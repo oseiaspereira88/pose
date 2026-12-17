@@ -1,6 +1,6 @@
 ---
 slug: pose-storage-lifecycle-decision
-status: draft
+status: in-progress
 created_at: 2026-12-17
 completed_at:
 depends_on:
@@ -40,6 +40,9 @@ Não ativar prazo, mover uma instância, aceitar uma ADR em nome do mantenedor n
 Compare a ADR de layout, a proposta de catálogo e os contratos de history-check. Verifique com consumidores de CLI, MCP, CI e projetos federados qual garantia é necessária por operação. Registre dissensos na ADR.
 
 ### Artifacts
+- created: .pose/knowledge/reports/pose-storage-retention/2026-12-17/verify_baseline.py
+- created: .pose/execution/starts/pose-storage-lifecycle-decision.json
+- created: .pose/execution/actions/act-bb2c742770d8a132.jsonl
 - created: .pose/project/adr/2026-12-17-storage-lifecycle-and-historical-verification.md
 - created: .pose/project/roadmaps/pose-storage-sustainability.md
 - created: .pose/knowledge/reports/pose-storage-retention/2026-12-17/levantamento-retencao-pose.md
@@ -91,9 +94,12 @@ Execute `pose lint-spec pose-storage-lifecycle-decision --strict --ready-check`.
 
 ### Execution log
 
+- 2026-12-17 — Início atômico no modo de revisão adiada. Consulte a solicitação `act-bb2c742770d8a132` para a decisão do mantenedor sobre R4. A matriz de consumidores foi acrescentada à ADR. Nenhuma autorização de perda de capacidade é inferida da implementação.
+- 2026-12-17 — `python3 .pose/knowledge/reports/pose-storage-retention/2026-12-17/verify_baseline.py` comparou o inventário de Git com e049d2984 (19.181 arquivos, 1.217.000.746 bytes), conferiu as somas locais dos três CSVs e verificou o grafo conjunto dos dois roadmaps. O plano de pacotes não depende da expiração.
+
 - 2026-12-17 — Versionamento do levantamento da revisão e049d2984, proposta de ADR, roadmap e planejamento dos incrementos. Os dois drafts de layout continuam em seu roadmap original. O ensaio de estrutura não aprova os contratos.
 
 ## 7. Final Report
 
 ### Delivered scope
-Proposta de trabalho. A aceitação depende dos critérios e ensaios acima.
+Censo reproduzível e matriz de custódia disponíveis para revisão. O aceite do contrato base e o fechamento ainda dependem de decisão e revisão.

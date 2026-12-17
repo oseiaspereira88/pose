@@ -1,6 +1,6 @@
 ---
 slug: pose-storage-sustainability
-status: draft
+status: active
 created_at: 2026-12-17
 depends_on:
 adrs: [adr:2026-12-17-storage-lifecycle-and-historical-verification.md]
@@ -10,7 +10,7 @@ adrs: [adr:2026-12-17-storage-lifecycle-and-historical-verification.md]
 
 Manter o POSE utilizável após anos de trabalho. O usuário deve conseguir localizar uma decisão antiga, entender o que continua verificável e controlar o espaço ocupado sem administrar manualmente o histórico de agentes.
 
-**Comece pela [decisão de ciclo de vida](../specs/2026-12-17-pose-storage-lifecycle-decision.md)** com a [ADR proposta](../adr/2026-12-17-storage-lifecycle-and-historical-verification.md) e o [levantamento de 17/12/2026](../../knowledge/reports/pose-storage-retention/2026-12-17/levantamento-retencao-pose.md). Este roadmap é planejamento. Não muda política, não aprova nenhuma expiração e não depende de um número de release.
+**Comece pela [decisão de ciclo de vida](../specs/2026-12-17-pose-storage-lifecycle-decision.md)** com a [ADR proposta](../adr/2026-12-17-storage-lifecycle-and-historical-verification.md) e o [levantamento de 17/12/2026](../../knowledge/reports/pose-storage-retention/2026-12-17/levantamento-retencao-pose.md). A execução começou em 17/12/2026 com a qualificação do contrato. Não muda política, não aprova nenhuma expiração e não depende de um número de release.
 
 ## Resultado esperado
 
