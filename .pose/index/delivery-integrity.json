@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "input_digest": "sha256:4f2bb486b76a74e8505b8ec98cecb3bfc86c6a5664590b8b5c5f1eecdd6f2850",
-  "provenance_digest": "sha256:1f534a077471f973ff7df5a4458c6f01693c7694d2b27e359a57bfd0348b82db",
+  "input_digest": "sha256:3a98e192323e470ec00035fe4f571dda87bd3eddba7060ab890e953c0746f6a7",
+  "provenance_digest": "sha256:1a813fa68a532a307d1aeee69ebfdaa06dca0f32c76e38022d79e5ec88ea94b8",
   "implied_edges": [
     "changes"
   ],
@@ -8803,6 +8803,13 @@
       "type": "artifact",
       "attributes": {
         "path": ".pose/reports/pose-integrated-agency-and-runtime-pilot.md"
+      }
+    },
+    {
+      "id": "artifact:.pose/reports/pose-storage-retention/2026-12-17/index-cost.md",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/reports/pose-storage-retention/2026-12-17/index-cost.md"
       }
     },
     {
@@ -109606,6 +109613,13 @@
       }
     },
     {
+      "id": "artifact:.pose/starts/pose-storage-index-publication-cost.json",
+      "type": "artifact",
+      "attributes": {
+        "path": ".pose/starts/pose-storage-index-publication-cost.json"
+      }
+    },
+    {
       "id": "artifact:.pose/starts/pose-storage-inventory.json",
       "type": "artifact",
       "attributes": {
@@ -125937,6 +125951,13 @@
       }
     },
     {
+      "id": "artifact:scripts/bench_index_publication.py",
+      "type": "artifact",
+      "attributes": {
+        "path": "scripts/bench_index_publication.py"
+      }
+    },
+    {
       "id": "artifact:scripts/bench_pose_storage.py",
       "type": "artifact",
       "attributes": {
@@ -127935,6 +127956,14 @@
       "attributes": {
         "diff_digest": "sha256:d566292b19a5ee6058bb8539270f63607ee7f4a054b5fd7577e309e03cdfaf18",
         "selector": "trailers:pose-lint-spec-validates-delivery-profiles"
+      }
+    },
+    {
+      "id": "change-set:cs-4d41976c3602",
+      "type": "change-set",
+      "attributes": {
+        "diff_digest": "sha256:cc12867e7e5f04577c91cdb9c85ee3d96cd22d77d17eedcc75d93f172bbc3370",
+        "selector": "trailers:pose-storage-index-publication-cost"
       }
     },
     {
@@ -142252,7 +142281,7 @@
       "id": "spec:pose-storage-index-publication-cost",
       "type": "spec",
       "attributes": {
-        "status": "draft"
+        "status": "in-progress"
       }
     },
     {
@@ -152102,6 +152131,11 @@
       "type": "implemented-by"
     },
     {
+      "from": "artifact:.pose/reports/pose-storage-retention/2026-12-17/index-cost.md",
+      "to": "delivery:capability:storage-index-publication-cost",
+      "type": "implemented-by"
+    },
+    {
       "from": "artifact:.pose/reports/pose-storage-retention/2026-12-17/scale.json",
       "to": "delivery:capability:storage-scale-benchmarks",
       "type": "implemented-by"
@@ -156364,6 +156398,11 @@
     {
       "from": "artifact:.pose/starts/pose-storage-artifact-classes.json",
       "to": "delivery:capability:storage-artifact-classes",
+      "type": "implemented-by"
+    },
+    {
+      "from": "artifact:.pose/starts/pose-storage-index-publication-cost.json",
+      "to": "delivery:capability:storage-index-publication-cost",
       "type": "implemented-by"
     },
     {
@@ -167537,6 +167576,11 @@
       "type": "implemented-by"
     },
     {
+      "from": "artifact:pose-mcp/internal/cli/index_generation_build.go",
+      "to": "delivery:capability:storage-index-publication-cost",
+      "type": "implemented-by"
+    },
+    {
       "from": "artifact:pose-mcp/internal/cli/index_generation_build_test.go",
       "to": "delivery:capability:closeout-review-policy-by-cost-benefit",
       "type": "implemented-by"
@@ -172469,6 +172513,11 @@
     {
       "from": "artifact:pose-mcp/internal/cli/storage.go",
       "to": "delivery:surface:storage-inventory",
+      "type": "implemented-by"
+    },
+    {
+      "from": "artifact:pose-mcp/internal/cli/storage_scale_test.go",
+      "to": "delivery:capability:storage-index-publication-cost",
       "type": "implemented-by"
     },
     {
@@ -179237,6 +179286,11 @@
       "type": "implemented-by"
     },
     {
+      "from": "artifact:pose-mcp/internal/pose/index_commit.go",
+      "to": "delivery:capability:storage-index-publication-cost",
+      "type": "implemented-by"
+    },
+    {
       "from": "artifact:pose-mcp/internal/pose/index_digests_round36_test.go",
       "to": "delivery:capability:review-batch-triage-file",
       "type": "implemented-by"
@@ -179319,6 +179373,11 @@
     {
       "from": "artifact:pose-mcp/internal/pose/index_generation.go",
       "to": "delivery:capability:review-batch-triage-file",
+      "type": "implemented-by"
+    },
+    {
+      "from": "artifact:pose-mcp/internal/pose/index_generation.go",
+      "to": "delivery:capability:storage-index-publication-cost",
       "type": "implemented-by"
     },
     {
@@ -185942,6 +186001,16 @@
       "type": "implemented-by"
     },
     {
+      "from": "artifact:pose-mcp/internal/pose/storage_index_cost.go",
+      "to": "delivery:capability:storage-index-publication-cost",
+      "type": "implemented-by"
+    },
+    {
+      "from": "artifact:pose-mcp/internal/pose/storage_index_cost_test.go",
+      "to": "delivery:capability:storage-index-publication-cost",
+      "type": "implemented-by"
+    },
+    {
       "from": "artifact:pose-mcp/internal/pose/storage_inventory.go",
       "to": "delivery:surface:storage-inventory",
       "type": "implemented-by"
@@ -190499,6 +190568,11 @@
     {
       "from": "artifact:scripts/bench_governance.py",
       "to": "delivery:capability:storage-scale-benchmarks",
+      "type": "implemented-by"
+    },
+    {
+      "from": "artifact:scripts/bench_index_publication.py",
+      "to": "delivery:capability:storage-index-publication-cost",
       "type": "implemented-by"
     },
     {
@@ -245003,12 +245077,22 @@
     },
     {
       "from": "spec:pose-storage-index-publication-cost",
+      "to": "artifact:.pose/reports/pose-storage-retention/2026-12-17/index-cost.md",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-storage-index-publication-cost",
+      "to": "artifact:.pose/starts/pose-storage-index-publication-cost.json",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-storage-index-publication-cost",
       "to": "artifact:pose-mcp/internal/cli/index_generation_build.go",
       "type": "declares"
     },
     {
       "from": "spec:pose-storage-index-publication-cost",
-      "to": "artifact:pose-mcp/internal/pose/delivery_integrity.go",
+      "to": "artifact:pose-mcp/internal/cli/storage_scale_test.go",
       "type": "declares"
     },
     {
@@ -245033,8 +245117,18 @@
     },
     {
       "from": "spec:pose-storage-index-publication-cost",
+      "to": "artifact:scripts/bench_index_publication.py",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-storage-index-publication-cost",
       "to": "delivery:capability:storage-index-publication-cost",
       "type": "delivers"
+    },
+    {
+      "from": "spec:pose-storage-index-publication-cost",
+      "to": "change-set:cs-4d41976c3602",
+      "type": "observed-by"
     },
     {
       "from": "spec:pose-storage-inventory",
@@ -294148,6 +294242,16 @@
     {
       "spec": "pose-storage-index-publication-cost",
       "action": "created",
+      "path": ".pose/reports/pose-storage-retention/2026-12-17/index-cost.md"
+    },
+    {
+      "spec": "pose-storage-index-publication-cost",
+      "action": "created",
+      "path": ".pose/starts/pose-storage-index-publication-cost.json"
+    },
+    {
+      "spec": "pose-storage-index-publication-cost",
+      "action": "created",
       "path": "pose-mcp/internal/pose/storage_index_cost.go"
     },
     {
@@ -294157,13 +294261,18 @@
     },
     {
       "spec": "pose-storage-index-publication-cost",
+      "action": "created",
+      "path": "scripts/bench_index_publication.py"
+    },
+    {
+      "spec": "pose-storage-index-publication-cost",
       "action": "modified",
       "path": "pose-mcp/internal/cli/index_generation_build.go"
     },
     {
       "spec": "pose-storage-index-publication-cost",
       "action": "modified",
-      "path": "pose-mcp/internal/pose/delivery_integrity.go"
+      "path": "pose-mcp/internal/cli/storage_scale_test.go"
     },
     {
       "spec": "pose-storage-index-publication-cost",
@@ -309444,7 +309553,7 @@
       ],
       "diff_digest": "sha256:a7a5d3b2a5b360a296399145c4d35f7e6515731b8697c96857cd95e91f03175c",
       "diff_rendering": "show/3",
-      "material_digest": "sha256:1a639bfc423bfaa53485528638582cd4ad0b7826cf7956db804c869bf5ae78e5",
+      "material_digest": "sha256:b48a8167555a4cca4d72df8ee7ef925c7ba0a4eba405b5a5b9197a5d68d20ad9",
       "material_inputs": {
         "names": [
           ".pose/execution/actions/act-bb2c742770d8a132.jsonl",
@@ -317874,7 +317983,7 @@
       ],
       "diff_digest": "sha256:973eccb1cd324feae002e9e814e838553b32048ac6ffdaf927b810527701a670",
       "diff_rendering": "show/3",
-      "material_digest": "sha256:f67efa1dda7af29314559140c4ca9bf610a6ebbf7f5bb80dc7c4ae7d10a52e1e",
+      "material_digest": "sha256:83daf0ca150e1c98cb6ea5c32ea64e6264c67a660942f6bb3c83166bbbbb3c5b",
       "material_inputs": {
         "names": [
           ".pose/adr/2026-11-18-bind-retroactive-delivery-attribution-to-signed-git-ranges.md",
@@ -318762,7 +318871,7 @@
       ],
       "diff_digest": "sha256:0a086a8c7bc7b79c66c85691bee417b0e2b77850df2d62f754351a951ba4ba94",
       "diff_rendering": "show/3",
-      "material_digest": "sha256:bc05bbd5249bba62e6e8f76e0d95f1829ee5e91d77007efc3f7f142827650aa9",
+      "material_digest": "sha256:0fc76910b1a75a35e4995542d1e4264b12ce18b176b4eddc57bd8b240326f64d",
       "material_inputs": {
         "names": [
           ".pose/adr/2026-12-06-history-attribution-baseline.md",
@@ -321284,7 +321393,7 @@
       ],
       "diff_digest": "sha256:d2b1ee8eac3840a5b6077e8411803ce30df34076a2517b3d12d761fd606ef2e7",
       "diff_rendering": "show/3",
-      "material_digest": "sha256:f084277845727beac7a6739b5c2ddc883fe7fb9e27e673e125c8fe202980f173",
+      "material_digest": "sha256:2f99a472dbe0905b5b624264809040ec08dfd43da535a08ff9733a5ec86709d0",
       "material_inputs": {
         "names": [
           ".pose/adr/2026-12-15-local-disk-operations-trust-the-same-user.md",
@@ -339627,7 +339736,7 @@
       ],
       "diff_digest": "sha256:fc10c1b7adeb08df166bd69afee2e77b956486a4ad15baaf8e52e77600ed7416",
       "diff_rendering": "show/3",
-      "material_digest": "sha256:48b956cbff8fbe6bc0478c02c868c5b6be5682ec43e52ff5ad98833ca26f9752",
+      "material_digest": "sha256:da22eacb4239cf4a84006a8987092bc1e85ed9cee782ca39061967da3c7e71a0",
       "material_inputs": {
         "names": [
           ".pose/indexes/delivery-integrity.json",
@@ -349713,6 +349822,78 @@
           "pose-mcp/internal/cli/surface_check.go",
           "pose-mcp/internal/pose/spec.go",
           "pose-mcp/internal/pose/spec_test.go"
+        ]
+      }
+    },
+    {
+      "id": "cs-4d41976c3602",
+      "spec": "pose-storage-index-publication-cost",
+      "selector": "trailers:pose-storage-index-publication-cost",
+      "base": "b60955e10fc17ab9e6a213a93b6ab62c99c444ad^",
+      "head": "b60955e10fc17ab9e6a213a93b6ab62c99c444ad",
+      "resolved_base": "ab868ffb30d375f62d19d8f7039fa9d922df0df7",
+      "resolved_head": "b60955e10fc17ab9e6a213a93b6ab62c99c444ad",
+      "commits": [
+        "b60955e10fc17ab9e6a213a93b6ab62c99c444ad"
+      ],
+      "paths": [
+        {
+          "action": "created",
+          "path": ".pose/starts/pose-storage-index-publication-cost.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/pose-storage-retention/2026-12-17/index-cost.md"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/storage_index_cost.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/storage_index_cost_test.go"
+        },
+        {
+          "action": "created",
+          "path": "scripts/bench_index_publication.py"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/specs/2026-12-17-pose-storage-index-publication-cost.md"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/index_generation_build.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/storage_scale_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/index_commit.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/index_generation.go"
+        }
+      ],
+      "diff_digest": "sha256:cc12867e7e5f04577c91cdb9c85ee3d96cd22d77d17eedcc75d93f172bbc3370",
+      "diff_rendering": "show/3",
+      "material_digest": "sha256:017769be23f84c8a2299bd95a2b78e514b2655d4d251a721ffca6fc2e4b357f2",
+      "material_inputs": {
+        "names": [
+          ".pose/execution/starts/pose-storage-index-publication-cost.json",
+          ".pose/indexes/validation-matrix.json",
+          ".pose/knowledge/reports/pose-storage-retention/2026-12-17/index-cost.md",
+          ".pose/project/specs/2026-12-17-pose-storage-index-publication-cost.md",
+          "pose-mcp/internal/cli/index_generation_build.go",
+          "pose-mcp/internal/cli/storage_scale_test.go",
+          "pose-mcp/internal/pose/index_commit.go",
+          "pose-mcp/internal/pose/index_generation.go",
+          "pose-mcp/internal/pose/storage_index_cost.go",
+          "pose-mcp/internal/pose/storage_index_cost_test.go",
+          "scripts/bench_index_publication.py"
         ]
       }
     },
@@ -423670,7 +423851,7 @@
       ],
       "diff_digest": "sha256:7b99b24210cc639c1478b72bc527c6c7f6fb2287c9d984474441d5379f9a5c16",
       "diff_rendering": "show/3",
-      "material_digest": "sha256:a75ff4a11da5e7b17c4fc1e4f5578ce9abf77414ece8e5bd7754f210ec0da51c",
+      "material_digest": "sha256:9477e4026677f57152554bf41c775e88f07fd7bd515d4a8d6986afebf07e5233",
       "material_inputs": {
         "names": [
           ".pose/indexes/delivery-integrity.json",
@@ -446765,7 +446946,7 @@
         "pose-mcp/internal/scaffold/distpolicy/distpolicy_test.go",
         "tests/journeys/install-and-upgrade.sh"
       ],
-      "material_digest": "sha256:3482a335fa96ff59a20a4472aa331fc0c11151197a387bf9427f54aae8524a3f",
+      "material_digest": "sha256:4c17fe90d983c5fc31c9094a3e73dd32136b752b839cae0ecf37d56185d1cb37",
       "material_inputs": {
         "names": [
           ".pose/adr/2026-11-03-governance-reads-use-bounded-operation-scoped-views.md",
@@ -458941,7 +459122,7 @@
         "pose-mcp/internal/pose/update_preview_confinement_test.go",
         "pose-mcp/internal/pose/update_preview_facts_test.go"
       ],
-      "material_digest": "sha256:32bf4c32656f877f5d9a684c2d7e943e87ff2fc40420dc3846bffe25eef50632",
+      "material_digest": "sha256:41e66693e5e78dbfb03941d3847593174741697e9a988b1061638a8c2522faaa",
       "material_inputs": {
         "names": [
           ".pose/adr/2026-10-22-update-preview-records-the-shared-execution-in-an-operation-scoped-view.md",
@@ -466650,7 +466831,7 @@
         "pose-mcp/internal/scaffold/dist/POSE.md",
         "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md"
       ],
-      "material_digest": "sha256:b0266f79fa09ea3dcb343cd9bf56ebd3c1666787108c99b48fe119f9e536cbae",
+      "material_digest": "sha256:96a545cc24ab40f26a3cabc35c8c2f2daa14b6f55b66e5e5a2acda171cc29b3f",
       "material_inputs": {
         "names": [
           ".pose/assessments/README.md",
@@ -467253,7 +467434,7 @@
       ],
       "diff_digest": "sha256:fc531d51cd2994d1a3afcfe530407ad571aa904c5e53cd1f376bfb45e9997795",
       "diff_rendering": "show/3",
-      "material_digest": "sha256:aa70fbae9e50d356ef4748832519e553dbb5db34e81918213a7e06f8b9b07024",
+      "material_digest": "sha256:57a13c3f09a784ee1b15f6880678928dd17fa9a5d19586b244152307be9ae4bb",
       "material_inputs": {
         "names": [
           ".pose/indexes/delivery-integrity.json",
@@ -468895,7 +469076,7 @@
       ],
       "diff_digest": "sha256:87bf38e3823a96812d162b351f4b0b0c05dc76e7fe1e943a993ee476bc81a272",
       "diff_rendering": "show/3",
-      "material_digest": "sha256:2beefd9e3a292788a3fe345094b494a9c645692a1d9e621473fa0f0dfa958eba",
+      "material_digest": "sha256:01b2f34f52c9aa3ece4d40e7234879a08baa5efc7aebf3ae2e226b476055346e",
       "material_inputs": {
         "names": [
           ".pose/closeout-plans/spec-pose-instance-cache-family.json",
@@ -480516,7 +480697,7 @@
       ],
       "diff_digest": "sha256:3bdd31e284c37825ddd5aab1e444ef86e83997be018152e881d59e1837d73b76",
       "diff_rendering": "show/3",
-      "material_digest": "sha256:168d86632f3954eb5d59cf9a3e1a87d6f8249c477e74fb8e2b29fffbcbfb4a21",
+      "material_digest": "sha256:337d5c73da98896944ca68d5723aa2997df461d14af0ec25f1de8e19aeb3f333",
       "material_inputs": {
         "names": [
           ".pose/indexes/delivery-integrity.json",
@@ -480633,7 +480814,7 @@
       ],
       "diff_digest": "sha256:58a46cc3168cbf0190084cac5ff110975362c135cddc69fe2f115feab9a2a395",
       "diff_rendering": "show/3",
-      "material_digest": "sha256:994e1a5974c992ab656a8bebf1e6636481b8f644f59943311a5a01bdc9be9a17",
+      "material_digest": "sha256:c89e1af716ad61e7a3b5d51301d397417ba1be7fc00e183aafa2ebb19fc9e600",
       "material_inputs": {
         "names": [
           ".pose/indexes/delivery-integrity.json",
@@ -486479,7 +486660,7 @@
         "pose-mcp/internal/pose/index_material_kept.go",
         "pose-mcp/internal/pose/index_material_kept_test.go"
       ],
-      "material_digest": "sha256:f8cf912ba33c3af696bd0950a85a6bca432ad3ad952f4eb117b46329e2f48954",
+      "material_digest": "sha256:c7b0a2eccd820983d93e583f4c102f090f9310caab752f3e9790f2a3f1cc617a",
       "material_inputs": {
         "names": [
           ".pose/adr/2026-11-03-governance-reads-use-bounded-operation-scoped-views.md",
@@ -496328,7 +496509,7 @@
       ],
       "diff_digest": "sha256:e657e08a8f646892057c5256290fcede876fab4a0756194064c0000558ddeb09",
       "diff_rendering": "show/3",
-      "material_digest": "sha256:60cdf4c707afd31f5998dc8b0b0164c18aa686148d3fd5ac965065be7a4776f1",
+      "material_digest": "sha256:77e052afb988864665f0d24c6fb891eed663a58e67841a3809c2954717cac921",
       "material_inputs": {
         "names": [
           ".pose/execution/starts/pose-storage-scale-benchmarks.json",
@@ -509402,7 +509583,7 @@
       ],
       "diff_digest": "sha256:d4019ccb27e58950f20a4830a8106640a54c40e665cdbdfc7f61df1f2aee4790",
       "diff_rendering": "show/3",
-      "material_digest": "sha256:b9717078bb811c677b3af9ff4fbe576d81d0b3c9cfafa13cb070b74bb3de2e88",
+      "material_digest": "sha256:90db174baa05a41daa907c6793d11ad91fe6971ff30065cd7d65e59a7181b4e8",
       "material_inputs": {
         "names": [
           ".pose/adr/2026-12-15-an-index-commit-carries-pose-index-not-a-spec.md",
@@ -511093,7 +511274,7 @@
         "pose-mcp/internal/scaffold/distpolicy/distpolicy.go",
         "pose-mcp/internal/scaffold/distpolicy/distpolicy_test.go"
       ],
-      "material_digest": "sha256:378b7776bbb14b86d24e8f817337b508a51e64dc57032c6a8e5735719cc1902f",
+      "material_digest": "sha256:faaba1ec9a1282647832f1aef03159a6e01e86883219c64c20ef5d19f446ea2e",
       "material_inputs": {
         "names": [
           ".gitignore",
@@ -520901,6 +521082,9 @@
     ".pose/reports/pose-integrated-agency-and-runtime-pilot.md": [
       "pose-integrated-agency-and-runtime-pilot"
     ],
+    ".pose/reports/pose-storage-retention/2026-12-17/index-cost.md": [
+      "pose-storage-index-publication-cost"
+    ],
     ".pose/reports/pose-storage-retention/2026-12-17/levantamento-retencao-pose.md": [
       "pose-storage-lifecycle-decision"
     ],
@@ -523610,6 +523794,9 @@
     ],
     ".pose/starts/pose-storage-artifact-classes.json": [
       "pose-storage-artifact-classes"
+    ],
+    ".pose/starts/pose-storage-index-publication-cost.json": [
+      "pose-storage-index-publication-cost"
     ],
     ".pose/starts/pose-storage-inventory.json": [
       "pose-storage-inventory"
@@ -528128,6 +528315,7 @@
       "pose-storage-retention-profiles"
     ],
     "pose-mcp/internal/cli/storage_scale_test.go": [
+      "pose-storage-index-publication-cost",
       "pose-storage-scale-benchmarks"
     ],
     "pose-mcp/internal/cli/storage_test.go": [
@@ -529594,7 +529782,6 @@
       "pose-release-archival-attested-by-the-ledger",
       "pose-review-guard-reads-the-integrity-graph-in-place",
       "pose-spec-archive-preserves-reference-history",
-      "pose-storage-index-publication-cost",
       "pose-update-dry-run-reports-the-whole-update",
       "pose-validation-evidence-material-binding"
     ],
@@ -533915,6 +534102,9 @@
       "pose-instance-layout-switch",
       "pose-storage-scale-benchmarks"
     ],
+    "scripts/bench_index_publication.py": [
+      "pose-storage-index-publication-cost"
+    ],
     "scripts/bench_pose_storage.py": [
       "pose-storage-scale-benchmarks"
     ],
@@ -534750,15 +534940,6 @@
       "change_set": "cs-3d451e5a671c",
       "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
       "remediation": "declare a typed delivery target or narrow the attributed change set"
-    },
-    {
-      "id": "dif-121130354dc2",
-      "code": "action-mismatch",
-      "severity": "error",
-      "spec": "pose-storage-index-publication-cost",
-      "path": "pose-mcp/internal/pose/storage_index_cost_test.go",
-      "message": "declared artifact action is absent from the attributed Git change sets",
-      "remediation": "no Git change sets are attributed to spec pose-storage-index-publication-cost (ensure commits carry 'POSE-Spec: pose-storage-index-publication-cost' trailer or generate report with pose report)"
     },
     {
       "id": "dif-125586c95d64",
@@ -535784,15 +535965,6 @@
       "remediation": "declare and reconcile exact artifacts before asserting delivery"
     },
     {
-      "id": "dif-3156aabff587",
-      "code": "action-mismatch",
-      "severity": "error",
-      "spec": "pose-storage-index-publication-cost",
-      "path": "pose-mcp/internal/pose/index_generation.go",
-      "message": "declared artifact action is absent from the attributed Git change sets",
-      "remediation": "no Git change sets are attributed to spec pose-storage-index-publication-cost (ensure commits carry 'POSE-Spec: pose-storage-index-publication-cost' trailer or generate report with pose report)"
-    },
-    {
       "id": "dif-3156d946be99",
       "code": "undeclared-delivery",
       "severity": "error",
@@ -535984,15 +536156,6 @@
       "path": ".pose/changelogs/unreleased/pose-release-publication-evidence-replay.md",
       "message": "declared current artifact is not tracked at the selected head; no release manifest archives .pose/changelogs/unreleased/pose-release-publication-evidence-replay.md",
       "remediation": "correct the exact path or commit the artifact before closeout"
-    },
-    {
-      "id": "dif-397a9e1bf832",
-      "code": "action-mismatch",
-      "severity": "error",
-      "spec": "pose-storage-index-publication-cost",
-      "path": "pose-mcp/internal/pose/delivery_integrity.go",
-      "message": "declared artifact action is absent from the attributed Git change sets",
-      "remediation": "no Git change sets are attributed to spec pose-storage-index-publication-cost (ensure commits carry 'POSE-Spec: pose-storage-index-publication-cost' trailer or generate report with pose report)"
     },
     {
       "id": "dif-398d52cf67fe",
@@ -536887,15 +537050,6 @@
       "severity": "error",
       "spec": "pose-proportional-next-action",
       "path": "pose-mcp/internal/pose/proportional_next_action_test.go",
-      "message": "declared current artifact is not tracked at the selected head",
-      "remediation": "correct the exact path or commit the artifact before closeout"
-    },
-    {
-      "id": "dif-57653f8094e3",
-      "code": "existence",
-      "severity": "error",
-      "spec": "pose-storage-index-publication-cost",
-      "path": "pose-mcp/internal/pose/storage_index_cost.go",
       "message": "declared current artifact is not tracked at the selected head",
       "remediation": "correct the exact path or commit the artifact before closeout"
     },
@@ -538666,15 +538820,6 @@
       "remediation": "no Git change sets are attributed to spec pose-storage-operator-experience (ensure commits carry 'POSE-Spec: pose-storage-operator-experience' trailer or generate report with pose report)"
     },
     {
-      "id": "dif-8a9c3c345b2f",
-      "code": "action-mismatch",
-      "severity": "error",
-      "spec": "pose-storage-index-publication-cost",
-      "path": "pose-mcp/internal/pose/storage_index_cost.go",
-      "message": "declared artifact action is absent from the attributed Git change sets",
-      "remediation": "no Git change sets are attributed to spec pose-storage-index-publication-cost (ensure commits carry 'POSE-Spec: pose-storage-index-publication-cost' trailer or generate report with pose report)"
-    },
-    {
       "id": "dif-8ae5386b5c0f",
       "code": "action-mismatch",
       "severity": "error",
@@ -538766,15 +538911,6 @@
       "change_set": "cs-5ba3b2d3828c",
       "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
       "remediation": "declare a typed delivery target or narrow the attributed change set"
-    },
-    {
-      "id": "dif-8d7469058150",
-      "code": "action-mismatch",
-      "severity": "error",
-      "spec": "pose-storage-index-publication-cost",
-      "path": "pose-mcp/internal/cli/index_generation_build.go",
-      "message": "declared artifact action is absent from the attributed Git change sets",
-      "remediation": "no Git change sets are attributed to spec pose-storage-index-publication-cost (ensure commits carry 'POSE-Spec: pose-storage-index-publication-cost' trailer or generate report with pose report)"
     },
     {
       "id": "dif-8da30b6158c7",
@@ -540803,15 +540939,6 @@
       "remediation": "correct the exact path or commit the artifact before closeout"
     },
     {
-      "id": "dif-c6cf474812d1",
-      "code": "unconnected-artifact",
-      "severity": "error",
-      "spec": "pose-storage-index-publication-cost",
-      "path": "capability:storage-index-publication-cost",
-      "message": "delivery target has no structured artifact provenance",
-      "remediation": "declare and reconcile exact artifacts before asserting delivery"
-    },
-    {
       "id": "dif-c6e8b59d914c",
       "code": "action-mismatch",
       "severity": "error",
@@ -541350,15 +541477,6 @@
       "path": "pose-mcp/internal/cli/release_prepare_record_recovery_test.go",
       "message": "declared current artifact is not tracked at the selected head",
       "remediation": "correct the exact path or commit the artifact before closeout"
-    },
-    {
-      "id": "dif-d5c0f25038a2",
-      "code": "action-mismatch",
-      "severity": "error",
-      "spec": "pose-storage-index-publication-cost",
-      "path": "pose-mcp/internal/pose/index_commit.go",
-      "message": "declared artifact action is absent from the attributed Git change sets",
-      "remediation": "no Git change sets are attributed to spec pose-storage-index-publication-cost (ensure commits carry 'POSE-Spec: pose-storage-index-publication-cost' trailer or generate report with pose report)"
     },
     {
       "id": "dif-d60e616d5cf6",
@@ -542868,15 +542986,6 @@
       "severity": "error",
       "spec": "pose-storage-rollout",
       "path": "pose-mcp/internal/pose/storage_adoption_test.go",
-      "message": "declared current artifact is not tracked at the selected head",
-      "remediation": "correct the exact path or commit the artifact before closeout"
-    },
-    {
-      "id": "dif-fc9941c39f56",
-      "code": "existence",
-      "severity": "error",
-      "spec": "pose-storage-index-publication-cost",
-      "path": "pose-mcp/internal/pose/storage_index_cost_test.go",
       "message": "declared current artifact is not tracked at the selected head",
       "remediation": "correct the exact path or commit the artifact before closeout"
     },
@@ -559561,6 +559670,15 @@
     ],
     "capability:storage-index-publication-cost": [
       "spec:pose-storage-index-publication-cost",
+      "artifact:.pose/reports/pose-storage-retention/2026-12-17/index-cost.md",
+      "artifact:.pose/starts/pose-storage-index-publication-cost.json",
+      "artifact:pose-mcp/internal/pose/storage_index_cost.go",
+      "artifact:pose-mcp/internal/pose/storage_index_cost_test.go",
+      "artifact:scripts/bench_index_publication.py",
+      "artifact:pose-mcp/internal/cli/index_generation_build.go",
+      "artifact:pose-mcp/internal/cli/storage_scale_test.go",
+      "artifact:pose-mcp/internal/pose/index_commit.go",
+      "artifact:pose-mcp/internal/pose/index_generation.go",
       "delivery:capability:storage-index-publication-cost",
       "entrypoint:pose-mcp/cmd/pose/main.go"
     ],
