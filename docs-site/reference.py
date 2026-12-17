@@ -75,11 +75,43 @@ def check_examples():
             raise SystemExit(f"Historical file moved again: {link}")
 
 
+# Labels and pinned examples that name the published baseline. Statements of
+# fact about a release ("measured with v7.4.1") stay as written.
+BASELINE_LABELS = re.compile(
+    r"(?:compare with|Applies to:\*\* POSE|unavailable in|published baseline) v?(\d+\.\d+\.\d+)"
+    r"|releases/download/v(\d+\.\d+\.\d+)"
+    r"|/(?:blob|tree)/v(\d+\.\d+\.\d+)"
+    r"|pose_(\d+\.\d+\.\d+)_"
+)
+
+
+def check_baseline():
+    """Every page that names the published baseline names the one the engine
+    builds from, so a release that moves the baseline fails here until the
+    pages follow it."""
+    source = (root / "pose-mcp/internal/version/version.go").read_text()
+    baseline = re.search(r'^var Version = "(\d+\.\d+\.\d+)"', source, re.M)[1]
+    stale = []
+    for path in sorted((root / "docs-site/docs").rglob("*.md")):
+        for number, line in enumerate(path.read_text().splitlines(), 1):
+            for match in BASELINE_LABELS.finditer(line):
+                named = next(group for group in match.groups() if group)
+                if named != baseline:
+                    stale.append(f"{path.relative_to(root)}:{number} names v{named}")
+    if stale:
+        raise SystemExit(
+            f"The published baseline is v{baseline}; these pages name another "
+            "(the settings page comes from pose-mcp/internal/pose/settings_reference.go):\n"
+            + "\n".join(stale)
+        )
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--write", action="store_true")
     args = parser.parse_args()
     check_examples()
+    check_baseline()
     for page, rows in [("cli", commands), ("mcp", risks), ("product-roadmaps", roadmaps)]:
         path = root / f"docs-site/docs/{page}.md"
         old = path.read_text()
