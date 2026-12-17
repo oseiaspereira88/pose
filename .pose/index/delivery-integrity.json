@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "input_digest": "sha256:1ec34354f7e696a0eee5a35be1b0feb763c914d986c2887059a9c8b544db62ef",
-  "provenance_digest": "sha256:50d5bd9e22cc85589b51ea5e749807b0a62c067dae968f7990489a755c8519fa",
+  "input_digest": "sha256:7ca1f04474f4e45391af208038a11328f481cf46b4ec68366bdf429abda1bec2",
+  "provenance_digest": "sha256:69d22d30961fb73922419d1a3be2523a29a6a05f7dac12267d48eaf661cc32fa",
   "implied_edges": [
     "changes"
   ],
@@ -127619,6 +127619,14 @@
       }
     },
     {
+      "id": "change-set:cs-3c91f13fa9bf",
+      "type": "change-set",
+      "attributes": {
+        "diff_digest": "sha256:69792abd33c66550a7b4358058e1b94d7bcef15b50c0a5f19718dc3052b5a160",
+        "selector": "trailers:pose-storage-scale-benchmarks"
+      }
+    },
+    {
       "id": "change-set:cs-3cdf716fb989",
       "type": "change-set",
       "attributes": {
@@ -127808,14 +127816,6 @@
       "attributes": {
         "diff_digest": "sha256:f85cf88cfb115aa815c9196dc45d84b69d2f6df1bf95b4332f46eea326ddd0a2",
         "selector": "trailers:pose-cli-universal-help-and-subcommand-introspection"
-      }
-    },
-    {
-      "id": "change-set:cs-4565a76b7ac1",
-      "type": "change-set",
-      "attributes": {
-        "diff_digest": "sha256:0643f98b576a0f94e0a20de127206c5bbe494cbb41c9e782adfa4d87ab44221a",
-        "selector": "trailers:pose-storage-scale-benchmarks"
       }
     },
     {
@@ -245661,7 +245661,7 @@
     },
     {
       "from": "spec:pose-storage-scale-benchmarks",
-      "to": "change-set:cs-4565a76b7ac1",
+      "to": "change-set:cs-3c91f13fa9bf",
       "type": "observed-by"
     },
     {
@@ -337050,6 +337050,85 @@
       }
     },
     {
+      "id": "cs-3c91f13fa9bf",
+      "spec": "pose-storage-scale-benchmarks",
+      "selector": "trailers:pose-storage-scale-benchmarks",
+      "base": "aa18c75d256ef8b8a8b3b063931c9f487e5b44fc^",
+      "head": "4551e8d6eee953408bd797d6a583a11274b3751b",
+      "resolved_base": "970d0645064b8454ca2127198b706aac277b4e9d",
+      "resolved_head": "4551e8d6eee953408bd797d6a583a11274b3751b",
+      "commits": [
+        "aa18c75d256ef8b8a8b3b063931c9f487e5b44fc",
+        "c162ebadc825c01b3ccc7ffd0010bd3ec3410e08",
+        "4551e8d6eee953408bd797d6a583a11274b3751b"
+      ],
+      "paths": [
+        {
+          "action": "created",
+          "path": ".pose/starts/pose-storage-scale-benchmarks.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/pose-storage-retention/2026-12-17/scale.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/pose-storage-retention/2026-12-17/scale.md"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/storage_scale_test.go"
+        },
+        {
+          "action": "created",
+          "path": "scripts/bench_pose_storage.py"
+        },
+        {
+          "action": "created",
+          "path": "scripts/pose-storage-budgets.json"
+        },
+        {
+          "action": "created",
+          "path": "scripts/test_bench_pose_storage.py"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/indexes/validation-matrix.json"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/specs/2026-12-17-pose-storage-scale-benchmarks.md"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/lintspec.go"
+        },
+        {
+          "action": "modified",
+          "path": "scripts/bench_governance.py"
+        }
+      ],
+      "diff_digest": "sha256:69792abd33c66550a7b4358058e1b94d7bcef15b50c0a5f19718dc3052b5a160",
+      "diff_rendering": "show/3",
+      "material_digest": "sha256:06ff0ab6188b7c5b2548de5328f490539f6a54a4dc196e9cd5dd1d18ef7720c3",
+      "material_inputs": {
+        "names": [
+          ".pose/execution/starts/pose-storage-scale-benchmarks.json",
+          ".pose/governance/validation-matrix.json",
+          ".pose/indexes/validation-matrix.json",
+          ".pose/knowledge/reports/pose-storage-retention/2026-12-17/scale.json",
+          ".pose/knowledge/reports/pose-storage-retention/2026-12-17/scale.md",
+          ".pose/project/specs/2026-12-17-pose-storage-scale-benchmarks.md",
+          "pose-mcp/internal/cli/lintspec.go",
+          "pose-mcp/internal/cli/storage_scale_test.go",
+          "scripts/bench_governance.py",
+          "scripts/bench_pose_storage.py",
+          "scripts/pose-storage-budgets.json",
+          "scripts/test_bench_pose_storage.py"
+        ]
+      }
+    },
+    {
       "id": "cs-3cdf716fb989",
       "spec": "pose-artifact-provenance-ledger",
       "selector": "range:5403f56..HEAD",
@@ -343556,84 +343635,6 @@
           "pose-mcp/internal/cli/help.go",
           "pose-mcp/internal/cli/help_catalog.go",
           "pose-mcp/internal/cli/help_test.go"
-        ]
-      }
-    },
-    {
-      "id": "cs-4565a76b7ac1",
-      "spec": "pose-storage-scale-benchmarks",
-      "selector": "trailers:pose-storage-scale-benchmarks",
-      "base": "aa18c75d256ef8b8a8b3b063931c9f487e5b44fc^",
-      "head": "c162ebadc825c01b3ccc7ffd0010bd3ec3410e08",
-      "resolved_base": "970d0645064b8454ca2127198b706aac277b4e9d",
-      "resolved_head": "c162ebadc825c01b3ccc7ffd0010bd3ec3410e08",
-      "commits": [
-        "aa18c75d256ef8b8a8b3b063931c9f487e5b44fc",
-        "c162ebadc825c01b3ccc7ffd0010bd3ec3410e08"
-      ],
-      "paths": [
-        {
-          "action": "created",
-          "path": ".pose/starts/pose-storage-scale-benchmarks.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/reports/pose-storage-retention/2026-12-17/scale.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/reports/pose-storage-retention/2026-12-17/scale.md"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/storage_scale_test.go"
-        },
-        {
-          "action": "created",
-          "path": "scripts/bench_pose_storage.py"
-        },
-        {
-          "action": "created",
-          "path": "scripts/pose-storage-budgets.json"
-        },
-        {
-          "action": "created",
-          "path": "scripts/test_bench_pose_storage.py"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/indexes/validation-matrix.json"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/specs/2026-12-17-pose-storage-scale-benchmarks.md"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/lintspec.go"
-        },
-        {
-          "action": "modified",
-          "path": "scripts/bench_governance.py"
-        }
-      ],
-      "diff_digest": "sha256:0643f98b576a0f94e0a20de127206c5bbe494cbb41c9e782adfa4d87ab44221a",
-      "diff_rendering": "show/3",
-      "material_digest": "sha256:6365130d588362079f6a94d8957895e88bd5dbadb57acd66da4f7f02fa87fd59",
-      "material_inputs": {
-        "names": [
-          ".pose/execution/starts/pose-storage-scale-benchmarks.json",
-          ".pose/governance/validation-matrix.json",
-          ".pose/indexes/validation-matrix.json",
-          ".pose/knowledge/reports/pose-storage-retention/2026-12-17/scale.json",
-          ".pose/knowledge/reports/pose-storage-retention/2026-12-17/scale.md",
-          ".pose/project/specs/2026-12-17-pose-storage-scale-benchmarks.md",
-          "pose-mcp/internal/cli/lintspec.go",
-          "pose-mcp/internal/cli/storage_scale_test.go",
-          "scripts/bench_governance.py",
-          "scripts/bench_pose_storage.py",
-          "scripts/pose-storage-budgets.json",
-          "scripts/test_bench_pose_storage.py"
         ]
       }
     },
