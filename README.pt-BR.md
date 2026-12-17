@@ -35,7 +35,7 @@ Go nativo, Apache-2.0, local-first.
 
 ```mermaid
 flowchart LR
-  D[discover] --> S[specify] --> R[route] --> E[execute] --> P[prove] --> C[close] --> L[learn]
+  D[discover] --> S[specify] --> G[start] --> E[execute] --> P[prove] --> V[review] --> C[close] --> L[learn]
   L -. contexto versionado no repositório .-> D
 ```
 
@@ -203,13 +203,69 @@ pose suggest feature
 pose lint-spec customer-export --ready-check
 ```
 
-Espere `spec.ready=false`. Preencha Intent, R1 e Technical Plan no arquivo
-impresso. Repita o lint até obter `spec.ready=true`. Execute
-`pose start spec:customer-export` e revise a prévia antes de usar sua digest.
-Implemente, rode `pose validate --strict` e faça commits com o trailer
-`POSE-Spec: customer-export`. Ligue R1 ao teste. O [passo a passo de fechamento](docs-site/docs/quickstart.md#chapter-5-the-exit-gate-review-and-close)
-mostra como interpretar a espera, obter o julgamento, retomar `pose close`
-e conferir `done`. O lint sozinho não fecha a spec.
+Espere `spec.ready=false`: o gate de entrada recusa uma spec vazia. Depois:
+
+1. **Deixe a spec pronta.** Preencha Intent, R1 e Technical Plan no arquivo
+   impresso e repita o lint até obter `spec.ready=true`.
+2. **Inicie.** `pose start spec:customer-export` mostra uma prévia e uma
+   digest. Revise a prévia e aplique exatamente ela com `--apply --digest <digest>`.
+   A spec passa a `in-progress`, com uma linha de base registrada.
+3. **Implemente e prove.** Faça cada commit com o trailer
+   `POSE-Spec: customer-export`, rode `pose validate --strict` e ligue R1 ao
+   teste que o comprova.
+4. **Revise e feche.** `pose close spec:customer-export --apply --reviewer <id>` sela a
+   evidência e para diante de um julgamento que não pode dar a si mesmo.
+   Alguém além de quem implementou revisa o sujeito selado; depois,
+   `pose close --resume` marca a spec como `done`.
+
+O [tutorial](docs-site/docs/quickstart.md#chapter-5-the-exit-gate-review-and-close)
+executa cada passo, inclusive as recusas. O lint sozinho não fecha a spec.
+
+## Como o trabalho flui na branch de desenvolvimento
+
+A release acima conduz uma spec por vez, com todos os gates por spec. A
+branch de desenvolvimento, com a qual o próprio POSE é construído, acrescenta
+o que permite aos agentes conduzir muitas specs enquanto as pessoas ficam com
+os julgamentos. Estes comandos [não existem na release mais recente](docs-site/docs/command-compatibility.md).
+
+```mermaid
+
+flowchart LR
+  P[planejar] --> I[implementar em paralelo] --> W[aguardar in-progress]
+  W --> B[lote: validar e selar uma vez]
+  B --> R[revisão independente por grupo] --> T[decidir cada follow-up]
+  T -- fix --> I
+  T -- wait --> C[fechar e registrar]
+
+```
+
+- **Faça commit sob a spec.** `pose commit --spec <slug> -m <mensagem> <caminho>...`
+  grava o bloco de trailer de onde os change sets são lidos.
+- **Revise com independência.** `pose review bundle <escopo> --seal` fixa o
+  que é revisado; `pose delegate review <escopo>` entrega a outro agente,
+  tentando primeiro outro vendor, depois outro modelo, até o piso que o seu
+  `review.json` define (`review.independence_default`). Uma pessoa também
+  pode atestar.
+- **Adie os gates.** Com `pose settings set gates.mode deferred --apply`, as
+  specs prontas aguardam em `in-progress` até `gates.batch_ceiling`, e o
+  `pose check` avisa quando o lote venceu. `pose specs parallel-plan` escolhe
+  specs independentes para implementar ao mesmo tempo, cada uma no seu
+  `pose specs worktree <slug> --apply`.
+- **Revise o lote.** `pose review batch prepare --trailer <slug> --lead <vendor/modelo>`
+  valida e sela uma vez no topo do lote; `run` revisa os grupos que
+  `pose review groups` propõe; `triage` registra `fix` ou `wait`, com motivo,
+  para cada follow-up; e `finish` traz os registros para a branch. Uma
+  aprovação fecha sozinha quando suas dependências estão `done`.
+- **Pergunte, não adivinhe.** Uma decisão que só uma pessoa pode tomar vira
+  uma `pose action`, que bloqueia o fechamento até essa pessoa assinar a
+  resposta.
+- **Use a máquina.** `machine.jobs` define quanto dela o `pose validate` usa;
+  `pose cleanup` e `housekeeping.auto_cleanup` recolhem o que as execuções
+  deixam em `TMPDIR`.
+
+`pose settings` lista cada chave com seu valor e origem;
+[Settings](docs-site/docs/settings.md) e [Review and trust](docs-site/docs/review-and-trust.md)
+explicam cada uma.
 
 ### Traga specs de outra ferramenta SDD
 
@@ -230,7 +286,7 @@ Kit e importação do OpenSpec — cada uma com um guia progressivo de
 visibilidade até gate bloqueante e uma história de rollback, exercitadas de
 ponta a ponta pela suíte de testes.
 
-## Por que o POSE
+## O que o diferencia
 
 Ferramentas de IA aceleram a implementação, mas velocidade sozinha não
 resolve os problemas sistêmicos que elas amplificam:
@@ -256,6 +312,8 @@ versionado.
 | **Preserva o contexto operacional**           | Dá dono, sensibilidade e TTL a handoffs e decisões                      | `.pose/knowledge/` + `knowledge-check`         |
 | **Planeja a partir de dependências**          | Valida DAGs de specs e milestones e calcula readiness                   | `depends_on`, roadmaps, `pose_spec_readiness`  |
 | **Revisa um sujeito imutável**                | Separa o bundle selado de sua atestação e auto-descarta critérios validados pelo CI | `pose review bundle` / `auto-attest` / `verify` |
+| **Mantém o revisor independente**             | Encaminha a revisão a outro vendor ou modelo que não o da implementação | `pose delegate review` + piso do `review.json` |
+| **Escala os gates para muitas specs**         | Valida e sela uma vez por lote, depois revisa e decide por grupo       | `gates.mode deferred` + `pose review batch` |
 | **Funciona entre agentes**                    | Expõe instruções curtas, skills portáveis e ferramentas MCP             | `AGENTS.md`, Agent Skills, `pose serve-mcp`    |
 | **Mantém o controle local**                   | Roda offline e mantém a fonte de verdade no Git                         | Um binário sem CGO; nenhuma dependência hospedada |
 
@@ -363,8 +421,11 @@ repositórios, muitas pessoas, política compartilhada, aprovações centrais.
 1. **Observe:** instale o POSE e execute verificações em modo tolerante.
 2. **Alinhe:** personalize metadados de módulo, regras e a matriz de validação.
 3. **Aplique:** torne verificações requeridas estáveis bloqueantes no CI.
-4. **Aprenda:** gere relatórios, trie follow-ups e habilite verificações de recorrência.
-5. **Escale:** conecte clientes MCP ou o Harne8 sem mover a fonte de verdade
+4. **Revise:** registre revisores e exija um julgamento independente antes
+   de `done`.
+5. **Aprenda:** gere relatórios, trie follow-ups e habilite verificações de recorrência.
+6. **Escale:** adie os gates para lotes quando os agentes conduzirem muitas
+   specs, e conecte clientes MCP ou o Harne8 sem mover a fonte de verdade
    para fora do repositório.
 
 Equipes que usam pre-commit.com podem habilitar `pose-check`, `pose-lint-spec`

@@ -95,8 +95,10 @@ CI runs the five chapters in `tests/quickstart/first-governed-loop.sh` and
 replays the Bash blocks with `tests/quickstart/replay.py`. The CSV function
 illustrates traceability. Use a proper CSV encoder in production.
 
-For automated timings use `tests/quickstart/measure-clean-environment.sh`
-in a clean container. Allow extra time for setup, reading and review.
+**Time budget.** No current budget is established: run
+`tests/quickstart/measure-clean-environment.sh` in a clean container to
+measure it. A measure excludes setup, reading this page, review and writing
+your own spec, which is where a first real use spends its time.
 
 ### Chapter 1 — Set up
 

@@ -33,7 +33,7 @@ Apache-2.0, local-first.
 ```mermaid
 
 flowchart LR
-  D[discover] --> S[specify] --> R[route] --> E[execute] --> P[prove] --> C[close] --> L[learn]
+  D[discover] --> S[specify] --> G[start] --> E[execute] --> P[prove] --> V[review] --> C[close] --> L[learn]
   L -. repository-owned context .-> D
 
 ```
@@ -199,13 +199,68 @@ pose suggest feature
 pose lint-spec customer-export --ready-check
 ```
 
-Expect `spec.ready=false`. Fill Intent, R1 and Technical Plan in the printed
-file. Repeat the lint until `spec.ready=true`. Run `pose start spec:customer-export`
-and inspect the preview before using its digest. Implement, run
-`pose validate --strict` and commit with the `POSE-Spec: customer-export`
-trailer. Trace R1 to the test. [Finish the delivery](docs-site/docs/quickstart.md#chapter-5-the-exit-gate-review-and-close)
-by handling the review pause, obtaining judgment, resuming `pose close`
-and checking `done`. Lint alone does not close a spec.
+Expect `spec.ready=false`: the entry gate refuses an empty spec. Then:
+
+1. **Make it ready.** Fill Intent, R1 and Technical Plan in the printed file
+   and repeat the lint until `spec.ready=true`.
+2. **Start.** `pose start spec:customer-export` prints a preview and a digest.
+   Inspect it, then apply that exact preview with `--apply --digest <digest>`.
+   The spec moves to `in-progress` with a recorded baseline.
+3. **Implement and prove.** Commit every change with the
+   `POSE-Spec: customer-export` trailer, run `pose validate --strict`, and
+   trace R1 to the test that proves it.
+4. **Review and close.** `pose close spec:customer-export --apply --reviewer <id>` seals the
+   evidence and stops for a judgment it cannot give itself. Someone other
+   than the implementer reviews the sealed subject; then `pose close --resume`
+   marks the spec `done`.
+
+The [tutorial](docs-site/docs/quickstart.md#chapter-5-the-exit-gate-review-and-close)
+runs each step, including the refusals. Lint alone does not close a spec.
+
+## How work flows on the development branch
+
+The release above runs one spec at a time with every gate per spec. The
+development branch, which POSE itself is built with, adds the pieces that
+let agents carry many specs while people keep the judgments. These commands
+are [absent from the latest release](docs-site/docs/command-compatibility.md).
+
+```mermaid
+
+flowchart LR
+  P[plan] --> I[implement in parallel] --> W[wait in-progress]
+  W --> B[batch: validate and seal once]
+  B --> R[independent review by group] --> T[triage every follow-up]
+  T -- fix --> I
+  T -- wait --> C[close and record]
+
+```
+
+- **Commit under the spec.** `pose commit --spec <slug> -m <message> <path>...`
+  writes the trailer block the change sets are read from.
+- **Review independently.** `pose review bundle <scope> --seal` fixes what is
+  reviewed; `pose delegate review <scope>` hands it to another agent, trying
+  another vendor first, then another model, down to the floor your
+  `review.json` sets (`review.independence_default`). A person can attest
+  instead.
+- **Defer the gates.** With `pose settings set gates.mode deferred --apply`,
+  finished specs wait `in-progress` up to `gates.batch_ceiling` and
+  `pose check` says when the batch is due. `pose specs parallel-plan` picks
+  independent specs to implement at once, each in its own
+  `pose specs worktree <slug> --apply`.
+- **Review the batch.** `pose review batch prepare --trailer <slug> --lead <vendor/model>`
+  validates and seals once at the batch head, `run` reviews the groups that
+  `pose review groups` proposes, `triage` records `fix` or `wait`, with a
+  reason, for every follow-up, and `finish` brings the records into the
+  branch. An approval closes on its own once its dependencies are done.
+- **Ask, do not guess.** A decision only a person can take becomes a
+  `pose action` that blocks the closeout until that person signs the answer.
+- **Use the machine.** `machine.jobs` sets how much of it `pose validate`
+  uses; `pose cleanup` and `housekeeping.auto_cleanup` reclaim what runs leave
+  under `TMPDIR`.
+
+`pose settings` lists every key with its value and source;
+[Settings](docs-site/docs/settings.md) and [Review and trust](docs-site/docs/review-and-trust.md)
+explain them.
 
 ### Bring specs from another SDD tool
 
@@ -256,6 +311,8 @@ POSE makes each of those concerns an explicit, versioned mechanism.
 | **Preserves operational context**         | Gives handoffs and decisions an owner, sensitivity and TTL            | `.pose/knowledge/` + `knowledge-check`         |
 | **Plans from dependencies**               | Validates spec and milestone DAGs and computes readiness              | `depends_on`, roadmaps, `pose_spec_readiness`  |
 | **Reviews an immutable subject**          | Separates the sealed review input from its append-only attestation    | `pose review bundle` / `attest` / `verify`     |
+| **Keeps the reviewer independent**        | Routes review to another vendor or model than the implementer          | `pose delegate review` + `review.json` floor   |
+| **Scales gates to many specs**            | Validates and seals once per batch, then reviews and triages by group | `gates.mode deferred` + `pose review batch`    |
 | **Works across agents**                   | Exposes short instructions, portable skills and MCP tools             | `AGENTS.md`, Agent Skills, `pose serve-mcp`    |
 | **Keeps control local**                   | Runs offline and stores the source of truth in Git                    | One CGO-free binary; no hosted dependency      |
 
@@ -389,9 +446,12 @@ repositories, many people, shared policy, central approvals.
 1. **Observe:** install POSE and run checks in tolerant mode.
 2. **Align:** customize module metadata, rules and the validation matrix.
 3. **Enforce:** make stable required checks blocking in CI.
-4. **Learn:** generate reports, triage follow-ups and enable recurrence checks.
-5. **Scale:** connect MCP clients or Harne8 without moving the source of truth
-   out of the repository.
+4. **Review:** register reviewers and require an independent judgment
+   before `done`.
+5. **Learn:** generate reports, triage follow-ups and enable recurrence checks.
+6. **Scale:** defer the gates to batches when agents carry many specs, and
+   connect MCP clients or Harne8 without moving the source of truth out of
+   the repository.
 
 Teams using pre-commit.com can enable `pose-check`, `pose-lint-spec` and
 `pose-history-check`. See the [CI guide](docs-site/docs/ci.md), the
