@@ -3,6 +3,7 @@ package pose
 import (
 	"fmt"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -270,19 +271,32 @@ func (s Store) latestBundlesOf(refs []string) (map[string][]string, error) {
 	}
 	dir := s.reviewBundlesDir()
 	entries, err := s.fsys().ReadDir(dir)
-	if os.IsNotExist(err) {
-		return map[string][]string{}, nil
+	if err != nil && !os.IsNotExist(err) {
+		return nil, err
 	}
+	type bundleRecord struct{ id, file string }
+	records := []bundleRecord{}
+	for _, entry := range entries {
+		if id, isBundle := strings.CutSuffix(entry.Name(), ".json"); isBundle {
+			records = append(records, bundleRecord{id, filepath.Join(dir, entry.Name())})
+		}
+	}
+	// A bundle kept by scope is read only for a wanted scope: its
+	// directory names it (spec pose-evidence-ledgers-keyed-by-scope R1).
+	index, err := s.keyedEvidence()
 	if err != nil {
 		return nil, err
 	}
-	latest, sealed := map[string][]string{}, map[string]time.Time{}
-	for _, entry := range entries {
-		id, isBundle := strings.CutSuffix(entry.Name(), ".json")
-		if !isBundle {
-			continue
+	for id, b := range index.Bundles {
+		if wanted[b.Scope] {
+			records = append(records, bundleRecord{id, filepath.Join(s.Root, filepath.FromSlash(path.Join(b.Rel, keyedBundleFile)))})
 		}
-		raw, err := s.fsys().ReadFile(filepath.Join(dir, entry.Name()))
+	}
+	sort.Slice(records, func(i, j int) bool { return records[i].id < records[j].id })
+	latest, sealed := map[string][]string{}, map[string]time.Time{}
+	for _, record := range records {
+		id := record.id
+		raw, err := s.fsys().ReadFile(record.file)
 		if err != nil {
 			return nil, err
 		}

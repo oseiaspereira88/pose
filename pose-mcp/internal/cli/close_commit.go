@@ -78,7 +78,7 @@ func isReviewRecordFileWithin(root, path string, limit int64) bool {
 	// A run's transcript and event stream are the bytes the run produced:
 	// empty when it printed nothing, and up to the dispatch's own transcript
 	// bound (batch round 30, C11Capture).
-	if strings.HasSuffix(path, ".transcript") || strings.HasSuffix(path, ".events.ndjson") {
+	if isReviewCapture(path) {
 		return info.Size() <= reviewCaptureMaxBytes
 	}
 	if info.Size() == 0 {
@@ -101,7 +101,7 @@ func isReviewRecordFileWithin(root, path string, limit int64) bool {
 	if json.Unmarshal(raw, &doc) != nil || len(doc) == 0 {
 		return false
 	}
-	stem := strings.TrimSuffix(filepath.Base(path), ".json")
+	stem := reviewRecordStem(path)
 	for prefix, field := range reviewRecordIDFields {
 		if strings.HasPrefix(stem, prefix) {
 			id, _ := doc[field].(string)
@@ -109,6 +109,25 @@ func isReviewRecordFileWithin(root, path string, limit int64) bool {
 		}
 	}
 	return true
+}
+
+// isReviewCapture: the path holds a run's transcript or event stream, in a
+// ledger of before or in its bundle's directory.
+func isReviewCapture(path string) bool {
+	if rec, ok := posemodel.EvidenceRecordOf(path); ok {
+		return rec.Kind == posemodel.EvidenceTranscript || rec.Kind == posemodel.EvidenceEvents
+	}
+	return strings.HasSuffix(path, ".transcript") || strings.HasSuffix(path, ".events.ndjson")
+}
+
+// reviewRecordStem is the identifier a record's name gives: its file name,
+// or, for a bundle kept in its own directory, the directory's (spec
+// pose-evidence-ledgers-keyed-by-scope R1).
+func reviewRecordStem(path string) string {
+	if rec, ok := posemodel.EvidenceRecordOf(path); ok && rec.Keyed && rec.Kind == posemodel.EvidenceBundle {
+		return rec.ID
+	}
+	return strings.TrimSuffix(filepath.Base(path), ".json")
 }
 
 // oversizedReviewRecordValid reports whether a JSON record larger than
@@ -147,7 +166,7 @@ func oversizedReviewRecordValid(root, path string, limit int64) bool {
 	if _, err := dec.Token(); err != io.EOF {
 		return false
 	}
-	stem := strings.TrimSuffix(filepath.Base(path), ".json")
+	stem := reviewRecordStem(path)
 	for prefix, field := range reviewRecordIDFields {
 		if strings.HasPrefix(stem, prefix) {
 			var id string
@@ -161,6 +180,11 @@ func oversizedReviewRecordValid(root, path string, limit int64) bool {
 // ledger record in root's layout: under a ledger, with a name its producer
 // writes.
 func isReviewRecordPath(root, path string) bool {
+	// A record kept in its bundle's directory is named by the keyed layout
+	// (spec pose-evidence-ledgers-keyed-by-scope R1).
+	if rec, ok := posemodel.EvidenceRecordOf(path); ok && rec.Keyed {
+		return true
+	}
 	for _, dir := range reviewRecordDirs {
 		prefix := posemodel.InstanceRel(root, dir)
 		if strings.HasPrefix(path, prefix) && len(path) > len(prefix) {

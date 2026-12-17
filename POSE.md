@@ -313,6 +313,7 @@ pose issuer init <name> | pose issuer pin <name|name:public-key> [--attestations
                                    # native issuers that sign review attestations; keys live outside the project
 pose migrate v7 --dry-run [--json]  # dry-run the legacy inventory a future major would convert, keep or refuse
 pose migrate layout --dry-run [--json] | --apply --plan-digest <digest>  # move .pose/ to the layout by purpose; schema 2, with a barrier file at each layout-1 directory path, stops engines from before layout 2 (`pose update` completes a partial one)
+pose migrate evidence --dry-run [--json] | --apply --plan-digest <digest>  # layout 2: move each review record into its bundle's directory, .pose/evidence/<kind>/<slug>/<bundle-id>/; one journal entry per ledger, seals untouched
 pose knowledge-housekeeping <list-expired|archive-expired|purge-archived> [--dry-run|--apply]
 pose knowledge-usage [--json]
 pose reports-housekeeping <list-stale|archive-stale|purge-archived> [--older-than N] [--dry-run|--apply]

@@ -13,9 +13,12 @@ import (
 // keep or refuse, measured on this repository. No apply is implemented, and none is promised
 // here: a later apply would be announced when it exists.
 func cmdMigrate(root string, args []string, stdout, stderr io.Writer) int {
-	const usage = "Usage: pose migrate v7 --dry-run [--json] | pose migrate layout --dry-run [--json] | pose migrate layout --apply --plan-digest <digest>"
+	const usage = "Usage: pose migrate v7 --dry-run [--json] | pose migrate layout --dry-run [--json] | pose migrate layout --apply --plan-digest <digest> | pose migrate evidence --dry-run [--json] | pose migrate evidence --apply --plan-digest <digest>"
 	if len(args) > 0 && args[0] == "layout" {
 		return cmdMigrateLayout(root, args[1:], stdout, stderr, usage)
+	}
+	if len(args) > 0 && args[0] == "evidence" {
+		return cmdMigrateEvidence(root, args[1:], stdout, stderr, usage)
 	}
 	if len(args) == 0 || args[0] != "v7" {
 		return usageError(stderr, usage)
@@ -158,4 +161,80 @@ func layoutPreviewNext(plan posemodel.LayoutPlan) string {
 		return "this build does not apply the layout migration yet: its readers of layout 2 are not ready"
 	}
 	return "apply with pose migrate layout --apply --plan-digest " + plan.Digest
+}
+
+// cmdMigrateEvidence is `pose migrate evidence --dry-run [--json]` and
+// `pose migrate evidence --apply --plan-digest <digest>` (spec
+// pose-evidence-ledgers-keyed-by-scope R4): the review records of a layout-2
+// instance move into the directory of their bundle.
+func cmdMigrateEvidence(root string, args []string, stdout, stderr io.Writer, usage string) int {
+	out := render(stdout, stderr)
+	dryRun, apply, asJSON := false, false, false
+	digest, digestGiven := "", false
+	for i := 0; i < len(args); i++ {
+		switch args[i] {
+		case "--dry-run":
+			dryRun = true
+		case "--apply":
+			apply = true
+		case "--json":
+			asJSON = true
+		case "--plan-digest":
+			if i+1 >= len(args) || digestGiven || strings.TrimSpace(args[i+1]) == "" || strings.HasPrefix(args[i+1], "-") {
+				return usageError(stderr, usage)
+			}
+			digest, digestGiven = args[i+1], true
+			i++
+		default:
+			return usageError(stderr, usage)
+		}
+	}
+	if (digest != "" && !apply) || (apply && asJSON) || (apply && dryRun) || (!apply && !dryRun) || (apply && digest == "") {
+		return usageError(stderr, usage)
+	}
+	store := posemodel.Store{Root: root}
+	if apply {
+		plan, err := store.ApplyEvidenceMigration(digest)
+		if err != nil {
+			out.Failure("pose migrate evidence: " + err.Error())
+			return 1
+		}
+		out.ContractLine(fmt.Sprintf("review evidence kept by bundle: %d record(s) moved, %d left where they are; run pose index and pose check --strict", len(plan.Moves), len(plan.Unplaced)))
+		moves := make([]posemodel.LayoutMove, 0, len(plan.Moves))
+		for _, move := range plan.Moves {
+			moves = append(moves, posemodel.LayoutMove{From: move.From, To: move.To})
+		}
+		reportLayoutStaging(root, moves, stdout, stderr, func(en, _ string) string { return en })
+		return 0
+	}
+	if pending, err := store.PendingEvidenceMigration(); err != nil {
+		out.Failure("pose migrate evidence: " + err.Error())
+		return 1
+	} else if pending != "" && !asJSON {
+		out.ContractLine("an interrupted migration is pending: resume it with pose migrate evidence --apply --plan-digest " + pending)
+		return 0
+	}
+	plan, err := store.PlanEvidenceMigration()
+	if err != nil {
+		out.Failure("pose migrate evidence: " + err.Error())
+		return 1
+	}
+	if asJSON {
+		return writeJSON(stdout, plan)
+	}
+	for _, rel := range plan.Unplaced {
+		out.ContractLine("unplaced " + rel + " (its bundle is not known: it stays where it is and is read as before)")
+	}
+	for _, rel := range plan.Conflicts {
+		out.ContractLine("conflict " + rel)
+	}
+	next := "apply with pose migrate evidence --apply --plan-digest " + plan.Digest
+	switch {
+	case len(plan.Conflicts) > 0:
+		next = "resolve them, then preview again"
+	case len(plan.Moves) == 0:
+		next = "nothing to move"
+	}
+	out.ContractLine(fmt.Sprintf("plan %s: %d move(s), %d unplaced, %d conflict(s), %d ledger(s) journaled; %s", plan.Digest, len(plan.Moves), len(plan.Unplaced), len(plan.Conflicts), len(plan.Ledgers), next))
+	return 0
 }

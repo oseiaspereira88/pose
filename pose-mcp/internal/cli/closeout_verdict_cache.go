@@ -125,6 +125,11 @@ func closeoutVerdictContext(store pose.Store) string {
 	if !writeCatalogueDigest(files, h, pose.InstancePath(root, "review-bundles")) {
 		return ""
 	}
+	// The bundles kept by scope are of the catalogue too (spec
+	// pose-evidence-ledgers-keyed-by-scope R1).
+	if !writeKeyedCatalogueDigest(files, store, h) {
+		return ""
+	}
 	bindings, unknown, _ := pose.IndexInputBindingsForStoreIn(store)
 	if len(unknown) > 0 {
 		return ""
@@ -444,7 +449,6 @@ func (c *closeoutVerdictCache) save(root string) string {
 // regular files, or exceeds the bounds. An absent catalogue is one state
 // among others.
 func writeCatalogueDigest(files pose.Files, h io.Writer, dir string) bool {
-	const perRecord, total = int64(32 << 20), int64(512 << 20)
 	entries, err := files.ReadDir(dir)
 	if os.IsNotExist(err) {
 		h.Write([]byte("catalogue absent\x00"))
@@ -464,23 +468,50 @@ func writeCatalogueDigest(files pose.Files, h io.Writer, dir string) bool {
 		if !strings.HasSuffix(entry.Name(), ".json") || entry.IsDir() {
 			continue
 		}
-		path := filepath.Join(dir, entry.Name())
-		info, err := files.Lstat(path)
-		if err != nil || !info.Mode().IsRegular() || info.Size() > perRecord {
+		if !writeCatalogueRecord(files, h, entry.Name(), filepath.Join(dir, entry.Name()), &read) {
 			return false
 		}
-		f, err := files.Open(path)
-		if err != nil {
+	}
+	return true
+}
+
+const catalogueRecordMax, catalogueTotalMax = int64(32 << 20), int64(512 << 20)
+
+// writeCatalogueRecord writes one record's name and bytes into the digest,
+// within the per-record and total bounds.
+func writeCatalogueRecord(files pose.Files, h io.Writer, name, path string, read *int64) bool {
+	info, err := files.Lstat(path)
+	if err != nil || !info.Mode().IsRegular() || info.Size() > catalogueRecordMax {
+		return false
+	}
+	f, err := files.Open(path)
+	if err != nil {
+		return false
+	}
+	h.Write([]byte(name + "\x00"))
+	n, err := io.Copy(h, io.LimitReader(f, catalogueRecordMax+1))
+	f.Close()
+	*read += n
+	if err != nil || n > catalogueRecordMax || *read > catalogueTotalMax {
+		return false
+	}
+	h.Write([]byte(fmt.Sprintf("\x00%d\x00", n)))
+	return true
+}
+
+// writeKeyedCatalogueDigest writes the bundles kept by scope, each by its
+// path, into the digest.
+func writeKeyedCatalogueDigest(files pose.Files, store pose.Store, h io.Writer) bool {
+	rels, err := store.KeyedReviewBundleRecords()
+	if err != nil {
+		return false
+	}
+	h.Write([]byte(fmt.Sprintf("keyed catalogue\x00%d\x00", len(rels))))
+	var read int64
+	for _, rel := range rels {
+		if !writeCatalogueRecord(files, h, rel, filepath.Join(store.Root, filepath.FromSlash(rel)), &read) {
 			return false
 		}
-		h.Write([]byte(entry.Name() + "\x00"))
-		n, err := io.Copy(h, io.LimitReader(f, perRecord+1))
-		f.Close()
-		read += n
-		if err != nil || n > perRecord || read > total {
-			return false
-		}
-		h.Write([]byte(fmt.Sprintf("\x00%d\x00", n)))
 	}
 	return true
 }

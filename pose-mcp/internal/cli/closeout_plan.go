@@ -770,7 +770,10 @@ func applyClosePlanGuarded(root string, store posemodel.Store, ref, mode, digest
 				// Recorded before the next plan reads its gate, which
 				// admits only the bundle this close sealed (batch round
 				// 28, Close9BundleGate).
-				rel := posemodel.InstanceRel(root, "review-bundles/"+bundle.BundleID+".json")
+				rel, relErr := store.ReviewBundleRecordRel(bundle.BundleID)
+				if relErr != nil {
+					rel = posemodel.InstanceRel(root, "review-bundles/"+bundle.BundleID+".json")
+				}
 				if checkpoint.BundleDigests == nil {
 					checkpoint.BundleDigests = map[string]string{}
 				}
@@ -798,7 +801,10 @@ func applyClosePlanGuarded(root string, store posemodel.Store, ref, mode, digest
 			if attestation.AttestationID != "" {
 				// Recorded before the next plan reads its gate, which admits
 				// only this close's own attestation (close-orders N1).
-				rel := posemodel.InstanceRel(root, "review-attestations/"+attestation.AttestationID+".json")
+				rel, relErr := store.ReviewAttestationRecordRel(attestation.AttestationID)
+				if relErr != nil {
+					rel = posemodel.InstanceRel(root, "review-attestations/"+attestation.AttestationID+".json")
+				}
 				checkpoint.Attestations = append(checkpoint.Attestations, rel)
 				if checkpoint.AttestationDigests == nil {
 					checkpoint.AttestationDigests = map[string]string{}
@@ -1540,6 +1546,12 @@ func closeoutOutputs(root string) []string {
 }
 
 func closeoutOutput(outputs []string, p string) bool {
+	// The bundles and attestations a close seals and writes by scope, never
+	// the runs kept beside them (spec pose-evidence-ledgers-keyed-by-scope
+	// R1).
+	if rec, ok := posemodel.EvidenceRecordOf(p); ok && rec.Keyed {
+		return rec.Kind == posemodel.EvidenceBundle || rec.Kind == posemodel.EvidenceAttestation
+	}
 	for _, o := range outputs {
 		// A directory output ends with "/" and holds what is under it; any
 		// other output is that exact path.

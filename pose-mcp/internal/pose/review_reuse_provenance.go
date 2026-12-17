@@ -3,6 +3,7 @@ package pose
 import (
 	"encoding/json"
 	"fmt"
+	"path"
 	"path/filepath"
 	"strings"
 )
@@ -54,11 +55,24 @@ func (s Store) reserveReuseArtifact(dir, id string) error {
 	if !filepath.IsLocal(id) || (dir != "review-attestations" && dir != "review-bundles") {
 		return fmt.Errorf("invalid reuse artifact path")
 	}
-	if _, err := ensureReviewArtifactDirIn(s.fsys(), s.Root, filepath.Join(".pose", dir), false); err != nil {
+	// The record is reserved where it is read: in the instance's layout,
+	// in the ledger of before or in its bundle's directory (spec
+	// pose-evidence-ledgers-keyed-by-scope R1).
+	var rel string
+	var err error
+	if dir == "review-bundles" {
+		rel, err = s.ReviewBundleRecordRel(id)
+	} else {
+		rel, err = s.ReviewAttestationRecordRel(id)
+	}
+	if err != nil {
 		return err
 	}
-	path := filepath.Join(s.Root, ".pose", dir, id+".json")
-	info, err := s.fsys().Lstat(path)
+	if _, err := ensureReviewArtifactDirIn(s.fsys(), s.Root, path.Dir(rel), false); err != nil {
+		return err
+	}
+	file := filepath.Join(s.Root, filepath.FromSlash(rel))
+	info, err := s.fsys().Lstat(file)
 	if err != nil {
 		return fmt.Errorf("reuse source unavailable: %w", err)
 	}

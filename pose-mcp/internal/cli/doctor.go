@@ -1144,6 +1144,7 @@ func runDoctorDiagnostics(locale cliLocale) (root string, findings []doctorFindi
 			// got an ok. Its test seeded an attestation, which does exist, and
 			// passed over the dead path.
 			attestations, _ := filepath.Glob(posemodel.InstancePath(root, "review-attestations/*.json"))
+			attestations = append(attestations, posemodel.KeyedEvidenceGlob(root, "attestations/*.json")...)
 			attempts, _ := filepath.Glob(posemodel.InstancePath(root, "reviews/*.md"))
 			history := len(attestations) + len(attempts)
 			unrecorded := []string{}
@@ -1224,6 +1225,7 @@ func runDoctorDiagnostics(locale cliLocale) (root string, findings []doctorFindi
 	}
 
 	if paths, err := filepath.Glob(filepath.Join(instanceFile(root, "review-bundles"), "*.json")); err == nil {
+		paths = append(paths, posemodel.KeyedEvidenceGlob(root, "bundle.json")...)
 		missingContracts, missingGates, examined := 0, 0, 0
 		for _, path := range paths {
 			raw, err := os.ReadFile(path)

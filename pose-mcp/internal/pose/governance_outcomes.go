@@ -678,24 +678,31 @@ func readGovernanceHistory(root string) (governanceHistoryRead, error) {
 func readGovernanceBundles(s Store) ([]ReviewBundle, int, error) {
 	dir := InstancePath(s.Root, "review-bundles")
 	entries, err := os.ReadDir(dir)
-	if errors.Is(err, os.ErrNotExist) {
-		return []ReviewBundle{}, 0, nil
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return nil, 0, fmt.Errorf("pose governance stats: read bundles: %w", err)
 	}
+	// The bundles kept by scope are counted with the ledger of before (spec
+	// pose-evidence-ledgers-keyed-by-scope R1).
+	keyed, err := s.keyedBundleIDs()
 	if err != nil {
 		return nil, 0, fmt.Errorf("pose governance stats: read bundles: %w", err)
 	}
-	valid := []ReviewBundle{}
-	invalid := 0
-	seen := 0
+	ids := []string{}
 	for _, entry := range entries {
 		if entry.IsDir() || entry.Type()&os.ModeSymlink != 0 || !strings.HasSuffix(entry.Name(), ".json") {
 			continue
 		}
+		ids = append(ids, strings.TrimSuffix(entry.Name(), ".json"))
+	}
+	ids = append(ids, keyed...)
+	valid := []ReviewBundle{}
+	invalid := 0
+	seen := 0
+	for _, id := range ids {
 		if seen >= governanceMaxEntries {
 			break
 		}
 		seen++
-		id := strings.TrimSuffix(entry.Name(), ".json")
 		bundle, loadErr := s.LoadReviewBundle(id)
 		if loadErr != nil {
 			invalid++
@@ -710,24 +717,29 @@ func readGovernanceBundles(s Store) ([]ReviewBundle, int, error) {
 func readGovernanceAttestations(s Store) ([]ReviewAttestation, int, error) {
 	dir := InstancePath(s.Root, "review-attestations")
 	entries, err := os.ReadDir(dir)
-	if errors.Is(err, os.ErrNotExist) {
-		return []ReviewAttestation{}, 0, nil
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return nil, 0, fmt.Errorf("pose governance stats: read attestations: %w", err)
 	}
+	keyed, err := s.keyedAttestationIDs()
 	if err != nil {
 		return nil, 0, fmt.Errorf("pose governance stats: read attestations: %w", err)
 	}
-	valid := []ReviewAttestation{}
-	invalid := 0
-	seen := 0
+	ids := []string{}
 	for _, entry := range entries {
 		if entry.IsDir() || entry.Type()&os.ModeSymlink != 0 || !strings.HasSuffix(entry.Name(), ".json") {
 			continue
 		}
+		ids = append(ids, strings.TrimSuffix(entry.Name(), ".json"))
+	}
+	ids = append(ids, keyed...)
+	valid := []ReviewAttestation{}
+	invalid := 0
+	seen := 0
+	for _, id := range ids {
 		if seen >= governanceMaxEntries {
 			break
 		}
 		seen++
-		id := strings.TrimSuffix(entry.Name(), ".json")
 		att, loadErr := s.LoadReviewAttestation(id)
 		if loadErr != nil {
 			invalid++

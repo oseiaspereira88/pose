@@ -568,12 +568,21 @@ func batchStepOutputs(dir string, names ...string) []string {
 	for _, n := range names {
 		if strings.HasSuffix(n, "/") {
 			out = append(out, strings.TrimSuffix(posemodel.InstanceRel(dir, strings.TrimSuffix(n, "/")), "/")+"/")
+			// A bundle sealed by scope is kept in its own directory (spec
+			// pose-evidence-ledgers-keyed-by-scope R1).
+			if n == "review-bundles/" {
+				out = append(out, keyedBundlesOutput)
+			}
 		} else {
 			out = append(out, n)
 		}
 	}
 	return out
 }
+
+// keyedBundlesOutput names, among a step's outputs, the bundle records kept
+// by scope; it is never a path.
+const keyedBundlesOutput = "\x00keyed-bundles"
 
 // commitStepUnder commits what a step produced under one trailer.
 func commitStepUnder(dir, subject, slug string, outputs []string) (string, error) {
@@ -588,6 +597,13 @@ func commitStepUnder(dir, subject, slug string, outputs []string) (string, error
 	for _, p := range paths {
 		owned := false
 		for _, o := range outputs {
+			if o == keyedBundlesOutput {
+				if rec, ok := posemodel.EvidenceRecordOf(p); ok && rec.Keyed && rec.Kind == posemodel.EvidenceBundle {
+					owned = true
+					break
+				}
+				continue
+			}
 			if (strings.HasSuffix(o, "/") && strings.HasPrefix(p, o)) || p == o {
 				owned = true
 				break

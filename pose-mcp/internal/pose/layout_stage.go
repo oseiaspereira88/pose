@@ -16,6 +16,9 @@ import (
 // follow-up of pose-instance-layout-switch). It returns how many entries it
 // staged; outside a Git work tree it stages nothing. Untracked files, the
 // barrier files and the migration's own records are left to the operator.
+// layoutStageGroup is how many sources one git ls-files lists.
+const layoutStageGroup = 512
+
 func StageLayoutMoves(root string, moves []LayoutMove) (int, error) {
 	prefixOut, err := gitCommand("-C", root, "rev-parse", "--show-prefix").Output()
 	if err != nil {
@@ -29,12 +32,35 @@ func StageLayoutMoves(root string, moves []LayoutMove) (int, error) {
 	top := strings.TrimSpace(string(topOut))
 	var info bytes.Buffer
 	staged := 0
+	// The sources are listed in groups of pathspecs, one git process per
+	// group, never one per move: the keyed evidence migration moves every
+	// review record (spec pose-evidence-ledgers-keyed-by-scope R4).
+	dests := make(map[string]string, len(moves))
+	sources := make([]string, 0, len(moves))
 	for _, move := range moves {
 		from := path.Clean(prefix + move.From)
-		to := path.Clean(prefix + move.To)
-		listing, err := gitCommand("-C", top, "ls-files", "--stage", "-z", "--", ":(literal)"+from).Output()
+		if _, seen := dests[from]; !seen {
+			sources = append(sources, from)
+		}
+		dests[from] = path.Clean(prefix + move.To)
+	}
+	destOf := func(name string) (string, bool) {
+		for p := name; p != "." && p != "/" && p != ""; p = path.Dir(p) {
+			if to, ok := dests[p]; ok {
+				return to + strings.TrimPrefix(name, p), true
+			}
+		}
+		return "", false
+	}
+	for start := 0; start < len(sources); start += layoutStageGroup {
+		group := sources[start:min(start+layoutStageGroup, len(sources))]
+		args := []string{"-C", top, "ls-files", "--stage", "-z", "--"}
+		for _, from := range group {
+			args = append(args, ":(literal)"+from)
+		}
+		listing, err := gitCommand(args...).Output()
 		if err != nil {
-			return 0, fmt.Errorf("pose: listing the tracked entries of %s: %w", move.From, err)
+			return 0, fmt.Errorf("pose: listing the tracked entries of %s: %w", strings.TrimPrefix(group[0], prefix), err)
 		}
 		for _, record := range bytes.Split(listing, []byte{0}) {
 			if len(record) == 0 {
@@ -48,13 +74,8 @@ func StageLayoutMoves(root string, moves []LayoutMove) (int, error) {
 			if fields[2] != "0" {
 				return 0, fmt.Errorf("pose: %s is unmerged in the index; resolve it, then stage the migration by hand", name)
 			}
-			var dest string
-			switch {
-			case name == from:
-				dest = to
-			case strings.HasPrefix(name, from+"/"):
-				dest = to + strings.TrimPrefix(name, from)
-			default:
+			dest, ok := destOf(name)
+			if !ok {
 				continue
 			}
 			fmt.Fprintf(&info, "0 %s\t%s\x00", strings.Repeat("0", len(fields[1])), name)

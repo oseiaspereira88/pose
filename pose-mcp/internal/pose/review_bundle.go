@@ -3457,26 +3457,58 @@ func (s Store) LoadReviewAttestation(id string) (ReviewAttestation, error) {
 
 type keyedRecordPlace struct{ file, rel string }
 
-// findKeyedAttestation finds id among the keyed bundles' attestations.
+// findKeyedAttestation finds id among the keyed bundles' attestations,
+// through the index of every keyed attestation, built once per operation:
+// a lookup never probes every bundle's directory.
 func (s Store) findKeyedAttestation(id string) (*keyedRecordPlace, error) {
-	index, err := s.keyedEvidence()
+	index, err := s.keyedAttestations()
 	if err != nil {
 		return nil, err
 	}
-	rels := make([]string, 0, len(index.Bundles))
-	for _, b := range index.Bundles {
-		rels = append(rels, path.Join(b.Rel, keyedAttestationsSubdir, id+".json"))
+	rel, ok := index[id]
+	if !ok {
+		return nil, nil
 	}
-	sort.Strings(rels)
-	for _, rel := range rels {
-		file := filepath.Join(s.Root, filepath.FromSlash(rel))
-		if _, err := s.fsys().Lstat(file); err == nil {
-			return &keyedRecordPlace{file: file, rel: rel}, nil
-		} else if !os.IsNotExist(err) {
+	return &keyedRecordPlace{file: filepath.Join(s.Root, filepath.FromSlash(rel)), rel: rel}, nil
+}
+
+// keyedAttestations maps each keyed attestation's id to its path; an id kept
+// by two bundles maps to the first path in order, as a reader by bundle
+// reports the other.
+func (s Store) keyedAttestations() (map[string]string, error) {
+	index, _, err := memoizedLedgerRead(s.fsys(), "keyed-evidence-attestations\x00"+filepath.Clean(s.Root), func() (map[string]string, error) {
+		bundles, err := s.keyedEvidence()
+		if err != nil {
 			return nil, err
 		}
-	}
-	return nil, nil
+		rels := make([]string, 0, len(bundles.Bundles))
+		for _, b := range bundles.Bundles {
+			rels = append(rels, b.Rel)
+		}
+		sort.Strings(rels)
+		out := map[string]string{}
+		for _, rel := range rels {
+			dir := path.Join(rel, keyedAttestationsSubdir)
+			entries, err := s.fsys().ReadDir(filepath.Join(s.Root, filepath.FromSlash(dir)))
+			if os.IsNotExist(err) {
+				continue
+			}
+			if err != nil {
+				return nil, err
+			}
+			for _, e := range entries {
+				id, ok := strings.CutSuffix(e.Name(), ".json")
+				if !ok || !validReviewAttestationID(id) {
+					continue
+				}
+				if _, taken := out[id]; !taken {
+					out[id] = path.Join(dir, e.Name())
+				}
+			}
+		}
+		return out, nil
+	})
+	return index, err
 }
 
 // loadReviewAttestationFile reads and verifies attestation id at file,

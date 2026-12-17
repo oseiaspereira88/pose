@@ -337,6 +337,13 @@ func (s Store) ungeneratedChanges(slug, head string) ([]string, error) {
 			return nil, err
 		}
 	}
+	// Bundles and attestations kept by scope are inventoried the same way
+	// (spec pose-evidence-ledgers-keyed-by-scope R1).
+	if info, err := files.Lstat(filepath.Join(s.Root, filepath.FromSlash(KeyedEvidenceRoot))); err == nil && info.IsDir() {
+		pathspecs = append(pathspecs, ":(glob)"+KeyedEvidenceRoot+"/**/"+keyedBundleFile, ":(glob)"+KeyedEvidenceRoot+"/**/"+keyedAttestationsSubdir+"/*.json")
+	} else if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return nil, err
+	}
 	var ignored []byte
 	if len(pathspecs) > 0 {
 		ignored, err = captureGovernanceGit(files, s.Root, producer, append([]string{"ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--"}, pathspecs...)...)
@@ -382,13 +389,17 @@ func (s Store) ungeneratedChanges(slug, head string) ([]string, error) {
 			if want == "" || CloseoutAttestationDigest(s.Root, path) != want {
 				continue
 			}
-			if b, err := s.LoadReviewBundle(strings.TrimSuffix(filepath.Base(path), ".json")); err == nil && b.Payload.Scope.Ref == "spec:"+slug {
+			if rec, ok := EvidenceRecordOf(path); !ok || rec.Kind != EvidenceBundle {
+				continue
+			} else if b, err := s.LoadReviewBundle(rec.ID); err == nil && b.Payload.Scope.Ref == "spec:"+slug {
 				ownBundles[path] = true
 			}
 		}
 	}
-	bundles := InstanceRel(s.Root, "review-bundles/")
-	attestations := InstanceRel(s.Root, "review-attestations/")
+	isRecord := func(path, kind string) bool {
+		rec, ok := EvidenceRecordOf(path)
+		return ok && rec.Kind == kind
+	}
 	dirty := []string{}
 	seen := map[string]bool{}
 	for _, path := range paths {
@@ -411,10 +422,10 @@ func (s Store) ungeneratedChanges(slug, head string) ([]string, error) {
 		// Only the active layout's own output path is a generated output;
 		// the other layout's spelling of it is not (batch review F8).
 		generated := ResolveInstanceRef(s.Root, LayoutV1Path(path)) == path && closeoutProducedPath(LayoutV1Path(path), slug, LayoutV1Path(policy.ResultsPath), trackedChanges[path])
-		if generated && strings.HasPrefix(path, attestations) && !ownAttestations[path] {
+		if generated && (isRecord(path, EvidenceAttestation) || strings.HasPrefix(path, InstanceRel(s.Root, "review-attestations/"))) && !ownAttestations[path] {
 			generated = false
 		}
-		if generated && strings.HasPrefix(path, bundles) && !ownBundles[path] {
+		if generated && (isRecord(path, EvidenceBundle) || strings.HasPrefix(path, InstanceRel(s.Root, "review-bundles/"))) && !ownBundles[path] {
 			generated = false
 		}
 		if generated {
@@ -478,6 +489,11 @@ func closeoutProducedPath(path, slug, resultsPath string, trackedChange bool) bo
 	}
 	if trackedChange {
 		return false
+	}
+	// A bundle or attestation kept by scope is one too, when it is new (spec
+	// pose-evidence-ledgers-keyed-by-scope R1).
+	if rec, ok := EvidenceRecordOf(path); ok && rec.Keyed {
+		return rec.Kind == EvidenceBundle || rec.Kind == EvidenceAttestation
 	}
 	for prefix, idPrefix := range map[string]string{".pose/review-bundles/": "rvb-", ".pose/review-attestations/": "rva-"} {
 		if !strings.HasPrefix(path, prefix) {
@@ -683,6 +699,10 @@ func (s Store) InspectCloseoutCheckpoint(ref string) CloseoutCheckpointRead {
 	// bundles, under their directories: any other path makes it corrupt
 	// before anything reads it (batch round 30, C11Read).
 	recordUnder := func(rel, dir string) bool {
+		if rec, ok := EvidenceRecordOf(rel); ok && rec.Keyed {
+			want := map[string]string{"review-attestations/": EvidenceAttestation, "review-bundles/": EvidenceBundle}[dir]
+			return rec.Kind == want && filepath.ToSlash(filepath.Clean(rel)) == rel
+		}
 		prefix := InstanceRel(s.Root, dir)
 		rest, ok := strings.CutPrefix(rel, prefix)
 		return ok && rest != "" && !strings.Contains(rest, "/") && filepath.IsLocal(filepath.FromSlash(rel))

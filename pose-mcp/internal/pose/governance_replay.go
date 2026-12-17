@@ -3,6 +3,7 @@ package pose
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 )
@@ -95,30 +96,61 @@ func (s Store) GovernanceReplay(limit int) (GovernanceReplayReport, error) {
 	byScope := map[string][]ReviewBundle{}
 	latestAtt := map[string]ReviewAttestation{}
 	bytesLeft := int64(128 << 20)
+	// The records of the ledger of before and those kept by scope are read
+	// alike (spec pose-evidence-ledgers-keyed-by-scope R1).
+	keyedBundles, err := s.keyedBundleIDs()
+	if err != nil {
+		return report, err
+	}
+	keyedAttestations, err := s.keyedAttestationIDs()
+	if err != nil {
+		return report, err
+	}
 	for _, kind := range []string{"review-bundles", "review-attestations"} {
-		rel := ".pose/" + kind
-		dir, err := ensureReviewArtifactDirIn(s.fsys(), s.Root, rel, false)
-		if os.IsNotExist(err) {
-			continue
-		}
-		if err != nil {
+		type replayRecord struct{ id, file string }
+		records := []replayRecord{}
+		dir, err := ensureReviewArtifactDirIn(s.fsys(), s.Root, InstanceRel(s.Root, kind), false)
+		if err != nil && !os.IsNotExist(err) {
 			return report, err
 		}
-		entries, err := os.ReadDir(dir)
-		if err != nil {
-			return report, err
-		}
-		for _, entry := range entries {
-			if !strings.HasSuffix(entry.Name(), ".json") {
-				continue
+		if err == nil {
+			entries, err := os.ReadDir(dir)
+			if err != nil {
+				return report, err
 			}
+			for _, entry := range entries {
+				if strings.HasSuffix(entry.Name(), ".json") {
+					records = append(records, replayRecord{strings.TrimSuffix(entry.Name(), ".json"), filepath.Join(dir, entry.Name())})
+				}
+			}
+		}
+		if kind == "review-bundles" {
+			for _, id := range keyedBundles {
+				rel, err := s.ReviewBundleRecordRel(id)
+				if err != nil {
+					return report, err
+				}
+				records = append(records, replayRecord{id, filepath.Join(s.Root, filepath.FromSlash(rel))})
+			}
+		} else {
+			for _, id := range keyedAttestations {
+				place, err := s.findKeyedAttestation(id)
+				if err != nil {
+					return report, err
+				}
+				if place != nil {
+					records = append(records, replayRecord{id, place.file})
+				}
+			}
+		}
+		for _, record := range records {
 			if report.ArtifactsScanned >= limit {
 				report.Complete = false
 				break
 			}
 			report.ArtifactsScanned++
-			info, err := entry.Info()
-			if err != nil || entry.Type()&os.ModeSymlink != 0 || !info.Mode().IsRegular() || info.Size() > 1<<20 {
+			info, err := os.Lstat(record.file)
+			if err != nil || !info.Mode().IsRegular() || info.Size() > 1<<20 {
 				report.ArtifactsInvalid++
 				report.Complete = false
 				continue
@@ -128,7 +160,7 @@ func (s Store) GovernanceReplay(limit int) (GovernanceReplayReport, error) {
 				report.Complete = false
 				break
 			}
-			id := strings.TrimSuffix(entry.Name(), ".json")
+			id := record.id
 			if kind == "review-bundles" {
 				bundle, err := s.LoadReviewBundle(id)
 				if err != nil {

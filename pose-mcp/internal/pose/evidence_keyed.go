@@ -25,10 +25,12 @@ import (
 	"strings"
 )
 
-// keyedEvidenceWrites places new bundles in their keyed directory. It stays
-// off until every reader of an evidence path knows the keyed layout; the
-// records about a bundle always go where the bundle is.
-var keyedEvidenceWrites = false
+// keyedEvidenceWrites places new bundles of a layout-2 instance in their
+// keyed directory; the records about a bundle always go where the bundle is.
+// Every reader of an evidence path knows the keyed layout (spec
+// pose-evidence-ledgers-keyed-by-scope R1); a test turns it off to write the
+// ledgers of before.
+var keyedEvidenceWrites = true
 
 const (
 	evidenceRel             = KeyedEvidenceRoot
@@ -685,43 +687,55 @@ type EvidenceRecord struct {
 // included (spec pose-evidence-ledgers-keyed-by-scope R1).
 func EvidenceRecordOf(rel string) (EvidenceRecord, bool) {
 	p := path.Clean(filepath.ToSlash(rel))
+	// The ledgers of before are spelled under the same root in layout 2:
+	// only a path the keyed layout names is keyed.
 	if strings.HasPrefix(p, KeyedEvidenceRoot+"/") {
-		parts := strings.Split(strings.TrimPrefix(p, KeyedEvidenceRoot+"/"), "/")
-		segments, known := keyedEvidenceKinds[parts[0]]
-		if !known || len(parts) < 2+segments+1 {
-			return EvidenceRecord{}, false
+		if rec, ok := keyedEvidenceRecordOf(p); ok {
+			return rec, true
 		}
-		for _, slug := range parts[1 : 1+segments] {
-			if ValidateSlug(slug) != nil {
-				return EvidenceRecord{}, false
-			}
-		}
-		bundle := parts[1+segments]
-		if !validReviewBundleID(bundle) {
-			return EvidenceRecord{}, false
-		}
-		keyed := func(kind, id string) (EvidenceRecord, bool) {
-			return EvidenceRecord{Kind: kind, ID: id, Keyed: true, Bundle: bundle}, true
-		}
-		tail := parts[2+segments:]
-		switch {
-		case len(tail) == 1 && tail[0] == keyedBundleFile:
-			return keyed(EvidenceBundle, bundle)
-		case len(tail) == 2 && tail[0] == keyedAttestationsSubdir && validReviewAttestationID(strings.TrimSuffix(tail[1], ".json")) && strings.HasSuffix(tail[1], ".json"):
-			return keyed(EvidenceAttestation, strings.TrimSuffix(tail[1], ".json"))
-		case len(tail) == 2 && tail[0] == keyedConclusionsSubdir && validReviewRunID(strings.TrimSuffix(tail[1], ".json")) && strings.HasSuffix(tail[1], ".json"):
-			return keyed(EvidenceConclusion, strings.TrimSuffix(tail[1], ".json"))
-		case len(tail) == 3 && tail[0] == keyedRunsSubdir && validReviewRunID(tail[1]):
-			kind := map[string]string{keyedRunRecord: EvidenceRunRecord, keyedRunTranscript: EvidenceTranscript, keyedRunEvents: EvidenceEvents, keyedRunWitness: EvidenceWitness}[tail[2]]
-			if kind == "" {
-				return EvidenceRecord{}, false
-			}
-			return keyed(kind, tail[1])
-		case len(tail) == 4 && tail[0] == keyedRunsSubdir && validReviewRunID(tail[1]) && tail[2] == keyedRunProofsSubdir && validRunProofName(tail[3]):
-			return keyed(EvidenceProof, strings.TrimSuffix(tail[3], ".json"))
-		}
+	}
+	return legacyEvidenceRecordOf(p)
+}
+
+func keyedEvidenceRecordOf(p string) (EvidenceRecord, bool) {
+	parts := strings.Split(strings.TrimPrefix(p, KeyedEvidenceRoot+"/"), "/")
+	segments, known := keyedEvidenceKinds[parts[0]]
+	if !known || len(parts) < 2+segments+1 {
 		return EvidenceRecord{}, false
 	}
+	for _, slug := range parts[1 : 1+segments] {
+		if ValidateSlug(slug) != nil {
+			return EvidenceRecord{}, false
+		}
+	}
+	bundle := parts[1+segments]
+	if !validReviewBundleID(bundle) {
+		return EvidenceRecord{}, false
+	}
+	keyed := func(kind, id string) (EvidenceRecord, bool) {
+		return EvidenceRecord{Kind: kind, ID: id, Keyed: true, Bundle: bundle}, true
+	}
+	tail := parts[2+segments:]
+	switch {
+	case len(tail) == 1 && tail[0] == keyedBundleFile:
+		return keyed(EvidenceBundle, bundle)
+	case len(tail) == 2 && tail[0] == keyedAttestationsSubdir && validReviewAttestationID(strings.TrimSuffix(tail[1], ".json")) && strings.HasSuffix(tail[1], ".json"):
+		return keyed(EvidenceAttestation, strings.TrimSuffix(tail[1], ".json"))
+	case len(tail) == 2 && tail[0] == keyedConclusionsSubdir && validReviewRunID(strings.TrimSuffix(tail[1], ".json")) && strings.HasSuffix(tail[1], ".json"):
+		return keyed(EvidenceConclusion, strings.TrimSuffix(tail[1], ".json"))
+	case len(tail) == 3 && tail[0] == keyedRunsSubdir && validReviewRunID(tail[1]):
+		kind := map[string]string{keyedRunRecord: EvidenceRunRecord, keyedRunTranscript: EvidenceTranscript, keyedRunEvents: EvidenceEvents, keyedRunWitness: EvidenceWitness}[tail[2]]
+		if kind == "" {
+			return EvidenceRecord{}, false
+		}
+		return keyed(kind, tail[1])
+	case len(tail) == 4 && tail[0] == keyedRunsSubdir && validReviewRunID(tail[1]) && tail[2] == keyedRunProofsSubdir && validRunProofName(tail[3]):
+		return keyed(EvidenceProof, strings.TrimSuffix(tail[3], ".json"))
+	}
+	return EvidenceRecord{}, false
+}
+
+func legacyEvidenceRecordOf(p string) (EvidenceRecord, bool) {
 	v1 := LayoutV1Name(p)
 	dir, name := path.Split(v1)
 	dir = strings.TrimSuffix(dir, "/")
@@ -751,3 +765,110 @@ func validRunProofName(name string) bool {
 	id, ok := strings.CutSuffix(name, ".json")
 	return ok && strings.HasPrefix(id, "rrp-") && len(id) == 68 && isLowerHex(id[4:])
 }
+
+// ReviewBundleRecordRel is the project-relative path of bundle id's record:
+// in its keyed directory when it is kept there, else in the ledger of
+// before.
+func (s Store) ReviewBundleRecordRel(id string) (string, error) {
+	b, ok, err := s.keyedBundleRel(id)
+	if err != nil {
+		return "", err
+	}
+	if ok {
+		return path.Join(b.Rel, keyedBundleFile), nil
+	}
+	return InstanceRel(s.Root, "review-bundles/"+id+".json"), nil
+}
+
+// ReviewAttestationRecordRel is the project-relative path of attestation
+// id's record, where LoadReviewAttestation reads it.
+func (s Store) ReviewAttestationRecordRel(id string) (string, error) {
+	legacy := InstanceRel(s.Root, "review-attestations/"+id+".json")
+	// The ledger directory is confined before anything in it is inspected:
+	// a linked directory is refused, never looked through.
+	dir, err := ensureReviewArtifactDirIn(s.fsys(), s.Root, InstanceRel(s.Root, "review-attestations"), false)
+	if err == nil {
+		if _, err := s.fsys().Lstat(filepath.Join(dir, id+".json")); err == nil {
+			return legacy, nil
+		} else if !errors.Is(err, fs.ErrNotExist) {
+			return "", err
+		}
+	} else if !errors.Is(err, fs.ErrNotExist) {
+		return "", err
+	}
+	place, err := s.findKeyedAttestation(id)
+	if err != nil {
+		return "", err
+	}
+	if place != nil {
+		return place.rel, nil
+	}
+	return legacy, nil
+}
+
+// KeyedReviewBundleRecords lists, in order, the project-relative paths of
+// the bundle records kept by scope (spec pose-evidence-ledgers-keyed-by-scope
+// R1).
+func (s Store) KeyedReviewBundleRecords() ([]string, error) {
+	index, err := s.keyedEvidence()
+	if err != nil {
+		return nil, err
+	}
+	out := make([]string, 0, len(index.Bundles))
+	for _, b := range index.Bundles {
+		out = append(out, path.Join(b.Rel, keyedBundleFile))
+	}
+	sort.Strings(out)
+	return out, nil
+}
+
+// KeyedEvidenceGlob lists the files under every keyed bundle directory of
+// root that match tail, a pattern relative to the bundle's directory (as
+// "bundle.json" or "attestations/*.json"); a diagnostic that counts records
+// reads both layouts with it.
+func KeyedEvidenceGlob(root, tail string) []string {
+	out := []string{}
+	for kind, segments := range keyedEvidenceKinds {
+		pattern := filepath.Join(root, filepath.FromSlash(KeyedEvidenceRoot), kind)
+		for i := 0; i < segments; i++ {
+			pattern = filepath.Join(pattern, "*")
+		}
+		matches, _ := filepath.Glob(filepath.Join(pattern, "rvb-*", filepath.FromSlash(tail)))
+		out = append(out, matches...)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// keyedBundleIDs lists, in order, the ids of the bundles kept by scope.
+func (s Store) keyedBundleIDs() ([]string, error) {
+	index, err := s.keyedEvidence()
+	if err != nil {
+		return nil, err
+	}
+	out := make([]string, 0, len(index.Bundles))
+	for id := range index.Bundles {
+		out = append(out, id)
+	}
+	sort.Strings(out)
+	return out, nil
+}
+
+// keyedAttestationIDs lists, in order, the ids of the attestations kept
+// with their bundles.
+func (s Store) keyedAttestationIDs() ([]string, error) {
+	index, err := s.keyedAttestations()
+	if err != nil {
+		return nil, err
+	}
+	out := make([]string, 0, len(index))
+	for id := range index {
+		out = append(out, id)
+	}
+	sort.Strings(out)
+	return out, nil
+}
+
+// WritesKeyedEvidence reports whether new review records of the instance are
+// kept by scope.
+func (s Store) WritesKeyedEvidence() bool { return s.writesKeyedEvidence() }
