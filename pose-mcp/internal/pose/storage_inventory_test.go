@@ -121,3 +121,39 @@ func TestStoragePartialAndConfined(t *testing.T) {
 		t.Fatalf("raced link: %+v", r)
 	}
 }
+
+func TestStorageInitialClassesAreNotRemovalPermission(t *testing.T) {
+	root := t.TempDir()
+	for name, value := range map[string]string{
+		"specs/work.md":                    "draft",
+		"review-attempts/job/1.json":       "proof",
+		"closeout-plans/work.json":         "plan",
+		"indexes/.services.json.12345.tmp": "stage",
+		"indexes/services.json":            "index",
+		"unclaimed":                        "unknown",
+	} {
+		storageFixture(t, root, name, value)
+	}
+	r, err := InventoryStorage(t.Context(), root, StorageOptions{Analyze: true})
+	if err != nil || len(r.Classes) != 6 || r.EstimatedReclaimable != nil {
+		t.Fatalf("unexpected class report: %+v %v", r, err)
+	}
+	if r.Unique != nil && (r.ProtectedUnique == nil || *r.Unique != *r.ProtectedUnique) {
+		t.Fatal("unprotected object")
+	}
+	total := int64(0)
+	for _, c := range r.Classes {
+		if c.Logical.Files != 1 {
+			t.Errorf("unexpected %s count %d", c.Class, c.Logical.Files)
+		}
+		total += c.Logical.Bytes
+	}
+	if total != r.Logical.Bytes {
+		t.Fatal("double count")
+	}
+	for _, d := range r.Details {
+		if d.Custody == nil || *d.Custody != d.StorageKind.Custody() {
+			t.Fatal("missing producer promise")
+		}
+	}
+}

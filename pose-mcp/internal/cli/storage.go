@@ -80,10 +80,16 @@ func cmdStorage(root string, args []string, stdout, stderr io.Writer) int {
 			row(f.Family, f.Logical)
 		}
 		out.Table(table)
+		class := text("Initial class", "Classe inicial")
+		table = cliout.Table{Header: []string{class, paths, text("Logical bytes", "Bytes lógicos")}}
+		for _, c := range r.Classes {
+			row(string(c.Class), c.Logical)
+		}
+		out.Table(table)
 		if opt.Analyze {
-			table = cliout.Table{Header: []string{family, paths, "Bytes", text("Type", "Tipo"), text("Producer", "Produtor"), text("Scope", "Escopo"), text("Days since closure", "Dias desde o fechamento")}}
+			table = cliout.Table{Header: []string{family, paths, "Bytes", class, text("Type", "Tipo"), text("Producer", "Produtor"), text("Scope", "Escopo"), text("Days since closure", "Dias desde o fechamento")}}
 			for _, d := range r.Details {
-				add(d.Family, strconv.Itoa(d.Logical.Files), strconv.FormatInt(d.Logical.Bytes, 10), d.Type, d.Producer, d.Scope, d.Cohort)
+				add(d.Family, strconv.Itoa(d.Logical.Files), strconv.FormatInt(d.Logical.Bytes, 10), string(d.Custody.Class), d.Type, d.Producer, d.Scope, d.Cohort)
 			}
 			out.Table(table)
 		}

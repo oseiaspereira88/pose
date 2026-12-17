@@ -44,7 +44,9 @@ com o motor atual. Preserve os arquivos de barreira. Nunca edite o índice gerad
 Na build de desenvolvimento, use `pose storage status` para medir os arquivos
 locais e os bytes versionados em HEAD. Use `pose storage analyze --json` para
 detalhar por produtor, escopo e idade desde o fechamento. Confira `complete`
-antes de comparar resultados. A medição preserva todos os arquivos.
+antes de comparar resultados. A medição mostra a classe inicial do produtor e preserva
+todos os arquivos. Temporários e derivados ainda podem ter obrigações.
+Estimativa nula de recuperação indica verificações pendentes.
 
 ```text
 .pose/

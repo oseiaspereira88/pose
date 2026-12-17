@@ -36,7 +36,8 @@ type StorageGroup struct {
 
 type StorageRow struct {
 	StorageGroup
-	Logical StorageBytes `json:"logical"`
+	Custody *StorageCustody `json:"custody,omitempty"`
+	Logical StorageBytes    `json:"logical"`
 }
 
 type StorageIssue struct {
@@ -44,24 +45,32 @@ type StorageIssue struct {
 	Action string `json:"action"`
 }
 
+type StorageClassTotal struct {
+	Class   StorageClass `json:"class"`
+	Logical StorageBytes `json:"logical"`
+}
+
 type StorageReport struct {
-	Schema    int               `json:"schema_version"`
-	Revision  string            `json:"revision"`
-	AsOf      string            `json:"as_of_utc"`
-	Layout    int               `json:"layout"`
-	Complete  bool              `json:"complete"`
-	Issues    []StorageIssue    `json:"issues,omitempty"`
-	Sources   map[string]string `json:"sources"`
-	Logical   StorageBytes      `json:"logical"`
-	Direct    StorageBytes      `json:"root_direct"`
-	Unique    *StorageBytes     `json:"unique,omitempty"`
-	Allocated *int64            `json:"allocated_bytes,omitempty"`
-	Skipped   int               `json:"non_regular_skipped"`
-	Git       *StorageGit       `json:"git,omitempty"`
-	Families  []StorageRow      `json:"families"`
-	Details   []StorageRow      `json:"details,omitempty"`
-	Groups    int               `json:"groups"`
-	Next      string            `json:"next_cursor,omitempty"`
+	Classes              []StorageClassTotal `json:"classes"`
+	ProtectedUnique      *StorageBytes       `json:"protected_unique,omitempty"`
+	EstimatedReclaimable *int64              `json:"estimated_reclaimable_bytes"`
+	Schema               int                 `json:"schema_version"`
+	Revision             string              `json:"revision"`
+	AsOf                 string              `json:"as_of_utc"`
+	Layout               int                 `json:"layout"`
+	Complete             bool                `json:"complete"`
+	Issues               []StorageIssue      `json:"issues,omitempty"`
+	Sources              map[string]string   `json:"sources"`
+	Logical              StorageBytes        `json:"logical"`
+	Direct               StorageBytes        `json:"root_direct"`
+	Unique               *StorageBytes       `json:"unique,omitempty"`
+	Allocated            *int64              `json:"allocated_bytes,omitempty"`
+	Skipped              int                 `json:"non_regular_skipped"`
+	Git                  *StorageGit         `json:"git,omitempty"`
+	Families             []StorageRow        `json:"families"`
+	Details              []StorageRow        `json:"details,omitempty"`
+	Groups               int                 `json:"groups"`
+	Next                 string              `json:"next_cursor,omitempty"`
 }
 
 var storageActions = map[string]string{
@@ -274,7 +283,12 @@ func (s *storageScan) walk(ctx context.Context, dir *os.Root, prefix string, dep
 func storageRows(counts map[StorageGroup]StorageBytes) []StorageRow {
 	rows := make([]StorageRow, 0, len(counts))
 	for k, c := range counts {
-		rows = append(rows, StorageRow{k, c})
+		row := StorageRow{StorageGroup: k, Logical: c}
+		if k.Type != "" {
+			custody := k.Custody()
+			row.Custody = &custody
+		}
+		rows = append(rows, row)
 	}
 	slices.SortFunc(rows, func(a, b StorageRow) int {
 		if a.Logical.Bytes > b.Logical.Bytes {
@@ -315,6 +329,20 @@ func (s *storageScan) aggregate(opt StorageOptions) (StorageReport, error) {
 	r.Families = storageRows(families)
 	r.Groups = len(details)
 	rows := storageRows(details)
+	totals := map[StorageClass]StorageBytes{}
+	for _, row := range rows {
+		class := row.Custody.Class
+		count := totals[class]
+		count.Files += row.Logical.Files
+		count.Bytes += row.Logical.Bytes
+		totals[class] = count
+	}
+	for _, class := range []StorageClass{StoragePermanent, StorageProbative, StorageOperational, StorageTemporary, StorageDerived, StorageUnknown} {
+		r.Classes = append(r.Classes, StorageClassTotal{class, totals[class]})
+	}
+	// Logical class totals partition names. An inode shared between classes
+	// is protected once. Reclaimable space needs a complete reference graph.
+	r.ProtectedUnique = r.Unique
 	// Bind pagination to all redacted facts, including off-page groups. No
 	// paths, inode numbers or hashes of private contents enter the token.
 	h := sha256.New()
@@ -360,7 +388,7 @@ func InventoryStorage(ctx context.Context, root string, opt StorageOptions) (Sto
 		"unique":    "one size per filesystem identity; allocated bytes from 512-byte blocks when available",
 		"git":       "ls-tree regular blobs per path; porcelain status counts current changed and untracked files separately from ignored paths",
 		"cohort":    "public scope completed_at, UTC days; unknown without an unambiguous event",
-		"retention": "all protected; reclaimable space not assessed",
+		"retention": "initial producer class per path, all objects protected; reclaimable space not assessed",
 	}}
 	dir, err := OpenInstanceDir(root, storageRoot, false)
 	if err != nil {

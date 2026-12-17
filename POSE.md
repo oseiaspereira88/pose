@@ -44,7 +44,9 @@ this engine. Keep barrier files intact and leave generated indexes to POSE.
 On a development build, run `pose storage status` to measure local files
 and bytes committed at HEAD. Use `pose storage analyze --json` for groups by
 producer, scope and age since closure. Check `complete` before comparing
-results. The inventory preserves every file.
+results. The inventory shows the initial producer class and preserves
+every file. Temporary and derived data may still carry obligations.
+A null recovery estimate means the necessary checks are pending.
 
 ```text
 .pose/

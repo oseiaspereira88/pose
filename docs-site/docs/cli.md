@@ -471,11 +471,21 @@ files. It creates no index, usage record or cleanup plan.
 | Schema 1 field | How to read it |
 |---|---|
 | `logical`, `root_direct`, `families` | Bytes per regular path. Direct files are a subset of the total. Family rows partition the total. Links to other paths and special files are skipped. |
+| `classes`, `details[].custody` | Initial producer class and its declared source, sensitivity, readers, Git policy, promotion, clock and release condition. Class totals partition logical paths. |
+| `protected_unique`, `estimated_reclaimable_bytes` | Each identified object stays protected once, including temporary and unknown types. A null estimate means the necessary references and authorizations have yet to be established. |
 | `unique`, `allocated_bytes` | Hardlinks count once by filesystem identity. Allocation measures file blocks. Unsupported measurements are omitted. |
 | `git.head`, `git.compare` | Regular blob bytes per path at a commit. Pass a full local commit ID with `--compare`. Pack size and network transfer require separate measurements. |
 | `git.changed_local`, `git.ignored_local`, `git.deleted_paths` | Current sizes of changed and untracked paths, ignored paths, and a separate count of deleted paths. These overlap the local totals. |
 | `details`, `groups`, `next_cursor` | Logical bytes per group, total group count and optional continuation. Repeat the same analysis with `--cursor TOKEN` (1–500 rows per page, default 50). Restart on a stale revision. |
 | `cohort`, `as_of_utc` | Days since a public scope's `completed_at` in UTC. Open scopes and missing dates have separate buckets. Age grants no permission to delete. |
+
+Read `permanent` as durable project history and `probative` as evidence used
+to verify decisions. `operational` supports work in progress or recovery,
+`temporary` covers staging and `derived` describes projections and caches.
+A file can acquire stronger obligations through a reference. This inventory
+reports the producer's initial class. It grants no permission to delete.
+An `unknown` type remains protected. Verification of a decision, auditing
+its exact bytes and reproducing its execution require separate evidence.
 
 Exit 0 means complete coverage. Exit 1 with `complete: false` includes a
 cause and recovery action in `issues`. Keep partial results separate. Exit 2
