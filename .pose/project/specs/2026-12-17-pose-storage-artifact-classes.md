@@ -51,7 +51,7 @@ Criar um catálogo tipado no domínio e um teste de cobertura para os pontos de 
 
 ## 4. Tasks
 
-- [ ] Mapear tipos e transições do inventário.
+- [x] Mapear tipos e transições do inventário.
 - [x] Implementar resolução com precedência explícita.
 - [x] Integrar o teste de cobertura à matriz.
 
@@ -70,4 +70,4 @@ Execute `pose lint-spec pose-storage-artifact-classes --strict --ready-check`. A
 ## 7. Final Report
 
 ### Delivered scope
-O catálogo descritivo identifica produtores e tipos nos dois layouts. O teste de instalação e atualização verifica a cobertura junto à classificação de insumos de revisão. Reutilizamos o resolvedor sem mudar sua semântica. O vínculo com as classes de ciclo de vida e as condições de saída aguarda a decisão R4. Todos os tipos permanecem protegidos.
+O catálogo descritivo identifica produtores e tipos nos dois layouts. O teste de instalação e atualização verifica a cobertura junto à classificação de insumos de revisão. Reutilizamos o resolvedor sem mudar sua semântica. Após a decisão R4 (`act-bb2c742770d8a132`, opção base), o catálogo associa cada tipo a classe inicial, fonte, sensibilidade, consumidores, política Git, promoção, relógio e condição de saída. O produtor e a família de armazenamento identificam o dono e o local. A promoção define a obrigação anterior ao selo. O censo não infere vínculos históricos nem os modifica. Todos os tipos permanecem protegidos.

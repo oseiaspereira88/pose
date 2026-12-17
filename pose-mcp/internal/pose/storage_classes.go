@@ -4,6 +4,7 @@ import (
 	"path"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -73,6 +74,29 @@ func StorageArtifact(layout int, rel string) StorageKind {
 }
 
 func storageArtifact(layout int, rel string) (StorageKind, string) {
+	// PublishIn writes .<target>.<uint64>.tmp next to its destination.
+	// A matching name alone never establishes ownership or a dead writer.
+	file := path.Base(rel)
+	if strings.HasSuffix(file, ".tmp") {
+		if !strings.HasPrefix(file, ".") {
+			return unknownStorage, ""
+		}
+		stem := strings.TrimSuffix(file[1:], ".tmp")
+		i := strings.LastIndexByte(stem, '.')
+		if i > 0 && path.Clean(rel) == rel && stem[:i] != "." && stem[:i] != ".." {
+			if _, err := strconv.ParseUint(stem[i+1:], 10, 64); err == nil {
+				dest, _ := storageTarget(layout, path.Join(path.Dir(rel), stem[:i]))
+				if dest != unknownStorage && dest != privateStorage && dest.Custody() != localRecord {
+					return StorageKind{dest.Family, "publication-staging", dest.Producer}, ""
+				}
+			}
+		}
+		return unknownStorage, ""
+	}
+	return storageTarget(layout, rel)
+}
+
+func storageTarget(layout int, rel string) (StorageKind, string) {
 	if (layout != 1 && layout != 2) || path.Clean(rel) != rel || strings.Contains(rel, "\\") || !strings.HasPrefix(rel, storageRoot+"/") {
 		return unknownStorage, ""
 	}
@@ -84,8 +108,20 @@ func storageArtifact(layout int, rel string) (StorageKind, string) {
 	}
 	name := LayoutV1Name(rel)
 	first, rest, nested := strings.Cut(name, "/")
+	if first == "review-private" || first == "private-evidence" {
+		return privateStorage, ""
+	}
+	if strings.HasSuffix(name, ".lock") || strings.Contains("/"+name+"/", "/.locks/") {
+		return StorageKind{"private", "live-lock", "local"}, ""
+	}
+	if strings.HasSuffix(name, ".pem") || strings.HasSuffix(name, ".key") {
+		return StorageKind{"private", "personal-key", "local"}, ""
+	}
+	if first == "reports" && strings.HasPrefix(rest, "history/") {
+		return StorageKind{"knowledge", "report-history", "workflow"}, ""
+	}
 	switch first {
-	case "review-private", "private-evidence", ".locks", "locks", "keys", ".local":
+	case ".locks", "locks", "keys", ".local":
 		return privateStorage, ""
 	case "evidence":
 		return storageEvidence(strings.Split(rest, "/"))
@@ -179,3 +215,93 @@ func storageEvidence(p []string) (StorageKind, string) {
 }
 
 var storageRoot = path.Dir(layoutDeclarationRel)
+
+// StorageClass describes the producer's initial promise. None of these
+// values alone demonstrates that an artifact can be removed.
+type StorageClass string
+
+const (
+	StoragePermanent   StorageClass = "permanent"
+	StorageProbative   StorageClass = "probative"
+	StorageOperational StorageClass = "operational"
+	StorageTemporary   StorageClass = "temporary"
+	StorageDerived     StorageClass = "derived"
+	StorageUnknown     StorageClass = "unknown"
+)
+
+// StorageCustody is descriptive. Producer and allowed family are on StorageKind.
+// The source, readers and retention event concern the type, never file mtime.
+type StorageCustody struct {
+	Class            StorageClass `json:"class"`
+	Source           string       `json:"source"`
+	Sensitivity      string       `json:"sensitivity"`
+	Consumers        string       `json:"consumers"`
+	Git              string       `json:"git"`
+	Promotion        string       `json:"promotion"`
+	Clock            string       `json:"clock"`
+	ReleaseCondition string       `json:"release_condition"`
+}
+
+var (
+	durableRecord    = StorageCustody{StoragePermanent, "canonical-record", "project", "discovery,review,history", "tracked", "already-durable", "none", "preserve-identity-and-revisions"}
+	proofRecord      = StorageCustody{StorageProbative, "original-evidence", "sensitive", "review,closeout,history", "tracked", "already-evidence", "none", "preserve-original-guarantee"}
+	checkpointRecord = StorageCustody{StorageOperational, "operation", "sensitive", "resume,diagnostics", "producer-policy", "before-evidence-reference", "confirmed-terminal-event", "terminal-unreferenced-no-owner-or-resume"}
+	localRecord      = StorageCustody{StorageOperational, "local-owner", "private", "owner", "local-only", "never-export", "none", "outside-collection"}
+	projectionRecord = StorageCustody{StorageDerived, "generation-inputs", "project", "discovery,verification", "generation-policy", "before-evidence-reference", "superseded-generation", "reproducible-and-no-pins-or-readers"}
+	cacheRecord      = StorageCustody{StorageDerived, "canonical-inputs", "private", "local-reader", "local-only", "never-export", "superseded-entry", "reproducible-and-no-reader"}
+	stagingRecord    = StorageCustody{StorageTemporary, "writer", "private", "publisher", "local-only", "publish-as-target", "writer-terminated", "verified-writer-and-no-reader"}
+	unknownRecord    = StorageCustody{StorageUnknown, "unresolved", "private", "unknown", "preserve", "unresolved", "none", "outside-collection"}
+)
+
+// One entry per producer type. Keep explicit membership: adding a writer
+// to a family with a different lifetime must fail the catalogue test.
+func (k StorageKind) Custody() StorageCustody {
+	switch k.Type {
+	case "layout-barrier", "schema-version", "LICENSE", "NOTICE", "README.md", "project.json",
+		"specs", "spec-amendments", "roadmaps", "adr", "changelogs", "archive", "relocations",
+		"policy", "rules", "workflows", "templates", "review-profiles", "docs.json", "audit-redaction.yaml",
+		"validation-matrix.json", "module-metadata.json", "extensions.lock.json", "task-map.json",
+		"transfers", "migrations", "knowledge", "contributions", "feedback", "actions", "releases", "public":
+		return durableRecord
+	case "starts", "review-attempts", "review-bundles", "review-attestations", "review-conclusions",
+		"review-runs", "review-run-ledger", "review-run-proofs", "review-attribution-supplements",
+		"review-ledgers", "reviews", "review-closeouts", "review-triage", "adjudications", "events", "parity",
+		"docs-review.jsonl", "capability-history", "assessments", "generation.json", "report-history",
+		"bundle", "attestation", "conclusion", "transcript", "events.ndjson", "record.json", "witness.json", "proof":
+		return proofRecord
+	case "closeout-plans", "review-continuations", "delegate-runs", "investigations", "reports", "results", "state", "continuous-closeout.json", "pose-validate.log":
+		return checkpointRecord
+	case "telemetry.json", "restricted", "live-lock", "personal-key":
+		return localRecord
+	case "cache", "bin":
+		return cacheRecord
+	case "capabilities":
+		v := projectionRecord
+		v.Source = "assessment"
+		return v
+	case "publication-staging":
+		return stagingRecord
+	}
+	if k.Producer == "index" && slices.Contains(IndexGenerationFiles, strings.TrimPrefix(k.Type, "snapshot-")) {
+		v := projectionRecord
+		if strings.HasPrefix(k.Type, "snapshot-") {
+			v.Git = "local-generation"
+		}
+		return v
+	}
+	return unknownRecord
+}
+
+// BeforeEvidenceReference determines the obligation the publisher must
+// satisfy before sealing a link. An inventory observation is never a seal.
+// The caller must preserve the promoted record before publishing the link.
+func (k StorageKind) BeforeEvidenceReference() (StorageCustody, bool) {
+	c := k.Custody()
+	switch c.Promotion {
+	case "already-evidence", "already-durable":
+		return c, true
+	case "before-evidence-reference":
+		return proofRecord, true
+	}
+	return c, false
+}

@@ -24,7 +24,7 @@ func TestEveryFileTheEngineWritesUnderPoseIsClassified(t *testing.T) {
 			}
 			rel, _ := filepath.Rel(repo, path)
 			rel = filepath.ToSlash(rel)
-			if posemodel.StorageArtifact(posemodel.InstanceLayoutVersion(repo), rel).Family == "unknown" {
+			if posemodel.StorageArtifact(posemodel.InstanceLayoutVersion(repo), rel).Custody().Class == posemodel.StorageUnknown {
 				t.Errorf("%s leaves an unknown storage producer at %s", name, rel)
 			}
 			if posemodel.ReviewSubjectPathClass(rel) == "" {

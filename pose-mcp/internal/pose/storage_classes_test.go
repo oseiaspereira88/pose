@@ -54,3 +54,42 @@ func TestStorageMixedProducers(t *testing.T) {
 		}
 	}
 }
+
+func TestStorageProducerCustody(t *testing.T) {
+	for name, k := range storageKinds {
+		c := k.Custody()
+		if c.Class == StorageUnknown || c.Clock == "" || c.Source == "" || c.ReleaseCondition == "" || c.Git == "" || c.Consumers == "" || c.Promotion == "" || c.Sensitivity == "" || k.Family == "" || k.Producer == "" {
+			t.Errorf("incomplete producer %s: %+v", name, c)
+		}
+	}
+	for name, class := range map[string]StorageClass{
+		"execution/review-attempts/first.json":        StorageProbative,
+		"execution/closeout-plans/first.json":         StorageOperational,
+		"execution/transfers/a/journal/prepared.json": StoragePermanent,
+		"knowledge/reports/history/first.json":        StorageProbative,
+		"index/task-map.json":                         StoragePermanent,
+		"index/generation.json":                       StorageProbative,
+		"index/services.json":                         StorageDerived,
+		"index/.services.json.144.tmp":                StorageTemporary,
+		"index/.unknown.144.tmp":                      StorageUnknown,
+		"knowledge/reports/unrelated.tmp":             StorageUnknown,
+		"review-private/a.key":                        StorageOperational,
+		"execution/starts/.locks/blocked":             StorageOperational,
+		"actions":                                     StoragePermanent,
+		"unknown":                                     StorageUnknown,
+	} {
+		kind := StorageArtifact(2, storageRoot+"/"+name)
+		if got := kind.Custody(); got.Class != class {
+			t.Errorf("%s: %+v", name, got)
+		}
+	}
+	for _, name := range []string{"unknown-path", "review-private/run", "cache/example", "index/.services.json.144.tmp", "execution/starts/actor.key"} {
+		if _, ok := StorageArtifact(2, storageRoot+"/"+name).BeforeEvidenceReference(); ok {
+			t.Errorf("promoted %s", name)
+		}
+	}
+	k := StorageArtifact(2, storageRoot+"/delivery/results/check.json")
+	if c, ok := k.BeforeEvidenceReference(); !ok || c.Class != StorageProbative || k.Custody().Class != StorageOperational {
+		t.Fatal("promotion must preserve original type")
+	}
+}
