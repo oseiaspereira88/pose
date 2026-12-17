@@ -58,7 +58,7 @@ Integrar o cenário de armazenamento ao harness existente em `scripts/bench_gove
 
 - [x] Construir gerador e oráculo de resultados.
 - [ ] Medir baseline e aprovar orçamentos.
-- [ ] Separar a regressão curta da qualificação de escala. Registrar o check `storage-scale` na matriz e publicar a medição completa para o corte do roadmap.
+- [x] Separar a regressão curta da qualificação de escala. Registrar o check `storage-scale` na matriz e publicar a medição completa para o corte do roadmap.
 
 ## 5. Decisions
 
@@ -75,4 +75,4 @@ Execute `pose lint-spec pose-storage-scale-benchmarks --strict --ready-check`. A
 ## 7. Final Report
 
 ### Delivered scope
-Proposta de trabalho. A aceitação depende dos critérios e ensaios acima.
+O [protocolo e a baseline](../../knowledge/reports/pose-storage-retention/2026-12-17/scale.md) registram as quatro cargas, com os mesmos commits em duas gerações. Para medir o binário real sem dependência de produção, o harness fica em Python com integração pelo teste Go da CLI. A primeira tentativa revelou uma varredura repetida no lint global. O conjunto de slugs e a resolução de raízes agora duram uma invocação. O teste de regressão e os controles negativos passaram. A aprovação dos orçamentos, a captura do pico transitório e a equivalência com histórias de prova reais continuam pendentes.
