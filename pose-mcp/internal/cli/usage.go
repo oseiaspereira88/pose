@@ -177,7 +177,7 @@ func shouldRecordCLIUsage(tool string, code int) bool {
 		return false
 	}
 	switch tool {
-	case "usage", "help", "-h", "--help", "version", "--version", "-v", "telemetry", "serve-mcp":
+	case "storage", "usage", "help", "-h", "--help", "version", "--version", "-v", "telemetry", "serve-mcp":
 		return false
 	}
 	// A free-form first token is not part of the bounded command catalog. A

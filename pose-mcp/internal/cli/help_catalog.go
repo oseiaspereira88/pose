@@ -272,6 +272,21 @@ var commandHelpCatalog = map[string]CommandHelp{
 			"pose spec-format migrate --all",
 		},
 	},
+	"storage": {
+		Name:            "storage",
+		SummaryEN:       "Measure instance storage without writing",
+		SummaryPtBR:     "Mede o armazenamento da instância sem gravar",
+		Usage:           "pose storage <status|analyze> [--compare <commit>] [--limit <n>] [--cursor <token>] [--json]",
+		DescriptionEN:   "Use status for family totals and analyze for groups by producer, type, scope and age. Exit 1 reports incomplete coverage. No cleanup runs.",
+		DescriptionPtBR: "Use status para totais por família e analyze para grupos por produtor, tipo, escopo e idade. Saída 1 indica cobertura parcial. Nenhuma limpeza é executada.",
+		Flags: []FlagHelp{
+			{"--compare <commit>", "Compare a full local commit ID", "Compara um commit local pelo ID completo"},
+			{"--limit <n>", "Groups per analyze page (1–500, default 50)", "Grupos por página de analyze (1–500, padrão 50)"},
+			{"--cursor <token>", "Continue analyze at the same revision", "Continua analyze na mesma revisão"},
+			{"--json", "Print versioned JSON", "Emite JSON versionado"},
+		},
+		Examples: []string{"pose storage status", "pose storage analyze --limit 20 --json"},
+	},
 	"path": {
 		Name:            "path",
 		SummaryEN:       "Print where the instance's layout keeps each .pose/ path",

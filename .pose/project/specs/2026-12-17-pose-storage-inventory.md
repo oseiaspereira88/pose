@@ -1,6 +1,6 @@
 ---
 slug: pose-storage-inventory
-status: draft
+status: in-progress
 created_at: 2026-12-17
 completed_at:
 depends_on: pose-storage-artifact-classes
@@ -40,6 +40,15 @@ Não executar manutenção, publicar índices ou expor nomes e conteúdo de sess
 Percorrer por descritores confinados e sem seguir links. Reutilizar o catálogo e a visão de leitura. Registrar totais diretos e agregados em campos distintos e paginar os detalhes dentro da mesma revisão.
 
 ### Artifacts
+- created: .pose/execution/starts/pose-storage-inventory.json
+- created: pose-mcp/internal/pose/storage_git.go
+- created: pose-mcp/internal/pose/storage_blocks_unix.go
+- created: pose-mcp/internal/pose/storage_blocks_other.go
+- modified: POSE.md
+- modified: locales/pt-BR/POSE.md
+- modified: pose-mcp/internal/scaffold/dist/POSE.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md
+- modified: docs-site/docs/cli.md
 - created: pose-mcp/internal/pose/storage_inventory.go
 - created: pose-mcp/internal/pose/storage_inventory_test.go
 - created: pose-mcp/internal/cli/storage.go
@@ -53,9 +62,9 @@ Percorrer por descritores confinados e sem seguir links. Reutilizar o catálogo 
 
 ## 4. Tasks
 
-- [ ] Fixar o schema de saída e os limites padrão.
-- [ ] Implementar censo e agregação.
-- [ ] Cobrir erros parciais, privacidade e leitura sem efeitos.
+- [x] Fixar o schema de saída e os limites padrão.
+- [x] Implementar censo e agregação.
+- [x] Cobrir erros parciais, privacidade e leitura sem efeitos.
 
 ## 5. Decisions
 
@@ -72,4 +81,4 @@ Execute `pose lint-spec pose-storage-inventory --strict --ready-check`. Antes de
 ## 7. Final Report
 
 ### Delivered scope
-Proposta de trabalho. A aceitação depende dos critérios e ensaios acima.
+A CLI de desenvolvimento fornece status e análise paginada, com schema 1. A inspeção distingue bytes locais e versionados e aceita um commit de comparação. No clone de 56df8864e o censo e git ls-tree concordaram em 19.209 arquivos e 1.219.037.814 bytes. Os testes incluem troca por link, interrupção, Git ausente, arquivo ignorado, árvore suja, hardlinks, sigilo e invalidação do cursor. Toda a medição continua protegida. A identificação de temporários e a estimativa de recuperação dependem de critérios de retenção e do fecho de referências. Revisão adiada.

@@ -41,6 +41,11 @@ See the [instance map](.pose/README.md). Layout 2 groups records by purpose.
 Layout 1 retains the earlier directories. Use `pose path <.pose/…>` with
 this engine. Keep barrier files intact and leave generated indexes to POSE.
 
+On a development build, run `pose storage status` to measure local files
+and bytes committed at HEAD. Use `pose storage analyze --json` for groups by
+producer, scope and age since closure. Check `complete` before comparing
+results. The inventory preserves every file.
+
 ```text
 .pose/
   project/       specs, roadmaps, adr, changelogs, assessments, capabilities
@@ -210,6 +215,8 @@ pose specs [--recent [N]] [--status S] [--since YYYY-MM-DD|<days>d] [--component
 pose spec-format <migrate <slug>|--all [--format folder|flat] [--dry-run]|status> [--json]
                                    # inspect and migrate specs to chronological layout
 pose path <.pose/ path>... [--absolute]
+pose storage status [--compare <commit>] [--json]
+pose storage analyze [--limit N] [--cursor TOKEN] [--compare <commit>] [--json]
 pose spec-transfer preview --source <xref> --destination <xref> --map R1=equivalent:R1 [--json]
 pose spec-transfer apply --plan <file> --digest <sha256> --authorize-project <id>...
 pose spec-transfer resume --operation <id> --project <id> --authorize-project <id>...

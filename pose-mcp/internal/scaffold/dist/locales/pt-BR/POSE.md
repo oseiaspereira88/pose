@@ -41,6 +41,11 @@ Consulte [o mapa da instância](.pose/README.md). O layout 2 usa famílias por f
 No layout 1 os registros ficam nas pastas antigas. Use `pose path <.pose/…>`
 com o motor atual. Preserve os arquivos de barreira. Nunca edite o índice gerado.
 
+Na build de desenvolvimento, use `pose storage status` para medir os arquivos
+locais e os bytes versionados em HEAD. Use `pose storage analyze --json` para
+detalhar por produtor, escopo e idade desde o fechamento. Confira `complete`
+antes de comparar resultados. A medição preserva todos os arquivos.
+
 ```text
 .pose/
   project/       specs, roadmaps, adr, changelogs, assessments, capabilities
@@ -214,6 +219,8 @@ pose specs [--recent [N]] [--status S] [--since AAAA-MM-DD|<dias>d] [--component
 pose spec-format <migrate <slug>|--all [--format folder|flat] [--dry-run]|status> [--json]
                                    # inspeciona e migra specs para o formato cronológico
 pose path <caminho de .pose/>... [--absolute]
+pose storage status [--compare <commit>] [--json]
+pose storage analyze [--limit N] [--cursor TOKEN] [--compare <commit>] [--json]
 pose spec-transfer preview --source <xref> --destination <xref> --map R1=equivalent:R1 [--json]
 pose spec-transfer apply --plan <file> --digest <sha256> --authorize-project <id>...
 pose spec-transfer resume --operation <id> --project <id> --authorize-project <id>...

@@ -1,0 +1,398 @@
+package pose
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+)
+
+const (
+	storageMaxEntries  = 250000
+	storageMaxNames    = 48 << 20
+	storageMaxHeaders  = 64 << 20
+	storageHeaderLimit = 16 << 10
+)
+
+type StorageOptions struct {
+	Analyze         bool
+	Limit           int
+	Cursor, Compare string
+}
+
+type StorageGroup struct {
+	StorageKind
+	Scope  string `json:"scope,omitempty"`
+	Cohort string `json:"cohort,omitempty"`
+}
+
+type StorageRow struct {
+	StorageGroup
+	Logical StorageBytes `json:"logical"`
+}
+
+type StorageIssue struct {
+	Code   string `json:"code"`
+	Action string `json:"action"`
+}
+
+type StorageReport struct {
+	Schema    int               `json:"schema_version"`
+	Revision  string            `json:"revision"`
+	AsOf      string            `json:"as_of_utc"`
+	Layout    int               `json:"layout"`
+	Complete  bool              `json:"complete"`
+	Issues    []StorageIssue    `json:"issues,omitempty"`
+	Sources   map[string]string `json:"sources"`
+	Logical   StorageBytes      `json:"logical"`
+	Direct    StorageBytes      `json:"root_direct"`
+	Unique    *StorageBytes     `json:"unique,omitempty"`
+	Allocated *int64            `json:"allocated_bytes,omitempty"`
+	Skipped   int               `json:"non_regular_skipped"`
+	Git       *StorageGit       `json:"git,omitempty"`
+	Families  []StorageRow      `json:"families"`
+	Details   []StorageRow      `json:"details,omitempty"`
+	Groups    int               `json:"groups"`
+	Next      string            `json:"next_cursor,omitempty"`
+}
+
+var storageActions = map[string]string{
+	"git-unavailable":        "Run from a Git worktree with a local HEAD and Git supporting --no-lazy-fetch.",
+	"git-tree":               "Check local Git objects and the 32 MiB tree output limit.",
+	"git-status":             "Check Git access and the 32 MiB status output limit.",
+	"comparison-unavailable": "Supply a complete commit ID available locally.",
+	"access":                 "Check instance permissions and retry from the project root.",
+	"layout":                 "Check the project declaration and use a supported layout.",
+	"deadline":               "Retry on a local, idle checkout.",
+	"limit":                  "Check the entry, depth, name and frontmatter budgets. Use a smaller isolated copy.",
+	"concurrent-change":      "Retry with writers stopped.",
+}
+
+func (s *storageScan) issue(code string) {
+	s.report.Complete = false
+	for _, i := range s.report.Issues {
+		if i.Code == code {
+			return
+		}
+	}
+	s.report.Issues = append(s.report.Issues, StorageIssue{code, storageActions[code]})
+}
+
+type storageFile struct {
+	kind        StorageKind
+	scope, id   string
+	size, mtime int64
+}
+
+type storageScan struct {
+	report StorageReport
+	files  map[string]storageFile
+	// Only a declared spec or roadmap can give a join key a public name.
+	cohorts                 map[string]string
+	ids                     map[string]bool
+	entries, names, headers int
+	stopped                 bool
+	checking                bool
+	verified                int
+}
+
+func (s *storageScan) header(dir *os.Root, name, scope string, info os.FileInfo) {
+	if s.headers >= storageMaxHeaders {
+		s.issue("limit")
+		return
+	}
+	f, opened, _, err := OpenRegularIn(dir, name, info.Size())
+	if err != nil || f == nil {
+		s.issue("access")
+		return
+	}
+	defer f.Close()
+	if !os.SameFile(info, opened) {
+		s.issue("concurrent-change")
+		return
+	}
+	reader := &io.LimitedReader{R: f, N: storageHeaderLimit}
+	raw, err := ReadFrontmatterFrom(reader)
+	s.headers += storageHeaderLimit - int(reader.N)
+	if err != nil {
+		s.issue("access")
+		return
+	}
+	if reader.N == 0 {
+		s.issue("limit")
+		return
+	}
+	fm, _ := SplitFrontmatter(string(raw))
+	slug := fm["slug"]
+	_, expected, _ := strings.Cut(scope, ":")
+	if len(slug) > 180 || ValidateSlug(slug) != nil || expected != slug || len(FrontmatterRepeats(string(raw), "slug", "status", "completed_at")) != 0 {
+		return
+	}
+	cohort := "unknown"
+	if _, dup := s.cohorts[scope]; dup {
+		s.cohorts[scope] = "unknown"
+		return
+	}
+	switch fm["status"] {
+	case "active", "in-progress", "draft", "ready":
+		cohort = "open"
+	case "done":
+		closed, e := time.Parse(time.DateOnly, fm["completed_at"])
+		today, _ := time.Parse(time.DateOnly, s.report.AsOf)
+		if e == nil && !closed.After(today) {
+			switch days := int(today.Sub(closed).Hours() / 24); {
+			case days < 30:
+				cohort = "0-29d"
+			case days < 90:
+				cohort = "30-89d"
+			case days < 365:
+				cohort = "90-364d"
+			default:
+				cohort = "365d+"
+			}
+		}
+	}
+	s.cohorts[scope] = cohort
+}
+
+func (s *storageScan) observe(dir *os.Root, rel, name string, info os.FileInfo) {
+	id := fileIdentity(info)
+	if s.checking {
+		f, found := s.files[rel]
+		if !found || f.id != id || f.size != info.Size() || f.mtime != info.ModTime().UnixNano() {
+			s.issue("concurrent-change")
+		}
+		s.verified++
+		return
+	}
+	k, scope := storageArtifact(s.report.Layout, rel)
+	s.files[rel] = storageFile{k, scope, id, info.Size(), info.ModTime().UnixNano()}
+	s.report.Logical.add(info.Size())
+	if path.Dir(rel) == storageRoot {
+		s.report.Direct.add(info.Size())
+	}
+	if id == "" {
+		s.report.Unique = nil
+		s.report.Allocated = nil
+	}
+	if s.report.Unique != nil && !s.ids[id] {
+		s.ids[id] = true
+		s.report.Unique.add(info.Size())
+		if blocks, ok := storageBlocks(info); !ok {
+			s.report.Allocated = nil
+		} else if s.report.Allocated != nil {
+			*s.report.Allocated += blocks
+		}
+	}
+	if k.Type == "specs" || k.Type == "roadmaps" {
+		logical := LayoutV1Name(rel)
+		if scope != "" && (strings.Count(logical, "/") == 1 || (name == "spec.md" && strings.Count(logical, "/") == 2)) {
+			s.header(dir, name, scope, info)
+		}
+	}
+}
+
+func (s *storageScan) walk(ctx context.Context, dir *os.Root, prefix string, depth int) {
+	d, err := dir.Open(".")
+	if err != nil {
+		s.issue("access")
+		return
+	}
+	defer d.Close()
+	before, err := d.Stat()
+	if err != nil {
+		s.issue("access")
+		return
+	}
+	for !s.stopped {
+		entries, readErr := d.ReadDir(128)
+		for _, entry := range entries {
+			if s.stopped {
+				return
+			}
+			if ctx.Err() != nil {
+				s.issue("deadline")
+				s.stopped = true
+				return
+			}
+			name := entry.Name()
+			rel := prefix + "/" + name
+			s.entries++
+			s.names += len(rel)
+			if s.entries > storageMaxEntries || s.names > storageMaxNames || depth > 48 {
+				s.issue("limit")
+				s.stopped = true
+				return
+			}
+			info, e := dir.Lstat(name)
+			if e != nil {
+				s.issue("access")
+				continue
+			}
+			switch {
+			case info.Mode().IsRegular():
+				s.observe(dir, rel, name, info)
+			case info.IsDir():
+				child, e := dir.OpenRoot(name)
+				if e != nil {
+					s.issue("access")
+					continue
+				}
+				opened, e := child.Stat(".")
+				if e != nil || !os.SameFile(info, opened) {
+					s.issue("concurrent-change")
+				} else {
+					s.walk(ctx, child, rel, depth+1)
+				}
+				child.Close()
+			default:
+				if !s.checking {
+					s.report.Skipped++
+				}
+			}
+		}
+		if readErr != nil {
+			if !errors.Is(readErr, io.EOF) {
+				s.issue("access")
+			}
+			break
+		}
+	}
+	if after, e := d.Stat(); e != nil || !before.ModTime().Equal(after.ModTime()) {
+		s.issue("concurrent-change")
+	}
+}
+
+func storageRows(counts map[StorageGroup]StorageBytes) []StorageRow {
+	rows := make([]StorageRow, 0, len(counts))
+	for k, c := range counts {
+		rows = append(rows, StorageRow{k, c})
+	}
+	slices.SortFunc(rows, func(a, b StorageRow) int {
+		if a.Logical.Bytes > b.Logical.Bytes {
+			return -1
+		}
+		if a.Logical.Bytes < b.Logical.Bytes {
+			return 1
+		}
+		return strings.Compare(a.Family+"/"+a.Type+"/"+a.Producer+"/"+a.Scope+"/"+a.Cohort, b.Family+"/"+b.Type+"/"+b.Producer+"/"+b.Scope+"/"+b.Cohort)
+	})
+	return rows
+}
+
+func (s *storageScan) aggregate(opt StorageOptions) (StorageReport, error) {
+	families := map[StorageGroup]StorageBytes{}
+	details := map[StorageGroup]StorageBytes{}
+	for _, f := range s.files {
+		family := StorageGroup{StorageKind: StorageKind{Family: f.kind.Family}}
+		c := families[family]
+		c.add(f.size)
+		families[family] = c
+		g := StorageGroup{StorageKind: f.kind, Cohort: "unknown"}
+		key := f.scope
+		if strings.HasPrefix(key, "milestone:") {
+			parent, _, _ := strings.Cut(strings.TrimPrefix(key, "milestone:"), "/")
+			if _, ok := s.cohorts["roadmap:"+parent]; ok {
+				g.Scope = key
+			}
+		} else if cohort, ok := s.cohorts[key]; ok {
+			g.Scope = key
+			g.Cohort = cohort
+		}
+		c = details[g]
+		c.add(f.size)
+		details[g] = c
+	}
+	r := s.report
+	r.Families = storageRows(families)
+	r.Groups = len(details)
+	rows := storageRows(details)
+	// Bind pagination to all redacted facts, including off-page groups. No
+	// paths, inode numbers or hashes of private contents enter the token.
+	h := sha256.New()
+	enc := json.NewEncoder(h)
+	if err := enc.Encode(r); err != nil {
+		return StorageReport{}, err
+	}
+	if err := enc.Encode(rows); err != nil {
+		return StorageReport{}, err
+	}
+	r.Revision = fmt.Sprintf("%x", h.Sum(nil))
+	if opt.Analyze {
+		start := 0
+		if opt.Cursor != "" {
+			rev, pos, ok := strings.Cut(opt.Cursor, ":")
+			n, e := strconv.Atoi(pos)
+			if !ok || e != nil || rev != r.Revision || n <= 0 || n >= len(rows) {
+				return StorageReport{}, fmt.Errorf("invalid or stale cursor; restart storage analyze")
+			}
+			start = n
+		}
+		end := min(start+opt.Limit, len(rows))
+		r.Details = rows[start:end]
+		if end < len(rows) {
+			r.Next = r.Revision + ":" + strconv.Itoa(end)
+		}
+	}
+	return r, nil
+}
+
+func InventoryStorage(ctx context.Context, root string, opt StorageOptions) (StorageReport, error) {
+	if opt.Limit == 0 {
+		opt.Limit = 50
+	}
+	if opt.Limit < 1 || opt.Limit > 500 || (!opt.Analyze && opt.Cursor != "") || (opt.Compare != "" && !storageCommitID.MatchString(opt.Compare)) {
+		return StorageReport{}, fmt.Errorf("expected a limit of 1..500 and a full lowercase commit ID for comparison")
+	}
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	s := storageScan{files: map[string]storageFile{}, cohorts: map[string]string{}, ids: map[string]bool{}}
+	s.report = StorageReport{Schema: 1, Complete: true, Layout: 1, AsOf: time.Now().UTC().Format(time.DateOnly), Unique: &StorageBytes{}, Allocated: new(int64), Sources: map[string]string{
+		"logical":   "lstat bytes per regular path, including hardlinks",
+		"unique":    "one size per filesystem identity; allocated bytes from 512-byte blocks when available",
+		"git":       "ls-tree regular blobs per path; porcelain status counts current changed and untracked files separately from ignored paths",
+		"cohort":    "public scope completed_at, UTC days; unknown without an unambiguous event",
+		"retention": "all protected; reclaimable space not assessed",
+	}}
+	dir, err := OpenInstanceDir(root, storageRoot, false)
+	if err != nil {
+		s.issue("access")
+		return s.aggregate(opt)
+	}
+	defer dir.Close()
+	raw, _, present, e := ReadRegularIn(dir, path.Base(layoutDeclarationRel), 1<<20)
+	if e != nil {
+		s.issue("layout")
+		return s.aggregate(opt)
+	}
+	if present {
+		s.report.Layout = parseLayoutVersion(raw)
+	}
+	if s.report.Layout != 1 && s.report.Layout != 2 {
+		s.issue("layout")
+		return s.aggregate(opt)
+	}
+	s.walk(ctx, dir, storageRoot, 0)
+	if !s.stopped {
+		s.readGit(ctx, root, opt.Compare)
+		s.checking = true
+		s.entries = 0
+		s.names = 0
+		s.walk(ctx, dir, storageRoot, 0)
+		if s.verified != len(s.files) {
+			s.issue("concurrent-change")
+		}
+	}
+	if ctx.Err() != nil {
+		s.issue("deadline")
+	}
+	return s.aggregate(opt)
+}

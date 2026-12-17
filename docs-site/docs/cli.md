@@ -173,6 +173,8 @@ Replace placeholders, select one alternative and check the effect before running
 - `pose state --attention [--scope <ref>] [--actor <id|role>] [--phase <p>] [--kind <c>] [--json]`
 - `pose stats [workflows|tasks|contexts] [--since-days N] [--json]`
 - `pose stats governance [--since-days N] [--maturity-days N] [--min-sample N] [--band baseline|elevated|critical|unknown] [--report-type standard|doc-audit|unknown] [--waits] [--rework] [--outcomes] [--json]`
+- `pose storage status [--compare <commit>] [--json]`
+- `pose storage analyze [--limit N] [--cursor TOKEN] [--compare <commit>] [--json]`
 - `pose suggest [<type>] [--domain <d>] [--path <p>] [--json]`
 - `pose suggest --changes [<range>] [--json]`
 - `pose suggest-feedback`
@@ -458,6 +460,29 @@ before any retrieval, never suggested.
 ## Open-Source POSE Contributor Mode
 
 [Open Open-Source POSE Contributor Mode in Maintenance and releases](maintenance.md#open-source-pose-contributor-mode)
+
+## Measuring storage on development builds
+
+Start with `pose storage status`. Use `pose storage analyze --limit 20 --json`
+to find the largest groups by family, type, producer, public scope and age.
+This local inspection keeps every artifact, including barriers and unknown
+files. It creates no index, usage record or cleanup plan.
+
+| Schema 1 field | How to read it |
+|---|---|
+| `logical`, `root_direct`, `families` | Bytes per regular path. Direct files are a subset of the total. Family rows partition the total. Links to other paths and special files are skipped. |
+| `unique`, `allocated_bytes` | Hardlinks count once by filesystem identity. Allocation measures file blocks. Unsupported measurements are omitted. |
+| `git.head`, `git.compare` | Regular blob bytes per path at a commit. Pass a full local commit ID with `--compare`. Pack size and network transfer require separate measurements. |
+| `git.changed_local`, `git.ignored_local`, `git.deleted_paths` | Current sizes of changed and untracked paths, ignored paths, and a separate count of deleted paths. These overlap the local totals. |
+| `details`, `groups`, `next_cursor` | Logical bytes per group, total group count and optional continuation. Repeat the same analysis with `--cursor TOKEN` (1–500 rows per page, default 50). Restart on a stale revision. |
+| `cohort`, `as_of_utc` | Days since a public scope's `completed_at` in UTC. Open scopes and missing dates have separate buckets. Age grants no permission to delete. |
+
+Exit 0 means complete coverage. Exit 1 with `complete: false` includes a
+cause and recovery action in `issues`. Keep partial results separate. Exit 2
+means invalid input or a stale cursor. The scan allows 30 seconds, 250,000
+entries, depth 48, 48 MiB of path names per pass, 16 KiB per scope header,
+64 MiB of headers overall and 32 MiB per Git response. It checks metadata
+again after reading Git. For consistent comparisons use a quiet checkout.
 
 ## Maintenance
 
