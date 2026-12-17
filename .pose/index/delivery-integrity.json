@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "input_digest": "sha256:d403f3c2073653e86f83dc6c04beeac4f01c98b98f15edbfae1bce126b497e29",
-  "provenance_digest": "sha256:0d8144b62bb705b78621b452666691641c50f8942e94dc2582dee24b89310d56",
+  "input_digest": "sha256:456c8c7a84d0202568449d38b56ab80d717898a361d633a6392aaeeb5454fa8f",
+  "provenance_digest": "sha256:617419c3bc59e9277c98f15a569871abfd7676c26a51df6697bf4d19156bab0e",
   "implied_edges": [
     "changes"
   ],
@@ -130878,6 +130878,14 @@
       }
     },
     {
+      "id": "change-set:cs-cd32afa42266",
+      "type": "change-set",
+      "attributes": {
+        "diff_digest": "sha256:8195f89f31098e6272d16a1e1cccc570e8d25c6cf43e046b858cbf27f50e9187",
+        "selector": "trailers:pose-storage-lifecycle-decision"
+      }
+    },
+    {
       "id": "change-set:cs-cd4c02c14ee8",
       "type": "change-set",
       "attributes": {
@@ -131643,14 +131651,6 @@
       "attributes": {
         "diff_digest": "sha256:9f1894c27e6cd67ae40ce4bf5885a2453662e05eda26aebe4371836f699a9cea",
         "selector": "trailers:pose-consolidation-batch-12-authoring"
-      }
-    },
-    {
-      "id": "change-set:cs-f14f0766a763",
-      "type": "change-set",
-      "attributes": {
-        "diff_digest": "sha256:f1be4987c0591266e79301100735730abbc84a0a7544e4405a361d3028020cf7",
-        "selector": "trailers:pose-storage-lifecycle-decision"
       }
     },
     {
@@ -137820,35 +137820,42 @@
       "id": "roadmap-criterion:pose-storage-sustainability/C1",
       "type": "roadmap-criterion",
       "attributes": {
-        "passed": "false"
+        "passed": "true"
       }
     },
     {
       "id": "roadmap-criterion:pose-storage-sustainability/C2",
       "type": "roadmap-criterion",
       "attributes": {
-        "passed": "false"
+        "passed": "true"
       }
     },
     {
       "id": "roadmap-criterion:pose-storage-sustainability/C3",
       "type": "roadmap-criterion",
       "attributes": {
-        "passed": "false"
+        "passed": "true"
       }
     },
     {
       "id": "roadmap-criterion:pose-storage-sustainability/C4",
       "type": "roadmap-criterion",
       "attributes": {
-        "passed": "false"
+        "passed": "true"
       }
     },
     {
       "id": "roadmap-criterion:pose-storage-sustainability/C5",
       "type": "roadmap-criterion",
       "attributes": {
-        "passed": "false"
+        "passed": "true"
+      }
+    },
+    {
+      "id": "roadmap-criterion:pose-storage-sustainability/C6",
+      "type": "roadmap-criterion",
+      "attributes": {
+        "passed": "true"
       }
     },
     {
@@ -197698,27 +197705,117 @@
     },
     {
       "from": "roadmap-criterion:pose-storage-sustainability/C1",
-      "to": "validation-check:storage-scale",
+      "to": "delivery:capability:storage-artifact-classes",
+      "type": "gates"
+    },
+    {
+      "from": "roadmap-criterion:pose-storage-sustainability/C1",
+      "to": "delivery:capability:storage-index-publication-cost",
+      "type": "gates"
+    },
+    {
+      "from": "roadmap-criterion:pose-storage-sustainability/C1",
+      "to": "delivery:capability:storage-scale-benchmarks",
+      "type": "gates"
+    },
+    {
+      "from": "roadmap-criterion:pose-storage-sustainability/C1",
+      "to": "delivery:surface:storage-inventory",
       "type": "gates"
     },
     {
       "from": "roadmap-criterion:pose-storage-sustainability/C2",
-      "to": "validation-check:storage-pack-roundtrip",
+      "to": "delivery:capability:governance-ledgers-indexed-by-scope",
+      "type": "gates"
+    },
+    {
+      "from": "roadmap-criterion:pose-storage-sustainability/C2",
+      "to": "delivery:capability:spec-catalogue-indexed-by-identity",
+      "type": "gates"
+    },
+    {
+      "from": "roadmap-criterion:pose-storage-sustainability/C2",
+      "to": "delivery:contract:spec-discovery-selects-active-work",
+      "type": "gates"
+    },
+    {
+      "from": "roadmap-criterion:pose-storage-sustainability/C2",
+      "to": "delivery:surface:spec-discovery-selects-active-work",
       "type": "gates"
     },
     {
       "from": "roadmap-criterion:pose-storage-sustainability/C3",
-      "to": "validation-check:storage-verification-levels",
+      "to": "delivery:capability:storage-operational-residue",
+      "type": "gates"
+    },
+    {
+      "from": "roadmap-criterion:pose-storage-sustainability/C3",
+      "to": "delivery:capability:storage-producer-lifetimes",
+      "type": "gates"
+    },
+    {
+      "from": "roadmap-criterion:pose-storage-sustainability/C3",
+      "to": "delivery:capability:storage-reference-closure",
+      "type": "gates"
+    },
+    {
+      "from": "roadmap-criterion:pose-storage-sustainability/C3",
+      "to": "delivery:surface:storage-retention-profiles",
       "type": "gates"
     },
     {
       "from": "roadmap-criterion:pose-storage-sustainability/C4",
-      "to": "validation-check:storage-cleanup-safety",
+      "to": "delivery:capability:storage-evidence-portability",
+      "type": "gates"
+    },
+    {
+      "from": "roadmap-criterion:pose-storage-sustainability/C4",
+      "to": "delivery:surface:review-evidence-packs-preserve-witnesses",
+      "type": "gates"
+    },
+    {
+      "from": "roadmap-criterion:pose-storage-sustainability/C4",
+      "to": "delivery:surface:storage-pack-adoption",
       "type": "gates"
     },
     {
       "from": "roadmap-criterion:pose-storage-sustainability/C5",
-      "to": "validation-check:storage-adoption-matrix",
+      "to": "delivery:capability:storage-closure-record",
+      "type": "gates"
+    },
+    {
+      "from": "roadmap-criterion:pose-storage-sustainability/C5",
+      "to": "delivery:capability:storage-evidence-expiry",
+      "type": "gates"
+    },
+    {
+      "from": "roadmap-criterion:pose-storage-sustainability/C5",
+      "to": "delivery:surface:storage-historical-verdicts",
+      "type": "gates"
+    },
+    {
+      "from": "roadmap-criterion:pose-storage-sustainability/C6",
+      "to": "delivery:capability:storage-housekeeping",
+      "type": "gates"
+    },
+    {
+      "from": "roadmap-criterion:pose-storage-sustainability/C6",
+      "to": "delivery:contract:storage-operator-experience",
+      "type": "gates"
+    },
+    {
+      "from": "roadmap-criterion:pose-storage-sustainability/C6",
+      "to": "delivery:surface:storage-cleanup-plans",
+      "type": "gates"
+    },
+    {
+      "from": "roadmap-criterion:pose-storage-sustainability/C6",
+      "to": "delivery:surface:storage-operator-experience",
+      "type": "gates"
+    },
+    {
+      "from": "roadmap-criterion:pose-storage-sustainability/C6",
+      "to": "delivery:surface:storage-rollout",
       "type": "gates"
     },
     {
@@ -244858,7 +244955,7 @@
     },
     {
       "from": "spec:pose-storage-lifecycle-decision",
-      "to": "change-set:cs-f14f0766a763",
+      "to": "change-set:cs-cd32afa42266",
       "type": "observed-by"
     },
     {
@@ -483474,6 +483571,184 @@
       }
     },
     {
+      "id": "cs-cd32afa42266",
+      "spec": "pose-storage-lifecycle-decision",
+      "selector": "trailers:pose-storage-lifecycle-decision",
+      "base": "df490ed9747089eaed914dc1700bdfe7ee3f4726^",
+      "head": "aceae6e05826b8440d786c746fac238e283d7544",
+      "resolved_base": "e049d2984cc57ad6fa342b13b9ed8b45cf4e5c83",
+      "resolved_head": "aceae6e05826b8440d786c746fac238e283d7544",
+      "commits": [
+        "df490ed9747089eaed914dc1700bdfe7ee3f4726",
+        "aceae6e05826b8440d786c746fac238e283d7544"
+      ],
+      "paths": [
+        {
+          "action": "created",
+          "path": ".pose/reports/pose-storage-retention/2026-12-17/levantamento-retencao-pose.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/pose-storage-retention/2026-12-17/pastas.csv"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/pose-storage-retention/2026-12-17/specs.csv"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/pose-storage-retention/2026-12-17/triagem.csv"
+        },
+        {
+          "action": "created",
+          "path": ".pose/adr/2026-12-17-storage-lifecycle-and-historical-verification.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/roadmaps/pose-storage-sustainability.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-12-17-pose-storage-artifact-classes.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-12-17-pose-storage-cleanup-plans.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-12-17-pose-storage-closure-record.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-12-17-pose-storage-evidence-expiry.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-12-17-pose-storage-evidence-portability.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-12-17-pose-storage-historical-verdicts.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-12-17-pose-storage-housekeeping.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-12-17-pose-storage-index-publication-cost.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-12-17-pose-storage-inventory.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-12-17-pose-storage-lifecycle-decision.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-12-17-pose-storage-operational-residue.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-12-17-pose-storage-operator-experience.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-12-17-pose-storage-pack-adoption.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-12-17-pose-storage-producer-lifetimes.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-12-17-pose-storage-reference-closure.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-12-17-pose-storage-retention-profiles.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-12-17-pose-storage-rollout.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-12-17-pose-storage-scale-benchmarks.md"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/adr/2026-11-17-separate-active-spec-discovery-from-historical-artifact-resolution.md"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/specs/2026-11-17-pose-governance-ledgers-indexed-by-scope.md"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/specs/2026-11-17-pose-review-evidence-packs-preserve-witnesses.md"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/specs/2026-11-17-pose-spec-archive-preserves-reference-history.md"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/specs/2026-11-17-pose-spec-catalogue-indexed-by-identity.md"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/specs/2026-11-17-pose-spec-discovery-selects-active-work.md"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/specs/2026-12-02-pose-review-private-placement.md"
+        }
+      ],
+      "diff_digest": "sha256:8195f89f31098e6272d16a1e1cccc570e8d25c6cf43e046b858cbf27f50e9187",
+      "diff_rendering": "show/3",
+      "material_digest": "sha256:7cd6421604d40d81c53b0a605bb301efebd509bd8c1d27fbdd181bec2a8aee13",
+      "material_inputs": {
+        "names": [
+          ".pose/indexes/validation-matrix.json",
+          ".pose/knowledge/reports/pose-storage-retention/2026-12-17/levantamento-retencao-pose.md",
+          ".pose/knowledge/reports/pose-storage-retention/2026-12-17/pastas.csv",
+          ".pose/knowledge/reports/pose-storage-retention/2026-12-17/specs.csv",
+          ".pose/knowledge/reports/pose-storage-retention/2026-12-17/triagem.csv",
+          ".pose/project/adr/2026-11-17-separate-active-spec-discovery-from-historical-artifact-resolution.md",
+          ".pose/project/adr/2026-12-17-storage-lifecycle-and-historical-verification.md",
+          ".pose/project/roadmaps/pose-storage-sustainability.md",
+          ".pose/project/specs/2026-11-17-pose-governance-ledgers-indexed-by-scope.md",
+          ".pose/project/specs/2026-11-17-pose-review-evidence-packs-preserve-witnesses.md",
+          ".pose/project/specs/2026-11-17-pose-spec-archive-preserves-reference-history.md",
+          ".pose/project/specs/2026-11-17-pose-spec-catalogue-indexed-by-identity.md",
+          ".pose/project/specs/2026-11-17-pose-spec-discovery-selects-active-work.md",
+          ".pose/project/specs/2026-12-02-pose-review-private-placement.md",
+          ".pose/project/specs/2026-12-17-pose-storage-artifact-classes.md",
+          ".pose/project/specs/2026-12-17-pose-storage-cleanup-plans.md",
+          ".pose/project/specs/2026-12-17-pose-storage-closure-record.md",
+          ".pose/project/specs/2026-12-17-pose-storage-evidence-expiry.md",
+          ".pose/project/specs/2026-12-17-pose-storage-evidence-portability.md",
+          ".pose/project/specs/2026-12-17-pose-storage-historical-verdicts.md",
+          ".pose/project/specs/2026-12-17-pose-storage-housekeeping.md",
+          ".pose/project/specs/2026-12-17-pose-storage-index-publication-cost.md",
+          ".pose/project/specs/2026-12-17-pose-storage-inventory.md",
+          ".pose/project/specs/2026-12-17-pose-storage-lifecycle-decision.md",
+          ".pose/project/specs/2026-12-17-pose-storage-operational-residue.md",
+          ".pose/project/specs/2026-12-17-pose-storage-operator-experience.md",
+          ".pose/project/specs/2026-12-17-pose-storage-pack-adoption.md",
+          ".pose/project/specs/2026-12-17-pose-storage-producer-lifetimes.md",
+          ".pose/project/specs/2026-12-17-pose-storage-reference-closure.md",
+          ".pose/project/specs/2026-12-17-pose-storage-retention-profiles.md",
+          ".pose/project/specs/2026-12-17-pose-storage-rollout.md",
+          ".pose/project/specs/2026-12-17-pose-storage-scale-benchmarks.md"
+        ]
+      }
+    },
+    {
       "id": "cs-cd4c02c14ee8",
       "spec": "pose-review-group-stops-at-the-usage-limit",
       "selector": "trailers:pose-review-group-stops-at-the-usage-limit",
@@ -506257,183 +506532,6 @@
           ".pose/state/history.jsonl",
           ".pose/state/project-state.md",
           ".pose/state/refresh-log.jsonl"
-        ]
-      }
-    },
-    {
-      "id": "cs-f14f0766a763",
-      "spec": "pose-storage-lifecycle-decision",
-      "selector": "trailers:pose-storage-lifecycle-decision",
-      "base": "df490ed9747089eaed914dc1700bdfe7ee3f4726^",
-      "head": "df490ed9747089eaed914dc1700bdfe7ee3f4726",
-      "resolved_base": "e049d2984cc57ad6fa342b13b9ed8b45cf4e5c83",
-      "resolved_head": "df490ed9747089eaed914dc1700bdfe7ee3f4726",
-      "commits": [
-        "df490ed9747089eaed914dc1700bdfe7ee3f4726"
-      ],
-      "paths": [
-        {
-          "action": "created",
-          "path": ".pose/reports/pose-storage-retention/2026-12-17/levantamento-retencao-pose.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/reports/pose-storage-retention/2026-12-17/pastas.csv"
-        },
-        {
-          "action": "created",
-          "path": ".pose/reports/pose-storage-retention/2026-12-17/specs.csv"
-        },
-        {
-          "action": "created",
-          "path": ".pose/reports/pose-storage-retention/2026-12-17/triagem.csv"
-        },
-        {
-          "action": "created",
-          "path": ".pose/adr/2026-12-17-storage-lifecycle-and-historical-verification.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/roadmaps/pose-storage-sustainability.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-12-17-pose-storage-artifact-classes.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-12-17-pose-storage-cleanup-plans.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-12-17-pose-storage-closure-record.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-12-17-pose-storage-evidence-expiry.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-12-17-pose-storage-evidence-portability.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-12-17-pose-storage-historical-verdicts.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-12-17-pose-storage-housekeeping.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-12-17-pose-storage-index-publication-cost.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-12-17-pose-storage-inventory.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-12-17-pose-storage-lifecycle-decision.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-12-17-pose-storage-operational-residue.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-12-17-pose-storage-operator-experience.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-12-17-pose-storage-pack-adoption.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-12-17-pose-storage-producer-lifetimes.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-12-17-pose-storage-reference-closure.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-12-17-pose-storage-retention-profiles.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-12-17-pose-storage-rollout.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-12-17-pose-storage-scale-benchmarks.md"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/adr/2026-11-17-separate-active-spec-discovery-from-historical-artifact-resolution.md"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/specs/2026-11-17-pose-governance-ledgers-indexed-by-scope.md"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/specs/2026-11-17-pose-review-evidence-packs-preserve-witnesses.md"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/specs/2026-11-17-pose-spec-archive-preserves-reference-history.md"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/specs/2026-11-17-pose-spec-catalogue-indexed-by-identity.md"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/specs/2026-11-17-pose-spec-discovery-selects-active-work.md"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/specs/2026-12-02-pose-review-private-placement.md"
-        }
-      ],
-      "diff_digest": "sha256:f1be4987c0591266e79301100735730abbc84a0a7544e4405a361d3028020cf7",
-      "diff_rendering": "show/3",
-      "material_digest": "sha256:2ce2524c6837e002cfbe7a24b2211a330443c298b33b035aa202fc2885c4e1af",
-      "material_inputs": {
-        "names": [
-          ".pose/indexes/validation-matrix.json",
-          ".pose/knowledge/reports/pose-storage-retention/2026-12-17/levantamento-retencao-pose.md",
-          ".pose/knowledge/reports/pose-storage-retention/2026-12-17/pastas.csv",
-          ".pose/knowledge/reports/pose-storage-retention/2026-12-17/specs.csv",
-          ".pose/knowledge/reports/pose-storage-retention/2026-12-17/triagem.csv",
-          ".pose/project/adr/2026-11-17-separate-active-spec-discovery-from-historical-artifact-resolution.md",
-          ".pose/project/adr/2026-12-17-storage-lifecycle-and-historical-verification.md",
-          ".pose/project/roadmaps/pose-storage-sustainability.md",
-          ".pose/project/specs/2026-11-17-pose-governance-ledgers-indexed-by-scope.md",
-          ".pose/project/specs/2026-11-17-pose-review-evidence-packs-preserve-witnesses.md",
-          ".pose/project/specs/2026-11-17-pose-spec-archive-preserves-reference-history.md",
-          ".pose/project/specs/2026-11-17-pose-spec-catalogue-indexed-by-identity.md",
-          ".pose/project/specs/2026-11-17-pose-spec-discovery-selects-active-work.md",
-          ".pose/project/specs/2026-12-02-pose-review-private-placement.md",
-          ".pose/project/specs/2026-12-17-pose-storage-artifact-classes.md",
-          ".pose/project/specs/2026-12-17-pose-storage-cleanup-plans.md",
-          ".pose/project/specs/2026-12-17-pose-storage-closure-record.md",
-          ".pose/project/specs/2026-12-17-pose-storage-evidence-expiry.md",
-          ".pose/project/specs/2026-12-17-pose-storage-evidence-portability.md",
-          ".pose/project/specs/2026-12-17-pose-storage-historical-verdicts.md",
-          ".pose/project/specs/2026-12-17-pose-storage-housekeeping.md",
-          ".pose/project/specs/2026-12-17-pose-storage-index-publication-cost.md",
-          ".pose/project/specs/2026-12-17-pose-storage-inventory.md",
-          ".pose/project/specs/2026-12-17-pose-storage-lifecycle-decision.md",
-          ".pose/project/specs/2026-12-17-pose-storage-operational-residue.md",
-          ".pose/project/specs/2026-12-17-pose-storage-operator-experience.md",
-          ".pose/project/specs/2026-12-17-pose-storage-pack-adoption.md",
-          ".pose/project/specs/2026-12-17-pose-storage-producer-lifetimes.md",
-          ".pose/project/specs/2026-12-17-pose-storage-reference-closure.md",
-          ".pose/project/specs/2026-12-17-pose-storage-retention-profiles.md",
-          ".pose/project/specs/2026-12-17-pose-storage-rollout.md",
-          ".pose/project/specs/2026-12-17-pose-storage-scale-benchmarks.md"
         ]
       }
     },
@@ -551657,61 +551755,72 @@
       "roadmap": "pose-storage-sustainability",
       "id": "C1",
       "refs": [
-        "check:storage-scale"
+        "capability:storage-artifact-classes",
+        "surface:storage-inventory",
+        "capability:storage-scale-benchmarks",
+        "capability:storage-index-publication-cost"
       ],
-      "raw": "check:storage-scale",
-      "passed": false,
-      "reasons": [
-        "check is missing, failing or stale: storage-scale"
-      ]
+      "raw": "capability:storage-artifact-classes surface:storage-inventory capability:storage-scale-benchmarks capability:storage-index-publication-cost",
+      "passed": true
     },
     {
       "roadmap": "pose-storage-sustainability",
       "id": "C2",
       "refs": [
-        "check:storage-pack-roundtrip"
+        "capability:spec-catalogue-indexed-by-identity",
+        "surface:spec-discovery-selects-active-work",
+        "contract:spec-discovery-selects-active-work",
+        "capability:governance-ledgers-indexed-by-scope"
       ],
-      "raw": "check:storage-pack-roundtrip",
-      "passed": false,
-      "reasons": [
-        "check is missing, failing or stale: storage-pack-roundtrip"
-      ]
+      "raw": "capability:spec-catalogue-indexed-by-identity surface:spec-discovery-selects-active-work contract:spec-discovery-selects-active-work capability:governance-ledgers-indexed-by-scope",
+      "passed": true
     },
     {
       "roadmap": "pose-storage-sustainability",
       "id": "C3",
       "refs": [
-        "check:storage-verification-levels"
+        "capability:storage-reference-closure",
+        "surface:storage-retention-profiles",
+        "capability:storage-operational-residue",
+        "capability:storage-producer-lifetimes"
       ],
-      "raw": "check:storage-verification-levels",
-      "passed": false,
-      "reasons": [
-        "check is missing, failing or stale: storage-verification-levels"
-      ]
+      "raw": "capability:storage-reference-closure surface:storage-retention-profiles capability:storage-operational-residue capability:storage-producer-lifetimes",
+      "passed": true
     },
     {
       "roadmap": "pose-storage-sustainability",
       "id": "C4",
       "refs": [
-        "check:storage-cleanup-safety"
+        "capability:storage-evidence-portability",
+        "surface:review-evidence-packs-preserve-witnesses",
+        "surface:storage-pack-adoption"
       ],
-      "raw": "check:storage-cleanup-safety",
-      "passed": false,
-      "reasons": [
-        "check is missing, failing or stale: storage-cleanup-safety"
-      ]
+      "raw": "capability:storage-evidence-portability surface:review-evidence-packs-preserve-witnesses surface:storage-pack-adoption",
+      "passed": true
     },
     {
       "roadmap": "pose-storage-sustainability",
       "id": "C5",
       "refs": [
-        "check:storage-adoption-matrix"
+        "capability:storage-closure-record",
+        "surface:storage-historical-verdicts",
+        "capability:storage-evidence-expiry"
       ],
-      "raw": "check:storage-adoption-matrix",
-      "passed": false,
-      "reasons": [
-        "check is missing, failing or stale: storage-adoption-matrix"
-      ]
+      "raw": "capability:storage-closure-record surface:storage-historical-verdicts capability:storage-evidence-expiry",
+      "passed": true
+    },
+    {
+      "roadmap": "pose-storage-sustainability",
+      "id": "C6",
+      "refs": [
+        "surface:storage-cleanup-plans",
+        "capability:storage-housekeeping",
+        "surface:storage-operator-experience",
+        "contract:storage-operator-experience",
+        "surface:storage-rollout"
+      ],
+      "raw": "surface:storage-cleanup-plans capability:storage-housekeeping surface:storage-operator-experience contract:storage-operator-experience surface:storage-rollout",
+      "passed": true
     }
   ],
   "paths": {
