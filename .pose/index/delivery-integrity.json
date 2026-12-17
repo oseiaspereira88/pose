@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "input_digest": "sha256:09b34c28b015d6c78702f359b0b8bf5340167536ace6a81049136f5bd44e44a6",
-  "provenance_digest": "sha256:bfd5034b910b0a1f4ad0804211f7128155aec30447bf7e95dab990e30a5e3c7f",
+  "input_digest": "sha256:24d0d146ee5c250892f72fde580d14371cf0bc3ae07f3c4d9191a02c0374eaa4",
+  "provenance_digest": "sha256:a48abc932a386fbb9542d50ed33be0c8debccbed36f1188ce13d2b829ea5d511",
   "implied_edges": [
     "changes"
   ],
@@ -127987,14 +127987,6 @@
       }
     },
     {
-      "id": "change-set:cs-4d41976c3602",
-      "type": "change-set",
-      "attributes": {
-        "diff_digest": "sha256:cc12867e7e5f04577c91cdb9c85ee3d96cd22d77d17eedcc75d93f172bbc3370",
-        "selector": "trailers:pose-storage-index-publication-cost"
-      }
-    },
-    {
       "id": "change-set:cs-4de0381adae5",
       "type": "change-set",
       "attributes": {
@@ -129176,6 +129168,14 @@
       "attributes": {
         "diff_digest": "sha256:db20e36a5e74a3fe9c5a45039333f84ffef8dd55bc36ab57da1ae99ad6ab3c16",
         "selector": "trailers:pose-check-spawns-fewer-git-processes"
+      }
+    },
+    {
+      "id": "change-set:cs-8972ab6739d9",
+      "type": "change-set",
+      "attributes": {
+        "diff_digest": "sha256:4f4fcead2a410482696a415fcfe8009e5efd4ad99b57adcca9dce1eed55dc433",
+        "selector": "trailers:pose-storage-index-publication-cost"
       }
     },
     {
@@ -167647,6 +167647,11 @@
     {
       "from": "artifact:pose-mcp/internal/cli/index_generation_test.go",
       "to": "delivery:capability:index-generation-integrity",
+      "type": "implemented-by"
+    },
+    {
+      "from": "artifact:pose-mcp/internal/cli/index_generation_test.go",
+      "to": "delivery:capability:storage-index-publication-cost",
       "type": "implemented-by"
     },
     {
@@ -245181,6 +245186,11 @@
     },
     {
       "from": "spec:pose-storage-index-publication-cost",
+      "to": "artifact:pose-mcp/internal/cli/index_generation_test.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-storage-index-publication-cost",
       "to": "artifact:pose-mcp/internal/cli/storage_scale_test.go",
       "type": "declares"
     },
@@ -245216,7 +245226,7 @@
     },
     {
       "from": "spec:pose-storage-index-publication-cost",
-      "to": "change-set:cs-4d41976c3602",
+      "to": "change-set:cs-8972ab6739d9",
       "type": "observed-by"
     },
     {
@@ -294376,6 +294386,11 @@
     {
       "spec": "pose-storage-index-publication-cost",
       "action": "modified",
+      "path": "pose-mcp/internal/cli/index_generation_test.go"
+    },
+    {
+      "spec": "pose-storage-index-publication-cost",
+      "action": "modified",
       "path": "pose-mcp/internal/cli/storage_scale_test.go"
     },
     {
@@ -309657,7 +309672,7 @@
       ],
       "diff_digest": "sha256:a7a5d3b2a5b360a296399145c4d35f7e6515731b8697c96857cd95e91f03175c",
       "diff_rendering": "show/3",
-      "material_digest": "sha256:b48a8167555a4cca4d72df8ee7ef925c7ba0a4eba405b5a5b9197a5d68d20ad9",
+      "material_digest": "sha256:49fa80ec8aa945b45a3acea12c411cc7faa8aa89e8a1c7dd7b905e241dddba7c",
       "material_inputs": {
         "names": [
           ".pose/execution/actions/act-bb2c742770d8a132.jsonl",
@@ -338929,7 +338944,7 @@
         "pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/workflows/feature.md",
         "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md"
       ],
-      "material_digest": "sha256:83fb4da420c56e83bf7810259517ae4796d27e453beb387001d7630344cab720",
+      "material_digest": "sha256:2ca7eae1d7f2e531790db61941fecd06a192343354dc4489dbf3534786648307",
       "material_inputs": {
         "names": [
           ".pose/assessments/README.md",
@@ -349926,78 +349941,6 @@
           "pose-mcp/internal/cli/surface_check.go",
           "pose-mcp/internal/pose/spec.go",
           "pose-mcp/internal/pose/spec_test.go"
-        ]
-      }
-    },
-    {
-      "id": "cs-4d41976c3602",
-      "spec": "pose-storage-index-publication-cost",
-      "selector": "trailers:pose-storage-index-publication-cost",
-      "base": "b60955e10fc17ab9e6a213a93b6ab62c99c444ad^",
-      "head": "b60955e10fc17ab9e6a213a93b6ab62c99c444ad",
-      "resolved_base": "ab868ffb30d375f62d19d8f7039fa9d922df0df7",
-      "resolved_head": "b60955e10fc17ab9e6a213a93b6ab62c99c444ad",
-      "commits": [
-        "b60955e10fc17ab9e6a213a93b6ab62c99c444ad"
-      ],
-      "paths": [
-        {
-          "action": "created",
-          "path": ".pose/starts/pose-storage-index-publication-cost.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/reports/pose-storage-retention/2026-12-17/index-cost.md"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/storage_index_cost.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/pose/storage_index_cost_test.go"
-        },
-        {
-          "action": "created",
-          "path": "scripts/bench_index_publication.py"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/specs/2026-12-17-pose-storage-index-publication-cost.md"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/index_generation_build.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/storage_scale_test.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/index_commit.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/pose/index_generation.go"
-        }
-      ],
-      "diff_digest": "sha256:cc12867e7e5f04577c91cdb9c85ee3d96cd22d77d17eedcc75d93f172bbc3370",
-      "diff_rendering": "show/3",
-      "material_digest": "sha256:017769be23f84c8a2299bd95a2b78e514b2655d4d251a721ffca6fc2e4b357f2",
-      "material_inputs": {
-        "names": [
-          ".pose/execution/starts/pose-storage-index-publication-cost.json",
-          ".pose/indexes/validation-matrix.json",
-          ".pose/knowledge/reports/pose-storage-retention/2026-12-17/index-cost.md",
-          ".pose/project/specs/2026-12-17-pose-storage-index-publication-cost.md",
-          "pose-mcp/internal/cli/index_generation_build.go",
-          "pose-mcp/internal/cli/storage_scale_test.go",
-          "pose-mcp/internal/pose/index_commit.go",
-          "pose-mcp/internal/pose/index_generation.go",
-          "pose-mcp/internal/pose/storage_index_cost.go",
-          "pose-mcp/internal/pose/storage_index_cost_test.go",
-          "scripts/bench_index_publication.py"
         ]
       }
     },
@@ -437593,6 +437536,84 @@
       }
     },
     {
+      "id": "cs-8972ab6739d9",
+      "spec": "pose-storage-index-publication-cost",
+      "selector": "trailers:pose-storage-index-publication-cost",
+      "base": "b60955e10fc17ab9e6a213a93b6ab62c99c444ad^",
+      "head": "6058af891f00178f098dfee77babe0c29db26bb1",
+      "resolved_base": "ab868ffb30d375f62d19d8f7039fa9d922df0df7",
+      "resolved_head": "6058af891f00178f098dfee77babe0c29db26bb1",
+      "commits": [
+        "b60955e10fc17ab9e6a213a93b6ab62c99c444ad",
+        "6058af891f00178f098dfee77babe0c29db26bb1"
+      ],
+      "paths": [
+        {
+          "action": "created",
+          "path": ".pose/starts/pose-storage-index-publication-cost.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/pose-storage-retention/2026-12-17/index-cost.md"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/storage_index_cost.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/pose/storage_index_cost_test.go"
+        },
+        {
+          "action": "created",
+          "path": "scripts/bench_index_publication.py"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/specs/2026-12-17-pose-storage-index-publication-cost.md"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/index_generation_build.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/index_generation_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/storage_scale_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/index_commit.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/pose/index_generation.go"
+        }
+      ],
+      "diff_digest": "sha256:4f4fcead2a410482696a415fcfe8009e5efd4ad99b57adcca9dce1eed55dc433",
+      "diff_rendering": "show/3",
+      "material_digest": "sha256:a15ae8fb72b7bbac444c8487d9e329febed2ccbbc24565772c53531d97de2d09",
+      "material_inputs": {
+        "names": [
+          ".pose/execution/starts/pose-storage-index-publication-cost.json",
+          ".pose/indexes/validation-matrix.json",
+          ".pose/knowledge/reports/pose-storage-retention/2026-12-17/index-cost.md",
+          ".pose/project/specs/2026-12-17-pose-storage-index-publication-cost.md",
+          "pose-mcp/internal/cli/index_generation_build.go",
+          "pose-mcp/internal/cli/index_generation_test.go",
+          "pose-mcp/internal/cli/storage_scale_test.go",
+          "pose-mcp/internal/pose/index_commit.go",
+          "pose-mcp/internal/pose/index_generation.go",
+          "pose-mcp/internal/pose/storage_index_cost.go",
+          "pose-mcp/internal/pose/storage_index_cost_test.go",
+          "scripts/bench_index_publication.py"
+        ]
+      }
+    },
+    {
       "id": "cs-89d46f6c9c4e",
       "spec": "pose-attest-refuses-what-verify-rejects",
       "selector": "trailers:pose-attest-refuses-what-verify-rejects",
@@ -510884,7 +510905,7 @@
         "pose-mcp/internal/scaffold/dist/POSE.md",
         "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md"
       ],
-      "material_digest": "sha256:8a8119e90d5f1229eea6292e39b9855c75a51925cbb3171466d67df7fb664e69",
+      "material_digest": "sha256:47f43da385bf06332f01bf5288d6a0d1a9bfd3aabd63c73030315a02741c1dc8",
       "material_inputs": {
         "names": [
           ".pose/changelogs/unreleased/pose-index-recovery-and-close-scope-consistency.md",
@@ -511420,7 +511441,7 @@
         "pose-mcp/internal/scaffold/distpolicy/distpolicy.go",
         "pose-mcp/internal/scaffold/distpolicy/distpolicy_test.go"
       ],
-      "material_digest": "sha256:faaba1ec9a1282647832f1aef03159a6e01e86883219c64c20ef5d19f446ea2e",
+      "material_digest": "sha256:14581c06ab79b20c102e54b61c232af41057d353917242cfc0d229ad37aedb26",
       "material_inputs": {
         "names": [
           ".gitignore",
@@ -526799,7 +526820,8 @@
     "pose-mcp/internal/cli/index_generation_test.go": [
       "pose-distributed-instructions-parity",
       "pose-index-generation-integrity",
-      "pose-index-recovery-and-close-scope-consistency"
+      "pose-index-recovery-and-close-scope-consistency",
+      "pose-storage-index-publication-cost"
     ],
     "pose-mcp/internal/cli/index_partial_clone_test.go": [
       "pose-review-dispatch-materializes-sealed-gitlinks"
@@ -559851,6 +559873,7 @@
       "artifact:pose-mcp/internal/pose/storage_index_cost_test.go",
       "artifact:scripts/bench_index_publication.py",
       "artifact:pose-mcp/internal/cli/index_generation_build.go",
+      "artifact:pose-mcp/internal/cli/index_generation_test.go",
       "artifact:pose-mcp/internal/cli/storage_scale_test.go",
       "artifact:pose-mcp/internal/pose/index_commit.go",
       "artifact:pose-mcp/internal/pose/index_generation.go",
