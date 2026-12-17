@@ -312,9 +312,17 @@
       "replaceDefaultChecks": true,
       "checks": [
         {
+          "name": "storage-scale",
+          "program": "go",
+          "args": ["test", "./internal/cli", "-run", "^TestStorageScale$", "-count=1"],
+          "severity": "required",
+          "evidenceClass": "integration",
+          "timeoutSeconds": 600
+        },
+        {
           "name": "storage-producer-coverage",
           "program": "go",
-          "args": ["test", "./internal/pose", "./internal/cli", "-run", "^Test(Storage.*|EveryFileTheEngineWritesUnderPoseIsClassified)$", "-count=1"],
+          "args": ["test", "./internal/pose", "./internal/cli", "-run", "^Test(StorageProducerCoverage|StorageMixedProducers|EveryFileTheEngineWritesUnderPoseIsClassified)$", "-count=1"],
           "severity": "required",
           "evidenceClass": "integration"
         },

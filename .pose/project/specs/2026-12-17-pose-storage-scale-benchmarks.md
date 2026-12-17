@@ -1,6 +1,6 @@
 ---
 slug: pose-storage-scale-benchmarks
-status: draft
+status: in-progress
 created_at: 2026-12-17
 completed_at:
 depends_on: pose-storage-inventory
@@ -40,8 +40,12 @@ Não depender de um fornecedor, dados privados, rede ou de armazenar os corpora 
 Integrar o cenário de armazenamento ao harness existente em `scripts/bench_governance.py`. Separar custo de preparação, operação fria, operação quente e auditoria global. Contar bytes efetivamente lidos e identidades observadas. Guardar apenas sementes, resumo agregado e limites aprovados. Usar fixtures efêmeras com falhas e cleanup confinado.
 
 ### Artifacts
-- created: pose-mcp/internal/pose/storage_scale.go
-- created: pose-mcp/internal/pose/storage_scale_test.go
+- created: .pose/execution/starts/pose-storage-scale-benchmarks.json
+- modified: pose-mcp/internal/cli/lintspec.go
+- created: pose-mcp/internal/cli/storage_scale_test.go
+- created: scripts/test_bench_pose_storage.py
+- created: .pose/knowledge/reports/pose-storage-retention/2026-12-17/scale.json
+- created: .pose/knowledge/reports/pose-storage-retention/2026-12-17/scale.md
 - modified: scripts/bench_governance.py
 - created: scripts/bench_pose_storage.py
 - created: scripts/pose-storage-budgets.json
@@ -52,7 +56,7 @@ Integrar o cenário de armazenamento ao harness existente em `scripts/bench_gove
 
 ## 4. Tasks
 
-- [ ] Construir gerador e oráculo de resultados.
+- [x] Construir gerador e oráculo de resultados.
 - [ ] Medir baseline e aprovar orçamentos.
 - [ ] Separar a regressão curta da qualificação de escala. Registrar o check `storage-scale` na matriz e publicar a medição completa para o corte do roadmap.
 

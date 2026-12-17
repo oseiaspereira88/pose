@@ -17,6 +17,7 @@ import statistics
 import subprocess
 import tempfile
 import time
+import sys
 
 
 def sha(raw):
@@ -84,6 +85,9 @@ def measure(command, cwd, env, timeout, stdout, stderr):
 
 
 def main():
+    if sys.argv[1:2] == ["storage"]:
+        from bench_pose_storage import main as storage_main
+        return storage_main(sys.argv[2:])
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--binary", default="pose")

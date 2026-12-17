@@ -439,13 +439,44 @@ func lintProjectRoot(specPath string) string {
 }
 
 func lintOneSpec(specPath string, requiredOnly, readyCheck bool, stdout, stderr io.Writer, designCheck ...bool) int {
-	return lintOneSpecWith(render(stdout, stderr), true, specPath, requiredOnly, readyCheck, stderr, len(designCheck) > 0 && designCheck[0])
+	return lintOneSpecWith(newLintInputs(), render(stdout, stderr), true, specPath, requiredOnly, readyCheck, stderr, len(designCheck) > 0 && designCheck[0])
+}
+
+// lintInputs belongs to one serial lint invocation. Preserve nested Git
+// roots by resolving each directory separately. Do not use the slug set as
+// authority for identity resolution: it is just the follow-up spelling check.
+type lintInputs struct {
+	roots map[string]string
+	slugs map[string]map[string]bool
+	cwd   func() (string, error)
+}
+
+func newLintInputs() *lintInputs {
+	return &lintInputs{roots: make(map[string]string), slugs: make(map[string]map[string]bool), cwd: sync.OnceValues(projectRoot)}
+}
+
+func (in *lintInputs) rootAt(dir string) (string, error) {
+	if root, ok := in.roots[dir]; ok {
+		return root, nil
+	}
+	root, err := projectRootAt(dir)
+	if err == nil {
+		in.roots[dir] = root
+	}
+	return root, err
+}
+
+func (in *lintInputs) followupSlugs(dir string) map[string]bool {
+	if _, ok := in.slugs[dir]; !ok {
+		in.slugs[dir] = collectSpecSlugs(dir)
+	}
+	return in.slugs[dir]
 }
 
 // lintOneSpecWith lints one spec through r. A caller that lints many specs into
 // one machine document passes fields=false: the per-spec `spec.*` fields would
 // collide in the document's field map, and every finding already names its spec.
-func lintOneSpecWith(r *cliout.Renderer, fields bool, specPath string, requiredOnly, readyCheck bool, stderr io.Writer, checkDesign bool) int {
+func lintOneSpecWith(inputs *lintInputs, r *cliout.Renderer, fields bool, specPath string, requiredOnly, readyCheck bool, stderr io.Writer, checkDesign bool) int {
 	field := func(name, value string) {
 		if fields {
 			r.Field(name, value)
@@ -483,7 +514,7 @@ func lintOneSpecWith(r *cliout.Renderer, fields bool, specPath string, requiredO
 	}
 	lineageFailures := 0
 	if links := posepkg.RemediationValues(frontmatter["remediates"]); len(links) > 0 {
-		root, lineageErr := projectRootAt(filepath.Dir(specPath))
+		root, lineageErr := inputs.rootAt(filepath.Dir(specPath))
 		if lineageErr == nil {
 			lineageErr = (posepkg.Store{Root: root}).ValidateRemediationLineage(posepkg.Spec{Slug: slug, Remediates: links})
 		}
@@ -499,7 +530,7 @@ func lintOneSpecWith(r *cliout.Renderer, fields bool, specPath string, requiredO
 		if !checkDesign {
 			return
 		}
-		root, rootErr := projectRootAt(filepath.Dir(specPath))
+		root, rootErr := inputs.rootAt(filepath.Dir(specPath))
 		if rootErr != nil {
 			root = ""
 		}
@@ -538,7 +569,7 @@ func lintOneSpecWith(r *cliout.Renderer, fields bool, specPath string, requiredO
 	// adjudication says does not hold fails the lint; one it cannot determine,
 	// and a record that does not verify, are warned about.
 	adjudicationFailures := 0
-	if root, err := projectRootAt(filepath.Dir(specPath)); err == nil {
+	if root, err := inputs.rootAt(filepath.Dir(specPath)); err == nil {
 		if adjudications, err := (posepkg.Store{Root: root}).SpecAdjudications(slug); err == nil && len(adjudications) > 0 {
 			for _, a := range adjudications {
 				switch {
@@ -832,7 +863,7 @@ func lintOneSpecWith(r *cliout.Renderer, fields bool, specPath string, requiredO
 	// no longer closes; on a closed spec it is reported, because history is not
 	// rewritten and the --all gate must not turn red on it. The root is the
 	// spec's own repository, whatever the working directory.
-	if root, err := projectRootAt(filepath.Dir(specPath)); err == nil {
+	if root, err := inputs.rootAt(filepath.Dir(specPath)); err == nil {
 		// Lint reads the worktree: a test file not yet added to Git names
 		// its tests here; pose close still reads only tracked files.
 		catalog, catalogErr := lintCatalogFor(root).worktreeTests()
@@ -946,14 +977,17 @@ func lintOneSpecWith(r *cliout.Renderer, fields bool, specPath string, requiredO
 
 	followups := extractFollowups(sections["Final Report"])
 	followupsOpen := 0
-	knownSlugs := collectSpecSlugs(specsDir)
+	var knownSlugs map[string]bool
+	if specStatus == "done" && len(followups) > 0 {
+		knownSlugs = inputs.followupSlugs(specsDir)
+	}
 
 	if specStatus == "done" {
 		if strings.TrimSpace(frontmatter["completed_at"]) == "" {
 			lint.finding(cliout.StateError, "frontmatter", cliText(locale, "status: done requires populated 'completed_at' frontmatter", "status: done exige 'completed_at' preenchido no frontmatter"))
 			lifecycle++
 		}
-		if root, err := projectRoot(); err == nil {
+		if root, err := inputs.cwd(); err == nil {
 			if policy, err := posepkg.LoadArtifactPolicy(root); err != nil {
 				lint.finding(cliout.StateError, "artifacts", fmt.Sprintf("artifact policy: %v", err))
 				lifecycle++
@@ -1160,12 +1194,13 @@ func cmdLintSpecInRoot(root string, args []string, stdout, stderr io.Writer) int
 	if target == "--all" {
 		defer beginLintCatalogMemo()()
 	}
+	inputs := newLintInputs()
 	totalLinted, totalFailed := 0, 0
 	var failedSpecs []string
 	lintOne := func(path string, slug string) {
 		totalLinted++
 		fmt.Fprintln(result, "---")
-		if rc := lintOneSpecWith(perSpec, !asJSON || target != "--all", path, requiredOnly, readyCheck, stderr, designCheck); rc != 0 {
+		if rc := lintOneSpecWith(inputs, perSpec, !asJSON || target != "--all", path, requiredOnly, readyCheck, stderr, designCheck); rc != 0 {
 			totalFailed++
 			if slug == "" {
 				slug = strings.TrimSuffix(filepath.Base(path), ".md")

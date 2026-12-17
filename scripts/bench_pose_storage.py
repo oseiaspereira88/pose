@@ -1,0 +1,232 @@
+"""Linux storage benchmark. Use bench_governance.py storage --help."""
+import argparse
+import ctypes
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import platform
+import shutil
+import statistics
+import struct
+import subprocess
+import tempfile
+import time
+
+BUDGET = json.loads(Path(__file__).with_name("pose-storage-budgets.json").read_text())
+
+
+def check(condition, reason):
+    if not condition:
+        raise RuntimeError(reason)
+
+
+def fixture(root, count, seed):
+    """Layout 1 synthetic histories. Auxiliary records model byte cost only."""
+    base = root / ".pose"
+    for folder in ("specs", "review-runs", "reports", "releases", "review-run-proofs"):
+        (base / folder).mkdir(parents=True)
+    (root / "example_test.go").write_text('package example\nimport "testing"\nfunc TestExample(t *testing.T) {}\n')
+    active = set()
+    totals = {"files": 0, "bytes": 0, "closed_files": 0, "closed_bytes": 0}
+
+    def emit(folder, name, text):
+        data = text.encode()
+        (base / folder / name).write_bytes(data)
+        totals["files"] += 1
+        totals["bytes"] += len(data)
+        if closed:
+            totals["closed_files"] += 1
+            totals["closed_bytes"] += len(data)
+
+    for i in range(count):
+        closed = i >= BUDGET["active"]
+        slug = f"unit-{i:05d}"
+        if not closed:
+            active.add(slug)
+        digest = hashlib.sha256(f"{seed}-{i}".encode()).hexdigest()
+        proof = i // 8
+        emit("specs", slug + ".md", f"""---
+slug: {slug}
+status: {'done' if closed else 'in-progress'}
+created_at: 2020-01-01
+completed_at: {'2020-02-01' if closed else ''}
+depends_on:
+priority: 2
+components: example
+task_type: feature
+---
+# Spec: {slug}
+## 1. Intent
+Check the synthetic example.
+## 2. Requirements
+- R1: Verify example {digest}.
+## 3. Technical Plan
+Record the example.
+## 4. Tasks
+- [{'x' if closed else ' '}] Verify R1.
+## 5. Decisions
+Preserve the input.
+## 6. Validation
+Run TestExample.
+### Requirement trace
+- R1 [satisfied] test:TestExample
+## 7. Final Report
+Synthetic fixture.
+""")
+        if closed:
+            if i == BUDGET["active"] or i % 8 == 0:
+                emit("review-run-proofs", f"{proof}.json", json.dumps({"proof": proof}))
+            attempts = 1 + int((i + seed) % 3 == 0)
+            for attempt in range(attempts):
+                emit("review-runs", f"{slug}-{attempt}.transcript",
+                     json.dumps({"proof": proof, "verdict": "rejected" if attempt + 1 < attempts else "accepted",
+                                 "sample": digest * 32}))
+            if (i + seed) % 5 == 0:
+                emit("reports", slug + ".json", json.dumps({"amendment": slug, "at": BUDGET["clock"]}))
+            if i % 50 == 0:
+                emit("releases", slug + ".json", json.dumps({"release": slug}))
+    return active, totals
+
+
+def sample(command, root, env, timeout, scoped=False):
+    # Observe actual reads on the flat synthetic transcript directory.
+    # Any access (including an overflow) invalidates a scoped sample.
+    libc = ctypes.CDLL(None)
+    fd = libc.inotify_init1(os.O_NONBLOCK | os.O_CLOEXEC)
+    check(fd >= 0, "inotify unavailable")
+    try:
+        directory = root / ".pose" / "review-runs"
+        check(libc.inotify_add_watch(fd, os.fsencode(directory), 1) >= 0, "watch unavailable")
+        with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
+            start = time.monotonic()
+            with subprocess.Popen(command, cwd=root, env=env, stdout=out, stderr=err,
+                                  start_new_session=True) as proc:
+                try:
+                    while not os.waitid(os.P_PID, proc.pid, os.WEXITED | os.WNOWAIT | os.WNOHANG):
+                        check(time.monotonic() - start < timeout, "sample timed out")
+                        time.sleep(0.002)
+                    elapsed = (time.monotonic() - start) * 1000
+                    io = dict(line.split(": ") for line in Path(f"/proc/{proc.pid}/io").read_text().splitlines())
+                    _, status, usage = os.wait4(proc.pid, 0)
+                    proc.returncode = os.waitstatus_to_exitcode(status)
+                finally:
+                    if proc.returncode is None:
+                        try:
+                            os.killpg(proc.pid, 9)
+                        except ProcessLookupError:
+                            pass
+            check(proc.returncode == 0, "command failed: " + command[1])
+            if scoped:
+                seen = set()
+                while True:
+                    try:
+                        events = os.read(fd, 65536)
+                    except BlockingIOError:
+                        break
+                    offset = 0
+                    while offset < len(events):
+                        _, mask, _, size = struct.unpack_from("iIII", events, offset)
+                        offset += 16
+                        check(not (mask & 0x4000), "inotify queue overflow")
+                        if not mask & 0x40000000:
+                            seen.add(events[offset:offset+size])
+                        offset += size
+                check(len(seen) <= BUDGET["max_scoped_transcript_reads"],
+                      f"{command[1]} touched {len(seen)} unrelated transcripts")
+            out.seek(0)
+            return json.load(out), (elapsed, usage.ru_maxrss, int(io["rchar"]), int(io["syscr"]))
+    finally:
+        os.close(fd)
+
+
+def summarize(rows, n, runs):
+    check(len(rows) == runs and runs >= BUDGET["minimum_repetitions"], "incomplete sample")
+    times, rss, reads, calls = zip(*rows)
+    p95 = sorted(times)[math.ceil(.95 * runs) - 1]
+    check(p95 <= BUDGET["max_p95_ms"][str(n)], "latency over budget")
+    check(max(rss) <= BUDGET["max_rss_kib"], "RSS over budget")
+    return {"first_ms": times[0], "warm_median_ms": statistics.median(times[1:]),
+            "p50_ms": statistics.median(times), "p95_ms": p95,
+            "stdev_ms": statistics.stdev(times), "max_rss_kib": max(rss),
+            "max_rchar": max(reads), "max_read_calls": max(calls)}
+
+
+def run(tmp, n, binary, env, runs, timeout):
+    start = time.monotonic()
+    root = tmp / "source"
+    active, totals = fixture(root, n, BUDGET["seed"])
+
+    def git(*args, cwd=root):
+        return subprocess.check_output(["git", *args], cwd=cwd, env=env, timeout=timeout,
+                                       stderr=subprocess.DEVNULL)
+
+    git("init", "-q", "--object-format=sha1")
+    git("add", ".")
+    git("-c", "user.name=Bench", "-c", "user.email=bench@example.org", "commit", "-qm", "fixture")
+    git("repack", "-adq")
+    pack = sum(f.stat().st_size for f in (root / ".git/objects/pack").glob("*.pack"))
+    closed = n - len(active)
+    report = {"specs": n, "active_count": len(active), "setup_ms": (time.monotonic() - start) * 1000,
+              "head": git("rev-parse", "HEAD").decode().strip(), "pack_bytes": pack,
+              "bytes_per_closed": totals["closed_bytes"] / closed,
+              "files_per_closed": totals["closed_files"] / closed, **totals}
+    for metric in ("bytes_per_closed", "files_per_closed"):
+        check(report[metric] <= BUDGET["max_" + metric], metric)
+    commands = {"active": ["specs", "--status", "in-progress"],
+                "single": ["lint-spec", f"unit-{n-1:05d}", "--strict"],
+                "global": ["lint-spec", "--all", "--strict"],
+                "inventory": ["storage", "status"]}
+    for name, args in commands.items():
+        rows = []
+        for _ in range(runs):
+            result, row = sample([binary, *args, "--json"], root, env, timeout, name in ("single", "active"))
+            if name == "active":
+                check(len(result) == len(active) and {s["slug"] for s in result} == active, "wrong active set")
+            elif name == "inventory":
+                expected = {k: totals[k] for k in ("files", "bytes")}
+                check(result["complete"] and result["logical"] == expected, "local census mismatch")
+                check(all(result["git"]["head"][k] == v for k, v in expected.items()), "HEAD mismatch")
+            else:
+                check(result["outcome"] == "pass" and result["counts"]["specs_checked"] ==
+                      (n if name == "global" else 1), "wrong lint verdict or coverage")
+            rows.append(row)
+        try:
+            report[name] = summarize(rows, n, runs)
+        except RuntimeError as exc:
+            raise RuntimeError(f"{n} specs, {name}: {exc}") from exc
+    restore = tmp / "restored"
+    start = time.monotonic()
+    git("clone", "-q", "--no-local", str(root), str(restore))
+    report["restore_ms"] = (time.monotonic() - start) * 1000
+    check(git("rev-parse", "HEAD", cwd=restore) == git("rev-parse", "HEAD"), "restore revision")
+    git("fsck", "--full", cwd=restore)
+    check(not git("status", "--porcelain", cwd=restore), "restore mismatch")
+    report["coexisting_allocated_bytes"] = sum(p.stat().st_blocks * 512 for p in tmp.rglob("*"))
+    return report
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--binary", default="pose")
+    parser.add_argument("--runs", type=int, default=3)
+    parser.add_argument("--timeout", type=float, default=240)
+    parser.add_argument("--qualification", action="store_true")
+    args = parser.parse_args(argv)
+    binary = shutil.which(args.binary)
+    if not binary or platform.system() != "Linux" or not 3 <= args.runs <= 100 or not 0 < args.timeout <= 900:
+        parser.error("requires Linux, a POSE development binary, 3..100 runs and a timeout up to 900s")
+    env = {"PATH": os.environ["PATH"], "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1",
+           "GIT_AUTHOR_DATE": BUDGET["clock"], "GIT_COMMITTER_DATE": BUDGET["clock"],
+           "POSE_USAGE_SUPPRESS_CLI": "1", "LC_ALL": "C"}
+    mode = "qualification" if args.qualification else "smoke"
+    for n in BUDGET[mode]:
+        with tempfile.TemporaryDirectory(prefix="pose-scale-") as tmp:
+            result = run(Path(tmp), n, str(Path(binary).resolve()), env, args.runs, args.timeout)
+            print(json.dumps({"mode": mode, "runs": args.runs, **result}), flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
