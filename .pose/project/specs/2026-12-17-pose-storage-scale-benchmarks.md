@@ -44,6 +44,7 @@ Integrar o cenário de armazenamento ao harness existente em `scripts/bench_gove
 - modified: pose-mcp/internal/cli/lintspec.go
 - created: pose-mcp/internal/cli/storage_scale_test.go
 - created: scripts/test_bench_pose_storage.py
+- modified: tests/hygiene/temp-cleanup.pins
 - created: .pose/knowledge/reports/pose-storage-retention/2026-12-17/scale.json
 - created: .pose/knowledge/reports/pose-storage-retention/2026-12-17/scale.md
 - modified: scripts/bench_governance.py
@@ -71,6 +72,10 @@ Executar duas sementes equivalentes e comparar contagens. Injetar uma leitura ex
 
 ### Deterministic checks
 Execute `pose lint-spec pose-storage-scale-benchmarks --strict --ready-check`. Antes de implementar, rode `pose assess discover --if-stale --component pose-mcp`. Valide o módulo com `pose validate --strict --module pose-mcp` e os casos acima.
+
+### Execution log
+
+- 2026-12-17 — A verificação de higiene da matriz encontrou três hashes anteriores a d97a72829. Revistos os pontos de criação com mktemp e os handlers EXIT do instalador, do teste de instalação e da medição de quickstart. Os três continuam confinando a limpeza aos próprios temporários. Renovados apenas esses hashes pelo procedimento do teste, sem modificar os scripts.
 
 ## 7. Final Report
 
