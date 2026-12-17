@@ -106,6 +106,14 @@ func storageArtifact(layout int, rel string) (StorageKind, string) {
 		return unknownStorage, ""
 	}
 	if first == "specs" {
+		if slug, ok := strings.CutSuffix(rest, ".amendments.jsonl"); ok && !strings.Contains(slug, "/") {
+			k.Type = "spec-amendments"
+			return k, "spec:" + specFilenameSlug(slug)
+		}
+		if slug, ok := strings.CutSuffix(rest, "/amendments.jsonl"); ok && !strings.Contains(slug, "/") {
+			k.Type = "spec-amendments"
+			return k, "spec:" + specFilenameSlug(slug)
+		}
 		if !strings.HasSuffix(rest, ".md") {
 			return unknownStorage, ""
 		}
