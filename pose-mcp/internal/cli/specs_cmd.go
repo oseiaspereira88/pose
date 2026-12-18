@@ -125,9 +125,10 @@ func cmdSpecs(root string, args []string, stdout, stderr io.Writer) int {
 	}
 
 	text := func(en, pt string) string { return cliText(locale, en, pt) }
-	fmt.Fprintf(stdout, text("View %s · storage %s · complete coverage · %d terminal specs excluded by visibility\n", "Visão %s · armazenamento %s · cobertura completa · %d specs terminais excluídas pela visibilidade\n"), selection.Visibility, selection.Storage, discovery.ExcludedTerminal)
+	output := render(stdout, stderr)
+	output.ContractLine(fmt.Sprintf(text("View %s · storage %s · complete coverage · %d terminal specs excluded by visibility", "Visão %s · armazenamento %s · cobertura completa · %d specs terminais excluídas pela visibilidade"), selection.Visibility, selection.Storage, discovery.ExcludedTerminal))
 	if selection.Visibility == "active" {
-		fmt.Fprintln(stdout, text("History  pose specs --visibility historical    Open follow-ups  pose followups --open", "Histórico  pose specs --visibility historical    Pendências  pose followups --open"))
+		output.ContractLine(text("History  pose specs --visibility historical    Open follow-ups  pose followups --open", "Histórico  pose specs --visibility historical    Pendências  pose followups --open"))
 	}
 	fmt.Fprintf(stdout, text("POSE Specs (%d total, showing %d):\n\n", "Specs POSE (%d total, exibindo %d):\n\n"), totalCount, len(specs))
 
