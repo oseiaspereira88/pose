@@ -157,7 +157,8 @@ func (s Store) projectObligationsAttempt(q ObligationQuery, attempt int) (Obliga
 		}
 	}
 
-	specs, err := s.obligationScopeSpecs(q.Scope)
+	var catalogue SourceCoverage
+	specs, err := s.obligationScopeSpecs(q.Scope, &catalogue)
 	if err != nil {
 		audit := view.audit()
 		readView, proof := view.metadata(project, report.Snapshot.SourceRevision, indexGeneration, audit)
@@ -169,6 +170,19 @@ func (s Store) projectObligationsAttempt(q ObligationQuery, attempt int) (Obliga
 		return report, err
 	}
 	report.scopeSpecs = specs
+	if !catalogue.Complete() {
+		detail := catalogue.Describe("")
+		for _, name := range []string{"readiness", "closeout", "start", "assessments", "premises", "falsifiers", "findings", "action-requests"} {
+			markCoverageIncomplete(report.producerState[name], detail)
+		}
+		// Follow-ups have their own path-scoped coverage. A loss attributed to
+		// a different spec must not hide a readable answer about this one.
+		for _, loss := range catalogue.Losses {
+			if loss.Scope == "" || q.Scope == "" || q.Scope == "spec:"+loss.Scope {
+				markCoverageIncomplete(report.producerState["followups"], loss.Detail)
+			}
+		}
+	}
 
 	// Producers run side by side; each writes only its own result slot and
 	// its own coverage entry, and results are joined in a fixed order.
@@ -382,8 +396,8 @@ func (q ObligationQuery) matches(o Obligation) bool {
 
 // obligationScopeSpecs resolves the specs a scope covers. A milestone or
 // roadmap expands to its local members.
-func (s Store) obligationScopeSpecs(scope string) ([]Spec, error) {
-	specs, err := s.ListSpecs("", "")
+func (s Store) obligationScopeSpecs(scope string, catalogue *SourceCoverage) ([]Spec, error) {
+	specs, err := s.discoverSpecs(catalogue)
 	if err != nil {
 		return nil, err
 	}
@@ -436,6 +450,9 @@ func (s Store) obligationScopeSpecs(scope string) ([]Spec, error) {
 		}
 	}
 	if ref.Kind == "spec" && len(out) == 0 {
+		if !catalogue.Complete() {
+			return nil, fmt.Errorf("pose: catalogue-incomplete: cannot resolve spec %q: %s", ref.Slug, catalogue.Describe(""))
+		}
 		return nil, fmt.Errorf("pose: spec %q not found", ref.Slug)
 	}
 	return out, nil

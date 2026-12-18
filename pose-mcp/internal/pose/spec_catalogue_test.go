@@ -224,3 +224,36 @@ func TestSpecCatalogueFiftyThousand(t *testing.T) {
 		t.Fatalf("missed duplicate in last position: %v", err)
 	}
 }
+
+func TestSpecCataloguePartialDiscoveryNeverCertifiesIdentity(t *testing.T) {
+	root := t.TempDir()
+	governanceWrite(t, root, "a/unknown.txt", "?")
+	governanceWrite(t, root, "b.md", "---\nslug: duplicate\n---\n")
+	governanceWrite(t, root, "c.md", "---\nslug: duplicate\n---\n")
+	governanceWrite(t, root, "z.md", "---\nslug: tail\n---\n")
+	s := Store{Root: root}.withSpecSnapshot()
+	var coverage SourceCoverage
+	got, err := s.discoverSpecs(&coverage)
+	if err != nil || len(coverage.Losses) != 1 || len(got) != 3 || got[2].Slug != "tail" {
+		t.Fatalf("partial discovery: %+v %+v %v", got, coverage, err)
+	}
+	for _, store := range []Store{s, {Root: root}} {
+		var conflict SpecIdentityConflictError
+		if _, err := store.GetSpec("duplicate"); !errors.As(err, &conflict) {
+			t.Fatalf("lost conflict: %v", err)
+		}
+		var loss *specCatalogueLoss
+		for _, slug := range []string{"tail", "absent"} {
+			if _, err := store.GetSpec(slug); !errors.As(err, &loss) || loss.path != "a" {
+				t.Fatalf("%s certified despite loss: %v", slug, err)
+			}
+		}
+		if list, err := store.ListSpecs("", ""); !errors.As(err, &loss) || list != nil {
+			t.Fatalf("strict list: %+v %v", list, err)
+		}
+	}
+	c := s.captureSpecCatalogue(3, catalogueMetadata, catalogueInput)
+	if !c.fallback || c.err == nil || c.entries != nil || c.bySlug != nil || len(c.coverage.Losses) != 0 {
+		t.Fatal("retained partial results above the combined entry and loss budget")
+	}
+}

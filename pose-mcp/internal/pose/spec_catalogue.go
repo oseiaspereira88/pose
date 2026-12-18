@@ -36,6 +36,7 @@ type specCatalogue struct {
 	fallback bool
 	digest   [32]byte
 	err      error
+	coverage SourceCoverage
 }
 
 // A location is a candidate, never authority. The scanner validates every
@@ -61,7 +62,9 @@ func (treeSpecLocations) locate(s Store, e fs.DirEntry) (specLocation, error) {
 	}
 	isDir := e.IsDir()
 	if e.Type()&os.ModeSymlink != 0 {
-		if !artifactPathWithin(files, s.Root, path) {
+		if ok, err := artifactPathWithinObserved(files, s.Root, path); err != nil {
+			return fail("unreadable")
+		} else if !ok {
 			return fail("path-escape")
 		}
 		info, err := files.Stat(path)
@@ -99,6 +102,14 @@ func (treeSpecLocations) locate(s Store, e fs.DirEntry) (specLocation, error) {
 			}
 		}
 		if len(sections) == 0 {
+			// Moving a folder spec to a flat file can leave an empty directory.
+			items, err := files.ReadDir(path)
+			if err != nil {
+				return fail("unreadable")
+			}
+			if len(items) == 0 {
+				return specLocation{}, nil
+			}
 			return fail("unrecognized-layout")
 		}
 		return specLocation{path, sections}, nil
@@ -112,6 +123,8 @@ func (treeSpecLocations) locate(s Store, e fs.DirEntry) (specLocation, error) {
 		return fail("unrecognized-layout")
 	}
 }
+
+var errSpecInputBudget = errors.New("input-budget")
 
 // specCatalogueReader charges the complete input separately from retained
 // metadata. Its digest lets an overflow scan audit the entire universe
@@ -127,8 +140,11 @@ func (r *specCatalogueReader) ReadFile(path string) ([]byte, error) {
 	var err error
 	if _, native := r.Files.(nativeFiles); native {
 		info, statErr := r.Files.Stat(path)
-		if statErr != nil || !info.Mode().IsRegular() || info.Size() > r.remaining {
-			return nil, errors.New("unreadable or oversized input")
+		if statErr != nil || !info.Mode().IsRegular() {
+			return nil, errors.New("unreadable input")
+		}
+		if info.Size() > r.remaining {
+			return nil, errSpecInputBudget
 		}
 		// Preserve in-root aliases after containment checks, and refuse a
 		// final link swap or a file that grew past the remaining allowance.
@@ -147,7 +163,7 @@ func (r *specCatalogueReader) ReadFile(path string) ([]byte, error) {
 		return nil, err
 	}
 	if int64(len(data)) > r.remaining {
-		return nil, errors.New("input-budget")
+		return nil, errSpecInputBudget
 	}
 	r.remaining -= int64(len(data))
 	fmt.Fprintf(r.digest, "%q:%x\n", path, sha256.Sum256(data))
@@ -155,6 +171,53 @@ func (r *specCatalogueReader) ReadFile(path string) ([]byte, error) {
 }
 
 func (s Store) scanSpecLocations(provider SpecLocationResolver, limit int64, visit func(Spec)) ([32]byte, error) {
+	return s.walkSpecLocations(provider, limit, visit, nil)
+}
+
+// Only descriptive callers can accept partial results, together with the
+// coverage they must surface. Review and identity gates always stay strict.
+func (s Store) discoverSpecs(coverage *SourceCoverage) ([]Spec, error) {
+	var err error
+	s, err = s.prepareReviewOperationRead()
+	if err != nil {
+		return nil, err
+	}
+	if s.reviewView != nil {
+		return s.ListSpecs("", "")
+	}
+	if s.specs == nil {
+		s = s.withSpecSnapshot()
+	}
+	c := s.snapshotCatalogue()
+	if c.err != nil {
+		if c.fallback || c.coverage.Complete() {
+			return nil, c.err
+		}
+		coverage.Merge(c.coverage)
+	}
+	if c.fallback {
+		return s.listCapturedSpecs("", "", &c.digest)
+	}
+	specs := make([]Spec, len(c.entries))
+	for i, sp := range c.entries {
+		specs[i] = cloneSpec(sp)
+	}
+	return specs, nil
+}
+
+func (s Store) catalogueSourceLoss(loss *specCatalogueLoss) SourceLoss {
+	kind := LossReadError
+	if loss.reason == "unrecognized-layout" {
+		kind = LossUnsupported
+	}
+	l := SourceLoss{Producer: "spec-catalogue", Artifact: filepath.ToSlash(filepath.Join(InstanceRel(s.Root, "specs"), loss.path)), Kind: kind, Detail: loss.Error()}
+	if strings.HasSuffix(loss.path, ".md") && loss.reason == "unreadable" {
+		l.Scope, l.AttributedBy = specSlugFromPath(loss.path), "path"
+	}
+	return l
+}
+
+func (s Store) walkSpecLocations(provider SpecLocationResolver, limit int64, visit func(Spec), lost func(*specCatalogueLoss)) ([32]byte, error) {
 	var digest [32]byte
 	specCatalogueListed(s.Root)
 	files, dir := s.fsys(), s.specsDir()
@@ -175,73 +238,117 @@ func (s Store) scanSpecLocations(provider SpecLocationResolver, limit int64, vis
 		limit = catalogueInput
 	}
 	reader := &specCatalogueReader{files, limit, sha256.New()}
+	var first error
 	for _, e := range entries {
-		loc, err := provider.locate(s, e)
+		sp, err := s.readSpecLocation(provider, reader, e)
 		if err != nil {
-			return digest, err
-		}
-		if loc.path == "" {
+			// Two readable matches prove a conflict even if another entry
+			// is lost. Keep scanning but never certify a unique or absent match.
+			var loss *specCatalogueLoss
+			if !errors.As(err, &loss) {
+				return digest, err
+			}
+			fmt.Fprintf(reader.digest, "loss:%q:%q\n", loss.path, loss.reason)
+			if first == nil {
+				first = err
+			}
+			if lost != nil {
+				lost(loss)
+			}
 			continue
 		}
-		expected := filepath.Join(dir, e.Name())
-		// A provider cannot confer a root or smuggle a second path through
-		// a folder. Direct regular files are already inventoried by ReadDir.
-		if loc.path != expected && loc.path != filepath.Join(expected, "spec.md") {
-			return digest, &specCatalogueLoss{e.Name(), "path-escape"}
+		if sp != nil {
+			visit(*sp)
 		}
-		if e.IsDir() || e.Type()&os.ModeSymlink != 0 || loc.path != expected || len(loc.sections) > 0 {
-			paths := loc.sections
-			if len(paths) == 0 {
-				paths = []string{loc.path}
-			}
-			for _, path := range paths {
-				if len(loc.sections) > 0 && filepath.Dir(path) != expected || !artifactPathWithin(files, s.Root, path) {
-					return digest, &specCatalogueLoss{e.Name(), "path-escape"}
-				}
-				if fi, err := files.Stat(path); err != nil || !fi.Mode().IsRegular() {
-					return digest, &specCatalogueLoss{e.Name(), "unsafe-type"}
-				}
-			}
-		}
-		var sp *Spec
-		if len(loc.sections) > 0 {
-			sp, err = parseSplitSpec(reader, loc.path, specFilenameSlug(e.Name()), loc.sections, false)
-		} else {
-			slug := e.Name()
-			if loc.path == expected {
-				slug = strings.TrimSuffix(slug, ".md")
-			}
-			sp, err = parseSpecFile(reader, loc.path, specFilenameSlug(slug), false)
-		}
-		if err != nil {
-			return digest, &specCatalogueLoss{e.Name(), "read-or-parse: " + err.Error()}
-		}
-		if ValidateSlug(sp.Slug) != nil {
-			return digest, &specCatalogueLoss{e.Name(), "invalid-identity"}
-		}
-		visit(*sp)
 	}
 	copy(digest[:], reader.digest.Sum(nil))
-	return digest, nil
+	return digest, first
+}
+
+func (s Store) readSpecLocation(provider SpecLocationResolver, reader *specCatalogueReader, e fs.DirEntry) (*Spec, error) {
+	files, dir := s.fsys(), s.specsDir()
+	loc, err := provider.locate(s, e)
+	if err != nil {
+		return nil, err
+	}
+	if loc.path == "" {
+		return nil, nil
+	}
+	expected := filepath.Join(dir, e.Name())
+	// A provider cannot confer a root or smuggle a second path through
+	// a folder. Direct regular files are already inventoried by ReadDir.
+	if loc.path != expected && loc.path != filepath.Join(expected, "spec.md") {
+		return nil, &specCatalogueLoss{e.Name(), "path-escape"}
+	}
+	if e.IsDir() || e.Type()&os.ModeSymlink != 0 || loc.path != expected || len(loc.sections) > 0 {
+		paths := loc.sections
+		if len(paths) == 0 {
+			paths = []string{loc.path}
+		}
+		for _, path := range paths {
+			if len(loc.sections) > 0 && filepath.Dir(path) != expected || !artifactPathWithin(files, s.Root, path) {
+				return nil, &specCatalogueLoss{e.Name(), "path-escape"}
+			}
+			if fi, err := files.Stat(path); err != nil || !fi.Mode().IsRegular() {
+				return nil, &specCatalogueLoss{e.Name(), "unsafe-type"}
+			}
+		}
+	}
+	var sp *Spec
+	if len(loc.sections) > 0 {
+		sp, err = parseSplitSpec(reader, loc.path, specFilenameSlug(e.Name()), loc.sections, false)
+	} else {
+		slug := e.Name()
+		if loc.path == expected {
+			slug = strings.TrimSuffix(slug, ".md")
+		}
+		sp, err = parseSpecFile(reader, loc.path, specFilenameSlug(slug), false)
+	}
+	if errors.Is(err, errSpecInputBudget) {
+		return nil, &specCatalogueLoss{e.Name(), "input-budget"}
+	}
+	if err != nil {
+		return nil, &specCatalogueLoss{e.Name(), "read-or-parse: " + err.Error()}
+	}
+	if ValidateSlug(sp.Slug) != nil {
+		return nil, &specCatalogueLoss{e.Name(), "invalid-identity"}
+	}
+	return sp, nil
 }
 
 func (s Store) captureSpecCatalogue(records, retained int, input int64) specCatalogue {
 	c := specCatalogue{entries: []Spec{}}
-	c.digest, c.err = s.scanSpecLocations(treeSpecLocations{}, input, func(sp Spec) {
+	reserve := func(value any) bool {
 		if c.fallback {
-			return
+			return false
 		}
-		raw, _ := json.Marshal(sp)
-		if len(c.entries) >= records || len(raw) > retained {
-			c.entries = nil
-			c.fallback = true
-			return
+		raw, _ := json.Marshal(value)
+		if len(c.entries)+len(c.coverage.Losses) >= records || len(raw) > retained {
+			c.entries, c.coverage, c.fallback = nil, SourceCoverage{}, true
+			return false
 		}
 		retained -= len(raw)
-		c.entries = append(c.entries, sp)
+		return true
+	}
+	safe := true
+	c.digest, c.err = s.walkSpecLocations(treeSpecLocations{}, input, func(sp Spec) {
+		if reserve(sp) {
+			c.entries = append(c.entries, sp)
+		}
+	}, func(loss *specCatalogueLoss) {
+		// The follow-up reader also visits the tree. Do not send it through
+		// links outside the root, special files or an unsupported provider.
+		switch loss.reason {
+		case "path-escape", "unsafe-type", "unsupported-catalogue-contract", "input-budget":
+			safe = false
+		}
+		l := s.catalogueSourceLoss(loss)
+		if reserve(l) {
+			c.coverage.Add(l)
+		}
 	})
-	if c.err != nil {
-		return specCatalogue{err: c.err}
+	if !safe {
+		c.coverage = SourceCoverage{}
 	}
 	if !c.fallback {
 		sort.Slice(c.entries, func(i, j int) bool { return c.entries[i].Slug < c.entries[j].Slug })
@@ -289,6 +396,9 @@ func (s Store) snapshotCatalogue() *specCatalogue {
 func (s Store) lookupCatalogue(slug string, c *specCatalogue, source *string) (*Spec, error) {
 	var match Spec
 	count := 0
+	if c != nil && c.bySlug[slug] < 0 {
+		return nil, SpecIdentityConflictError{Slug: slug}
+	}
 	if c != nil && c.err != nil {
 		return nil, c.err
 	}
@@ -299,23 +409,20 @@ func (s Store) lookupCatalogue(slug string, c *specCatalogue, source *string) (*
 				count++
 			}
 		})
-		if err != nil {
-			return nil, err
-		}
 		if c != nil && c.digest != digest {
 			return nil, fmt.Errorf("pose: inputs-changed: %w", ErrGovernanceReadViewChanged)
 		}
-	} else if i, ok := c.bySlug[slug]; ok {
-		if i < 0 {
+		if count > 1 {
 			return nil, SpecIdentityConflictError{Slug: slug}
 		}
+		if err != nil {
+			return nil, err
+		}
+	} else if i, ok := c.bySlug[slug]; ok {
 		match, count = cloneSpec(c.entries[i]), 1
 	}
 	if count == 0 {
 		return nil, fmt.Errorf("pose: spec %q not found", slug)
-	}
-	if count != 1 {
-		return nil, SpecIdentityConflictError{Slug: slug}
 	}
 	full, err := s.readListedSpecSource(match, source)
 	if err != nil {

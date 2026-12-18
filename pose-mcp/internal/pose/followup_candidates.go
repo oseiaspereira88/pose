@@ -57,7 +57,8 @@ func (s Store) ReadFollowupCandidates(today string) (FollowupCandidatesResult, e
 	if today == "" {
 		today = time.Now().UTC().Format(time.DateOnly)
 	}
-	specs, err := s.ListSpecs("", "")
+	var catalogue SourceCoverage
+	specs, err := s.discoverSpecs(&catalogue)
 	if err != nil {
 		return FollowupCandidatesResult{}, err
 	}
@@ -68,6 +69,16 @@ func (s Store) ReadFollowupCandidates(today string) (FollowupCandidatesResult, e
 	tests, testLosses := s.testNamesRead()
 	read := ReadSpecFollowupsIn(s.fsys(), s.Root)
 	coverage := read.Coverage
+	// An unreadable flat file can be reported by both readers.
+	reported := map[string]bool{}
+	for _, loss := range coverage.Losses {
+		reported[loss.Artifact] = true
+	}
+	for _, loss := range catalogue.Losses {
+		if !reported[loss.Artifact] {
+			coverage.Add(loss)
+		}
+	}
 	for _, loss := range testLosses {
 		coverage.Add(loss)
 	}

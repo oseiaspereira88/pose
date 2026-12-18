@@ -342,12 +342,13 @@ func (v *reviewOperationView) captureSpecs(s Store) {
 	v.specOnce.Do(func() {
 		v.specUsed = true
 		c := s.captureSpecCatalogue(v.maxRecords, v.maxRetainedText, int64(v.maxInputBytes))
-		v.specErr, v.specFallback, v.specDigest = c.err, c.fallback, c.digest
+		v.specErr, v.specFallback, v.specDigest = c.err, c.fallback && c.err == nil, c.digest
+		v.specBySlug = c.bySlug
 		if c.err != nil || c.fallback {
 			return
 		}
 		entries := c.entries
-		v.specEntries, v.specBySlug = entries, c.bySlug
+		v.specEntries = entries
 		v.specBodySeen = make([]bool, len(entries))
 		v.specBodyDigests = make([][32]byte, len(entries))
 	})
@@ -363,15 +364,15 @@ func (s Store) reviewViewSpec(slug string, source *string) (*Spec, bool, error) 
 		sp, err := s.lookupCatalogue(slug, &specCatalogue{fallback: true, digest: v.specDigest}, source)
 		return sp, true, err
 	}
+	index, exists := v.specBySlug[slug]
+	if index < 0 {
+		return nil, true, SpecIdentityConflictError{Slug: slug}
+	}
 	if v.specErr != nil {
 		return nil, true, v.specErr
 	}
-	index, exists := v.specBySlug[slug]
 	if !exists {
 		return nil, true, fmt.Errorf("pose: spec %q not found", slug)
-	}
-	if index < 0 {
-		return nil, true, SpecIdentityConflictError{Slug: slug}
 	}
 	full, err := s.readListedSpecSource(cloneSpec(v.specEntries[index]), source)
 	return full, true, err
@@ -469,7 +470,7 @@ func (v *reviewOperationView) validateSpecs() error {
 	}
 	digest, err := store.scanSpecLocations(treeSpecLocations{}, int64(v.maxInputBytes), func(Spec) {})
 	if v.specErr != nil {
-		if err != nil && err.Error() == v.specErr.Error() {
+		if err != nil && err.Error() == v.specErr.Error() && digest == v.specDigest {
 			return nil
 		}
 		return fmt.Errorf("pose: review inputs changed during operation: spec catalogue availability")

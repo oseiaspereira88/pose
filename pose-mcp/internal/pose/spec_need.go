@@ -393,7 +393,8 @@ func (s Store) SpecNeedForRange(source, rangeSpec string, paths []string) (SpecN
 	if err != nil {
 		return SpecNeed{}, err
 	}
-	specs, err := s.ListSpecs("", "")
+	var catalogue SourceCoverage
+	specs, err := s.discoverSpecs(&catalogue)
 	if err != nil {
 		return SpecNeed{}, err
 	}
@@ -401,7 +402,10 @@ func (s Store) SpecNeedForRange(source, rangeSpec string, paths []string) (SpecN
 	// A spec file the catalogue could not read is not listed: its claims
 	// are unknown, and that is said, never taken for no owner (batch round
 	// 30, M12).
-	incomplete := s.unlistedSpecEntries(specs)
+	var incomplete []string
+	for _, loss := range catalogue.Losses {
+		incomplete = append(incomplete, loss.Detail)
+	}
 	// Each owner's body is read through one lookup over the listing, not a
 	// relisting and scan of the catalogue per owner (batch round 32, N11).
 	lookup, lookupErr := s.SpecLookup()
@@ -414,7 +418,10 @@ func (s Store) SpecNeedForRange(source, rangeSpec string, paths []string) (SpecN
 		// malformed-claims-ignored).
 		if sp.Body == "" {
 			full, err := (*Spec)(nil), lookupErr
-			if lookupErr == nil {
+			if !catalogue.Complete() {
+				// Report observed claims by path without claiming uniqueness.
+				full, err = s.readListedSpec(sp)
+			} else if lookupErr == nil {
 				full, err = lookup(sp.Slug)
 			}
 			if err != nil || full == nil {
@@ -501,48 +508,6 @@ func (s Store) SpecNeedForRange(source, rangeSpec string, paths []string) (SpecN
 	sort.Strings(incomplete)
 	need.Incomplete = incomplete
 	return need, nil
-}
-
-// unlistedSpecEntries names the spec artifacts in the specs directory the
-// catalogue did not list: a file or folder it could not read.
-func (s Store) unlistedSpecEntries(listed []Spec) []string {
-	paths := map[string]bool{}
-	for _, sp := range listed {
-		paths[filepath.Clean(sp.Path)] = true
-	}
-	entries, err := s.fsys().ReadDir(s.specsDir())
-	if err != nil {
-		return []string{"the specs directory cannot be listed: " + err.Error()}
-	}
-	out := []string{}
-	for _, e := range entries {
-		entry := filepath.Join(s.specsDir(), e.Name())
-		switch {
-		case e.IsDir():
-			spec := filepath.Join(entry, "spec.md")
-			_, err := s.fsys().Lstat(spec)
-			switch {
-			case err == nil:
-				if !paths[spec] && !paths[entry] {
-					out = append(out, e.Name()+": the spec cannot be read")
-				}
-			case !errors.Is(err, fs.ErrNotExist):
-				// A folder that cannot be searched, as one without the
-				// execute permission, hides whatever spec it holds: that is
-				// said, never taken for no owner (batch round 33, N9).
-				if !paths[entry] {
-					out = append(out, e.Name()+": the folder cannot be inspected: "+err.Error())
-				}
-			case len(splitSpecFiles(s.fsys(), entry)) > 0 && !paths[entry]:
-				out = append(out, e.Name()+": the spec cannot be read")
-			}
-		case strings.HasSuffix(e.Name(), ".md") && !strings.EqualFold(e.Name(), "README.md"):
-			if !paths[entry] {
-				out = append(out, e.Name()+": the spec cannot be read")
-			}
-		}
-	}
-	return out
 }
 
 // SettingKindGlobs is a JSON array of path globs.

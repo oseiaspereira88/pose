@@ -66,7 +66,7 @@ A entrega principal é captura em memória por operação, reutilizando reviewOp
 Defina SpecLocationResolver por operação: identidade + revisão/captura → localização canônica/layout + aliases + coverage. A primeira entrega implementa e qualifica apenas o provider tree sobre todos os layouts atuais. Archive implementará o provider de journals/localizações e seus testes R2/R11/R14 depois; não é pré-condição para fechar esta spec. Um provider desconhecido ou sem cobertura é erro, nunca fallback que omite identidades. Valide contenção/autorização depois do provider; um callback não concede root nem autoridade. A taxonomia de pending/alias abaixo é contrato da interface, com testes de fake provider, não claim de archive físico entregue.
 
 ### Classes de inventário e transição
-README.md conhecido é documentação, não identidade de spec. Sidecars *.amendments.jsonl válidos são journals, não uma segunda spec; observe-os pelo reader próprio e preserve erros de journal na closure pertinente. Assets associados ao layout de uma spec reconhecida não viram identidades; a migração deve preservá-los/verificá-los e recusar tipos inseguros. Um diretório candidato sem layout reconhecido não é descartado silenciosamente: registre unrecognized-layout até classificá-lo por regra explícita. Não deduza ausência de uma entrada que falhou em read/parse/containment.
+README.md conhecido é documentação, não identidade de spec. Sidecars *.amendments.jsonl válidos são journals, não uma segunda spec; observe-os pelo reader próprio e preserve erros de journal na closure pertinente. Assets associados ao layout de uma spec reconhecida não viram identidades; a migração deve preservá-los/verificá-los e recusar tipos inseguros. Um diretório comprovadamente vazio pode sobrar da passagem de uma spec para arquivo simples e não contém uma identidade. Um diretório candidato com conteúdo sem layout reconhecido não é descartado silenciosamente: registre unrecognized-layout até classificá-lo por regra explícita. Não deduza ausência de uma entrada que falhou em read/parse/containment.
 
 Symlink de candidato que sai do root é perda path-escape, sem seguir o alvo. Link dentro do root mantém a checagem de unicidade: duas identidades físicas não são deduplicadas só por bytes iguais. Somente um alias previsto em evento autoritativo do journal e projetado no mapa derivado verificado pode apontar ao mesmo destino committed; arquivo divergente ou duplicata sem journal é conflito. Em C0/prepare–A2, não certifique currentness/ausência para a operação pendente; após A3, a localização lógica é o destino registrado. Arquivo fisicamente arquivado com status não-done editado manualmente é archive-status-conflict e não pode entrar como trabalho ativo.
 
@@ -76,6 +76,9 @@ Symlink de candidato que sai do root é perda path-escape, sem seguir o alvo. Li
 - created: pose-mcp/internal/pose/spec_catalogue.go
 - created: pose-mcp/internal/pose/spec_catalogue_test.go
 - modified: pose-mcp/internal/pose/spec.go
+- modified: pose-mcp/internal/pose/spec_need.go
+- modified: pose-mcp/internal/pose/followup_candidates.go
+- modified: pose-mcp/internal/pose/obligation_projection.go
 - modified: pose-mcp/internal/pose/index_federated_material.go
 - modified: pose-mcp/internal/pose/governance_operation_performance_test.go
 - modified: pose-mcp/internal/pose/artifact_ref.go
@@ -132,6 +135,8 @@ O ready-check atesta estrutura documental. A decisão D2 e a ADR registram o rec
 
 ### Delivered scope
 O leitor de árvore compartilha metadados e posições por identidade dentro da captura. O resolvedor usa a mesma leitura para obter o corpo e calcular o digest. Repetir oito consultas sobre 32 specs copiava 256 registros. O teste de regressão passou sem percorrer o snapshot nessas consultas. A auditoria final confere os corpos consumidos e o inventário completo. A saída JSON das 705 specs válidas da instância permaneceu idêntica no comparativo local.
+
+Consultas de pendências e de propriedade dos arquivos podem expor o que conseguiram ler, indicando a cobertura incompleta. Uma duplicata observada continua sendo um conflito mesmo com outra entrada ilegível. Nenhum resultado parcial certifica ausência ou unicidade. Uma alteração posterior à captura invalida a leitura.
 
 Para qualificar a carga maior, execute `POSE_CATALOGUE_SCALE=1 go -C pose-mcp test ./internal/pose -run '^TestSpecCatalogueFiftyThousand$' -count=1`. O ensaio encontrou a última spec entre 50 mil e recusou a primeira identidade quando uma duplicata foi acrescentada no fim. O teste de cobertura recusa link externo, provider desconhecido, arquivo sem qualificação e frontmatter sem fechamento.
 
