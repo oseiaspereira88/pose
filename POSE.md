@@ -15,6 +15,11 @@ AI agents and CI share a versioned contract for starting, checking and
 closing work. The project's architecture decisions and security policies apply
 throughout.
 
+When taking over work, run `pose state --attention`. Check for missing sources
+and open the decision or review record behind each relevant item. Resume the
+existing spec when one governs the task. Consult `AGENTS.md` and the task
+workflow before deciding whether to create a spec.
+
 For work that requires a spec, use Spec-Driven Development (SDD) to define
 requirements and acceptance criteria. Follow the workflow for the task, run
 the applicable checks and link results to requirements. Record pending

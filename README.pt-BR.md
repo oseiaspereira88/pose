@@ -25,11 +25,13 @@ escolher as verificações e reunir as evidências exigidas para concluir a entr
 As regras e decisões ficam no Git, junto ao código. Quem assume a tarefa consegue
 retomar o trabalho mesmo depois que a sessão do agente termina.
 
-**Spec-Driven Development (SDD)** é uma porta de entrada. Comece com um
-requisito, acompanhe a implementação e a revisão e preserve o resultado para
-a próxima mudança. O POSE roda localmente com um binário Go sob licença
-Apache-2.0, as ferramentas do projeto e o agente da sua escolha. Dispensa
-conta no Harne8.
+Vai retomar uma mudança? Comece pelas [decisões pendentes](docs-site/docs/operate.md#see-what-is-owed).
+Quer conferir o que a CI cobre? Consulte a [matriz de validação](docs-site/docs/concepts.md#validation-matrix).
+Vai planejar uma funcionalidade? Use **Spec-Driven Development (SDD)** para
+transformar o pedido em requisitos verificáveis.
+
+O POSE roda localmente com um binário Go sob licença Apache-2.0, as ferramentas
+do projeto e o agente da sua escolha. Dispensa conta no Harne8.
 
 [Primeira instalação](#quickstart) · [Uso diário](#escolha-o-fluxo-de-trabalho) ·
 [Conectar um agente](docs-site/docs/mcp.md) · [Desbloquear uma entrega](docs-site/docs/troubleshooting.md)
@@ -47,6 +49,10 @@ Vincule `R1` a `TestCustomerExportWritesCSV` e consulte o plano de fechamento
 de novo. Se a política exigir revisão sobre evidências seladas, ainda cabe ao
 revisor avaliar a mudança. Quem retomar a tarefa pode conferir quem decidiu,
 o que o teste cobriu e qual aprovação ainda falta.
+
+O teste verifica a formatação de dois valores recebidos. Para conferir a
+seleção de clientes, o revisor precisa de evidências sobre o código que monta
+a lista. [Conheça a visão do produto e avalie a adoção](POSE-PRODUCT-VISION-AND-POSITIONING.md).
 
 ## Escolha o fluxo de trabalho
 
@@ -398,11 +404,13 @@ para as notas atuais e os artefatos verificados. As notas por ciclo ficam em
 
 ## Quando adotar o POSE
 
-Comece por uma mudança que passa por várias mãos. Uma pessoa define o aceite,
-um agente implementa, a CI executa as verificações do projeto e outra pessoa
-revisa. O POSE mantém essas etapas ligadas mesmo quando a mudança atravessa
-módulos ou a equipe troca de agente. Um único repositório com um problema
-recorrente de revisão já é um bom ponto de partida.
+Escolha uma mudança que costuma travar ao passar de um agente para um revisor.
+Peça a alguém da equipe que localize a decisão, repita a verificação e
+identifique a próxima ação sem ler a conversa. Compare o tempo economizado
+com o esforço de manter as verificações e as regras de aprovação em dia.
+Em um experimento pontual, esse esforço pode superar o benefício.
+
+[Guia de adoção em inglês](docs-site/docs/product-vision.md) · [Visão e posicionamento do produto](POSE-PRODUCT-VISION-AND-POSITIONING.md)
 
 ## Como usar SDD com o POSE
 
@@ -440,15 +448,21 @@ do código (GraphForge) para equipes que operam em vários repositórios.
 
 ## Adote progressivamente
 
-1. **Observe:** instale o POSE e execute verificações em modo tolerante.
-2. **Alinhe:** personalize metadados de módulo, regras e a matriz de validação.
-3. **Aplique:** torne verificações requeridas estáveis bloqueantes no CI.
-4. **Revise:** registre revisores e exija um julgamento independente antes
-   de `done`.
-5. **Aprenda:** gere relatórios, trie follow-ups e habilite verificações de recorrência.
-6. **Escale:** adie os gates para lotes quando os agentes conduzirem muitas
-   specs, e conecte clientes MCP ou o Harne8 sem mover a fonte de verdade
-   para fora do repositório.
+1. **Observe uma mudança real.** Execute as verificações em modo tolerante e
+   compare os resultados com os das verificações que a equipe já executa.
+2. **Ajuste as regras.** Atualize os metadados dos módulos e a matriz de
+   validação. Faça a CI bloquear a entrega quando a verificação identificar
+   um problema de forma confiável e a equipe souber como resolvê-lo.
+3. **Combine a revisão.** Defina quem pode aprovar e quando exigir um parecer
+   independente. Mantenha a revisão individual imediata se houver revisores
+   disponíveis assim que cada spec ficar pronta.
+4. **Aprenda com o resultado.** Avalie as pendências e procure falhas
+   recorrentes. Se a fila crescer e você usar a branch de desenvolvimento,
+   [compare os modos de entrega](#escolha-o-fluxo-de-trabalho). Mesmo com
+   revisão adiada, é possível avaliar cada spec separadamente.
+
+Conecte [clientes MCP](docs-site/docs/mcp.md) ou o Harne8 quando for útil.
+As regras e decisões do projeto continuam no Git.
 
 Equipes que usam pre-commit.com podem habilitar `pose-check`, `pose-lint-spec`
 e `pose-history-check`. Veja o [guia de CI](docs-site/docs/ci.md), a

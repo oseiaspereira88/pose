@@ -9,10 +9,11 @@ governance framework**. People, AI coding agents and CI use the same rules in
 Git to decide when work can start, which checks apply and what evidence is
 needed to close a change.
 
-Start with **Spec-Driven Development (SDD)** to turn a request into testable
-requirements. The [CSV export walkthrough](quickstart.md) shows what happens
-when a test passes but a product decision is pending. Follow the decision,
-link the test to the requirement and inspect the review needed for closeout.
+Taking over a change? [Find pending decisions](operate.md#see-what-is-owed)
+and check what the last contributor verified. Planning a feature? Use
+**Spec-Driven Development (SDD)** to turn a request into testable requirements.
+The [CSV export walkthrough](quickstart.md) shows how a passing test, an open
+product decision and a missing link to a requirement affect the same delivery.
 
 ```text
 discover → specify → start → execute → prove → review → close → learn
@@ -22,6 +23,7 @@ discover → specify → start → execute → prove → review → close → le
 
 | Your goal | Guide |
 |---|---|
+| Decide whether to adopt POSE | [Try one handoff with your team](product-vision.md) |
 | Connect a coding agent | [Start MCP over stdio](mcp.md) |
 | Unblock a delivery | [Find a symptom](troubleshooting.md) |
 | Try a first governed delivery | [Quickstart](quickstart.md) |

@@ -2,6 +2,10 @@
 
 **Doc type:** Explanation &nbsp;·&nbsp; **Applies to:** POSE (historical portfolio and current planning snapshot)
 
+The [product vision](product-vision.md) explains which problems POSE aims
+to solve. Roadmaps group planned work. To find out what you can use today,
+check [releases and development](evolution.md) and your [active policy](operate.md#inspect-before-adopting).
+
 ## Current planning status
 
 [Browse the governed files](https://github.com/oseiaspereira88/pose/tree/main/.pose/project/roadmaps)

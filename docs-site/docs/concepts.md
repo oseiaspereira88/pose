@@ -30,6 +30,11 @@ prove that a requirement has a current check, that a surface is reachable or
 that a finding reappeared. Humans and agents still decide intent, trade-offs,
 waivers and whether an observed finding is valid or accepted debt.
 
+You can enter the loop at a [handoff](product-vision.md). If an agent left
+a decision open, find the request and the work it belongs to. Resume the
+existing spec when there is one. For tasks the project allows without a spec,
+follow the task workflow and run its applicable checks.
+
 ## Spec lifecycle
 
 ```

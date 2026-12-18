@@ -22,10 +22,13 @@ checks to run and what evidence is needed to close it. The rules and decisions
 live alongside the code in Git, so the next contributor can pick up where the
 last agent left off.
 
-**Spec-Driven Development (SDD)** is a way into that workflow. Start with a
-requirement, follow it through implementation and review, and keep the result
-available for the next change. Run POSE locally with one Apache-2.0 Go binary,
-your existing toolchain and your choice of agent. No Harne8 account is required.
+Taking over a change? Start with the [open decisions](docs-site/docs/operate.md#see-what-is-owed).
+Checking CI coverage? Inspect the [validation matrix](docs-site/docs/concepts.md#validation-matrix).
+Planning a feature? Use **Spec-Driven Development (SDD)** to turn the request
+into testable requirements.
+
+Run POSE locally with one Apache-2.0 Go binary, your existing toolchain and
+your choice of agent. No Harne8 account is required.
 
 [First installation](#quickstart) · [Daily workflow](#choose-your-workflow) ·
 [Connect an agent](docs-site/docs/mcp.md) · [Resolve a blocker](docs-site/docs/troubleshooting.md)
@@ -43,6 +46,10 @@ Link `R1` to `TestCustomerExportWritesCSV` and check the closeout plan again.
 If policy requires a sealed review, the reviewer still has to judge the change.
 A teammate can now see who made the decision, what the test covered and which
 approval is pending, even after the agent session ends.
+
+The test checks CSV formatting for two supplied values. To verify customer
+selection, the reviewer needs evidence from the code that builds the list.
+[See how to evaluate POSE on your own project](docs-site/docs/product-vision.md).
 
 ## Choose your workflow
 
@@ -385,11 +392,13 @@ for current release notes and verified artifacts. Per-cycle notes live in
 
 ## When to adopt POSE
 
-Start with a change that involves several contributors. A maintainer defines acceptance
-criteria, an agent implements them, CI runs the project's checks and another
-person reviews the result. POSE keeps those steps connected even when the
-change spans modules or the team switches agents. A single repository with a
-recurring review problem is enough to start.
+Try a change that often stalls when it passes from an agent to a reviewer.
+Ask a teammate to find the decision, repeat the check and identify the next
+action without reading the chat. Compare the time saved with the effort to
+keep checks and approval rules current. For a one-off experiment, that effort
+may outweigh the benefit.
+
+[Adoption guide](docs-site/docs/product-vision.md) · [Product vision in Portuguese](POSE-PRODUCT-VISION-AND-POSITIONING.md)
 
 ## Using SDD with POSE
 
@@ -425,15 +434,20 @@ orchestration (Conductor), managed execution (Harness) and code context
 
 ## Adopt progressively
 
-1. **Observe:** install POSE and run checks in tolerant mode.
-2. **Align:** customize module metadata, rules and the validation matrix.
-3. **Enforce:** make stable required checks blocking in CI.
-4. **Review:** register reviewers and require an independent judgment
-   before `done`.
-5. **Learn:** generate reports, triage follow-ups and enable recurrence checks.
-6. **Scale:** defer the gates to batches when agents carry many specs, and
-   connect MCP clients or Harne8 without moving the source of truth out of
-   the repository.
+1. **Observe a real change.** Run checks in tolerant mode and compare the
+   results with the checks the team already runs.
+2. **Align the rules.** Update module metadata and the validation matrix.
+   Make a check blocking in CI once it reliably identifies a problem and
+   contributors know how to resolve it.
+3. **Agree on review.** Decide who can approve the change and when independent
+   judgment is required. Keep individual review when reviewers are available
+   as each spec is ready.
+4. **Learn from the result.** Triage follow-ups and look for recurring failures.
+   If review queues grow on the development branch, [compare delivery modes](#choose-your-workflow).
+   Deferred review can still handle each spec separately.
+
+Connect [MCP clients](docs-site/docs/mcp.md) or Harne8 when useful. Project
+rules and decisions stay in Git.
 
 Teams using pre-commit.com can enable `pose-check`, `pose-lint-spec` and
 `pose-history-check`. See the [CI guide](docs-site/docs/ci.md), the

@@ -15,6 +15,11 @@ Pessoas, agentes de IA e CI seguem o mesmo contrato versionado para iniciar,
 verificar e encerrar o trabalho. As decisões de arquitetura e as políticas
 de segurança do projeto valem em todas as etapas.
 
+Ao retomar uma tarefa, rode `pose state --attention`. Confira se há fontes
+ausentes e consulte a decisão ou a revisão de origem de cada item relevante.
+Retome a spec que já governa a tarefa, se houver. Consulte `AGENTS.md` e o
+fluxo da tarefa antes de decidir se precisa criar uma spec.
+
 Quando a tarefa exigir uma spec, use Spec-Driven Development (SDD) para definir
 requisitos e critérios de aceite. Siga o fluxo da tarefa, execute as verificações
 aplicáveis e vincule os resultados aos requisitos. Registre decisões pendentes
