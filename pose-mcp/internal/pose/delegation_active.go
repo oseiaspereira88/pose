@@ -343,10 +343,22 @@ func (s Store) DelegationRunActive(marker DelegationActiveRun) bool {
 // DelegationPrivateDir is a directory of the engine's private delegation
 // state, created without following a link; Git ignores the whole private tree.
 func (s Store) DelegationPrivateDir(name string) (string, error) {
-	if _, err := s.delegationActiveDir(true); err != nil {
-		return "", err
+	_, err := s.delegationActiveDir(true)
+	var dir string
+	if err == nil {
+		dir, err = ensureReviewArtifactDir(s.Root, reviewPrivateDir+"/"+name, true)
 	}
-	return ensureReviewArtifactDir(s.Root, reviewPrivateDir+"/"+name, true)
+	// The local detach command identifies the unsafe directory so its
+	// operator can fix it. Never include an individual session or log.
+	if name == "supervisors" && errors.Is(err, errReviewPrivate) {
+		base := filepath.Join(s.Root, reviewPrivateDir)
+		for _, path := range []string{base, filepath.Join(base, name)} {
+			if componentErr := privateStateComponent(path); componentErr != nil {
+				return "", componentErr
+			}
+		}
+	}
+	return dir, err
 }
 
 // DelegationActiveMarkerExists reports, without reading the run history,
