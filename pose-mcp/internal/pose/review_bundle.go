@@ -759,6 +759,24 @@ func (s Store) reviewBundleSubject(scope ScopeRef, components []ReviewPlanCompon
 			sets = append(sets, set)
 		}
 	}
+	matrix, matrixErr := s.reviewMatrixLocation(sets)
+	if matrixErr != nil {
+		blockers = append(blockers, "review subject validation matrix: "+matrixErr.Error())
+	} else if matrix != validationMatrixPath {
+		// The graph belongs to the operation and may be reused by other scopes.
+		for i, set := range sets {
+			copied := false
+			for j, p := range set.Paths {
+				if p.Path == validationMatrixPath {
+					if !copied {
+						sets[i].Paths = append([]ObservedPath(nil), set.Paths...)
+						copied = true
+					}
+					sets[i].Paths[j].Path = matrix
+				}
+			}
+		}
+	}
 	// Every selected spec that observes a path the subject reads — whatever
 	// its action, and read before reduction drops a set whose commits
 	// another contains: an entry is kept once, but a removal must hold for

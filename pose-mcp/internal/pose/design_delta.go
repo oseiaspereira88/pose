@@ -463,9 +463,15 @@ func (c *designDeltaCollector) observeEntryContentOnce(path string, entry Review
 		c.coverage.FilesObserved++
 	}
 
-	if kind := designMetadataKind(path); kind != "" {
+	// Keep the physical subject path in the finding. Only the detector
+	// uses the matrix's layout-independent name.
+	metadataPath := path
+	if entry.Class == "governance" && LayoutV1Path(path) == validationMatrixPath {
+		metadataPath = validationMatrixPath
+	}
+	if kind := designMetadataKind(metadataPath); kind != "" {
 		c.markObserved(detectorForKind(kind))
-		if path == validationMatrixPath && beforeState == "observed" && afterState == "observed" {
+		if metadataPath == validationMatrixPath && beforeState == "observed" && afterState == "observed" {
 			if additions, ok := validationMatrixCheckAdditions(before, after); ok {
 				for _, added := range additions {
 					c.addDelta(StructuralDelta{Kind: "validation-check", Action: "added", State: "observed", Subject: added, Path: path})
