@@ -117,6 +117,7 @@ func (s Store) keyedEvidence() (keyedEvidenceIndex, error) {
 func (s Store) listKeyedEvidence() (keyedEvidenceIndex, error) {
 	index := keyedEvidenceIndex{Bundles: map[string]keyedBundle{}, Losses: []SourceLoss{}}
 	seen := map[string][]keyedBundle{}
+	budget := selectionBudget(s)
 	kinds := make([]string, 0, len(keyedEvidenceKinds))
 	for kind := range keyedEvidenceKinds {
 		kinds = append(kinds, kind)
@@ -127,14 +128,23 @@ func (s Store) listKeyedEvidence() (keyedEvidenceIndex, error) {
 		if err != nil {
 			return keyedEvidenceIndex{}, err
 		}
+		if !budget.takeLosses(losses) {
+			return keyedEvidenceIndex{}, errLedgerSelectionLimit
+		}
 		index.Losses = append(index.Losses, losses...)
 		for _, scope := range scopes {
 			bundles, losses, err := s.keyedBundlesOf(scope)
 			if err != nil {
 				return keyedEvidenceIndex{}, err
 			}
+			if !budget.takeLosses(losses) {
+				return keyedEvidenceIndex{}, errLedgerSelectionLimit
+			}
 			index.Losses = append(index.Losses, losses...)
 			for _, b := range bundles {
+				if !budget.take(1, 0, len(b.ID)+len(b.Scope)+len(b.Rel)) {
+					return keyedEvidenceIndex{}, errLedgerSelectionLimit
+				}
 				seen[b.ID] = append(seen[b.ID], b)
 			}
 		}
@@ -370,13 +380,20 @@ func (s Store) keyedRuns() (keyedRunIndex, error) {
 		}
 		sort.Strings(ids)
 		seen := map[string][]keyedRun{}
+		budget := selectionBudget(s)
 		for _, id := range ids {
 			runs, losses, err := s.keyedRunsOf(bundles.Bundles[id])
 			if err != nil {
 				return keyedRunIndex{}, err
 			}
+			if !budget.takeLosses(losses) {
+				return keyedRunIndex{}, errLedgerSelectionLimit
+			}
 			out.Losses = append(out.Losses, losses...)
 			for _, r := range runs {
+				if !budget.take(1, 0, len(r.ID)+len(r.Place.Dir)+len(r.Place.Record)+len(r.Place.Transcript)+len(r.Place.Events)+len(r.Place.Witness)+len(r.Place.Proofs)+len(r.Place.Conclusion)) {
+					return keyedRunIndex{}, errLedgerSelectionLimit
+				}
 				seen[r.ID] = append(seen[r.ID], r)
 			}
 		}

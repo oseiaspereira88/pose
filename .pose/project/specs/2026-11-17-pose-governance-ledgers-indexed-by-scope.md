@@ -1,6 +1,6 @@
 ---
 slug: pose-governance-ledgers-indexed-by-scope
-status: draft
+status: in-progress
 created_at: 2026-11-17
 completed_at:
 supersedes:
@@ -24,7 +24,7 @@ Consulte a [investigação de escalabilidade](../../knowledge/reports/2026-11-17
 
 ### Constraints
 Medição de 2026-12-02 (`check --strict` no pose-dist, perfil de CPU): o custo dominante não era decodificar cabeçalhos entre filtros, e sim cada operação de escopo ler e auditar os transcripts de todos os runs. Isso foi entregue à parte, por decisão do mantenedor, em `pose-review-scope-reads-its-own-transcripts` (280 s para 229 s). O que sobra deste plano: atestações e bundles, cujos nomes de arquivo não dizem o bundle, ainda são lidos por inteiro em cada operação (cerca de um quarto da CPU do check).
-Preserve os gates e os registros imutáveis existentes. Esta spec planeja funcionalidade futura; não há implementação nem aprovação de entrega implícita no draft. Submeta a [ADR proposta](../adr/2026-11-17-separate-active-spec-discovery-from-historical-artifact-resolution.md) e os contratos da spec à revisão antes do start funcional.
+Preserve os gates e os registros imutáveis existentes. O mantenedor aprovou o [contrato em memória](../adr/2026-12-18-select-governance-ledgers-in-memory.md) em 18/12/2026. A autorização exclui persistência e alterações das provas.
 
 ### Non-goals
 Não reduza o rigor dos verifiers, não use status done como prova, não conceda autoridade por descoberta e não apague evidência. Não altere a policy de outro projeto nem o experimento anterior sem o tratar explicitamente no change set.
@@ -55,7 +55,7 @@ ReadReviewBundles, headers, CurrentReviewBundle, ReadReviewAttestations e ReadRe
 ### Approach
 Construa projeções scope→bundles e bundle→attestations/runs com ordenação e critérios de latest idênticos aos atuais. Não armazene só a aprovação mais recente. Conserve a auditoria de inventário que demonstra completude; não faça o índice dizer que não há rejeições sem prova. Só inclua persistência se o baseline justificar; nesse caso, estenda a geração de forma versionada e publique com descriptor/CAS após replay do closure. Separe índice de seleção, payload imutável e verificação criptográfica; lookup rápido não é aprovação.
 
-### Proposed contract: ledger-selection/v1
+### Adopted contract: ledger-selection/v1
 A entrega principal é seleção limitada por escopo. Use o mapa de diretórios do layout 2 como índice natural e complemente com índice reverso por operação apenas onde a medição justificar. Preserve os contratos done pose-review-ledger-is-read-once-per-operation (memo por produtor/raiz/filtro), pose-federated-source-proof-is-computed-once-per-operation (prova por identidade/pin) e pose-index-material-is-kept-per-repository-state (replay de closure entre operações). Esta spec acrescenta seleção entre filtros diferentes e redução de decodificação/cópia; não promete reduzir releitura obrigatória de bytes para provar frescor.
 
 Limites: use no máximo 10.000 entradas por coleção e os limites de input/retido da operação pai, sem elevar tetos dos readers atuais. Guarde IDs, ordenação, owners atribuídos e perdas não atribuídas; o payload canônico e as assinaturas são sempre verificados. Enumeração parcial, índice desconhecido e orçamento esgotado são coverage loss/unavailable existentes, nunca coleção vazia. Persistência, se incluída, usa geração verificada e replay completo de bytes e diretórios antes do reuso; mtime/HEAD não substituem replay. Sem prova de benefício adicional no baseline com memo, entregue apenas o índice por operação.
@@ -64,16 +64,17 @@ Limites: use no máximo 10.000 entradas por coleção e os limites de input/reti
 Para N registros e K filtros distintos, decodifique os N cabeçalhos no máximo uma vez na captura por produtor/projeto/operação; repetições do mesmo filtro não ampliam computação. Contabilize seleção, payloads, deep copies e auditoria separadamente. Fixe o baseline do motor atual antes de implementar e não derive alvo só do volume de bytes da pasta.
 
 ### Artifacts
+- created: .pose/execution/starts/pose-governance-ledgers-indexed-by-scope.json
 - created: pose-mcp/internal/pose/review_ledger_index.go
 - created: pose-mcp/internal/pose/review_ledger_index_test.go
 - modified: pose-mcp/internal/pose/review_bundle.go
 - modified: pose-mcp/internal/pose/review_dispatch.go
-- modified: pose-mcp/internal/pose/review_operation_view.go
-- modified: pose-mcp/internal/pose/index_generation.go
+- modified: pose-mcp/internal/pose/evidence_keyed.go
+- created: .pose/project/adr/2026-12-18-select-governance-ledgers-in-memory.md
 - modified: .pose/governance/validation-matrix.json
 
 ### API/contract changes
-Adote o contrato versionado da ADR proposta antes da implementação. Fixe schemas, erros, limites e comportamento legado antes do start funcional, usando os contratos propostos nesta spec; atualize help, catálogo MCP, goldens e scaffolds que a implementação efetivamente afetar antes de selar o sujeito.
+A ADR adota seleção interna. Permanecem as assinaturas, formatos de erro, CLI e MCP existentes.
 
 ### Technical risks
 A auditoria de completude pode continuar O(N) em metadados por operação. O ganho pretendido é parar o parse/cópia O(Q×N); não prometer ausência de toda varredura.
@@ -84,9 +85,9 @@ A auditoria de completude pode continuar O(N) em metadados por operação. O gan
 ## 4. Tasks
 
 - [x] Investigar problema e produzir proposta inicial.
-- [ ] Revisar a ADR proposta e completar contratos de implementação.
-- [ ] Executar assessment do módulo e ready-check antes do start.
-- [ ] Implementar com teste de regressão que falha no comportamento anterior.
+- [x] Revisar a ADR proposta e completar contratos de implementação.
+- [x] Executar assessment do módulo e ready-check antes do start.
+- [x] Implementar com teste de regressão que falha no comportamento anterior.
 - [ ] Executar matriz aplicável, equivalência semântica e verificação de segurança.
 - [ ] Selar o sujeito e obter revisão independente Opus 5.5 via pose delegate.
 - [ ] Fechar pelo gate POSE e registrar fragmento de changelog.
@@ -109,16 +110,20 @@ Compare o leitor antigo com o novo em sequência de aprovação/rejeição, cont
 Execute `pose lint-spec pose-governance-ledgers-indexed-by-scope --strict --ready-check` para o planejamento. Antes de modificar código, execute `pose assess discover --if-stale --component pose-mcp`. Na implementação, execute `pose validate --strict --module pose-mcp --jobs 1`, `pose assess integrate`, `pose artifact-check --spec pose-governance-ledgers-indexed-by-scope --strict` e os casos de equivalência acima. A revisão de entrega exige preflight verde e bundle selado; uma task editorial de Opus não substitui esse gate.
 
 ### Known gaps
-O ready-check atesta estrutura documental, não aprovação da ADR, cumprimento das dependências nem prontidão funcional. Não execute start enquanto os contratos propostos e os gates explícitos não tiverem sido qualificados.
-Os testes de implementação são critérios futuros e ainda não foram executados. O relatório registra as medidas exploratórias e as falhas preexistentes; não as confunda com qualificação da feature.
+A aprovação de uma fixture com índice legado não garante frescor. A auditoria da fixture continua marcando a geração de entrada desconhecida, tanto antes quanto depois. O ensaio de seleção usa outra fixture, com Git temporário e auditoria completa.
 
 ## 7. Final Report
 
 ### Delivered scope
-Planejamento inicial; implementação pendente.
+
+A [ADR de seleção](../adr/2026-12-18-select-governance-ledgers-in-memory.md) registra a linha de base. Em 18/12 a mesma instrumentação por overlay mediu 8, 32 e 256 decodificações no legado para N de 8, 32 e 256 respectivamente, em cada série de 1, 8 e 32 filtros. Para 256 registros e 32 filtros as decodificações caíram de 8.192 para 256 e as alocações de 12.617.032 para 4.854.688 bytes. Com um único filtro, as alocações cresceram de 4.311.000 para 4.727.480 bytes. Mantiveram-se N aberturas na captura, N na auditoria e K cópias de resultados por passagem. O layout 2 continuou resolvendo esses IDs ausentes sem abrir atestações. A segunda passagem não decodificou cabeçalhos. Os testes contam os pedidos de bytes acima da vista, para detectar trabalho repetido mesmo quando os bytes já estão em memória.
+
+Em ensaio separado, populamos o memo de runs com N cópias de um run real de teste, cada uma com um bundle distinto. Cada filtro selecionou um registro. Para N de 8 e 32 e K de 1, 8 e 32, as cópias profundas caíram de N × K para K. A fixture de verificação manteve o veredito de aprovação e a ressalva de frescor descrita acima.
 
 ### Residual risks
-A implementação e a qualificação permanecem pendentes; os riscos específicos estão em Technical risks.
+
+A captura de atestações legadas tem custo inicial. A auditoria global ainda lê os registros canônicos, inclusive entradas sem dono. Nenhuma prova foi regravada. Nenhum índice novo persiste entre operações.
 
 ### Follow-ups
-Nenhum follow-up adicional nesta fase; o trabalho pendente está nos requisitos e tarefas desta spec.
+
+A revisão independente e o fechamento seguem pendentes.

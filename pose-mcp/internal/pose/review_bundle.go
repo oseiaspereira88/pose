@@ -3514,6 +3514,7 @@ func (s Store) keyedAttestations() (map[string]string, error) {
 		}
 		sort.Strings(rels)
 		out := map[string]string{}
+		budget := selectionBudget(s)
 		for _, rel := range rels {
 			dir := path.Join(rel, keyedAttestationsSubdir)
 			entries, err := s.fsys().ReadDir(filepath.Join(s.Root, filepath.FromSlash(dir)))
@@ -3527,6 +3528,9 @@ func (s Store) keyedAttestations() (map[string]string, error) {
 				id, ok := strings.CutSuffix(e.Name(), ".json")
 				if !ok || !validReviewAttestationID(id) {
 					continue
+				}
+				if !budget.take(1, 0, len(dir)+1+len(e.Name())+len(id)) {
+					return nil, errLedgerSelectionLimit
 				}
 				if _, taken := out[id]; !taken {
 					out[id] = path.Join(dir, e.Name())
@@ -3578,6 +3582,9 @@ type ReviewAttestationsRead struct {
 // names another bundle is not a loss for this one; one that names none is, because it may
 // be a rejection of this bundle.
 func (s Store) ReadReviewAttestations(bundleID string) (ReviewAttestationsRead, error) {
+	if _, err := s.prepareReviewOperationRead(); err != nil {
+		return ReviewAttestationsRead{}, err
+	}
 	read, _, err := memoizedLedgerRead(s.fsys(), "review-attestations\x00"+filepath.Clean(s.Root)+"\x00"+bundleID, func() (ReviewAttestationsRead, error) {
 		return s.readReviewAttestations(bundleID)
 	})
@@ -3681,6 +3688,27 @@ func (s Store) readLegacyReviewAttestations(bundleID string, result *[]ReviewAtt
 	if err != nil {
 		return err
 	}
+	if bundleID != "" {
+		index, err := selectLegacyAttestations(s, dir)
+		if err != nil {
+			return err
+		}
+		for _, loss := range index.losses {
+			coverage.Add(loss)
+		}
+		for _, id := range index.ids[bundleID] {
+			att, err := s.LoadReviewAttestation(id)
+			if err != nil {
+				return err
+			}
+			if att.BundleID != bundleID {
+				return errors.New("pose: review attestation owner changed during selection")
+			}
+			*result = append(*result, att)
+		}
+		return nil
+	}
+	// A global audit verifies even records whose header names no owner.
 	entries, err := s.fsys().ReadDir(dir)
 	if os.IsNotExist(err) {
 		return nil
@@ -3694,39 +3722,8 @@ func (s Store) readLegacyReviewAttestations(bundleID string, result *[]ReviewAtt
 		}
 		id := strings.TrimSuffix(entry.Name(), ".json")
 		rel := filepath.ToSlash(filepath.Join(".pose", "review-attestations", entry.Name()))
-		if bundleID != "" {
-			raw, err := s.fsys().ReadFile(filepath.Join(dir, entry.Name()))
-			if err != nil {
-				coverage.Add(SourceLoss{Producer: "review-attestations", Artifact: rel, Kind: LossReadError, Detail: err.Error()})
-				continue
-			}
-			var header struct {
-				BundleID string `json:"bundle_id"`
-			}
-			if err := json.Unmarshal(raw, &header); err != nil {
-				coverage.Add(attributeLoss(SourceLoss{Producer: "review-attestations", Artifact: rel, Kind: LossParseError, Detail: "the record is not valid JSON"}, raw, "bundle_id"))
-				continue
-			}
-			if _, _, ambiguous := sniffJSONString(raw, "bundle_id"); ambiguous {
-				// A repeated name is valid JSON whose decoder keeps the last one: which
-				// bundle the record belongs to is not settled, so it is not another's.
-				coverage.Add(SourceLoss{Producer: "review-attestations", Artifact: rel, Kind: LossInvalid, Detail: "the record names its bundle more than once"})
-				continue
-			}
-			if header.BundleID == "" {
-				// Valid JSON that names no bundle is not another bundle's attestation.
-				coverage.Add(SourceLoss{Producer: "review-attestations", Artifact: rel, Kind: LossParseError, Detail: "the record names no bundle"})
-				continue
-			}
-			if header.BundleID != bundleID {
-				continue
-			}
-		}
 		att, loadErr := s.LoadReviewAttestation(id)
 		if loadErr != nil {
-			if bundleID != "" {
-				return loadErr
-			}
 			loss := SourceLoss{Producer: "review-attestations", Artifact: rel, Kind: LossParseError, Detail: loadErr.Error()}
 			if raw, readErr := s.fsys().ReadFile(filepath.Join(dir, entry.Name())); readErr == nil {
 				if futureSchemaAbove(raw, ReviewAttestationSchemaVersion) {
@@ -3739,9 +3736,7 @@ func (s Store) readLegacyReviewAttestations(bundleID string, result *[]ReviewAtt
 			coverage.Add(loss)
 			continue
 		}
-		if bundleID == "" || att.BundleID == bundleID {
-			*result = append(*result, att)
-		}
+		*result = append(*result, att)
 	}
 	return nil
 }

@@ -311,16 +311,17 @@ func (s Store) ReadReviewRuns(bundleID string) ([]ReviewRun, []string, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	out := copyReviewRuns(all.runs)
+	selected := all.runs
 	if bundleID != "" {
 		filtered := []ReviewRun{}
-		for _, run := range out {
+		for _, run := range all.runs {
 			if run.BundleID == bundleID {
 				filtered = append(filtered, run)
 			}
 		}
-		out = filtered
+		selected = filtered
 	}
+	out := copyReviewRuns(selected)
 	lost, err := s.reviewRunTranscriptLosses(all, func(run ReviewRun) bool { return bundleID == "" || run.BundleID == bundleID })
 	if err != nil {
 		return nil, nil, err
