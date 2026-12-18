@@ -34,12 +34,16 @@ Não remover task-map.json, o descritor atual ou snapshots de realocação. Não
 - R3: Comparar a publicação atual com projeções locais reconstruíveis e particionamento determinístico. Adotar mudança de formato somente com orçamento aprovado, leitor de transição, compatibilidade de CI e restauração demonstrada.
 - R4: Demonstrar leitura sem cache e sem rede em clone limpo e worktree de revisão. Uma projeção ausente não pode significar um conjunto vazio de obrigações.
 
+- R5: Na leitura do índice publicado, contabilizar uma só vez os bytes imutáveis compartilhados pelas provas de uma execução. Manter os limites por proprietário e globais, cobrar cópias independentes e preservar a leitura sem cache quando excedidos.
+
 ## 3. Technical Plan
 
 ### Affected areas
 Instrumentar o gerador antes de otimizar. Distinguir entradas governadas, conjunto publicado, gerações ignoradas e snapshots permanentes. Medir a frequência dos produtores de commits de índice após a adoção de POSE-Index.
 
 ### Artifacts
+- modified: pose-mcp/internal/pose/delivery_integrity_cache.go
+- modified: pose-mcp/internal/pose/graph_cache_measure_test.go
 - created: pose-mcp/internal/pose/storage_index_cost.go
 - created: pose-mcp/internal/pose/storage_index_cost_test.go
 - modified: pose-mcp/internal/pose/index_generation.go
@@ -79,3 +83,5 @@ Execute `pose lint-spec pose-storage-index-publication-cost --strict --ready-che
 
 ### Delivered scope
 Implementação em revisão adiada. O [ensaio de publicação](../../knowledge/reports/pose-storage-retention/2026-12-17/index-cost.md) registra os custos, o teste com leitor anterior, os controles de falha e os limites das alternativas. O encerramento depende das revisões e das dependências declaradas.
+
+Na revisão 93f4ede14, o índice de 20.998.195 bytes ultrapassou a estimativa de 96 MiB por worktree. Os 51 acessos reconstruíram o grafo. Ao contar cada região de memória compartilhada das provas uma vez, a estimativa caiu de 102.859.502 para cerca de 70.648.000 bytes, ante 52.467.258 bytes medidos no heap. O ensaio registrou uma construção e 50 acertos. A tabela temporária rastreia até 8.192 regiões. O excesso continua contabilizado de forma conservadora. Não houve alteração de formato nem dos limites do cache.

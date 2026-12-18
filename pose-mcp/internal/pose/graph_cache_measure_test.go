@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"runtime"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -249,5 +250,23 @@ func TestAViewSeesTheSameGraphEveryTimeAndTheCacheNeverWritesIt(t *testing.T) {
 	viewDeliveryIntegrityGraph("o", raw, func(g DeliveryIntegrityGraph) { second = g.Nodes[0].Attributes["k"] + g.Reverse["p"][0] })
 	if first != "va" || second != "va" {
 		t.Fatalf("a copy reader's write reached the viewed graph: %q %q", first, second)
+	}
+}
+
+func TestGraphByteEstimateChargesSharedProvenanceOnce(t *testing.T) {
+	key, value := "scope", strings.Repeat("digest", 120)
+	graph := DeliveryIntegrityGraph{ValidationResults: []DeliveryValidationResult{
+		{ScopeProvenance: map[string]string{key: value}},
+		{MaterialProvenance: map[string]string{key: value}},
+	}}
+	// Two mutable maps retain two sets of slots, but both refer to the same
+	// immutable key and value. Equal bytes stored separately still cost twice.
+	baseline := estimateRetainedBytes(graph)
+	if got := estimateGraphBytes(graph); got != baseline-int64(len(key)+len(value)) {
+		t.Fatalf("shared payload: %d vs baseline %d", got, baseline)
+	}
+	graph.ValidationResults[1].MaterialProvenance = map[string]string{strings.Clone(key): strings.Clone(value)}
+	if got := estimateGraphBytes(graph); got != baseline {
+		t.Fatalf("independent payloads: %d vs %d", got, baseline)
 	}
 }

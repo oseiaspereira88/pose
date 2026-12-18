@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"reflect"
+	"runtime"
 )
 
 // The delivery-integrity index is parsed once per distinct content, not once per
@@ -121,7 +123,40 @@ func deliveryIndexError(err error) error {
 // estimateGraphBytes estimates the heap a parsed graph retains by walking every
 // field of it (see estimateRetainedBytes), so no variable-sized field is charged a
 // constant. TestGraphByteEstimateTracksTheMeasuredHeap calibrates it on the real index.
-func estimateGraphBytes(g DeliveryIntegrityGraph) int64 { return estimateRetainedBytes(g) }
+func estimateGraphBytes(g DeliveryIntegrityGraph) int64 {
+	n := estimateRetainedBytes(g)
+	// Schema 2 expands a run into independent maps for every check. Map
+	// slots and string headers stay charged, but the immutable key/value
+	// bytes are shared. Equal strings from separate allocations still cost
+	// space. Bound this temporary table and overestimate beyond its limit.
+	const maxTrackedStrings = 8192
+	type payload struct {
+		start  uintptr
+		length int
+	}
+	seen := make(map[payload]struct{})
+	chargeOnce := func(text string) {
+		if text == "" {
+			return
+		}
+		key := payload{reflect.ValueOf(text).Pointer(), len(text)}
+		if _, ok := seen[key]; ok {
+			n -= int64(len(text))
+		} else if len(seen) < maxTrackedStrings {
+			seen[key] = struct{}{}
+		}
+	}
+	for _, result := range g.ValidationResults {
+		for _, proof := range []map[string]string{result.ScopeProvenance, result.MaterialProvenance} {
+			for key, value := range proof {
+				chargeOnce(key)
+				chargeOnce(value)
+			}
+		}
+	}
+	runtime.KeepAlive(g) // Keep the backing bytes live through the address comparisons.
+	return n
+}
 
 // graphParseReserve is what a parse is expected to hold while it runs: the bytes
 // being decoded and the graph being built.
