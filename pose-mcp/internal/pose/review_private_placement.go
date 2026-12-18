@@ -23,7 +23,7 @@ func privateReviewAccess(info os.FileInfo, mode os.FileMode) bool {
 // All session I/O stays bound to this checked directory.
 func openPrivateReviewRoot(root string, create bool) (*os.Root, error) {
 	if create {
-		parent, err := OpenInstanceDir(root, ".pose", true)
+		parent, err := OpenInstanceDir(root, storageRoot, true)
 		if err != nil {
 			return nil, errReviewPrivate
 		}
@@ -104,7 +104,7 @@ func privateReviewUntracked(root string) bool {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	names, err := storageGitRead(ctx, root, "ls-files", "-z", "--", reviewPrivateDir, ".pose/private-evidence")
+	names, err := storageGitRead(ctx, root, "ls-files", "-z", "--", reviewPrivateDir, InstanceRel(root, "private-evidence"))
 	return err == nil && len(names) == 0
 }
 
@@ -123,7 +123,7 @@ func privateReviewSession(dir *os.Root, name string, value []byte) ([]byte, erro
 }
 
 func privateReviewPath(layout int, name string) bool {
-	if !strings.HasPrefix(name, ".pose/") {
+	if !strings.HasPrefix(name, storageRoot+"/") {
 		return false
 	}
 	kind, _ := storageTarget(layout, name)
