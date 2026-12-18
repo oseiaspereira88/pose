@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -25,16 +24,14 @@ func cmdSpecs(root string, args []string, stdout, stderr io.Writer) int {
 		return cmdSpecsWorktree(root, args[1:], stdout, stderr)
 	}
 	locale := cliLocaleValue()
-	statusFilter := ""
-	componentsFilter := ""
-	recentLimit := 0
-	sinceFilter := ""
-	jsonOutput := false
+	var query pose.SpecSelection
+	jsonOutput, envelope := false, false
+	seen := map[string]bool{}
 
 	// Every argument is either understood or refused before the listing: an
 	// ignored flag or value would return every spec as if it matched (spec
 	// pose-cli-mcp-operation-results R3).
-	const specsUsage = "Usage: pose specs [--status <s,...>] [--components|--component <c,...>] [--since <YYYY-MM-DD|<days>d>] [--recent [n]] [--json]"
+	const specsUsage = "Usage: pose specs [--visibility active|historical|all] [--storage any|tree|archived] [--envelope] [--status <s,...>] [--components|--component <c,...>] [--since <YYYY-MM-DD|<days>d>] [--recent [n]] [--json]"
 	refuse := func(reason string) int {
 		render(io.Discard, stderr).Failure("pose specs: " + reason)
 		return usageError(stderr, specsUsage)
@@ -46,38 +43,49 @@ func cmdSpecs(root string, args []string, stdout, stderr io.Writer) int {
 		return args[i+1], true
 	}
 	for i := 0; i < len(args); i++ {
-		switch args[i] {
+		flag := args[i]
+		if flag == "--component" {
+			flag = "--components"
+		}
+		if seen[flag] {
+			return refuse("duplicate option " + flag)
+		}
+		seen[flag] = true
+		switch flag {
 		case "--json":
 			jsonOutput = true
-		case "--status", "--components", "--component", "--since":
+		case "--envelope":
+			jsonOutput, envelope = true, true
+		case "--visibility", "--storage", "--status", "--components", "--since":
 			v, ok := value(i)
-			if !ok {
+			if !ok || strings.TrimSpace(v) == "" {
 				return refuse(args[i] + " needs a value")
 			}
-			switch args[i] {
+			switch flag {
+			case "--visibility":
+				query.Visibility = v
+			case "--storage":
+				query.Storage = v
 			case "--status":
-				statusFilter = v
+				query.Status = v
 			case "--since":
-				if _, err := parseSinceDate(v); err != nil {
-					return refuse(err.Error())
-				}
-				sinceFilter = v
+				query.Since = v
 			default:
-				componentsFilter = v
+				query.Components = v
 			}
 			i++
 		case "--recent":
 			// A bare --recent keeps its documented default of 10.
 			v, ok := value(i)
 			if !ok {
-				recentLimit = 10
+				query.Recent = 10
 				break
 			}
 			n, err := strconv.Atoi(v)
 			if err != nil || n <= 0 {
 				return refuse("--recent needs a positive number, got " + strconv.Quote(v))
 			}
-			recentLimit = n
+			query.Recent = n
 			i++
 		case "-h", "--help":
 			dispatchCommandHelp("specs", nil, stdout, locale)
@@ -87,8 +95,11 @@ func cmdSpecs(root string, args []string, stdout, stderr io.Writer) int {
 		}
 	}
 
-	store := pose.Store{Root: root}
-	specs, err := store.ListSpecs(statusFilter, componentsFilter)
+	selection, err := query.Resolve()
+	if err != nil {
+		return refuse(err.Error())
+	}
+	discovery, err := (pose.Store{Root: root}).DiscoverSpecs(selection)
 	if err != nil && jsonOutput {
 		return writeOperationFailure(stdout, stderr, "specs.list", "", "listing-failed", "pose specs: "+err.Error())
 	}
@@ -97,44 +108,16 @@ func cmdSpecs(root string, args []string, stdout, stderr io.Writer) int {
 		return 1
 	}
 
-	// Filter by --since if requested
-	if sinceFilter != "" {
-		if sinceDate, parseErr := parseSinceDate(sinceFilter); parseErr == nil {
-			filtered := []pose.Spec{}
-			for _, sp := range specs {
-				dateStr := sp.CreatedAt
-				if dateStr == "" {
-					dateStr = sp.CompletedAt
-				}
-				if dateStr != "" {
-					if t, err := time.Parse("2006-01-02", dateStr); err == nil {
-						if !t.Before(sinceDate) {
-							filtered = append(filtered, sp)
-						}
-					}
-				}
-			}
-			specs = filtered
-		}
-	}
-
-	// Sort: by CreatedAt descending (newest first), fallback to Slug
-	sort.Slice(specs, func(i, j int) bool {
-		if specs[i].CreatedAt != specs[j].CreatedAt {
-			return specs[i].CreatedAt > specs[j].CreatedAt
-		}
-		return specs[i].Slug < specs[j].Slug
-	})
-
-	totalCount := len(specs)
-	if recentLimit > 0 && len(specs) > recentLimit {
-		specs = specs[:recentLimit]
-	}
-
+	specs := discovery.Specs
+	totalCount := discovery.Matched
 	if jsonOutput {
 		enc := json.NewEncoder(stdout)
 		enc.SetIndent("", "  ")
-		if err := enc.Encode(specs); err != nil {
+		var output any = specs
+		if envelope {
+			output = discovery.Envelope(specs)
+		}
+		if err := enc.Encode(output); err != nil {
 			fmt.Fprintf(stderr, "pose specs: encoding JSON: %v\n", err)
 			return 1
 		}
@@ -142,6 +125,10 @@ func cmdSpecs(root string, args []string, stdout, stderr io.Writer) int {
 	}
 
 	text := func(en, pt string) string { return cliText(locale, en, pt) }
+	fmt.Fprintf(stdout, text("View %s · storage %s · complete coverage · %d terminal specs excluded by visibility\n", "Visão %s · armazenamento %s · cobertura completa · %d specs terminais excluídas pela visibilidade\n"), selection.Visibility, selection.Storage, discovery.ExcludedTerminal)
+	if selection.Visibility == "active" {
+		fmt.Fprintln(stdout, text("History  pose specs --visibility historical    Open follow-ups  pose followups --open", "Histórico  pose specs --visibility historical    Pendências  pose followups --open"))
+	}
 	fmt.Fprintf(stdout, text("POSE Specs (%d total, showing %d):\n\n", "Specs POSE (%d total, exibindo %d):\n\n"), totalCount, len(specs))
 
 	if len(specs) == 0 {

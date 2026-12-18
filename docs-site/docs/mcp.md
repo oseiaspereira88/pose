@@ -354,6 +354,27 @@ is registered; a genuinely single-project deployment is never affected by
 the flag. Multi-project operators should plan to adopt it as project count
 grows; it is expected to become the default in a future release.
 
+## Choose a spec listing
+
+`pose_list_specs` with no contract or with `spec-discovery/v1` keeps the complete
+listing and existing status filters. This includes the completed specs used
+by timelines and retrospectives. For active work, first check the tool schema
+for `discovery_contract`, then send the following arguments.
+
+```json
+{"discovery_contract":"spec-discovery/v2","limit":25}
+```
+
+Verify that the response echoes `spec-discovery/v2` and check `selection` and
+`coverage.complete` before using the count. An older server may ignore the
+request. If acknowledgement is missing, stop or explicitly use legacy semantics.
+The v2 response includes `count_basis`, `excluded_terminal`, `followups` and
+`specs[].storage.archived`. Use [the CLI selection rules](cli.md#find-active-work-and-history)
+for `visibility`, `storage`, `status`, `components`, `since` and `recent`.
+Only v2 accepts visibility and storage. Its default order is date descending.
+A read failure returns a tool error. Restart pagination after changing the
+contract, selection or catalogue, even when an edit is outside the visible page.
+
 ## Pagination and catalog stability
 
 Use `limit` (maximum 500 per paginated request) on `pose_list_specs`,

@@ -575,7 +575,7 @@ Scaffolds:
   new-adr "<title>"                   Create an ADR
   new-knowledge <type> <slug>         Create a handoff, note, or decision log
   spec-transfer <preview|apply|resume|status> Transfer specification authority across projects
-  specs [--recent N] [--status S]     List and discover specifications
+  specs [--visibility <view>]         List active specs, use all or historical for history
   spec-format <migrate|status>        Inspect and migrate specs to the chronological layout
   storage <status|analyze>             Measure local and versioned storage without writing
   path <.pose/ path>... [--absolute]  Print where the instance's layout keeps each path
@@ -668,7 +668,7 @@ Scaffold:
   new-adr "<título>"                  Cria ADR com template padrão
   new-knowledge <type> <slug>         Cria handoff/note/decision-log
   spec-transfer <preview|apply|resume|status> Transfere autoridade de spec entre projetos
-  specs [--recent N] [--status S]     Lista e descobre specs
+  specs [--visibility <visão>]        Lista specs ativas, use all ou historical para o histórico
   spec-format <migrate|status>        Inspeciona e migra specs para o layout cronológico
   storage <status|analyze>             Mede o acervo local e versionado sem gravar
   path <caminho de .pose/>... [--absolute] Mostra onde o layout da instância guarda cada caminho

@@ -1024,6 +1024,9 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		// or an empty since would otherwise widen the result (spec
 		// pose-cli-mcp-operation-results R3/R7).
 		var a struct {
+			Contract   string  `json:"discovery_contract"`
+			Visibility string  `json:"visibility"`
+			Storage    string  `json:"storage"`
 			Status     string  `json:"status"`
 			Components string  `json:"components"`
 			Cursor     string  `json:"cursor"`
@@ -1041,25 +1044,22 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := requirePositiveLimit("pose_list_specs", args); err != nil {
 			return nil, err
 		}
-		// An explicit null is a value, not an omission: decoding would turn
-		// it into "no filter" and widen the listing.
-		var present map[string]json.RawMessage
-		_ = json.Unmarshal(args, &present)
-		for key, raw := range present {
-			if key != "project_id" && strings.TrimSpace(string(raw)) == "null" {
-				return nil, fmt.Errorf("pose_list_specs: %s must not be null; omit it instead", key)
-			}
+		present, err := specListArguments(args)
+		if err != nil {
+			return nil, err
 		}
-		if _, given := present["sort"]; given && a.Sort != "date" && a.Sort != "slug" {
+		v2 := a.Contract == pose.SpecDiscoveryV2
+		if present["discovery_contract"] && !v2 && a.Contract != "spec-discovery/v1" {
+			return nil, fmt.Errorf("pose_list_specs: unsupported discovery_contract, request spec-discovery/v2 or omit the contract")
+		}
+		if !v2 && (present["visibility"] || present["storage"]) {
+			return nil, fmt.Errorf("pose_list_specs: discovery-contract-required: set discovery_contract to spec-discovery/v2 for visibility and storage")
+		}
+		if v2 && (present["visibility"] && a.Visibility == "" || present["storage"] && a.Storage == "" || present["status"] && strings.TrimSpace(a.Status) == "") {
+			return nil, fmt.Errorf("pose_list_specs: omit empty selection fields")
+		}
+		if present["sort"] && a.Sort != "date" && a.Sort != "slug" {
 			return nil, fmt.Errorf("pose_list_specs: sort must be \"date\" or \"slug\"")
-		}
-		var sinceDate time.Time
-		if a.Since != nil {
-			parsed, parseErr := pose.ParseSinceDate(*a.Since)
-			if parseErr != nil {
-				return nil, fmt.Errorf("pose_list_specs: %w", parseErr)
-			}
-			sinceDate = parsed
 		}
 		recent, limit := 0, 0
 		if a.Recent != nil {
@@ -1075,6 +1075,41 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 			limit = *a.Limit
 		}
 		genBefore := s.pageGeneration(store)
+		if v2 {
+			query := pose.SpecSelection{Visibility: a.Visibility, Storage: a.Storage, Status: a.Status, Components: a.Components, Recent: recent, Sort: a.Sort}
+			if a.Since != nil {
+				if strings.TrimSpace(*a.Since) == "" {
+					return nil, fmt.Errorf("pose_list_specs: invalid since")
+				}
+				query.Since = *a.Since
+			}
+			selection, err := query.Resolve()
+			if err != nil {
+				return nil, fmt.Errorf("pose_list_specs: %w", err)
+			}
+			selection.Status = canonicalList(selection.Status)
+			selection.Components = canonicalList(selection.Components)
+			discovery, err := store.DiscoverSpecs(selection)
+			if err != nil {
+				return nil, err
+			}
+			encoded, _ := json.Marshal([]any{pose.SpecDiscoveryV2, selection, discovery.Catalogue})
+			page, next, meta, err := pageList(s, store, "pose_list_specs", string(encoded), genBefore, discovery.Specs, contentKeys(discovery.Specs), a.Cursor, limit)
+			if err != nil {
+				return nil, err
+			}
+			result := discovery.Envelope(page)
+			result["next_cursor"], result["page"] = next, meta
+			return result, nil
+		}
+		var sinceDate time.Time
+		if a.Since != nil {
+			parsed, parseErr := pose.ParseSinceDate(*a.Since)
+			if parseErr != nil {
+				return nil, fmt.Errorf("pose_list_specs: %w", parseErr)
+			}
+			sinceDate = parsed
+		}
 		specs, err := store.ListSpecs(a.Status, a.Components)
 		if err != nil {
 			return nil, err
@@ -2577,14 +2612,14 @@ func baseToolDefinitions() []map[string]any {
 			},
 		},
 		{
-			"name": "pose_list_specs",
-			"description": "List every POSE spec of the project with its lifecycle frontmatter " +
-				"(no body). Optionally filter by status: draft, in-progress, done, blocked, " +
-				"superseded or abandoned; and/or by components (the spec's `components:` " +
-				"frontmatter tags). Large unfiltered projects should always pass status.",
+			"name":        "pose_list_specs",
+			"description": "List spec metadata. Legacy calls include all statuses. Request spec-discovery/v2 for active work by default and verify discovery_contract in the response. Use visibility=all for full history.",
 			"inputSchema": map[string]any{
 				"type": "object",
 				"properties": map[string]any{
+					"discovery_contract": map[string]any{"type": "string", "enum": []string{"spec-discovery/v1", "spec-discovery/v2"}, "description": "Omit for the legacy complete listing. Only v2 supports visibility and storage."},
+					"visibility":         map[string]any{"type": "string", "enum": []string{"active", "historical", "all"}, "description": "v2 only. Inferred from status, then archived storage, then recent or since, otherwise active."},
+					"storage":            map[string]any{"type": "string", "enum": []string{"any", "tree", "archived"}, "description": "v2 only. Defaults to any. Active work cannot be archived."},
 					"status": map[string]any{
 						"type": "string",
 						"description": "Optional lifecycle filter: draft, in-progress, done, blocked, " +
@@ -3877,4 +3912,28 @@ func deliverRecordedActivity() {
 	for _, root := range roots {
 		_, _ = pose.DeliverActivity(ctx, root, false)
 	}
+}
+
+// The typed decoder accepts duplicate keys and case variants. Check the
+// original scalar keys before relying on an explicit contract opt-in.
+func specListArguments(raw json.RawMessage) (map[string]bool, error) {
+	d := json.NewDecoder(bytes.NewReader(raw))
+	token, err := d.Token()
+	if err != nil || token != json.Delim('{') {
+		return nil, fmt.Errorf("pose_list_specs: expected an argument object")
+	}
+	fields := map[string]bool{}
+	for d.More() {
+		token, err = d.Token()
+		key, ok := token.(string)
+		if err != nil || !ok || fields[key] || strings.ToLower(key) != key {
+			return nil, fmt.Errorf("pose_list_specs: duplicate or invalid argument %q", key)
+		}
+		fields[key] = true
+		value, err := d.Token()
+		if err != nil || value == nil {
+			return nil, fmt.Errorf("pose_list_specs: %s must not be null, omit it instead", key)
+		}
+	}
+	return fields, nil
 }

@@ -1,6 +1,6 @@
 ---
 slug: pose-spec-discovery-selects-active-work
-status: draft
+status: in-progress
 created_at: 2026-11-17
 completed_at:
 supersedes:
@@ -23,7 +23,7 @@ No corpus observado, pose-dist tem 507 specs done e 22 draft; a apresentação p
 Consulte a [investigação de escalabilidade](../../knowledge/reports/2026-11-17-spec-archive-and-input-scaling.md) para medições, limitações e inventário.
 
 ### Constraints
-Preserve os gates e os registros imutáveis existentes. Esta spec planeja funcionalidade futura; não há implementação nem aprovação de entrega implícita no draft. Submeta a [ADR proposta](../adr/2026-11-17-separate-active-spec-discovery-from-historical-artifact-resolution.md) e os contratos da spec à revisão antes do start funcional.
+Preserve os gates e os registros imutáveis existentes. O mantenedor adotou a [ADR de descoberta](../adr/2026-12-18-spec-discovery-v2.md). A qualificação de R4 e R5 sobre material movido permanece vinculada à ativação do provider de arquivo. Esta entrega cobre o leitor de árvore e recusa conteúdo arquivado sem qualificação.
 
 ### Non-goals
 Não reduza o rigor dos verifiers, não use status done como prova, não conceda autoridade por descoberta e não apague evidência. Não altere a policy de outro projeto nem o experimento anterior sem o tratar explicitamente no change set.
@@ -54,7 +54,7 @@ Entry points specs/pose_list_specs, paginação e cursor, help e clientes Harne8
 ### Approach
 Mantenha o contrato legado de ListSpecs("", "") até classificar seus consumidores. Use uma consulta tipada para projeção e visibilidade; mude o default apenas nos entrypoints de descoberta. Trate done, superseded e abandoned como histórico na apresentação; blocked continua ativo. Arquivado é condição de armazenamento independente do status. Aplique a matriz normativa de status/visibilidade/storage abaixo e a serialização normalizada no cursor. Atualize os scaffolds gerados correspondentes no mesmo change set antes da revisão.
 
-### Proposed contract: spec-discovery/v2
+### Adopted contract: spec-discovery/v2
 O default da CLI nova é visibility=active, storage=any. Em MCP, o default ativo só vale com discovery_contract=spec-discovery/v2 explicitamente informado e reconhecido na resposta. Chamada legada sem contrato mantém all, filtros de status e shape existentes; não perde done em silêncio. APIs internas legadas sem seleção mantêm all. CLI usa --visibility e --storage; MCP usa strings visibility e storage com os mesmos enums. Não introduza os aliases ambíguos --include-archived/--archived-only desta primeira proposta. Na CLI, histórico é selecionado por --visibility explícito ou inferido de --status terminal/misto, --storage archived ou --recent/--since, conforme a precedência abaixo; no MCP v2 aplica-se a mesma inferência quando visibility é omitida; não exige flags em lookup por referência.
 
 | visibility | storage=tree | storage=archived | storage=any |
@@ -81,17 +81,21 @@ Durante C0/prepare–A2, discovery pode exibir a localização antiga com archiv
 Depois da captura completa, materializar uma página ativa não lê corpos de H specs históricas irrelevantes; conte esses reads separadamente do custo frio O(A+H) e da auditoria. CLI e MCP devem produzir as mesmas identidades, ordem e perdas nos nove quadrantes da matriz.
 
 ### Artifacts
+- modified: .pose/governance/validation-matrix.json
+- created: .pose/project/adr/2026-12-18-spec-discovery-v2.md
+- created: .pose/execution/starts/pose-spec-discovery-selects-active-work.json
+- created: .pose/project/changelogs/unreleased/pose-spec-discovery-selects-active-work.md
+- created: pose-mcp/internal/pose/spec_discovery_projection.go
+- modified: pose-mcp/internal/cli/cli.go
+- modified: pose-mcp/internal/mcpserver/testdata/tool-catalog.golden.json
+- modified: docs-site/docs/mcp.md
 - modified: pose-mcp/internal/cli/specs_cmd_test.go
-- modified: pose-mcp/internal/cli/operation_results_test.go
 - modified: pose-mcp/internal/cli/specs_cmd.go
 - modified: pose-mcp/internal/cli/help_catalog.go
 - modified: pose-mcp/internal/mcpserver/server.go
-- modified: pose-mcp/internal/mcpserver/pagination.go
 - created: pose-mcp/internal/pose/spec_discovery_projection_test.go
-- modified: pose-mcp/internal/pose/roadmaps.go
 - modified: POSE.md
 - modified: locales/pt-BR/POSE.md
-- modified: .pose/governance/validation-matrix.json
 
 - modified: pose-mcp/internal/scaffold/dist/POSE.md
 - modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md
@@ -111,9 +115,9 @@ A mudança do default é contrato público. Conclua o inventário de consumidore
 ## 4. Tasks
 
 - [x] Investigar problema e produzir proposta inicial.
-- [ ] Revisar a ADR proposta e completar contratos de implementação.
-- [ ] Executar assessment do módulo e ready-check antes do start.
-- [ ] Implementar com teste de regressão que falha no comportamento anterior.
+- [x] Revisar a ADR proposta e completar contratos de implementação.
+- [x] Executar assessment do módulo e ready-check antes do start.
+- [x] Implementar com teste de regressão que falha no comportamento anterior.
 - [ ] Executar matriz aplicável, equivalência semântica e verificação de segurança.
 - [ ] Selar o sujeito e obter revisão independente Opus 5.5 via pose delegate.
 - [ ] Fechar pelo gate POSE e registrar fragmento de changelog.
@@ -127,6 +131,13 @@ A mudança do default é contrato público. Conclua o inventário de consumidore
 - Rationale: visibilidade histórica e localização física são eixos distintos; o default ativo só muda a descoberta pública, sem retirar pré-requisitos dos gates.
 - Consequences: não migrar nem ocultar artefatos nos projetos reais nesta fase.
 
+### Decision D2
+- Date: 2026-12-18
+- Context: o catálogo já está implementado. As consultas legadas do Conductor foram exercitadas em stdio com e sem filtro, inclusive o erro por leitura incompleta.
+- Decision: o mantenedor aprovou a CLI ativa com histórico explícito e a negociação opt-in no MCP. Consulte a ADR de descoberta para o inventário de consumidores e os formatos.
+- Rationale: separar a escolha do que mostrar da localização dos bytes e da autoridade de leitura.
+- Consequences: manter v1 e as leituras internas completas. A qualificação de dados realocados e do journal continua obrigatória antes de ativar arquivo físico.
+
 ## 6. Validation
 
 ### Strategy
@@ -137,16 +148,17 @@ CLI e MCP devem produzir a mesma projeção em corpus com todos os estados; iden
 Execute `pose lint-spec pose-spec-discovery-selects-active-work --strict --ready-check` para o planejamento. Antes de modificar código, execute `pose assess discover --if-stale --component pose-mcp`. Na implementação, execute `pose validate --strict --module pose-mcp --jobs 1`, `pose assess integrate`, `pose artifact-check --spec pose-spec-discovery-selects-active-work --strict` e os casos de equivalência acima. A revisão de entrega exige preflight verde e bundle selado; uma task editorial de Opus não substitui esse gate.
 
 ### Known gaps
-O ready-check atesta estrutura documental, não aprovação da ADR, cumprimento das dependências nem prontidão funcional. Não execute start enquanto os contratos propostos e os gates explícitos não tiverem sido qualificados.
-Os testes de implementação são critérios futuros e ainda não foram executados. O relatório registra as medidas exploratórias e as falhas preexistentes; não as confunda com qualificação da feature.
+A revisão independente permanece adiada. A leitura de specs movidas, aliases em transição e invalidação via journal dependem da ativação futura do provider de arquivo.
 
 ## 7. Final Report
 
 ### Delivered scope
-Planejamento inicial; implementação pendente.
+A CLI do POSE 8 abre com trabalho ativo. O MCP exige negociação explícita para a nova seleção. O histórico é consultável por status ou visibilidade. Nenhuma operação mudou a localização dos artefatos. O changelog registra a migração de scripts e os manuais e exemplos cobrem as duas interfaces.
+
+O teste anterior à implementação exibiu uma spec done na visão padrão. Depois da mudança, a comparação com a captura anterior preservou a ordem das 706 identidades em `--visibility all --json`. A única alteração nos dados foi o início desta spec. As 101 ativas e 605 históricas recompuseram o conjunto sem sobreposição. Em instâncias sintéticas com os seis status e modos full e deferred, as nove combinações de visibilidade e armazenamento tiveram resultados equivalentes entre CLI e MCP stdio, inclusive a recusa de active com archived. Uma pendência de spec done continuou acessível nos dois modos.
 
 ### Residual risks
-A implementação e a qualificação permanecem pendentes; os riscos específicos estão em Technical risks.
+O custo da captura fria ainda acompanha o tamanho do catálogo. O teste de leitura não reabriu corpos históricos depois da captura. A negociação por cliente é obrigatória. Os testes reproduzem o contrato de leitura usado pelo Conductor e não alteram a implantação desse cliente.
 
 ### Follow-ups
 Nenhum follow-up adicional nesta fase; o trabalho pendente está nos requisitos e tarefas desta spec.

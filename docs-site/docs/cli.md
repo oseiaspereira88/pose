@@ -165,7 +165,7 @@ Replace placeholders, select one alternative and check the effect before running
 - `pose spec-transfer apply --plan <file> --digest <sha256> --authorize-project <id>...`
 - `pose spec-transfer resume --operation <id> --project <id> --authorize-project <id>...`
 - `pose spec-transfer status --operation <id> [--project <id>]`
-- `pose specs [--recent [N]] [--status S] [--since YYYY-MM-DD|<days>d] [--components tags] [--json]`
+- `pose specs [--visibility active|historical|all] [--storage any|tree|archived] [--recent [N]] [--status S] [--since YYYY-MM-DD|<days>d] [--components tags] [--json] [--envelope]`
 - `pose stacks [--path dir] [--json]`
 - `pose start spec:<slug> [--json|--apply --digest <sha256> [--json]|--status [--json]|--cancel|--recover-lock <owner digest> [--json]]`
 - `pose state [init|refresh [--if-stale]|diff]`
@@ -215,7 +215,7 @@ Replace placeholders, select one alternative and check the effect before running
 | Command | Purpose |
 |---|---|
 | `pose init [--wizard [--yes]]` | Install POSE in the current repository when no instance exists (the installer's flags pass through), otherwise confirm it is installed; the wizard then detects stacks and seeds the validation matrix |
-| `pose specs [--recent N] [--status S] [--since D] [--json]` | List and discover specifications chronologically (newest first) |
+| `pose specs [--recent N] [--status S] [--since D] [--json]` | List active specs, newest first. Use `--visibility all` to include history |
 | `pose specs parallel-plan [<slug>...] [--max N] [--json]` | Group draft and ready specs into batches that can be implemented at once: no dependency between them and no overlap of declared artifacts (or of components, for a spec that declares none); at most `--max` specs per batch, or `work.max_parallel_specs` when `--max` is not given (1 by default); a spec whose prerequisite outside the plan is not done is listed as blocked, not scheduled |
 | `pose specs worktree <slug> [--base <ref>] [--apply]` / `--list` | Create a worktree on branch `spec/<slug>` in `<project>-wt/<slug>` beside the main worktree (the same place from any linked checkout), or list them; without `--apply` it only prints the `git worktree add` it would run. The base commit must already hold the spec, the destination must not exist and its parent must be a plain directory, and the branch name must pass `git check-ref-format`. Merging back stays manual |
 | `pose spec-format <migrate|status> [<slug>|--all] [--format folder|flat] [--dry-run]` | Inspect and migrate specifications to chronological layout with companion preservation |
@@ -223,6 +223,36 @@ Replace placeholders, select one alternative and check the effect before running
 | `pose new-roadmap <slug>` | Create a governed roadmap in `.pose/project/roadmaps/` |
 | `pose new-adr "<title>"` | Create a dated ADR |
 | `pose new-knowledge <type> <slug>` | Create handoff/note/decision-log (`--owner`, `--ttl-days`, `--restricted`) |
+
+## Find active work and history
+
+In POSE 8, `pose specs` lists drafts, work in progress and blocked specs in either review mode.
+**Scripts upgrading from the complete listing** should use `pose specs --visibility all --json`.
+
+| Goal | Command |
+|---|---|
+| See the ten newest active specs | `pose specs --visibility active --recent` |
+| See closed work, including abandoned and superseded specs | `pose specs --visibility historical` |
+| Find completed specs in either component | `pose specs --status done --components api,web` |
+| Check obligations even on closed specs | `pose followups --open` |
+| Inspect selection and counts | `pose specs --envelope` |
+
+Explicit visibility wins. A contradictory status is a usage error (exit 2).
+Otherwise status determines the view, with mixed states selecting `all`.
+Next, archived storage implies historical. Finally, `--since` or `--recent` alone
+select all states. Components match any requested tag. The date window uses
+`created_at`, falling back to `completed_at` if missing. Results sort by creation
+date descending, then slug ascending, before applying the recent limit (default 10).
+
+Storage defaults to `any`. A completed spec can still be in `tree`.
+The current reader supports only tree storage. A valid historical request for
+`archived` returns an empty list on a tree-only project. Active plus archived
+is invalid. No query moves files.
+
+Plain `--json` returns an array. The optional `--envelope` adds selection, coverage,
+an exact count basis and storage per spec. The excluded terminal count measures
+the visibility filter before component and date filters. An unreadable catalogue
+or duplicate identity fails with exit 1, even if hidden by a filter.
 
 ## Managed execution and contract changes
 

@@ -36,8 +36,8 @@ func TestSpecsCommand_RecentAndFilters(t *testing.T) {
 		t.Fatalf("cmdSpecs failed: %d, stderr: %s", code, stderr.String())
 	}
 	out := stdout.String()
-	if !strings.Contains(out, "billing") || !strings.Contains(out, "auth") || !strings.Contains(out, "legacy") {
-		t.Errorf("expected all specs in output, got: %s", out)
+	if !strings.Contains(out, "billing") || strings.Contains(out, "auth") || !strings.Contains(out, "legacy") {
+		t.Errorf("expected active specs in output, got: %s", out)
 	}
 
 	// 2. Test --recent 2
@@ -61,8 +61,8 @@ func TestSpecsCommand_RecentAndFilters(t *testing.T) {
 	if err := json.Unmarshal(stdout.Bytes(), &parsed); err != nil {
 		t.Fatalf("failed to parse JSON: %v", err)
 	}
-	if len(parsed) != 3 {
-		t.Errorf("expected 3 specs in JSON, got %d", len(parsed))
+	if len(parsed) != 2 {
+		t.Errorf("expected 2 active specs in JSON, got %d", len(parsed))
 	}
 	// First should be newest (2026-08-21)
 	if parsed[0].Slug != "billing" {
@@ -141,5 +141,35 @@ func TestNewSpec_DatePrefixScaffold(t *testing.T) {
 	expectedLegacy := filepath.Join(root, ".pose", "specs", "legacy-flow", "spec.md")
 	if _, err := os.Stat(expectedLegacy); err != nil {
 		t.Fatalf("expected legacy spec at %s: %v", expectedLegacy, err)
+	}
+}
+
+func TestSpecsDiscoveryV2(t *testing.T) {
+	root := t.TempDir()
+	for _, state := range []string{"draft", "in-progress", "blocked", "done", "abandoned", "superseded"} {
+		writeSpecsFixture(t, root, ".pose/specs/"+state+".md", "---\nslug: "+state+"\nstatus: "+state+"\ncreated_at: 2026-01-01\n---\n")
+	}
+	for _, tc := range []struct {
+		args, visibility string
+		n                int
+	}{
+		{"", "active", 3}, {"--visibility historical", "historical", 3}, {"--visibility all", "all", 6}, {"--status done", "historical", 1}, {"--status done,draft", "all", 2}, {"--since 2020-01-01", "all", 6}, {"--storage archived", "historical", 0}, {"--recent 2", "all", 2},
+	} {
+		var out, stderr bytes.Buffer
+		code := cmdSpecs(root, append(strings.Fields(tc.args), "--envelope"), &out, &stderr)
+		var result struct {
+			Selection struct{ Visibility string }
+			Coverage  struct{ Complete bool }
+			Specs     []pose.Spec
+		}
+		if code != 0 || json.Unmarshal(out.Bytes(), &result) != nil || !result.Coverage.Complete || result.Selection.Visibility != tc.visibility || len(result.Specs) != tc.n {
+			t.Errorf("%q: %s %s", tc.args, out.String(), stderr.String())
+		}
+	}
+	for _, args := range []string{"--visibility historical --status draft", "--status done --visibility active", "--storage archived --visibility active", "--status unknown", "--visibility bad", "--storage somewhere", "--visibility all --visibility active", "--components a --component b"} {
+		var out, stderr bytes.Buffer
+		if code := cmdSpecs(root, strings.Fields(args), &out, &stderr); code != 2 || out.Len() > 0 {
+			t.Errorf("%q: %d %s", args, code, out.String())
+		}
 	}
 }
