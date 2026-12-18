@@ -44,8 +44,16 @@ pose-rule-kubernetes.sigstore.json
 # they never hold published content.
 .pose/**/.*.[0-9]*.tmp
 
-# Local raw evidence of a private corpus; publish only reviewed summaries.
-.pose/private-evidence/legacy-cleanup/
+# Local review sessions, raw evidence, credentials and writer locks.
+/.pose/review-private/
+/.pose/private-evidence/
+/.pose/.locks/
+/.pose/keys/
+/.pose/.local/
+/.pose/locks/
+/.pose/**/*.key
+/.pose/**/*.pem
+/.pose/**/*.lock
 
 # Local, untracked engine caches (spec pose-closeout-verdict-reused-by-input-digest)
 .pose/cache/

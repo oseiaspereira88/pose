@@ -753,9 +753,15 @@ func (s Store) reviewBundleSubject(scope ScopeRef, components []ReviewPlanCompon
 	if err != nil {
 		return subject, excluded, blockers, err
 	}
+	layout := InstanceLayoutVersion(s.Root)
 	sets := []ChangeSet{}
 	for _, set := range graph.ChangeSets {
 		if allowedSpecs[set.Spec] {
+			for _, observed := range set.Paths {
+				if privateReviewPath(layout, observed.Path) || privateReviewPath(layout, observed.OldPath) || privateReviewPath(layout, observed.NewPath) {
+					return subject, excluded, blockers, errReviewPrivate
+				}
+			}
 			sets = append(sets, set)
 		}
 	}
@@ -865,7 +871,7 @@ func (s Store) reviewBundleSubject(scope ScopeRef, components []ReviewPlanCompon
 			if observed.Action == "renamed" {
 				path = observed.NewPath
 			}
-			class, include := reviewBundlePathClass(InstanceLayoutVersion(s.Root), path, scope, components)
+			class, include := reviewBundlePathClass(layout, path, scope, components)
 			// Git's answer wins over the path's shape. reviewBundlePathClass stays
 			// a pure function of the path; being a gitlink is a fact about the
 			// index that no path shape can express.
@@ -2054,6 +2060,9 @@ func ensureReviewArtifactDirIn(files Files, root, rel string, create bool) (stri
 
 // ensureReviewArtifactDir reads the filesystem directly; ensureReviewArtifactDirIn reads the operation's files.
 func ensureReviewArtifactDir(root, rel string, create bool) (string, error) {
+	if strings.HasPrefix(rel, reviewPrivateDir+"/") {
+		return privateReviewSubdir(root, rel, create)
+	}
 	rel = ResolveInstanceRef(root, rel) // spec pose-instance-path-resolver
 	return ensureReviewArtifactDirIn(NativeFiles(), root, rel, create)
 }

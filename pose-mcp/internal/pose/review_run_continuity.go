@@ -227,33 +227,36 @@ func captureReviewValue(pattern, text string) (string, error) {
 	return value, nil
 }
 func (s Store) saveReviewSession(value string) (string, error) {
+	if len(value) == 0 || len(value) > 2048 || !privateReviewUntracked(s.Root) {
+		return "", errReviewPrivate
+	}
+	dir, err := openPrivateReviewRoot(s.Root, true)
+	if err != nil {
+		return "", err
+	}
+	defer dir.Close()
 	digest := digestBytes([]byte(value))
-	dir, e := ensureReviewArtifactDir(s.Root, reviewPrivateDir, true)
-	if e != nil {
-		return "", e
+	_, err = privateReviewSession(dir, strings.TrimPrefix(digest, "sha256:")+".session", []byte(value))
+	if err != nil {
+		return "", err
 	}
-	if e = os.Chmod(dir, 0700); e != nil {
-		return "", e
-	}
-	// Private session files are runtime state, never published evidence.
-	ignore := filepath.Join(dir, ".gitignore")
-	if e = PublishFile(ignore, []byte("*\n"), 0600, PublishAuthoritative, PublishExpectation{Mode: ExpectAbsent}); e != nil {
-		return "", e
-	}
-	e = PublishFile(filepath.Join(dir, strings.TrimPrefix(digest, "sha256:")+".session"), []byte(value), 0600, PublishAuthoritative, PublishExpectation{Mode: ExpectAbsent})
-	return digest, e
+	return digest, nil
 }
 func (s Store) readReviewSession(digest string) (string, error) {
-	if len(digest) != 71 || !strings.HasPrefix(digest, "sha256:") || strings.ContainsAny(digest, "/\\") {
+	if len(digest) != 71 || !strings.HasPrefix(digest, "sha256:") || !isLowerHex(digest[7:]) {
 		return "", fmt.Errorf("invalid session digest")
 	}
-	dir, e := ensureReviewArtifactDir(s.Root, reviewPrivateDir, false)
-	if e != nil {
-		return "", e
+	if !privateReviewUntracked(s.Root) {
+		return "", errReviewPrivate
 	}
-	raw, e := readLedgerRaw(filepath.Join(dir, strings.TrimPrefix(digest, "sha256:")+".session"))
-	if e != nil {
-		return "", e
+	dir, err := openPrivateReviewRoot(s.Root, false)
+	if err != nil {
+		return "", err
+	}
+	defer dir.Close()
+	raw, err := privateReviewSession(dir, digest[7:]+".session", nil)
+	if err != nil {
+		return "", err
 	}
 	if digestBytes(raw) != digest || len(raw) == 0 || len(raw) > 2048 {
 		return "", fmt.Errorf("private session digest differs")

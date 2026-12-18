@@ -1,6 +1,6 @@
 ---
 slug: pose-review-private-placement
-status: draft
+status: in-progress
 created_at: 2026-12-02
 completed_at:
 supersedes:
@@ -47,19 +47,29 @@ O que não está nos requisitos abaixo.
 Consulte a [ADR de ciclo de vida](../adr/2026-12-17-storage-lifecycle-and-historical-verification.md) e o [levantamento de dezembro](../../knowledge/reports/pose-storage-retention/2026-12-17/levantamento-retencao-pose.md). Testar diretório já existente, clone sem material privado, permissões incorretas, troca por symlink e processo concorrente. Confirmar ausência dos bytes em logs, pacotes e git ls-files.
 
 ### Artifacts
+- created: .pose/execution/starts/pose-review-private-placement.json
 - created: .pose/project/adr/2026-12-17-review-private-access-and-placement.md
 - modified: pose-mcp/internal/pose/layout_migration.go
 - modified: pose-mcp/internal/pose/review_run_continuity.go
 - created: pose-mcp/internal/pose/review_private_placement_test.go
 - modified: .gitignore
+- created: .gitattributes
+- modified: pose-mcp/internal/pose/review_bundle.go
+- modified: pose-mcp/internal/pose/delegation_active.go
+- created: pose-mcp/internal/pose/review_private_placement.go
+- modified: .pose/governance/validation-matrix.json
+- modified: POSE.md
+- modified: locales/pt-BR/POSE.md
+- modified: pose-mcp/internal/scaffold/dist/POSE.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md
 
 ### Delivery targets
 - capability:review-private-placement module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
 
 ## 4. Tasks
 
-- [ ] Definir permissões, propriedade, migração e compatibilidade em ADR
-- [ ] Implementar e testar
+- [x] Definir permissões, propriedade, migração e compatibilidade em ADR
+- [x] Implementar e testar
 - [ ] Revisão e fechamento em lote
 
 ## 6. Validation
@@ -69,4 +79,4 @@ Compare instalação, atualização e retomada em duas worktrees. Exercite permi
 ## 7. Final Report
 
 ### Delivered scope
-Rascunho: nada entregue ainda.
+Decisão aceita em 18/12. A raiz privada nasce restrita e com regra local de exclusão. A retomada verifica o arquivo pelo descritor e recusa material inseguro ou rastreado. A migração preserva as duas raízes. Testes em Git temporário cobrem outra árvore de trabalho, inclusão forçada, exportação, relatório, troca de diretório, links e concorrência. Revisão independente e encerramento pendentes.
