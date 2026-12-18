@@ -33,6 +33,7 @@ and check member evidence before drawing conclusions about shipping.
 | [pose-release-sufficiency-and-recovery](https://github.com/oseiaspereira88/pose/blob/main/.pose/project/roadmaps/pose-release-sufficiency-and-recovery.md) | `draft` |
 | [pose-shared-runtime](https://github.com/oseiaspereira88/pose/blob/main/.pose/project/roadmaps/pose-shared-runtime.md) | `done` |
 | [pose-state-consistency-and-recovery](https://github.com/oseiaspereira88/pose/blob/main/.pose/project/roadmaps/pose-state-consistency-and-recovery.md) | `draft` |
+| [pose-storage-sustainability](https://github.com/oseiaspereira88/pose/blob/main/.pose/project/roadmaps/pose-storage-sustainability.md) | `active` |
 | [pose-v7-onboarding-and-consolidation](https://github.com/oseiaspereira88/pose/blob/main/.pose/project/roadmaps/pose-v7-onboarding-and-consolidation.md) | `done` |
 | [product-integrity](https://github.com/oseiaspereira88/pose/blob/main/.pose/project/roadmaps/product-integrity.md) | `done` |
 | [record-truthfulness](https://github.com/oseiaspereira88/pose/blob/main/.pose/project/roadmaps/record-truthfulness.md) | `active` |
