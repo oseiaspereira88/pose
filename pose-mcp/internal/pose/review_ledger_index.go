@@ -50,12 +50,14 @@ func selectLegacyAttestations(s Store, dir string) (attestationSelection, error)
 		if err != nil {
 			return attestationSelection{}, err
 		}
-		return captureAttestationSelection(s.fsys(), dir, entries, selectionBudget(s))
+		// SourceLoss retains the original ledger spelling even on a migrated tree.
+		rel := LayoutV1Path(InstanceRel(s.Root, "review-attestations"))
+		return captureAttestationSelection(s.fsys(), dir, rel, entries, selectionBudget(s))
 	})
 	return index, err
 }
 
-func captureAttestationSelection(files Files, dir string, entries []os.DirEntry, budget ledgerSelectionBudget) (attestationSelection, error) {
+func captureAttestationSelection(files Files, dir, rel string, entries []os.DirEntry, budget ledgerSelectionBudget) (attestationSelection, error) {
 	index := attestationSelection{ids: map[string][]string{}}
 	for _, entry := range entries {
 		name := entry.Name()
@@ -82,7 +84,7 @@ func captureAttestationSelection(files Files, dir string, entries []os.DirEntry,
 		if !budget.take(0, len(raw), 0) {
 			return attestationSelection{}, errLedgerSelectionLimit
 		}
-		owner, loss := attestationOwner(raw, err, name)
+		owner, loss := attestationOwner(raw, err, rel+"/"+name)
 		if loss != nil {
 			if !budget.take(0, 0, ledgerLossBytes(*loss)) {
 				return attestationSelection{}, errLedgerSelectionLimit
@@ -100,8 +102,8 @@ func captureAttestationSelection(files Files, dir string, entries []os.DirEntry,
 
 // A missing or ambiguous owner cannot prove a record belongs elsewhere.
 // Preserve the loss even for an empty selection.
-func attestationOwner(raw []byte, readErr error, name string) (string, *SourceLoss) {
-	loss := SourceLoss{Producer: "review-attestations", Artifact: ".pose/review-attestations/" + name}
+func attestationOwner(raw []byte, readErr error, artifact string) (string, *SourceLoss) {
+	loss := SourceLoss{Producer: "review-attestations", Artifact: artifact}
 	if readErr != nil {
 		loss.Kind, loss.Detail = LossReadError, readErr.Error()
 		return "", &loss

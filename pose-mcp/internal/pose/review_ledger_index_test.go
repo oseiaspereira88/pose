@@ -151,7 +151,7 @@ func TestLedgerSelectionBudget(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, budget := range []ledgerSelectionBudget{{1, 1024, 1024}, {2, 48, 1024}, {2, 1024, 48}} {
-		got, err := captureAttestationSelection(s.fsys(), dir, entries, budget)
+		got, err := captureAttestationSelection(s.fsys(), dir, InstanceRel(s.Root, "review-attestations"), entries, budget)
 		if !errors.Is(err, errLedgerSelectionLimit) || got.ids != nil || got.losses != nil {
 			t.Fatal("retained incomplete selection", err)
 		}
