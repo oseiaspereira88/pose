@@ -111,8 +111,9 @@ type storageHeader struct {
 }
 
 type storageScan struct {
-	report StorageReport
-	files  map[string]storageFile
+	sources *storageSources
+	report  StorageReport
+	files   map[string]storageFile
 	// Only a declared spec or roadmap can give a join key a public name.
 	cohorts                 map[string]string
 	ids                     map[string]bool
@@ -203,6 +204,9 @@ func (s *storageScan) header(dir *os.Root, name string, owner *storageFile, info
 
 func (s *storageScan) observe(dir *os.Root, rel, name string, info os.FileInfo) {
 	id := fileIdentity(info)
+	if s.sources != nil {
+		s.sources.observe(dir, rel, name, info, s.report.Layout, s.checking)
+	}
 	if s.checking {
 		f, found := s.files[rel]
 		if !found || f.id != id || f.size != info.Size() || f.mtime != info.ModTime().UnixNano() {
@@ -406,6 +410,10 @@ func (s *storageScan) aggregate(opt StorageOptions) (StorageReport, error) {
 }
 
 func InventoryStorage(ctx context.Context, root string, opt StorageOptions) (StorageReport, error) {
+	return inventoryStorage(ctx, root, opt, nil)
+}
+
+func inventoryStorage(ctx context.Context, root string, opt StorageOptions, sources *storageSources) (StorageReport, error) {
 	if opt.Limit == 0 {
 		opt.Limit = 50
 	}
@@ -414,7 +422,7 @@ func InventoryStorage(ctx context.Context, root string, opt StorageOptions) (Sto
 	}
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	s := storageScan{files: map[string]storageFile{}, cohorts: map[string]string{}, ids: map[string]bool{}}
+	s := storageScan{sources: sources, files: map[string]storageFile{}, cohorts: map[string]string{}, ids: map[string]bool{}}
 	s.report = StorageReport{Schema: 1, Complete: true, Layout: 1, AsOf: time.Now().UTC().Format(time.DateOnly), Unique: &StorageBytes{}, Allocated: new(int64), Sources: map[string]string{
 		"logical":   "lstat bytes per regular path, including hardlinks",
 		"unique":    "one size per filesystem identity; allocated bytes from 512-byte blocks when available",

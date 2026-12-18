@@ -312,6 +312,13 @@
       "replaceDefaultChecks": true,
       "checks": [
         {
+          "name": "storage-reference-closure-integration",
+          "program": "go",
+          "args": ["test", "./internal/pose", "-run", "TestStorageReferences", "-count=1"],
+          "severity": "required",
+          "evidenceClass": "integration"
+        },
+        {
           "name": "spec-discovery-v2-integration",
           "program": "go",
           "args": ["test", "./internal/pose", "./internal/cli", "./internal/mcpserver", "-run", "TestSpecsDiscoveryV2|TestSpecDiscovery|TestSpecsCommand_RecentAndFilters", "-count=1"],

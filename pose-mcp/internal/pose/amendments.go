@@ -14,6 +14,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"sort"
@@ -105,6 +106,10 @@ func LoadAmendments(path string) ([]Amendment, error) {
 		return nil, err
 	}
 	defer f.Close()
+	return parseAmendments(f)
+}
+
+func parseAmendments(f io.Reader) ([]Amendment, error) {
 	var events []Amendment
 	scanner := bufio.NewScanner(f)
 	line := 0

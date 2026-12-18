@@ -1,6 +1,6 @@
 ---
 slug: pose-storage-reference-closure
-status: draft
+status: in-progress
 created_at: 2026-12-17
 completed_at:
 depends_on: pose-storage-inventory, pose-spec-catalogue-indexed-by-identity
@@ -40,20 +40,22 @@ Não interpretar uma coincidência textual como autoridade nem uma busca vazia c
 Usar catálogo completo, resolutor histórico, inventário de consumidores e resolver de autoridade. Separar raízes ativas de compromissos imutáveis. Uma referência via journal pode continuar exigindo o destino mesmo depois da expiração.
 
 ### Artifacts
+- created: .pose/execution/starts/pose-storage-reference-closure.json
 - created: pose-mcp/internal/pose/storage_references.go
+- created: pose-mcp/internal/pose/storage_reference_sources.go
 - created: pose-mcp/internal/pose/storage_references_test.go
-- modified: pose-mcp/internal/pose/relocation_journal.go
-- modified: pose-mcp/internal/pose/followups_parse.go
-- modified: pose-mcp/internal/pose/federated_acceptance.go
+- modified: pose-mcp/internal/pose/storage_inventory.go
+- modified: pose-mcp/internal/pose/amendments.go
+- modified: .pose/governance/validation-matrix.json
 
 ### Delivery targets
 - capability:storage-reference-closure module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
 
 ## 4. Tasks
 
-- [ ] Enumerar leitores e raízes por classe.
-- [ ] Implementar fecho limitado e razões.
-- [ ] Verificar perdas por fonte e escopo com duas instâncias.
+- [x] Enumerar leitores e raízes por classe.
+- [x] Implementar fecho limitado e razões.
+- [x] Verificar perdas por fonte e escopo com duas instâncias.
 
 ## 5. Decisions
 
@@ -70,4 +72,9 @@ Execute `pose lint-spec pose-storage-reference-closure --strict --ready-check`. 
 ## 7. Final Report
 
 ### Delivered scope
-Proposta de trabalho. A aceitação depende dos critérios e ensaios acima.
+A captura storage-references/v1 observa a árvore de origem duas vezes e inclui revisão, projeto, política, hashes das entradas públicas, resoluções federadas e perdas. A análise consulta catálogo e follow-ups completos e liga dependências, remediações, milestones, ações, transferências, provas seladas, índices, releases, emendas, realocações e declarações de proteção. Uma menção em prosa não cria dependência. A chave de contagem física é a mesma do inventário.
+
+Cada causa conserva uma cadeia curta e determinística. As razões repetidas de uma mesma origem e classe são contadas juntas. Os testes incluem hardlink, obrigação em trabalho encerrado, ciclo, alteração de conteúdo, identidade remota indisponível e modificação no projeto remoto. A consulta pública pertence à spec de perfis.
+
+### Residual risks
+O diagnóstico é conservador. Uma lacuna impede certificar a leitura para remoção, inclusive quando há vínculos de outros projetos sem root autorizado. O digest permite rejeitar uma observação antiga. Nenhum caminho de mutação é habilitado. A qualificação de um expurgo futuro continua exigindo a prova do contrato original e verificação de todas as localizações e consumidores no momento da operação.
