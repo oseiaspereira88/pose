@@ -491,8 +491,10 @@ Exit 0 means complete coverage. Exit 1 with `complete: false` includes a
 cause and recovery action in `issues`. Keep partial results separate. Exit 2
 means invalid input or a stale cursor. The scan allows 30 seconds, 250,000
 entries, depth 48, 48 MiB of path names per pass, 16 KiB per scope header,
-64 MiB of headers overall and 32 MiB per Git response. It checks metadata
-again after reading Git. For consistent comparisons use a quiet checkout.
+64 MiB of headers overall and 32 MiB per Git response. After reading Git,
+the scan checks file metadata, the project declaration and the headers used
+to group work by age. Blocked specs remain open. For consistent comparisons
+use a quiet checkout.
 
 ## Maintenance
 

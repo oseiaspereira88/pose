@@ -82,3 +82,5 @@ Execute `pose lint-spec pose-storage-inventory --strict --ready-check`. Antes de
 
 ### Delivered scope
 A CLI de desenvolvimento fornece status e análise paginada, com schema 1. A inspeção distingue bytes locais e versionados e aceita um commit de comparação. No clone de 56df8864e o censo e git ls-tree concordaram em 19.209 arquivos e 1.219.037.814 bytes. Os testes incluem troca por link, interrupção, Git ausente, arquivo ignorado, árvore suja, hardlinks, sigilo e invalidação do cursor. Toda a medição continua protegida. O inventário mostra as classes iniciais e o staging reconhecido. Um mesmo objeto fica protegido uma vez, mesmo quando há hardlinks em classes distintas. A estimativa de recuperação permanece nula até o fecho de referências e a autorização aplicável. Revisão adiada.
+
+O inventário trata specs bloqueadas como trabalho aberto. A segunda passagem confere também a declaração do projeto e os bytes dos cabeçalhos utilizados para determinar as coortes. O teste de regressão altera um status preservando tamanho e data. O censo local de 19.278 arquivos terminou sem lacunas.

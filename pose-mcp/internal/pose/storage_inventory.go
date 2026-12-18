@@ -1,6 +1,7 @@
 package pose
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/json"
@@ -99,6 +100,14 @@ type storageFile struct {
 	kind        StorageKind
 	scope, id   string
 	size, mtime int64
+	header      *storageHeader
+}
+
+// Only the public owner headers affect cohort assignment. Their proofs
+// never enter the report or its cursor.
+type storageHeader struct {
+	n      int
+	digest [32]byte
 }
 
 type storageScan struct {
@@ -113,7 +122,7 @@ type storageScan struct {
 	verified                int
 }
 
-func (s *storageScan) header(dir *os.Root, name, scope string, info os.FileInfo) {
+func (s *storageScan) header(dir *os.Root, name string, owner *storageFile, info os.FileInfo) {
 	if s.headers >= storageMaxHeaders {
 		s.issue("limit")
 		return
@@ -128,9 +137,27 @@ func (s *storageScan) header(dir *os.Root, name, scope string, info os.FileInfo)
 		s.issue("concurrent-change")
 		return
 	}
-	reader := &io.LimitedReader{R: f, N: storageHeaderLimit}
+	// Verify exactly the bytes consumed for the cohort. Metadata alone
+	// cannot detect an in-place rewrite with the same size and timestamp.
+	remaining := storageMaxHeaders - s.headers
+	if s.checking {
+		proof := owner.header
+		if proof.n > remaining {
+			s.issue("limit")
+			return
+		}
+		raw := make([]byte, proof.n)
+		n, err := io.ReadFull(f, raw)
+		s.headers += n
+		if err != nil || sha256.Sum256(raw) != proof.digest {
+			s.issue("concurrent-change")
+		}
+		return
+	}
+	budget := min(storageHeaderLimit, remaining)
+	reader := &io.LimitedReader{R: f, N: int64(budget)}
 	raw, err := ReadFrontmatterFrom(reader)
-	s.headers += storageHeaderLimit - int(reader.N)
+	s.headers += budget - int(reader.N)
 	if err != nil {
 		s.issue("access")
 		return
@@ -139,6 +166,8 @@ func (s *storageScan) header(dir *os.Root, name, scope string, info os.FileInfo)
 		s.issue("limit")
 		return
 	}
+	owner.header = &storageHeader{len(raw), sha256.Sum256(raw)}
+	scope := owner.scope
 	fm, _ := SplitFrontmatter(string(raw))
 	slug := fm["slug"]
 	_, expected, _ := strings.Cut(scope, ":")
@@ -151,7 +180,7 @@ func (s *storageScan) header(dir *os.Root, name, scope string, info os.FileInfo)
 		return
 	}
 	switch fm["status"] {
-	case "active", "in-progress", "draft", "ready":
+	case "active", "in-progress", "draft", "ready", "blocked":
 		cohort = "open"
 	case "done":
 		closed, e := time.Parse(time.DateOnly, fm["completed_at"])
@@ -178,12 +207,14 @@ func (s *storageScan) observe(dir *os.Root, rel, name string, info os.FileInfo) 
 		f, found := s.files[rel]
 		if !found || f.id != id || f.size != info.Size() || f.mtime != info.ModTime().UnixNano() {
 			s.issue("concurrent-change")
+		} else if f.header != nil {
+			s.header(dir, name, &f, info)
 		}
 		s.verified++
 		return
 	}
 	k, scope := storageArtifact(s.report.Layout, rel)
-	s.files[rel] = storageFile{k, scope, id, info.Size(), info.ModTime().UnixNano()}
+	record := storageFile{kind: k, scope: scope, id: id, size: info.Size(), mtime: info.ModTime().UnixNano()}
 	s.report.Logical.add(info.Size())
 	if path.Dir(rel) == storageRoot {
 		s.report.Direct.add(info.Size())
@@ -204,9 +235,10 @@ func (s *storageScan) observe(dir *os.Root, rel, name string, info os.FileInfo) 
 	if k.Type == "specs" || k.Type == "roadmaps" {
 		logical := LayoutV1Name(rel)
 		if scope != "" && (strings.Count(logical, "/") == 1 || (name == "spec.md" && strings.Count(logical, "/") == 2)) {
-			s.header(dir, name, scope, info)
+			s.header(dir, name, &record, info)
 		}
 	}
+	s.files[rel] = record
 }
 
 func (s *storageScan) walk(ctx context.Context, dir *os.Root, prefix string, depth int) {
@@ -415,7 +447,8 @@ func InventoryStorage(ctx context.Context, root string, opt StorageOptions) (Sto
 		s.entries = 0
 		s.names = 0
 		s.walk(ctx, dir, storageRoot, 0)
-		if s.verified != len(s.files) {
+		declaration, _, stillPresent, readErr := ReadRegularIn(dir, path.Base(layoutDeclarationRel), 1<<20)
+		if readErr != nil || present != stillPresent || !bytes.Equal(raw, declaration) || s.verified != len(s.files) {
 			s.issue("concurrent-change")
 		}
 	}

@@ -157,3 +157,32 @@ func TestStorageInitialClassesAreNotRemovalPermission(t *testing.T) {
 		}
 	}
 }
+
+func TestStorageBlockedAndSameSizeHeaderEdit(t *testing.T) {
+	root := t.TempDir()
+	original := "---\nslug: paused\nstatus: blocked\ncompleted_at: 2000-01-01\n---\n"
+	p := storageFixture(t, root, "specs/paused.md", original)
+	dir, err := OpenInstanceDir(root, storageRoot, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer dir.Close()
+	scan := storageScan{report: StorageReport{Layout: 1, Complete: true, AsOf: "2026-12-17"}, files: map[string]storageFile{}, cohorts: map[string]string{}, ids: map[string]bool{}}
+	scan.walk(t.Context(), dir, storageRoot, 0)
+	if scan.cohorts["spec:paused"] != "open" {
+		t.Errorf("blocked work: %+v", scan.cohorts)
+	}
+	info, err := os.Stat(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	storageFixture(t, root, "specs/paused.md", strings.Replace(original, "blocked", "done   ", 1))
+	if err := os.Chtimes(p, info.ModTime(), info.ModTime()); err != nil {
+		t.Fatal(err)
+	}
+	scan.checking = true
+	scan.walk(t.Context(), dir, storageRoot, 0)
+	if scan.report.Complete || len(scan.report.Issues) != 1 || scan.report.Issues[0].Code != "concurrent-change" {
+		t.Errorf("owner changed without a loss: %+v", scan.report)
+	}
+}
