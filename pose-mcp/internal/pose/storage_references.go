@@ -33,6 +33,7 @@ type storageClock struct {
 }
 type storagePin struct{ kind, source string }
 type storageReferences struct {
+	declared       bool
 	project        string
 	inventory      StorageReport
 	digest, policy string
@@ -49,6 +50,10 @@ func newStorageReferences(project string) *storageReferences {
 }
 
 func (g *storageReferences) pin(scope, kind, source string) {
+	if g.pins[scope] == nil && scope != "" && len(g.pins) >= storageMaxEntries {
+		g.loss("", "pin-limit")
+		return
+	}
 	if g.pins[scope] == nil {
 		g.pins[scope] = map[storagePin]int{}
 	}

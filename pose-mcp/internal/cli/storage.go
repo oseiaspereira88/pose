@@ -13,6 +13,9 @@ import (
 )
 
 func cmdStorage(root string, args []string, stdout, stderr io.Writer) int {
+	if len(args) > 0 && args[0] == "retention" {
+		return cmdStorageRetention(root, args[1:], stdout, stderr)
+	}
 	locale := cliLocaleValue()
 	text := func(en, pt string) string { return cliText(locale, en, pt) }
 	invalid := func() int {

@@ -48,6 +48,12 @@ results. The inventory shows the initial producer class and preserves
 every file. Temporary and derived data may still carry obligations.
 A null recovery estimate means the necessary checks are pending.
 
+Run `pose storage retention` to compare hypothetical minimum ages. Add
+`--scope spec:slug` to trace obligations that protect a spec even after it
+closes. Essential models 30 days for evidence and 7 for logs, Balanced
+models 90 and 30, and Audit has no expiry. Check `complete` and `losses` in
+JSON. The preview preserves originals and activates no profile or cleanup.
+
 ```text
 .pose/
   project/       specs, roadmaps, adr, changelogs, assessments, capabilities
@@ -219,6 +225,7 @@ pose spec-format <migrate <slug>|--all [--format folder|flat] [--dry-run]|status
 pose path <.pose/ path>... [--absolute]
 pose storage status [--compare <commit>] [--json]
 pose storage analyze [--limit N] [--cursor TOKEN] [--compare <commit>] [--json]
+pose storage retention [--profile essential|balanced|audit] [--scope REF] [--json]
 pose spec-transfer preview --source <xref> --destination <xref> --map R1=equivalent:R1 [--json]
 pose spec-transfer apply --plan <file> --digest <sha256> --authorize-project <id>...
 pose spec-transfer resume --operation <id> --project <id> --authorize-project <id>...

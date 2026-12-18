@@ -175,6 +175,7 @@ Replace placeholders, select one alternative and check the effect before running
 - `pose stats governance [--since-days N] [--maturity-days N] [--min-sample N] [--band baseline|elevated|critical|unknown] [--report-type standard|doc-audit|unknown] [--waits] [--rework] [--outcomes] [--json]`
 - `pose storage status [--compare <commit>] [--json]`
 - `pose storage analyze [--limit N] [--cursor TOKEN] [--compare <commit>] [--json]`
+- `pose storage retention [--profile essential|balanced|audit] [--scope REF] [--json]`
 - `pose suggest [<type>] [--domain <d>] [--path <p>] [--json]`
 - `pose suggest --changes [<range>] [--json]`
 - `pose suggest-feedback`
@@ -525,6 +526,63 @@ entries, depth 48, 48 MiB of path names per pass, 16 KiB per scope header,
 the scan checks file metadata, the project declaration and the headers used
 to group work by age. Blocked specs remain open. For consistent comparisons
 use a quiet checkout.
+
+### Preview retention and explain a protected scope
+
+Run `pose storage retention` for the whole project. To investigate a particular
+spec, replace the example slug with one from `pose specs --visibility all`.
+
+```bash
+pose storage retention --scope spec:example
+pose storage retention --profile balanced --json
+```
+
+The same command accepts `roadmap:slug` and `milestone:roadmap/id`.
+Follow each chain from the reason on the left to the selected scope.
+For example, an active spec can depend on a closed spec. An open follow-up
+on that closed spec independently protects it. Check `pose followups --open`
+for outstanding work. Prose mentions confer no authority.
+
+| Simulation | Evidence minimum from spec closure | Log minimum from verified run end |
+|---|---|---|
+| Essential | 30 days | 7 days |
+| Balanced | 90 days | 30 days |
+| Audit | No expiry | No expiry |
+
+These are scenarios. None is a default. Dates use UTC, never file timestamps.
+`minimum_reached` counts specs or logs past the calendar minimum.
+`next_utc` is the next such boundary. A reopened spec suspends the clock.
+Missing, inconsistent or future events cannot establish eligibility. A later
+verified consolidation or obligation release can extend protection.
+The current engine preserves original commitments, knowledge and report
+history. **Eligible files remain zero**, even when a minimum has passed.
+`project_protected_unique` covers the entire project, counting hardlinks once.
+
+An optional shared `policy/storage-retention.json` under the instance
+(`governance/policy/storage-retention.json` in layout 2) can add protections.
+The following version 1 example records a hold and an external reader.
+Use `bytes` when the reader needs the content or `identity` for historical lookup.
+
+```json
+{
+  "schema_version": 1,
+  "holds": ["spec:example"],
+  "readers": [{"scope": "spec:example", "requires": "bytes"}]
+}
+```
+
+There is no profile write or expiry command. The preview reports the project,
+revision, policy and reference digests. It checks public source content twice
+within a 2 GiB budget per pass and a 16 MiB structured record limit. The
+graph allows 250,000 edges, 256 remote identities, depth 64 and 512 reasons
+per explanation. Private file names and evidence text stay out of the report.
+
+Exit 1 and `complete: false` mean partial coverage. Check `losses` before
+using any counts. Inspect follow-ups and references, verify declared project
+roots and retry with writers stopped. A changed binding, an unavailable
+project, a cycle or an unknown producer keeps the affected material protected.
+An invalid option exits 2. A failed scope lookup or unavailable project
+binding exits 1 without a forecast.
 
 ## Maintenance
 

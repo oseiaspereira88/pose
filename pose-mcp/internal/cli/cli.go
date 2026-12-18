@@ -577,7 +577,7 @@ Scaffolds:
   spec-transfer <preview|apply|resume|status> Transfer specification authority across projects
   specs [--visibility <view>]         List active specs, use all or historical for history
   spec-format <migrate|status>        Inspect and migrate specs to the chronological layout
-  storage <status|analyze>             Measure local and versioned storage without writing
+  storage <status|analyze|retention>   Measure local and versioned storage without writing
   path <.pose/ path>... [--absolute]  Print where the instance's layout keeps each path
   start spec:<slug> [--apply]         Preview or apply the atomic start of a draft spec
 
@@ -670,7 +670,7 @@ Scaffold:
   spec-transfer <preview|apply|resume|status> Transfere autoridade de spec entre projetos
   specs [--visibility <visão>]        Lista specs ativas, use all ou historical para o histórico
   spec-format <migrate|status>        Inspeciona e migra specs para o layout cronológico
-  storage <status|analyze>             Mede o acervo local e versionado sem gravar
+  storage <status|analyze|retention>   Mede o acervo local e versionado sem gravar
   path <caminho de .pose/>... [--absolute] Mostra onde o layout da instância guarda cada caminho
   start spec:<slug> [--apply]         Pré-visualiza ou aplica o início atômico de uma spec em rascunho
 

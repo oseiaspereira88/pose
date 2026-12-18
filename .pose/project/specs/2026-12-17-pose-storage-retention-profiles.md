@@ -1,6 +1,6 @@
 ---
 slug: pose-storage-retention-profiles
-status: draft
+status: in-progress
 created_at: 2026-12-17
 completed_at:
 depends_on: pose-storage-reference-closure
@@ -41,6 +41,16 @@ Não alterar retroativamente o contrato de um run nem ligar expiração via rete
 Criar esquema versionado por instância. Separar a consulta da autorização de mudança. Novas instalações só recebem um padrão depois do gate de rollout. Configuração local não pode enfraquecer a política compartilhada.
 
 ### Artifacts
+- modified: pose-mcp/internal/pose/storage_references.go
+- modified: pose-mcp/internal/pose/storage_reference_sources.go
+- created: .pose/execution/starts/pose-storage-retention-profiles.json
+- modified: .pose/governance/validation-matrix.json
+- modified: pose-mcp/internal/cli/cli.go
+- modified: docs-site/docs/cli.md
+- modified: POSE.md
+- modified: locales/pt-BR/POSE.md
+- modified: pose-mcp/internal/scaffold/dist/POSE.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md
 - modified: pose-mcp/internal/cli/storage.go
 - created: pose-mcp/internal/pose/storage_retention.go
 - created: pose-mcp/internal/pose/storage_retention_test.go
@@ -53,11 +63,13 @@ Criar esquema versionado por instância. Separar a consulta da autorização de 
 
 ## 4. Tasks
 
-- [ ] Especificar precedência e migração de perfis.
-- [ ] Implementar cálculo em tempo injetado.
-- [ ] Testar retenção explícita e opção estrita.
+- [x] Especificar precedência e migração de perfis.
+- [x] Implementar cálculo em tempo injetado.
+- [x] Testar retenção explícita e opção estrita.
 
 ## 5. Decisions
+
+A consulta não oferece adoção. Versão 1 aceita apenas proteções adicionais por escopo e leitores declarados na política compartilhada. Não há atualização de perfil local, substituição, expiração, gravação de política ou autorização de expurgo. Uma alteração dessas garantias exigirá decisão, revisão, prévia e consentimento posterior.
 
 A idade abre uma triagem. A decisão depende da garantia aceita e dos leitores em vigor.
 
@@ -72,4 +84,9 @@ Execute `pose lint-spec pose-storage-retention-profiles --strict --ready-check`.
 ## 7. Final Report
 
 ### Delivered scope
-Proposta de trabalho. A aceitação depende dos critérios e ensaios acima.
+A CLI de desenvolvimento oferece `pose storage retention` e os filtros opcionais de perfil e escopo. A simulação usa o calendário UTC, distingue trabalho reaberto e relógio desconhecido e verifica o registro de execução e o digest do transcript antes de contar o log. Cada cenário informa quantos marcos mínimos já passaram e o próximo marco observado. Os testes cobrem ano bissexto, limite exato, regressão, evento ausente ou futuro, retenção explícita, troca de configuração e sigilo.
+
+No censo de 18/12/2026 sobre a revisão 8cfef9cc3, com esta spec em andamento, 509 specs tinham pelo menos 30 dias desde o fechamento e 149 tinham pelo menos 90. A cobertura permaneceu parcial. Nenhuma contagem estabelece autorização ou economia de espaço.
+
+### Residual risks
+A data de fechamento indica apenas o mínimo hipotético. A garantia anterior continua em vigor. Os futuros produtores de consolidação e liberação de obrigações terão de comprovar os demais eventos antes de usar um prazo efetivo. A prévia mantém zero arquivos elegíveis. Adoção de perfil, mudança de garantias e expiração continuam em aberto.

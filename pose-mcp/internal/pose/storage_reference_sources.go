@@ -55,9 +55,13 @@ type storageSources struct {
 }
 
 func newStorageSources(root string, g *storageReferences) *storageSources {
-	return &storageSources{attestations: map[string]ReviewBundleChild{}, bundleScopes: map[string]string{}, root: root, g: g, texts: &storageTexts{NativeFiles(), map[string][]byte{}},
+	return &storageSources{
+		root: root, g: g, buffer: make([]byte, 64<<10),
+		texts:        &storageTexts{Files: NativeFiles(), data: map[string][]byte{}},
+		attestations: map[string]ReviewBundleChild{}, bundleScopes: map[string]string{},
 		digests: map[string]string{}, policies: map[string]string{}, relocations: map[string]RelocationEntry{},
-		runs: map[string]ReviewRun{}, bundles: map[string]string{}, buffer: make([]byte, 64<<10)}
+		runs: map[string]ReviewRun{}, bundles: map[string]string{},
+	}
 }
 
 func (s *storageSources) observe(dir *os.Root, rel, name string, info os.FileInfo, layout int, checking bool) {
@@ -94,9 +98,16 @@ func (s *storageSources) observe(dir *os.Root, rel, name string, info os.FileInf
 	structured := false
 	if !checking {
 		switch k.Type {
-		case "attestation", "generation.json", "spec-graph.json", "specs", "spec-amendments", "roadmaps", "actions", "relocations", "transfers", "bundle", "review-bundles", "record.json", "review-runs", "review-triage", "starts", "releases", "policy", "adr":
-			structured = name == "manifest.json" || name == "storage-retention.json" || name == "plan.json" ||
-				(k.Type != "releases" && k.Type != "policy" && k.Type != "transfers" && !strings.HasSuffix(name, ".transcript") && !strings.HasSuffix(name, ".ndjson"))
+		case "releases":
+			structured = name == "manifest.json"
+		case "policy":
+			structured = name == "storage-retention.json"
+		case "transfers":
+			structured = name == "plan.json"
+		case "review-runs":
+			structured = strings.HasSuffix(name, ".json")
+		case "attestation", "generation.json", "spec-graph.json", "specs", "spec-amendments", "roadmaps", "actions", "relocations", "bundle", "review-bundles", "record.json", "review-triage", "starts", "adr":
+			structured = true
 		}
 		if structured {
 			if info.Size() > storageRecordLimit {
@@ -288,6 +299,11 @@ func (s *storageSources) consume(kind, scope, rel string, raw []byte) {
 			s.target(spec, "bytes", "release")
 		}
 	case "policy":
+		if rel != InstanceRel(s.root, "policy/storage-retention.json") {
+			g.loss("", "invalid-retention-policy")
+			return
+		}
+		g.declared = true
 		var policy struct {
 			Version int      `json:"schema_version"`
 			Holds   []string `json:"holds"`
@@ -297,6 +313,11 @@ func (s *storageSources) consume(kind, scope, rel string, raw []byte) {
 			} `json:"readers"`
 		}
 		if rejectDuplicateJSONKeys(raw, false, true) != nil || strictJSONBytes(raw, &policy) != nil || policy.Version != 1 {
+			g.loss("", "invalid-retention-policy")
+			return
+		}
+		var fields map[string]json.RawMessage
+		if json.Unmarshal(raw, &fields) != nil || bytes.Equal(fields["holds"], []byte("null")) || bytes.Equal(fields["readers"], []byte("null")) {
 			g.loss("", "invalid-retention-policy")
 			return
 		}
@@ -387,8 +408,10 @@ func (s *storageSources) finish() {
 			g.link(id, f.Target)
 		}
 	}
+	singleMember := map[string]string{}
+	roadmaps := InstancePath(s.root, "roadmaps")
 	for filename := range s.texts.data {
-		if filepath.Dir(filename) != InstancePath(s.root, "roadmaps") || !strings.HasSuffix(filename, ".md") || strings.EqualFold(filepath.Base(filename), "README.md") {
+		if filepath.Dir(filename) != roadmaps || !strings.HasSuffix(filename, ".md") || strings.EqualFold(filepath.Base(filename), "README.md") {
 			continue
 		}
 		rm, err := parseRoadmapFile(s.texts, filename, strings.TrimSuffix(filepath.Base(filename), ".md"), false)
@@ -413,6 +436,14 @@ func (s *storageSources) finish() {
 				continue
 			}
 			g.scopes[mid] = &storageClock{}
+			// A one-member milestone may inherit that member’s approval.
+			// Accept only its actual sole member with the sealed digest.
+			if len(m.Specs) == 1 {
+				ref, err := ParseArtifactRef(m.Specs[0])
+				if err == nil && ref.Kind == "spec" {
+					singleMember[mid] = g.local(ref)
+				}
+			}
 			g.link(id, mid)
 			for _, spec := range m.Specs {
 				g.link(mid, spec)
@@ -431,7 +462,8 @@ func (s *storageSources) finish() {
 		}
 	}
 	for _, child := range s.children {
-		if child.BundleDigest == "" || s.bundles[child.BundleID] != child.BundleDigest || s.bundleScopes[child.BundleID] != child.Scope {
+		bound := s.bundleScopes[child.BundleID]
+		if child.BundleDigest == "" || s.bundles[child.BundleID] != child.BundleDigest || bound == "" || (bound != child.Scope && bound != singleMember[child.Scope]) {
 			g.loss("", "child-seal-binding")
 		}
 	}
