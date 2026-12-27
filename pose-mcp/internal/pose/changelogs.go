@@ -1,6 +1,8 @@
 package pose
 
 import (
+	relcap "github.com/harne8/pose-mcp/internal/release"
+
 	"fmt"
 	"os"
 	"path/filepath"
@@ -8,27 +10,8 @@ import (
 	"strings"
 )
 
-// ChangelogFragment is one unreleased news fragment
-// (pose-release-changelog): the user-facing record a spec earns at closeout,
-// consolidated per release at cut time (conductor-release-cut).
-type ChangelogFragment struct {
-	Spec     string `json:"spec"`
-	Category string `json:"category"`
-	Breaking bool   `json:"breaking"`
-	Refs     string `json:"refs,omitempty"`
-	Body     string `json:"body"`
-	Path     string `json:"path"`
-}
-
-// Changelog is the aggregate view: pending fragments plus consolidated
-// release files (.pose/changelogs/<version>.md).
-type Changelog struct {
-	Unreleased []ChangelogFragment `json:"unreleased"`
-	Releases   []string            `json:"releases"`
-	// Version content when a specific version was requested.
-	Version     string `json:"version,omitempty"`
-	VersionBody string `json:"version_body,omitempty"`
-}
+type ChangelogFragment = relcap.ChangelogFragment
+type Changelog = relcap.Changelog
 
 func (s Store) changelogsDir() string { return InstancePath(s.Root, "changelogs") }
 
@@ -48,14 +31,7 @@ func (s Store) GetChangelog(version string) (*Changelog, error) {
 				continue
 			}
 			fm, body := SplitFrontmatter(string(raw))
-			out.Unreleased = append(out.Unreleased, ChangelogFragment{
-				Spec:     fm["spec"],
-				Category: fm["category"],
-				Breaking: fm["breaking"] == "true",
-				Refs:     fm["refs"],
-				Body:     strings.TrimSpace(stripHTMLComments(body)),
-				Path:     path,
-			})
+			out.Unreleased = append(out.Unreleased, relcap.ReadFragment(fm, body, path))
 		}
 	}
 	sort.Slice(out.Unreleased, func(i, j int) bool { return out.Unreleased[i].Spec < out.Unreleased[j].Spec })
@@ -118,16 +94,4 @@ func validVersionName(v string) bool {
 	return true
 }
 
-func stripHTMLComments(s string) string {
-	for {
-		start := strings.Index(s, "<!--")
-		if start < 0 {
-			return s
-		}
-		end := strings.Index(s[start:], "-->")
-		if end < 0 {
-			return s[:start]
-		}
-		s = s[:start] + s[start+end+3:]
-	}
-}
+func stripHTMLComments(s string) string { return relcap.StripHTMLComments(s) }

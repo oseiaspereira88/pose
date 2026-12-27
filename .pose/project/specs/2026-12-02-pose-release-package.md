@@ -1,6 +1,6 @@
 ---
 slug: pose-release-package
-status: draft
+status: in-progress
 created_at: 2026-12-02
 completed_at:
 supersedes:
@@ -9,6 +9,8 @@ remediates:
 priority: 33
 components: pose-mcp
 task_type: refactor
+delivers: capability:release-package
+surface: standard
 ---
 
 # Spec: Pacote de release e changelog
@@ -39,17 +41,50 @@ O que não está nos requisitos abaixo.
 
 ## 3. Technical Plan
 
-Os artefatos e os alvos de entrega são fixados antes do start.
+### Artifacts
+- created: .pose/execution/starts/pose-release-package.json
+- modified: pose-mcp/internal/pose/changelogs.go
+- modified: pose-mcp/internal/pose/changelog_policy.go
+- modified: pose-mcp/internal/pose/release_lifecycle.go
+- modified: pose-mcp/internal/cli/changelog_fill.go
+- modified: pose-mcp/internal/cli/release_manifests.go
+- created: pose-mcp/internal/release/changelog.go
+- created: pose-mcp/internal/release/notes.go
+- created: pose-mcp/internal/release/manifests.go
+- created: pose-mcp/internal/release/release_test.go
+- created: pose-mcp/internal/release/README.md
+- modified: pose-mcp/ARCHITECTURE.md
+- modified: README.md
+
+### Delivery targets
+- capability:release-package module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
 
 ## 4. Tasks
 
-- [ ] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
+- [x] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
 - [ ] Implementar e testar
 - [ ] Revisão e fechamento em lote
 
 ## 6. Validation
 
-A estratégia e o rastreio dos requisitos são escritos antes do start.
+### Strategy
+
+R1 cobre política de categorias, formatação, notas, versões, checksums e manifestos de pacote sem publicar releases. R2 compara leituras pela CLI e MCP e testa os adaptadores. R3 executa a guarda de imports.
+
+### Execution log
+
+Extraídos precedência semântica, digest e notas com contratos declarados,
+política de categorias, fragmentos, checksums e renderização Homebrew/WinGet.
+A leitura MCP de changelog já entra pelo Store e agora usa o tipo e a
+projeção do pacote. As sessões stdio antes e depois coincidiram nos 307195
+bytes de initialize, tools/list e pose_get_changelog. Sem release. O corte,
+a verificação de tags e a publicação ainda passam pelos adaptadores.
+
+### Requirement trace
+
+- R1 [deferred-integration: faltam corte e publicação] test:TestReleaseRendering
+- R2 [deferred-integration: adaptadores ainda orquestram o ciclo de release] test:TestGetChangelogUnreleasedAndReleases
+- R3 [satisfied] test:TestCoreDirection
 
 ## 7. Final Report
 
