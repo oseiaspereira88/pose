@@ -7,7 +7,6 @@ import (
 	"strings"
 	"testing"
 	"time"
-	"unicode/utf8"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
@@ -60,15 +59,16 @@ func TestThePickerPreviewIsOnePOSIXWordTheLoginShellCanParse(t *testing.T) {
 
 // R2: a list line carries the state, the agent and the age in columns, the label last.
 func TestTheStateGlyphIsOneCellAndEveryStateHasOne(t *testing.T) {
+	t.Setenv("LC_ALL", "C.UTF-8")
 	for _, state := range []string{"running", "completed", "failed", "stalled", "interrupted", "other"} {
-		if len([]rune(delegateStateGlyph(state))) != 1 {
+		if pickerCells(delegateStateGlyph(state)) != 1 {
 			t.Errorf("state %s has no one-cell glyph", state)
 		}
 	}
 }
 
 // R2/R3: the rows and the arguments of the picker. The state column is as wide as the widest
-// "glyph state" in code points, so no state shifts the columns after it; the id leads and is
+// "glyph state" in cells, so no state shifts the columns after it; the id leads and is
 // hidden; the layout is reversed with a border and a header over the same columns.
 func TestThePickerRowsAlignEveryStateAndTheArgumentsHideTheID(t *testing.T) {
 	candidates := []posemodel.DelegationAttempt{
@@ -82,7 +82,7 @@ func TestThePickerRowsAlignEveryStateAndTheArgumentsHideTheID(t *testing.T) {
 			t.Errorf("the id does not lead row %d: %q", i, line)
 		}
 		_, rest, _ := strings.Cut(line, "\t")
-		at := utf8.RuneCountInString(rest[:strings.Index(rest, string(candidates[i].Agent[0])+" ")])
+		at := pickerCells(rest[:strings.Index(rest, string(candidates[i].Agent[0])+" ")])
 		agentAt = append(agentAt, at)
 	}
 	for _, at := range agentAt {
@@ -90,7 +90,7 @@ func TestThePickerRowsAlignEveryStateAndTheArgumentsHideTheID(t *testing.T) {
 			t.Fatalf("the agent column shifts between states: %v", agentAt)
 		}
 	}
-	if want := utf8.RuneCountInString("◐ interrupted"); agentAt[0] < want {
+	if want := pickerCells("◐ interrupted"); agentAt[0] < want {
 		t.Errorf("the state column (%d) is narrower than the widest state (%d)", agentAt[0], want)
 	}
 	args := strings.Join(pickerArgs("PREVIEW", candidates), "\x00")
@@ -101,7 +101,26 @@ func TestThePickerRowsAlignEveryStateAndTheArgumentsHideTheID(t *testing.T) {
 	}
 	header := pickerArgs("P", candidates)
 	hdr := header[len(header)-1]
-	if got := utf8.RuneCountInString(hdr[:strings.Index(hdr, "AGENT")]); got != agentAt[0] {
+	if got := pickerCells(hdr[:strings.Index(hdr, "AGENT")]); got != agentAt[0] {
 		t.Errorf("the header does not line up with the rows: %q", hdr)
+	}
+}
+
+func TestThePickerCellsRespectWideCombiningAndAmbiguousGlyphs(t *testing.T) {
+	t.Setenv("LANG", "en_US.UTF-8")
+	t.Setenv("LC_CTYPE", "zh_CN.UTF-8")
+	t.Setenv("LC_ALL", "")
+	if pickerCells("界e\u0301·") != 5 || padCells("·", 3) != "· " {
+		t.Fatal("CJK cells")
+	}
+	for _, locale := range []string{"ja_JP.UTF-8", "ko-KR", "zh.UTF-8"} {
+		t.Setenv("LC_ALL", locale)
+		if pickerCells("·") != 2 {
+			t.Fatal(locale)
+		}
+	}
+	t.Setenv("LC_ALL", "C")
+	if pickerCells("界e\u0301·") != 4 || padCells("·", 3) != "·  " {
+		t.Fatal("narrow ambiguous cells")
 	}
 }

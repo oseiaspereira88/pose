@@ -70,3 +70,4 @@ Executar o preview com caminhos contendo espaços, aspas e barras invertidas em 
 ### Execution log
 
 - 2026-12-27. R1. O caminho com barras consecutivas, apóstrofo, espaço, dólar e barra final falhou no fish 4.0.2 por aspas desbalanceadas. Com as barras escapadas fora das aspas, sh e fish executaram o preview. O teste com CI=true passou e exige fish em CI.
+- 2026-12-27. R2. TestThePickerCellsRespectWideCombiningAndAmbiguousGlyphs e os testes de linhas, estado e seleção passaram sob LC_ALL=ja_JP.UTF-8. A largura ambígua usa LC_ALL, LC_CTYPE ou LANG. TestDelegateWatchPicksARun precisou de XDG_STATE_HOME privado fora do sandbox, que remapeia o dono de /.
