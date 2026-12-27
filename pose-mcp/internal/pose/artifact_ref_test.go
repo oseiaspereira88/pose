@@ -564,3 +564,39 @@ func TestAnUnreadableDeclarationIsReportedAsSuch(t *testing.T) {
 		t.Fatalf("Resolver11DeclarationReadReason: %v", err)
 	}
 }
+
+func TestArtifactGraphSnapshotReauthorizesAndCopiesDirectSpecs(t *testing.T) {
+	graph, names := artifactGraphChain(1, func(int) string { return "proj.local" })
+	resolver := artifactGraphFixture(t, graph)
+	store, err := resolver.Roots.StoreFor("proj.local")
+	if err != nil {
+		t.Fatal(err)
+	}
+	federatedTestGit(t, store.Root, "init", "-q")
+	commitMaterialFixture(t, store.Root)
+	store.FederatedResolver = &resolver
+	store.FederatedProjectID = "proj.local"
+	base, view := store.beginGovernanceReadView()
+	query := base.withGovernanceReadView(view, "start")
+	r := query.FederatedResolver.WithSpecSnapshots()
+	allowed := true
+	r.Authorize = func(string) bool { return allowed }
+	first := r.Resolve("proj.local", names[0])
+	if !first.Resolved || first.Revision == "" || len(first.Dependencies) != 1 {
+		t.Fatalf("%+v", first)
+	}
+	first.Dependencies[0].Slug = "altered"
+	second := r.Resolve("proj.local", names[0])
+	if len(second.Dependencies) != 1 || second.Dependencies[0].String() != names[1] {
+		t.Fatalf("shared dependency slice %+v", second)
+	}
+	allowed = false
+	if got := r.ValidateGraph("proj.local", names[0]); got != "unauthorized-project" {
+		t.Fatal(got)
+	}
+	allowed = true
+	view.audit()
+	if r.Resolve("proj.local", names[0]).Resolved {
+		t.Fatal("resolution escaped the read view")
+	}
+}

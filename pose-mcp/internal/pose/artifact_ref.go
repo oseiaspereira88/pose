@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 )
@@ -190,6 +191,28 @@ func (r ArtifactResolver) resolve(localProject, raw string, redirectPath map[str
 		out.State = "unavailable-project"
 		out.Diagnostic = strings.TrimPrefix(err.Error(), "pose: ")
 		return out
+	}
+	// A direct spec in a captured catalogue has one body and dependency
+	// list. Admit the root and ask authorization on every traversal. Never
+	// memoize a redirect (its target needs a fresh authorization and depth
+	// check), a failure, or an aggregate with transitive decisions.
+	type directSpecKey struct {
+		snapshot *specSnapshot
+		files    *governanceReadViewFiles
+		slug     string
+		layout   int
+	}
+	var key directSpecKey
+	if files, ok := r.fsys().(*governanceReadViewFiles); ok && r.snapshots != nil && s.specs != nil && ref.Kind == "spec" && files.view.operation != nil {
+		if source, ok := s.fsys().(*governanceReadViewFiles); ok && source.view == files.view && source.producer == files.producer && files.view.begin() == nil {
+			defer files.view.end()
+			key = directSpecKey{s.specs, files, ref.Slug, InstanceLayoutVersion(s.Root)}
+			if cached, ok := r.snapshots.Load(key); ok {
+				result := cached.(ArtifactResolution)
+				result.Dependencies = slices.Clone(result.Dependencies)
+				return result
+			}
+		}
 	}
 	var pending bool
 	var operationID string
@@ -415,6 +438,11 @@ func (r ArtifactResolver) resolve(localProject, raw string, redirectPath map[str
 		}
 	} else {
 		markArtifactResolverRevisionUnknown(r.fsys(), s.Root, ref.Project, localProject, "artifact source root is not its own Git worktree")
+	}
+	if key.snapshot != nil && out.Revision != "" {
+		saved := out
+		saved.Dependencies = slices.Clone(out.Dependencies)
+		r.snapshots.Store(key, saved)
 	}
 	return out
 }
