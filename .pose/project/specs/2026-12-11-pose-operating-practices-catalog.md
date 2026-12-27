@@ -1,6 +1,6 @@
 ---
 slug: pose-operating-practices-catalog
-status: draft
+status: in-progress
 created_at: 2026-12-11
 completed_at:
 supersedes:
@@ -9,6 +9,8 @@ remediates:
 priority: 3
 components: pose-mcp
 task_type: feature
+surface: minimal
+delivers: capability:pose-operating-practices-catalog
 ---
 
 # Spec: Catálogo distribuído de práticas de operação do POSE
@@ -43,7 +45,55 @@ Práticas de um ambiente de agente específico. Substituir o manual.
 Catálogo como arquivo estruturado do pose-dist, gerador junto ao do scaffold, testes no pacote do scaffold.
 
 ### Artifacts
-- created: .pose/specs/2026-12-11-pose-operating-practices-catalog.md
+- created: .pose/execution/starts/pose-operating-practices-catalog.json
+- created: .pose/governance/rules/operating-practices.json
+- created: pose-mcp/internal/scaffold/dist/.pose/rules/operating-practices.json
+- created: pose-mcp/internal/scaffold/practices/catalog.go
+- created: pose-mcp/internal/scaffold/practices_test.go
+- created: docs-site/docs/operating-practices.md
+- created: docs-site/docs/operating-practices.pt-BR.md
+- modified: docs-site/mkdocs.yml
+- modified: pose-mcp/internal/scaffold/gen/main.go
+- modified: .agents/skills/pose-feature/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/.agents/skills/pose-feature/SKILL.md
+- modified: .agents/skills/pose-bugfix/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/.agents/skills/pose-bugfix/SKILL.md
+- modified: .agents/skills/pose-review/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/.agents/skills/pose-review/SKILL.md
+- modified: .agents/skills/pose-spec-closeout/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/.agents/skills/pose-spec-closeout/SKILL.md
+- modified: .agents/skills/pose-knowledge/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/.agents/skills/pose-knowledge/SKILL.md
+- modified: .agents/skills/pose-recurrence-escalation/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/.agents/skills/pose-recurrence-escalation/SKILL.md
+- modified: .pose/governance/workflows/feature.md
+- modified: pose-mcp/internal/scaffold/dist/.pose/workflows/feature.md
+- modified: .pose/governance/workflows/bugfix.md
+- modified: pose-mcp/internal/scaffold/dist/.pose/workflows/bugfix.md
+- modified: .pose/governance/workflows/review.md
+- modified: pose-mcp/internal/scaffold/dist/.pose/workflows/review.md
+- modified: locales/pt-BR/.agents/skills/pose-feature/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-feature/SKILL.md
+- modified: locales/pt-BR/.agents/skills/pose-bugfix/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-bugfix/SKILL.md
+- modified: locales/pt-BR/.agents/skills/pose-review/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-review/SKILL.md
+- modified: locales/pt-BR/.agents/skills/pose-spec-closeout/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-spec-closeout/SKILL.md
+- modified: locales/pt-BR/.agents/skills/pose-knowledge/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-knowledge/SKILL.md
+- modified: locales/pt-BR/.agents/skills/pose-recurrence-escalation/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-recurrence-escalation/SKILL.md
+- modified: locales/pt-BR/.pose/workflows/feature.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/workflows/feature.md
+- modified: locales/pt-BR/.pose/workflows/bugfix.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/workflows/bugfix.md
+- modified: locales/pt-BR/.pose/workflows/review.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/workflows/review.md
+
+### Delivery targets
+
+- capability:pose-operating-practices-catalog module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/scaffold/gen/main.go
 
 ## 4. Tasks
 
