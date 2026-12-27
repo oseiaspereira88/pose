@@ -82,7 +82,7 @@ separada dessa pendência.
 
 ## Frente 08 — 08.03
 
-. 1d5ecf015 isolou a contagem por comando
+`pose-runtime-memo-hits-and-git-config-key`. 1d5ecf015 isolou a contagem por comando
 (R1) e testou a recusa de acerto com um byte disponível (R3). R2 retirado
 na própria spec. Antes, um acerto era atribuído a dois comandos. Agora o
 comando sem leitura informa zero. 13 testes passaram com e sem -race,
