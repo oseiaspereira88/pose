@@ -78,7 +78,7 @@ possivelmente obsoleta e a propaga (drift em cascata). Por isso:
    spec X?", "a spec Y já entrega isto?".
 3. **Confirmação humana (obrigatória nas transições consequentes):** antes de
    gravar `[spawned: <slug>]`, `[covered: <slug>]` ou `[duplicate: <slug>]`,
-   **PARE e confirme com o usuário** — apresente a disposição proposta e o motivo,
+   revalide o aceite existente. Se faltar, apresente a proposta e o motivo
    e só grave após o aceite. Essas três transições ou criam trabalho novo ou
    descartam silenciosamente um follow-up; um veredito errado se propaga.
    `[open]`, `[done]` e `[wont-do: <motivo>]` seguem direto (baixo risco).
@@ -136,7 +136,7 @@ Antes de revisar ou fechar tarefa entre projetos, rode `pose context --task <xre
    `pose review attest` ou `pose review record`, junto com o digest atual;
    um ID de bundle sozinho não seleciona a autoridade.
    ```bash
-   pose review record spec:<slug> --reviewer <execução> --decision approved \
+   pose review record spec:<slug> --reviewer <execução> --decision <decision> \
      --evidence report:<relatório>.md --evidence requirement-trace:spec --apply
    ```
    Sem `--apply` o comando é dry-run. A independência exigida é
@@ -154,13 +154,12 @@ Antes de revisar ou fechar tarefa entre projetos, rode `pose context --task <xre
    pose followups --all --similarity 45  # afrouxa o limiar para ver mais candidatos
    ```
    Para cada follow-up da spec: julgue semanticamente, proponha a disposição e
-   **confirme com o usuário antes de gravar** `spawned`/`covered`/`duplicate`.
+   verifique a autorização do usuário antes de gravar `spawned`/`covered`/`duplicate`.
 7. Aplicar a transição de ciclo de vida pelo gate, não à mão:
    ```bash
    pose close <referência-da-spec> [--expect-context <digest>]   # xref externo exige token fresco e binding explícito
    ```
-   Edição manual do frontmatter (`status: done`, `completed_at: <YYYY-MM-DD>`)
-   só quando o fluxo Git exigir — e preservando o mesmo gate, nunca contornando-o.
+   Relate o fechamento manual legado como limite e preserve o mesmo gate.
    Se ele imprimir `close.next`, siga: um marco é fechado quando é atingido, não no fim do roadmap. Sele e ateste `milestone:<roadmap>/<id>` e rode `pose close milestone:<roadmap>/<id>`; o fechamento do último marco indica `pose close roadmap:<roadmap>`. `pose state --attention` lista o que foi atingido e segue aberto como `milestone-reached`.
    Isso vale para marco de vários membros. Um marco de um membro não tem revisão própria: ele vale quando a spec está fechada e aprovada, salvo se uma revisão gravada no marco o recusou ou se suas arestas não se sustentam, e a revisão da spec responde pelo gate de saída. Um roadmap pode declarar `unreviewed_milestones: <motivo>` no frontmatter para marcos antigos com todos os membros terminais; a revisão do roadmap sela e lê o motivo.
 8. Produzir o **changelog fragment** (pose-release-changelog) — o registro
@@ -209,3 +208,22 @@ Antes de revisar ou fechar tarefa entre projetos, rode `pose context --task <xre
 - Deixar follow-up sem tag (o gate bloqueia, mas a tentação é remover o follow-up — registre-o como `[wont-do: …]` em vez de apagar o histórico).
 - Usar `[open]` como lixeira: se não há intenção real de retomar, é `[wont-do: <motivo>]`.
 - Escrever ownership em qualquer lugar que não o grupo final `(owner:… crit:… review:…)`.
+
+## Escolher a próxima ação
+
+Reutilize o escopo existente e os gates adotados. Para mudança trivial
+autorizada, execute a verificação local aplicável. Reproduza a regressão
+e acrescente um teste localizado. Para mudança de contrato, documente
+compatibilidade e consumidores na spec pertinente. Só encaminhe uma
+decisão material quando faltar autoridade. Apresente opções e consequências.
+A resposta por si só não altera a política.
+
+Use `pose state --attention --actor <role>` para busca literal ou
+`pose state --attention --holder <principal>` para papéis configurados.
+Confira cobertura, alvo e fase. Agrupe pedidos relacionados para leitura,
+preservando IDs e resultados. Na retomada revalide digest, revisão,
+objeto, ator, efeitos e política atual. Reutilize autorização suficiente.
+Trate a recusa antes de propor substituição material. Exija evidência da
+operação externa. Use `pose action fulfil` somente com execução independente
+elegível e conclusão registrada. Relate a falta de capacidade ou o fechamento
+manual legado como limite. Preserve os gates e não presuma aprovação.

@@ -1688,3 +1688,22 @@ O inventário atual em `work` separa ocorrências, cobertura, intenções e
 pares únicos de requisito ativo e parcela declarados incompletos. Confira
 as perdas e exclusões antes de interpretar zeros. Nenhum volume comprova
 produtividade, adoção ou eficácia.
+
+## Escolher a próxima ação
+
+Reutilize o escopo existente e os gates adotados. Para mudança trivial
+autorizada, execute a verificação local aplicável. Reproduza a regressão
+e acrescente um teste localizado. Para mudança de contrato, documente
+compatibilidade e consumidores na spec pertinente. Só encaminhe uma
+decisão material quando faltar autoridade. Apresente opções e consequências.
+A resposta por si só não altera a política.
+
+Use `pose state --attention --actor <role>` para busca literal ou
+`pose state --attention --holder <principal>` para papéis configurados.
+Confira cobertura, alvo e fase. Agrupe pedidos relacionados para leitura,
+preservando IDs e resultados. Na retomada revalide digest, revisão,
+objeto, ator, efeitos e política atual. Reutilize autorização suficiente.
+Trate a recusa antes de propor substituição material. Exija evidência da
+operação externa. Use `pose action fulfil` somente com execução independente
+elegível e conclusão registrada. Relate a falta de capacidade ou o fechamento
+manual legado como limite. Preserve os gates e não presuma aprovação.

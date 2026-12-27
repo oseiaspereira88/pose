@@ -14,7 +14,7 @@ import (
 // restricts each phase, then residual debt. Read-only; the same domain
 // function backs the MCP `pose_obligations` tool.
 func cmdStateAttention(root string, args []string, stdout, stderr io.Writer) int {
-	const usage = "Usage: pose state --attention [--scope <ref>] [--actor <principal|role>] [--phase <phase>] [--kind <category>] [--json]"
+	const usage = "Usage: pose state --attention [--scope <ref>] [--actor <principal|role> | --holder <principal>] [--phase <phase>] [--kind <category>] [--json]"
 	var q pose.ObligationQuery
 	jsonOutput := false
 	for i := 0; i < len(args); i++ {
@@ -22,7 +22,7 @@ func cmdStateAttention(root string, args []string, stdout, stderr io.Writer) int
 		case "--attention":
 		case "--json":
 			jsonOutput = true
-		case "--scope", "--actor", "--phase", "--kind", "--state":
+		case "--holder", "--scope", "--actor", "--phase", "--kind", "--state":
 			if i+1 >= len(args) {
 				return usageError(stderr, usage)
 			}
@@ -30,6 +30,8 @@ func cmdStateAttention(root string, args []string, stdout, stderr io.Writer) int
 			switch args[i-1] {
 			case "--scope":
 				q.Scope = args[i]
+			case "--holder":
+				q.Holder = args[i]
 			case "--actor":
 				q.Actor = args[i]
 			case "--phase":
@@ -42,6 +44,9 @@ func cmdStateAttention(root string, args []string, stdout, stderr io.Writer) int
 		default:
 			return usageError(stderr, usage)
 		}
+	}
+	if q.Actor != "" && q.Holder != "" {
+		return usageError(stderr, usage)
 	}
 	actor := q.Actor
 	// The actor filters what is shown first; every obligation stays in the
@@ -96,7 +101,17 @@ func cmdStateAttention(root string, args []string, stdout, stderr io.Writer) int
 	for _, limitation := range report.Snapshot.Limitations {
 		out.Field("attention.limitation", limitation)
 	}
+	out.Field("attention.actor_matching", attention.Filter)
+	for _, p := range attention.Steps {
+		out.Field("attention.action."+p.ID, fmt.Sprintf("%s phase=%s interrupt=%t %s %s", p.Class, p.Phase, p.Interrupt, p.Condition, p.Limit))
+	}
+	for _, g := range attention.Guidance {
+		out.Field("attention.guidance", g)
+	}
 	who := actor
+	if q.Holder != "" {
+		who = q.Holder
+	}
 	if who == "" {
 		who = "a person or role"
 	}

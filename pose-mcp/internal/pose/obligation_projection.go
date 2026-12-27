@@ -17,6 +17,7 @@ import (
 // ObligationQuery filters the projection. Every field is optional; an empty
 // Scope reads every non-terminal spec.
 type ObligationQuery struct {
+	Holder       string `json:"holder,omitempty"`
 	Scope        string `json:"scope,omitempty"`
 	Actor        string `json:"actor,omitempty"`
 	Category     string `json:"category,omitempty"`
@@ -134,6 +135,9 @@ const ObligationReportSchemaVersion = 1
 
 // ProjectObligations aggregates obligations read-only. It changes no file.
 func (s Store) ProjectObligations(q ObligationQuery) (ObligationReport, error) {
+	if q.Holder != "" && (!validReviewPrincipal(q.Holder) || strings.ContainsAny(q.Holder, "* \t") || q.Actor != "") {
+		return ObligationReport{}, fmt.Errorf("holder requires one concrete principal and excludes actor")
+	}
 	return s.projectObligationsAttempt(q, 0)
 }
 
@@ -226,6 +230,7 @@ func (s Store) projectObligationsAttempt(q ObligationQuery, attempt int) (Obliga
 				cov.State, cov.Detail = CoverageStateUnsupported, "action requests are not available in this engine"
 				return nil, nil
 			}
+			store.actionHolder = q.Holder
 			store.actionObservedAt, _ = time.Parse(time.RFC3339, report.Snapshot.GeneratedAt)
 			return actionRequestObligationSource(store, project, specs, q.Scope == "", report.producerState["action-requests"])
 		}},

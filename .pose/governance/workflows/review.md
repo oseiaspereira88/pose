@@ -184,3 +184,21 @@ Attach this section to the review:
 - **Focus:** functional correctness, spec consistency, regression and security risk, operability, validation quality, and actionable feedback.
 - **Anti-patterns:** approve without sufficient evidence; review style while ignoring functional risk; request unrelated changes; block progress on subjective preference.
 - **Handoff:** state the decision, severity and evidence for each finding, safe merge or deployment conditions, accepted risks, and recommended monitoring.
+
+## Choose the next action
+
+Use the existing scope and its adopted gates. For an authorized trivial
+change run the applicable local check. Reproduce a regression and add a
+focused test. For a contract change record compatibility and affected
+callers in the relevant spec. Ask a material question only when authority
+is missing. Give options and consequences. A decision alone changes no policy.
+
+Use `pose state --attention --actor <role>` for literal matching or
+`pose state --attention --holder <principal>` for configured action roles.
+Check coverage, target and phase. Group related requests for reading,
+keeping each ID and outcome. On return recheck digest, revision, subject,
+actor, effects and current policy. Reuse sufficient authority. Remediate a
+decline before proposing any material replacement. Require evidence for
+external work. Use `pose action fulfil` only with an eligible independent
+run and recorded conclusion. Report missing capability or legacy manual
+closeout as a limitation. Never infer approval or bypass a gate.

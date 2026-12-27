@@ -75,7 +75,7 @@ func PresentActionRequests(views []ActionRequestView, actor string) ActionPresen
 			}
 		}
 		if earliest == "" {
-			earliest = PhaseRelease
+			earliest = EffectAdvisory
 		}
 		sort.Slice(restricts, func(i, j int) bool { return phaseOrder[restricts[i]] < phaseOrder[restricts[j]] })
 		key := r.Origin + "|" + earliest
@@ -103,6 +103,12 @@ func PresentActionRequests(views []ActionRequestView, actor string) ActionPresen
 			return a.Interrupt
 		}
 		if phaseOrder[a.EarliestPhase] != phaseOrder[b.EarliestPhase] {
+			if a.EarliestPhase == EffectAdvisory {
+				return false
+			}
+			if b.EarliestPhase == EffectAdvisory {
+				return true
+			}
 			return phaseOrder[a.EarliestPhase] < phaseOrder[b.EarliestPhase]
 		}
 		return a.Origin < b.Origin

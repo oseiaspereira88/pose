@@ -63,3 +63,22 @@ Sem diff, siga a decisão de AGENTS.md. Com diff, use a prévia descrita abaixo.
 - **Foco:** alterações mínimas com alto impacto; aderência ao escopo e convenções locais; validação determinística após cada incremento relevante; comunicação clara de trade-offs e riscos residuais.
 - **Anti-padrões:** expandir escopo com refactors não solicitados; alterar contratos públicos sem atualizar spec/docs; acumular mudanças grandes sem checkpoints; corrigir sintomas sem investigar causa raiz.
 - **Handoff:** diff resumido com rationale técnico; comandos executados e resultados objetivos; limitações, riscos e follow-ups; pontos que exigem atenção especial no review.
+
+## Escolher a próxima ação
+
+Reutilize o escopo existente e os gates adotados. Para mudança trivial
+autorizada, execute a verificação local aplicável. Reproduza a regressão
+e acrescente um teste localizado. Para mudança de contrato, documente
+compatibilidade e consumidores na spec pertinente. Só encaminhe uma
+decisão material quando faltar autoridade. Apresente opções e consequências.
+A resposta por si só não altera a política.
+
+Use `pose state --attention --actor <role>` para busca literal ou
+`pose state --attention --holder <principal>` para papéis configurados.
+Confira cobertura, alvo e fase. Agrupe pedidos relacionados para leitura,
+preservando IDs e resultados. Na retomada revalide digest, revisão,
+objeto, ator, efeitos e política atual. Reutilize autorização suficiente.
+Trate a recusa antes de propor substituição material. Exija evidência da
+operação externa. Use `pose action fulfil` somente com execução independente
+elegível e conclusão registrada. Relate a falta de capacidade ou o fechamento
+manual legado como limite. Preserve os gates e não presuma aprovação.

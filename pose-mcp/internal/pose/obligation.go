@@ -19,6 +19,7 @@ import (
 // the running execution (Waiting), and which phase of which scope it
 // restricts (Effects).
 type Obligation struct {
+	Handoff       *ActionHandoff   `json:"action_handoff,omitempty"`
 	Timing        *ConditionTiming `json:"condition_timing,omitempty"`
 	NextStep      *ActionNextStep  `json:"next_step,omitempty"`
 	SchemaVersion int              `json:"schema_version"`

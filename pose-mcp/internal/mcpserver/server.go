@@ -1556,18 +1556,22 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		return map[string]any{"requests": filtered, "count": len(filtered)}, nil
 	case "pose_obligations":
 		var a struct {
-			Scope string `json:"scope"`
-			Actor string `json:"actor"`
-			Kind  string `json:"kind"`
-			Phase string `json:"phase"`
-			State string `json:"state"`
+			Holder string `json:"holder"`
+			Scope  string `json:"scope"`
+			Actor  string `json:"actor"`
+			Kind   string `json:"kind"`
+			Phase  string `json:"phase"`
+			State  string `json:"state"`
 		}
 		if err := json.Unmarshal(args, &a); err != nil {
 			return nil, fmt.Errorf("pose_obligations: invalid arguments")
 		}
 		// Same domain function as `pose state --attention`: the actor groups
 		// the answer, it does not hide what blocks a phase.
-		report, err := store.ProjectObligations(pose.ObligationQuery{Scope: a.Scope, Category: a.Kind, Phase: a.Phase, Satisfaction: a.State})
+		if a.Holder != "" && a.Actor != "" {
+			return nil, fmt.Errorf("choose holder or actor")
+		}
+		report, err := store.ProjectObligations(pose.ObligationQuery{Holder: a.Holder, Scope: a.Scope, Category: a.Kind, Phase: a.Phase, Satisfaction: a.State})
 		if err != nil {
 			return nil, err
 		}
@@ -2859,7 +2863,8 @@ func baseToolDefinitions() []map[string]any {
 				"type": "object",
 				"properties": map[string]any{
 					"scope":      map[string]any{"type": "string", "description": "Optional spec:<slug>, milestone:<roadmap>/<id> or roadmap:<slug>; omit for every non-terminal spec"},
-					"actor":      map[string]any{"type": "string", "description": "Optional principal or role whose items attention lists first"},
+					"holder":     map[string]any{"type": "string", "description": "Concrete principal matching configured action roles or direct recipients. Excludes actor. No authority granted."},
+					"actor":      map[string]any{"type": "string", "description": "Literal principal or role, without membership expansion"},
 					"kind":       map[string]any{"type": "string", "description": "Optional category filter: dependency, judgment, evidence, reconciliation, remediation, release, actor-action, residual-debt"},
 					"phase":      map[string]any{"type": "string", "description": "Optional phase filter: start, execution, review, closeout, release"},
 					"state":      map[string]any{"type": "string", "description": "Optional satisfaction filter: pending, satisfied, waived, cancelled, invalidated"},

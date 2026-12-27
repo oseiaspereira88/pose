@@ -1,6 +1,6 @@
 ---
 slug: pose-proportional-next-action
-status: draft
+status: in-progress
 created_at: 2026-10-13
 completed_at:
 depends_on: pose-action-target-and-node-scoping, pose-action-request-recovery-and-preflight, pose-cli-mcp-operation-results, pose-action-request-presentation, pose-progressive-spec-surface
@@ -43,25 +43,44 @@ Esta escrita não implementa o comportamento. Preservar fontes canônicas, layou
 
 ### Artifacts
 
-Os paths são prospectivos. Somente esta spec é criada neste lote, atribuída a `pose-consolidation-batch-11-authoring`. Inventariar callers/testes e fixar ações exatas antes do start; testes abaixo ainda não existem nem foram executados.
-
-- created: .pose/specs/2026-10-13-pose-proportional-next-action.md
-- created: .pose/starts/pose-proportional-next-action.json
-- created: .pose/changelogs/unreleased/pose-proportional-next-action.md
-- modified: pose-mcp/internal/pose/action_presentation.go
-- modified: pose-mcp/internal/pose/obligation_projection.go
-- modified: pose-mcp/internal/pose/review_closeout.go
-- modified: pose-mcp/internal/cli/state_attention.go
-- created: pose-mcp/internal/pose/proportional_next_action_test.go
-- created: pose-mcp/internal/cli/proportional_next_action_test.go
-- created: pose-mcp/internal/mcpserver/proportional_next_action_test.go
-- modified: .pose/workflows/feature.md
-- modified: .pose/workflows/review.md
 - modified: .agents/skills/pose-feature/SKILL.md
 - modified: .agents/skills/pose-spec-closeout/SKILL.md
-
-- modified: .pose/indexes/validation-matrix.json
+- created: .pose/execution/starts/pose-proportional-next-action.json
+- modified: .pose/governance/validation-matrix.json
+- modified: .pose/governance/workflows/feature.md
+- modified: .pose/governance/workflows/review.md
+- modified: .pose/knowledge/state/components/pose-mcp.json
+- created: .pose/project/adr/2026-12-27-proportional-attention.md
+- modified: .pose/project/assessments/README.md
+- modified: .pose/project/assessments/consolidated.md
+- modified: .pose/project/assessments/pose-mcp.md
 - modified: POSE.md
+- modified: locales/pt-BR/.agents/skills/pose-feature/SKILL.md
+- modified: locales/pt-BR/.agents/skills/pose-spec-closeout/SKILL.md
+- modified: locales/pt-BR/.pose/workflows/feature.md
+- modified: locales/pt-BR/.pose/workflows/review.md
+- modified: pose-mcp/internal/cli/action.go
+- created: pose-mcp/internal/cli/proportional_next_action_test.go
+- modified: pose-mcp/internal/cli/state_attention.go
+- created: pose-mcp/internal/mcpserver/proportional_next_action_test.go
+- modified: pose-mcp/internal/mcpserver/server.go
+- modified: pose-mcp/internal/mcpserver/testdata/tool-catalog.golden.json
+- modified: pose-mcp/internal/pose/action_presentation.go
+- modified: pose-mcp/internal/pose/action_scoping.go
+- modified: pose-mcp/internal/pose/attention.go
+- modified: pose-mcp/internal/pose/obligation.go
+- modified: pose-mcp/internal/pose/obligation_projection.go
+- created: pose-mcp/internal/pose/proportional_next_action.go
+- created: pose-mcp/internal/pose/proportional_next_action_test.go
+- modified: pose-mcp/internal/pose/spec.go
+- modified: pose-mcp/internal/scaffold/dist/.agents/skills/pose-feature/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/.agents/skills/pose-spec-closeout/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/.pose/workflows/feature.md
+- modified: pose-mcp/internal/scaffold/dist/.pose/workflows/review.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-feature/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-spec-closeout/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/workflows/feature.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/workflows/review.md
 
 ### Delivery targets
 
@@ -70,6 +89,12 @@ Os paths são prospectivos. Somente esta spec é criada neste lote, atribuída a
 ### Approach and execution gates
 
 Executar depois de B08/B10/B12. Reutilizar apresentação/Attention/diagnostics e rotas existentes, sem duplicar readiness ou Store authority. Inventariar handlers/producer mappings, instruções root/scaffold/locales e consumidores antes de start; completar actions/paths para preservar paridade distribuída. Reconciliar ADR de obligations (autorizações observadas, next steps tipados e lifecycle pequeno) e classificação de compatibilidade dos filtros. Não escolher membership como novo default silencioso para query literal. A disponibilidade de delegação é dado da capability existente; não implementar dispatch/B20 nesta spec nem forçar dependência B20 para todo advisory/input.
+
+## 4. Tasks
+
+- R1–R3 — projetar titular configurado, responsabilidade e fase sem modificar os efeitos.
+- R4–R7 — qualificar rotas, retomada, agrupamento e autoridade observada.
+- R8–R9 — verificar jornadas locais e instruções distribuídas em inglês e português.
 
 ## 5. Decisions
 
@@ -101,28 +126,26 @@ Executar suíte Go do módulo e integração CLI/MCP/Attention dos produtores al
 
 ### Requirement trace
 
-| Requisito | Casos planejados |
-|---|---|
-| R1 | V1 |
-| R2 | V2, V7 |
-| R3 | V1, V2, V5, V7 |
-| R4 | V3, V8 |
-| R5 | V4, V6 |
-| R6 | V4, V5 |
-| R7 | V6 |
-| R8 | V7, V8 |
-| R9 | V1–V8 |
+- R1 [satisfied] test:TestProportionalNextActionCLI test:TestProportionalNextActionMCP
+- R2 [satisfied] test:TestProportionalNextAction test:TestProportionalNextActionReview
+- R3 [satisfied] test:TestProportionalNextActionCLI
+- R4 [satisfied] test:TestProportionalNextAction test:TestSkillLocaleParity
+- R5 [satisfied] test:TestProportionalNextActionReplay
+- R6 [satisfied] test:TestProportionalNextActionInputAndOperation test:TestProportionalNextActionCLIResume
+- R7 [satisfied] test:TestRelatedRequestsAreGroupedWithoutMergingAnswers test:TestProportionalNextAction
+- R8 [satisfied] test:TestToolsCall_ActionFulfil test:TestReviewRequestIsFulfilledOverTheCLI test:TestProportionalNextActionInputAndOperation test:TestProportionalNextActionCLIResume
+- R9 [satisfied] test:TestDistributedReviewSoundnessContract test:TestSkillLocaleParity test:TestProportionalNextActionReview
 
 ## 7. Final Report
 
 ### Delivered scope
 
-Spec draft escrita no lote 11. Implementação, testes funcionais, revisão e closeout pendentes; consultar [relatório da escrita](../reports/2026-10-13-pose-batch-11-authoring.md).
+R1–R9. Attention distingue a consulta literal da consulta por titular, preserva os bloqueios, agrupa por origem e fase e expõe o próximo passo com referências verificáveis. Rotas de mudanças e retomada nas instruções de feature, review e fechamento em inglês e português. Testes locais nos pacotes pose, cli, mcpserver e scaffold.
 
 ### Residual risks
 
-Semântica de query por role/holder e autorização observada exige compatibilidade deliberada. Similaridade de texto ou ausência de blocker não prova autorização. Jornadas completas de delegação continuam condicionadas à entrega B19/B20/B21; este delta não anuncia eficácia antes do piloto.
+Disponibilidade de agente é uma observação local sem execução de probes. A independência e a prova do resultado são conferidas pelo fluxo de execução. Nenhuma delegação real, adoção, eficácia ou autorização de escrita é inferida.
 
 ### Follow-ups
 
-Manter unidades e dependências restantes na matriz. Nenhuma disposition ou migração aplicada nesta escrita.
+Revisão independente e fechamento ficam para outra etapa.

@@ -7,6 +7,11 @@ import "sort"
 // obligation, merges ids or decides what blocks — the effects already say
 // that. Ordering inside a group is by id, not by urgency.
 type Attention struct {
+	Filter         string                     `json:"actor_matching"`
+	Steps          []ProportionalStep         `json:"actions,omitempty"`
+	Advisory       []string                   `json:"advisory,omitempty"`
+	Batches        map[string][]string        `json:"related_by_origin_and_phase,omitempty"`
+	Guidance       []string                   `json:"guidance"`
 	Timings        map[string]ConditionTiming `json:"condition_timings,omitempty"`
 	ResidualGroups *ResidualGroups            `json:"residual_groups,omitempty"`
 	NextSteps      map[string]ActionNextStep  `json:"next_steps,omitempty"`
@@ -32,6 +37,11 @@ type Attention struct {
 // BuildAttention groups report for actor ("" for anyone).
 func BuildAttention(report ObligationReport, actor string) Attention {
 	a := Attention{Blocking: map[string][]string{}, ForActor: []string{}, Gates: []string{}, Residual: []string{}}
+	a.Filter = "literal"
+	if report.Query.Holder != "" {
+		a.Filter = "configured-holder"
+	}
+	a.Guidance = []string{"Grouping by origin and phase suggests joint reading only. Keep each decision independent.", "This projection reports configured recipients and observed outcomes. It grants no authority and does not measure adoption or effectiveness."}
 	for _, c := range report.Coverage {
 		if c.NotUsed {
 			// A source this project does not have owes nothing; it is listed
@@ -80,28 +90,45 @@ func BuildAttention(report ObligationReport, actor string) Attention {
 		if o.Satisfaction != SatisfactionPending && o.Satisfaction != SatisfactionInvalidated {
 			continue
 		}
-		if o.NextStep != nil {
+		p := proportionalStep(o, report.Query.Phase)
+		a.Steps = append(a.Steps, p)
+		if h := p.Handoff; h != nil {
+			if a.Batches == nil {
+				a.Batches = map[string][]string{}
+			}
+			key := h.Origin + "|" + p.Phase
+			a.Batches[key] = append(a.Batches[key], h.ID)
+		}
+		if p.Step != nil {
 			if a.NextSteps == nil {
 				a.NextSteps = map[string]ActionNextStep{}
 			}
-			step := *o.NextStep
+			step := *p.Step
 			step.Required = append([]string(nil), step.Required...)
 			a.NextSteps[o.ID] = step
 		}
 
 		forActor := false
-		if actor == "" {
+		if holder := report.Query.Holder; holder != "" {
+			forActor = o.Handoff != nil && o.Handoff.HolderMatch || o.Handoff == nil && o.Recipient.Principal == holder
+		} else if actor == "" {
 			forActor = o.Waiting == WaitingActor || o.Recipient.Principal != "" || o.Recipient.Role != ""
 		} else {
 			forActor = o.Recipient.Principal == actor || o.Recipient.Role == actor
 		}
-		if forActor {
+		if !restricted {
+			a.Advisory = append(a.Advisory, o.ID)
+		} else if forActor {
 			a.ForActor = append(a.ForActor, o.ID)
-		} else {
+		} else if o.Waiting != WaitingActor && o.Recipient.Role == "" && o.Recipient.Principal == "" {
 			a.Gates = append(a.Gates, o.ID)
 		}
 	}
-	for _, list := range [][]string{a.ForActor, a.Gates, a.Residual} {
+	for _, list := range a.Batches {
+		sort.Strings(list)
+	}
+	sort.Slice(a.Steps, func(i, j int) bool { return a.Steps[i].ID < a.Steps[j].ID })
+	for _, list := range [][]string{a.Advisory, a.ForActor, a.Gates, a.Residual} {
 		sort.Strings(list)
 	}
 	for phase := range a.Blocking {

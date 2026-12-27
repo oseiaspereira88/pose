@@ -253,6 +253,9 @@ func cmdActionList(root string, args []string, stdout, stderr io.Writer) int {
 		out.Field("actions.present", fmt.Sprintf("%d condition(s) needing treatment now, %d that can wait for their phase", presentation.InterruptNow, presentation.CanWait))
 		for _, group := range presentation.Groups {
 			when := "can wait until " + group.EarliestPhase
+			if group.EarliestPhase == posemodel.EffectAdvisory {
+				when = "advisory, no phase restricted"
+			}
 			if group.Interrupt {
 				when = "needed before " + group.EarliestPhase
 			}

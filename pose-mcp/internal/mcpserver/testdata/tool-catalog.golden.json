@@ -763,7 +763,11 @@
       "inputSchema": {
         "properties": {
           "actor": {
-            "description": "Optional principal or role whose items attention lists first",
+            "description": "Literal principal or role, without membership expansion",
+            "type": "string"
+          },
+          "holder": {
+            "description": "Concrete principal matching configured action roles or direct recipients. Excludes actor. No authority granted.",
             "type": "string"
           },
           "kind": {
