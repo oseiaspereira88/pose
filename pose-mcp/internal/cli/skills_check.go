@@ -7,6 +7,7 @@ package cli
 // .agents/skills/ tree (dogfooding).
 
 import (
+	"context"
 	"fmt"
 	"github.com/harne8/pose-mcp/internal/cli/cliout"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
@@ -191,6 +192,9 @@ func checkOneSkillAt(root, slug, dir, linkBase string) []skillIssue {
 }
 
 func cmdSkillsCheck(root string, args []string, stdout, stderr io.Writer) int {
+	return cmdSkillsCheckContext(context.Background(), root, args, stdout, stderr)
+}
+func cmdSkillsCheckContext(ctx context.Context, root string, args []string, stdout, stderr io.Writer) int {
 	const usage = "Usage: pose skills-check [--strict|--tolerant] [--json] [--quiet] [--color auto|always|never]"
 	mode := "strict"
 	args, flags, flagErr := splitOutputFlags(args)
@@ -225,18 +229,27 @@ func cmdSkillsCheck(root string, args []string, stdout, stderr io.Writer) int {
 	sort.Strings(slugs)
 	var all []skillIssue
 	for _, slug := range slugs {
+		if ctx.Err() != nil {
+			return 2
+		}
 		all = append(all, checkOneSkill(root, slug, filepath.Join(skillsDir, slug))...)
 	}
 	// Translated skills are shipped machinery too: leaving the locale mirrors
 	// unchecked let a pt-BR skill drift out of contract while the English one
 	// stayed green (spec pose-machinery-distribution-contract, R3).
 	for _, mirror := range localeSkillMirrors(root) {
+		if ctx.Err() != nil {
+			return 2
+		}
 		mirrorEntries, err := os.ReadDir(mirror)
 		if err != nil {
 			continue
 		}
 		label, _ := filepath.Rel(root, mirror)
 		for _, e := range mirrorEntries {
+			if ctx.Err() != nil {
+				return 2
+			}
 			if !e.IsDir() {
 				continue
 			}
