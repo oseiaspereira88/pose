@@ -39,3 +39,21 @@ func TestRuntimeLimitsFailClosedOutsideCgroup(t *testing.T) {
 		t.Fatalf("other lane: %+v", r)
 	}
 }
+
+func TestRuntimeAffinityAndIOFlags(t *testing.T) {
+	f, why := parseRuntimeFlags([]string{"--heavy-cpus", "0-2,5", "--short-io-max", "8:0 rbps=10000 wiops=40"})
+	next, again := parseRuntimeFlags(f.serveArgs())
+	if why != "" || again != "" || !reflect.DeepEqual(f, next) {
+		t.Fatalf("%s %s %+v", why, again, next)
+	}
+	for _, arg := range []string{"", "0,1", "1-0", "-2", "2,2", "2-5,3", "01", "99999999"} {
+		if validCPUList(arg) {
+			t.Errorf("accepted cpus %q", arg)
+		}
+	}
+	for _, arg := range []string{"1:0", "8:x wbps=1", "8:1 rbps=0", "8:1 rbps=1 rbps=2", "8:1 xx=1", "8:1 rbps=1\n8:2 rbps=1"} {
+		if validIOMax(arg) {
+			t.Errorf("accepted io %q", arg)
+		}
+	}
+}

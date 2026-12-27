@@ -51,6 +51,12 @@ func controlValues(values map[string]string) map[string]string {
 		n, _ := strconv.ParseInt(s, 10, 64)
 		result["memory.max"] = strconv.FormatInt(n<<20, 10)
 	}
+	if s := values["cpus"]; s != "" {
+		result["cpuset.cpus"] = s
+	}
+	if s := values["io-max"]; s != "" {
+		result["io.max"] = s
+	}
 	return result
 }
 
@@ -68,11 +74,15 @@ func applyControls(group *os.Root, values map[string]string) error {
 		if closeErr != nil {
 			return closeErr
 		}
-		actual, err := group.ReadFile(key)
+		readKey := key
+		if key == "cpuset.cpus" {
+			readKey = "cpuset.cpus.effective"
+		}
+		actual, err := group.ReadFile(readKey)
 		if err != nil {
 			return err
 		}
-		if strings.TrimSpace(string(actual)) != value {
+		if !controlMatches(key, value, string(actual)) {
 			return fmt.Errorf("%s did not retain the requested limit", key)
 		}
 	}
@@ -149,4 +159,31 @@ func (w *limitedChildOutput) Write(p []byte) (int, error) {
 		w.remaining -= n
 	}
 	return len(p), nil
+}
+
+func controlMatches(key, want, actual string) bool {
+	if key != "io.max" {
+		return strings.TrimSpace(actual) == want
+	}
+	// io.max also lists unspecified controls (usually "max") and other devices.
+	fields := strings.Fields(want)
+	for _, line := range strings.Split(actual, "\n") {
+		got := strings.Fields(line)
+		if len(got) == 0 || got[0] != fields[0] {
+			continue
+		}
+		values := map[string]string{}
+		for _, field := range got[1:] {
+			k, v, _ := strings.Cut(field, "=")
+			values[k] = v
+		}
+		for _, field := range fields[1:] {
+			k, v, _ := strings.Cut(field, "=")
+			if values[k] != v {
+				return false
+			}
+		}
+		return true
+	}
+	return false
 }

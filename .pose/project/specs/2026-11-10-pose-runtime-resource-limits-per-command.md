@@ -80,3 +80,4 @@ Testar parâmetros, propagação para serve, estado efetivo e falha sem delegaç
 ### Execution log
 
 - 2026-12-27. R1. TestRuntimeLimitsParseAndPropagate, TestRuntimeLimitsFailClosedOutsideCgroup e TestRuntimeControlValues passaram. O Cloud monta cgroup2 somente para leitura. A execução de clone3 num grupo delegado ainda requer Linux com delegação.
+- 2026-12-27. R2. TestRuntimeAffinityAndIOFlags e TestRuntimeAffinityAndIOReadback passaram, inclusive máscara parcial, dispositivo incorreto e chave duplicada.
