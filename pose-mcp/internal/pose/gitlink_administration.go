@@ -103,7 +103,7 @@ func (s *reviewGitlinkSetup) administration(ctx context.Context) (map[string]str
 	if err := walk(".", 0); err != nil {
 		return nil, err
 	}
-	if _, err := gitlinkStoreControls(s.metadata); err != nil {
+	if _, err := gitlinkStoreControlsContext(ctx, s.metadata); err != nil {
 		return nil, err
 	}
 	return result, ctx.Err()

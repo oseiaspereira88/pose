@@ -5397,12 +5397,15 @@ func administrativeCheckoutHead(root, head string, scope ScopeRef, components []
 // derived index, never authored governance such as a review profile or the
 // module metadata (N2). ok is false otherwise.
 func checkoutHeadChanges(root, head, checkout string, scope ScopeRef, components []ReviewPlanComponent) ([]string, bool) {
+	return checkoutHeadChangesContext(context.Background(), root, head, checkout, scope, components)
+}
+func checkoutHeadChangesContext(ctx context.Context, root, head, checkout string, scope ScopeRef, components []ReviewPlanComponent) ([]string, bool) {
 	layout := InstanceLayoutVersion(root)
-	if gitCommand("-C", root, "merge-base", "--is-ancestor", head, checkout).Run() != nil {
+	if gitCommandContext(ctx, "-C", root, "merge-base", "--is-ancestor", head, checkout).Run() != nil {
 		return nil, false
 	}
 	// Configuration never hides a changed gitlink (review round 2, N7).
-	raw, err := gitCommand("-C", root, "-c", "diff.relative=false", "-c", "diff.ignoreSubmodules=none", "diff", "--raw", "-z", "--no-renames", "--no-abbrev", "--ignore-submodules=none", head, checkout, "--").Output()
+	raw, err := gitCommandContext(ctx, "-C", root, "-c", "diff.relative=false", "-c", "diff.ignoreSubmodules=none", "diff", "--raw", "-z", "--no-renames", "--no-abbrev", "--ignore-submodules=none", head, checkout, "--").Output()
 	if err != nil {
 		return nil, false
 	}

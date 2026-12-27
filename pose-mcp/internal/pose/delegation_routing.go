@@ -146,6 +146,11 @@ func (s Store) RoutingImplementation(bundle ReviewBundle, policy DelegationPolic
 // DelegationAvailabilityOf reads every agent's availability (R6). probe runs
 // the configured probes of agents that are otherwise available.
 func (s Store) DelegationAvailabilityOf(policy DelegationPolicy, now time.Time, probe bool) map[string]DelegationAvailability {
+	return s.DelegationAvailabilityOfContext(context.Background(), policy, now, probe)
+}
+
+// DelegationAvailabilityOfContext stops probing when the routing caller leaves.
+func (s Store) DelegationAvailabilityOfContext(ctx context.Context, policy DelegationPolicy, now time.Time, probe bool) map[string]DelegationAvailability {
 	lastRun := map[string]ReviewRun{}
 	lastLimit := map[string]string{}
 	runs, lost, err := s.ReadReviewRuns("")
@@ -192,7 +197,7 @@ func (s Store) DelegationAvailabilityOf(policy DelegationPolicy, now time.Time, 
 			}
 		}
 		if probe && a.State == DelegationAgentAvailable && agent.Probe != nil {
-			if err := runDelegationProbe(*agent.Probe, policy.EnvUnset); err != nil {
+			if err := runDelegationProbe(ctx, *agent.Probe, policy.EnvUnset); err != nil {
 				a.State, a.Detail = DelegationAgentProbeFailed, "its probe failed: "+err.Error()
 			}
 		}
@@ -215,19 +220,22 @@ func delegationAgentCLI(agent DelegationAgent) string {
 
 // runDelegationProbe runs a probe within its bound, without the parent
 // agent's session variables, discarding its output.
-func runDelegationProbe(probe DelegationProbe, envUnset []string) error {
+func runDelegationProbe(parent context.Context, probe DelegationProbe, envUnset []string) error {
 	bound := delegationProbeDefaultBound
 	if probe.Timeout != "" {
 		if d, err := time.ParseDuration(probe.Timeout); err == nil && d > 0 {
 			bound = d
 		}
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), bound)
+	ctx, cancel := context.WithTimeout(parent, bound)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, probe.Command[0], probe.Command[1:]...)
 	cmd.Env, _ = withoutParentSession(os.Environ(), envUnset)
 	cmd.WaitDelay = time.Second
 	err := cmd.Run()
+	if parent.Err() != nil {
+		return parent.Err()
+	}
 	if ctx.Err() == context.DeadlineExceeded {
 		return fmt.Errorf("no answer within %s", bound)
 	}

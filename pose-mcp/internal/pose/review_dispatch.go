@@ -764,20 +764,40 @@ func (s Store) planImplementation(plan *DispatchPlan, lead string) {
 
 // PlanReviewDispatch resolves the bundle, brief and adapter without running.
 func (s Store) PlanReviewDispatch(target, kind, notes, adapter string, reason ...string) (DispatchPlan, error) {
-	return s.planReviewDispatch(target, kind, notes, adapter, nil, reason...)
+	return s.planReviewDispatch(context.Background(), target, kind, notes, adapter, nil, reason...)
 }
 
 // PlanReviewDispatchInGroup is PlanReviewDispatch for a member of a review
 // group: a first round continues the session of the previous member's run
 // when that session can be continued (spec pose-review-groups-share-a-session).
 func (s Store) PlanReviewDispatchInGroup(target, kind, notes, adapter string, member *ReviewGroupMember, reason ...string) (DispatchPlan, error) {
+	return s.PlanReviewDispatchInGroupContext(context.Background(), target, kind, notes, adapter, member, reason...)
+}
+
+// PlanReviewDispatchInGroupContext binds planning to the member's lifetime.
+func (s Store) PlanReviewDispatchInGroupContext(ctx context.Context, target, kind, notes, adapter string, member *ReviewGroupMember, reason ...string) (DispatchPlan, error) {
 	if member != nil && !reviewGroupNameRE.MatchString(member.Group) {
 		return DispatchPlan{}, fmt.Errorf("pose: review group name %q is not a slug", member.Group)
 	}
-	return s.planReviewDispatch(target, kind, notes, adapter, member, reason...)
+	return s.planReviewDispatch(ctx, target, kind, notes, adapter, member, reason...)
 }
 
-func (s Store) planReviewDispatch(target, kind, notes, adapter string, member *ReviewGroupMember, reason ...string) (DispatchPlan, error) {
+func (s Store) planReviewDispatch(ctx context.Context, target, kind, notes, adapter string, member *ReviewGroupMember, reason ...string) (DispatchPlan, error) {
+	if err := ctx.Err(); err != nil {
+		return DispatchPlan{}, err
+	}
+	if s.batchHead != nil {
+		sel := *s.batchHead
+		merged, cancel := context.WithCancel(ctx)
+		defer cancel()
+		stop := context.AfterFunc(sel.ctx, cancel)
+		defer stop()
+		if sel.ctx.Err() != nil {
+			return DispatchPlan{}, sel.ctx.Err()
+		}
+		sel.ctx = merged
+		s.batchHead = &sel
+	}
 	// Planning reads the inventory once, under one budget (spec
 	// pose-inventory-reads-share-one-allowance R1).
 	s = s.WithReviewInventory()
@@ -785,7 +805,7 @@ func (s Store) planReviewDispatch(target, kind, notes, adapter string, member *R
 	// origin and at every repository a gitlink checkout reads (batch review
 	// round 5 of pose-review-dispatch-materializes-sealed-gitlinks,
 	// partial-origin-guard-coverage).
-	if err := RequireGitNeverFetches(); err != nil {
+	if err := RequireGitNeverFetchesContext(ctx); err != nil {
 		return DispatchPlan{}, err
 	}
 	if err := validateReviewNotes(notes); err != nil {
@@ -797,6 +817,9 @@ func (s Store) planReviewDispatch(target, kind, notes, adapter string, member *R
 	why := ""
 	if len(reason) == 1 {
 		why = strings.TrimSpace(reason[0])
+	}
+	if err := ctx.Err(); err != nil {
+		return DispatchPlan{}, err
 	}
 	brief, notes, err := s.RenderDispatchBrief(target, kind, notes)
 	if err != nil {
@@ -823,13 +846,13 @@ func (s Store) planReviewDispatch(target, kind, notes, adapter string, member *R
 		return DispatchPlan{}, fmt.Errorf("pose: no reviewer adapter %q; configured: %s", adapter, strings.Join(names, ", "))
 	}
 	commit := bundle.CheckoutCommit()
-	if commit == "" || RawHistoryGit(s.Root, "cat-file", "-e", commit+"^{commit}").Run() != nil {
+	if commit == "" || RawHistoryGitContext(ctx, s.Root, "cat-file", "-e", commit+"^{commit}").Run() != nil {
 		return DispatchPlan{}, fmt.Errorf("pose: the bundle's sealed commit %q is not in this repository", commit)
 	}
 	// The checkout head is not sealed: where it is used, it must still be a
 	// descendant of the subject head across derived records only (review
 	// round 1, N6).
-	if why := checkoutHeadRefusal(s.Root, bundle); why != "" {
+	if why := checkoutHeadRefusalContext(ctx, s.Root, bundle); why != "" {
 		return DispatchPlan{}, fmt.Errorf("pose: %s", why)
 	}
 	// A batch review checks out at the batch head, where the batch's
@@ -850,7 +873,7 @@ func (s Store) planReviewDispatch(target, kind, notes, adapter string, member *R
 		batchSection = reviewBatchSection(basis, commit, batchCommits, batchTouched, batchRange)
 		brief.Text += batchSection
 	}
-	origin, err := dispatchWorktreeIdentity(s.Root)
+	origin, err := dispatchWorktreeIdentityContext(ctx, s.Root)
 	if err != nil {
 		return DispatchPlan{}, err
 	}
@@ -893,7 +916,7 @@ func (s Store) planReviewDispatch(target, kind, notes, adapter string, member *R
 	if err != nil {
 		return DispatchPlan{}, err
 	}
-	return plan, nil
+	return plan, ctx.Err()
 }
 
 // ErrNoReviewerAdapter means the project configured no reviewer.
@@ -3513,6 +3536,9 @@ func (s Store) awaitContinuationClaim(ctx context.Context, prior ReviewRun) (*Re
 // checkoutHeadRefusal says why a bundle's checkout head cannot be used, or
 // "" when it can (or there is none).
 func checkoutHeadRefusal(root string, b ReviewBundle) string {
+	return checkoutHeadRefusalContext(context.Background(), root, b)
+}
+func checkoutHeadRefusalContext(ctx context.Context, root string, b ReviewBundle) string {
 	checkout := b.Payload.Subject.CheckoutHead
 	if checkout == "" {
 		return ""
@@ -3521,7 +3547,7 @@ func checkoutHeadRefusal(root string, b ReviewBundle) string {
 	if err != nil {
 		return "the bundle's scope cannot be read: " + err.Error()
 	}
-	if _, ok := checkoutHeadChanges(root, b.Payload.Subject.Head, checkout, scope, b.Payload.Plan.Components); !ok {
+	if _, ok := checkoutHeadChangesContext(ctx, root, b.Payload.Subject.Head, checkout, scope, b.Payload.Plan.Components); !ok {
 		return "the bundle's checkout head " + checkout + " is not its subject head followed by derived records only"
 	}
 	return ""

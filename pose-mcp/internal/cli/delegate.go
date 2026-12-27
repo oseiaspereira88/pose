@@ -371,7 +371,10 @@ func namedAttempt(attempts []posemodel.DelegationAttempt, f delegateFlags) (pose
 // name is taken as given and the run still records the independence it
 // achieves; auto (or no flag) routes among the agents that can run the
 // purpose. The returned warnings go to stderr.
-func routeDelegateAgent(store posemodel.Store, kind, ref, notes string, f delegateFlags, now time.Time) (string, *posemodel.DelegationRoutingRecord, string, int, error) {
+func routeDelegateAgent(ctx context.Context, store posemodel.Store, kind, ref, notes string, f delegateFlags, now time.Time) (string, *posemodel.DelegationRoutingRecord, string, int, error) {
+	if err := ctx.Err(); err != nil {
+		return "", nil, "", 130, err
+	}
 	// A --independence weaker than the project's default is a usage error,
 	// refused before availability is read: never a missing agent that
 	// opens a maintainer request (batch round 30, N706).
@@ -443,7 +446,10 @@ func routeDelegateAgent(store posemodel.Store, kind, ref, notes string, f delega
 	for name := range readers.Adapters {
 		eligible = append(eligible, name)
 	}
-	avail := store.DelegationAvailabilityOf(policy, now, true)
+	avail := store.DelegationAvailabilityOfContext(ctx, policy, now, true)
+	if err := ctx.Err(); err != nil {
+		return "", nil, "", 130, err
+	}
 	// Routing tries the default level first and descends one level at a
 	// time to the plan's floor: an agent that cannot reach the floor is never
 	// dispatched (spec pose-reviewer-independence-levels R2, R3).
@@ -822,7 +828,7 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 	if parent.Err() != nil {
 		return delegateFail(stdout, stderr, f.jsonOut, purpose, 130, errors.New(tr("interrupted before the run started", "interrompido antes de o run começar")))
 	}
-	agent, route, routedBundle, code, err := routeDelegateAgent(store, kind, ref, notes, f, time.Now())
+	agent, route, routedBundle, code, err := routeDelegateAgent(parent, store, kind, ref, notes, f, time.Now())
 	if parent.Err() != nil {
 		return delegateFail(stdout, stderr, f.jsonOut, purpose, 130, errors.New(tr("interrupted before the run started", "interrompido antes de o run começar")))
 	}
@@ -892,7 +898,7 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 		// The bundle or the policy may have changed during the wait: route
 		// again against what the run will read, and start only the same agent
 		// (R7, R8).
-		again, rerouted, rebundle, code, err := routeDelegateAgent(store, kind, ref, notes, f, time.Now())
+		again, rerouted, rebundle, code, err := routeDelegateAgent(ctx, store, kind, ref, notes, f, time.Now())
 		if err != nil {
 			return delegateFail(stdout, stderr, f.jsonOut, purpose, code, err)
 		}
@@ -909,11 +915,14 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 	if f.group != "" && purpose == "review" {
 		// A member records its group; only the process running the group
 		// passes the member before it, whose session it may continue (D16).
-		plan, err = store.PlanReviewDispatchInGroup(ref, kind, notes, agent, &posemodel.ReviewGroupMember{Group: f.group, Prior: groupPrior, Note: groupNote}, f.reason)
+		plan, err = store.PlanReviewDispatchInGroupContext(ctx, ref, kind, notes, agent, &posemodel.ReviewGroupMember{Group: f.group, Prior: groupPrior, Note: groupNote}, f.reason)
 	} else if f.group != "" {
 		return delegateUsage(stdout, stderr, args, purpose, tr("--group applies to pose delegate review", "--group vale para pose delegate review"))
 	} else {
-		plan, err = store.PlanReviewDispatch(ref, kind, notes, agent, f.reason)
+		plan, err = store.PlanReviewDispatchInGroupContext(ctx, ref, kind, notes, agent, nil, f.reason)
+	}
+	if ctx.Err() != nil {
+		return delegateFail(stdout, stderr, f.jsonOut, purpose, 130, ctx.Err())
 	}
 	if errors.Is(err, posemodel.ErrNoReviewerAdapter) {
 		return delegateNoAgentWithBrief(store, ref, kind, notes, f, purpose, stdout, stderr)

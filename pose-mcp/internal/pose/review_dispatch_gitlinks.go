@@ -311,16 +311,27 @@ func (s *reviewGitlinkSetup) git(limit int64, args ...string) ([]byte, error) {
 // engine's recursive verification run it outside containment (batch round 15,
 // gitlinks N1). The separate administration inventory also covers objects and indexes.
 func gitlinkStoreControls(metadata string) (map[string]string, error) {
+	return gitlinkStoreControlsContext(context.Background(), metadata)
+}
+func gitlinkStoreControlsContext(parent context.Context, metadata string) (map[string]string, error) {
+	ctx, cancel := context.WithTimeout(parent, gitlinkControlMaxDuration)
+	defer cancel()
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	out := map[string]string{}
-	stores, err := readControlDir(metadata, gitlinkControlMaxEntries)
+	stores, err := readControlDir(ctx, metadata, gitlinkControlMaxEntries)
 	if os.IsNotExist(err) {
 		return out, nil
 	}
 	if err != nil {
 		return nil, err
 	}
-	budget := &gitlinkControlBudget{entries: gitlinkControlMaxEntries, bytes: gitlinkControlMaxBytes, deadline: time.Now().Add(gitlinkControlMaxDuration)}
+	budget := &gitlinkControlBudget{ctx: ctx, entries: gitlinkControlMaxEntries, bytes: gitlinkControlMaxBytes, deadline: time.Now().Add(gitlinkControlMaxDuration)}
 	for _, store := range stores {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		base := filepath.Join(metadata, store.Name())
 		if !store.IsDir() {
 			out[store.Name()] = "not a directory: " + store.Type().String()
@@ -332,7 +343,7 @@ func gitlinkStoreControls(metadata string) (map[string]string, error) {
 			}
 		}
 	}
-	return out, nil
+	return out, ctx.Err()
 }
 
 // The control inventory is bounded as a whole: entries, depth and bytes read
@@ -344,6 +355,7 @@ const (
 )
 
 type gitlinkControlBudget struct {
+	ctx            context.Context
 	entries, bytes int64
 	// deadline bounds the inventory's time: a store on a stalled
 	// filesystem stops it rather than the dispatch (batch round 23,
@@ -356,13 +368,19 @@ const gitlinkControlMaxDuration = 30 * time.Second
 
 // readControlDir reads at most limit entries of dir and fails past them,
 // without listing the rest.
-func readControlDir(dir string, limit int) ([]os.DirEntry, error) {
+func readControlDir(ctx context.Context, dir string, limit int) ([]os.DirEntry, error) {
+	if ctx != nil && ctx.Err() != nil {
+		return nil, ctx.Err()
+	}
 	f, err := os.Open(dir)
 	if err != nil {
 		return nil, err
 	}
 	defer f.Close()
 	entries, err := f.ReadDir(limit + 1)
+	if ctx != nil && ctx.Err() != nil {
+		return nil, ctx.Err()
+	}
 	if err != nil && !errors.Is(err, io.EOF) {
 		return nil, err
 	}
@@ -373,6 +391,9 @@ func readControlDir(dir string, limit int) ([]os.DirEntry, error) {
 }
 
 func digestControlTree(path, rel string, out map[string]string, budget *gitlinkControlBudget, depth int) error {
+	if budget.ctx != nil && budget.ctx.Err() != nil {
+		return budget.ctx.Err()
+	}
 	if depth > gitlinkControlMaxDepth {
 		return fmt.Errorf("private gitlink store %s is nested deeper than %d", rel, gitlinkControlMaxDepth)
 	}
@@ -408,7 +429,7 @@ func digestControlTree(path, rel string, out map[string]string, budget *gitlinkC
 		out[rel] = info.Mode().String() + ":" + hex.EncodeToString(sum[:])
 	case info.IsDir():
 		out[rel] = "dir"
-		entries, err := readControlDir(path, int(max(budget.entries, 0)))
+		entries, err := readControlDir(budget.ctx, path, int(max(budget.entries, 0)))
 		if err != nil {
 			return fmt.Errorf("private gitlink store %s: %w", rel, err)
 		}
