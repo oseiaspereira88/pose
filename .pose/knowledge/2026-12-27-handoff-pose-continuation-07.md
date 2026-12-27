@@ -31,7 +31,7 @@ Frente 07, item 07.03.R2, spec `pose-attention-read-under-a-second`. Branch `dev
 
 ## Next checks
 
-Retomar 08.01.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
+Retomar 08.02.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
 
 ## Risks
 
@@ -53,3 +53,14 @@ Consultar a seção Execution log da spec e o histórico com trailer POSE-Spec.
 - Reproduzir com POSE_ATTENTION_HARNE8 apontando para o checkout 1a523ef5, POSE_ATTENTION_BASE e POSE_ATTENTION_CANDIDATE para as duas CLIs pré-compiladas, todos absolutos. Em pose-mcp executar `go test ./internal/cli -run '^TestAttentionHarne8$' -count=1 -v`.
 - Mediana de cinco repetições quentes após uma primeira leitura de cada binário, 6,325 s na base e 2,605 s na candidata. Mediana de três leituras após POSIX_FADV_DONTNEED por arquivo do corpus, 6,874 s e 2,911 s. O descarte é consultivo. GIT_TRACE2_EVENT em separado, 1643 e 930 processos Git. As 881 obrigações, o digest e o JSON normalizado coincidiram, inclusive as seis limitações e freshness unknown.
 - R2 demonstrado localmente. Meta de 1 s pendente. O artifact-check estrito recusou o digest histórico show/3 de pose-clean-activation-evidence. Os trailers foram conferidos por Git. Sem revisão, atestação ou fechamento.
+
+## Frente 08 — 08.01
+
+`pose-settings-inventory-separates-settings-from-policy` em andamento formal.
+921674796 registrou o critério do ADR (R1), db41c7a58 inventariou 14 chaves
+e os candidatos (R2 e R3), 0d6329bba incluiu policy_floor na lista JSON (R4).
+Sete testes localizados da CLI passaram, incluindo TestSettingsInventoryFollowsRegistry
+e TestSettingsListPolicyFloor. Build, go vet ./internal/cli e lint estrito
+da spec passaram. O teste do piso falhava antes da implementação. Sem
+revisão independente ou fechamento. Último backup confirmado antes desta
+frente em 2b94429858e4e4bde60f9c38beb25534f4465386.
