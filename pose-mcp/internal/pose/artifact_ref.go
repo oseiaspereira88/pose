@@ -266,6 +266,7 @@ func (r ArtifactResolver) resolve(localProject, raw string, redirectPath map[str
 			delete(redirectPath, key)
 			if !target.Resolved {
 				out.State = "redirect-target-" + target.State
+				out.Diagnostic = target.Diagnostic
 				return out
 			}
 			canonical := target.Identity

@@ -1,6 +1,6 @@
 ---
 slug: pose-instance-path-resolver-follow-ups
-status: draft
+status: in-progress
 created_at: 2026-12-12
 completed_at:
 supersedes:
@@ -45,17 +45,27 @@ Mudar o formato da revisão de contexto.
 As mudanças ficam em `agent_project_context.go`, `artifact_ref.go` e `cli/project_context.go`.
 
 ### Artifacts
-- created: .pose/specs/2026-12-12-pose-instance-path-resolver-follow-ups.md
+
+- created: .pose/execution/starts/pose-instance-path-resolver-follow-ups.json
+- modified: .pose/knowledge/state/components/pose-mcp.json
+- modified: .pose/project/assessments/consolidated.md
+- modified: .pose/project/assessments/pose-mcp.md
+- modified: pose-mcp/internal/cli/check.go
+- modified: pose-mcp/internal/cli/project_context.go
+- created: pose-mcp/internal/cli/resolver_followups_test.go
+- modified: pose-mcp/internal/pose/agent_project_context.go
+- modified: pose-mcp/internal/pose/artifact_ref.go
+- modified: pose-mcp/internal/pose/spec_transfer_test.go
 
 ### Delivery targets
 - capability:instance-path-resolver-follow-ups module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
 
 ## 4. Tasks
 
-- [ ] R1
-- [ ] R2
-- [ ] R3
-- [ ] R4
+- [x] R1
+- [x] R2
+- [x] R3
+- [x] R4
 
 ## 6. Validation
 
@@ -64,9 +74,27 @@ Um teste por requisito, cada um reprovado por uma mutação que desfaz a correç
 
 ### Requirement trace
 
+- R1 [satisfied] test:TestContextFutureSelection
+- R2 [satisfied] test:TestRedirectFutureDiagnostic
+- R3 [satisfied] test:TestContextFutureText
+- R4 [satisfied] test:TestProfileCollisionAfterLayoutMapping
+
 ## 7. Final Report
+
+### Delivered scope
+
+Admissão da raiz selecionada, diagnóstico em redirects e texto e comparação do destino físico do JSON antes do perfil. Cinco testes locais passaram.
+
+### Residual risks
+
+Seleção e redirects exercitados em projetos temporários.
 
 ### Execution log
 
 - 2026-12-12: aberta a partir dos follow-ups Select14, Redirect14 e Text14 da rodada 31, julgados pelo mérito como correções que valem a pena.
 - 2026-12-13: a rodada 32 repetiu R1–R3 (Selection15, Redirect15, Text15) e acrescentou Profile15 como R4.
+- Rodada local 05. Admissão da raiz selecionada, diagnóstico em redirects e texto e comparação do destino físico do JSON antes do perfil. Cinco testes locais passaram.
+
+### Follow-ups
+
+Revisão independente e fechamento ficam para outra etapa.

@@ -58,6 +58,9 @@ func ResolveAgentProjectContextIn(files Files, resolver ArtifactResolver, select
 		return AgentProjectContext{}, fmt.Errorf("project-selection-unavailable")
 	}
 
+	if err := CheckReferencedInstanceLayoutVersion(selectedStore.Root); err != nil {
+		return AgentProjectContext{}, err
+	}
 	result := AgentProjectContext{
 		SchemaVersion:      1,
 		SelectedProjectID:  selectedProjectID,

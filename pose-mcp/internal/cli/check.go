@@ -140,7 +140,7 @@ func cmdCheckWithLocaleIn(files pose.Files, root string, args []string, stdout, 
 				return 2
 			}
 			i++
-			jsonOut = args[i]
+			jsonOut = pose.ResolveInstanceRef(root, args[i])
 		case "--color":
 			if i+1 >= len(args) {
 				fmt.Fprintf(stderr, cliText(locale, "Error: %s requires a value.\n", "Erro: %s exige um valor.\n"), args[i])
