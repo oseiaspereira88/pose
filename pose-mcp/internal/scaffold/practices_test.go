@@ -53,3 +53,47 @@ func TestOperatingPracticesRejectMissingReferencesAndTranslation(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestOperatingPracticesSkillReferences(t *testing.T) {
+	_, rows := practiceSource(t)
+	known := map[string]bool{}
+	for _, row := range rows {
+		known[row.ID] = true
+	}
+	for skill, required := range map[string][]string{
+		"feature":               {"spec-need", "measure-path", "keep-indexes", "fixture-identity", "mutation-witness"},
+		"bugfix":                {"spec-need", "measure-path", "keep-indexes", "fixture-identity", "mutation-witness"},
+		"review":                {"first-inventory", "batch-triage", "batch-order", "batch-finish"},
+		"spec-closeout":         {"batch-triage", "batch-order", "batch-finish", "closed-followup"},
+		"knowledge":             {"measure-path"},
+		"recurrence-escalation": {"spec-need"},
+	} {
+		for _, prefix := range []string{"", "locales/pt-BR/"} {
+			paths := []string{prefix + ".agents/skills/pose-" + skill + "/SKILL.md"}
+			if skill == "feature" || skill == "review" || skill == "bugfix" {
+				paths = append(paths, prefix+".pose/workflows/"+skill+".md")
+			}
+			for _, name := range paths {
+				raw, err := fs.ReadFile(Dist(), name)
+				if err != nil {
+					t.Fatal(err)
+				}
+				for _, id := range required {
+					if !known[id] || !strings.Contains(string(raw), "`"+id+"`") {
+						t.Errorf("%s lacks practice %s", name, id)
+					}
+				}
+				if skill == "recurrence-escalation" {
+					for _, state := range []string{"documented", "diagnosed", "enforced"} {
+						if !strings.Contains(string(raw), state) {
+							t.Error(name, state)
+						}
+					}
+				}
+				if skill == "knowledge" && !strings.Contains(string(raw), "practice candidate") && !strings.Contains(string(raw), "candidata a prática") {
+					t.Error(name)
+				}
+			}
+		}
+	}
+}

@@ -30,6 +30,8 @@ right home").
 
 ## Steps
 
+See `operating-practices.json` in the instance rules. For a reusable lesson, record a practice candidate in the knowledge note with its trigger, action, reason and source. Check existing IDs such as `measure-path` before proposing a new one. Leave promotion to recurrence escalation.
+
 1. Create an artifact with `pose new-knowledge <type> <slug> --owner @<team> --ttl-days 30`.
 2. Fill Context, Current state, Next checks, Risks, and Next owner; update `source_refs`.
 3. Use `--restricted` for restricted content, while still excluding secrets and personal data.
