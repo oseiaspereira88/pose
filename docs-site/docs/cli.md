@@ -588,6 +588,12 @@ binding exits 1 without a forecast.
 
 [Open Maintenance in Maintenance and releases](maintenance.md#maintenance)
 
+## Validation concurrency and timing
+
+Use `pose validate --jobs 4` to allow up to four checks at once. An exclusive check waits for running checks and runs alone. Use `--jobs 1` for serial execution. Verbose mode also runs serially. Terminal progress reports active checks and elapsed time. Results remain in matrix order.
+
+In the JSON report, `jobs` is an upper bound. `counts.executed` includes checks cancelled while waiting for a slot or an exclusive barrier, even if the command never started. Skipped and carried checks are counted separately. `wall_seconds` measures dispatch through ordered result collection, including waits and overlapping work, excluding setup and exports.
+
 ## Output: two channels, one contract
 
 POSE prints for two readers and keeps them apart.

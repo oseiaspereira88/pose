@@ -58,6 +58,7 @@ type validationCheck struct {
 // validationEntry is one line of a validation run, in matrix order: a module
 // note, a skipped check or a check to execute.
 type validationEntry struct {
+	progress  *validationProgress
 	note      string
 	check     validationCheck
 	moduleDir string
@@ -111,6 +112,9 @@ func (e *validationEntry) execute(parent context.Context, matrix validationMatri
 		cancel()
 		e.markCancelled()
 		return
+	}
+	if e.progress != nil {
+		defer e.progress.start(e.result.ID + " " + check.Name)()
 	}
 	cmd := exec.CommandContext(ctx, check.Program, execArgs...)
 	setProcessGroup(cmd)
@@ -1615,6 +1619,15 @@ func cmdValidateWithStore(store posemodel.Store, args []string, stdout, stderr i
 		<-runCtx.Done()
 		stopSignals()
 	}()
+	if profile := r.ErrProfile(); profile.TTY && !profile.Quiet {
+		r.Hint(fmt.Sprintf(cliText(locale, "jobs is a maximum (%d). Executed includes checks cancelled before launch. wall_seconds covers dispatch through ordered results, including waits and excluding setup and exports.", "jobs é o máximo (%d). Executed inclui checks cancelados antes de iniciar. wall_seconds vai do despacho até os resultados em ordem, incluindo esperas e excluindo preparação e exportação."), jobs))
+		if jobs > 1 && cliout.IsTerminal(stderr) {
+			progress := &validationProgress{out: stderr}
+			for _, entry := range entries {
+				entry.progress = progress
+			}
+		}
+	}
 	wallStart := time.Now()
 	if jobs > 1 {
 		go dispatchValidationEntries(runCtx, entries, jobs, matrix)
