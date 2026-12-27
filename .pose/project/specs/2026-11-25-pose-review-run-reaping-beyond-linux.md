@@ -1,6 +1,6 @@
 ---
 slug: pose-review-run-reaping-beyond-linux
-status: draft        # draft | in-progress | done | superseded | abandoned; blocked = operational wait, not terminal
+status: in-progress
 created_at: 2026-11-25
 completed_at:        # stamped on the transition to status: done
 supersedes:          # slug of the superseded spec (when applicable)
@@ -10,7 +10,7 @@ priority: 3
 components: pose-mcp
 task_type: feature
 surface: standard
-delivers:            # optional typed refs: surface:id, contract:id, capability:id, infrastructure:id, governance:id
+delivers: capability:pose-review-run-reaping-beyond-linux
 ---
 
 # Spec: pose-review-run-reaping-beyond-linux
@@ -52,24 +52,38 @@ Records written by earlier engines keep their meaning.
 `pose-mcp` review dispatch, its platform files and the manual.
 
 ### Artifacts
-Declared when the spec starts.
+- created: .pose/execution/starts/pose-review-run-reaping-beyond-linux.json
+- modified: pose-mcp/internal/pose/review_dispatch.go
+- modified: pose-mcp/internal/pose/review_dispatch_unix.go
+- modified: pose-mcp/internal/pose/review_tree_windows.go
+- modified: pose-mcp/internal/pose/review_tree_windows_test.go
+- modified: pose-mcp/internal/pose/review_reap_linux.go
+- modified: pose-mcp/internal/pose/review_reap_linux_test.go
+- created: pose-mcp/internal/pose/review_termination.go
+- created: pose-mcp/internal/pose/review_termination_unix_test.go
+- modified: POSE.md
+- modified: locales/pt-BR/POSE.md
+- modified: pose-mcp/internal/scaffold/dist/POSE.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md
 
 ### Delivery targets
-Declared when the spec starts.
+- capability:pose-review-run-reaping-beyond-linux module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
 
 ### API/contract changes
-To be detailed when the spec starts.
+Report numeric identities through existing safety limitations.
 
 ### Data/storage changes
-To be detailed when the spec starts.
+Keep the current record format.
 
 ### Technical risks
-To be detailed when the spec starts.
+A process can exit during enumeration. Refuse unproven ownership and bound the empty-group probe.
 
 ## 4. Tasks
 
 ### Planning
-- [ ] Confirm CI availability for macOS and Windows before starting.
+- [x] Confirm CI availability for macOS and Windows before starting.
+
+macOS and Windows runners only verify package channels on manual dispatch. Native Go test runs remain pending.
 
 ### Implementation
 - [ ] Implement each requirement with a test that fails before it.

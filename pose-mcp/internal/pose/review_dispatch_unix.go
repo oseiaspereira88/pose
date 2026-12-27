@@ -56,11 +56,13 @@ func reviewSetupCommand(ctx context.Context, source *exec.Cmd) *exec.Cmd {
 }
 
 // Verify the covered Linux group after SIGKILL. Zombies have terminated and
-// cannot hold pipes; reaping is their parent's duty. Other Unix ports currently
-// report signal delivery only and cannot require verified group termination.
+// cannot hold pipes. Other Unix systems must prove the group has disappeared.
 func verifyReviewProcessGroup(pid int) error {
 	if runtime.GOOS != "linux" {
-		return nil
+		if pid == -1 { // inventory capability probe, never a signal target
+			return nil
+		}
+		return waitReviewGroupEmpty(pid, time.Second, syscall.Kill)
 	}
 	deadline := time.Now().Add(time.Second)
 	for {
@@ -146,4 +148,26 @@ func reviewProcessGroupAvailable() error {
 }
 func openReviewRootFile(root *os.Root, path string) (*os.File, error) {
 	return root.OpenFile(path, os.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, 0)
+}
+
+// Signal zero checks existence without delivering a signal. Only ESRCH
+// proves absence, even if this process cannot inspect the group's members.
+func waitReviewGroupEmpty(id int, limit time.Duration, probe func(int, syscall.Signal) error) error {
+	if id <= 1 {
+		return fmt.Errorf("invalid review process group %d", id)
+	}
+	deadline := time.Now().Add(limit)
+	for {
+		err := probe(-id, 0)
+		if errors.Is(err, syscall.ESRCH) {
+			return nil
+		}
+		if err != nil {
+			return fmt.Errorf("cannot verify review process group: %w", err)
+		}
+		if time.Now().After(deadline) {
+			return fmt.Errorf("process group remained alive after termination")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
 }
