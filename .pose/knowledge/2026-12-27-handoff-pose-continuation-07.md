@@ -32,7 +32,7 @@ Frente 07, item 07.03.R2, spec `pose-attention-read-under-a-second`. Branch `dev
 
 ## Next checks
 
-Retomar 14.07.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
+Retomar 14.11.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
 
 ## Risks
 
@@ -353,3 +353,27 @@ Backup anterior confirmado 2cce5d15e791130ec800bacc1c2e7d49d7c8f572.
   Comparação extra de delegate ls em curso após timeout de 70 s na base.
   A geração anterior de índice do POSE excedeu 300 s. Nova tentativa em
   cópia isolada sem limitar o tempo de execução do comando.
+Último backup confirmado b3824812f017c4c67e479c971332181c2a533acf.
+- 14.04 Atualização de R3. Na cópia do POSE 60c62a402, os executáveis
+  anterior e novo recusaram pose-clean-activation-evidence pelo mesmo digest
+  show/3. Mesma saída, mesmos nove arquivos. Também foram iguais as recusas
+  no Harne8. Continuam sem prova de publicação bem-sucedida.
+- 14.06 A base excedeu também 480 s em delegate ls no POSE, sem comparação
+  completa dessa listagem. As fixtures CLI/MCP passaram.
+- 14.07 pose-specs-and-roadmaps-package d02b328ff. R1 e R2 parciais,
+  R3 coberto. Parse de specs e marcos, identidade, trace e follow-ups.
+  Faltam ciclo de escrita e integração dos leitores de specs divididas.
+  32 testes normais e race, CLI e MCP idênticos nas leituras descritas na spec.
+- 14.08 pose-release-package f52423289. R1 e R2 parciais, R3 coberto.
+  SemVer, política e fragmentos, notas, checksums e manifestos. Corte,
+  tags e publicação ainda no adaptador. 26 testes normais e race, 307195
+  bytes idênticos no MCP de changelog, sem release.
+- 14.09 pose-federation-package 0ce83fe1f. R1 e R2 parciais, R3 coberto.
+  Grafo de xrefs, manifesto e gravação de transferências. A guarda estática
+  cobre escritas diretas via os nos adaptadores conhecidos. Faltam efeitos
+  indiretos e coordenação. 52 testes normais e race em fixtures.
+- 14.10 pose-validate-leaves-the-cli 0e68006b2. R1 e R2 parciais, R3
+  coberto. Matriz e execução concorrente extraídas. Processo, carry e
+  persistência permanecem no adaptador. 23 testes normais e race. Relatórios
+  de sucesso e falha equivalentes salvo tempo e identidade de cada binário,
+  conferida por SHA-256. Build, vet e lint estrito passaram nas quatro specs.
