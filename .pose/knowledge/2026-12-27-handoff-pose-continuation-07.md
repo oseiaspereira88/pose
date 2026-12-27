@@ -26,12 +26,12 @@ Frente 07, item 07.03.R2, spec `pose-attention-read-under-a-second`. Branch `dev
 - Harne8 1a523ef5, somente leitura. Linux amd64, Go 1.26.11, GOMAXPROCS=4, CLI local em processos separados. Primeira execução após o clone 7,009 s. Execuções seguintes 6,421 / 6,397 / 6,191 s. Perfil separado com pprof e GIT_TRACE2_EVENT, 1643 chamadas Git.
 - 09c0b0e78 coordenou a construção federada na operação. Testes IndexMaterial, GovernanceReadView e ProjectionIsReadOnly passaram. IndexMaterial passou com -race. Duas execuções com 881 obrigações e JSON equivalente. Perfil com 1386 chamadas Git.
 - f4e629261 reutilizou escopos de bundles por produtor. Testes LatestBundleScopes, BundleScopePrefix, ProjectionIsReadOnly e IndexMaterial e build passaram.
-- b42a2c619 reutilizou o mapa reverse do índice nos planos. Testes ReviewPlan, LatestBundleScopes e ProjectionIsReadOnly aprovados. Leituras intermediárias 4,940 e 4,751 s. R2 em andamento.
+- b42a2c619 reutilizou o mapa reverse do índice nos planos. Testes ReviewPlan, LatestBundleScopes e ProjectionIsReadOnly aprovados. Leituras intermediárias 4,940 e 4,751 s.
 - Último SHA confirmado no GitHub antes deste registro: f4e629261da6f65173ba5da9d01962951494eb28.
 
 ## Next checks
 
-Retomar 07.03.R2. Comparar a mediana com 3 s e o JSON com a baseline local, excluindo apenas generated_at, observed_at, age_seconds e producer_seconds. Depois seguir para 08.01.R1.
+Retomar 08.01.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
 
 ## Risks
 
@@ -44,3 +44,12 @@ Mantenedores do POSE.
 ## References
 
 Consultar a seção Execution log da spec e o histórico com trailer POSE-Spec.
+
+## Frente 07 — 07.03.R2
+
+- 6074f119a agrupou os blobs Git com limites por leitura e fallback. 5f3b7f9ee reutilizou as resoluções diretas dentro do catálogo auditado. f47b1ddcd paralelizou marcos, preservou a ordem e acrescentou TestAttentionHarne8.
+- Último SHA de implementação confirmado no GitHub em 2026-12-27: f47b1ddcd4551d7f8d8f62589491023f88cdf91a.
+- Build, go vet em internal/pose e internal/cli, 138 testes localizados e 38 distintos com -race passaram. O teste optativo do corpus passou em separado.
+- Reproduzir com POSE_ATTENTION_HARNE8 apontando para o checkout 1a523ef5, POSE_ATTENTION_BASE e POSE_ATTENTION_CANDIDATE para as duas CLIs pré-compiladas, todos absolutos. Em pose-mcp executar `go test ./internal/cli -run '^TestAttentionHarne8$' -count=1 -v`.
+- Mediana de cinco repetições quentes após uma primeira leitura de cada binário, 6,325 s na base e 2,605 s na candidata. Mediana de três leituras após POSIX_FADV_DONTNEED por arquivo do corpus, 6,874 s e 2,911 s. O descarte é consultivo. GIT_TRACE2_EVENT em separado, 1643 e 930 processos Git. As 881 obrigações, o digest e o JSON normalizado coincidiram, inclusive as seis limitações e freshness unknown.
+- R2 demonstrado localmente. Meta de 1 s pendente. O artifact-check estrito recusou o digest histórico show/3 de pose-clean-activation-evidence. Os trailers foram conferidos por Git. Sem revisão, atestação ou fechamento.

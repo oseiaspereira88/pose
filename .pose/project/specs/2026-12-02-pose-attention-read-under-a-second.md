@@ -67,7 +67,7 @@ O que não está nos requisitos abaixo.
 ## 4. Tasks
 
 - [x] Implementar e testar localmente
-- [ ] Cumprir o requisito de desempenho pendente
+- [x] Demonstrar a leitura abaixo de 3 s no Harne8
 - [ ] Revisão independente e fechamento
 
 ## 6. Validation
@@ -79,6 +79,7 @@ Testes Go localizados e comparação de comportamento em repositório Git.
 ### Requirement trace
 
 - R1 [satisfied] test:TestProjectionIsReadOnlyAndNavigableToItsSource
+- R2 [satisfied] test:TestAttentionHarne8
 - R3 [satisfied] test:TestStateAttentionAndMCPShareIDs test:TestBundleScopePrefixKeepsAmbiguityAndTruncation
 
 ## 7. Final Report
@@ -89,11 +90,15 @@ Harne8 1a523ef5, com GIT_TRACE2_EVENT, 97,771 s e 3700 processos passaram para 4
 
 Uma segunda medição de CPU mostrou 22,12 s na leitura repetida dos prefixos JSON. Com a leitura dos escopos por digest e o status compartilhado de 07.06, state --attention --json levou 12,053 s e 1643 processos Git. As 881 obrigações e a identidade do snapshot coincidiram com a versão anterior à frente. Apenas generated_at, observed_at, age_seconds e producer_seconds variaram.
 
+Em 2026-12-27, TestAttentionHarne8 passou no corpus 1a523ef5, comparando b080b4a4 e a implementação de f47b1ddcd, sem builds concorrentes. CLI em processos independentes, Linux amd64, Go 1.26.11, GOMAXPROCS=4. Após a primeira leitura por binário (6,983 e 2,572 s), medianas de cinco leituras quentes de 6,325 e 2,605 s. As cinco candidatas levaram 2,641 / 2,605 / 2,491 / 2,501 / 2,636 s. Com POSIX_FADV_DONTNEED por arquivo antes de cada leitura, três amostras por binário, 7,076 / 6,874 / 6,506 s e 2,911 / 2,915 / 2,831 s. Nas duas séries as 881 obrigações e todo o JSON, salvo os quatro campos temporais acima, coincidiram. Perfis separados com pprof e GIT_TRACE2_EVENT passaram de 8,66 para 4,71 s de CPU amostrada e de 1643 para 930 processos Git. O perfil instrumentado final levou 3,13 s.
+
 ### Residual risks
 
-R2 pendente. Closeout levou 10,80 s e start 8,06 s em paralelo. A verificação de insumos federados e o plano de revisão ainda pesam na leitura. O próximo limite é 3 s, com meta de 1 s.
+A meta ideal de 1 s permanece para a próxima etapa. O corpus já tinha seis limitações de índice e freshness unknown. A cobertura permaneceu incompleta nas duas versões. O descarte de páginas é consultivo, sem garantia de cache físico vazio.
 
 ### Execution log
+
+- 2026-12-27. 138 testes localizados em internal/pose e internal/cli, 38 distintos com -race e TestAttentionHarne8 em separado passaram. Procedimento no handoff. Sem validação integral do módulo nesta rodada.
 - 2026-12-27. Execução concorrente de specs e marcos com coleta em ordem e validação final após a junção. A mesma leitura de prefixo atende à verificação de ambiguidade do cabeçalho sem substituir a validação integral. Build, go vet e 32 testes localizados com -race em internal/pose e internal/cli passaram, inclusive a equivalência dos IDs da CLI e MCP.
 - 2026-12-27. Resoluções diretas de specs reaproveitadas por catálogo e leitura auditada. Mantidas autorização, admissão de layout, travessia de dependências e verificação de redirecionamentos. TestArtifactGraphSnapshotReauthorizesAndCopiesDirectSpecs e testes ArtifactGraph passaram.
 - 2026-12-27. Leitura em lote de blobs de specs e roadmaps com revisão integral na construção isolada e na reconferência. TestMaterialBatchPreservesGitEvidence passou. O perfil chegou a 930 processos Git na combinação com a resolução direta. artifact-check --strict --from 8a4320a8b^ --to f4e629261 falhou na verificação histórica show/3 de pose-clean-activation-evidence. Nenhum digest publicado foi alterado.
