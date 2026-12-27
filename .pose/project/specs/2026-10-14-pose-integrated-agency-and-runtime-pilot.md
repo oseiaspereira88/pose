@@ -1,6 +1,6 @@
 ---
 slug: pose-integrated-agency-and-runtime-pilot
-status: draft
+status: in-progress
 created_at: 2026-10-14
 completed_at:
 depends_on: pose-delegated-review-capability, pose-residual-triage-and-risk-acceptance, pose-condition-response-and-work-metrics, pose-proportional-next-action, pose-release-shared-sufficiency-contract, pose-release-scope-selection-and-exclusivity, pose-agency-readiness-pilot, pose-mechanization-adversarial-corpus
@@ -56,23 +56,16 @@ feature do adotante. Defeitos pertencem às suas specs, não a um novo engine do
 
 ### Artifacts
 
-Paths prospectivos, a reconciliar antes do start. Somente esta spec é criada no
-lote 15 sob `pose-consolidation-batch-15-authoring`; scripts, fixtures, resultados
-e casos de teste novos abaixo não existem e não foram executados. Preservar
-reports/results históricos; o piloto integrado terá registros próprios.
+Escopo de preparação localizado em R1. B21 e as duas fundações constam done. B25, B26, B27, B37 e B40 têm implementação e rastreabilidade na base e continuam devidos ao fechamento pelo fluxo deferred. A coleta permanece separada da preparação. Não produzir observações, decisões ou relatórios sem operadores e evidência próprios.
 
-- created: .pose/specs/2026-10-14-pose-integrated-agency-and-runtime-pilot.md
-- created: .pose/starts/pose-integrated-agency-and-runtime-pilot.json
-- created: .pose/changelogs/unreleased/pose-integrated-agency-and-runtime-pilot.md
-- created: .pose/results/pose-integrated-agency-and-runtime-pilot.json
-- created: .pose/reports/pose-integrated-agency-and-runtime-pilot.md
-- created: tests/pilot/integrated-agency-and-runtime.sh
+- modified: .pose/project/specs/2026-10-14-pose-integrated-agency-and-runtime-pilot.md
+- created: .pose/execution/starts/pose-integrated-agency-and-runtime-pilot.json
 - created: tests/pilot/integrated-agency-and-runtime-corpus.json
+- created: tests/pilot/README.md
 - created: pose-mcp/internal/cli/integrated_agency_runtime_pilot_test.go
-- modified: pose-mcp/internal/cli/adversarial_corpus_test.go
-- modified: pose-mcp/internal/cli/adversarial_corpus_gates_test.go
-- modified: pose-mcp/internal/cli/testdata/adversarial/README.md
-- modified: .pose/indexes/validation-matrix.json
+- modified: .pose/governance/validation-matrix.json
+
+A futura coleta exigirá reconciliar os artefatos de execução, resultados e relatórios. A preparação usa os harnesses existentes sem introduzir outro executor. O protocolo versionado é uma entrada de teste e não altera formatos públicos, políticas ou contratos estruturais.
 
 ### Delivery targets
 
@@ -173,17 +166,23 @@ não substituem experiência humana, medição de runtime ou stop/go do ator com
 | R9 | V7, V8 |
 | R10 | V1, V3, V7, V8 |
 
+- R1 [satisfied] test:TestIntegratedPilotRegistration
+
+### Execution log
+
+A verificação cobre a integridade do pré-registro. R2–R10 seguem pendentes de execução real com participantes e decisões independentes.
+
 ## 7. Final Report
 
 ### Delivered scope
 
 Spec draft escrita no lote 15; consultar [relatório documental](../reports/2026-10-14-pose-batch-15-authoring.md).
-Piloto, fixtures/testes novos, métricas atuais, revisão e closeout não executados.
+Protocolo e fixtures registrados em tests/pilot. Sem coleta de resultados, revisão ou closeout.
 
 ### Residual risks
 
 O piloto histórico é rehearsal automatizado e não exerceu transferência de autoridade;
-adoções existentes não demonstram o escopo ampliado. Thresholds/amostras/plataformas e
+adoções existentes não demonstram o escopo ampliado. Limites e amostras estão pré-registrados. Os
 participantes reais ainda precisam ser fixados. Provas de runtime e reviewer independente
 permanecem futuras. Sem essas evidências não há qualificação integral ou eficácia universal.
 
