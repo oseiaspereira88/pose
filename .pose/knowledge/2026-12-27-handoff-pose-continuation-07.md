@@ -275,3 +275,14 @@ Checkpoint anterior confirmado no GitHub em c0fd7a0f2a343ff31e5a829544e3fb98006f
   pose-storage-rollout depende de 12.03, 12.07, 12.09 e qualificação com
   orçamentos aprovados. Não houve expurgo nem migração real.
 - TestAttentionHarne8 após 12.08, medianas quentes 6.752295434s para 2,728 s. As seis leituras candidatas ficaram abaixo de 3 s, preservando 881 obrigações e JSON normalizado. Corpus limpo.
+
+## 13 — Planejamento
+
+Último backup confirmado 3dc318b49bece2203d2a7ffcb17b2ad3af0fd2c3.
+- 13.01 pose-spec-phase-events 5edf69a94. R2 e R4 cobertos, R1 e R3 parciais.
+  Sete testes normais e com race, vet, build e lint estrito passaram.
+  Em 706 specs, 1090 rodadas e 122 intervalos de implementação, nenhum intervalo
+  pronto–aceite demonstrado. No piloto de 02/12, pose-index-batches-trailer-commit-reads
+  apresentou dez rodadas e pose-attention-read-under-a-second apenas início.
+  Falta relacionar decisões com reservas e participação nos grupos históricos.
+  O comando mark-ready é uma correção local opcional, sem efeito sobre os gates.
