@@ -14,6 +14,7 @@ source_refs:
     - "go test -race ./internal/pose -run TestIndexMaterial -count=1"
     - "pose lint-spec pose-attention-read-under-a-second --strict"
   external_sources: []
+---
 
 # Continuidade do POSE
 
@@ -305,3 +306,11 @@ Checkpoint anterior confirmado no GitHub em c0fd7a0f2a343ff31e5a829544e3fb98006f
   em 13.02.R3. 13.06 pose-flow-automated-dispatch exige isolamento e revalidação
   após mudança de base qualificados. pose-parallel-spec-execution cobre criação
   e sobreposição, não essa revalidação. Sem despacho ou tentativas artificiais.
+Último backup confirmado 3c05dd469d2df2b5e1e136e5ac5a51401d9d8d8d.
+- 13.07 pose-knowledge-briefing-type ffcc72340. R1–R3, cinco perguntas
+  e vínculos recíprocos com atribuição declarada. Oito testes normais e race.
+  O knowledge-check detectou o delimitador de metadados ausente neste handoff.
+  Corrigido e validado com knowledge-check estrito.
+- 13.08 pose-project-vision-artifact 6ba65c598. R1–R3, frente de previsão e
+  fluxo com evidência deste documento e responsável herdado, sem compromisso novo.
+  Dez testes normais e race. Build, vet e lint estrito passaram nas duas specs.
