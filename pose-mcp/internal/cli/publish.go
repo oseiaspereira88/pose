@@ -294,6 +294,15 @@ func publishSteps(root, slug, remote string, r publishReporter) int {
 	if err != nil {
 		return fail("snapshot", 1, err.Error())
 	}
+	// Read the preference from the same pinned checkout as the gates.
+	settings, err := posemodel.LoadProjectSettings(gates)
+	if err != nil {
+		return fail("settings", 1, err.Error())
+	}
+	observation, err := settings.Resolve(posemodel.SettingCIObservation)
+	if err != nil {
+		return fail("settings", 1, err.Error())
+	}
 	// The build: in a repository that holds the engine, the binary is built
 	// from the pinned commit's source and every later step runs that
 	// binary; elsewhere the running engine is the one.
@@ -620,6 +629,12 @@ func publishSteps(root, slug, remote string, r publishReporter) int {
 		return fail("push", code, out)
 	}
 	ok("push")
+	summary, err := observePublication(root, remote, head, observation.Value)
+	r.ContractLine("publish.ci=" + summary)
+	r.ContractLine("publish.closeout=" + head + " " + summary)
+	if err != nil {
+		return fail("ci", 1, err.Error())
+	}
 	return 0
 }
 

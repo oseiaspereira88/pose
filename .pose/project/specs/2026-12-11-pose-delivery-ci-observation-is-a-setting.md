@@ -51,7 +51,7 @@ Mudar os gates locais (`validate`, `check --strict`, gitleaks), que rodam em qua
 ## 4. Tasks
 
 - [x] Registrar e validar a escolha entre skip e watch.
-- [ ] Acompanhar o SHA enviado e propagar falhas.
+- [x] Acompanhar o SHA enviado e propagar falhas.
 - [ ] Relatar o resultado observado no passo e no resumo de fechamento da publicação.
 
 ## 6. Validation
@@ -62,6 +62,7 @@ Cada requisito tem um teste ou uma verificação determinística que reprova ant
 ## 7. Final Report
 
 ### Execution log
+- 2026-12-27. R2. Preferência lida no checkout isolado do commit. Para github.com, gh api consulta o SHA enviado. Testes com listagens simuladas, mudanças de estado, falhas, cancelamento e identidade errada. 23 testes de publicação e settings passaram. Nenhuma execução real de CI acompanhada.
 - 2026-12-27. R1. Registro e referência gerada com go generate -run settingsdoc. TestSettingsCIObservation verificou watch como padrão, ambos os valores e a recusa de valor inválido. Testes Settings e TestTheSettingsPageFollowsTheRegistry passaram.
 
 - 2026-12-11: aberta como rascunho a pedido do operador, depois da triagem da rodada 26.
