@@ -31,7 +31,7 @@ Frente 07, item 07.03.R2, spec `pose-attention-read-under-a-second`. Branch `dev
 
 ## Next checks
 
-Retomar 09.04.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
+Retomar 09.05.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
 
 ## Risks
 
@@ -165,3 +165,16 @@ limpeza sem prova de término. R4 tem fixtures. Passaram 12 testes Linux
 com e sem -race, vet, build e compilação dos testes Darwin e Windows
 amd64. R1, R2 e R4 aguardam execução nativa. Só há runners dessas
 plataformas para pacotes manuais. Retomar 09.04.R1.
+
+## 09.04
+
+pose-trace-records-mutation-witnesses. Backup de 09.03 confirmado em
+9e549997c8a48954c25f628baea4e912f79f73b1. R1 58bfbcd78 vinculou o
+sufixo JSON ao teste. R2 1d85f8ca0 executa a matriz do commit confiável
+em checkouts separados. R3 b5cc1fde0 exibe o resultado local por SHA e
+avisa quando o mutante sobrevive. Os resultados ficam locais ao repositório
+e projeto. O registro do mutante no trace fica versionado. O checkout
+isola arquivos e não confina a execução de código arbitrário.
+13 testes passaram com e sem -race, vet e build passaram. Replay real
+do próprio R1 no SHA b5cc1fde0ecc2b9243a7525535f102a187acd11b detectou
+a perda da exigência de replacement. Próximo item 09.05.R1.

@@ -86,4 +86,6 @@ Testar gramática, limites e ausência de referências falsas, depois executar c
 
 - 2026-12-27. Quatro testes do parser e três da CLI passaram. A fixture usa sh via matriz, observa um mutante detectado e um sobrevivente e demonstra que um erro sem falha do teste não mata o mutante. A leitura no check e no lote apresenta o SHA local e o aviso, sem executar o teste.
 
+- 2026-12-27. Em b5cc1fde0 o comando pose trace-replay desta spec registrou killed para R1. A troca retirou a exigência de replacement. O teste passou na base e falhou no checkout alterado. 13 testes localizados passaram com e sem -race, além de build e vet de cli e pose.
+
 ### Follow-ups
