@@ -1,6 +1,6 @@
 ---
 slug: pose-runtime-memo-hits-and-git-config-key
-status: draft
+status: in-progress
 created_at: 2026-11-10
 completed_at:
 supersedes:
@@ -9,6 +9,7 @@ remediates:
 priority: 3
 components: pose-mcp
 task_type: bugfix
+delivers: capability:pose-runtime-memo-hits-and-git-config-key
 ---
 
 # Spec: Acertos do memo por comando e configuração do Git na chave
@@ -39,21 +40,44 @@ O que não está nos requisitos abaixo.
 
 ## 3. Technical Plan
 
-Os artefatos e os alvos de entrega são fixados antes do start.
+### Artifacts
+
+- created: .pose/execution/starts/pose-runtime-memo-hits-and-git-config-key.json
+- modified: pose-mcp/internal/pose/spec.go
+- modified: pose-mcp/internal/pose/governance_read_view_git.go
+- modified: pose-mcp/internal/pose/resident_git_memo_test.go
+- modified: pose-mcp/internal/cli/cli.go
+- modified: pose-mcp/internal/cli/runtime_host.go
+- modified: pose-mcp/internal/cli/runtime_host_test.go
+- modified: pose-mcp/internal/cli/review_closeout.go
+- modified: pose-mcp/internal/cli/surface_check.go
+
+### Delivery targets
+
+- capability:pose-runtime-memo-hits-and-git-config-key module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
 
 ## 4. Tasks
 
-- [ ] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
-- [ ] Implementar e testar
-- [ ] Revisão independente e fechamento
+- [x] Isolar o contador de cada comando nas leituras governadas.
+- [x] Exercitar a recusa de bytes em acerto do memo.
+
+- [ ] Revisão independente e fechamento em etapa posterior.
 
 ## 6. Validation
 
-A estratégia e o rastreio dos requisitos são escritos antes do start.
+### Strategy
 
----
+Testar comandos sobrepostos, acertos reais e orçamento quase esgotado. Executar testes locais com detector de corrida, vet e build da CLI. R2 permanece retirado.
+
+### Requirement trace
+
+- R1 [satisfied] test:TestHostedMemoHitsBelongToTheCommand
+- R3 [satisfied] test:TestResidentHitCannotExceedRemainingBudget
 
 ## 7. Final Report
 
-### Delivered scope
-Rascunho: nada entregue ainda.
+### Execution log
+
+- 2026-12-27. R1. A reprodução com sobreposição controlada registrou um único acerto global e um em cada resposta. Após a correção, só o comando que consultou o memo registra o acerto. As consultas governadas usam o contador do Store da chamada. As estatísticas globais permanecem disponíveis.
+- 2026-12-27. R3. Com um byte disponível, a segunda leitura achou a entrada e recusou seus bytes com errGovernanceReadViewBudget. O teste de configuração efetiva foi preservado para R2 retirado.
+- 13 testes locais passaram com e sem -race, incluindo faixas, timeout e equivalência standalone. Sockets Unix executados fora do sandbox. go vet nos pacotes cli e pose, build e lint estrito passaram.

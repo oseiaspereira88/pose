@@ -15,7 +15,6 @@ import (
 	"sync/atomic"
 	"time"
 
-	posemodel "github.com/harne8/pose-mcp/internal/pose"
 	"github.com/harne8/pose-mcp/internal/version"
 	"github.com/harne8/pose-mcp/internal/worktreeruntime"
 )
@@ -64,14 +63,14 @@ func runtimeEnvDigest(environ []string) string {
 }
 
 // runtimeHostedRun runs a hosted command; tests replace it.
-type hostedRunFunc func(args []string, out, errb io.Writer) int
+type hostedRunFunc func(args []string, out, errb io.Writer, hits *atomic.Int64) int
 
 var runtimeHostedRun atomic.Pointer[hostedRunFunc]
 
 // Set at init: mainCommand reaches this file through cmdRuntime, so a variable initialised with
 // it would be an initialization cycle.
 func init() {
-	run := hostedRunFunc(func(args []string, out, errb io.Writer) int { return mainCommand(args, out, errb) })
+	run := hostedRunFunc(mainCommandWithMemoHits)
 	runtimeHostedRun.Store(&run)
 }
 
@@ -94,7 +93,7 @@ func runtimeHostedHandler(envDigest string, busy *atomic.Int64, lanes *hostedLan
 			return refuse("the caller's environment differs from the one the runtime started in")
 		}
 		started := time.Now()
-		// One hosted command at a time. The deadline covers the wait for its turn: a command
+		// The deadline covers the wait for its turn: a command
 		// that has not started by then is withdrawn and refused, so its caller may run it
 		// standalone without the runtime running it later as well.
 		limit := time.Duration(req.DeadlineMS) * time.Millisecond
@@ -131,7 +130,7 @@ func runtimeHostedHandler(envDigest string, busy *atomic.Int64, lanes *hostedLan
 				}
 			}()
 			defer func() { <-lane.slots; lane.running.Add(-1) }()
-			hitsBefore, _, _, _ := posemodel.ResidentGitMemoStats()
+			var hits atomic.Int64
 			var out, errb bytes.Buffer
 			code := 1
 			func() {
@@ -140,16 +139,16 @@ func runtimeHostedHandler(envDigest string, busy *atomic.Int64, lanes *hostedLan
 						errb.WriteString("pose: the command panicked: " + fmt.Sprint(r) + "\n")
 					}
 				}()
-				code = (*runtimeHostedRun.Load())(req.Args, &out, &errb)
+				code = (*runtimeHostedRun.Load())(req.Args, &out, &errb, &hits)
 			}()
-			hitsAfter, _, _, _ := posemodel.ResidentGitMemoStats()
+
 			if out.Len()+errb.Len() > maxHostedOutput {
 				// The command ran; its output is too large to send whole.
 				done <- worktreeruntime.Reply{Outcome: worktreeruntime.OutcomeError, Reason: "the command's output exceeds what the runtime sends back", ExitCode: code, ElapsedMS: time.Since(started).Milliseconds()}
 				return
 			}
 			done <- worktreeruntime.Reply{Outcome: worktreeruntime.OutcomeCompleted, ExitCode: code, Stdout: out.String(), Stderr: errb.String(),
-				ElapsedMS: time.Since(started).Milliseconds(), MemoHits: hitsAfter - hitsBefore}
+				ElapsedMS: time.Since(started).Milliseconds(), MemoHits: hits.Load()}
 		}()
 		select {
 		case reply := <-done:

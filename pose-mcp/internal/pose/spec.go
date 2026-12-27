@@ -15,6 +15,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -49,6 +50,8 @@ func ValidateSlug(slug string) error {
 
 // Store reads POSE artifacts from one project root (ADR-013: project-scoped).
 type Store struct {
+	// MemoHits is shared by the views of one hosted command, never by the resident memo.
+	MemoHits         *atomic.Int64
 	actionHolder     string
 	actionObservedAt time.Time
 	reviewView       *reviewOperationView

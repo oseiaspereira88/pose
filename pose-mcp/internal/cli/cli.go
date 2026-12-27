@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 	"github.com/harne8/pose-mcp/internal/version"
@@ -38,6 +39,10 @@ func Main(args []string, stdout, stderr io.Writer) int {
 }
 
 func mainCommand(args []string, stdout, stderr io.Writer) int {
+	return mainCommandWithMemoHits(args, stdout, stderr, nil)
+}
+
+func mainCommandWithMemoHits(args []string, stdout, stderr io.Writer, hits *atomic.Int64) int {
 	locale := cliLocaleFor(stderr)
 	cmd := "help"
 	if len(args) > 0 {
@@ -331,9 +336,9 @@ func mainCommand(args []string, stdout, stderr io.Writer) int {
 		case "review-plan":
 			return cmdReviewPlan(root, args, stdout, stderr)
 		case "review-check":
-			return cmdReviewCheck(root, args, stdout, stderr)
+			return cmdReviewCheckWithMemoHits(root, args, stdout, stderr, hits)
 		case "closeout-check":
-			return cmdCloseoutCheck(root, args, stdout, stderr)
+			return cmdCloseoutCheckWithMemoHits(root, args, stdout, stderr, hits)
 		case "continuous-closeout":
 			return cmdContinuousCloseout(root, args, stdout, stderr)
 		case "artifact-check":
@@ -343,7 +348,7 @@ func mainCommand(args []string, stdout, stderr io.Writer) int {
 		case "surface-check":
 			return cmdSurfaceCheck(root, args, stdout, stderr)
 		case "roadmap-check":
-			return cmdRoadmapCheck(root, args, stdout, stderr)
+			return cmdRoadmapCheckWithMemoHits(root, args, stdout, stderr, hits)
 		default:
 			return cmdClose(root, args, stdout, stderr)
 		}

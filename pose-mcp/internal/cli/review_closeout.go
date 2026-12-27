@@ -14,6 +14,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/harne8/pose-mcp/internal/cli/cliout"
@@ -69,6 +70,10 @@ func cliReviewStore(root, ref string) (posemodel.Store, string, error) {
 }
 
 func cmdReviewCheck(root string, args []string, stdout, stderr io.Writer) int {
+	return cmdReviewCheckWithMemoHits(root, args, stdout, stderr, nil)
+}
+
+func cmdReviewCheckWithMemoHits(root string, args []string, stdout, stderr io.Writer, hits *atomic.Int64) int {
 	ref, jsonOutput, ok := parseScopeCheckArgs("review-check", args, stderr)
 	if !ok {
 		return 2
@@ -78,6 +83,7 @@ func cmdReviewCheck(root string, args []string, stdout, stderr io.Writer) int {
 		render(io.Discard, stderr).Failure("pose review-check: " + err.Error())
 		return 1
 	}
+	store.MemoHits = hits
 	root, ref = store.Root, localRef
 	eval, err := store.ReviewCheck(ref)
 	if err != nil {
@@ -297,6 +303,10 @@ func actionableReviewPlanTools(tools []posemodel.ReviewPlanTool) []actionableRev
 }
 
 func cmdCloseoutCheck(root string, args []string, stdout, stderr io.Writer) int {
+	return cmdCloseoutCheckWithMemoHits(root, args, stdout, stderr, nil)
+}
+
+func cmdCloseoutCheckWithMemoHits(root string, args []string, stdout, stderr io.Writer, hits *atomic.Int64) int {
 	ref, jsonOutput, ok := parseScopeCheckArgs("closeout-check", args, stderr)
 	if !ok {
 		return 2
@@ -306,6 +316,7 @@ func cmdCloseoutCheck(root string, args []string, stdout, stderr io.Writer) int 
 		render(io.Discard, stderr).Failure("pose closeout-check: " + err.Error())
 		return 1
 	}
+	store.MemoHits = hits
 	root, ref = store.Root, localRef
 	state, err := cliCloseoutStateForStore(store, ref)
 	if err != nil {
