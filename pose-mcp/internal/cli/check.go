@@ -1222,6 +1222,7 @@ type checkMilestone struct {
 }
 
 type checkRoadmap struct {
+	front        string
 	slug, status string
 	dependsOn    []string
 	milestones   []checkMilestone
@@ -1229,7 +1230,7 @@ type checkRoadmap struct {
 
 func parseRoadmapIn(files pose.Files, path string) checkRoadmap {
 	fields := simpleFrontmatterIn(files, path)
-	roadmap := checkRoadmap{slug: fields["slug"], status: fields["status"], dependsOn: splitInlineList(fields["depends_on"])}
+	roadmap := checkRoadmap{front: fields["vision_front"], slug: fields["slug"], status: fields["status"], dependsOn: splitInlineList(fields["depends_on"])}
 	if roadmap.slug == "" {
 		roadmap.slug = strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
 	}
@@ -1300,6 +1301,7 @@ func (checker *nativeChecker) checkRoadmaps(specs map[string]checkSpec) {
 		rm := parseRoadmapIn(checker.fsys(), path)
 		roadmaps[rm.slug] = rm
 	}
+	checker.checkVision(roadmaps)
 	owners := map[string]string{}
 	milestones := map[string]bool{}
 	roadmapEdges := map[string][]string{}

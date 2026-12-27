@@ -791,3 +791,11 @@ as `spec:feature`, `roadmap:delivery` or `adr:2026-12-02-choice.md`.
 Each target declares `origin_briefing: knowledge:pilot` in its frontmatter.
 Run `pose knowledge-check --strict` to check both directions. Attribution
 does not grant authority or approve the target.
+
+### Project vision
+
+Read `.pose/project/vision.json` for the project's declared fronts. Each
+front has an id, owner, desired outcome and roadmap slugs. Evidence pairs
+a reported observation with its source. The file records declarations only.
+It adds no commitments to the estimate. A roadmap can set `vision_front`
+to its front id. The roadmap checks flag missing or inconsistent links.
