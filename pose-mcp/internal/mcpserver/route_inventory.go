@@ -65,6 +65,7 @@ var mcpRouteInventory = pose.RouteInventory{
 	"pose_list_roadmaps":                pose.RouteDomainDirect,
 	"pose_list_specs":                   pose.RouteDomainDirect,
 	"pose_mcp_context":                  pose.RouteDomainDirect,
+	"pose_next":                         pose.RouteDomainDirect,
 	"pose_obligations":                  pose.RouteDomainDirect,
 	"pose_project_state":                pose.RouteDomainDirect,
 	"pose_release_status":               pose.RouteDomainDirect,

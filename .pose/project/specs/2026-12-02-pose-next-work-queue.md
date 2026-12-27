@@ -45,6 +45,7 @@ Despachar sozinho (`pose-flow-automated-dispatch`).
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/mcpserver/route_inventory.go
 - modified: pose-mcp/internal/mcpserver/testdata/tool-catalog.golden.json
 - modified: docs-site/docs/mcp.md
 - modified: pose-mcp/internal/pose/start.go
@@ -76,6 +77,9 @@ Despachar sozinho (`pose-flow-automated-dispatch`).
 R1 verifica prioridade, bloqueios e início transacional em repositório temporário. R2 confere tentativas ativas sem despachar. R3 e R4 comparam ações e pendências observadas. R5 testa disputa e recusa segura sem criar tentativas fictícias. R6 compara JSON da CLI e MCP.
 
 ### Execution log
+
+2026-12-27 — TestEveryMCPRouteHasADeclaredClass identificou a ausência de pose_next no inventário. Classificação corrigida como consulta de domínio direta.
+
 
 2026-12-27 — Seleção consultiva e início exclusivo de draft na CLI. Sob a
 trava de start, uma reserva recusa replay mesmo quando um start comum seria
