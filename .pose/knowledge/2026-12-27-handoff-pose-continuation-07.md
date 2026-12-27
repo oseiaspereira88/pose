@@ -314,3 +314,11 @@ Checkpoint anterior confirmado no GitHub em c0fd7a0f2a343ff31e5a829544e3fb98006f
 - 13.08 pose-project-vision-artifact 6ba65c598. R1–R3, frente de previsão e
   fluxo com evidência deste documento e responsável herdado, sem compromisso novo.
   Dez testes normais e race. Build, vet e lint estrito passaram nas duas specs.
+
+## 14 — Modularização
+
+Backup anterior confirmado 2cce5d15e791130ec800bacc1c2e7d49d7c8f572.
+- 14.01 pose-capability-package-pilot-settings 196b155d8 e fb296c124.
+  R1, R3 e R4 e parte de R2. 25 arquivos e cerca de 279 s. 34 testes
+  normais e race, vet, build, lint estrito e 13 comparações byte a byte.
+  A integração com os arquivos e a leitura dos lotes ainda usam o adaptador.

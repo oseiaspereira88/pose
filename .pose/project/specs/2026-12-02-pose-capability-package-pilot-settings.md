@@ -73,7 +73,7 @@ O que não está nos requisitos abaixo.
 
 ## 4. Tasks
 
-- [ ] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
+- [x] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
 - [ ] Implementar e testar
 - [ ] Revisão e fechamento em lote
 
@@ -82,6 +82,25 @@ O que não está nos requisitos abaixo.
 ### Strategy
 
 R1 restringe imports do pacote por teste. R2 compara settings e check com a CLI anterior na mesma árvore e exercita erros de validação em fixtures. R3 documenta operações e efeitos. R4 registra arquivos tocados e tempo observado.
+
+### Execution log
+
+2026-12-27 — De 23:11:51 a 23:16:30 UTC, aproximadamente 279 s no Cloud,
+25 arquivos incluindo spec e registro de início. 196b155d8 separou a validação
+JSON, fb296c124 extraiu o registro, parsing e resolução. A regra de leitores
+estritos passou a seguir a localização do helper e quatro leitores passaram
+a usá-lo sem novas exceções. Acesso confinado, publicação e observação de
+lotes continuam no adaptador. 34 testes passaram normais e com race, vet e
+build passaram. Comparação com 2cce5d15e na mesma árvore, 13 pares de códigos
+e saídas idênticos, incluindo settings real e check em fixtures full, deferred
+e inválida. Os checks das fixtures incompletas retornaram 1 nos dois binários.
+
+### Requirement trace
+
+- R1 [satisfied] test:TestSettingsImportBoundary
+- R2 [deferred-integration: adaptador de IO e observações ainda em pose] test:TestSettingsDefaultRoundtrip test:TestCheckReportsSettingsAndTheDeferredBatch
+- R3 [satisfied] code:pose-mcp/internal/settings/README.md
+- R4 [satisfied] code:pose-mcp/internal/settings/settings.go
 
 ## 7. Final Report
 
