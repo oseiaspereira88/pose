@@ -11,6 +11,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strconv"
 	"strings"
@@ -50,7 +51,33 @@ type setupYou struct {
 	KeyFile    string   `json:"key_file,omitempty"`
 }
 
+type setupDependency struct {
+	ID       string `json:"id"`
+	Effect   string `json:"effect"`
+	Install  string `json:"install"`
+	Decision string `json:"decision_command"`
+}
+
+func setupDependencies(platform string) []setupDependency {
+	sandbox := "Linux (Debian/Ubuntu) sudo apt install bubblewrap socat, Fedora sudo dnf install bubblewrap socat, Arch sudo pacman -S bubblewrap socat"
+	runtimeHint := "included with POSE, start with pose runtime start in this worktree"
+	switch platform {
+	case "linux":
+	case "darwin":
+		sandbox = "macOS uses the built-in sandbox, no bubblewrap or socat installation"
+	case "windows":
+		sandbox = "use WSL 2 with " + sandbox
+	default:
+		runtimeHint = "unsupported here, use pose runtime start on Linux, macOS or Windows"
+	}
+	return []setupDependency{
+		{"claude-sandbox", "check host dependencies for the sandboxed Claude profile without granting access", sandbox, "pose adopt claude-sandbox --apply"},
+		{"worktree-runtime", "check availability of the optional worktree process that reuses Git reads across checks", runtimeHint, "pose adopt worktree-runtime --apply"},
+	}
+}
+
 type setupPlan struct {
+	Dependencies    []setupDependency           `json:"optional_dependencies"`
 	SchemaVersion   int                         `json:"schema_version"`
 	Engine          string                      `json:"engine"`
 	ReviewedVersion string                      `json:"reviewed_version,omitempty"`
@@ -100,6 +127,7 @@ func candidateKeyFile() string {
 func buildSetupPlan(root string) (setupPlan, error) {
 	engine := version.ReleaseBase()
 	plan := setupPlan{SchemaVersion: 1, Engine: engine, InForce: []string{}, New: []posemodel.CapabilityState{}, NeedsSetup: []posemodel.CapabilityState{}, Available: []string{}, Principals: []identityView{}}
+	plan.Dependencies = setupDependencies(runtime.GOOS)
 	decisions, err := posemodel.ReadAdoptionDecisions(root)
 	if err != nil {
 		return plan, err
@@ -400,6 +428,9 @@ func renderSetupPlan(rawField func(string, string), section func(string), plan s
 		}
 	}
 	section("Capabilities")
+	for _, d := range plan.Dependencies {
+		field("setup.dependency."+d.ID, d.Effect+" — "+d.Install+" — "+d.Decision)
+	}
 	field("setup.in_force", strings.Join(plan.InForce, ", "))
 	reviewed := plan.ReviewedVersion
 	if reviewed == "" {

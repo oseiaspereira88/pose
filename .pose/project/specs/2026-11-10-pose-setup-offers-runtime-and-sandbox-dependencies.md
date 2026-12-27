@@ -1,6 +1,6 @@
 ---
 slug: pose-setup-offers-runtime-and-sandbox-dependencies
-status: draft
+status: in-progress
 created_at: 2026-11-10
 completed_at:
 supersedes:
@@ -9,6 +9,7 @@ remediates:
 priority: 3
 components: pose-mcp
 task_type: feature
+delivers: capability:pose-setup-offers-runtime-and-sandbox-dependencies
 ---
 
 # Spec: O pose setup oferece as dependências do runtime e do sandbox
@@ -39,21 +40,35 @@ O que não está nos requisitos abaixo.
 
 ## 3. Technical Plan
 
-Os artefatos e os alvos de entrega são fixados antes do start.
+### Artifacts
+
+- created: .pose/execution/starts/pose-setup-offers-runtime-and-sandbox-dependencies.json
+- modified: pose-mcp/internal/pose/capability_catalog.go
+- modified: pose-mcp/internal/pose/capability_catalog_test.go
+- modified: pose-mcp/internal/cli/setup.go
+- created: pose-mcp/internal/cli/setup_dependencies_test.go
+- modified: pose-mcp/internal/cli/doctor.go
+
+### Delivery targets
+
+- capability:pose-setup-offers-runtime-and-sandbox-dependencies module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
 
 ## 4. Tasks
 
-- [ ] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
-- [ ] Implementar e testar
-- [ ] Revisão independente e fechamento
+- [ ] R1. Mostrar efeitos e instalação por plataforma no setup.
+- [ ] R2. Usar o fluxo de adoção, adiamento e recusa.
+- [ ] R3. Avisar no doctor quando a dependência adotada faltar.
+
+- [ ] Revisão independente e fechamento em etapa posterior.
 
 ## 6. Validation
 
-A estratégia e o rastreio dos requisitos são escritos antes do start.
+### Strategy
 
----
+Exercitar catálogo, setup em modo informativo e interativo, persistência, doctor com dependência ausente e sem adoção. Verificar que os testes não executam instaladores nem iniciam runtime.
 
 ## 7. Final Report
 
-### Delivered scope
-Rascunho: nada entregue ainda.
+### Execution log
+
+- 2026-12-27. R1. TestSetupOffersOptionalDependencies passou em instalação nova, texto e JSON, com instruções Linux, macOS e Windows/WSL 2. O runtime acompanha a CLI.
