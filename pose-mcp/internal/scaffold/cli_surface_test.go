@@ -13,7 +13,7 @@ package scaffold
 //
 // The CLI is the authority, and this package cannot import it (cli imports
 // scaffold). So the source is parsed instead: the commands are the case labels
-// of the dispatch in mainCommand, and a command is a group when its handler
+// of the dispatch in mainCommandWithMemoHits, and a command is a group when its handler
 // switches on its first argument.
 
 import (
@@ -58,9 +58,9 @@ func loadCLISurface(t *testing.T) cliSurface {
 			}
 		}
 	}
-	dispatch, ok := funcs["mainCommand"]
+	dispatch, ok := funcs["mainCommandWithMemoHits"]
 	if !ok {
-		t.Fatal("cli.mainCommand not found: the dispatch moved, and the surface would read as empty")
+		t.Fatal("cli.mainCommandWithMemoHits not found: the dispatch moved, and the surface would read as empty")
 	}
 
 	surface := cliSurface{commands: map[string]bool{}, subcommands: map[string]map[string]bool{}}
