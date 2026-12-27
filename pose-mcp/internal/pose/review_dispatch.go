@@ -1638,6 +1638,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		close(shimReportDone)
 	}
 	var runErr error
+	var termination reviewTermination
 	// admit registers the started run with the batch running this
 	// dispatch, then opens the shim's gate; a run that cannot be registered
 	// is not admitted: the gate closes unopened and the run fails (batch
@@ -1657,12 +1658,15 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		}
 		if err != nil {
 			release()
-			_ = killProcessGroup(cmd)
+			_ = termination.observe(cmd, func() error { return killProcessGroup(cmd) })
 			return func() {}, err
 		}
 		return release, nil
 	}
 	prepareReviewProcessTree(cmd)
+	if !useShim {
+		termination.watch(cmd)
+	}
 	if run.Provenance == nil {
 		if runErr = cmd.Start(); runErr == nil {
 			if runErr = attachReviewProcessTree(cmd); runErr == nil {
@@ -1705,7 +1709,10 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		<-shimReportDone
 		_ = shimRead.Close()
 	}
-	terminationErr = errors.Join(killProcessGroup(cmd), releaseReviewProcessTree(cmd))
+	terminationErr = termination.finish(cmd)
+	if note := termination.description(); safety != nil && note != "" {
+		safety.Limitations = append(safety.Limitations, note)
+	}
 	// A command the reviewer left running in a session of its own escapes the
 	// group kill; it is ended here, before the cleanup inventory reads the
 	// directories it may still write (spec

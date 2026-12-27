@@ -4,6 +4,7 @@ package pose
 
 import (
 	"os/exec"
+	"strconv"
 	"syscall"
 	"testing"
 	"time"
@@ -53,5 +54,26 @@ func TestReviewGroupProbeFailsClosed(t *testing.T) {
 		if err := waitReviewGroupEmpty(id, 0, probe); err == nil {
 			t.Fatal(id)
 		}
+	}
+}
+
+func TestReviewTerminationListsLiveGroupMembers(t *testing.T) {
+	cmd := exec.CommandContext(t.Context(), "sleep", "30")
+	isolateProcessGroup(cmd)
+	var report reviewTermination
+	report.watch(cmd)
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = cmd.Process.Kill(); _ = cmd.Wait() }()
+	if err := cmd.Cancel(); err != nil {
+		t.Fatal(err)
+	}
+	_ = cmd.Wait()
+	if err := report.finish(cmd); err != nil {
+		t.Fatal(err)
+	}
+	if got := report.description(); got != "processes observed at termination: "+strconv.Itoa(cmd.Process.Pid) {
+		t.Fatal(got)
 	}
 }

@@ -66,43 +66,11 @@ func verifyReviewProcessGroup(pid int) error {
 	}
 	deadline := time.Now().Add(time.Second)
 	for {
-		entries, err := os.ReadDir("/proc")
+		live, err := linuxReviewGroupMembers(pid)
 		if err != nil {
-			return fmt.Errorf("process-group termination could not be observed")
+			return err
 		}
-		if len(entries) > 100000 {
-			return fmt.Errorf("process inventory exceeds coverage")
-		}
-		alive := false
-		for _, entry := range entries {
-			if _, err := strconv.Atoi(entry.Name()); err != nil {
-				continue
-			}
-			raw, err := os.ReadFile("/proc/" + entry.Name() + "/stat")
-			if processGone(err) {
-				continue
-			}
-			if err != nil {
-				return fmt.Errorf("process inventory incomplete")
-			}
-			end := strings.LastIndex(string(raw), ")")
-			if end < 0 {
-				return fmt.Errorf("process inventory malformed")
-			}
-			fields := strings.Fields(string(raw[end+1:]))
-			if len(fields) < 3 {
-				return fmt.Errorf("process inventory malformed")
-			}
-			group, err := strconv.Atoi(fields[2])
-			if err != nil {
-				return fmt.Errorf("process group malformed")
-			}
-			if group == pid && fields[0] != "Z" && fields[0] != "X" {
-				alive = true
-				break
-			}
-		}
-		if !alive {
+		if len(live) == 0 {
 			return nil
 		}
 		if time.Now().After(deadline) {
@@ -170,4 +138,86 @@ func waitReviewGroupEmpty(id int, limit time.Duration, probe func(int, syscall.S
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
+}
+
+func linuxReviewGroupMembers(pid int) ([]int, error) {
+	entries, err := os.ReadDir("/proc")
+	if err != nil {
+		return nil, fmt.Errorf("process-group termination could not be observed")
+	}
+	if len(entries) > 100000 {
+		return nil, fmt.Errorf("process inventory exceeds coverage")
+	}
+	var live []int
+	for _, entry := range entries {
+		id, err := strconv.Atoi(entry.Name())
+		if err != nil {
+			continue
+		}
+		raw, err := os.ReadFile("/proc/" + entry.Name() + "/stat")
+		if processGone(err) {
+			continue
+		}
+		if err != nil {
+			return nil, fmt.Errorf("process inventory incomplete")
+		}
+		end := strings.LastIndex(string(raw), ")")
+		if end < 0 {
+			return nil, fmt.Errorf("process inventory malformed")
+		}
+		fields := strings.Fields(string(raw[end+1:]))
+		if len(fields) < 3 {
+			return nil, fmt.Errorf("process inventory malformed")
+		}
+		group, err := strconv.Atoi(fields[2])
+		if err != nil {
+			return nil, fmt.Errorf("process group malformed")
+		}
+		if group == pid && fields[0] != "Z" && fields[0] != "X" {
+			live = append(live, id)
+		}
+	}
+	return live, nil
+}
+
+func reviewTerminationMembers(cmd *exec.Cmd) ([]int, error) {
+	group := cmd.Process.Pid
+	if group <= 1 {
+		return nil, fmt.Errorf("invalid review process group")
+	}
+	if errors.Is(syscall.Kill(-group, 0), syscall.ESRCH) {
+		return nil, nil
+	}
+	if runtime.GOOS == "linux" {
+		return linuxReviewGroupMembers(group)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	ps := exec.CommandContext(ctx, "/bin/ps", "-A", "-o", "pid=", "-o", "pgid=", "-o", "stat=")
+	ps.Env = []string{"LC_ALL=C", "PATH=/usr/bin:/bin"}
+	out := &reviewBoundedCapture{limit: 4 << 20, cancel: cancel}
+	ps.Stdout = out
+	if err := ps.Run(); err != nil {
+		return nil, fmt.Errorf("cannot list review group: %w", err)
+	}
+	raw, overflow := out.result()
+	if overflow {
+		return nil, fmt.Errorf("review group inventory exceeds limit")
+	}
+	var ids []int
+	for line := range strings.Lines(string(raw)) {
+		fields := strings.Fields(line)
+		if len(fields) != 3 {
+			return nil, fmt.Errorf("invalid review group inventory")
+		}
+		pid, e1 := strconv.Atoi(fields[0])
+		pgid, e2 := strconv.Atoi(fields[1])
+		if e1 != nil || e2 != nil {
+			return nil, fmt.Errorf("invalid review group ID")
+		}
+		if pgid == group && !strings.HasPrefix(fields[2], "Z") {
+			ids = append(ids, pid)
+		}
+	}
+	return ids, nil
 }

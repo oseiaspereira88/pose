@@ -150,3 +150,27 @@ func releaseReviewProcessTree(cmd *exec.Cmd) error {
 	}
 	return err
 }
+
+// JobObjectBasicProcessIdList uses pointer-sized process IDs. Refuse
+// partial lists, but still terminate the job on every inspection failure.
+func reviewTerminationMembers(cmd *exec.Cmd) ([]int, error) {
+	value, ok := reviewJobs.Load(cmd)
+	if !ok {
+		return nil, nil
+	}
+	var list struct {
+		Assigned, Listed uint32
+		IDs              [4096]uintptr
+	}
+	if err := windows.QueryInformationJobObject(value.(windows.Handle), windows.JobObjectBasicProcessIdList, uintptr(unsafe.Pointer(&list)), uint32(unsafe.Sizeof(list)), nil); err != nil {
+		return nil, fmt.Errorf("cannot enumerate review job: %w", err)
+	}
+	if list.Assigned != list.Listed || list.Listed > uint32(len(list.IDs)) {
+		return nil, fmt.Errorf("incomplete review job inventory")
+	}
+	ids := make([]int, list.Listed)
+	for i := range ids {
+		ids[i] = int(list.IDs[i])
+	}
+	return ids, nil
+}
