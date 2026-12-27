@@ -11,6 +11,7 @@ from the directory containing this file.
 | [Settings](internal/settings/README.md) | [Registry](internal/settings/registry.go), [resolution](internal/settings/settings.go), [flow](internal/settings/flow.go) | TestSettingsDefaultRoundtrip |
 | [Delivery](internal/delivery/README.md) | [Changes](internal/delivery/changes.go), [graph](internal/delivery/graph.go) | TestDeliveryChangeFraming |
 | [Index](internal/index/README.md) | [Modules](internal/index/modules.go) | TestModuleInventoryProjection |
+| [Review](internal/review/README.md) | [Decision](internal/review/decision.go), [collection](internal/pose/review_bundle.go), [seal](internal/pose/review_bundle_seal.go), [attestations](internal/pose/review_bundle_attest.go), [verification](internal/pose/review_bundle_verify.go) | TestDecisionPrecedence |
 | [CLI](internal/cli/cli.go) | [Settings rendering](internal/cli/settings_cmd.go), [checks](internal/cli/check.go) | TestFlowPolicyQueue |
 | [MCP](internal/mcpserver/server.go) | [Tool governance](internal/mcpserver/catalog.go) | TestCatalogGovernanceBijection |
 | [Store](internal/pose/spec.go) | [Read audit](internal/pose/governance_read_view.go), [publication](internal/pose/operation_files.go) | TestQualifiedArtifactGrammar |

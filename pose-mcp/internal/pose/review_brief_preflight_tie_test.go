@@ -20,7 +20,8 @@ import (
 // saying so, or without someone writing down why it need not.
 
 var preflightFunctions = map[string][]string{
-	"review_bundle.go":           {"completeReviewAttestation", "checkAttestationReviewerLevel", "reviewApprovalAdmissionBlockers", "reviewFindingDecisionBlockers", "unsealedLimitBlockers", "verifiedAuthorityBlockers", "validateBundleAttestationWith", "attestationContentBlockers", "reviewCriterionEvidenceBlockers", "classlessValidateBlockers"},
+	"review_bundle_attest.go":    {"completeReviewAttestation", "checkAttestationReviewerLevel", "reviewApprovalAdmissionBlockers"},
+	"review_bundle_verify.go":    {"reviewFindingDecisionBlockers", "unsealedLimitBlockers", "verifiedAuthorityBlockers", "validateBundleAttestationWith", "attestationContentBlockers", "reviewCriterionEvidenceBlockers", "classlessValidateBlockers"},
 	"review_attribution.go":      {"ValidateReviewAttribution"},
 	"review_structure.go":        {"reviewStructuralCausalityBlockers"},
 	"causality_closeout.go":      {"reviewCausalityCloseoutBlockers"},

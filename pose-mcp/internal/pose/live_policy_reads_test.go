@@ -104,7 +104,7 @@ func livePolicyFields(source string) (map[string]bool, error) {
 func validateBundleAttestationWithBody(t *testing.T) string {
 	t.Helper()
 	set := token.NewFileSet()
-	file, err := parser.ParseFile(set, "review_bundle.go", nil, 0)
+	file, err := parser.ParseFile(set, "review_bundle_verify.go", nil, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
