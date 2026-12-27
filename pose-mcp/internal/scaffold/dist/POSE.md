@@ -1530,7 +1530,7 @@ From `review-brief/18` on, it also says that `check:validate` passes only when a
 
 **Runs that leave work behind.** On Linux the dispatch runs the adapter under a review run shim, the same executable re-entered, which is the subreaper of the run's subtree: after the adapter exits, on a timeout, and when its dispatcher ends, it ends and reaps every process left in that subtree, even one that started its own session and cleared its environment, and reports the ended pids through a pipe the reviewer does not inherit; the dispatch lists them in the run's `safety.limitations` before the cleanup inventory.
 
-An embedder that does not enable the shim falls back to ending the processes whose environment names the run's sealed checkout (`POSE_SEALED_CHECKOUT`); on other Unix platforms only the process group is ended, and on Windows the adapter runs in a kill-on-close job object that the dispatch terminates after the run, on a timeout and, through the job's limit, when the dispatcher ends.
+On Linux without the shim, a process outside the group can copy the sealed checkout path. A matching environment entry blocks cleanup and does not authorize a signal. On other Unix systems the dispatcher waits up to one second for the group to disappear. On Windows the dispatcher terminates the job object after the run or on timeout. Closing the last job handle also ends its processes. The record lists numeric members observed just before group or job termination. Processes can enter or leave between observation and termination.
 
 The brief of template `review-brief/10` asks the reviewer to let its commands finish.
 

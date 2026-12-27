@@ -1539,7 +1539,7 @@ Do `review-brief/18` em diante, diz também que `check:validate` só passa quand
 
 **Runs que deixam trabalho para trás.** No Linux o envio roda o adaptador sob um shim de run de review, o mesmo executável reentrado, que é o subreaper da subárvore do run: depois que o adaptador termina, num timeout e quando o envio termina, ele encerra e recolhe todo processo que restou nessa subárvore, mesmo um que abriu sessão própria e limpou o ambiente, e relata os pids encerrados por um pipe que o revisor não herda; o envio os lista em `safety.limitations` do run antes do inventário de limpeza.
 
-Quem embute o motor sem ativar o shim recorre a encerrar os processos cujo ambiente nomeia o checkout selado do run (`POSE_SEALED_CHECKOUT`); nas outras plataformas Unix só o grupo de processos é encerrado, e no Windows o adaptador roda num job object com encerramento ao fechar, que o envio termina depois do run, num timeout e, pelo limite do job, quando o envio termina.
+No Linux sem o shim, um processo fora do grupo pode copiar o caminho do checkout selado. A coincidência no ambiente impede a limpeza e não autoriza enviar um sinal. Nos demais Unix, o envio espera até um segundo pelo desaparecimento do grupo. No Windows, o envio encerra o job object após o run ou no timeout. Fechar o último handle também encerra seus processos. O registro lista os PIDs observados logo antes de encerrar o grupo ou o job. Processos podem entrar ou sair entre a observação e o encerramento.
 
 O brief do template `review-brief/10` pede ao revisor que deixe seus comandos terminarem.
 

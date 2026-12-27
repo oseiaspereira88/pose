@@ -31,7 +31,7 @@ Frente 07, item 07.03.R2, spec `pose-attention-read-under-a-second`. Branch `dev
 
 ## Next checks
 
-Retomar 09.03.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
+Retomar 09.04.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
 
 ## Risks
 
@@ -153,3 +153,15 @@ preview em fish 4.0.2 e sh. R2 c1f844965 tratou a largura em CJK. R3
 integra neste commit os testes à matriz. Os cinco passaram com -race,
 CI=true e fish local. Vet e build passaram. A largura ambígua depende da
 localidade do terminal. Retomar 09.03.R1 após o checkpoint.
+
+## 09.03
+
+pose-review-run-reaping-beyond-linux. Backup de 09.02 e R3 da matriz
+confirmado em 50242ebd03f35c3c712361b49830a3f6c8d699fb. R1 92f6f4f82
+exige ausência do grupo Unix. R2 ca0c24a3d lista os PIDs observados
+antes do sinal, sujeitos a entrada e saída entre leitura e encerramento.
+R3 41b70142e impede encerrar processos por variável copiada e impede
+limpeza sem prova de término. R4 tem fixtures. Passaram 12 testes Linux
+com e sem -race, vet, build e compilação dos testes Darwin e Windows
+amd64. R1, R2 e R4 aguardam execução nativa. Só há runners dessas
+plataformas para pacotes manuais. Retomar 09.04.R1.
