@@ -80,3 +80,36 @@ func TestAutomaticRoutingPreservesTerminalColorPerStream(t *testing.T) {
 		}
 	}
 }
+
+func TestAutomaticRoutingCanBeDisabledAndNeverStartsRuntime(t *testing.T) {
+	f := newRuntimeFixture(t)
+	t.Chdir(f.root)
+	t.Setenv("POSE_NO_RUNTIME", "1")
+	calls := countHostedChecks(t)
+	want := checkInvocation(mainCommand, "review-check")
+	f.start(t)
+	if got := checkInvocation(Main, "review-check"); got != want || calls.Load() != 0 {
+		t.Fatalf("environment opt-out: %+v", got)
+	}
+	f.stop()
+	t.Setenv("POSE_NO_RUNTIME", "")
+	f.start(t)
+	if got := checkInvocation(Main, "review-check", "--no-runtime"); got != want || calls.Load() != 0 {
+		t.Fatalf("flag opt-out: %+v", got)
+	}
+	if got := checkInvocation(Main, "review-check"); got != want || calls.Load() != 1 {
+		t.Fatalf("default: %+v", got)
+	}
+	f.stop()
+	saved := runtimeSpawn
+	defer func() { runtimeSpawn = saved }()
+	runtimeSpawn = func(string, []string) error { t.Fatal("check spawned runtime"); return nil }
+	if got := checkInvocation(Main, "review-check"); got != want || calls.Load() != 1 {
+		t.Fatalf("absent: %+v", got)
+	}
+	for _, arg := range []string{"--spec", "--from", "--to", "--results", "--"} {
+		if kept, off := checkRoutingOptions([]string{"artifact-check", arg, "--no-runtime"}); off || len(kept) != 3 {
+			t.Fatalf("%s consumed value: %v", arg, kept)
+		}
+	}
+}

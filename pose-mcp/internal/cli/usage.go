@@ -75,6 +75,10 @@ func noteUsageSignals(stdout io.Writer, signals ...string) {
 func mainWithUsage(args []string, stdout, stderr io.Writer) int {
 	started := time.Now()
 	root, rootErr := projectRoot()
+	var standalone bool
+	if len(args) > 0 && hostedCommands[args[0]] {
+		args, standalone = checkRoutingOptions(args)
+	}
 	original := append([]string(nil), args...)
 	tool := "help"
 	if len(original) > 0 {
@@ -82,7 +86,7 @@ func mainWithUsage(args []string, stdout, stderr io.Writer) int {
 	}
 	wrapped := &usageOutput{Writer: stdout}
 	var code int
-	if rootErr == nil && len(args) > 0 && hostedCommands[args[0]] {
+	if !standalone && rootErr == nil && len(args) > 0 && hostedCommands[args[0]] {
 		code = runCheckWithFallback(root, args, wrapped, stderr, false, 0)
 	} else {
 		code = mainCommand(args, wrapped, stderr)

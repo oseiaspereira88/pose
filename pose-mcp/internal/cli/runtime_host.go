@@ -282,3 +282,26 @@ func runtimeStream(w io.Writer, tty bool) io.Writer {
 	}
 	return w
 }
+
+// checkRoutingOptions runs only at the outer CLI boundary. A path or
+// revision with the spelling of the switch is still an option value.
+func checkRoutingOptions(args []string) ([]string, bool) {
+	standalone := os.Getenv("POSE_NO_RUNTIME") == "1"
+	kept := []string{args[0]}
+	for i := 1; i < len(args); i++ {
+		switch args[i] {
+		case "--":
+			return append(kept, args[i:]...), standalone
+		case "--no-runtime":
+			standalone = true
+			continue
+		case "--from", "--to", "--spec", "--results":
+			if i+1 < len(args) {
+				kept = append(kept, args[i])
+				i++
+			}
+		}
+		kept = append(kept, args[i])
+	}
+	return kept, standalone
+}

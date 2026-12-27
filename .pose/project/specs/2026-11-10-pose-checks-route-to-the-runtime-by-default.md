@@ -61,9 +61,9 @@ O que não está nos requisitos abaixo.
 ## 4. Tasks
 
 - [x] R4. Decidir o roteamento em ADR antes do código.
-- [ ] R1. Usar o runtime compatível com fallback anterior ao início.
-- [ ] R2. Preservar o perfil de cada fluxo do terminal.
-- [ ] R3. Permitir desativação por flag e ambiente.
+- [x] R1. Usar o runtime compatível com fallback anterior ao início.
+- [x] R2. Preservar o perfil de cada fluxo do terminal.
+- [x] R3. Permitir desativação por flag e ambiente.
 
 - [ ] Revisão independente e fechamento em etapa posterior.
 
@@ -73,6 +73,13 @@ O que não está nos requisitos abaixo.
 
 Comparar stdout, stderr e código de saída entre os modos, testar digest divergente, opt-out, terminais e ausência de runtime. Repetir com detector de corrida e executar build e vet.
 
+### Requirement trace
+
+- R1 [satisfied] test:TestAutomaticRoutingPreservesCheckResults test:TestACommandThatMayHaveRunIsNotRepeatedStandalone
+- R2 [satisfied] test:TestAutomaticRoutingPreservesTerminalColorPerStream
+- R3 [satisfied] test:TestAutomaticRoutingCanBeDisabledAndNeverStartsRuntime
+- R4 [satisfied] report:.pose/project/adr/2026-12-27-default-check-routing.md
+
 ## 7. Final Report
 
 ### Execution log
@@ -80,3 +87,4 @@ Comparar stdout, stderr e código de saída entre os modos, testar digest diverg
 - 2026-12-27. R4. ADR Default check routing proposto antes da implementação. O escopo cobre os cinco checks da lista vigente, incluindo roadmap-check.
 - 2026-12-27. R1. TestAutomaticRoutingPreservesCheckResults passou para os cinco checks com ajuda e erro de argumentos, além do fallback com digest diferente.
 - 2026-12-27. R2. TestAutomaticRoutingPreservesTerminalColorPerStream passou para os dois sentidos de redirecionamento. O digest inclui as variáveis do perfil e distingue versões sem informação de terminal.
+- 2026-12-27. R3. TestAutomaticRoutingCanBeDisabledAndNeverStartsRuntime passou com POSE_NO_RUNTIME=1, --no-runtime, opção como valor e ausência de servidor.
