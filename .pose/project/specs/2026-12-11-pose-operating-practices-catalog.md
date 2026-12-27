@@ -55,6 +55,9 @@ Catálogo como arquivo estruturado do pose-dist, gerador junto ao do scaffold, t
 - modified: docs-site/mkdocs.yml
 - modified: pose-mcp/internal/scaffold/gen/main.go
 - modified: pose-mcp/internal/scaffold/dist/POSE.md
+- modified: locales/pt-BR/POSE.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md
+- modified: pose-mcp/internal/scaffold/cli_surface_test.go
 - modified: .agents/skills/pose-feature/SKILL.md
 - modified: pose-mcp/internal/scaffold/dist/.agents/skills/pose-feature/SKILL.md
 - modified: .agents/skills/pose-bugfix/SKILL.md
