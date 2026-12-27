@@ -51,6 +51,8 @@ somente decisões adicionais necessárias, antes da implementação corresponden
 - modified: .pose/project/specs/2026-10-13-pose-planning-and-release-narrative-reconciliation.md
 - created: .pose/execution/starts/pose-planning-and-release-narrative-reconciliation.json
 - created: .pose/knowledge/reports/pose-current-delivery-adoption-and-planning.md
+- modified: pose-mcp/internal/cli/publicclaims_provenance_test.go
+- modified: .pose/delivery/public/claims.json
 - modified: README.md
 - modified: README.pt-BR.md
 - modified: .pose/project/specs/2026-10-14-pose-integrated-agency-and-runtime-pilot.md
@@ -75,9 +77,9 @@ Não contornar dependência não terminal apenas porque o código parece present
 
 ## 4. Tasks
 
-- [ ] Inventariar a revisão b5cc1fde0 e separar publicação, escopo entregue e adoção.
-- [ ] Adicionar referências em inglês e português no repositório de origem e nos roadmaps, sem distribuir links privados a instâncias instaladas.
-- [ ] Alinhar o draft B42 ao status dos ADRs e qualificar V1 a V6.
+- [x] Inventariar a revisão b5cc1fde0 e separar publicação, escopo entregue e adoção.
+- [x] Adicionar referências em inglês e português no repositório de origem e nos roadmaps, sem distribuir links privados a instâncias instaladas.
+- [x] Alinhar o draft B42 ao status dos ADRs e qualificar V1 a V6.
 
 Compatibilidade documental. Consumidores e políticas não mudam. Fragmento de changelog reservado ao fechamento. Usar os produtores public-claims já registrados na matriz e validar os links do relatório no layout 2.
 
@@ -110,26 +112,25 @@ Executar check --strict, lint-spec, links/comandos pertinentes e public-claims c
 
 ### Requirement trace
 
-Trace planejado; vincular casos aos produtores reais na execução.
-Não declarar requisitos satisfeitos pelo lint.
+- R1 [satisfied] V1 e V2. report:pose-current-delivery-adoption-and-planning.md
+- R2 [satisfied] V1 e V5. commit:041e5016b
+- R3 [satisfied] V2. report:pose-current-delivery-adoption-and-planning.md
+- R4 [satisfied] V3. commit:041e5016b
+- R5 [satisfied] V4. test:TestPublicClaimsReportsAPreparedCandidateAsPreparedNeverPublished
+- R6 [satisfied] V5. report:pose-current-delivery-adoption-and-planning.md
+- R7 [satisfied] V5 e V6. commit:017f914ec
+- R8 [satisfied] V6. test:TestEveryDocsPageThatNamesAReleaseLineIsADeclaredSurface
 
-| Requisito | Casos planejados |
-|---|---|
-| R1 | V1,V2 |
-| R2 | V1,V5 |
-| R3 | V2 |
-| R4 | V3 |
-| R5 | V4 |
-| R6 | V5 |
-| R7 | V5,V6 |
-| R8 | V6 |
+### Execution log
+
+- 2026-12-27. V1–V2. Conferidos retirada da 6.3.0 sem tag, histórico 7.0, versão local 7.4.1-dev, release status de v7.4.1 verified com confiança declarada e B42 draft. V3. Conferido ADR delegado aceito, ADR de runtime aceito para o escopo entregue e proposta de release. Corrigido o plano do piloto sem alterar requisitos.
+- V4–V6. Conferidos contratos do manual, canais e comandos de uso, cabeçalhos dos cinco roadmaps e 32 links locais. O cadastro passou de 30 para 31 superfícies. public-claims --strict passou, sem erros. A fixture com digest inválido falhava também em b080b4a4. Após vincular os dados à tag da fixture passaram os 18 testes localizados, vet de cli e build. Sem gate global, revisão ou fechamento nesta etapa.
 
 ## 7. Final Report
 
 ### Delivered scope
 
-Spec em draft, escrita no lote 6. Reconciliação documental, revisão e closeout
-correspondentes pendentes; qualificação da escrita está no relatório do lote.
+Reconciliação documentada. Revisão e fechamento continuam pendentes.
 
 ### Residual risks
 

@@ -31,7 +31,7 @@ Frente 07, item 07.03.R2, spec `pose-attention-read-under-a-second`. Branch `dev
 
 ## Next checks
 
-Retomar 09.05.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
+Retomar 09.06.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
 
 ## Risks
 
@@ -178,3 +178,13 @@ isola arquivos e não confina a execução de código arbitrário.
 13 testes passaram com e sem -race, vet e build passaram. Replay real
 do próprio R1 no SHA b5cc1fde0ecc2b9243a7525535f102a187acd11b detectou
 a perda da exigência de replacement. Próximo item 09.05.R1.
+
+## 09.05
+
+pose-planning-and-release-narrative-reconciliation. Último backup de 09.04
+confirmado em 2360fbe1c6f4d9c2f51f4a1bb1c09a6be14cb691. R1–R7 em
+017f914ec e 041e5016b distinguem versões, planos, adoção e evidência
+de piloto. R8 em 84c5e89b5 inclui o inventário no public-claims e corrige
+a fixture de publicação que falhava também na base. 32 links, 18 testes,
+public-claims estrito de 31 superfícies, vet e build passaram. A eficácia
+do piloto permanece desconhecida. Retomar 09.06.R1.
