@@ -107,6 +107,8 @@ diagnóstico.
 
 ## Steps
 
+Consulte `operating-practices.json` nas regras da instância. Aplique `batch-triage` e `batch-order` antes de fechar membros elegíveis. Consulte `batch-finish` na integração e `closed-followup` no trabalho posterior.
+
 Antes de revisar ou fechar tarefa entre projetos, rode `pose context --task <xref> --json` e use o `context_revision` atual. Resolva redirects até a autoridade canônica; pare diante de ambiguidade, metadado não suportado, vínculo obsoleto ou `transfer-in-progress`. Escritas de review e close em outro projeto exigem vínculo explícito em `POSE_PROJECT_ROOTS` e `--expect-context <context_revision>`.
 
 1. Confirmar que a validação determinística já passou (não feche spec com check pendente):

@@ -12,6 +12,8 @@ Deliver a production feature with clear scope, incremental implementation, and d
 
 ## Execution checklist
 
+See `operating-practices.json` in the instance rules. Scope the change with `spec-need`. Before measuring, use `measure-path` and `keep-indexes`. When writing tests, use `fixture-identity` and `mutation-witness`.
+
 Before a diff exists, use AGENTS.md. With changes, use the preflight below. New or changed requirements, public contracts, architecture or security impact require a spec. For small adjustments, reuse an open spec. Mention a closed spec only in the commit body. For unrelated adjustments use a plain commit. In the last two cases skip spec-only steps including trailers and closeout. Still run applicable checks.
 
 1. Resolve the selected project and task with `pose context --task <typed-or-qualified-artifact-ref> --json`; reuse its canonical authority and stop on ambiguity, unsupported metadata, stale binding or `transfer-in-progress`. Never infer an external task from a bare slug or checkout ancestry. For a new qualified authority, use `pose new-spec-qualified <slug> --task <xref> --expect-context <digest>`; older engines must reject this distinct verb before any write.

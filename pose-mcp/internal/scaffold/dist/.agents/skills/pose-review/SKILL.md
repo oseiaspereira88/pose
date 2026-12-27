@@ -19,6 +19,8 @@ Resolve the selected task with `pose context --task <typed-or-qualified-artifact
 
 ## Steps
 
+See `operating-practices.json` in the instance rules. Consult `first-inventory` before the first round and `batch-triage` when classifying findings. Check `batch-order` before editing and `batch-finish` when leaving a batch.
+
 1. Classify the change as feature, bugfix, refactor, documentation, or mixed.
 2. Run `pose assess tech-debt` during code review to ensure markers (`TODO`, `FIXME`, `stub`, `panic`) are covered by follow-ups or specs. Run `pose assess integrate` when touching inter-module contracts (Protobuf, Kafka, REST, MCP).
 3. Resolve `pose review bundle <scope> --explain` to inspect effective criteria, components and tool requirements.

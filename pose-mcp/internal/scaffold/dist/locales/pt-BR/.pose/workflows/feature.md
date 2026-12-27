@@ -12,6 +12,8 @@ Entregar uma feature em produção com escopo claro, implementação incremental
 
 ## Checklist de execução
 
+Consulte `operating-practices.json` nas regras da instância. Delimite a mudança com `spec-need`. Antes de medir, consulte `measure-path` e `keep-indexes`. Ao escrever testes, consulte `fixture-identity` e `mutation-witness`.
+
 Sem diff, siga a decisão de AGENTS.md. Com diff, use a prévia descrita abaixo. Requisito novo ou alterado, contrato público, arquitetura ou impacto de segurança exigem spec. Em ajustes simples, reutilize a spec aberta. Para spec fechada, cite-a só no corpo do commit. Sem vínculo, faça commit simples. Nestes dois últimos casos, pule os passos exclusivos de spec, inclusive trailer e fechamento, mantendo os checks.
 
 1. Resolver projeto e tarefa com `pose context --task <referência-tipificada-ou-qualificada> --json`; reutilizar a autoridade canônica e parar diante de ambiguidade, metadado não suportado, vínculo obsoleto ou `transfer-in-progress`. Não inferir tarefa externa por slug simples nem ancestralidade do checkout. Para criar autoridade qualificada, usar `pose new-spec-qualified <slug> --task <xref> --expect-context <digest>`; motores antigos precisam recusar esse verbo antes de qualquer escrita.

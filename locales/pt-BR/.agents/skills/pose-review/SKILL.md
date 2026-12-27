@@ -21,6 +21,8 @@ Resolva a tarefa selecionada com `pose context --task <referência-tipificada-ou
 
 ## Steps
 
+Consulte `operating-practices.json` nas regras da instância. Consulte `first-inventory` antes da primeira rodada e `batch-triage` ao classificar os achados. Confira `batch-order` antes de editar e `batch-finish` ao sair do lote.
+
 1. Identificar o tipo da mudança: feature | bugfix | refactor | doc | misto.
 2. Rodar `pose assess tech-debt` durante a revisão de código para garantir que marcadores (`TODO`, `FIXME`, `stub`, `panic`) estejam cobertos por follow-ups ou specs. Rodar `pose assess integrate` ao tocar contratos entre módulos (Protobuf, Kafka, REST, MCP).
 3. Resolver `pose review bundle <escopo> --explain` quando a policy estiver habilitada; parar em blockers e reter os digests do bundle e do plano.
