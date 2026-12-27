@@ -45,6 +45,10 @@ Selecionar a identidade da matriz antes de deduplicar as entradas de revisão. C
 - created: pose-mcp/internal/pose/review_matrix.go
 - modified: pose-mcp/internal/pose/review_bundle.go
 - modified: pose-mcp/internal/pose/design_delta.go
+- modified: .pose/knowledge/state/components/pose-mcp.json
+- modified: .pose/project/assessments/README.md
+- modified: .pose/project/assessments/consolidated.md
+- modified: .pose/project/assessments/pose-mcp.md
 
 ### Delivery targets
 - governance:review-matrix-after-layout-migration module:pose-mcp profile:backend-go entrypoint:pose-mcp/cmd/pose/main.go
@@ -56,7 +60,7 @@ Uma prova de nome mal delimitada pode aceitar uma edição de outro autor no int
 
 - [x] Reproduzir o bloqueio real e localizar a normalização do grafo.
 - [x] Cobrir os casos positivos e negativos e corrigir o leitor.
-- [ ] Verificar a matriz, o sujeito real e o controle histórico.
+- [x] Verificar a matriz, o sujeito real e o controle histórico.
 - [ ] Obter revisão independente e encerrar pelo gate.
 
 ## 5. Decisions
@@ -71,6 +75,12 @@ Reproduzir em um Git temporário com origem, migração e edição em commits se
 ### Deterministic checks
 Executar `pose lint-spec pose-review-matrix-after-layout-migration --strict --ready-check`, `pose validate --strict --module pose-mcp`, `pose artifact-check --spec pose-review-matrix-after-layout-migration --strict` e `pose check --strict`.
 
+### Requirement trace
+
+- R1 [satisfied] test:TestReviewMatrixAfterLayoutMigration
+- R2 [satisfied] test:TestReviewMatrixAfterLayoutMigration
+- R3 [satisfied] test:TestReviewMatrixAfterLayoutMigration
+
 ## 7. Final Report
 
 ### Residual risks
@@ -78,3 +88,8 @@ O preparo continua dependente de evidência de validação atribuída ao escopo.
 
 ### Delivered scope
 O teste de regressão reproduziu a referência errada e a perda da atribuição de blobs. Após o ajuste, o sujeito da revisão do catálogo contém a matriz física com o digest do arquivo atual. O teste verifica o checkout do sujeito, a distinção entre edição e adição de um check, a recusa de uma edição escondida do status, um link externo de conteúdo idêntico, conflito e origem inválida. O leitor histórico continua recusando os bytes divergentes. Para edições mistas e sem prova de origem, aplica-se a resolução histórica. Consulte a decisão de layout e a spec pose-instance-relocation-journal.
+
+### Execution log
+
+- A implementação de 107aae858 já integrava a base. Na rodada local 05, o teste passou a conferir os dois blobs exatos do segmento e observadores sem commits, acima do orçamento conjunto ou com renomeação.
+- A prévia local do catálogo com `pose review bundle spec:pose-spec-catalogue-indexed-by-identity --explain --json` incluiu `.pose/governance/validation-matrix.json` como governança, com o digest físico e o intervalo de blobs de 90d6acba a 6e1778cd. O grafo e a matriz permaneceram intactos. A prévia apontou falta de evidência de validação estruturada atribuída ao catálogo. Sem selo, revisão independente ou fechamento.

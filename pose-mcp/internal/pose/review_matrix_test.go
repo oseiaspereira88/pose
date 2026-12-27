@@ -62,6 +62,12 @@ func TestReviewMatrixAfterLayoutMigration(t *testing.T) {
 		len(sub.Attribution) != 1 || sub.Attribution[0].Path != current {
 		t.Fatalf("edited current matrix: %+v, blockers %v", sub, why)
 	}
+	segments := sub.Attribution[0].Segments
+	before := reviewFixtureGit(t, root, "rev-parse", migration+":"+current)
+	after := reviewFixtureGit(t, root, "rev-parse", edit+":"+current)
+	if len(segments) != 1 || segments[0].Before != before || segments[0].After != after {
+		t.Fatalf("expected blobs %s -> %s, got %+v", before, after, segments)
+	}
 	bundle := ReviewBundle{}
 	bundle.Payload.Subject = sub
 	if err := verifyBundleAtCommitIn(s.fsys(), root, bundle, edit); err != nil {
@@ -79,6 +85,20 @@ func TestReviewMatrixAfterLayoutMigration(t *testing.T) {
 			t.Fatalf("accepted ambiguous or unrelated commits %v", commits)
 		}
 	}
+	t.Run("insufficient attribution", func(t *testing.T) {
+		observed := []ObservedPath{{Action: "modified", Path: validationMatrixPath}}
+		valid := ChangeSet{Commits: []string{edit}, Paths: observed}
+		for _, incomplete := range []ChangeSet{
+			{Paths: observed},
+			{Paths: observed, Commits: make([]string, reviewAttributionMaxCommits)},
+			{Paths: []ObservedPath{{Action: "renamed", OldPath: validationMatrixPath, NewPath: current}}, Commits: []string{migration}},
+		} {
+			got, err := s.reviewMatrixLocation([]ChangeSet{valid, incomplete})
+			if err != nil || got != validationMatrixPath {
+				t.Fatalf("incomplete observer promoted matrix to %s: %v", got, err)
+			}
+		}
+	})
 	reviewFixtureGit(t, root, "update-index", "--assume-unchanged", current)
 	writeRelocated(t, root, current, "local")
 	if _, why := subject(edit); len(why) == 0 {

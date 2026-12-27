@@ -1,8 +1,8 @@
 # Component Assessment: pose-mcp (`pose-mcp`)
 
 > **Mapeamento de Módulo POSE**: `pose-mcp`
-> **Data de Avaliação**: 2026-12-27T17:35:10Z | **Baseline Commit**: f181bb7a185e
-> **Métricas**: 174009 LOC Produção | 169503 LOC Testes | 1632 Arquivos Totais
+> **Data de Avaliação**: 2026-12-27T17:37:47Z | **Baseline Commit**: 0c55e12fdecb
+> **Métricas**: 174169 LOC Produção | 169632 LOC Testes | 1634 Arquivos Totais
 > **Linguagens**: go
 > **Saúde de Código**: 1 TODOs | 0 FIXMEs | 1 Panics | 0 Stubs
 
