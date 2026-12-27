@@ -31,7 +31,7 @@ Frente 07, item 07.03.R2, spec `pose-attention-read-under-a-second`. Branch `dev
 
 ## Next checks
 
-Retomar 12.01.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
+Retomar 12.08.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
 
 ## Risks
 
@@ -247,3 +247,19 @@ pose-storage-operational-residue R1–2 4feabef06, R3 46dddad8b e R4 07a55d42f.
 - 11.10 pose-storage-index-publication-cost b60955e10, 6058af891, 344c97668 e 94554ea5f. R1–5. Nove testes passaram também com race, incluindo TestStorageScale após preservar os bytes do manifesto e dos eventos da fixture. Packs comparados no mesmo ensaio. Nenhuma publicação real.
 
 Lint estrito das dez specs passou individualmente. Retomar 12.01.R1.
+
+## 12 — Portabilidade e manutenção
+
+Última confirmação no GitHub antes deste checkpoint 6ccb55ff2046e2cbc78a8c874820b7de435d9935.
+- 12.01 pose-storage-evidence-portability 53df8bb54. Leitura limitada, identidade,
+  transporte local autorizado e restauração isolada. 16 testes normais e race,
+  vet, build e lint estrito passaram. R4 parcial até derivar o manifesto das testemunhas.
+- 12.02 pose-review-evidence-packs-preserve-witnesses exige revisão da ADR
+  de 17/11 e decisão de formato antes do início. 12.03 pose-storage-pack-adoption
+  aguarda 12.02 e decisão de adoção. 12.04 pose-storage-closure-record aguarda
+  journal de 10.08. 12.05 pose-storage-historical-verdicts depende de 12.04.
+- 12.06 pose-storage-cleanup-plans 09e599a64. R4 listagens sem mkdir e correção
+  dos manuais. R1–3 e R5 parciais para arquivamento individual sob trava por digest,
+  sem expurgo. 17 testes passaram, 16 com race, vet, build e lint estrito passaram.
+  Faltam outros provedores, quarentena, erros por item e falhas injetadas entre efeitos.
+- 12.07 pose-storage-evidence-expiry aguarda 12.03, 12.05 e decisão de expiração.
