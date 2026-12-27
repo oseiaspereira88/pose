@@ -1,6 +1,8 @@
 package pose
 
 import (
+	fedcap "github.com/harne8/pose-mcp/internal/federation"
+
 	"bytes"
 	"encoding/json"
 	"errors"
@@ -1329,84 +1331,10 @@ func readSpecTransferPlan(files Files, path string) (SpecTransferPlan, error) {
 }
 
 func writeTransferJSONExclusive(path string, value any) error {
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		return err
-	}
-	if info, err := os.Lstat(path); err == nil && info.Mode()&os.ModeSymlink != 0 {
-		return specTransferError("path-escape")
-	}
-	raw := CanonicalJSON(value)
-	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
-	if err != nil {
-		if os.IsExist(err) {
-			previous, readErr := os.ReadFile(path)
-			if readErr == nil && bytes.Equal(previous, raw) {
-				return nil
-			}
-			return specTransferError("append-only-record-conflict")
-		}
-		return err
-	}
-	if _, err := f.Write(raw); err != nil {
-		_ = f.Close()
-		return err
-	}
-	if err := f.Sync(); err != nil {
-		_ = f.Close()
-		return err
-	}
-	return f.Close()
+	return fedcap.WriteExclusive(path, CanonicalJSON(value))
 }
-
 func writeTransferFile(path string, raw []byte, expectedCurrentDigest string) error {
-	expectedAfterDigest := digestHex(raw)
-	if info, err := os.Lstat(path); err == nil {
-		if info.Mode()&os.ModeSymlink != 0 || info.IsDir() {
-			return specTransferError("path-escape")
-		}
-		current, readErr := os.ReadFile(path)
-		if readErr != nil {
-			return readErr
-		}
-		currentDigest := digestHex(current)
-		if currentDigest == expectedAfterDigest {
-			return nil
-		}
-		if expectedCurrentDigest == "" || currentDigest != expectedCurrentDigest {
-			return specTransferError("compare-and-swap-conflict")
-		}
-	} else if os.IsNotExist(err) {
-		if expectedCurrentDigest != "" {
-			return specTransferError("compare-and-swap-conflict")
-		}
-	} else {
-		return err
-	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		return err
-	}
-	tmp, err := os.CreateTemp(filepath.Dir(path), ".pose-transfer-*")
-	if err != nil {
-		return err
-	}
-	name := tmp.Name()
-	defer os.Remove(name)
-	if err := tmp.Chmod(0o644); err != nil {
-		_ = tmp.Close()
-		return err
-	}
-	if _, err := tmp.Write(raw); err != nil {
-		_ = tmp.Close()
-		return err
-	}
-	if err := tmp.Sync(); err != nil {
-		_ = tmp.Close()
-		return err
-	}
-	if err := tmp.Close(); err != nil {
-		return err
-	}
-	return os.Rename(name, path)
+	return fedcap.WriteFile(path, raw, expectedCurrentDigest)
 }
 
 func ReadSpecTransferStatusIn(files Files, store Store, operationID, projectID string) (SpecTransferStatus, error) {
@@ -1874,7 +1802,7 @@ func ensureTransferOperationDir(root, operationID string) error {
 	} else if !os.IsNotExist(err) {
 		return err
 	}
-	return os.Mkdir(path, 0o755)
+	return fedcap.CreateDirectory(path)
 }
 
 func ensureTransferJournalDir(root, operationID string) error {
@@ -1890,7 +1818,7 @@ func ensureTransferJournalDir(root, operationID string) error {
 	} else if !os.IsNotExist(err) {
 		return err
 	}
-	return os.Mkdir(path, 0o755)
+	return fedcap.CreateDirectory(path)
 }
 
 func advanceSpecTransfer(resolver ArtifactResolver, plan SpecTransferPlan, authorizedProjects map[string]bool, failAfter SpecTransferFailureHook) (SpecTransferStatus, error) {

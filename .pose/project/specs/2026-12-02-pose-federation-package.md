@@ -1,6 +1,6 @@
 ---
 slug: pose-federation-package
-status: draft
+status: in-progress
 created_at: 2026-12-02
 completed_at:
 supersedes:
@@ -9,6 +9,8 @@ remediates:
 priority: 34
 components: pose-mcp
 task_type: refactor
+delivers: capability:federation-package
+surface: standard
 ---
 
 # Spec: Pacote de federação entre projetos
@@ -39,17 +41,50 @@ O que não está nos requisitos abaixo.
 
 ## 3. Technical Plan
 
-Os artefatos e os alvos de entrega são fixados antes do start.
+### Artifacts
+- created: .pose/execution/starts/pose-federation-package.json
+- modified: pose-mcp/internal/pose/artifact_ref.go
+- modified: pose-mcp/internal/pose/federated_acceptance.go
+- modified: pose-mcp/internal/pose/spec_transfer.go
+- modified: pose-mcp/internal/pose/spec_transfer_locks.go
+- created: pose-mcp/internal/federation/graph.go
+- created: pose-mcp/internal/federation/acceptance.go
+- created: pose-mcp/internal/federation/transfer.go
+- created: pose-mcp/internal/federation/federation_test.go
+- created: pose-mcp/internal/federation/README.md
+- modified: pose-mcp/ARCHITECTURE.md
+- modified: README.md
+
+### Delivery targets
+- capability:federation-package module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
 
 ## 4. Tasks
 
-- [ ] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
+- [x] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
 - [ ] Implementar e testar
 - [ ] Revisão e fechamento em lote
 
 ## 6. Validation
 
-A estratégia e o rastreio dos requisitos são escritos antes do start.
+### Strategy
+
+R1 compara resolução do grafo, manifesto de aceitação e transferência em fixtures. R2 verifica por AST as escritas de transferência e testa conflitos e bloqueios. R3 executa a guarda de imports.
+
+### Execution log
+
+A travessia de xrefs recebe o resolvedor autorizado e mantém alturas de
+sufixos no DAG, ciclos, limites por projeto e auditoria de estouro. Finalize
+ordena dependências e fixa bloqueios, prontidão e digest. Arquivos de
+transferência, diretórios e abertura do lock passam pelo pacote. O teste AST
+vigia escritas diretas via os nos adaptadores conhecidos, inclusive aliases.
+Ele não demonstra ausência de efeitos indiretos em outras capacidades. O Store
+ainda autoriza os projetos, lê as provas e coordena as fases da transferência.
+
+### Requirement trace
+
+- R1 [deferred-integration: coleta de provas e coordenação ainda no adaptador] test:TestArtifactGraphSharedDAGChecksLongestPath
+- R2 [deferred-integration: falta cobrir efeitos indiretos e outros adaptadores] test:TestFederationAdapterWrites
+- R3 [satisfied] test:TestCoreDirection
 
 ## 7. Final Report
 

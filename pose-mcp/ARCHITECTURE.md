@@ -15,6 +15,7 @@ from the directory containing this file.
 | [Delegation](internal/delegation/README.md) | [Routing](internal/delegation/routing.go), [dispatch](internal/delegation/dispatch.go), [proofs](internal/delegation/proof.go), [wait](internal/delegation/wait.go) | TestDelegationBoundaries |
 | [Specs](internal/specs/README.md) | [Parser](internal/specs/spec.go), [catalogue](internal/specs/catalogue.go), [roadmaps](internal/specs/roadmaps.go), [trace](internal/specs/trace.go), [follow-ups](internal/specs/followups.go) | TestCatalogueProjection |
 | [Release](internal/release/README.md) | [Changelog](internal/release/changelog.go), [notes](internal/release/notes.go), [manifests](internal/release/manifests.go) | TestReleaseRendering |
+| [Federation](internal/federation/README.md) | [Graph](internal/federation/graph.go), [acceptance](internal/federation/acceptance.go), [transfer](internal/federation/transfer.go) | TestFederationAdapterWrites |
 | [CLI](internal/cli/cli.go) | [Settings rendering](internal/cli/settings_cmd.go), [checks](internal/cli/check.go) | TestFlowPolicyQueue |
 | [MCP](internal/mcpserver/server.go) | [Tool governance](internal/mcpserver/catalog.go) | TestCatalogGovernanceBijection |
 | [Store](internal/pose/spec.go) | [Read audit](internal/pose/governance_read_view.go), [publication](internal/pose/operation_files.go) | TestQualifiedArtifactGrammar |
