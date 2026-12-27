@@ -63,9 +63,9 @@ A CLI trace-replay resolve um commit local, aplica uma substituição por checko
 
 ## 4. Tasks
 
-- [ ] Interpretar mutantes como sufixo JSON no trace.
-- [ ] Repetir em checkouts isolados com seletor da matriz do commit.
-- [ ] Exibir os resultados locais no check e no lote.
+- [x] Interpretar mutantes como sufixo JSON no trace.
+- [x] Repetir em checkouts isolados com seletor da matriz do commit.
+- [x] Exibir os resultados locais no check e no lote.
 
 ## 6. Validation
 
@@ -75,9 +75,15 @@ Testar gramática, limites e ausência de referências falsas, depois executar c
 
 ### Requirement trace
 
+- R1 [satisfied] test:TestTraceMutationsBindOnlyExplicitTests mutants:[{"file":"pose-mcp/internal/pose/trace_mutations.go","test":"TestTraceMutationsBindOnlyExplicitTests","original":"item[\"replacement\"] == nil","replacement":"item[\"replacement\"] == nil && false"}]
+- R2 [satisfied] test:TestTraceReplayIsolatedAndPinned, test:TestTraceReplayRejectsAmbiguousAndMissingOutcomes
+- R3 [satisfied] test:TestTraceReplayCheckAndBatchReadLastObservation
+
 ## 7. Final Report
 
 ### Execution log
 - 2026-12-15: aberta como rascunho, de prioridade baixa, por decisão do mantenedor: aproveitar a verificação por mutantes que o agente faz à mão, mas sem trazer a ferramenta do agente para o POSE.
+
+- 2026-12-27. Quatro testes do parser e três da CLI passaram. A fixture usa sh via matriz, observa um mutante detectado e um sobrevivente e demonstra que um erro sem falha do teste não mata o mutante. A leitura no check e no lote apresenta o SHA local e o aviso, sem executar o teste.
 
 ### Follow-ups

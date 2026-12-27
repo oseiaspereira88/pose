@@ -240,19 +240,20 @@ func (b *reviewBatch) restoreSplitFamilies() {
 }
 
 type reviewBatch struct {
-	Schema     string             `json:"schema"`
-	ID         string             `json:"id"`
-	State      string             `json:"state"`
-	Branch     string             `json:"branch"`
-	Worktree   string             `json:"worktree"`
-	Origin     string             `json:"origin"`
-	BaseCommit string             `json:"base_commit"`
-	Head       string             `json:"head,omitempty"`
-	Trailer    string             `json:"trailer"`
-	Lead       string             `json:"lead"`
-	CreatedAt  string             `json:"created_at"`
-	Scopes     []reviewBatchScope `json:"scopes"`
-	Groups     []reviewBatchGroup `json:"groups"`
+	MutationStatus []mutationStatus   `json:"mutations,omitempty"` // output only
+	Schema         string             `json:"schema"`
+	ID             string             `json:"id"`
+	State          string             `json:"state"`
+	Branch         string             `json:"branch"`
+	Worktree       string             `json:"worktree"`
+	Origin         string             `json:"origin"`
+	BaseCommit     string             `json:"base_commit"`
+	Head           string             `json:"head,omitempty"`
+	Trailer        string             `json:"trailer"`
+	Lead           string             `json:"lead"`
+	CreatedAt      string             `json:"created_at"`
+	Scopes         []reviewBatchScope `json:"scopes"`
+	Groups         []reviewBatchGroup `json:"groups"`
 	// SplitFamilies hold, once per proposed group that was split, its
 	// members in order and its links; the parts name it by split_from (batch
 	// round 32, Fit52: a copy per part outgrew the record).
@@ -959,6 +960,11 @@ func cmdReviewBatch(root string, args []string, stdout, stderr io.Writer) int {
 		// events (batch round 19, J07).
 		warnActivity(stderr, posemodel.Store{Root: root}.RecordActivity(kind, "", map[string]string{"batch": b.ID, "status": b.State}, b.ID, b.State, batchActivityState(b)))
 	}
+	if b != nil && len(b.Scopes) > 0 && args[0] != "finish" {
+		projected := *b
+		projected.MutationStatus = batchMutationStatuses(root, b)
+		b = &projected
+	}
 	return reportBatch(stdout, stderr, args[0], b, err, flags["--json"])
 }
 
@@ -1463,6 +1469,9 @@ func reportBatch(stdout, stderr io.Writer, command string, b *reviewBatch, err e
 
 func renderBatch(out interface{ Field(string, string) }, b *reviewBatch) {
 	out.Field("review_batch.id", b.ID)
+	for _, status := range b.MutationStatus {
+		out.Field("review_batch.mutation", status.String())
+	}
 	out.Field("review_batch.state", b.State)
 	out.Field("review_batch.worktree", b.Worktree)
 	if c := b.Cleanup; c != nil {

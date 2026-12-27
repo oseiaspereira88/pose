@@ -77,3 +77,39 @@ func TestTraceReplayRejectsAmbiguousAndMissingOutcomes(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestTraceReplayCheckAndBatchReadLastObservation(t *testing.T) {
+	root := mutationFixture(t)
+	batch := reviewBatch{Worktree: root, Scopes: []reviewBatchScope{{Slug: "alpha"}}}
+	rows := batchMutationStatuses(root, &batch)
+	if len(rows) != 3 || rows[0].Outcome != "not-replayed" || rows[2].Outcome != "none" {
+		t.Fatalf("%+v", rows)
+	}
+	var out, errs bytes.Buffer
+	cmdTraceReplay(root, []string{"alpha", "--commit", "HEAD"}, &out, &errs)
+	rows = batchMutationStatuses(root, &batch)
+	if len(rows) != 3 || rows[0].Outcome != "killed" || !rows[1].Warning || rows[1].Outcome != "survived" {
+		t.Fatalf("%+v %s", rows, errs.String())
+	}
+	batch.MutationStatus = rows
+	for _, asJSON := range []bool{false, true} {
+		out.Reset()
+		reportBatch(&out, &errs, "status", &batch, nil, asJSON)
+		if !strings.Contains(out.String(), "survived") || !strings.Contains(out.String(), "warning") {
+			t.Fatal(out.String())
+		}
+	}
+	out.Reset()
+	checker := nativeChecker{root: root, stdout: &out}
+	checker.checkSpecs()
+	if checker.warnings < 1 || !strings.Contains(out.String(), "survived") || !strings.Contains(out.String(), "killed") || !strings.Contains(out.String(), "R3 none") {
+		t.Fatal(out.String())
+	}
+	spec, err := (pose.Store{Root: root}).GetSpec("alpha")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if status := mutationStatuses(root, "alpha", strings.ReplaceAll(spec.Body, "two", "changed")); status[0].Outcome != "not-replayed" {
+		t.Fatal(status)
+	}
+}

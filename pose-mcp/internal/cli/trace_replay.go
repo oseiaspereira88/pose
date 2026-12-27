@@ -238,3 +238,95 @@ func cmdTraceReplay(root string, args []string, stdout, stderr io.Writer) int {
 	}
 	return code
 }
+
+type mutationStatus struct {
+	Spec        string `json:"spec"`
+	Requirement string `json:"requirement"`
+	Number      int    `json:"number,omitempty"`
+	Test        string `json:"test,omitempty"`
+	Warning     bool   `json:"warning,omitempty"`
+	mutationObservation
+}
+
+func (m mutationStatus) String() string {
+	label := m.Spec + " " + m.Requirement
+	if m.Number > 0 {
+		label += fmt.Sprintf(" #%d %s", m.Number, m.Test)
+	}
+	label += " " + m.Outcome
+	if m.Commit != "" {
+		label += " at " + m.Commit
+	}
+	if m.Warning {
+		label = "warning: " + label
+	}
+	return label
+}
+
+var replayCommit = regexp.MustCompile(`^(?:[0-9a-f]{40}|[0-9a-f]{64})$`)
+
+// The last local observation is advisory, never evidence about a different
+// revision. A changed witness does not inherit another witness's result.
+func mutationStatuses(root, slug, body string) []mutationStatus {
+	trace := pose.ParseRequirementTrace(body)
+	var rows []mutationStatus
+	var cache *os.Root
+	if strings.Contains(body, " mutants:") {
+		cache, _ = openValidationCarryCache(root, false)
+		if cache != nil {
+			defer cache.Close()
+		}
+	}
+	for _, req := range trace.Requirements {
+		row := mutationStatus{Spec: slug, Requirement: req.ID}
+		if req.Entry == nil || len(req.Entry.Mutants) == 0 {
+			row.Outcome = "none"
+			rows = append(rows, row)
+			continue
+		}
+		for i, m := range req.Entry.Mutants {
+			current := row
+			current.Number, current.Test, current.Outcome = i+1, m.Test, "not-replayed"
+			if cache != nil {
+				data, _, exists, err := pose.ReadRegularIn(cache, mutationKey(slug, req.ID, m), 4096)
+				var last mutationObservation
+				if err != nil || exists && (json.Unmarshal(data, &last) != nil || !replayCommit.MatchString(last.Commit) || !validMutationOutcome(last.Outcome)) {
+					current.Outcome = "unreadable"
+				} else if exists {
+					current.mutationObservation = last
+					current.Warning = last.Outcome == "survived"
+				}
+			}
+			rows = append(rows, current)
+		}
+	}
+	return rows
+}
+func validMutationOutcome(outcome string) bool {
+	switch outcome {
+	case "killed", "survived", "error", "baseline-failed":
+		return true
+	}
+	return false
+}
+
+// Read only a registered checkout of this repository. Do not follow an
+// arbitrary worktree path in a historical batch record.
+func batchMutationStatuses(root string, b *reviewBatch) []mutationStatus {
+	raw, err := pose.RawHistoryGit(root, "worktree", "list", "--porcelain", "-z").Output()
+	if err != nil || !bytes.Contains(append([]byte{0}, raw...), []byte("\x00worktree "+filepath.ToSlash(b.Worktree)+"\x00")) {
+		return nil
+	}
+	lookup, err := (pose.Store{Root: b.Worktree}).SpecLookup()
+	if err != nil {
+		return nil
+	}
+	var rows []mutationStatus
+	for _, scope := range b.Scopes {
+		sp, err := lookup(scope.Slug)
+		if err == nil {
+			rows = append(rows, mutationStatuses(b.Worktree, sp.Slug, sp.Body)...)
+		}
+	}
+	return rows
+}

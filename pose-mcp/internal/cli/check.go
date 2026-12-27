@@ -1070,7 +1070,21 @@ func (checker *nativeChecker) checkSpecs() {
 			priority = *sp.Priority
 		}
 		if fi, err := checker.fsys().Stat(sp.Path); err == nil && !fi.IsDir() {
-			fields := simpleFrontmatterIn(checker.fsys(), sp.Path)
+			raw, _ := checker.fsys().ReadFile(sp.Path)
+			body := string(raw)
+			fields := frontmatterFromText(body)
+			if sp.Body != "" {
+				body = sp.Body
+			}
+			if strings.Contains(body, " mutants:") {
+				for _, row := range mutationStatuses(checker.root, sp.Slug, body) {
+					if row.Warning {
+						checker.issue(cliout.StateWarning, "trace mutation: "+row.String())
+					} else {
+						checker.renderer().Field("trace.mutation", row.String())
+					}
+				}
+			}
 			if value := fields["priority"]; value != "" {
 				if parsed, err := strconv.Atoi(value); err != nil || parsed < 0 {
 					checker.failOrWarn("spec deps: " + sp.Slug + ": invalid priority")
