@@ -42,24 +42,26 @@ Esta escrita não implementa o comportamento. Preservar fontes canônicas, layou
 
 ### Artifacts
 
-- modified: pose-mcp/internal/pose/obligation_projection.go
-
-- created: pose-mcp/internal/pose/residual_triage.go
-- created: pose-mcp/internal/pose/residual_triage_test.go
-- created: pose-mcp/internal/cli/residual_triage_test.go
-- created: pose-mcp/internal/mcpserver/residual_triage_test.go
-
+- created: .pose/execution/starts/pose-residual-triage-and-risk-acceptance.json
 - modified: .pose/governance/validation-matrix.json
-- modified: POSE.md
-
 - modified: .pose/knowledge/state/components/pose-mcp.json
+- created: .pose/project/adr/2026-12-27-residual-triage-preview.md
 - modified: .pose/project/assessments/README.md
 - modified: .pose/project/assessments/consolidated.md
 - modified: .pose/project/assessments/pose-mcp.md
+- modified: POSE.md
+- modified: pose-mcp/internal/cli/action.go
 - modified: pose-mcp/internal/cli/followups.go
+- created: pose-mcp/internal/cli/residual_triage_test.go
+- created: pose-mcp/internal/mcpserver/residual_decision_test.go
+- created: pose-mcp/internal/mcpserver/residual_triage_test.go
 - modified: pose-mcp/internal/mcpserver/server.go
-- created: .pose/execution/starts/pose-residual-triage-and-risk-acceptance.json
-- created: .pose/project/adr/2026-12-27-residual-triage-preview.md
+- modified: pose-mcp/internal/mcpserver/testdata/tool-catalog.golden.json
+- modified: pose-mcp/internal/pose/obligation_projection.go
+- created: pose-mcp/internal/pose/residual_decision.go
+- created: pose-mcp/internal/pose/residual_decision_test.go
+- created: pose-mcp/internal/pose/residual_triage.go
+- created: pose-mcp/internal/pose/residual_triage_test.go
 
 ### Delivery targets
 
@@ -116,26 +118,23 @@ Incremento local R1–R2. O comando `pose followups --triage 2026-10-12-pose-fro
 
 - R1 [satisfied] test:TestResidualTriagePreview test:TestResidualTriageDuplicateOrigins
 - R2 [satisfied] test:TestResidualTriageCLI test:TestResidualTriageMCP test:TestResidualTriagePreview
-
-| Requisito | Casos planejados |
-|---|---|
-| R3 | V2, V3, V7 |
-| R4 | V3, V4 |
-| R5 | V5, V7 |
-| R6 | V6 |
-| R7 | V7 |
-| R8 | V1–V8 |
+- R3 [satisfied] test:TestResidualTriageDecision
+- R4 [satisfied] test:TestResidualTriageDecision
+- R5 [satisfied] test:TestResidualTriageDecision
+- R6 [satisfied] test:TestResidualTriageDecision
+- R7 [satisfied] test:TestResidualTriageSignedAcrossCLIAndMCP
+- R8 [satisfied] test:TestResidualTriageSignedAcrossCLIAndMCP test:TestResidualTriageDecision
 
 ## 7. Final Report
 
 ### Delivered scope
 
-R1 e R2 na prévia de leitura, com controle inicial de paridade de R8. A prévia exibe o estado observado e mantém a disposição quando não há decisão verificada. Não há autorização de escrita na resposta.
+R1–R8. A operação triage verifica o aceite assinado, a política, a evidência, a identidade e o digest da prévia. Publicação condicional por intenção com sucessão e recuperação por ID. Testes locais de domínio e paridade CLI/MCP em fixtures flat e folder.
 
 ### Residual risks
 
-R3–R8 pendentes para aplicação, replay, risco, autoridade e paridade de escrita. O digest da projeção não é uma precondição de publicação. Nenhum aceite, alteração de policy, criação de ActionRequest, revisão ou fechamento neste incremento.
+As perdas do inventário local impedem aplicar decisões reais. O recibo registra apenas a decisão no escopo observado. Validade temporal não certifica continuidade da condição. Nenhuma disposição real foi aplicada.
 
 ### Follow-ups
 
-Manter unidades e dependências restantes na matriz. Nenhuma disposition ou migração aplicada nesta escrita.
+Revisão independente e fechamento ficam para outra etapa.

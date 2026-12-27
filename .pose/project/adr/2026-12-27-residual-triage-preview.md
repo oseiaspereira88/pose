@@ -34,3 +34,24 @@ Counts cannot establish productivity. The preview digest is descriptive
 and grants no right to write. Any writer must independently validate
 authority, evidence and freshness and use the coordinated publisher.
 No risk record, receipt format, or additional ledger is introduced here.
+
+## Application contract
+
+The optional policy_digest participates in preview_digest. Use action open
+with kind acceptance, role maintainer, target self, advisory execution effect,
+a path subject for material evidence and explicit accept/reject consequences.
+The signed context is JSON with version 1, subject (canonical spec:slug#id),
+snapshot (result filename), preview_digest, kind (accept-risk, defer, wont-do,
+renew or revoke), owner, reason, condition, trigger, optional until (RFC3339)
+and previous (latest applied request ID for succession). Only renew and revoke
+can succeed an unrevoked risk. Missing expiry leaves validity unknown.
+
+After a verified acceptance, pose action triage ID ACTOR IDEMPOTENCY_KEY
+[--apply] [--json] or pose_action_resolve with operation triage and the
+same answer identifiers validates the recorded proof again. No new answer
+or caller declaration supplies proof. Only explicit apply publishes a v1
+receipt history under actions/triage-<sha256 of subject>.json using the
+project writer guard and conditional replacement. This is the decision for
+that intent only. It never rewrites bullets, policy, evidence or delivery
+requirements. Retry by ID reads history, including after uncertain sync.
+Legacy readers ignore the JSON receipt and continue reading JSONL requests.

@@ -18,11 +18,35 @@ import (
 // pose-action-request-resolution): open, read and resolve material requests
 // to an actor. Writes are preview by default and need --apply.
 func cmdAction(root string, args []string, stdout, stderr io.Writer) int {
-	const usage = "Usage: pose action <open|list|show|statement|resolve|cancel|waive|invalidate|fulfil> ..."
+	const usage = "Usage: pose action <triage|open|list|show|statement|resolve|cancel|waive|invalidate|fulfil> ..."
 	if len(args) == 0 {
 		return usageError(stderr, usage)
 	}
 	switch args[0] {
+	case "triage":
+		if len(args) < 4 {
+			return usageError(stderr, usage)
+		}
+		apply := false
+		for _, flag := range args[4:] {
+			switch flag {
+			case "--apply":
+				apply = true
+			case "--json":
+			default:
+				return usageError(stderr, usage)
+			}
+		}
+		result, err := (posemodel.Store{Root: root}).TriageAction(args[1], args[2], args[3], apply, time.Now())
+		if err != nil {
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
+		returnCode := json.NewEncoder(stdout).Encode(result)
+		if returnCode != nil {
+			return 1
+		}
+		return 0
 	case "open":
 		return cmdActionOpen(root, args[1:], stdout, stderr)
 	case "list":

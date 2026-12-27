@@ -1323,6 +1323,9 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := json.Unmarshal(args, &a); err != nil {
 			return nil, fmt.Errorf("pose_action_resolve: invalid arguments")
 		}
+		if a.Operation == "triage" {
+			return store.TriageAction(a.ID, a.Actor, a.IdempotencyKey, a.Apply, time.Now())
+		}
 		if a.Operation == "" {
 			a.Operation = pose.ActionEventAnswered
 		}
@@ -2743,7 +2746,7 @@ func baseToolDefinitions() []map[string]any {
 				"type": "object",
 				"properties": map[string]any{
 					"id":                map[string]any{"type": "string", "description": "act-<16 hex> id"},
-					"operation":         map[string]any{"type": "string", "enum": []string{"answered", "cancelled", "waived"}, "description": "Defaults to answered; lifecycle operations require distinct bound proof"},
+					"operation":         map[string]any{"type": "string", "enum": []string{"answered", "cancelled", "waived", "triage"}, "description": "Defaults to answered. Triage rechecks a recorded signed acceptance by ID, actor and key. Other lifecycle operations require distinct bound proof"},
 					"reason":            map[string]any{"type": "string", "description": "Signed reason; required for lifecycle operations"},
 					"actor":             map[string]any{"type": "string", "description": "The answering principal (human:<id> or agent:<id>)"},
 					"answer":            map[string]any{"type": "string", "description": "An option id, or the text of an input"},

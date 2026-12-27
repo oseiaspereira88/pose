@@ -1663,3 +1663,14 @@ A run's proof verifies in any checkout of the project: the worktree it ran in is
 Opt in to the verification bar with `delegated_review: true` in review policy only when preparing adoption. This live bar requires a signed run reference for agent different-actor review and refuses a prefix-only identity; it does not enable or add the future catalog capability. Non-adopting instances keep declared behavior. Under explicit executor-attested trust, normalized vendor OR model difference satisfies different-actor (vendor difference preferred); unknown baselines and the same vendor/model refuse. A machine run never satisfies mandatory-human. Catalog adoption, cutoffs/rollback and automatic conclusion application remain separate capability work.
 
 Read the same current assurance through verify, review-check, MCP and `pose state --attention`: `machine-attested` names the signed executor declaration, its source, run/proof and vendor/model comparisons. Current issuer pins, project/audience/time, sealed inputs, retained artifacts and original/continuation receipts are reverified. Revocation, missing receipts, rewritten data or stale inputs remove machine assurance. The one exception is an approval carried over other scopes' changes: when only commits with another spec's trailer moved the spec's paths, `review verify` carries the approval and the approving run's proof still counts (spec `pose-review-approval-carries-over-other-scopes-changes`). Signing does not reset quotas or erase earlier rejecting runs. The origin worktree is recorded with the run, not required of the reader: a proof verifies in any checkout of the project, so a run a CI job or the Conductor performed is verified like a local one; no universal containment is claimed.
+
+### Decisões de triagem
+
+A prévia de `pose followups --triage f05.json --json` fornece o digest
+para a proposta. Consulte o [contrato de aceitação e sucessão](.pose/project/adr/2026-12-27-residual-triage-preview.md).
+Use `pose action triage ID ACTOR KEY --json` com os identificadores da
+resposta verificada. Só `--apply` grava a decisão. No MCP, use
+`pose_action_resolve` com `operation=triage`. Em caso de dúvida após uma
+falha de disco, repita a consulta pelo mesmo ID. A validade temporal da
+última decisão acompanha o histórico. Reavalie ao vencer ou quando mudar
+a condição. Obrigações de entrega e a fonte continuam visíveis.

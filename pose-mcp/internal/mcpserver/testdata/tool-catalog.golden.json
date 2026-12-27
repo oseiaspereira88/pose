@@ -595,11 +595,12 @@
             "type": "string"
           },
           "operation": {
-            "description": "Defaults to answered; lifecycle operations require distinct bound proof",
+            "description": "Defaults to answered. Triage rechecks a recorded signed acceptance by ID, actor and key. Other lifecycle operations require distinct bound proof",
             "enum": [
               "answered",
               "cancelled",
-              "waived"
+              "waived",
+              "triage"
             ],
             "type": "string"
           },
@@ -1279,6 +1280,10 @@
           },
           "project_id": {
             "description": "Optional project to scope the .pose root (multi-project); omit for the default root",
+            "type": "string"
+          },
+          "triage": {
+            "description": "Read-only comparison against a JSON snapshot filename in project results. Omit all.",
             "type": "string"
           }
         },

@@ -63,6 +63,7 @@ type TriageObservation struct {
 }
 
 type TriagePreview struct {
+	PolicyDigest  string              `json:"policy_digest,omitempty"`
 	Version       int                 `json:"schema_version"`
 	Snapshot      string              `json:"snapshot"`
 	Baseline      string              `json:"baseline_commit"`
@@ -159,6 +160,11 @@ func (s Store) PreviewResidualTriage(name string) (TriagePreview, error) {
 		return zero, err
 	}
 	p.reconcile(snap.Rows)
+	if policy, e := LoadActionPolicyIn(s.fsys(), s.Root); e == nil {
+		p.PolicyDigest, _ = digestJSON(policy)
+	} else {
+		p.Limits = append(p.Limits, "action policy unavailable")
+	}
 	p.Digest, err = digestJSON(p)
 	return p, err
 }
