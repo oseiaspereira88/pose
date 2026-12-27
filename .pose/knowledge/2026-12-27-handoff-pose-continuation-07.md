@@ -32,7 +32,7 @@ Frente 07, item 07.03.R2, spec `pose-attention-read-under-a-second`. Branch `dev
 
 ## Next checks
 
-Retomar 14.05.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
+Retomar 14.07.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
 
 ## Risks
 
@@ -339,3 +339,17 @@ Backup anterior confirmado 2cce5d15e791130ec800bacc1c2e7d49d7c8f572.
   estrito. R3 pendente. Em cópias de Harne8 1a523ef5 ambas as versões recusam
   surface:harne8-abm-insights por diretório ausente e preservam 12 arquivos.
   Comparação no POSE em curso na cópia de 60c62a402.
+Último backup confirmado 386b985f1d862c6a610c6886d100b23640c0355b.
+- 14.05 pose-review-package-selection-decision-audit fa2caec14. R1–R4,
+  decisão terminal pura com digest interno e quatro arquivos para os bundles.
+  191 funções preservadas. 22 testes normais e race, vet, build e lint estrito.
+  closeout-check manteve saída 1, 21444 bytes e as limitações de frescor.
+  MCP stdio preservou 101818 bytes. Selagem somente em fixture. A seleção
+  dos fatos e a auditoria de frescor ainda usam o adaptador.
+- 14.06 pose-delegation-package ccbf78c70. R1 e R3 parciais, R2 coberto.
+  Roteamento, espera, ambiente, provas e limites extraídos. Persistência e
+  execução permanecem nos adaptadores, inclusive o subprocesso MCP.
+  26 testes normais e race incluindo os goldens, vet, build e lint estrito.
+  Comparação extra de delegate ls em curso após timeout de 70 s na base.
+  A geração anterior de índice do POSE excedeu 300 s. Nova tentativa em
+  cópia isolada sem limitar o tempo de execução do comando.
