@@ -31,7 +31,7 @@ Frente 07, item 07.03.R2, spec `pose-attention-read-under-a-second`. Branch `dev
 
 ## Next checks
 
-Retomar 09.01.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
+Retomar 09.02.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
 
 ## Risks
 
@@ -136,3 +136,12 @@ caiu de 6,413 para 2,671 s. Todas as seis leituras candidatas abaixo de
 3 s. Pendências de integração em 08.04 e 08.06, além da meta ideal de 1 s.
 Último SHA confirmado antes deste registro em
 2b80e536b1d51a3acc82eea2af43fa7fb27f5775.
+
+## Frente 09 — 09.01
+
+pose-brief-ties-every-conclusion-refusal. 4583cc87c ampliou
+a extração AST (R1), introduziu /24 preservando os digests antigos (R2)
+e associou fragmentos a frases ou isenções (R3). 28 testes passaram com
+e sem -race, além de build, vet e lint estrito. O teste requer manter a
+lista de fontes ao introduzir funções. Último backup confirmado em
+cd48d64e7d15610463bbaaa5fbfefe9c79b6439e.
