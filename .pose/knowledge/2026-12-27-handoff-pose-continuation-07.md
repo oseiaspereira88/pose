@@ -31,7 +31,7 @@ Frente 07, item 07.03.R2, spec `pose-attention-read-under-a-second`. Branch `dev
 
 ## Next checks
 
-Retomar 09.07.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
+Retomar 10.01.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
 
 ## Risks
 
@@ -198,3 +198,11 @@ R3 ef0fa55fc e R4 6564f8740. A sincronização e a tradução do manual em
 acompanha o dispatcher da 08.03 em 224930be1. Passaram 15 testes,
 skills-check estrito de 24 skills, build, vet e instalação com --skip-mcp
 em inglês e português após correção dos links de ADR. Próximo 09.07.R1.
+
+## 09.07
+
+pose-integrated-agency-and-runtime-pilot. 09.06 confirmada em
+ab6f9c1acc6b256e8549f8d2d244c395025184a4. R1 ec867639b
+fixa J1–J8 e dois builds reproduzidos. Passaram TestIntegratedPilotRegistration,
+vet da CLI, build e lint estrito com avisos de dependências ainda abertas.
+R2–R10 aguardam operadores, coleta e decisões independentes. Próximo 10.01.R1.
