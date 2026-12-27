@@ -1153,6 +1153,9 @@ func batchChildStep(exe, dir string, args ...string) (int, string, string) {
 // the dispatch started; an unreadable ledger keeps admission stopped (batch
 // round 28, Round3UnreadableResult).
 func dispatchOutcomeReachedLimit(wt, out string, pending []string, since time.Time) (bool, error) {
+	if len(out) >= batchStepOutputLimit && !json.Valid([]byte(out)) {
+		return true, errors.New("truncated dispatch report")
+	}
 	if json.Valid([]byte(strings.TrimSpace(out))) || len(pending) == 0 {
 		return dispatchReachedLimit(wt, out)
 	}

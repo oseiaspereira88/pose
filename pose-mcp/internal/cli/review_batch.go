@@ -1585,6 +1585,36 @@ func batchVerdictsWithoutBlocker(b *reviewBatch) []string {
 }
 
 // batchNextAction names the command that moves the batch on (R5).
+// Old batches can still contain approvals held under the previous
+// dependency policy. Only a named dependency with changes blocks a retry.
+func blockedApproval(b *reviewBatch, reason string) bool {
+	_, names, ok := strings.Cut(reason, "waits for its dependencies: ")
+	if !ok {
+		return false
+	}
+	names, _, _ = strings.Cut(names, ";")
+	for _, name := range strings.Split(names, ",") {
+		name = strings.TrimPrefix(strings.TrimSpace(name), "spec:")
+		if dep := b.scope(name); dep != nil && dep.State == batchChangesRequested {
+			return true
+		}
+	}
+	return false
+}
+
+func groupSettled(b *reviewBatch, g *reviewBatchGroup) bool {
+	for _, slug := range g.Members {
+		s := b.scope(slug)
+		if s == nil {
+			return false
+		}
+		if memberOfGroup(s, g.Name) && s.State != batchApproved && s.State != batchClosed && s.State != batchChangesRequested {
+			return false
+		}
+	}
+	return true
+}
+
 func batchNextAction(b *reviewBatch) string {
 	if b.State == batchPreparing {
 		return errPreparing(b).Error()
@@ -1617,8 +1647,16 @@ func batchNextAction(b *reviewBatch) string {
 		}
 	}
 	closing := []string{}
+	blocked := false
 	for _, s := range b.Scopes {
+		if s.State == batchFailed && (s.Group != "" || s.Run != "" || strings.Contains(s.Reason, "conclusion")) && !s.FollowUpsUnknown {
+			return "inspect the failed review of " + s.Slug + ": " + s.Reason + "; resolve the failure before completing the batch"
+		}
 		if s.State == batchApproved && len(s.undecided()) == 0 {
+			if blockedApproval(b, s.Reason) {
+				blocked = true
+				continue
+			}
 			closing = append(closing, s.Slug)
 		}
 	}
@@ -1630,6 +1668,8 @@ func batchNextAction(b *reviewBatch) string {
 		triage = convergenceInconsistencyNote(b)
 	}
 	switch {
+	case blocked && !pending && triage == "":
+		return "fix " + strings.Join(fixList(b), "; ") + " before retrying dependent approvals"
 	case len(closing) > 0 && limited == "" && !pending:
 		// The triage another scope still owes is said beside the close
 		// retry (batch round 24, N602).
@@ -2623,7 +2663,7 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 			pending = append(pending, m)
 		}
 		if len(pending) == 0 {
-			g.Done = true
+			g.Done = groupSettled(b, g)
 			return groupStepSkip, nil, nil, nil
 		}
 		// A member that stopped at a usage limit waits for its reset like an
@@ -2654,7 +2694,7 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 			}
 		}
 		if pending = kept; len(pending) == 0 {
-			g.Done = true
+			g.Done = groupSettled(b, g)
 			if err := saveBatch(root, b); err != nil {
 				return groupStepHalt, nil, nil, err
 			}
@@ -2687,13 +2727,23 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 		if code != 0 && note == "" {
 			note = "the group dispatch exited " + strconv.Itoa(code)
 		}
-		g.Done = true
+		g.Done = false
 		stop := false
 		// Each member is settled by the run the dispatch reported for it,
 		// never by the newest run of its scope; a member with no run keeps
 		// what the dispatch said about it (batch round 16,
 		// DispatchResultBinding, GroupDiagnostics).
 		reported := parseGroupDispatch(out)
+		unreadable := !json.Valid([]byte(out)) && (len(out) >= batchStepOutputLimit || strings.HasPrefix(strings.TrimSpace(out), "{") || strings.Contains(errOut, "bytes and was cut"))
+		if unreadable {
+			ledger, err := batchLedger(wt)
+			if err != nil {
+				return true, err
+			}
+			reported = recoverGroupDispatch(ledger, b, g.Name, pending)
+			note = "group report unreadable; check the review ledger before retrying"
+			stop = true
+		}
 		ran := false
 		for _, m := range pending {
 			s := b.scope(m)
@@ -2716,6 +2766,7 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 			}
 			stop = stop || memberStopsBatch(s)
 		}
+		g.Done = groupSettled(b, g)
 		if err := saveBatch(root, b); err != nil {
 			return false, err
 		}
@@ -2836,11 +2887,22 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 				}
 				code, out, errOut := batchStep(wt, args...)
 				b.Running = nil
+				batchClosesDeferred = true
 				stop, err := settleGroup(g, pending, code, out, errOut)
+				batchClosesDeferred = false
 				if err != nil {
 					return b, err
 				}
 				if _, err := commitRecordsUnder(wt, "chore(pose): record the batch review of group "+g.Name, b.Trailer); err != nil {
+					return b, err
+				}
+				for _, slug := range pending {
+					s := b.scope(slug)
+					if s.State == batchApproved && len(s.undecided()) == 0 {
+						settleApproval(wt, s)
+					}
+				}
+				if err := saveBatch(root, b); err != nil {
 					return b, err
 				}
 				if stop {
@@ -2909,6 +2971,22 @@ type groupDispatchMember struct {
 	// retried: its records are the member's too (batch round 28,
 	// Round3RetryRecords).
 	RetriedAfter string `json:"retried_after"`
+}
+
+func recoverGroupDispatch(ledger []posemodel.ReviewRun, b *reviewBatch, group string, pending []string) groupDispatch {
+	var report groupDispatch
+	for _, slug := range pending {
+		s := b.scope(slug)
+		ref := "spec:" + slug
+		run := latestRunOf(ledger, ref, group)
+		if run == nil || instantAfter(b.CreatedAt, run.StartedAt) || abandonedRun(run) || s.unengaged(run.RunID) || run.RunID == s.Run || (s.Bundle != "" && s.Bundle != run.BundleID) {
+			continue
+		}
+		m := groupDispatchMember{Scope: ref}
+		m.Result.Run, m.Result.Bundle = run.RunID, run.BundleID
+		report.Members = append(report.Members, m)
+	}
+	return report
 }
 
 func parseGroupDispatch(out string) groupDispatch {

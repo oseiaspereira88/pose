@@ -1,6 +1,6 @@
 ---
 slug: pose-review-batch-run-settles-every-member
-status: draft
+status: in-progress
 created_at: 2026-12-12
 completed_at:
 supersedes:
@@ -45,17 +45,26 @@ Mudar a política de retry de runs não engajados, que é da spec `pose-review-b
 Os pontos de mudança estão em `pose-mcp/internal/cli/review_batch.go`: o assentamento do grupo, o commit dos registros por membro, a leitura do relatório do despacho e a recomendação da próxima ação.
 
 ### Artifacts
-- created: .pose/specs/2026-12-12-pose-review-batch-run-settles-every-member.md
+
+- created: .pose/execution/starts/pose-review-batch-run-settles-every-member.json
+- modified: .pose/knowledge/state/components/pose-mcp.json
+- modified: .pose/project/assessments/README.md
+- modified: .pose/project/assessments/consolidated.md
+- modified: .pose/project/assessments/pose-mcp.md
+- modified: pose-mcp/internal/cli/review_batch.go
+- modified: pose-mcp/internal/cli/review_batch_parallel.go
+- modified: pose-mcp/internal/cli/review_batch_refused_round21_test.go
+- created: pose-mcp/internal/cli/review_batch_settlement_test.go
 
 ### Delivery targets
 - capability:review-batch-run-settles-every-member module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
 
 ## 4. Tasks
 
-- [ ] R1
-- [ ] R2
-- [ ] R3
-- [ ] R4
+- [x] R1
+- [x] R2
+- [x] R3
+- [x] R4
 
 ## 6. Validation
 
@@ -64,8 +73,26 @@ Um teste por requisito, cada um reprovado por uma mutação que desfaz a correç
 
 ### Requirement trace
 
+- R1 [satisfied] test:TestARefusedConclusionIsCommitted
+- R2 [satisfied] test:TestSerialGroupCommitsBeforeFirstClose
+- R3 [satisfied] test:TestTruncatedGroupUsesItsLedger
+- R4 [satisfied] test:TestHeldApprovalNamesDependencyFix
+
 ## 7. Final Report
+
+### Delivered scope
+
+Conclusões recusadas mantêm o grupo pendente. O lote serial grava os registros antes de tentar fechar, recupera o relatório cortado pelo ledger e indica a correção da dependência. Sete testes locais passaram.
+
+### Residual risks
+
+Grupos já iniciados em paralelo terminam antes do assentamento. A regra de dependência cobre lotes legados.
 
 ### Execution log
 
 - 2026-12-12: aberta a partir dos follow-ups N1001 a N1004 e List13 da rodada 31, julgados pelo mérito como correções que valem a pena.
+- Rodada local 06. Conclusões recusadas mantêm o grupo pendente. O lote serial grava os registros antes de tentar fechar, recupera o relatório cortado pelo ledger e indica a correção da dependência. Sete testes locais passaram.
+
+### Follow-ups
+
+Revisão independente e fechamento ficam para outra etapa.

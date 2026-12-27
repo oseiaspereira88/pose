@@ -26,6 +26,9 @@ func TestARefusedConclusionIsCommitted(t *testing.T) {
 	if b.scope("beta") == nil || b.scope("beta").State != batchFailed {
 		t.Fatalf("the refused member did not fail: %s", out)
 	}
+	if len(b.Groups) == 0 || b.Groups[0].Done || strings.Contains(batchNextAction(&b), "batch finish") {
+		t.Fatalf("refusal marked complete: %+v %s", b.Groups, batchNextAction(&b))
+	}
 	status, err := exec.Command("git", "-C", b.Worktree, "status", "--porcelain").Output()
 	if err != nil || strings.TrimSpace(string(status)) != "" {
 		t.Fatalf("round 21: the refused conclusion was left uncommitted: %q %v", status, err)
