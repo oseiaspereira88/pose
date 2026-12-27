@@ -1,6 +1,6 @@
 ---
 slug: pose-planning-and-release-narrative-reconciliation
-status: draft
+status: in-progress
 created_at: 2026-10-13
 completed_at:
 depends_on: pose-delegated-review-contract, pose-v7-legacy-cleanup-plan
@@ -48,22 +48,17 @@ somente decisões adicionais necessárias, antes da implementação corresponden
 
 ### Artifacts
 
-Os paths abaixo são declarações prospectivas para a implementação. Neste lote
-somente esta spec é criada, sob a atribuição documental de
-`pose-consolidation-batch-6-authoring`. Reconciliar os paths exatos antes de start;
-não tratar a declaração de um teste futuro como teste existente ou executado.
-
-- created: .pose/specs/2026-10-13-pose-planning-and-release-narrative-reconciliation.md
-- created: .pose/starts/pose-planning-and-release-narrative-reconciliation.json
-- created: .pose/changelogs/unreleased/pose-planning-and-release-narrative-reconciliation.md
-- created: .pose/reports/pose-current-delivery-adoption-and-planning.md
+- modified: .pose/project/specs/2026-10-13-pose-planning-and-release-narrative-reconciliation.md
+- created: .pose/execution/starts/pose-planning-and-release-narrative-reconciliation.json
+- created: .pose/knowledge/reports/pose-current-delivery-adoption-and-planning.md
 - modified: README.md
-- modified: POSE.md
-- modified: .pose/roadmaps/record-truthfulness.md
-- modified: .pose/roadmaps/agency-readiness.md
-- modified: .pose/roadmaps/governance-efficiency.md
-- modified: .pose/roadmaps/delegated-review.md
-- modified: .pose/roadmaps/pose-v7-onboarding-and-consolidation.md
+- modified: README.pt-BR.md
+- modified: .pose/project/specs/2026-10-14-pose-integrated-agency-and-runtime-pilot.md
+- modified: .pose/project/roadmaps/record-truthfulness.md
+- modified: .pose/project/roadmaps/agency-readiness.md
+- modified: .pose/project/roadmaps/governance-efficiency.md
+- modified: .pose/project/roadmaps/delegated-review.md
+- modified: .pose/project/roadmaps/pose-v7-onboarding-and-consolidation.md
 
 ### Delivery targets
 
@@ -77,6 +72,14 @@ Antes de executar, aceitar o escopo de implementação, avaliar readiness nativa
 executar assessment freshness no componente, completar o plano de artefatos,
 registrar produtores de evidência na matriz e criar a baseline por start.
 Não contornar dependência não terminal apenas porque o código parece presente.
+
+## 4. Tasks
+
+- [ ] Inventariar a revisão b5cc1fde0 e separar publicação, escopo entregue e adoção.
+- [ ] Adicionar referências em inglês e português no repositório de origem e nos roadmaps, sem distribuir links privados a instâncias instaladas.
+- [ ] Alinhar o draft B42 ao status dos ADRs e qualificar V1 a V6.
+
+Compatibilidade documental. Consumidores e políticas não mudam. Fragmento de changelog reservado ao fechamento. Usar os produtores public-claims já registrados na matriz e validar os links do relatório no layout 2.
 
 ## 5. Decisions
 
