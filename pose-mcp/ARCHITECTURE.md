@@ -9,6 +9,8 @@ from the directory containing this file.
 | --- | --- | --- |
 | [Core](internal/core/README.md) | [Artifact grammar](internal/core/identity.go), [files and read metadata](internal/core/files.go), [native effects](internal/core/effects.go) | TestCoreEffects |
 | [Settings](internal/settings/README.md) | [Registry](internal/settings/registry.go), [resolution](internal/settings/settings.go), [flow](internal/settings/flow.go) | TestSettingsDefaultRoundtrip |
+| [Delivery](internal/delivery/README.md) | [Changes](internal/delivery/changes.go), [graph](internal/delivery/graph.go) | TestDeliveryChangeFraming |
+| [Index](internal/index/README.md) | [Modules](internal/index/modules.go) | TestModuleInventoryProjection |
 | [CLI](internal/cli/cli.go) | [Settings rendering](internal/cli/settings_cmd.go), [checks](internal/cli/check.go) | TestFlowPolicyQueue |
 | [MCP](internal/mcpserver/server.go) | [Tool governance](internal/mcpserver/catalog.go) | TestCatalogGovernanceBijection |
 | [Store](internal/pose/spec.go) | [Read audit](internal/pose/governance_read_view.go), [publication](internal/pose/operation_files.go) | TestQualifiedArtifactGrammar |

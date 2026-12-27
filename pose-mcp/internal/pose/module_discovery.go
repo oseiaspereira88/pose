@@ -1,6 +1,8 @@
 package pose
 
 import (
+	index "github.com/harne8/pose-mcp/internal/index"
+
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -18,24 +20,8 @@ const (
 	moduleDiscoveryMaxBytes   = 8 << 20
 )
 
-// ModuleManifest records the manifest path and the stack selected by its
-// filename. Paths are relative to the project root and use slash separators.
-type ModuleManifest struct {
-	Path  string `json:"path"`
-	Stack string `json:"stack"`
-}
-
-// ModuleDiscoveryInventory is the complete bounded decision input consumed by
-// `pose index` when it builds repo-map.json. Keeping the scanner's decisions in
-// one value lets the generation descriptor bind discovery without hashing
-// unrelated source contents.
-type ModuleDiscoveryInventory struct {
-	Manifests     []ModuleManifest `json:"manifests"`
-	Dockerfiles   []string         `json:"dockerfiles"`
-	HelmCharts    []string         `json:"helm_charts"`
-	Readmes       []string         `json:"readmes"`
-	AndroidModule []string         `json:"android_modules"`
-}
+type ModuleManifest = index.ModuleManifest
+type ModuleDiscoveryInventory = index.ModuleDiscoveryInventory
 
 // StackForManifestFile returns the stack a manifest or marker filename
 // signals, or the empty string when the name is not recognized.

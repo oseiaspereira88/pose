@@ -1,6 +1,6 @@
 ---
 slug: pose-delivery-and-index-leave-the-cli
-status: draft
+status: in-progress
 created_at: 2026-12-02
 completed_at:
 supersedes:
@@ -9,6 +9,8 @@ remediates:
 priority: 19
 components: pose-mcp
 task_type: refactor
+delivers: capability:delivery-and-index-leave-the-cli
+surface: standard
 ---
 
 # Spec: A coleta de change sets, o grafo de entregas e o índice saem da CLI
@@ -40,17 +42,53 @@ O que não está nos requisitos abaixo.
 
 ## 3. Technical Plan
 
-Os artefatos e os alvos de entrega são fixados antes do start.
+### Artifacts
+- created: pose-mcp/internal/delivery/README.md
+- created: pose-mcp/internal/index/README.md
+- modified: pose-mcp/ARCHITECTURE.md
+- modified: README.md
+- created: .pose/execution/starts/pose-delivery-and-index-leave-the-cli.json
+- created: pose-mcp/internal/delivery/graph.go
+- created: pose-mcp/internal/delivery/changes.go
+- created: pose-mcp/internal/delivery/changes_test.go
+- created: pose-mcp/internal/index/modules.go
+- created: pose-mcp/internal/index/modules_test.go
+- modified: pose-mcp/internal/cli/artifact_integrity.go
+- modified: pose-mcp/internal/cli/index.go
+- modified: pose-mcp/internal/pose/module_discovery.go
+- modified: pose-mcp/internal/pose/delivery_integrity.go
+
+### Delivery targets
+- capability:delivery-and-index-leave-the-cli module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
 
 ## 4. Tasks
 
-- [ ] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
+- [x] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
 - [ ] Implementar e testar
 - [ ] Revisão e fechamento em lote
 
 ## 6. Validation
 
-A estratégia e o rastreio dos requisitos são escritos antes do start.
+### Strategy
+
+R1 transfere parsing de mudanças, projeção de grafo e construção do mapa de módulos. R2 verifica a rota tipada atual e o registro em processo. R3 compara a saída com a versão anterior em cópias temporárias isoladas. R4 executa o teste de direção de imports.
+
+### Execution log
+
+Extração incremental de tipos, leitura de registros NUL, comparação de claims,
+projeção reversa e mapa de módulos. A orquestração Git, a montagem completa
+do grafo e a publicação continuam nos adaptadores. A rota pose_delivery_integrity
+já usa GetDeliveryIntegrity e não existe ferramenta pose_index ou registro em
+processo correspondente. 18 testes passaram com e sem race, além de vet e build.
+Na cópia de Harne8 1a523ef5, ambas as CLIs recusaram a geração por diretório
+ausente de surface:harne8-abm-insights. Os 12 arquivos iguais não provam R3.
+
+### Requirement trace
+
+- R1 [deferred-integration: faltam a coleta e a publicação completas] test:TestDeliveryChangeFraming
+- R2 [satisfied] test:TestDeliveryIntegrityToolReadsProjectScopedGraphAndReversePath
+- R3 [deferred-integration: geração recusada na base no Harne8] test:TestIndexGenerationRetriesOutputAndBindingsAsOneReadView
+- R4 [satisfied] test:TestCoreDirection
 
 ## 7. Final Report
 

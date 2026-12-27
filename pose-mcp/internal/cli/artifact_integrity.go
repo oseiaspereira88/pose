@@ -1,6 +1,8 @@
 package cli
 
 import (
+	delivery "github.com/harne8/pose-mcp/internal/delivery"
+
 	"bufio"
 	"bytes"
 	"context"
@@ -23,7 +25,6 @@ import (
 	"strings"
 	"sync"
 	"time"
-	"unicode/utf8"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
@@ -768,63 +769,10 @@ func mergeObservedPaths(commitPathLists [][]posemodel.ObservedPath) []posemodel.
 // NUL framing preserves Git path bytes, including whitespace and quotePath's
 // escaped Unicode/control characters. An incomplete record is never accepted.
 func parseGitNameStatusNUL(raw []byte) ([]posemodel.ObservedPath, error) {
-	paths := []posemodel.ObservedPath{}
-	if len(raw) == 0 {
-		return paths, nil
-	}
-	if raw[len(raw)-1] != 0 {
-		return nil, fmt.Errorf("malformed Git NUL name-status output")
-	}
-	parts := bytes.Split(raw[:len(raw)-1], []byte{0})
-	for i := 0; i < len(parts); {
-		status := string(parts[i])
-		i++
-		if status == "" || i >= len(parts) || len(parts[i]) == 0 {
-			return nil, fmt.Errorf("malformed Git NUL name-status record")
-		}
-		if !utf8.Valid(parts[i]) {
-			return nil, fmt.Errorf("Git path cannot be represented as UTF-8: %q", parts[i])
-		}
-		path := filepath.ToSlash(string(parts[i]))
-		i++
-		var observed posemodel.ObservedPath
-		switch status {
-		case "A":
-			observed = posemodel.ObservedPath{Action: "created", Path: path}
-		case "M", "T":
-			observed = posemodel.ObservedPath{Action: "modified", Path: path}
-		case "D":
-			observed = posemodel.ObservedPath{Action: "removed", Path: path}
-		default:
-			if !strings.HasPrefix(status, "R") {
-				return nil, fmt.Errorf("unsupported Git change status %q", status)
-			}
-			rawScore := strings.TrimPrefix(status, "R")
-			validScore := len(rawScore) > 0 && len(rawScore) <= 3
-			for _, digit := range rawScore {
-				if digit < '0' || digit > '9' {
-					validScore = false
-				}
-			}
-			score, err := strconv.Atoi(rawScore)
-			if !validScore || err != nil || score < 0 || score > 100 || i >= len(parts) || len(parts[i]) == 0 {
-				return nil, fmt.Errorf("malformed Git NUL rename record")
-			}
-			if !utf8.Valid(parts[i]) {
-				return nil, fmt.Errorf("Git path cannot be represented as UTF-8: %q", parts[i])
-			}
-			observed = posemodel.ObservedPath{Action: "renamed", OldPath: path, NewPath: filepath.ToSlash(string(parts[i]))}
-			i++
-		}
-		paths = append(paths, observed)
-	}
-	sort.Slice(paths, func(i, j int) bool { return observedSortKey(paths[i]) < observedSortKey(paths[j]) })
-	return paths, nil
+	return delivery.ParseGitNameStatusNUL(raw)
 }
 
-func observedSortKey(path posemodel.ObservedPath) string {
-	return path.Action + "\x00" + path.Path + "\x00" + path.OldPath + "\x00" + path.NewPath
-}
+func observedSortKey(path posemodel.ObservedPath) string { return delivery.ObservedSortKey(path) }
 
 // collectArtifactGraphInputsWithGapsIn also returns, by spec, why a part of
 // its history could not be read; the empty key is every spec.
@@ -1087,25 +1035,7 @@ func gitTrackedPathsIn(files posemodel.Files, root string) ([]string, error) {
 }
 
 func parseGitTrackedPaths(trackedRaw []byte) ([]string, error) {
-	if len(trackedRaw) > 0 && trackedRaw[len(trackedRaw)-1] != 0 {
-		return nil, fmt.Errorf("malformed Git tracked-path NUL framing")
-	}
-	tracked := []string{}
-	if len(trackedRaw) == 0 {
-		return tracked, nil
-	}
-	for _, item := range bytes.Split(trackedRaw[:len(trackedRaw)-1], []byte{0}) {
-		if len(item) == 0 {
-			return nil, fmt.Errorf("malformed Git tracked-path empty record")
-		}
-		if len(item) > 0 {
-			if !utf8.Valid(item) {
-				return nil, fmt.Errorf("Git path cannot be represented as UTF-8: %q", item)
-			}
-			tracked = append(tracked, filepath.ToSlash(string(item)))
-		}
-	}
-	return tracked, nil
+	return delivery.ParseGitTrackedPaths(trackedRaw)
 }
 
 func loadRecordedChangeSetsIn(files posemodel.Files, root string) []posemodel.ChangeSet {
