@@ -3,6 +3,10 @@ package cli
 import (
 	"context"
 	"errors"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -59,5 +63,72 @@ func TestPublishCIRestrictsProvider(t *testing.T) {
 		if got := publicationProject(raw); got != "" {
 			t.Fatal(got)
 		}
+	}
+}
+
+func TestPublishCIReportAndCloseout(t *testing.T) {
+	for _, summary := range []string{"CI não observado (delivery.ci_observation=skip)", "CI observado: tests (#42) failure", "CI observado: lint (#1) success"} {
+		var lines publishLines
+		reportPublicationCI(&lines, "abc", summary)
+		if strings.Join(lines.lines, "\n") != "publish.ci="+summary+"\npublish.closeout=abc "+summary {
+			t.Fatal(lines.lines)
+		}
+	}
+}
+
+func TestPublishCISkipAfterPinnedPush(t *testing.T) {
+	root, git := suggestChangesRepo(t)
+	withCommitIdentity(t, root)
+	remote := filepath.Join(t.TempDir(), "local.git")
+	if err := exec.Command("git", "init", "--bare", "-q", remote).Run(); err != nil {
+		t.Fatal(err)
+	}
+	git("remote", "add", "origin", remote)
+	if code, out := runSettings(t, root, "set", "delivery.ci_observation", "skip", "--apply"); code != 0 {
+		t.Fatal(out)
+	}
+	git("add", "-A")
+	git("commit", "-m", "fixture")
+	saved := publishRunner
+	t.Cleanup(func() { publishRunner = saved })
+	publishRunner = func(dir string, env []string, name string, args ...string) (int, string) {
+		if name == "git" {
+			return saved(dir, env, name, args...)
+		}
+		return 0, ""
+	}
+	var lines publishLines
+	if code := publishSteps(root, "alpha", "origin", &lines); code != 0 {
+		t.Fatal(lines.lines)
+	}
+	head, err := exec.Command("git", "-C", remote, "rev-parse", "main").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "publish.closeout=" + strings.TrimSpace(string(head)) + " CI não observado (delivery.ci_observation=skip)"
+	if lines.lines[len(lines.lines)-1] != want {
+		t.Fatal(lines.lines)
+	}
+}
+
+func TestPublishCIGitHubAdapter(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("POSIX fixture")
+	}
+	dir := t.TempDir()
+	t.Setenv("PATH", dir)
+	script := `#!/bin/sh
+[ "$4" = 'repos/owner/repo/actions/runs?head_sha=abc&per_page=100&page=1' ] || exit 1
+echo '{"total_count":1,"workflow_runs":[{"id":2,"head_sha":"abc","name":"lint","status":"completed","conclusion":"success"}]}'
+`
+	if err := os.WriteFile(filepath.Join(dir, "gh"), []byte(script), 0700); err != nil {
+		t.Fatal(err)
+	}
+	runs, err := publicationRuns(context.Background(), "owner/repo", "abc")
+	if err != nil || len(runs) != 1 || runs[0].ID != 2 {
+		t.Fatal(runs, err)
+	}
+	if _, err := publicationRuns(context.Background(), "owner/repo", "different"); err == nil {
+		t.Fatal("missing adapter error")
 	}
 }

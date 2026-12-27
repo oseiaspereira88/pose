@@ -52,16 +52,23 @@ Mudar os gates locais (`validate`, `check --strict`, gitleaks), que rodam em qua
 
 - [x] Registrar e validar a escolha entre skip e watch.
 - [x] Acompanhar o SHA enviado e propagar falhas.
-- [ ] Relatar o resultado observado no passo e no resumo de fechamento da publicação.
+- [x] Relatar o resultado observado no passo e no resumo de fechamento da publicação.
 
 ## 6. Validation
 
 ### Strategy
 Cada requisito tem um teste ou uma verificação determinística que reprova antes da mudança.
 
+### Requirement trace
+
+- R1 [satisfied] test:TestSettingsCIObservation
+- R2 [satisfied] test:TestPublishCIWaitsForPinnedRuns test:TestPublishCIRefusesUnobservedSuccess test:TestPublishCISkipAfterPinnedPush
+- R3 [satisfied] test:TestPublishCIReportAndCloseout test:TestPublishCISkipAfterPinnedPush
+
 ## 7. Final Report
 
 ### Execution log
+- 2026-12-27. R3. publish.ci e publish.closeout usam a mesma observação. O resumo inclui o SHA publicado. 26 testes localizados da CLI passaram, inclusive remoto Git local em fixture, gh simulado, falha e skip. Build e go vet ./internal/cli ./internal/pose passaram. A interpretação de closeout é o resumo da publicação. O veredito formal da spec não recebe evidência de CI. O adaptador cobre github.com. Outras origens reportam CI não observado. Sem acompanhamento de CI real.
 - 2026-12-27. R2. Preferência lida no checkout isolado do commit. Para github.com, gh api consulta o SHA enviado. Testes com listagens simuladas, mudanças de estado, falhas, cancelamento e identidade errada. 23 testes de publicação e settings passaram. Nenhuma execução real de CI acompanhada.
 - 2026-12-27. R1. Registro e referência gerada com go generate -run settingsdoc. TestSettingsCIObservation verificou watch como padrão, ambos os valores e a recusa de valor inválido. Testes Settings e TestTheSettingsPageFollowsTheRegistry passaram.
 

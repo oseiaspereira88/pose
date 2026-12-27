@@ -630,8 +630,7 @@ func publishSteps(root, slug, remote string, r publishReporter) int {
 	}
 	ok("push")
 	summary, err := observePublication(root, remote, head, observation.Value)
-	r.ContractLine("publish.ci=" + summary)
-	r.ContractLine("publish.closeout=" + head + " " + summary)
+	reportPublicationCI(r, head, summary)
 	if err != nil {
 		return fail("ci", 1, err.Error())
 	}

@@ -160,6 +160,9 @@ func observePublication(root, remote, head, mode string) (string, error) {
 	if err != nil {
 		return "CI não observado", errors.New("destino do push indisponível")
 	}
+	if strings.Contains(strings.TrimSpace(string(raw)), "\n") {
+		return "CI não observado", errors.New("múltiplos destinos de push")
+	}
 	project := publicationProject(string(raw))
 	if project == "" {
 		return "CI não observado (destino sem suporte a GitHub Actions)", nil
@@ -175,4 +178,11 @@ func observePublication(root, remote, head, mode string) (string, error) {
 		return "CI não observado", err
 	}
 	return "CI observado: " + result, err
+}
+
+// Report the same observation in the step and the publication closeout.
+// A failed observation cannot change the fact that the push already ran.
+func reportPublicationCI(r publishReporter, head, summary string) {
+	r.ContractLine("publish.ci=" + summary)
+	r.ContractLine("publish.closeout=" + head + " " + summary)
 }
