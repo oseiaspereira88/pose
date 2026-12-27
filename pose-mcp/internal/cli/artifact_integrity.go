@@ -297,7 +297,7 @@ const trailerPatchStreamLimit = 128 << 20
 func batchedPatchUsable(n int) bool { return n <= trailerPatchStreamLimit }
 
 func resolveGitChangeSetWithPatchDigest(files posemodel.Files, root, spec, base, head string, captured []string, patchDigest []byte) (posemodel.ChangeSet, error) {
-	return resolveGitChangeSetPrefetched(files, root, spec, base, head, captured, patchDigest, nil)
+	return resolveGitChangeSetPrefetched(files, root, spec, base, head, captured, patchDigest, nil, nil)
 }
 
 // resolveGitChangeSetPrefetched also takes the name-status lists the index
@@ -351,7 +351,7 @@ func trailerPathListViable(files posemodel.Files, root, sha string, nameStatusOf
 	return err
 }
 
-func resolveGitChangeSetPrefetched(files posemodel.Files, root, spec, base, head string, captured []string, patchDigest []byte, nameStatusOf map[string][]byte) (posemodel.ChangeSet, error) {
+func resolveGitChangeSetPrefetched(files posemodel.Files, root, spec, base, head string, captured []string, patchDigest []byte, nameStatusOf map[string][]byte, batch *indexRevisionBatch) (posemodel.ChangeSet, error) {
 	gitOutput := func(limit int, args ...string) ([]byte, error) {
 		if files == nil {
 			return gitOutputBounded(root, limit, args...)
@@ -360,6 +360,9 @@ func resolveGitChangeSetPrefetched(files posemodel.Files, root, spec, base, head
 	}
 	gitStream := changeSetGitStream(files, root)
 	resolveRevision := func(revision string) (string, error) {
+		if batch != nil && batch.resolved[revision] != "" {
+			return batch.resolved[revision], nil
+		}
 		return resolveGitRevisionWithFiles(files, root, revision)
 	}
 	if spec == "" || posemodel.ValidateSlug(spec) != nil {
@@ -498,7 +501,7 @@ func resolveGitChangeSetPrefetched(files posemodel.Files, root, spec, base, head
 		observed = paths
 	}
 	materialInputs := posemodel.MaterialInputsOf(observed)
-	materialDigest := materialSetDigestAt(gitOutput, root, materialHead, materialInputs)
+	materialDigest := materialSetDigestFromBatch(gitOutput, root, materialHead, materialInputs, batch)
 	return posemodel.ChangeSet{ID: "cs-" + hex.EncodeToString(idSum[:6]), Spec: spec, Selector: selector, Base: base, Head: head, ResolvedBase: resolvedBase, ResolvedHead: resolvedHead, Commits: commits, Paths: paths, DiffDigest: "sha256:" + hex.EncodeToString(digest[:]), DiffRendering: diffRenderingOf(trailerCommits), PreBaselinePaths: preBaseline, MaterialDigest: materialDigest, MaterialInputs: &materialInputs}, nil
 }
 
@@ -991,13 +994,14 @@ func (op *patchRead) collectArtifactGraphInputsWithGapsIn(files posemodel.Files,
 			patchDigests[spec] = digest
 		}
 	}
+	revisionBatch := readIndexRevisions(batchedGitOutputFor(files, root), specTrailers)
 	for _, spec := range specs {
 		if len(specTrailers[spec.Slug]) > 0 {
 			if err := patchFailures[spec.Slug]; err != nil {
 				gaps[spec.Slug] = "its trailer change set could not be read: " + err.Error()
 				continue
 			}
-			if set, err := resolveGitChangeSetPrefetched(files, root, spec.Slug, "", "", specTrailers[spec.Slug], patchDigests[spec.Slug], nameStatusOf); err == nil {
+			if set, err := resolveGitChangeSetPrefetched(files, root, spec.Slug, "", "", specTrailers[spec.Slug], patchDigests[spec.Slug], nameStatusOf, revisionBatch); err == nil {
 				if version, ok := renderingOf[spec.Slug]; ok && recordedDigests[spec.Slug] != nil {
 					set.DiffRendering = version
 				} else if !safe {
@@ -1934,11 +1938,22 @@ func precedingDeletion(h *removalHistory, commits []string, path string, deletio
 // be read or the checkout is shallow: the set then carries the unreadable
 // marker and evidence is refused for it.
 func materialSetDigestAt(gitOutput func(int, ...string) ([]byte, error), root, head string, in posemodel.MaterialInputs) string {
+	return materialSetDigestFromBatch(gitOutput, root, head, in, nil)
+}
+func materialSetDigestFromBatch(gitOutput func(int, ...string) ([]byte, error), root, head string, in posemodel.MaterialInputs, batch *indexRevisionBatch) string {
 	unreadable := posemodel.MaterialDigestUnreadable
 	if shallow, err := repositoryIsShallow(gitOutput, root); err != nil || shallow {
 		return unreadable
 	}
 	names := in.Names
+	if batch != nil && batch.tree != nil && head == "HEAD" {
+		for _, name := range names {
+			if strings.ContainsAny(name, "\n\x00") {
+				return unreadable
+			}
+		}
+		return posemodel.MaterialSetDigestIn(posemodel.InstanceLayoutVersion(root), in, batch.tree)
+	}
 	tree := map[string]posemodel.TreeEntry{}
 	for start := 0; start < len(names); start += 256 {
 		end := min(start+256, len(names))
