@@ -1,6 +1,6 @@
 ---
 slug: pose-engine-architecture-docs
-status: draft
+status: in-progress
 created_at: 2026-12-02
 completed_at:
 supersedes:
@@ -9,6 +9,8 @@ remediates:
 priority: 29
 components: pose-mcp
 task_type: doc-update
+delivers: capability:engine-architecture-docs
+surface: standard
 ---
 
 # Spec: Documentação navegável da arquitetura do motor
@@ -40,17 +42,41 @@ O que não está nos requisitos abaixo.
 
 ## 3. Technical Plan
 
-Os artefatos e os alvos de entrega são fixados antes do start.
+### Artifacts
+- created: pose-mcp/ARCHITECTURE.md
+- modified: README.md
+- modified: pose-mcp/internal/settings/README.md
+- created: .pose/execution/starts/pose-engine-architecture-docs.json
+- modified: pose-mcp/internal/core/core_test.go
+
+### Delivery targets
+- capability:engine-architecture-docs module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
 
 ## 4. Tasks
 
-- [ ] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
-- [ ] Implementar e testar
+- [x] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
+- [x] Implementar e testar
 - [ ] Revisão e fechamento em lote
 
 ## 6. Validation
 
-A estratégia e o rastreio dos requisitos são escritos antes do start.
+### Strategy
+
+R1 e R3 validam links relativos e fluxos contra os fontes. R2 e R4 exigem README legível por capacidade, com teste de ausência em fixture. Executar o check de documentação e o build correspondente.
+
+### Execution log
+
+2026-12-27 — Mapa do motor e links de entrada, separando o estado atual
+das extrações previstas. Os 32 links relativos do mapa resolveram. Oito
+testes locais, vet de core e build passaram. O teste inclui uma capacidade
+sem README em fixture. Validação restrita aos arquivos e pacotes afetados.
+
+### Requirement trace
+
+- R1 [satisfied] code:pose-mcp/ARCHITECTURE.md
+- R2 [satisfied] code:pose-mcp/internal/settings/README.md
+- R3 [satisfied] code:README.md
+- R4 [satisfied] test:TestCapabilityReadmes
 
 ## 7. Final Report
 

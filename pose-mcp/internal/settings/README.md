@@ -16,3 +16,7 @@ internal/pose are temporary.
 
 Origin specs include pose-settings-and-deferred-gates-mode,
 pose-flow-policy-settings and pose-capability-package-pilot-settings.
+
+Run `go test ./internal/settings` from the module root. Use
+TestSettingsDefaultRoundtrip to check every registered default and
+TestSettingsImportBoundary to diagnose a dependency on a transport.

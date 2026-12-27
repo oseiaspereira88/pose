@@ -6,10 +6,12 @@ import (
 	"go/parser"
 	"go/token"
 	"io/fs"
+	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
+	"testing/fstest"
 	"time"
 )
 
@@ -24,7 +26,7 @@ func TestCoreDirection(t *testing.T) {
 		t.Fatal("dependency direction")
 	}
 	const prefix = "github.com/harne8/pose-mcp/internal/"
-	adapters := map[string]bool{"pose": true, "cli": true, "mcpserver": true, "bootstrap": true, "observability": true, "scaffold": true, "testgit": true, "usage": true, "version": true, "worktreeruntime": true}
+	adapters := adapterRoots()
 	err := filepath.WalkDir("..", func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -93,5 +95,38 @@ func TestCoreEffects(t *testing.T) {
 	}
 	if out, err := e.Output(e.Git(context.Background(), "version")); err != nil || !strings.HasPrefix(string(out), "git version") {
 		t.Fatal(err)
+	}
+}
+
+func adapterRoots() map[string]bool {
+	return map[string]bool{"pose": true, "cli": true, "mcpserver": true, "bootstrap": true, "observability": true, "scaffold": true, "testgit": true, "usage": true, "version": true, "worktreeruntime": true}
+}
+
+func missingReadmes(tree fs.FS) ([]string, error) {
+	entries, err := fs.ReadDir(tree, ".")
+	if err != nil {
+		return nil, err
+	}
+	var missing []string
+	adapters := adapterRoots()
+	for _, d := range entries {
+		if !d.IsDir() || adapters[d.Name()] {
+			continue
+		}
+		raw, err := fs.ReadFile(tree, d.Name()+"/README.md")
+		if err != nil || strings.TrimSpace(string(raw)) == "" {
+			missing = append(missing, d.Name())
+		}
+	}
+	return missing, nil
+}
+
+func TestCapabilityReadmes(t *testing.T) {
+	bad := fstest.MapFS{"sample/case.go": {Data: []byte("package sample")}}
+	if got, err := missingReadmes(bad); err != nil || len(got) != 1 || got[0] != "sample" {
+		t.Fatal(got, err)
+	}
+	if got, err := missingReadmes(os.DirFS("..")); err != nil || len(got) != 0 {
+		t.Fatal(got, err)
 	}
 }
