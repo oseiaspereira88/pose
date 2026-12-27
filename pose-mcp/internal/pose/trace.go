@@ -31,11 +31,12 @@ type TraceRequirement struct {
 
 // TraceEntry is one parsed trace bullet.
 type TraceEntry struct {
-	ID          string   `json:"id"`
-	Disposition string   `json:"disposition"` // satisfied | waived | withdrawn
-	Reason      string   `json:"reason,omitempty"`
-	Evidence    string   `json:"evidence,omitempty"`
-	Refs        []string `json:"refs,omitempty"`
+	Mutants     []TraceMutation `json:"mutants,omitempty"`
+	ID          string          `json:"id"`
+	Disposition string          `json:"disposition"` // satisfied | waived | withdrawn
+	Reason      string          `json:"reason,omitempty"`
+	Evidence    string          `json:"evidence,omitempty"`
+	Refs        []string        `json:"refs,omitempty"`
 }
 
 // RequirementTrace is the bidirectional projection of one spec.
@@ -120,9 +121,18 @@ func ParseRequirementTrace(body string) RequirementTrace {
 				continue
 			}
 			entry := &TraceEntry{ID: id, Disposition: disposition, Reason: reason, Evidence: evidence}
-			for _, ref := range traceRefRE.FindAllString(evidence, -1) {
+			plain, payload, has := strings.Cut(" "+evidence, " mutants:")
+			for _, ref := range traceRefRE.FindAllString(plain, -1) {
 				entry.Refs = append(entry.Refs, ref)
 				trace.ByEvidence[ref] = append(trace.ByEvidence[ref], id)
+			}
+			if has {
+				mutants, err := parseTraceMutations(payload, entry.Refs)
+				if err != nil {
+					trace.Errors = append(trace.Errors, id+": "+err.Error())
+				} else {
+					entry.Mutants = mutants
+				}
 			}
 			entries[id] = entry
 		}

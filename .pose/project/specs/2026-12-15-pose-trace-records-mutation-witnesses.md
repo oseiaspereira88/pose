@@ -1,6 +1,6 @@
 ---
 slug: pose-trace-records-mutation-witnesses
-status: draft
+status: in-progress
 created_at: 2026-12-15
 completed_at:
 supersedes:
@@ -41,18 +41,37 @@ Gerar mutantes automaticamente ou medir cobertura de mutação. Tornar o mutante
 
 ## 3. Technical Plan
 
-A definir quando a spec sair do rascunho. Ponto de partida: o checkout isolado do `pose publish` e o comando de teste por stack da matriz de validação.
+A CLI trace-replay resolve um commit local, aplica uma substituição por checkout e guarda observações locais por identidade da spec e do mutante. A leitura do trace nunca executa testes.
 
 ### Artifacts
 
+- created: .pose/execution/starts/pose-trace-records-mutation-witnesses.json
+- modified: pose-mcp/internal/pose/trace.go
+- modified: pose-mcp/internal/cli/cli.go
+- modified: pose-mcp/internal/cli/help_catalog.go
+- modified: pose-mcp/internal/cli/validate.go
+- modified: pose-mcp/internal/cli/check.go
+- modified: pose-mcp/internal/cli/review_batch.go
+- created: pose-mcp/internal/pose/trace_mutations.go
+- created: pose-mcp/internal/pose/trace_mutations_test.go
+- created: pose-mcp/internal/cli/trace_replay.go
+- created: pose-mcp/internal/cli/trace_replay_test.go
+- modified: .pose/governance/validation-matrix.json
+
 ### Delivery targets
 - capability:trace-records-mutation-witnesses module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/check.go
+
+## 4. Tasks
+
+- [ ] Interpretar mutantes como sufixo JSON no trace.
+- [ ] Repetir em checkouts isolados com seletor da matriz do commit.
+- [ ] Exibir os resultados locais no check e no lote.
 
 ## 6. Validation
 
 ### Strategy
 
-A definir quando a spec sair do rascunho.
+Testar gramática, limites e ausência de referências falsas, depois executar contra repositório temporário com casos de falha, sobrevivência e ambiguidade. Conferir check e lote sem revisão.
 
 ### Requirement trace
 
