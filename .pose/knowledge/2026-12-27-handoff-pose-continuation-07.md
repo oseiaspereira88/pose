@@ -32,7 +32,7 @@ Frente 07, item 07.03.R2, spec `pose-attention-read-under-a-second`. Branch `dev
 
 ## Next checks
 
-Retomar 13.01.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
+Retomar 14.05.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
 
 ## Risks
 
@@ -327,3 +327,15 @@ Backup anterior confirmado 2cce5d15e791130ec800bacc1c2e7d49d7c8f572.
   e lint estrito passaram. Treze pares CLI idênticos e 59989 bytes MCP
   idênticos em três respostas stdio. Faltam outros processos e comparação
   integral de índices e bundles. A auditoria continua no adaptador.
+Último backup confirmado ab9f7e228232058346a4477de3746cb5f71be2ba.
+- 14.03 pose-engine-architecture-docs e43f48037. Mapa de fluxos e guarda
+  de READMEs, oito testes, 32 links relativos, vet, build e lint estrito.
+- 13.04 pose-next-work-queue 60c62a402. Inventário da rota direta corrigido,
+  três testes passaram.
+- 14.04 pose-delivery-and-index-leave-the-cli fef5fa939. R1 parcial
+  (registros Git, comparação de artefatos, projeção e mapa de módulos).
+  Coleta completa, construção do grafo e publicação ainda nos adaptadores.
+  R2 já tipado e R4 coberto. 18 testes normais e race, vet, build e lint
+  estrito. R3 pendente. Em cópias de Harne8 1a523ef5 ambas as versões recusam
+  surface:harne8-abm-insights por diretório ausente e preservam 12 arquivos.
+  Comparação no POSE em curso na cópia de 60c62a402.
