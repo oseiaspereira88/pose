@@ -31,7 +31,7 @@ Frente 07, item 07.03.R2, spec `pose-attention-read-under-a-second`. Branch `dev
 
 ## Next checks
 
-Retomar 11.08.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
+Retomar 12.01.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
 
 ## Risks
 
@@ -237,3 +237,13 @@ Checkpoint anterior confirmado em e55757ab5596f477e7f54ee47dce813d4b004422.
 11.04 registrada em 30bfee02d. Quatro escalas com três repetições, sem elevar tetos. A 50 mil o lint global passou de timeout acima de 240 s para p50 5,97 s e p95 8,26 s. Pico transitório amostrado, sem homologar orçamentos.
 pose-storage-operational-residue R1–2 4feabef06, R3 46dddad8b e R4 07a55d42f.
 14 testes de checkpoints e 6 de supervisão aprovados também com race, vet e build. Supervisão em diretório privado fora do sandbox devido à propriedade da raiz. Limite escolhido de 1 MiB por log novo. Permanecem integração do planejador histórico, cobertura de outros produtores e testes nativos. Próximo 11.08.R1.
+
+## 11.08–10
+
+11.07 confirmada em bb4dfe552cc3c08008c4754d17420fe6a90e7d79.
+
+- 11.08 pose-storage-producer-lifetimes bd0874ccd, 698a8c5c9, ba9b08148. R1–2 para validação, R3 plano de destinação e R4 totais protegidos. 20 testes normais e race, paridade do manual, vet e build. Faltam outros produtores, cobertura de referências históricas e clone independente.
+- 11.09 pose-index-commits-carry-pose-index 1f684328d e 5684a403e. R1–4 existentes. Oito testes passaram.
+- 11.10 pose-storage-index-publication-cost b60955e10, 6058af891, 344c97668 e 94554ea5f. R1–5. Nove testes passaram também com race, incluindo TestStorageScale após preservar os bytes do manifesto e dos eventos da fixture. Packs comparados no mesmo ensaio. Nenhuma publicação real.
+
+Lint estrito das dez specs passou individualmente. Retomar 12.01.R1.
