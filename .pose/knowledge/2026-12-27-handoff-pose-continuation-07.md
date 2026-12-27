@@ -31,7 +31,7 @@ Frente 07, item 07.03.R2, spec `pose-attention-read-under-a-second`. Branch `dev
 
 ## Next checks
 
-Retomar 11.07.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
+Retomar 11.08.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
 
 ## Risks
 
@@ -230,3 +230,10 @@ Frente 10 confirmada em 3ff15c23b5bd47d274017c920f4fc3a5d9422ef1.
 - 11.04 pose-storage-scale-benchmarks 6085bf204 e 4778a8cbf. R2 e R4 com medição transitória amostrada, contadores Linux e correção do fallback quadrático do lint. Passaram 4 controles Python, 10 testes Go normais e race, vet e build. Aguardar medição das quatro escalas. TestStorageScale alcança a fixture de publicação da 11.10 que altera manifesto já selado. Contagem de subprocessos em TestGovernanceOperationPerformanceCapturesTrailersOnce falha com os mesmos números na main.
 - 11.05 pose-storage-reference-closure R1–4 8cfef9cc3 e ba035af4a. Três testes de referência e perdas.
 - 11.06 pose-storage-retention-profiles R1–5 622f6bfc5 e be1600a36. Três testes de retenção. Somente simulação. Próximo 11.07.R1.
+
+## 11.07
+
+Checkpoint anterior confirmado em e55757ab5596f477e7f54ee47dce813d4b004422.
+11.04 registrada em 30bfee02d. Quatro escalas com três repetições, sem elevar tetos. A 50 mil o lint global passou de timeout acima de 240 s para p50 5,97 s e p95 8,26 s. Pico transitório amostrado, sem homologar orçamentos.
+pose-storage-operational-residue R1–2 4feabef06, R3 46dddad8b e R4 07a55d42f.
+14 testes de checkpoints e 6 de supervisão aprovados também com race, vet e build. Supervisão em diretório privado fora do sandbox devido à propriedade da raiz. Limite escolhido de 1 MiB por log novo. Permanecem integração do planejador histórico, cobertura de outros produtores e testes nativos. Próximo 11.08.R1.
