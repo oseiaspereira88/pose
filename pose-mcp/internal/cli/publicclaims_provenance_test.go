@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
@@ -21,11 +22,6 @@ func writeReleaseRecord(t *testing.T, root, version string, events ...string) {
 	}
 	mustWrite(t, filepath.Join(dir, "manifest.json"), string(posemodel.CanonicalJSON(posemodel.NewReleaseManifest(version, "", "2026-10-02T00:00:00Z", []posemodel.ReleaseFragment{}, posemodel.ReleasePolicy{SchemaVersion: 1, VersionSource: &posemodel.ReleaseVersionSource{Path: "VERSION", Kind: "text"}}, posemodel.ChangelogPolicy{}, map[string]string{"source": "VERSION", "kind": "text", "value": version}))))
 	if len(events) > 0 {
-		lines := []string{}
-		for _, state := range events {
-			lines = append(lines, `{"schema_version":1,"version":"`+version+`","state":"`+state+`","recorded_at":"2026-10-02T00:00:00Z","evidence":{"schema_version":1,"provider":"github","repository":"o/r","version":"`+version+`","tag":"`+version+`","commit":"c","published_at":"2026-10-02T00:00:00Z","url":"u"},"evidence_digest":"sha256:x"}`)
-		}
-		mustWrite(t, filepath.Join(dir, "events.jsonl"), strings.Join(lines, "\n")+"\n")
 		// Once a release is tagged, the tag's tree holds its snapshot: that is what makes the
 		// events evidence and not a claim.
 		mustWrite(t, filepath.Join(root, ".pose", "changelogs", version+".md"), posemodel.RenderReleaseNotes(version, []posemodel.ReleaseFragment{}, posemodel.ChangelogPolicy{}))
@@ -44,6 +40,25 @@ func writeReleaseRecord(t *testing.T, root, version string, events ...string) {
 		git("add", "-A")
 		git("commit", "-q", "-m", "tag "+version)
 		git("tag", version)
+		// Events follow the fixture tag. Replay checks the evidence digest,
+		// the immutable commit and asset identity before accepting publication.
+		at := time.Date(2026, 10, 2, 0, 0, 0, 0, time.UTC)
+		evidence := posemodel.ReleaseEvidence{SchemaVersion: 1, Provider: "github", Repository: "fixture/example", Version: version, Tag: version, Commit: fixtureGit(t, root, "rev-parse", version+"^{commit}")}
+		var lines []string
+		for _, state := range events {
+			if state == "published" {
+				evidence.PublishedAt = at.Format(time.RFC3339)
+				evidence.URL = "https://example.invalid/" + version
+				evidence.Assets = map[string]string{"fixture.tar.gz": posemodel.ReleaseDigest("fixture")}
+			}
+			event := posemodel.NewReleaseEvent(version, state, evidence, at)
+			raw, err := json.Marshal(event)
+			if err != nil {
+				t.Fatal(err)
+			}
+			lines = append(lines, string(raw))
+		}
+		mustWrite(t, filepath.Join(dir, "events.jsonl"), strings.Join(lines, "\n")+"\n")
 	}
 }
 
