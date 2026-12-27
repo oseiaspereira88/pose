@@ -1,6 +1,6 @@
 ---
 slug: pose-instance-cache-family-follow-ups
-status: draft
+status: in-progress
 created_at: 2026-12-13
 completed_at:
 supersedes:
@@ -48,20 +48,31 @@ Mudar os requisitos já aprovados de `pose-instance-cache-family`.
 As mudanças ficam no código citado por cada follow-up, com os testes ao lado.
 
 ### Artifacts
-- created: .pose/specs/2026-12-13-pose-instance-cache-family-follow-ups.md
+
+- created: .pose/execution/starts/pose-instance-cache-family-follow-ups.json
+- modified: .pose/knowledge/state/components/pose-mcp.json
+- modified: .pose/project/assessments/README.md
+- modified: .pose/project/assessments/consolidated.md
+- modified: .pose/project/assessments/pose-mcp.md
+- created: pose-mcp/internal/pose/cache_followups_test.go
+- modified: pose-mcp/internal/pose/delivery_surface.go
+- modified: pose-mcp/internal/pose/instance_layout_test.go
+- modified: pose-mcp/internal/pose/layout_migration.go
+- created: pose-mcp/internal/pose/layout_report.go
+- modified: pose-mcp/internal/pose/relocation_journal.go
 
 ### Delivery targets
 - capability:pose-instance-cache-family-follow-ups module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
 
 ## 4. Tasks
 
-- [ ] R1
-- [ ] R2
-- [ ] R3
-- [ ] R4
-- [ ] R5
-- [ ] R6
-- [ ] R7
+- [x] R1
+- [x] R2
+- [x] R3
+- [x] R4
+- [x] R5
+- [x] R6
+- [x] R7
 
 ## 6. Validation
 
@@ -70,8 +81,29 @@ Um teste por requisito de código, cada um reprovado por uma mutação que desfa
 
 ### Requirement trace
 
+- R1 [satisfied] test:TestLockThroughExternalProjectAlias
+- R2 [satisfied] test:TestCacheOnlyGlobMigration
+- R3 [satisfied] test:TestTrackedRootReportMigration
+- R4 [satisfied] test:TestDeliveryResultsViewConfinement
+- R5 [satisfied] test:TestMigrationCacheDisappearsBeforeRename
+- R6 [satisfied] test:TestInstancePathsFollowTheDeclaredLayout test:TestDeliveryResultsAreNeverInTheCache
+- R7 [satisfied] test:TestCommonDirectoryProbeDeadline
+
 ## 7. Final Report
+
+### Delivered scope
+
+Descoberta física e limitada do Git, glob do cache, migração do relatório rastreado da raiz, confinação na visão da operação, revalidação antes do rename e rastreio positivo de results. Nove testes focais passaram.
+
+### Residual risks
+
+Relatório regular da raiz com destino livre. Havendo um movimento da pasta results inteira, a prévia orienta a incorporar o arquivo antes de migrar. A sonda do Git tem prazo de três segundos.
 
 ### Execution log
 
 - 2026-12-13: aberta a partir dos follow-ups Lock17, Glob17, Migration17, View17, Recreate17, Trace17 e Timeout17 da rodada 32, julgados pelo mérito como correções que valem a pena.
+- Rodada local 05. Descoberta física e limitada do Git, glob do cache, migração do relatório rastreado da raiz, confinação na visão da operação, revalidação antes do rename e rastreio positivo de results. Nove testes focais passaram.
+
+### Follow-ups
+
+Revisão independente e fechamento ficam para outra etapa.

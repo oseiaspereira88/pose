@@ -1,6 +1,7 @@
 package pose
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/binary"
@@ -376,6 +377,22 @@ var afterCommonDirDiscovered func(common string)
 // pose-locks and its opening.
 var afterLockDirWitnessed func(common string)
 
+// Bound discovery independently of the wait for a contended lock. A Git
+// child inheriting the output pipe must not extend the deadline either.
+var commonDirProbeTimeout = 3 * time.Second
+
+func probeLockCommonDir(root string) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), commonDirProbeTimeout)
+	defer cancel()
+	cmd := RawHistoryGitContext(ctx, root, "rev-parse", "--path-format=absolute", "--git-common-dir")
+	cmd.WaitDelay = 250 * time.Millisecond
+	out, err := cmd.Output()
+	if ctx.Err() != nil {
+		return nil, fmt.Errorf("pose: Git common directory probe: %w", ctx.Err())
+	}
+	return out, err
+}
+
 func instanceLockRoot(root string) (*os.Root, error) {
 	// Nothing is made by pathname before the anchor is held: the common Git
 	// directory, or the project root, is opened first, and the lock
@@ -383,7 +400,11 @@ func instanceLockRoot(root string) (*os.Root, error) {
 	// component at a time, without following a link and without blocking
 	// on a FIFO put in its place (batch round 31, Bound12Parent and
 	// Bound12Git). The handle is the lock's until its release.
-	if out, err := RawHistoryGit(root, "rev-parse", "--path-format=absolute", "--git-common-dir").Output(); err == nil {
+	out, probeErr := probeLockCommonDir(root)
+	if errors.Is(probeErr, context.DeadlineExceeded) {
+		return nil, probeErr
+	}
+	if probeErr == nil {
 		// The common directory itself is walked from its parent like
 		// every component below it: a .git replaced by a link after Git
 		// named it is refused, never followed (batch round 32, Anchor13).
@@ -434,7 +455,7 @@ func openCommonLockDir(root, common string, discovered os.FileInfo) (*os.Root, e
 		anchor.Close()
 		return nil, err
 	}
-	again, err := RawHistoryGit(root, "rev-parse", "--path-format=absolute", "--git-common-dir").Output()
+	again, err := probeLockCommonDir(root)
 	named, nerr := os.Lstat(common)
 	if err != nil || filepath.Clean(strings.TrimSuffix(strings.TrimSuffix(string(again), "\n"), "\r")) != common || nerr != nil || !os.SameFile(held, named) || discovered == nil || !os.SameFile(held, discovered) {
 		anchor.Close()
@@ -490,12 +511,19 @@ func openCommonLockDir(root, common string, discovered os.FileInfo) (*os.Root, e
 var ErrLockHeld = errors.New("is held by another writer")
 
 func LockInstall(root string) (func(), error) {
-	if out, err := RawHistoryGit(root, "rev-parse", "--path-format=absolute", "--git-common-dir").Output(); err == nil {
+	out, probeErr := probeLockCommonDir(root)
+	if errors.Is(probeErr, context.DeadlineExceeded) {
+		return nil, probeErr
+	}
+	if probeErr == nil {
 		dir := filepath.Join(strings.TrimSpace(string(out)), "pose-locks")
 		if err := os.MkdirAll(dir, 0o755); err != nil {
 			return nil, err
 		}
 		return lockFileAt(filepath.Join(dir, "install.lock"), "install.lock")
+	}
+	if inside := enclosingGitEntry(root); inside != "" {
+		return nil, fmt.Errorf("pose: cannot establish the install lock in %s: %w", inside, probeErr)
 	}
 	abs, err := filepath.Abs(root)
 	if err != nil {
@@ -1224,6 +1252,15 @@ func recordFileRelocationIn(dir, root, from, to, operation string) error {
 // enclosingGitEntry names the .git entry of root or of its nearest ancestor
 // that has a repository one, "" when none does.
 func enclosingGitEntry(root string) string {
+	if physical, err := filepath.EvalSymlinks(root); err == nil && physical != root {
+		if entry := gitEntryAbove(physical); entry != "" {
+			return entry
+		}
+	}
+	return gitEntryAbove(root)
+}
+
+func gitEntryAbove(root string) string {
 	dir, err := filepath.Abs(root)
 	if err != nil {
 		return ""

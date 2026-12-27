@@ -203,7 +203,8 @@ func LoadDeliveryPolicyIn(files Files, root string) (DeliveryPolicy, error) {
 			return DeliveryPolicy{}, fmt.Errorf("pose: invalid delivery results path: %s is in the instance cache, which holds nothing authoritative", policy.ResultsPath)
 		}
 		if InstanceLayoutVersion(root) >= 2 {
-			if delivery := InstanceRel(root, "results"); clean != delivery && !strings.HasPrefix(clean, filepath.ToSlash(filepath.Dir(filepath.FromSlash(delivery)))+"/") {
+			family := slashpath.Dir(InstanceRel(root, "results"))
+			if !strings.HasPrefix(clean, family+"/") || !withinDeliveryFamily(files, root, clean, family) {
 				return DeliveryPolicy{}, fmt.Errorf("pose: invalid delivery results path: %s is outside the delivery family, where canonical results are kept", policy.ResultsPath)
 			}
 		}
@@ -928,6 +929,32 @@ func sortedEvidenceClasses() []string {
 	return classes
 }
 
+// Check every existing prefix in the operation's view, including the
+// parent of a report that validation has yet to create.
+func withinDeliveryFamily(files Files, root, rel, family string) bool {
+	base, err := files.EvalSymlinks(root)
+	if err != nil {
+		return false
+	}
+	boundary := filepath.Join(base, filepath.FromSlash(family))
+	probe := boundary
+	for _, part := range strings.Split(strings.TrimPrefix(rel, family), "/") {
+		probe = filepath.Join(probe, part)
+		if _, err := files.Lstat(probe); err != nil {
+			return errors.Is(err, fs.ErrNotExist)
+		}
+		resolved, err := files.EvalSymlinks(probe)
+		if err != nil {
+			return false
+		}
+		tail, err := filepath.Rel(boundary, resolved)
+		if err != nil || !filepath.IsLocal(tail) {
+			return false
+		}
+	}
+	return true
+}
+
 // resolvesInto reports whether rel, through the links of its nearest existing
 // ancestor, leads into dir; both are project-relative.
 func resolvesInto(root, rel, dir string) bool {
@@ -992,7 +1019,7 @@ func resultsDestinationAuthorized(root, recorded, moved string) bool {
 	v1 := slashpath.Clean(filepath.ToSlash(recorded))
 	v1Instance := slashpath.Dir(layoutDeclarationRel) + "/"
 	if !strings.HasPrefix(v1, v1Instance) {
-		return false
+		return InstanceLayoutVersion(root) == LayoutVersion2 && rootReportName(v1) && moved == rootReportDestination(v1)
 	}
 	inner := strings.TrimPrefix(v1, v1Instance)
 	current := slashpath.Clean(filepath.ToSlash(ResolveInstanceRef(root, v1)))
