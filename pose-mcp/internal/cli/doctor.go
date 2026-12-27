@@ -11,12 +11,14 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/harne8/pose-mcp/internal/worktreeruntime"
 	"io"
 	"io/fs"
 	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strconv"
 	"strings"
@@ -1054,6 +1056,7 @@ func runDoctorDiagnostics(locale cliLocale) (root string, findings []doctorFindi
 					}
 				}
 			}
+			doctorOptionalDependencies(root, locale, runtime.GOOS, exec.LookPath, add)
 			// A delegation profile whose dependencies are not installed would start and
 			// fail, or run without the guarantee it names: say so before it is used (spec
 			// pose-claude-sandboxed-profile).
@@ -1741,4 +1744,45 @@ func doctorTempSpace(dir string, free func(string) (uint64, bool), locale cliLoc
 	}
 	return "warn", fmt.Sprintf(cliText(locale, "temporary directory %s has %s free, below the %s pose validate needs", "o diretório temporário %s tem %s livres, abaixo dos %s que o pose validate precisa"), dir, gib(avail), gib(validationTempMinBytes)),
 		cliText(locale, "point TMPDIR at a directory on a larger file system (not a small tmpfs) for validate and go test", "aponte TMPDIR para um diretório num sistema de arquivos maior (não um tmpfs pequeno) para o validate e o go test")
+}
+
+// Optional tools affect diagnostics only. Looking for a runtime must not
+// spawn one, and profile-specific requirements remain checked separately.
+func doctorOptionalDependencies(root string, locale cliLocale, platform string, lookup func(string) (string, error), add func(string, string, string, string)) {
+	decisions, err := posemodel.ReadAdoptionDecisions(root)
+	if err != nil {
+		return
+	}
+	for _, tool := range setupDependencies(platform) {
+		if decisions.OptionalTools[tool.ID] == "" {
+			continue
+		}
+		switch tool.ID {
+		case "claude-sandbox":
+			if platform == "darwin" {
+				continue
+			}
+			var missing []string
+			if platform == "linux" {
+				for _, name := range []string{"bwrap", "socat"} {
+					if _, err := lookup(name); err != nil {
+						missing = append(missing, name)
+					}
+				}
+			} else {
+				missing = append(missing, "Linux")
+			}
+			if len(missing) > 0 {
+				add("setup.claude-sandbox", "warn", cliText(locale, "Claude sandbox needs ", "O sandbox do Claude precisa de ")+strings.Join(missing, ", "), tool.Install)
+			}
+		case "worktree-runtime":
+			id, err := worktreeruntime.ResolveIdentity(root, version.Version, runtimeBuild())
+			if err == nil {
+				_, err = (worktreeruntime.Client{Identity: id, Dir: worktreeruntime.DefaultDir()}).Handshake(context.Background())
+			}
+			if err != nil {
+				add("setup.worktree-runtime", "warn", cliText(locale, "No compatible worktree runtime is available", "Não há runtime compatível neste worktree"), tool.Install)
+			}
+		}
+	}
 }

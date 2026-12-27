@@ -55,9 +55,9 @@ O que não está nos requisitos abaixo.
 
 ## 4. Tasks
 
-- [ ] R1. Mostrar efeitos e instalação por plataforma no setup.
-- [ ] R2. Usar o fluxo de adoção, adiamento e recusa.
-- [ ] R3. Avisar no doctor quando a dependência adotada faltar.
+- [x] R1. Mostrar efeitos e instalação por plataforma no setup.
+- [x] R2. Usar o fluxo de adoção, adiamento e recusa.
+- [x] R3. Avisar no doctor quando a dependência adotada faltar.
 
 - [ ] Revisão independente e fechamento em etapa posterior.
 
@@ -67,9 +67,17 @@ O que não está nos requisitos abaixo.
 
 Exercitar catálogo, setup em modo informativo e interativo, persistência, doctor com dependência ausente e sem adoção. Verificar que os testes não executam instaladores nem iniciam runtime.
 
+### Requirement trace
+
+- R1 [satisfied] test:TestSetupOffersOptionalDependencies
+- R2 [satisfied] test:TestSetupOptionalDecisionsSurviveReload
+- R3 [satisfied] test:TestDoctorWarnsForAdoptedOptionalDependencies
+
 ## 7. Final Report
 
 ### Execution log
 
 - 2026-12-27. R1. TestSetupOffersOptionalDependencies passou em instalação nova, texto e JSON, com instruções Linux, macOS e Windows/WSL 2. O runtime acompanha a CLI.
 - 2026-12-27. R2. TestSetupOptionalDecisionsSurviveReload e testes de catálogo e setup passaram. Adoções opcionais ficam em optional_tools no registro de decisões. Recusa e adiamento usam o fluxo existente. A política de revisão permaneceu idêntica. TestSetupOnAFreshInstallNamesTheNextStep precisou de GIT_CONFIG_NOSYSTEM=1 para isolar a identidade do host.
+- 2026-12-27. R3. TestDoctorWarnsForAdoptedOptionalDependencies confirmou os avisos do runtime e do sandbox, sem criação de endpoint. O diagnóstico de perfis declarados foi preservado.
+- 26 testes com e sem race passaram com GIT_CONFIG_NOSYSTEM=1. Vet, build e lint estrito passaram.
