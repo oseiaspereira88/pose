@@ -322,3 +322,8 @@ Backup anterior confirmado 2cce5d15e791130ec800bacc1c2e7d49d7c8f572.
   R1, R3 e R4 e parte de R2. 25 arquivos e cerca de 279 s. 34 testes
   normais e race, vet, build, lint estrito e 13 comparações byte a byte.
   A integração com os arquivos e a leitura dos lotes ainda usam o adaptador.
+- 14.02 pose-engine-core-package-and-import-rule 83be9a6d2. R1 e R2, R3
+  parcial. 22 testes normais e race, teste adicional do doctor, vet, build
+  e lint estrito passaram. Treze pares CLI idênticos e 59989 bytes MCP
+  idênticos em três respostas stdio. Faltam outros processos e comparação
+  integral de índices e bundles. A auditoria continua no adaptador.
