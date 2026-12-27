@@ -69,6 +69,13 @@ Combinar um filho compartilhado, escopo terminal, release pendente, projeto remo
 ### Deterministic checks
 Execute `pose lint-spec pose-storage-reference-closure --strict --ready-check`. Antes de implementar, rode `pose assess discover --if-stale --component pose-mcp`. Valide o módulo com `pose validate --strict --module pose-mcp` e os casos acima.
 
+### Requirement trace
+
+- R1 [satisfied] test:TestStorageReferencesExplainAndRevalidate
+- R2 [satisfied] test:TestStorageReferencesExplainAndRevalidate
+- R3 [satisfied] test:TestStorageReferencesLossesBlock
+- R4 [satisfied] test:TestStorageReferencesRemoteAuthority
+
 ## 7. Final Report
 
 ### Delivered scope
@@ -78,3 +85,7 @@ Cada causa conserva uma cadeia curta e determinística. As razões repetidas de 
 
 ### Residual risks
 O diagnóstico é conservador. Uma lacuna impede certificar a leitura para remoção, inclusive quando há vínculos de outros projetos sem root autorizado. O digest permite rejeitar uma observação antiga. Nenhum caminho de mutação é habilitado. A qualificação de um expurgo futuro continua exigindo a prova do contrato original e verificação de todas as localizações e consumidores no momento da operação.
+
+### Execution log
+
+2026-12-27 — 8cfef9cc3. Três testes de cadeias de referência, revalidação, perdas e autoridade remota passaram. Nenhuma autorização de remoção.
