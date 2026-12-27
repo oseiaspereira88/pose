@@ -286,3 +286,9 @@ Checkpoint anterior confirmado no GitHub em c0fd7a0f2a343ff31e5a829544e3fb98006f
   apresentou dez rodadas e pose-attention-read-under-a-second apenas início.
   Falta relacionar decisões com reservas e participação nos grupos históricos.
   O comando mark-ready é uma correção local opcional, sem efeito sobre os gates.
+- 13.02 pose-estimate-throughput c1b118e42. R1 e R2 passaram em 11 testes
+  normais e race, build, vet e lint estrito. Projeto com 74 itens e amostras
+  de 369 implementações e 138 aceites com rodadas. Roadmap de armazenamento
+  com 28 e marco inventory com 4 itens. Sem mudança ao comparar com a previsão
+  do mesmo projeto. R3 e R4 parciais, com 11 e 6 cortes para a próxima entrega
+  e comparação de médias. Faltam composições históricas e distribuições completas.
