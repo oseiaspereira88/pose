@@ -285,6 +285,9 @@ func (s Store) releaseApproval(ref, id, path string) string {
 	return ""
 }
 func (s Store) ReleaseInputs(target string) (ReleasePolicy, []ReleaseFragment, string, map[string]string, error) {
+	return s.releaseInputs(target, false)
+}
+func (s Store) releaseInputs(target string, resume bool) (ReleasePolicy, []ReleaseFragment, string, map[string]string, error) {
 	root := s.Root
 	if err := ValidateReleaseVersion(target); err != nil {
 		return ReleasePolicy{}, nil, "", nil, err
@@ -300,7 +303,7 @@ func (s Store) ReleaseInputs(target string) (ReleasePolicy, []ReleaseFragment, s
 	if err != nil {
 		return policy, nil, "", nil, err
 	}
-	if len(fragments) == 0 && !policy.AllowEmpty {
+	if len(fragments) == 0 && !resume && !policy.AllowEmpty {
 		return policy, nil, "", nil, fmt.Errorf("empty release is forbidden by policy")
 	}
 	store := Store{Root: root}

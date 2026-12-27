@@ -1730,3 +1730,21 @@ names the workflow run and publication digest. Optional maps methods and
 platforms describe reported coverage by asset. Partial verification remains
 published. Supply supersedes on a replacement publication. No proof carries
 over to the replacement and no provider artifact is modified.
+
+### Interrupted release writes
+
+Run `pose release status --json` to inspect pending preparation. The writer
+persists a per-version intent under the instance releases directory before
+moving anything. It derives progress from exact pending/archive bytes, notes,
+manifest and a final receipt. Retry the identical command with its original
+flags. Preserve both copies on conflict. An archive is never recursively
+deleted to compensate for a failed move. Reconcile external edits before retry.
+A historical manifest alone cannot authorize filling in a missing snapshot.
+
+Both local writers accept `--json` for confirmed effects, uncertain writes
+and next action. Record uses version, state and evidence digest as identity.
+The journal entry is its own receipt. CAS publication preserves the old prefix
+and refuses an unterminated tail with the affected byte range. Keep the raw
+journal for reconciliation. The project guard covers cooperating local writers.
+External editors and Git can still race a check. Process interruption tests do
+not establish power-loss durability. MCP exposes status and preview only.

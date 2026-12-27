@@ -12,7 +12,6 @@ import (
 	"regexp"
 	"sort"
 	"strings"
-	"time"
 
 	"github.com/harne8/pose-mcp/internal/cli/cliout"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
@@ -137,175 +136,59 @@ func cmdReleasePrepare(root string, args []string, stdout, stderr io.Writer) int
 	if !ok {
 		return usageError(stderr, "pose release prepare: --version is required")
 	}
-	plan, err := (posemodel.Store{Root: root}).PlanRelease(target, releaseFlag(args, "--allow-moved-claims"))
-	if err != nil {
-		fmt.Fprintln(stderr, "pose release prepare:", err)
-		return 1
+	store := posemodel.Store{Root: root}
+	allow := releaseFlag(args, "--allow-moved-claims")
+	expected, has, err := releaseArg(args, "--expect-plan")
+	if err != nil || has && expected == "" {
+		return usageError(stderr, "invalid --expect-plan")
 	}
-	fragments := plan.Fragments
-	manifest := posemodel.NewReleaseManifest(target, plan.Previous, time.Now().UTC().Format(time.RFC3339), fragments, plan.Policy, posemodel.LoadChangelogPolicy(root), plan.Evidence)
-	existing, loadErr := posemodel.LoadReleaseManifest(root, target)
-	switch {
-	case loadErr == nil:
-		if existing.ReleaseInputDigest == manifest.ReleaseInputDigest {
-			fmt.Fprintf(stdout, "Release %s already prepared (idempotent).\n", target)
+	asJSON := releaseFlag(args, "--json")
+	if !releaseFlag(args, "--apply") || allow && !asJSON {
+		p, err := store.PlanRelease(target, allow)
+		if err == nil && !asJSON {
+			for _, c := range p.Conditions {
+				if c.State == "waived" {
+					render(stdout, stderr).Field("release.allowed.moved-claim", c.Condition)
+				}
+			}
+		}
+		if !releaseFlag(args, "--apply") {
+			if err != nil {
+				fmt.Fprintln(stderr, err)
+				return 1
+			}
+			if has && p.Binding != expected {
+				fmt.Fprintln(stderr, "stale release plan")
+				return 1
+			}
+			if asJSON {
+				_ = writeJSON(stdout, p)
+			} else if len(p.Blockers) > 0 {
+				fmt.Fprintln(stderr, strings.Join(p.Blockers, "; "))
+			} else {
+				fmt.Fprintf(stdout, "Would prepare %s with %d fragments (dry-run); rerun with --apply.\n", target, p.Count)
+			}
+			if len(p.Blockers) > 0 {
+				return 1
+			}
 			return 0
 		}
-		fmt.Fprintln(stderr, "pose release prepare: immutable candidate already exists with different inputs")
-		return 1
-	case !errors.Is(loadErr, os.ErrNotExist) || manifestIsNotProvenAbsent(root, target):
-		// A manifest that is there and cannot be read as one (invalid, or a link whose target was
-		// lost) is a candidate someone must look at, not a place to write over.
-		render(io.Discard, stderr).Failure(fmt.Sprintf("pose release prepare: a manifest of %s exists and is not valid; it is not overwritten: %v", target, loadErr))
-		return 1
 	}
-	if expected, ok, _ := releaseArg(args, "--expect-plan"); ok && expected != plan.Binding {
-		fmt.Fprintln(stderr, "stale release plan")
-		return 1
+	return releaseOperationOutput(store.PrepareRelease(target, allow, expected), asJSON, stdout, stderr)
+}
+func releaseOperationOutput(r posemodel.OperationResult, asJSON bool, stdout, stderr io.Writer) int {
+	if asJSON {
+		_ = writeJSON(stdout, r)
+	} else if r.Error != nil {
+		fmt.Fprintln(stderr, r.Step, r.Error.Message, r.NextAction)
+	} else if r.Outcome == posemodel.OutcomeAlreadySatisfied {
+		fmt.Fprintln(stdout, "Release already prepared or recorded (idempotent).")
+	} else {
+		fmt.Fprintln(stdout, r.Operation, r.Scope, "completed")
 	}
-	for _, c := range plan.Conditions {
-		if c.State == "waived" {
-			render(stdout, stderr).Field("release.allowed.moved-claim", c.Condition)
-		}
-	}
-	if len(plan.Blockers) > 0 {
-		if releaseFlag(args, "--json") {
-			_ = writeJSON(stdout, plan)
-		} else {
-			for _, b := range plan.Blockers {
-				render(stdout, stderr).Field("release.refused", b)
-			}
-		}
+	if r.Error != nil {
 		return 1
 	}
-	if !releaseFlag(args, "--apply") {
-		fmt.Fprintf(stdout, "Would prepare %s with %d fragments (dry-run); rerun with --apply.\n", target, len(fragments))
-		return 0
-	}
-	releaseDir := filepath.Join(posemodel.InstancePath(root, "releases"), target)
-	archiveDir := filepath.Join(posemodel.InstancePath(root, "changelogs"), target)
-	notesPath := filepath.Join(posemodel.InstancePath(root, "changelogs"), target+".md")
-	if _, err := os.Stat(archiveDir); err == nil {
-		fmt.Fprintln(stderr, "pose release prepare: archive already exists without matching manifest")
-		return 1
-	}
-	if err := os.MkdirAll(releaseDir, 0o755); err != nil {
-		fmt.Fprintln(stderr, err)
-		return 1
-	}
-	if err := os.MkdirAll(archiveDir, 0o755); err != nil {
-		os.RemoveAll(releaseDir)
-		fmt.Fprintln(stderr, err)
-		return 1
-	}
-	// Prepare never edits a spec. A spec that declared its fragment keeps the
-	// claim it wrote, and the manifest written below is what attests where the
-	// fragment went (spec pose-release-archival-attested-by-the-ledger).
-	// Rewriting the claim, as prepare once did, failed the action check on
-	// every released spec and changed the sealed review subject of any spec
-	// closed before the cut.
-	// Entries this run published are retracted with the moves they record,
-	// so a later attempt does not meet records of undone moves (batch round
-	// 20, N2).
-	var retracts []func() error
-	// Each journal record's retraction belongs to the fragment it moved, so
-	// the rollback retracts the records of the fragments it brought back
-	// and keeps only those of the fragments it could not (batch round 30,
-	// J12Rollback).
-	retractOf := map[string]func() error{}
-	rollback := func() {
-		// The fragments go back first. One that cannot go back keeps its
-		// archived copy, the archive directory and the journal record of its
-		// move: removing them would destroy the only copy (batch round 28,
-		// ReleaseRollbackDataLoss).
-		paths := make([]string, 0, len(fragments))
-		for _, f := range fragments {
-			paths = append(paths, f.Path)
-		}
-		unrestored := restoreArchivedFragments(archiveDir, posemodel.InstancePath(root, "changelogs/unreleased"), paths)
-		// A retraction that fails leaves a record of an undone move: the
-		// rollback says so instead of passing as complete (batch round 22,
-		// N401).
-		failed := retractRestored(paths, unrestored, retractOf)
-		if len(failed) > 0 {
-			render(io.Discard, stderr).Failure(fmt.Sprintf("pose release: the rollback is incomplete: %d relocation journal entr%s could not be retracted (%s); remove them from the journal before preparing again", len(failed), map[bool]string{true: "y", false: "ies"}[len(failed) == 1], strings.Join(failed, "; ")))
-		}
-		if len(unrestored) > 0 {
-			_ = os.Remove(notesPath)
-			_ = os.RemoveAll(releaseDir)
-			lines, recorded := []string{}, 0
-			for _, u := range unrestored {
-				line := u.path + ": " + u.why
-				if retractOf[u.path] != nil {
-					line += " (its relocation journal record stays)"
-					recorded++
-				}
-				lines = append(lines, line)
-			}
-			fix := "move each back by hand, then remove " + archiveDir
-			if recorded > 0 {
-				fix = "move each back by hand, remove the relocation journal record of each that has one, then remove " + archiveDir
-			}
-			render(io.Discard, stderr).Failure(fmt.Sprintf("pose release: the rollback is incomplete: %d fragment(s) could not go back to the unreleased directory and stay in %s: %s; %s", len(unrestored), archiveDir, strings.Join(lines, "; "), fix))
-			return
-		}
-		_ = os.Remove(notesPath)
-		_ = os.RemoveAll(archiveDir)
-		_ = os.RemoveAll(releaseDir)
-	}
-	for _, f := range fragments {
-		from := filepath.Join(posemodel.InstancePath(root, "changelogs/unreleased"), f.Path)
-		to := filepath.Join(archiveDir, f.Path)
-		if err := os.Rename(from, to); err != nil {
-			rollback()
-			fmt.Fprintln(stderr, err)
-			return 1
-		}
-	}
-	// Each archived fragment enters the shared relocation journal as well as
-	// the release manifest; a move that cannot be recorded undoes the
-	// archival (batch review round 3 of pose-instance-relocation-journal,
-	// artifact-moves-unrecorded).
-	recordable, recErr := posemodel.RelocationRecordable(root)
-	if recErr != nil {
-		rollback()
-		render(io.Discard, stderr).Failure(recErr.Error())
-		return 1
-	}
-	for _, f := range fragments {
-		if !recordable {
-			break
-		}
-		from, err1 := filepath.Rel(root, filepath.Join(posemodel.InstancePath(root, "changelogs/unreleased"), f.Path))
-		to, err2 := filepath.Rel(root, filepath.Join(archiveDir, f.Path))
-		if err1 != nil || err2 != nil {
-			rollback()
-			render(io.Discard, stderr).Failure("pose release: an archived fragment is outside the project")
-			return 1
-		}
-		_, retract, err := (posemodel.Store{Root: root}).RecordRelocationUndoable(filepath.ToSlash(from), filepath.ToSlash(to), "release-archive", false)
-		if err != nil {
-			rollback()
-			render(io.Discard, stderr).Failure(err.Error())
-			return 1
-		}
-		if retract != nil {
-			retracts = append(retracts, retract)
-			retractOf[f.Path] = retract
-		}
-	}
-	notes := posemodel.RenderReleaseNotes(target, fragments, posemodel.LoadChangelogPolicy(root))
-	if err := os.WriteFile(notesPath, []byte(notes), 0o644); err != nil {
-		rollback()
-		fmt.Fprintln(stderr, err)
-		return 1
-	}
-	if err := os.WriteFile(filepath.Join(releaseDir, "manifest.json"), posemodel.CanonicalJSON(manifest), 0o644); err != nil {
-		rollback()
-		fmt.Fprintln(stderr, err)
-		return 1
-	}
-	fmt.Fprintf(stdout, "Prepared %s: %d fragments archived; notes and manifest frozen.\n", target, len(fragments))
 	return 0
 }
 
@@ -513,7 +396,7 @@ func validateReleaseEvidence(event, target string, e posemodel.ReleaseEvidence) 
 }
 
 func cmdReleaseRecord(root string, args []string, stdout, stderr io.Writer) int {
-	if err := rejectReleaseArgs(args, map[string]bool{"--version": true, "--event": true, "--evidence": true}, nil); err != nil {
+	if err := rejectReleaseArgs(args, map[string]bool{"--version": true, "--event": true, "--evidence": true}, map[string]bool{"--json": true}); err != nil {
 		return usageError(stderr, err.Error())
 	}
 	target, ok, _ := releaseArg(args, "--version")
@@ -528,85 +411,10 @@ func cmdReleaseRecord(root string, args []string, stdout, stderr io.Writer) int 
 	if !ok {
 		return usageError(stderr, "pose release record: --evidence required")
 	}
-	full, err := confinedProjectPath(root, evidencePath)
-	if err != nil {
-		fmt.Fprintln(stderr, "pose release record: evidence path must remain inside project")
-		return 2
+	if _, err := confinedProjectPath(root, evidencePath); err != nil {
+		return usageError(stderr, "pose release record: evidence path must remain inside project")
 	}
-	raw, err := os.ReadFile(full)
-	if err != nil {
-		fmt.Fprintln(stderr, err)
-		return 1
-	}
-	var evidence posemodel.ReleaseEvidence
-	if err := posemodel.DecodeStrictJSON(raw, &evidence); err != nil {
-		fmt.Fprintln(stderr, err)
-		return 1
-	}
-	if err := validateReleaseEvidence(state, target, evidence); err != nil {
-		fmt.Fprintln(stderr, err)
-		return 1
-	}
-	if commit, tagged := resolveReleaseTag(root, target); (state == "tagged" || state == "published" || state == "verified") && (!tagged || commit != evidence.Commit) {
-		fmt.Fprintln(stderr, "evidence commit does not match the immutable Git tag")
-		return 1
-	}
-	manifest, err := posemodel.LoadReleaseManifest(root, target)
-	if err != nil {
-		fmt.Fprintln(stderr, "prepared manifest required")
-		return 1
-	}
-	if state == "tagged" || state == "published" || state == "verified" {
-		// The event states that the tag is the release: the tag's own tree must hold an intact
-		// snapshot, and the working tree's copy must be that same cut.
-		if gaps, _ := releaseTagState(root, target); len(gaps) > 0 {
-			render(io.Discard, stderr).Failure("the tag does not hold an intact release snapshot: " + strings.Join(gaps, "; "))
-			return 1
-		}
-		if gaps := taggedReleaseWorktreeGaps(root, target, manifest); len(gaps) > 0 {
-			render(io.Discard, stderr).Failure("the working tree is not the cut the tag holds: " + strings.Join(gaps, "; "))
-			return 1
-		}
-	}
-	events, err := posemodel.LoadReleaseEvents(root, target)
-	if err != nil {
-		fmt.Fprintln(stderr, err)
-		return 1
-	}
-	candidate := posemodel.NewReleaseEvent(target, state, evidence, time.Now())
-	for _, event := range events {
-		if event.State == state && event.EvidenceDigest == candidate.EvidenceDigest {
-			fmt.Fprintln(stdout, "Release event already recorded (idempotent).")
-			return 0
-		}
-		if event.State == state && event.EvidenceDigest != candidate.EvidenceDigest && state != "published" && state != "verified" && state != "failed" {
-			fmt.Fprintln(stderr, "conflicting event evidence")
-			return 1
-		}
-	}
-	test := append(append([]posemodel.ReleaseEvent{}, events...), candidate)
-	projection := posemodel.ProjectRelease(manifest, test)
-	if commit, ok := resolveReleaseTag(root, target); ok {
-		projection = posemodel.ProjectReleaseAtTag(root, manifest, test, commit)
-	}
-	if len(projection.Gaps) > 0 {
-		fmt.Fprintln(stderr, "illegal transition:", projection.Gaps[len(projection.Gaps)-1])
-		return 1
-	}
-	path := filepath.Join(posemodel.InstancePath(root, "releases"), target, "events.jsonl")
-	file, err := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
-	if err != nil {
-		fmt.Fprintln(stderr, err)
-		return 1
-	}
-	defer file.Close()
-	line, _ := json.Marshal(candidate)
-	if _, err := file.Write(append(line, '\n')); err != nil {
-		fmt.Fprintln(stderr, err)
-		return 1
-	}
-	fmt.Fprintf(stdout, "Recorded %s for %s.\n", state, target)
-	return 0
+	return releaseOperationOutput((posemodel.Store{Root: root}).RecordReleaseEvent(target, state, evidencePath), releaseFlag(args, "--json"), stdout, stderr)
 }
 
 func confinedProjectPath(root, path string) (string, error) {
@@ -632,6 +440,9 @@ func cmdReleaseStatus(root string, args []string, stdout, stderr io.Writer) int 
 		return 0
 	}
 	fmt.Fprintf(stdout, "Pending fragments: %d\n", len(status.Pending))
+	for _, op := range status.Recovery {
+		fmt.Fprintln(stdout, op.Scope, op.Outcome, op.NextAction)
+	}
 	for _, release := range status.Releases {
 		fmt.Fprintf(stdout, "%s\t%s", release.Version, release.State)
 		fmt.Fprintf(stdout, " mode=%s trust=%s assets_complete=%t publisher=%s verifier=%s", release.Assurance.Mode, release.Assurance.Trust, release.Assurance.Complete, release.Assurance.Publisher, release.Assurance.Verifier)

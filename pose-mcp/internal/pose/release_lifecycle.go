@@ -102,6 +102,7 @@ type ReleaseProjection struct {
 }
 
 type ReleaseStatus struct {
+	Recovery []OperationResult   `json:"recovery,omitempty"`
 	Pending  []ReleaseFragment   `json:"pending"`
 	Releases []ReleaseProjection `json:"releases"`
 }
@@ -352,21 +353,7 @@ func LoadReleaseEventsIn(files Files, root, version string) ([]ReleaseEvent, err
 		}
 		return nil, err
 	}
-	events := []ReleaseEvent{}
-	for i, line := range strings.Split(strings.TrimSpace(string(raw)), "\n") {
-		if strings.TrimSpace(line) == "" {
-			continue
-		}
-		if err := rejectDuplicateJSONKeys([]byte(line), false, true); err != nil {
-			return nil, fmt.Errorf("ambiguous event line %d", i+1)
-		}
-		var event ReleaseEvent
-		if err := json.Unmarshal([]byte(line), &event); err != nil {
-			return nil, fmt.Errorf("event line %d: %w", i+1, err)
-		}
-		events = append(events, event)
-	}
-	return events, nil
+	return decodeReleaseJournal(path, raw)
 }
 
 // Sound reports a release whose record can be relied on as evidence: no gap in its events or in
@@ -420,6 +407,14 @@ func (s Store) getReleaseStatusWithTagBindings(version string, tags map[string]r
 	}
 	inWorktree := map[string]bool{}
 	for _, entry := range entries {
+		if strings.HasPrefix(entry.Name(), ".prepare-") && strings.HasSuffix(entry.Name(), ".json") {
+			v := strings.TrimSuffix(strings.TrimPrefix(entry.Name(), ".prepare-"), ".json")
+			if ValidateReleaseVersion(v) == nil && (version == "" || version == v) {
+				if r := s.releaseRecoveryStatus(v); r != nil {
+					status.Recovery = append(status.Recovery, *r)
+				}
+			}
+		}
 		if ValidateReleaseVersion(entry.Name()) == nil && !entry.IsDir() && (version == "" || entry.Name() == version) {
 			// A release written as a file or a link is not a release this record can read.
 			return nil, fmt.Errorf("pose: the release %s is %s, not a directory", entry.Name(), entry.Type())
