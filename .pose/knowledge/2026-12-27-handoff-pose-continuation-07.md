@@ -31,7 +31,7 @@ Frente 07, item 07.03.R2, spec `pose-attention-read-under-a-second`. Branch `dev
 
 ## Next checks
 
-Retomar 08.03.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
+Retomar 08.04.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
 
 ## Risks
 
@@ -79,3 +79,13 @@ confirmado em 816116eefce73f866564df3ddf6aea400f952cde.
 Na frente 07, surface-check também recusou o digest histórico show/3 de
 pose-clean-activation-evidence. A validação localizada de R2 permanece
 separada dessa pendência.
+
+## Frente 08 — 08.03
+
+. 1d5ecf015 isolou a contagem por comando
+(R1) e testou a recusa de acerto com um byte disponível (R3). R2 retirado
+na própria spec. Antes, um acerto era atribuído a dois comandos. Agora o
+comando sem leitura informa zero. 13 testes passaram com e sem -race,
+incluindo sockets Unix fora do sandbox. Vet, build e lint estrito passaram.
+b5ccdabb2 e ce7b30fcd declararam os alvos da CLI de 08.01 e 08.02.
+Backup anterior confirmado em a79e36ba10107ba8052a7a6e6f089cde9a3238c1.
