@@ -10,7 +10,7 @@ priority:            # integer >= 0 (lower = higher priority); ordering preferen
 components: pose-mcp # optional, inline comma-separated list: modules/components touched (e.g. mcp-server, cli) — used by pose_list_specs' `components` filter
 task_type: feature # optional: feature | bugfix | refactor — a key of taskTypes in .pose/policy/dor.json; selects the sections the Definition of Ready requires (default: defaultTaskType)
 surface: minimal # optional: minimal | standard | full (default) — minimal drops Tasks and derivable report sections; `pose specs facts <slug>` derives them
-delivers:            # optional typed refs: surface:id, contract:id, capability:id, infrastructure:id, governance:id
+delivers: capability:pose-delivery-ci-observation-is-a-setting
 ---
 
 # Spec: A observação do CI é uma setting
@@ -47,6 +47,10 @@ Mudar os gates locais (`validate`, `check --strict`, gitleaks), que rodam em qua
 - modified: pose-mcp/internal/cli/publish.go
 - created: pose-mcp/internal/cli/publish_ci.go
 - created: pose-mcp/internal/cli/publish_ci_test.go
+
+### Delivery targets
+
+- capability:pose-delivery-ci-observation-is-a-setting module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
 
 ## 4. Tasks
 
