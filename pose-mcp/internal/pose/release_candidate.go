@@ -157,7 +157,7 @@ func ReleaseCandidateGapsIn(files Files, root, target string, manifest *ReleaseM
 	}
 	if aerr == nil && perr == nil && clErr == nil {
 		rebuilt := NewReleaseManifest(manifest.Version, manifest.PreviousVersion, manifest.PreparedAt, archive, policy, changelog, manifest.VersionEvidence)
-		if rebuilt.ReleaseInputDigest != manifest.ReleaseInputDigest {
+		if selectionDigest(rebuilt.ReleaseInputDigest, manifest.Selection) != manifest.ReleaseInputDigest {
 			gaps = append(gaps, "release input digest mismatch")
 		}
 	}

@@ -1748,3 +1748,24 @@ and refuses an unterminated tail with the affected byte range. Keep the raw
 journal for reconciliation. The project guard covers cooperating local writers.
 External editors and Git can still race a check. Process interruption tests do
 not establish power-loss durability. MCP exposes status and preview only.
+
+### Release selection
+
+Omit `--scope` to preview the full pending queue. To inspect a subset use
+`pose release plan --version v1.5.0 --scope spec:alpha,beta --json`.
+Use `milestone:program/first` or `roadmap:program` to require the corresponding
+acceptance report. MCP accepts the same scope on a plan. Each selected local
+member needs a pending fragment. Review outside_cut, residuals, conditions,
+sources and blockers. Pass the same scope and `--expect-plan` on prepare.
+A queue edit invalidates that preview. An unselected fragment stays pending.
+A selected spec already assigned since the policy cutoff blocks even with
+`--allow-moved-claims`. Reconcile unreadable ownership before freezing.
+
+An explicit cut adds selection schema 1 to the manifest and binds it into
+the input digest. Upgrade readers before adopting it. Older manifests and
+whole-queue digests remain unchanged. A scoped cut makes no delivery claim
+for other outcomes. A verified maintainer or reviewer approval must bind
+the current nonempty subject. For a residual commitment with a different
+declared release, use the source spec file as subject and context
+`spec:alpha#defer/v1.5.0/spec:alpha#item` for tracked item `spec:alpha#item`.
+An inadequate successor or a separate release restriction still blocks.

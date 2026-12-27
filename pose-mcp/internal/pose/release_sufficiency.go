@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 )
@@ -17,22 +18,25 @@ type ReleaseCondition struct {
 }
 
 type ReleasePlan struct {
-	Version        string             `json:"version"`
-	Previous       string             `json:"previous_version"`
-	Count          int                `json:"fragment_count"`
-	Specs          []string           `json:"specs"`
-	Breaking       bool               `json:"breaking"`
-	Recommendation string             `json:"recommendation"`
-	Digest         string             `json:"release_input_digest"`
-	Binding        string             `json:"plan_digest"`
-	DryRun         bool               `json:"dry_run"`
-	Complete       bool               `json:"complete"`
-	Conditions     []ReleaseCondition `json:"conditions"`
-	Blockers       []string           `json:"blockers"`
-	Sources        map[string]string  `json:"sources"`
-	Fragments      []ReleaseFragment  `json:"fragments"`
-	Policy         ReleasePolicy      `json:"-"`
-	Evidence       map[string]string  `json:"version_evidence"`
+	Residuals      []ResidualDimensions `json:"residuals,omitempty"`
+	Scope          string               `json:"scope"`
+	Outside        []string             `json:"outside_cut,omitempty"`
+	Version        string               `json:"version"`
+	Previous       string               `json:"previous_version"`
+	Count          int                  `json:"fragment_count"`
+	Specs          []string             `json:"specs"`
+	Breaking       bool                 `json:"breaking"`
+	Recommendation string               `json:"recommendation"`
+	Digest         string               `json:"release_input_digest"`
+	Binding        string               `json:"plan_digest"`
+	DryRun         bool                 `json:"dry_run"`
+	Complete       bool                 `json:"complete"`
+	Conditions     []ReleaseCondition   `json:"conditions"`
+	Blockers       []string             `json:"blockers"`
+	Sources        map[string]string    `json:"sources"`
+	Fragments      []ReleaseFragment    `json:"fragments"`
+	Policy         ReleasePolicy        `json:"-"`
+	Evidence       map[string]string    `json:"version_evidence"`
 }
 
 func (p *ReleasePlan) add(source, code, state, reason string) {
@@ -46,11 +50,7 @@ func (p *ReleasePlan) add(source, code, state, reason string) {
 }
 
 func (s Store) PlanRelease(version string, allowMoved bool) (ReleasePlan, error) {
-	policy, fragments, previous, evidence, err := s.ReleaseInputs(version)
-	if err != nil {
-		return ReleasePlan{}, err
-	}
-	return s.evaluateCut(version, fragments, previous, policy, evidence, allowMoved)
+	return s.PlanReleaseScope(version, allowMoved, "queue")
 }
 
 func (s Store) evaluateCut(version string, fragments []ReleaseFragment, previous string, policy ReleasePolicy, evidence map[string]string, allowMoved bool) (ReleasePlan, error) {
@@ -111,6 +111,7 @@ func (s Store) evaluateCut(version string, fragments []ReleaseFragment, previous
 			}
 		}
 	}
+	s.cutResiduals(&p, selected)
 	ds, e := s.ReleaseGovernedRefusal(p.Specs)
 	if e != nil {
 		p.add("actions", "coverage", "unknown", e.Error())
@@ -143,7 +144,11 @@ func (s Store) evaluateCut(version string, fragments []ReleaseFragment, previous
 		linked := false
 		for _, ms := range full.Milestones {
 			for _, member := range ms.Specs {
-				if selected[strings.TrimPrefix(member, "spec:")] {
+				slug, external, why := s.CloseoutMemberTarget(member)
+				if why != "" {
+					p.add("roadmap:"+rm.Slug, "member", "unknown", why)
+				}
+				if !external && selected[slug] {
 					linked = true
 				}
 			}
@@ -167,7 +172,7 @@ func (s Store) evaluateCut(version string, fragments []ReleaseFragment, previous
 	if len(targets) > 0 || len(relevant) > 0 {
 		s.evaluateCutEvidence(&p, specs, targets, relevant)
 	}
-	p.Binding = ReleaseDigest(p)
+
 	return p, nil
 }
 
@@ -261,6 +266,13 @@ func releaseProofGap(code string) bool {
 
 // The context is the exact criterion identifier. A file is only a subject.
 func (s Store) releaseApproval(ref, id, path string) string {
+	if ValidateArtifactPathIn(s.fsys(), s.Root, path, false) != nil {
+		return ""
+	}
+	raw, err := s.fsys().ReadFile(filepath.Join(s.Root, path))
+	if err != nil || strings.TrimSpace(string(raw)) == "" {
+		return ""
+	}
 	views, e := s.ListActionRequests()
 	if e != nil {
 		return ""
@@ -272,7 +284,7 @@ func (s Store) releaseApproval(ref, id, path string) string {
 	for _, v := range views {
 		r := v.Request
 		origin, e := ParseArtifactRef(r.Origin)
-		if e != nil || r.Project != project || origin.Kind+":"+origin.Slug != ref || r.Context != ref+"#"+id || r.Kind != ActionApproval || r.Subject == nil || r.Subject.Path != path || v.Answer != "approve" || v.Assurance != ReviewIdentityAssuranceVerified || v.Satisfaction != SatisfactionSatisfied || len(v.Events) < 2 {
+		if e != nil || r.Project != project || origin.Project != "" && origin.Project != project || r.Recipient.Role != "maintainer" && r.Recipient.Role != "reviewer" || v.State != ActionStateAnswered || v.SubjectUnknown || origin.Kind+":"+origin.Slug != ref || r.Context != ref+"#"+id || r.Kind != ActionApproval || r.Subject == nil || r.Subject.Path != path || r.Subject.Digest != digestBytes(raw) || v.Answer != "approve" || v.Assurance != ReviewIdentityAssuranceVerified || v.Satisfaction != SatisfactionSatisfied || len(v.Events) < 2 {
 			continue
 		}
 		event := v.Events[len(v.Events)-1]
@@ -305,12 +317,6 @@ func (s Store) releaseInputs(target string, resume bool) (ReleasePolicy, []Relea
 	}
 	if len(fragments) == 0 && !resume && !policy.AllowEmpty {
 		return policy, nil, "", nil, fmt.Errorf("empty release is forbidden by policy")
-	}
-	store := Store{Root: root}
-	for _, fragment := range fragments {
-		if _, err := store.GetSpec(fragment.Spec); err != nil {
-			return policy, nil, "", nil, fmt.Errorf("fragment %s references missing spec", fragment.Spec)
-		}
 	}
 	previous := ""
 	releasesDir := InstancePath(root, "releases")

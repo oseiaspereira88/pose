@@ -34,3 +34,18 @@ func TestReleaseSufficiencyMCP(t *testing.T) {
 		t.Fatal(out)
 	}
 }
+
+func TestReleaseSelectionMCP(t *testing.T) {
+	root, ts := releaseServer(t)
+	if err := os.WriteFile(filepath.Join(root, ".pose/specs/alpha/spec.md"), []byte("---\nslug: alpha\nstatus: done\n---\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	_, out := post(t, ts, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"pose_release_status","arguments":{"version":"v1.0.0","plan":true,"scope":"spec:alpha"}}}`)
+	data, ok := out.Result["structuredContent"].(map[string]any)
+	if !ok || data["scope"] != "spec:alpha" || len(data["blockers"].([]any)) != 0 {
+		t.Fatal(out)
+	}
+	if _, err := os.Stat(filepath.Join(root, ".pose/releases")); !os.IsNotExist(err) {
+		t.Fatal("mutated preview")
+	}
+}

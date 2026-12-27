@@ -1,6 +1,6 @@
 ---
 slug: pose-release-scope-selection-and-exclusivity
-status: draft
+status: in-progress
 created_at: 2026-10-14
 completed_at:
 depends_on: pose-followup-metadata-and-routing-integrity, pose-residual-nature-commitment-and-effect, pose-release-shared-sufficiency-contract, pose-release-manifest-tag-integrity, pose-release-publication-evidence-replay, pose-release-prepare-record-recovery, pose-release-lifecycle-closure, pose-release-prepare-guards-claimed-fragments
@@ -42,23 +42,26 @@ Esta escrita não implementa o comportamento. Preservar fontes canônicas, layou
 
 ### Artifacts
 
-Os paths são prospectivos. Somente esta spec é criada neste lote, atribuída a `pose-consolidation-batch-13-authoring`. Inventariar callers/testes e fixar ações exatas antes do start; testes abaixo ainda não existem nem foram executados.
-
-- created: .pose/specs/2026-10-14-pose-release-scope-selection-and-exclusivity.md
-- created: .pose/starts/pose-release-scope-selection-and-exclusivity.json
-- created: .pose/changelogs/unreleased/pose-release-scope-selection-and-exclusivity.md
-- modified: pose-mcp/internal/cli/release_lifecycle.go
-- modified: pose-mcp/internal/cli/release_lifecycle_test.go
-- modified: pose-mcp/internal/pose/release_lifecycle.go
-- modified: pose-mcp/internal/pose/release_archive.go
-- modified: pose-mcp/internal/pose/release_claimed_fragments.go
-- created: pose-mcp/internal/pose/release_selection_exclusivity_test.go
-- created: pose-mcp/internal/cli/release_selection_exclusivity_test.go
-- created: pose-mcp/internal/mcpserver/release_selection_exclusivity_test.go
-- modified: .pose/adr/2026-10-14-release-temporal-evidence-and-attempt-lineage.md
-
-- modified: .pose/indexes/validation-matrix.json
+- created: .pose/execution/starts/pose-release-scope-selection-and-exclusivity.json
+- modified: .pose/governance/validation-matrix.json
+- modified: .pose/knowledge/state/components/pose-mcp.json
+- modified: .pose/project/assessments/README.md
+- modified: .pose/project/assessments/consolidated.md
+- modified: .pose/project/assessments/pose-mcp.md
 - modified: POSE.md
+- modified: pose-mcp/internal/cli/help_catalog.go
+- modified: pose-mcp/internal/cli/release_lifecycle.go
+- modified: pose-mcp/internal/cli/release_sufficiency_test.go
+- modified: pose-mcp/internal/mcpserver/release_sufficiency_test.go
+- modified: pose-mcp/internal/mcpserver/server.go
+- modified: pose-mcp/internal/mcpserver/testdata/tool-catalog.golden.json
+- modified: pose-mcp/internal/pose/release_candidate.go
+- modified: pose-mcp/internal/pose/release_lifecycle.go
+- modified: pose-mcp/internal/pose/release_manifest_integrity.go
+- modified: pose-mcp/internal/pose/release_recovery.go
+- created: pose-mcp/internal/pose/release_selection.go
+- created: pose-mcp/internal/pose/release_selection_test.go
+- modified: pose-mcp/internal/pose/release_sufficiency.go
 
 ### Delivery targets
 
@@ -67,6 +70,11 @@ Os paths são prospectivos. Somente esta spec é criada neste lote, atribuída a
 ### Approach and execution gates
 
 Executar depois de B23/B24/B37/B38/B39/B41, integrando contratos já qualificados. Reusar appendReleasePolicyChecks, archive discovery, ForeignFragmentClaims, milestone/federation e sufficiency; mover descoberta compartilhada ao domínio se necessário, sem engine paralelo. Confrontar regra atual de exclusividade por spec e aliases antes de escolher outra identidade; não admitir segunda atribuição por novo registro de tentativa. Fixar sintaxe de seleção e contrato do manifest com compatibility/migration preview antes de start, conforme [ADR proposto](../adr/2026-10-14-release-temporal-evidence-and-attempt-lineage.md) e knowledge:adr-release-temporal-evidence-review. Não copiar requirements inteiros para outro ledger, nem impor policy/gates retrospectivos.
+
+## 4. Tasks
+
+- Aplicar o [contrato de corte](../adr/2026-12-27-release-cut-contract.md) e knowledge:adr-release-temporal-evidence-review aos produtores e consumidores do recorte.
+- Verificar casos adversos e controles em diretórios temporários e registrar a cobertura por requisito.
 
 ## 5. Decisions
 
@@ -99,27 +107,25 @@ Executar suíte Go do módulo e integração CLI/MCP/Attention dos produtores al
 
 ### Requirement trace
 
-| Requisito | Casos planejados |
-|---|---|
-| R1 | V1, V2, V7 |
-| R2 | V2, V8 |
-| R3 | V3, V6 |
-| R4 | V4 |
-| R5 | V5 |
-| R6 | V1, V8 |
-| R7 | V4, V7 |
-| R8 | V1–V8 |
+- R1 [satisfied] test:TestReleaseSelection
+- R2 [satisfied] test:TestReleaseSelectionCommitment
+- R3 [satisfied] test:TestReleaseAssignment
+- R4 [satisfied] test:TestReleaseAssignment
+- R5 [satisfied] test:TestReleaseConcurrentSelection test:TestReleaseAssignment
+- R6 [satisfied] test:TestReleaseSelection test:TestReleaseRecovery
+- R7 [satisfied] test:TestReleaseSelectionCLI test:TestReleasePrepareConsumesOnlyPendingSnapshotAndIsIdempotent
+- R8 [satisfied] test:TestReleaseSelectionMCP test:TestReleaseSelectionCLI test:TestReleaseConcurrentSelection
 
 ## 7. Final Report
 
 ### Delivered scope
 
-Spec draft escrita no lote 13. Implementação, testes funcionais, revisão e closeout pendentes; consultar [relatório da escrita](../reports/2026-10-14-pose-batch-13-authoring.md).
+R1–R8 — Recorte por spec, milestone ou roadmap, aceitação federada, compromisso e rota de residual. Exclusividade compartilhada com o check. Extensão opcional do manifesto, vínculo com prévia, retomada e validação do snapshot.
 
 ### Residual risks
 
-Seleção é promessa de scope, não certificado automático de outcome. Dupla assignment e source loss exigem preflight antes de mover fila. Compatibilidade de manifest/refs e proposta ADR devem estar resolvidas antes da implementação integrada.
+Sem migração de histórico ou publicação. Leitores antigos precisam de atualização para a extensão. Fontes sem cobertura segura exigem reconciliação. Fixtures de concorrência cobrem escritores locais.
 
 ### Follow-ups
 
-Manter unidades e dependências restantes na matriz. Nenhuma disposition ou migração aplicada nesta escrita.
+Revisão independente e fechamento ficam para outra etapa.

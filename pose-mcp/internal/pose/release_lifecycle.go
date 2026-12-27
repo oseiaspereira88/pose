@@ -48,6 +48,7 @@ type ReleaseFragment struct {
 }
 
 type ReleaseManifest struct {
+	Selection          *ReleaseSelection `json:"selection,omitempty"`
 	SchemaVersion      int               `json:"schema_version"`
 	Version            string            `json:"version"`
 	PreviousVersion    string            `json:"previous_version,omitempty"`
@@ -424,6 +425,17 @@ func (s Store) getReleaseStatusWithTagBindings(version string, tags map[string]r
 		}
 		inWorktree[entry.Name()] = true
 		manifest, err := LoadReleaseManifestIn(s.fsys(), s.Root, entry.Name())
+		if err != nil && errors.Is(err, os.ErrNotExist) {
+			interrupted := false
+			for _, op := range status.Recovery {
+				if op.Scope == entry.Name() {
+					interrupted = true
+				}
+			}
+			if interrupted {
+				continue
+			}
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -468,6 +480,15 @@ func (s Store) getReleaseStatusWithTagBindings(version string, tags map[string]r
 			}
 		} else if !errors.Is(tagErr, ErrReleaseTagMissing) {
 			projection.Gaps = append(projection.Gaps, "the tag of "+entry.Name()+" could not be resolved: "+tagErr.Error())
+		}
+		for _, op := range status.Recovery {
+			if op.Scope == entry.Name() {
+				projection.Gaps = append(projection.Gaps, "prepare incomplete: "+op.NextAction)
+			}
+		}
+		if projection.State == "verified" && !projection.Sound() {
+			projection.State = "published"
+			projection.Assurance.Complete = false
 		}
 		status.Releases = append(status.Releases, projection)
 	}

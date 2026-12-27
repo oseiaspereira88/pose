@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io/fs"
 	"path/filepath"
+	"sort"
 	"strings"
 	"time"
 )
@@ -82,11 +83,14 @@ func (s Store) releasePublish(r *OperationResult, step, path string, old, data [
 }
 
 func (s Store) PrepareRelease(v string, allow bool, expected string) OperationResult {
+	return s.PrepareReleaseScope(v, allow, expected, "queue")
+}
+func (s Store) PrepareReleaseScope(v string, allow bool, expected, scope string) OperationResult {
 	return releaseResult("release.prepare", v, s, func(g Store, r *OperationResult) error {
-		return g.freezeRelease(r, v, allow, expected, false)
+		return g.freezeRelease(r, v, allow, expected, false, releaseScope(scope))
 	})
 }
-func (s Store) freezeRelease(r *OperationResult, v string, allow bool, expected string, inspect bool) error {
+func (s Store) freezeRelease(r *OperationResult, v string, allow bool, expected string, inspect bool, scope string) error {
 	dir := InstancePath(s.Root, "releases")
 	intent := filepath.Join(dir, ".prepare-"+v+".json")
 	receipt := intent + ".receipt"
@@ -124,7 +128,7 @@ func (s Store) freezeRelease(r *OperationResult, v string, allow bool, expected 
 		if _, err := s.fsys().Lstat(archive); !errors.Is(err, fs.ErrNotExist) {
 			return fmt.Errorf("archive already exists without matching manifest or cannot be inspected: %s", archive)
 		}
-		p, err := s.PlanRelease(v, allow)
+		p, err := s.PlanReleaseScope(v, allow, scope)
 		if err != nil {
 			return err
 		}
@@ -135,7 +139,7 @@ func (s Store) freezeRelease(r *OperationResult, v string, allow bool, expected 
 		if len(p.Blockers) > 0 {
 			return errors.New(strings.Join(p.Blockers, "; "))
 		}
-		in = releaseIntent{1, p.Binding, allow, NewReleaseManifest(v, p.Previous, time.Now().UTC().Format(time.RFC3339), p.Fragments, p.Policy, LoadChangelogPolicy(s.Root), p.Evidence)}
+		in = releaseIntent{1, p.Binding, allow, p.freezeManifest(time.Now().UTC().Format(time.RFC3339), LoadChangelogPolicy(s.Root))}
 	} else if DecodeStrictJSON(raw, &in) != nil || !bytes.Equal(raw, CanonicalJSON(in)) || in.Schema != 1 || in.Manifest.Version != v || in.AllowMoved != allow {
 		return fmt.Errorf("invalid or conflicting immutable prepare intent %s", intent)
 	}
@@ -143,6 +147,14 @@ func (s Store) freezeRelease(r *OperationResult, v string, allow bool, expected 
 		return errors.New("stale release plan")
 	}
 	m := in.Manifest
+	original := "queue"
+	if m.Selection != nil {
+		original = m.Selection.Scope
+	}
+	if !inspect && scope != original {
+		return errors.New("immutable prepare scope differs")
+	}
+	scope = original
 	mb := CanonicalJSON(m)
 	if _, issues := ValidateReleaseManifestBytes(mb, v); len(issues) > 0 {
 		return fmt.Errorf("invalid intent manifest: %v", issues)
@@ -150,9 +162,10 @@ func (s Store) freezeRelease(r *OperationResult, v string, allow bool, expected 
 	id := releaseReceipt{ReleaseDigest(in), v}
 	rb := CanonicalJSON(id)
 	r.Data = struct {
-		Receipt   releaseReceipt
-		Inventory []ReleaseFragment
-	}{id, m.Fragments}
+		Receipt   releaseReceipt    `json:"receipt"`
+		Scope     string            `json:"scope"`
+		Inventory []ReleaseFragment `json:"inventory"`
+	}{id, scope, m.Fragments}
 	r.Resumable = raw != nil && done == nil
 	if done != nil && !bytes.Equal(done, rb) || mr != nil && !bytes.Equal(mr, mb) || mr != nil && nr == nil || done != nil && mr == nil {
 		return fmt.Errorf("immutable manifest, notes or receipt diverged for %s", v)
@@ -220,19 +233,17 @@ func (s Store) freezeRelease(r *OperationResult, v string, allow bool, expected 
 		if err != nil {
 			return err
 		}
-		if len(q) != len(pending) {
-			return errors.New("stale release plan: pending queue changed")
-		}
-		for _, f := range q {
-			if pending[f.Path] != f.Digest {
-				return fmt.Errorf("stale release plan: %s", f.Path)
+		for _, f := range m.Fragments {
+			if _, ok := pending[f.Path]; !ok {
+				q = append(q, f)
 			}
 		}
-		p, err := s.evaluateCut(v, m.Fragments, prev, policy, ev, allow)
+		sort.Slice(q, func(i, j int) bool { return q[i].Spec < q[j].Spec })
+		p, err := s.selectCut(v, q, prev, policy, ev, allow, scope)
 		if err != nil {
 			return err
 		}
-		if p.Binding != in.Plan || len(p.Blockers) > 0 || p.Digest != m.ReleaseInputDigest {
+		if ReleaseDigest(p.freezeManifest(m.PreparedAt, LoadChangelogPolicy(s.Root))) != ReleaseDigest(m) || p.Binding != in.Plan || len(p.Blockers) > 0 || p.Digest != m.ReleaseInputDigest {
 			return fmt.Errorf("stale release plan: %v", p.Blockers)
 		}
 		return nil
@@ -465,7 +476,7 @@ func (s Store) releaseRecoveryStatus(v string) *OperationResult {
 		err = DecodeStrictJSON(raw, &in)
 	}
 	if err == nil {
-		err = s.freezeRelease(&r, v, in.AllowMoved, in.Plan, true)
+		err = s.freezeRelease(&r, v, in.AllowMoved, in.Plan, true, "")
 	}
 	if err != nil {
 		r.Fail(OutcomeConflict, "inventory", "release", err.Error())
@@ -475,4 +486,27 @@ func (s Store) releaseRecoveryStatus(v string) *OperationResult {
 		return nil
 	}
 	return &r
+}
+
+// ReleasePreparationGap keeps an unconfirmed prepare out of consumers even
+// when its manifest was the last successfully installed postimage.
+func (s Store) ReleasePreparationGap(v string) string {
+	if err := ValidateReleaseVersion(v); err != nil {
+		return err.Error()
+	}
+	path := filepath.Join(InstancePath(s.Root, "releases"), ".prepare-"+v+".json")
+	raw, err := s.releaseRead(path)
+	if err != nil {
+		return err.Error()
+	}
+	if raw == nil {
+		return ""
+	}
+	if r := s.releaseRecoveryStatus(v); r != nil {
+		if r.Error != nil {
+			return r.Error.Message
+		}
+		return "prepare incomplete: " + r.NextAction
+	}
+	return ""
 }

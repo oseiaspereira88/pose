@@ -1710,6 +1710,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		return store.GetChangelog(a.Version)
 	case "pose_release_status":
 		var a struct {
+			Scope   string `json:"scope"`
 			Plan    bool   `json:"plan"`
 			Version string `json:"version"`
 		}
@@ -1717,7 +1718,10 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 			return nil, fmt.Errorf("pose_release_status: invalid arguments")
 		}
 		if a.Plan {
-			return store.PlanRelease(a.Version, false)
+			return store.PlanReleaseScope(a.Version, false, a.Scope)
+		}
+		if a.Scope != "" {
+			return nil, fmt.Errorf("scope requires plan")
 		}
 		return store.GetReleaseStatus(a.Version)
 	case "pose_list_roadmaps":
@@ -3113,6 +3117,7 @@ func baseToolDefinitions() []map[string]any {
 			"inputSchema": map[string]any{
 				"type": "object",
 				"properties": map[string]any{
+					"scope":      map[string]any{"type": "string", "description": "Plan queue, spec:slug[,slug], milestone:slug/id or roadmap:slug."},
 					"plan":       map[string]any{"type": "boolean", "description": "Evaluate the current cut for version without freezing it."},
 					"version":    map[string]any{"type": "string", "description": "Optional exact release version, e.g. v0.16.0"},
 					"project_id": map[string]any{"type": "string", "description": "Optional project to scope the .pose root (multi-project); omit for the default root"},

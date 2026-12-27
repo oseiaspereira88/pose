@@ -55,3 +55,21 @@ func TestReleaseSufficiencyCLI(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestReleaseSelectionCLI(t *testing.T) {
+	root, v := cutFixture(t)
+	writeReleaseFixture(t, root, ".pose/changelogs/unreleased/beta.md", "---\nspec: beta\ncategory: fixed\n---\nBeta.\n")
+	out, errs, code := runCLI(t, root, "release", "plan", "--scope", "spec:alpha", "--version", v, "--json")
+	var p pose.ReleasePlan
+	if code != 0 || json.Unmarshal([]byte(out), &p) != nil || p.Scope != "spec:alpha" || len(p.Outside) != 1 {
+		t.Fatal(out, errs)
+	}
+	out, errs, code = runCLI(t, root, "release", "prepare", "--scope", "spec:alpha", "--version", v, "--expect-plan", p.Binding, "--apply", "--json")
+	var r pose.OperationResult
+	if code != 0 || json.Unmarshal([]byte(out), &r) != nil || r.Outcome != pose.OutcomeCompleted {
+		t.Fatal(out, errs)
+	}
+	if _, err := os.Stat(filepath.Join(root, ".pose/changelogs/unreleased/beta.md")); err != nil {
+		t.Fatal(err)
+	}
+}

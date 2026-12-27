@@ -36,7 +36,7 @@ func (i ReleaseManifestIssue) String() string { return i.Field + ": " + i.Messag
 var releaseManifestFields = map[string]bool{
 	"schema_version": true, "version": true, "previous_version": true, "prepared_at": true, "specs": true,
 	"categories": true, "fragments": true, "breaking": true, "notes_digest": true, "release_input_digest": true,
-	"policy_digest": true, "version_evidence": true,
+	"policy_digest": true, "version_evidence": true, "selection": true,
 }
 
 // releaseFragmentFields are the exact names of a frozen fragment.
@@ -78,7 +78,7 @@ func ValidateReleaseManifestBytes(raw []byte, version string) (*ReleaseManifest,
 		}
 	}
 	for name := range releaseManifestFields {
-		if _, ok := fields[name]; !ok && name != "previous_version" {
+		if _, ok := fields[name]; !ok && name != "previous_version" && name != "selection" {
 			add(name, "is required and absent")
 		}
 	}
@@ -217,7 +217,22 @@ func ValidateReleaseManifestBytes(raw []byte, version string) (*ReleaseManifest,
 		Policy    string            `json:"policy"`
 		Evidence  map[string]string `json:"evidence"`
 	}{manifest.Version, manifest.PreviousVersion, manifest.Fragments, manifest.PolicyDigest, manifest.VersionEvidence}
-	if ReleaseDigest(input) != manifest.ReleaseInputDigest {
+	if sel := manifest.Selection; sel != nil {
+		if DecodeStrictJSON(fields["selection"], &ReleaseSelection{}) != nil || sel.Schema != 1 || !(strings.HasPrefix(sel.Scope, "spec:") || strings.HasPrefix(sel.Scope, "roadmap:") || strings.HasPrefix(sel.Scope, "milestone:")) || !releaseDigestRE.MatchString(sel.Plan) || ReleaseDigest(sel.Specs) != ReleaseDigest(manifest.Specs) || len(sel.Specs) == 0 || len(sel.Conditions) == 0 {
+			add("selection", "invalid scoped contract")
+		}
+		for _, slug := range manifest.Specs {
+			if !releaseDigestRE.MatchString(sel.Sources["spec:"+slug]) {
+				add("selection", "missing member source")
+			}
+		}
+		for _, c := range sel.Conditions {
+			if c.State != "waived" && c.State != "met" && c.State != "not-applicable" {
+				add("selection", "condition unresolved")
+			}
+		}
+	}
+	if selectionDigest(ReleaseDigest(input), manifest.Selection) != manifest.ReleaseInputDigest {
 		add("release_input_digest", "does not follow from the version, the fragments, the policy digest and the version evidence")
 	}
 	return &manifest, issues
