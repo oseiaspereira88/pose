@@ -76,7 +76,18 @@ Consulte a [ADR de ciclo de vida](../adr/2026-12-17-storage-lifecycle-and-histor
 
 Compare instalação, atualização e retomada em duas worktrees. Exercite permissões e recusa de exposição em cada caminho de exportação. Execute `pose lint-spec pose-review-private-placement --strict --ready-check` e, na implementação, a validação estrita de pose-mcp.
 
+### Requirement trace
+
+- R1 [satisfied] commit:191e860a3
+- R2 [satisfied] test:TestReviewPrivatePlacementAccess
+- R3 [satisfied] test:TestReviewPrivatePlacement
+- R4 [satisfied] test:TestReviewPrivatePlacementConcurrent
+
 ## 7. Final Report
 
 ### Delivered scope
 Decisão aceita em 18/12. A raiz privada nasce restrita e com regra local de exclusão. A retomada verifica o arquivo pelo descritor e recusa material inseguro ou rastreado. A migração preserva as duas raízes. Testes em Git temporário cobrem outra árvore de trabalho, inclusão forçada, exportação, relatório, troca de diretório, links e concorrência. Revisão independente e encerramento pendentes.
+
+### Execution log
+
+2026-12-27 — 191e860a3 e ADR aceita em 2026-12-17. Três testes de localização, acesso e concorrência aprovados também com detector de corridas.
