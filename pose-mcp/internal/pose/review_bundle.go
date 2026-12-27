@@ -15,6 +15,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	jsoncheck "github.com/harne8/pose-mcp/internal/core/jsoncheck"
 	"github.com/yuin/goldmark"
 	"github.com/yuin/goldmark/ast"
 	"github.com/yuin/goldmark/text"
@@ -30,7 +31,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"unicode"
 	"unicode/utf8"
 )
 
@@ -2455,86 +2455,7 @@ func rejectDuplicateJSONKeysAndControls(raw []byte) error {
 // case are duplicates too, because encoding/json matches a field
 // case-insensitively and the later one would silently replace the first.
 func rejectDuplicateJSONKeys(raw []byte, controls, fold bool) error {
-	decoder := json.NewDecoder(bytes.NewReader(raw))
-	decoder.UseNumber()
-	var walk func() error
-	checkText := func(value string) error {
-		if !controls {
-			return nil
-		}
-		for _, r := range value {
-			if r < 0x20 || r == 0x7f {
-				return fmt.Errorf("JSON string contains a control character")
-			}
-		}
-		return nil
-	}
-	walk = func() error {
-		token, err := decoder.Token()
-		if err != nil {
-			return err
-		}
-		switch value := token.(type) {
-		case json.Delim:
-			switch value {
-			case '{':
-				seen := map[string]bool{}
-				for decoder.More() {
-					keyToken, err := decoder.Token()
-					if err != nil {
-						return err
-					}
-					key, ok := keyToken.(string)
-					if !ok {
-						return fmt.Errorf("JSON object key must be a string")
-					}
-					if err := checkText(key); err != nil {
-						return err
-					}
-					name := key
-					if fold {
-						name = foldJSONKey(key)
-					}
-					if seen[name] {
-						return fmt.Errorf("duplicate JSON field %q", key)
-					}
-					seen[name] = true
-					if err := walk(); err != nil {
-						return err
-					}
-				}
-				end, err := decoder.Token()
-				if err != nil || end != json.Delim('}') {
-					return fmt.Errorf("malformed JSON object")
-				}
-			case '[':
-				for decoder.More() {
-					if err := walk(); err != nil {
-						return err
-					}
-				}
-				end, err := decoder.Token()
-				if err != nil || end != json.Delim(']') {
-					return fmt.Errorf("malformed JSON array")
-				}
-			default:
-				return fmt.Errorf("unexpected JSON delimiter %q", value)
-			}
-		case string:
-			return checkText(value)
-		}
-		return nil
-	}
-	if err := walk(); err != nil {
-		return err
-	}
-	if _, err := decoder.Token(); err != io.EOF {
-		if err == nil {
-			return fmt.Errorf("trailing JSON content")
-		}
-		return fmt.Errorf("trailing JSON content: %w", err)
-	}
-	return nil
+	return jsoncheck.RejectDuplicateKeys(raw, controls, fold)
 }
 
 func (s Store) LoadReviewBundle(id string) (ReviewBundle, error) {
@@ -5330,19 +5251,7 @@ func roadmapClosedBetween(then, now string) bool {
 
 // foldJSONKey maps a key to one representative of its case-folding class,
 // the classes encoding/json treats as the same field.
-func foldJSONKey(key string) string {
-	var b strings.Builder
-	for _, r := range key {
-		least := r
-		for f := unicode.SimpleFold(r); f != r; f = unicode.SimpleFold(f) {
-			if f < least {
-				least = f
-			}
-		}
-		b.WriteRune(least)
-	}
-	return b.String()
-}
+func foldJSONKey(key string) string { return jsoncheck.FoldKey(key) }
 
 // Only the distributed directory-alias shape is supported. Hash the link's
 // own bytes, never read through a client alias to arbitrary filesystem content.

@@ -935,9 +935,7 @@ func (checker *nativeChecker) validateMatrixObjects(document map[string]any, fie
 		if selector, ok := object["mutationTest"]; ok && field == "moduleOverrides" {
 			data, _ := json.Marshal(selector)
 			var m mutationTest
-			dec := json.NewDecoder(strings.NewReader(string(data)))
-			dec.DisallowUnknownFields()
-			if err := dec.Decode(&m); err != nil || !m.valid() {
+			if err := pose.DecodeStrictJSON(data, &m); err != nil || !m.valid() {
 				checker.failOrWarn("validation-matrix.json: invalid mutationTest for " + name)
 			}
 		}

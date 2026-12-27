@@ -97,7 +97,7 @@ func TestStrictJSONReadersRequireTheEnd(t *testing.T) {
 				return true
 			})
 			site := rel + "#" + fn.Name.Name
-			if !strict || site == "internal/pose/strict_json.go#DecodeStrictJSON" {
+			if !strict || site == "internal/core/jsoncheck/strict.go#DecodeStrictJSON" {
 				continue
 			}
 			seen[site] = true

@@ -3,7 +3,6 @@ package pose
 import (
 	"encoding/json"
 	"fmt"
-	"io"
 	"io/fs"
 	"path/filepath"
 	"slices"
@@ -30,9 +29,7 @@ func parseTraceMutations(payload string, refs []string) ([]TraceMutation, error)
 		}
 	}
 	var mutations []TraceMutation
-	dec := json.NewDecoder(strings.NewReader(payload))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(&mutations); err != nil || dec.Decode(new(any)) != io.EOF || len(mutations) == 0 {
+	if err := DecodeStrictJSON([]byte(payload), &mutations); err != nil || len(mutations) == 0 {
 		return nil, fmt.Errorf("expected a non-empty mutants JSON array")
 	}
 	for _, m := range mutations {

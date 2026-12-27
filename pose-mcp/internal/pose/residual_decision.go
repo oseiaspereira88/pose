@@ -1,7 +1,6 @@
 package pose
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -63,10 +62,8 @@ func triageReceipt(v ActionRequestView) (TriageReceipt, error) {
 	r := v.Request
 	var d TriageDecision
 	raw := []byte(r.Context)
-	dec := json.NewDecoder(bytes.NewReader(raw))
-	dec.DisallowUnknownFields()
 	origin, err := ParseArtifactRef(r.Origin)
-	if err != nil || origin.Kind != "spec" || rejectDuplicateJSONKeys(raw, false, true) != nil || dec.Decode(&d) != nil || d.Version != 1 || !triageKey.MatchString(d.Subject) || !strings.HasPrefix(d.Subject, "spec:"+origin.Slug+"#") ||
+	if err != nil || origin.Kind != "spec" || rejectDuplicateJSONKeys(raw, false, true) != nil || DecodeStrictJSON(raw, &d) != nil || d.Version != 1 || !triageKey.MatchString(d.Subject) || !strings.HasPrefix(d.Subject, "spec:"+origin.Slug+"#") ||
 		r.Kind != ActionAcceptance || r.Subject == nil || r.Subject.Path == "" || r.Recipient.Role != "maintainer" || len(r.Targets) != 1 || r.Targets[0] != (NodeRef{Artifact: r.Origin}) || len(r.Effects) != 1 || r.Effects[0].Mode != EffectAdvisory || r.Effects[0].Phase != PhaseExecution || len(r.Effects[0].Scope) != 0 || len(v.Events) < 2 {
 		return TriageReceipt{}, fmt.Errorf("expected a scoped advisory triage acceptance with path evidence")
 	}

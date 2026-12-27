@@ -1,8 +1,6 @@
 package cli
 
 import (
-	"bytes"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -56,9 +54,7 @@ func readVision(files pose.Files, root string) (projectVision, error) {
 	if err != nil || int64(len(raw)) != info.Size() {
 		return doc, fmt.Errorf("vision read incomplete")
 	}
-	dec := json.NewDecoder(bytes.NewReader(raw))
-	dec.DisallowUnknownFields()
-	if dec.Decode(&doc) != nil || dec.Decode(new(any)) != io.EOF || doc.Version != 1 || len(doc.Fronts) == 0 {
+	if pose.DecodeStrictJSON(raw, &doc) != nil || doc.Version != 1 || len(doc.Fronts) == 0 {
 		return doc, fmt.Errorf("invalid vision schema")
 	}
 	return doc, nil
