@@ -1,6 +1,8 @@
 package pose
 
 import (
+	relcap "github.com/harne8/pose-mcp/internal/release"
+
 	"os"
 	"path/filepath"
 	"strings"
@@ -44,7 +46,7 @@ Nova API pública de rollup.
 
 func TestGetChangelogUnreleasedAndReleases(t *testing.T) {
 	s := changelogStore(t)
-	c, err := s.GetChangelog("")
+	c, err := relcap.GetChangelog(s.fsys(), InstancePath(s.Root, "changelogs"), "", SplitFrontmatter)
 	if err != nil {
 		t.Fatalf("GetChangelog: %v", err)
 	}
@@ -65,17 +67,17 @@ func TestGetChangelogUnreleasedAndReleases(t *testing.T) {
 
 func TestGetChangelogVersionBody(t *testing.T) {
 	s := changelogStore(t)
-	c, err := s.GetChangelog("v0.1.0")
+	c, err := relcap.GetChangelog(s.fsys(), InstancePath(s.Root, "changelogs"), "v0.1.0", SplitFrontmatter)
 	if err != nil {
 		t.Fatalf("GetChangelog(v0.1.0): %v", err)
 	}
 	if c.Version != "v0.1.0" || !strings.Contains(c.VersionBody, "primeira release") {
 		t.Fatalf("version body = %+v", c)
 	}
-	if _, err := s.GetChangelog("v9.9.9"); err == nil {
+	if _, err := relcap.GetChangelog(s.fsys(), InstancePath(s.Root, "changelogs"), "v9.9.9", SplitFrontmatter); err == nil {
 		t.Fatal("versão inexistente deve dar erro")
 	}
-	if _, err := s.GetChangelog("../etc"); err == nil {
+	if _, err := relcap.GetChangelog(s.fsys(), InstancePath(s.Root, "changelogs"), "../etc", SplitFrontmatter); err == nil {
 		t.Fatal("versão com traversal deve dar erro")
 	}
 	// Path-traversal-shaped inputs that don't contain "..": an absolute
@@ -83,7 +85,7 @@ func TestGetChangelogVersionBody(t *testing.T) {
 	// changelogsDir() by the filepath.Base(version) == version check,
 	// not solely by the ".." substring guard above.
 	for _, malicious := range []string{"/etc/passwd", "sub/dir", "a/b/../../etc"} {
-		if _, err := s.GetChangelog(malicious); err == nil {
+		if _, err := relcap.GetChangelog(s.fsys(), InstancePath(s.Root, "changelogs"), malicious, SplitFrontmatter); err == nil {
 			t.Fatalf("versão %q com separador de path deve dar erro", malicious)
 		}
 	}
@@ -91,7 +93,7 @@ func TestGetChangelogVersionBody(t *testing.T) {
 
 func TestGetChangelogEmptyRepo(t *testing.T) {
 	s := Store{Root: t.TempDir()}
-	c, err := s.GetChangelog("")
+	c, err := relcap.GetChangelog(s.fsys(), InstancePath(s.Root, "changelogs"), "", SplitFrontmatter)
 	if err != nil {
 		t.Fatalf("GetChangelog: %v", err)
 	}

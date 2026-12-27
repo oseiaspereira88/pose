@@ -1,6 +1,6 @@
 ---
 slug: pose-store-facade-retired
-status: draft
+status: in-progress
 created_at: 2026-12-02
 completed_at:
 supersedes:
@@ -9,6 +9,8 @@ remediates:
 priority: 37
 components: pose-mcp
 task_type: refactor
+delivers: capability:store-facade-retired
+surface: standard
 ---
 
 # Spec: Aposentadoria do Store como agregado
@@ -39,17 +41,45 @@ O que não está nos requisitos abaixo.
 
 ## 3. Technical Plan
 
-Os artefatos e os alvos de entrega são fixados antes do start.
+### Artifacts
+- created: .pose/execution/starts/pose-store-facade-retired.json
+- modified: pose-mcp/internal/pose/changelogs.go
+- modified: pose-mcp/internal/pose/changelogs_test.go
+- created: pose-mcp/internal/release/read.go
+- created: pose-mcp/internal/release/read_test.go
+- modified: pose-mcp/internal/mcpserver/server.go
+- modified: pose-mcp/internal/release/README.md
+
+### Delivery targets
+- capability:store-facade-retired module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
 
 ## 4. Tasks
 
-- [ ] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
+- [x] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
 - [ ] Implementar e testar
 - [ ] Revisão e fechamento em lote
 
 ## 6. Validation
 
-A estratégia e o rastreio dos requisitos são escritos antes do start.
+### Strategy
+
+R1 mede os métodos por AST e remove incrementalmente o par de leitura do changelog. R2 passa só diretório, operações de leitura e parser, com fixtures para caminho inválido e paridade MCP. R3 registra a contagem reproduzível antes e depois. A aposentadoria integral depende das migrações pendentes.
+
+### Execution log
+
+Contagem AST de declarações de método em arquivos de produção diretamente
+em internal/pose, receptores Store e *Store, sem testes. A main b080b4a4 tem
+833, o início da frente 14 em 2cce5d15e e a revisão 4508decf1 têm 847.
+A remoção de GetChangelog e changelogsDir reduz a contagem para 845.
+A capacidade recebe somente leitura de arquivos e diretórios, diretório
+resolvido, versão e parser. A fachada ainda atende outras capacidades.
+A contagem de 664 do briefing não corresponde à base atual.
+
+### Requirement trace
+
+- R1 [deferred-integration: 845 métodos ainda presentes] test:TestGetChangelogUnreleasedAndReleases
+- R2 [deferred-integration: migração limitada ao changelog] test:TestChangelogReadPort
+- R3 [satisfied] commit:4508decf1 code:pose-mcp/internal/pose/changelogs.go
 
 ## 7. Final Report
 

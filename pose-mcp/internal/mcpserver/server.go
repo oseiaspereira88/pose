@@ -5,6 +5,8 @@
 package mcpserver
 
 import (
+	relcap "github.com/harne8/pose-mcp/internal/release"
+
 	"bytes"
 	"context"
 	"crypto/rand"
@@ -1433,7 +1435,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := json.Unmarshal(args, &a); err != nil {
 			return nil, fmt.Errorf("pose_get_changelog: invalid arguments")
 		}
-		return store.GetChangelog(a.Version)
+		return relcap.GetChangelog(pose.FilesOrNative(store.FS), pose.InstancePath(store.Root, "changelogs"), a.Version, pose.SplitFrontmatter)
 	case "pose_release_status":
 		var a struct {
 			Scope   string `json:"scope"`
