@@ -1,6 +1,6 @@
 ---
 slug: pose-validate-leaves-the-cli
-status: draft
+status: in-progress
 created_at: 2026-12-02
 completed_at:
 supersedes:
@@ -9,6 +9,8 @@ remediates:
 priority: 35
 components: pose-mcp
 task_type: refactor
+delivers: capability:validate-leaves-the-cli
+surface: standard
 ---
 
 # Spec: A validação sai da CLI
@@ -39,17 +41,46 @@ O que não está nos requisitos abaixo.
 
 ## 3. Technical Plan
 
-Os artefatos e os alvos de entrega são fixados antes do start.
+### Artifacts
+- created: .pose/execution/starts/pose-validate-leaves-the-cli.json
+- modified: pose-mcp/internal/cli/validate.go
+- created: pose-mcp/internal/validate/matrix.go
+- created: pose-mcp/internal/validate/dispatch.go
+- created: pose-mcp/internal/validate/validate_test.go
+- created: pose-mcp/internal/validate/README.md
+- modified: pose-mcp/ARCHITECTURE.md
+- modified: README.md
+
+### Delivery targets
+- capability:validate-leaves-the-cli module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
 
 ## 4. Tasks
 
-- [ ] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
+- [x] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
 - [ ] Implementar e testar
 - [ ] Revisão e fechamento em lote
 
 ## 6. Validation
 
-A estratégia e o rastreio dos requisitos são escritos antes do start.
+### Strategy
+
+R1 cobre matrizes, filtros, concorrência, barreira exclusiva, cancelamento e derivação por cobertura. R2 compara resultados da CLI em fixture e verifica o adaptador de processo. R3 executa a guarda de imports.
+
+### Execution log
+
+Extraídos tipos e leitura de matriz, overrides, filtros, condições, limites e
+agendamento concorrente com exclusividade e segunda fase para checks derivados.
+A CLI ainda gere subprocessos, seleção por carry, persistência e apresentação.
+Em fixture com dois checks e jobs=2 as versões antiga e nova devolveram 0 e 1
+nos cenários de sucesso e falha respectivamente. SHA-256 do campo engine_version
+conferido contra cada executável. Fora da identidade do binário e dos horários
+e durações, os relatórios JSON coincidiram.
+
+### Requirement trace
+
+- R1 [deferred-integration: faltam execução de processos e seleção por carry] test:TestDispatchDeferredAndCancelled
+- R2 [deferred-integration: falta tirar persistência e orquestração da CLI] test:TestValidateKeepsMatrixOrderAndOutcomes
+- R3 [satisfied] test:TestCoreDirection
 
 ## 7. Final Report
 
