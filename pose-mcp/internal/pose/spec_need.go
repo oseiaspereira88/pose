@@ -2,9 +2,9 @@ package pose
 
 import (
 	"bytes"
-	"encoding/json"
 	"errors"
 	"fmt"
+	cfg "github.com/harne8/pose-mcp/internal/settings"
 	"io"
 	"io/fs"
 	"os"
@@ -27,7 +27,7 @@ const (
 
 // SettingWorkContractSurfaces holds the globs of the instance's contract
 // surfaces (spec pose-spec-need-is-measured R3).
-const SettingWorkContractSurfaces = "work.contract_surfaces"
+const SettingWorkContractSurfaces = cfg.SettingWorkContractSurfaces
 
 // SpecNeedPath is what one touched path says about the need for a spec.
 type SpecNeedPath struct {
@@ -511,37 +511,12 @@ func (s Store) SpecNeedForRange(source, rangeSpec string, paths []string) (SpecN
 }
 
 // SettingKindGlobs is a JSON array of path globs.
-const SettingKindGlobs = "globs"
+const SettingKindGlobs = cfg.SettingKindGlobs
 
 // ParseSurfaceGlobs reads a JSON array of relative slash path globs: at most
 // 256, each at most 256 bytes, with no `..` segment and valid path.Match
 // segments.
-func ParseSurfaceGlobs(text string) ([]string, error) {
-	var globs []string
-	if err := json.Unmarshal([]byte(text), &globs); err != nil || globs == nil {
-		return nil, fmt.Errorf("must be a JSON array of path globs")
-	}
-	if len(globs) > 256 {
-		return nil, fmt.Errorf("holds %d globs, more than 256", len(globs))
-	}
-	for _, glob := range globs {
-		if glob == "" || len(glob) > 256 || strings.HasPrefix(glob, "/") || strings.Contains(glob, `\`) {
-			return nil, fmt.Errorf("%q is not a relative slash path glob of at most 256 bytes", boundedSettingText(glob))
-		}
-		for _, seg := range strings.Split(glob, "/") {
-			if seg == "" || seg == "." || seg == ".." {
-				return nil, fmt.Errorf("%q has an empty, . or .. segment", boundedSettingText(glob))
-			}
-			if seg == "**" {
-				continue
-			}
-			if _, err := path.Match(seg, ""); err != nil {
-				return nil, fmt.Errorf("%q is not a valid glob: %v", boundedSettingText(glob), err)
-			}
-		}
-	}
-	return globs, nil
-}
+func ParseSurfaceGlobs(text string) ([]string, error) { return cfg.ParseSurfaceGlobs(text) }
 
 // TrailerAuditCommit is a commit the trailer audit names.
 type TrailerAuditCommit struct {

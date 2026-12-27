@@ -1,6 +1,7 @@
 package pose
 
 import (
+	cfg "github.com/harne8/pose-mcp/internal/settings"
 	"sort"
 	"strings"
 )
@@ -8,9 +9,9 @@ import (
 // Reviewer independence levels (spec pose-reviewer-independence-levels;
 // ADR 2026-12-10-reviewer-independence-levels), strongest first.
 const (
-	ReviewerLevelVendor  = "vendor"
-	ReviewerLevelModel   = "model"
-	ReviewerLevelSession = "session"
+	ReviewerLevelVendor  = cfg.ReviewerLevelVendor
+	ReviewerLevelModel   = cfg.ReviewerLevelModel
+	ReviewerLevelSession = cfg.ReviewerLevelSession
 )
 
 // ReviewerLevels lists the levels, strongest first. Docs are checked against

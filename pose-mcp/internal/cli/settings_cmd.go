@@ -3,6 +3,7 @@ package cli
 import (
 	"encoding/json"
 	"fmt"
+	cfg "github.com/harne8/pose-mcp/internal/settings"
 	"io"
 	"strings"
 	"time"
@@ -75,7 +76,7 @@ func cmdSettings(root string, args []string, stdout, stderr io.Writer) int {
 			out.Usage(settingsUsage)
 			return 2
 		}
-		def, ok := posemodel.LookupSetting(rest[0])
+		def, ok := cfg.LookupSetting(rest[0])
 		if !ok {
 			_, err := settings.Resolve(rest[0])
 			out.Failure(fmt.Sprintf("pose settings: %v", err))
@@ -83,7 +84,7 @@ func cmdSettings(root string, args []string, stdout, stderr io.Writer) int {
 		}
 		var raw json.RawMessage
 		if verb == "set" {
-			raw, err = posemodel.ParseSettingValue(def, rest[1])
+			raw, err = cfg.ParseSettingValue(def, rest[1])
 			if err != nil {
 				out.Failure(fmt.Sprintf("pose settings: %v", err))
 				return 1
@@ -98,7 +99,7 @@ func cmdSettings(root string, args []string, stdout, stderr io.Writer) int {
 		}
 		// The default independence is never below a floor review.json
 		// declares (spec pose-reviewer-independence-levels R2).
-		if def.Key == posemodel.SettingReviewIndependence {
+		if def.Key == cfg.SettingReviewIndependence {
 			floor, ferr := posemodel.Store{Root: root}.StrongestDeclaredReviewerFloor()
 			if ferr != nil {
 				out.Failure(fmt.Sprintf("pose settings: the review policy cannot be read to check the floor: %v", ferr))
@@ -128,7 +129,7 @@ func cmdSettings(root string, args []string, stdout, stderr io.Writer) int {
 			// The transition reported is the one applied, read from the
 			// file as the update found it (batch review round 6,
 			// settings-update-reports-stale-before).
-			if err := posemodel.UpdateProjectSettings(root, func(current posemodel.ProjectSettings) posemodel.ProjectSettings {
+			if err := posemodel.UpdateProjectSettings(root, func(current cfg.ProjectSettings) cfg.ProjectSettings {
 				if b, err := current.Resolve(def.Key); err == nil {
 					result["before"] = b.Value
 				}
@@ -177,7 +178,7 @@ func policyChangeOpenBatchWarning(root, what string) string {
 
 const settingsUsage = "Usage: pose settings [list] [--json] | pose settings get <key> [--json] | pose settings set <key> <value> [--apply] [--json] | pose settings unset <key> [--apply] [--json]"
 
-func settingsList(out *cliout.Renderer, root string, settings posemodel.ProjectSettings, asJSON bool) int {
+func settingsList(out *cliout.Renderer, root string, settings cfg.ProjectSettings, asJSON bool) int {
 	// The review policy's convergence rule is refused here as pose check
 	// refuses it (spec pose-review-convergence-rule-in-the-flow R1; batch
 	// round 33, N5): loading the policy still accepts it, so no other
@@ -190,18 +191,18 @@ func settingsList(out *cliout.Renderer, root string, settings posemodel.ProjectS
 		}
 	}
 	type listedSetting struct {
-		posemodel.SettingValue
+		cfg.SettingValue
 		PolicyFloor string `json:"policy_floor"`
 	}
 	values := []listedSetting{}
-	for _, def := range posemodel.SettingDefinitions() {
+	for _, def := range cfg.SettingDefinitions() {
 		value, err := settings.Resolve(def.Key)
 		if err != nil {
 			out.Failure(fmt.Sprintf("pose settings: %v", err))
 			return 1
 		}
 		floor := "none"
-		if def.Key == posemodel.SettingReviewIndependence {
+		if def.Key == cfg.SettingReviewIndependence {
 			if policyErr != nil {
 				floor = "unknown"
 			} else if level := policy.StrongestPlannedReviewerFloor(); level != "" {

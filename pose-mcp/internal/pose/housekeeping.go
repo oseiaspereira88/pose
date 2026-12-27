@@ -24,6 +24,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	cfg "github.com/harne8/pose-mcp/internal/settings"
 	"io/fs"
 	"math"
 	"os"
@@ -40,23 +41,23 @@ import (
 // SettingHousekeepingUnownedRetentionHours is how long a leftover without an
 // owner file stays before it is collected (spec
 // pose-reclaims-its-own-leftovers R5).
-const SettingHousekeepingUnownedRetentionHours = "housekeeping.unowned_retention_hours"
+const SettingHousekeepingUnownedRetentionHours = cfg.SettingHousekeepingUnownedRetentionHours
 
 // SettingHousekeepingAutoCleanup says what the batch flow collects on its
 // own when a batch ends (spec pose-reclaims-its-own-leftovers R3, ADR
 // 2026-12-12-engine-reclaims-leftovers-within-the-flow).
-const SettingHousekeepingAutoCleanup = "housekeeping.auto_cleanup"
+const SettingHousekeepingAutoCleanup = cfg.SettingHousekeepingAutoCleanup
 
 // Values of housekeeping.auto_cleanup.
 const (
 	// AutoCleanupProven collects only the directories whose recorded owner
 	// is proven gone.
-	AutoCleanupProven = "proven"
+	AutoCleanupProven = cfg.AutoCleanupProven
 	// AutoCleanupRetention also collects the directories without an owner
 	// past housekeeping.unowned_retention_hours, as pose cleanup does.
-	AutoCleanupRetention = "retention"
+	AutoCleanupRetention = cfg.AutoCleanupRetention
 	// AutoCleanupOff collects nothing; pose cleanup still does.
-	AutoCleanupOff = "off"
+	AutoCleanupOff = cfg.AutoCleanupOff
 )
 
 // Bases of a collect decision.

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	cfg "github.com/harne8/pose-mcp/internal/settings"
 	"github.com/harne8/pose-mcp/internal/version"
 	"golang.org/x/text/unicode/norm"
 	"io"
@@ -1841,7 +1842,7 @@ func (checker *nativeChecker) checkSettings() {
 		checker.issue(cliout.StateError, checker.message("settings: "+err.Error(), "configurações: "+err.Error()))
 		return
 	}
-	if policy, err := settings.Resolve(pose.SettingFlowPolicy); err == nil && policy.Value != "sequential" {
+	if policy, err := settings.Resolve(cfg.SettingFlowPolicy); err == nil && policy.Value != "sequential" {
 		queue, err := (pose.Store{Root: checker.root, FS: checker.fsys()}).FlowQueue(settings, gates, time.Now())
 		if err != nil {
 			checker.issue(cliout.StateError, err.Error())
