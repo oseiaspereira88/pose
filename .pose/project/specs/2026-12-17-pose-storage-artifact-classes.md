@@ -67,7 +67,18 @@ Usar fixtures com todos os produtores, incluindo misturas em execution, knowledg
 ### Deterministic checks
 Execute `pose lint-spec pose-storage-artifact-classes --strict --ready-check`. Antes de implementar, rode `pose assess discover --if-stale --component pose-mcp`. Valide o módulo com `pose validate --strict --module pose-mcp` e os casos acima.
 
+### Requirement trace
+
+- R1 [satisfied] test:TestStorageProducerCoverage
+- R2 [satisfied] test:TestStorageProducerCustody
+- R3 [satisfied] test:TestStorageMixedProducers
+- R4 [satisfied] test:TestStorageProducerCoverage
+
 ## 7. Final Report
 
 ### Delivered scope
 O catálogo descritivo identifica produtores e tipos nos dois layouts. O teste de instalação e atualização verifica a cobertura junto à classificação de insumos de revisão. Reutilizamos o resolvedor sem mudar sua semântica. Após a decisão R4 (`act-bb2c742770d8a132`, opção base), o catálogo associa cada tipo a classe inicial, fonte, sensibilidade, consumidores, política Git, promoção, relógio e condição de saída. O produtor e a família de armazenamento identificam o dono e o local. A promoção define a obrigação anterior ao selo. O censo não infere vínculos históricos nem os modifica. Todos os tipos permanecem protegidos.
+
+### Execution log
+
+2026-12-27 — 0e043faca. Passaram os três testes de cobertura, custódia e produtores mistos. Classes iniciais não autorizam remoção.
