@@ -31,7 +31,7 @@ Frente 07, item 07.03.R2, spec `pose-attention-read-under-a-second`. Branch `dev
 
 ## Next checks
 
-Retomar 08.02.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
+Retomar 08.03.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
 
 ## Risks
 
@@ -64,3 +64,18 @@ e TestSettingsListPolicyFloor. Build, go vet ./internal/cli e lint estrito
 da spec passaram. O teste do piso falhava antes da implementação. Sem
 revisão independente ou fechamento. Último backup confirmado antes desta
 frente em 2b94429858e4e4bde60f9c38beb25534f4465386.
+
+## Frente 08 — 08.02
+
+`pose-delivery-ci-observation-is-a-setting`. 5aab92d43 implementou o registro
+e a referência de watch e skip (R1). d7971524e acompanhou o SHA publicado
+(R2). 6ea80e6bb verificou o resumo de fechamento da publicação (R3).
+26 testes de CLI aprovados, inclusive adaptador gh simulado e push em Git
+local descartável. Build, vet e lint estrito passaram. O adaptador cobre
+github.com e não consultou CI real. O resumo da publicação informa o que
+foi observado, sem alterar o veredito formal da spec. Último SHA anterior
+confirmado em 816116eefce73f866564df3ddf6aea400f952cde.
+
+Na frente 07, surface-check também recusou o digest histórico show/3 de
+pose-clean-activation-evidence. A validação localizada de R2 permanece
+separada dessa pendência.
