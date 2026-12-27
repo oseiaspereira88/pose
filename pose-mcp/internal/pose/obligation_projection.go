@@ -202,12 +202,23 @@ func (s Store) projectObligationsAttempt(q ObligationQuery, attempt int) (Obliga
 	}{
 		{"readiness", func(store Store) ([]Obligation, error) { return store.readinessObligations(project, specs) }},
 		{"closeout", func(store Store) ([]Obligation, error) {
-			items, err := store.closeoutObligations(project, specs, report.producerState, assurance)
-			if err != nil {
-				return nil, err
-			}
-			reached, err := store.milestoneReachedObligations(project, q.Scope, report.producerState["closeout"])
-			return append(items, reached...), err
+			// Share the bounded review catalogue without opening another Git
+			// view. Only the projection owner may audit the underlying snapshot.
+			v := &reviewOperationView{root: filepath.Clean(store.Root), files: store.fsys(), project: store.FederatedProjectID, resolver: store.FederatedResolver, maxRecords: catalogueRecords, maxInputBytes: catalogueInput, maxRetainedText: catalogueMetadata}
+			var items []Obligation
+			var err error
+			auditErr := store.withReviewOperationView(v, func(shared Store) {
+				items, err = shared.closeoutObligations(project, specs, report.producerState, assurance)
+				if err != nil {
+					return
+				}
+				shared.withDoctorCloseoutMemo(func(query Store) {
+					var reached []Obligation
+					reached, err = query.milestoneReachedObligations(project, q.Scope, report.producerState["closeout"])
+					items = append(items, reached...)
+				})
+			})
+			return items, errors.Join(err, auditErr)
 		}},
 		{"start", func(store Store) ([]Obligation, error) {
 			return store.startObligationItems(project, specs, report.producerState["start"])
@@ -238,6 +249,11 @@ func (s Store) projectObligationsAttempt(q ObligationQuery, attempt int) (Obliga
 	producerStores := make([]Store, len(producers))
 	for i, producer := range producers {
 		producerStores[i] = s.withGovernanceReadView(view, producer.name).withSpecSnapshot()
+		// Bind each federated catalogue to this producer and its audited read view.
+		if resolver := producerStores[i].FederatedResolver; resolver != nil {
+			pinned := resolver.WithSpecSnapshots()
+			producerStores[i].FederatedResolver = &pinned
+		}
 	}
 	results := make([]produced, len(producers))
 	var wg sync.WaitGroup

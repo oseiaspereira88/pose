@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-var governanceHistoryPath = regexp.MustCompile(`^\.pose/(project/)?(specs|roadmaps)/[a-zA-Z0-9_.-]+\.md$`)
+var governanceHistoryPath = regexp.MustCompile(`^\.pose/(project/)?(specs|roadmaps)/[a-zA-Z0-9_.-]+(/spec)?\.md$`)
 
 type governanceHistory struct {
 	requests int
