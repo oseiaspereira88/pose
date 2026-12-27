@@ -292,3 +292,16 @@ Checkpoint anterior confirmado no GitHub em c0fd7a0f2a343ff31e5a829544e3fb98006f
   com 28 e marco inventory com 4 itens. Sem mudança ao comparar com a previsão
   do mesmo projeto. R3 e R4 parciais, com 11 e 6 cortes para a próxima entrega
   e comparação de médias. Faltam composições históricas e distribuições completas.
+Último backup confirmado 345a3703f83ea9723748b364dc306c2ba6001e92.
+- 13.03 pose-flow-policy-settings 299e1d61f. R1–R4, 24 testes normais e race,
+  build, vet e lint estrito passaram. Continuous conserva gates completos.
+  Avisos iniciais em sete dias e cinco itens, idade pela criação. Configuração
+  local legada mostrou 75 itens em batched, sem mudar a política.
+- 13.04 pose-next-work-queue a088ca412. R1–R6 parciais. Consulta CLI e MCP,
+  seleção de grupos e reserva exclusiva de draft na CLI. 21 testes normais e
+  race, build, vet e lint estrito passaram. A trava não cobre uma sessão inteira.
+  Faltam reservas de revisão e de itens em curso, expiração e etapas detalhadas.
+- 13.05 pose-estimate-capacity-scenarios exige calibração prévia, ainda parcial
+  em 13.02.R3. 13.06 pose-flow-automated-dispatch exige isolamento e revalidação
+  após mudança de base qualificados. pose-parallel-spec-execution cobre criação
+  e sobreposição, não essa revalidação. Sem despacho ou tentativas artificiais.
