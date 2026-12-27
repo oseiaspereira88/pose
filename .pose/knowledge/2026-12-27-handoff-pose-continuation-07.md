@@ -31,7 +31,7 @@ Frente 07, item 07.03.R2, spec `pose-attention-read-under-a-second`. Branch `dev
 
 ## Next checks
 
-Retomar 09.02.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
+Retomar 09.03.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
 
 ## Risks
 
@@ -145,3 +145,11 @@ e associou fragmentos a frases ou isenções (R3). 28 testes passaram com
 e sem -race, além de build, vet e lint estrito. O teste requer manter a
 lista de fontes ao introduzir funções. Último backup confirmado em
 cd48d64e7d15610463bbaaa5fbfefe9c79b6439e.
+
+## 09.02
+
+pose-delegate-picker-fish-and-glyph-follow-ups. R1 c645fc2dd corrigiu o
+preview em fish 4.0.2 e sh. R2 c1f844965 tratou a largura em CJK. R3
+integra neste commit os testes à matriz. Os cinco passaram com -race,
+CI=true e fish local. Vet e build passaram. A largura ambígua depende da
+localidade do terminal. Retomar 09.03.R1 após o checkpoint.

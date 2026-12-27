@@ -53,9 +53,9 @@ O que não está nos requisitos abaixo.
 
 ## 4. Tasks
 
-- [ ] Testar e corrigir o caminho do preview para fish e sh.
-- [ ] Medir células da coluna por largura Unicode e localidade.
-- [ ] Cobrir todos os testes do seletor na matriz.
+- [x] Testar e corrigir o caminho do preview para fish e sh.
+- [x] Medir células da coluna por largura Unicode e localidade.
+- [x] Cobrir todos os testes do seletor na matriz.
 
 - [ ] Revisão independente e fechamento em etapa posterior.
 
@@ -65,9 +65,16 @@ O que não está nos requisitos abaixo.
 
 Executar o preview com caminhos contendo espaços, aspas e barras invertidas em sh e fish. Conferir alinhamento em CJK e caracteres combinantes. Rodar o padrão exato da matriz com race e verificar o pacote.
 
+### Requirement trace
+
+- R1 [satisfied] test:TestThePickerPreviewIsOnePOSIXWordTheLoginShellCanParse
+- R2 [satisfied] test:TestThePickerCellsRespectWideCombiningAndAmbiguousGlyphs
+- R3 [satisfied] test:TestThePickerRowsAlignEveryStateAndTheArgumentsHideTheID
+
 ## 7. Final Report
 
 ### Execution log
 
 - 2026-12-27. R1. O caminho com barras consecutivas, apóstrofo, espaço, dólar e barra final falhou no fish 4.0.2 por aspas desbalanceadas. Com as barras escapadas fora das aspas, sh e fish executaram o preview. O teste com CI=true passou e exige fish em CI.
 - 2026-12-27. R2. TestThePickerCellsRespectWideCombiningAndAmbiguousGlyphs e os testes de linhas, estado e seleção passaram sob LC_ALL=ja_JP.UTF-8. A largura ambígua usa LC_ALL, LC_CTYPE ou LANG. TestDelegateWatchPicksARun precisou de XDG_STATE_HOME privado fora do sandbox, que remapeia o dono de /.
+- 2026-12-27. R3. Os cinco testes de delegate-picker-integration passaram via argumentos da matriz com -race e CI=true. Build e vet da CLI passaram.
