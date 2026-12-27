@@ -776,17 +776,23 @@ func (s Store) loadObservedReviewPaths(specs []string, entries []reviewRepoEntry
 	if err != nil {
 		return
 	}
-	var graph struct {
-		Reverse map[string][]string `json:"reverse"`
-	}
-	if json.Unmarshal(raw, &graph) != nil {
+	// Keep reading the index for its binding and freshness. Only the
+	// read-only projection of these exact bytes is shared across plans.
+	reverse, _, err := memoizedLedgerRead(s.fsys(), "review-paths\x00"+s.Root+"\x00"+digestBytes(raw), func() (map[string][]string, error) {
+		var graph struct {
+			Reverse map[string][]string `json:"reverse"`
+		}
+		err := json.Unmarshal(raw, &graph)
+		return graph.Reverse, err
+	})
+	if err != nil {
 		return
 	}
 	wanted := map[string]bool{}
 	for _, slug := range specs {
 		wanted[slug] = true
 	}
-	for path, slugs := range graph.Reverse {
+	for path, slugs := range reverse {
 		for _, slug := range slugs {
 			if wanted[slug] {
 				context.ArtifactPaths = append(context.ArtifactPaths, path)
